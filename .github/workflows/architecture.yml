@@ -55,14 +55,7 @@ jobs:
           esac
           printf 'components=%s\n' "$components" >> "$GITHUB_OUTPUT"
           printf '### Components selected for CI\n\n`%s`\n' "$components" >> "$GITHUB_STEP_SUMMARY"
-          build_services=$(python - "$components" <<'PYTHON'
-          import json
-          import sys
-
-          affected = set(json.loads(sys.argv[1]))
-          print(json.dumps(sorted(affected & {"geography", "feature-flags"})))
-          PYTHON
-          )
+          build_services=$(python scripts/select_build_services.py "$components")
           printf 'build-services=%s\n' "$build_services" >> "$GITHUB_OUTPUT"
 
   service-build:
