@@ -14,3 +14,6 @@ F05: Two standalone JDK pilots and experimental Spring Boot/Gradle template comm
 5. Integrate required security and architecture checks with branch rules. Evaluate established OIDC and feature flag tooling; define identity and organization contracts before business integration.
 
 No KUNDE migration, product AI or production provisioning. Do not mark foundation accepted until evidence is recorded.
+
+## Owner-approved strategy checkpoint — 2026-12-01
+MASTER_STRATEGY.md, ROADMAP.md, business and product registries are now approved and committed. Before new implementation, reconcile the proposed service registry, domain-boundaries document and relevant ADRs against the approved ten-backend target; preserve pilot CI compatibility and distinguish fixtures from production. This is the next documentation/architecture task, followed by the outstanding foundation acceptance blockers above. No tests or deployments verified by this strategy update. Do not claim foundation accepted. Follow mandatory session bootstrap in AGENTS.md.
