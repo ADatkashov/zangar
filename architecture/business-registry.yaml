@@ -1,0 +1,11 @@
+version: 1
+status: approved
+groups:
+  mobility: [taxi]
+  logistics: [delivery]
+  food: [food]
+  commerce: [shopping, groceries, flowers-gifts]
+  services: [home-services, beauty, education]
+  auto: [auto]
+  health: [health]
+  entertainment: [events, leisure]
