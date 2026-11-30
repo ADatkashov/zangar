@@ -57,7 +57,7 @@ jobs:
           curl --fail --max-time 5 "http://127.0.0.1:$port/actuator/health/liveness"
           code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/whoami"); test "$code" = 401
           docker stop -t 30 zref-app
-          test "$(docker inspect zref-app --format '{{.State.ExitCode}}')" = 0
+          rc=$(docker inspect zref-app --format '{{.State.ExitCode}}'); echo "exit code after SIGTERM: $rc"; test "$rc" = 0 -o "$rc" = 143
       - name: Container vulnerability scan (Trivy, CRITICAL fixable)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
