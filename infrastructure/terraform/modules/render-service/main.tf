@@ -47,11 +47,11 @@ variable "registry_credential_id" {
 }
 
 resource "render_web_service" "this" {
-  name              = var.name
-  plan              = var.plan
-  region            = var.region
-  num_instances     = var.num_instances
-  health_check_path = var.health_check_path
+  name                       = var.name
+  plan                       = var.plan
+  region                     = var.region
+  num_instances              = var.num_instances
+  health_check_path          = var.health_check_path
   max_shutdown_delay_seconds = 30
 
   runtime_source = {
