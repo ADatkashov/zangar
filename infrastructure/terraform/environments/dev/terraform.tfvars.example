@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (git-ignored). No secrets here; API keys come from NEON_API_KEY / RENDER_API_KEY.
+backends = ["home-services"]
+deployed_backends = {}
