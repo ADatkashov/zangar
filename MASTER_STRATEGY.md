@@ -13,3 +13,6 @@ Develop sequentially, keep unreleased products disabled by backend flags; commer
 Roadmap: Foundation; Services and Auto; Mobility and Logistics; Food and Commerce; Entertainment; Education and Health. Order is a planning baseline, not a market forecast. Fintech, commercial Maps, AI and B2B SaaS future only.
 ## Governance
 This strategy and Constitution govern all sessions. Older proposed architecture documents are subordinate where inconsistent; reconcile them explicitly before implementing. Changes to approved strategic boundaries require owner approval. Routine development and main pushes remain authorized subject to actual permissions and gates. No destructive production operations or paid commitments without separate approval.
+
+## Infrastructure as Code — owner requirement
+Render for backend hosting and Neon for PostgreSQL are the initial target providers. Terraform is mandatory for provisioning and managing supported resources, with GitHub Actions validation, plan and controlled apply. Separate environments and state boundaries; independent service deployment and rollback. Flyway owns schema migrations. No paid provisioning without separate approval.
