@@ -8,3 +8,6 @@ Read CONSTITUTION.md and NEXT_TASK.md before work. Keep changes scoped, run rele
 
 ## Mandatory session bootstrap and handoff
 Before any implementation, read AGENTS.md, CONSTITUTION.md, MASTER_STRATEGY.md, ROADMAP.md, NEXT_TASK.md, architecture/business-registry.yaml, architecture/product-registry.yaml, architecture/service-registry.yaml and relevant ADRs and standards. Inspect current main, working tree, open PRs and actual CI evidence; never assume previous chat state is current. If access is missing, report the blocker rather than guessing. Resume the first unfinished checkpoint, do not repeat verified work. Approved strategy takes precedence over older proposed documents; reconcile conflicts explicitly. Do not change approved business/product boundaries or independence requirements without owner approval. At every handoff update NEXT_TASK.md with actual commits, tests, deployments, blockers and exact next action. This applies to every new session and every agent. Routine authorized work needs no repeated approval.
+
+## Infrastructure policy
+Terraform is mandatory for Render and Neon infrastructure. Read architecture/standards/infrastructure-standard.md before infrastructure work. No manual unmanaged provisioning, secrets in Git, or unapproved paid resources. Use scoped plans and approved applies; preserve independent service releases.
