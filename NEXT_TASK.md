@@ -9,8 +9,8 @@ F05: Two standalone JDK pilots and experimental Spring Boot/Gradle template comm
 ## Acceptance blockers (in order)
 1. Obtain actual GitHub Actions results for Architecture Gate, Spring Template, Database Isolation and Service Package for both pilots. Combined commit status returned no checks; do not infer success.
 2. Verify dependency/security baseline and Gradle wrapper. Keep production Flyway migration credentials out of runtime; protect migration history from app writes.
-3. Migrate Geography and Feature Flags separately to Spring Boot; preserve HTTP health contract or update smoke checks atomically. Run independent database integration tests and cross-service access denial.
+3. Review architecture/domain-boundaries.md and finalize production registry separately from technical pilots. Geography and Feature Flags remain disposable CI fixtures; do not expand or migrate them to production. Select a real business vertical for Spring Boot foundation acceptance and define its contracts, database and tests.
 4. Publish immutable service artifacts, deploy and roll back each independently; verify failure isolation and scaling.
-5. Integrate required security and architecture checks with branch rules, then proceed to F06 Identity/OIDC.
+5. Integrate required security and architecture checks with branch rules. Evaluate established OIDC and feature flag tooling; define identity and organization contracts before business integration.
 
 No KUNDE migration, product AI or production provisioning. Do not mark foundation accepted until evidence is recorded.
