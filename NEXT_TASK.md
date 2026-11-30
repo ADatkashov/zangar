@@ -1,19 +1,15 @@
 # Next task
-
-F01: Constitution and autonomous owner authorization committed.
-F02: Proposed registry, dependency validation and dynamic pilot build matrix committed.
-F03: Local PostgreSQL fixture, separate database and role provisioning, isolation assertions and CI workflow committed. Execution not verified.
-F04: Git diff selection, foundation gate and independent manual container packaging committed. Registry publication, deployment and rollback pending.
-F05: Two standalone JDK pilots and experimental Spring Boot/Gradle template committed. Template test and container workflow committed; results not verified.
-
-## Acceptance blockers (in order)
-1. Obtain actual GitHub Actions results for Architecture Gate, Spring Template, Database Isolation and Service Package for both pilots. Combined commit status returned no checks; do not infer success.
-2. Verify dependency/security baseline and Gradle wrapper. Keep production Flyway migration credentials out of runtime; protect migration history from app writes.
-3. Review architecture/domain-boundaries.md and finalize production registry separately from technical pilots. Geography and Feature Flags remain disposable CI fixtures; do not expand or migrate them to production. Select a real business vertical for Spring Boot foundation acceptance and define its contracts, database and tests.
-4. Publish immutable service artifacts, deploy and roll back each independently; verify failure isolation and scaling.
-5. Integrate required security and architecture checks with branch rules. Evaluate established OIDC and feature flag tooling; define identity and organization contracts before business integration.
-
-No KUNDE migration, product AI or production provisioning. Do not mark foundation accepted until evidence is recorded.
-
-## Owner-approved strategy checkpoint — 2026-12-01
-MASTER_STRATEGY.md, ROADMAP.md, business and product registries are now approved and committed. Before new implementation, reconcile the proposed service registry, domain-boundaries document and relevant ADRs against the approved ten-backend target; preserve pilot CI compatibility and distinguish fixtures from production. This is the next documentation/architecture task, followed by the outstanding foundation acceptance blockers above. No tests or deployments verified by this strategy update. Do not claim foundation accepted. Follow mandatory session bootstrap in AGENTS.md.
+Approved strategy: MASTER_STRATEGY.md. Follow AGENTS.md bootstrap.
+## Committed, not accepted
+F01 Constitution and owner authorization.
+F02 Approved 8 groups / 13 products / 10 business backends; service registry d5e7cfd, boundaries cbbb280, validator 79a8e51, tests 367025b. Geography and Feature Flags are fixtures only.
+F03 PostgreSQL isolation fixture; 29c162a removes blanket default DML grants; 6f36f92 adds explicit probe grants and denies runtime access to simulated Flyway history.
+F04 Selective CI and manual independent container packaging.
+F05 JDK fixtures and experimental Spring template.
+## Next actions in order
+1. Obtain actual Actions evidence for Architecture Gate, Spring Template, Database Isolation and Service Package. Local GitHub DNS unavailable, Docker and Gradle absent; connector workflow query covers PR runs only. No execution verified in latest session. Inspect open PRs and relevant ADRs (previous guessed ADR paths returned 404; locate actual paths).
+2. Verify Spring dependency/security baseline, Gradle wrapper and production migration separation. Apply explicit table grants in real migrations and verify actual Flyway history isolation with PostgreSQL.
+3. Reconcile remaining ADRs with approved strategy. Select Home Services or another roadmap vertical for technical acceptance, not commercial launch.
+4. Verify immutable artifacts, independent deployment/rollback and failure isolation; branch rules and security gates.
+5. F06 OIDC and resource authorization, then F07 contracts/events, F08 infrastructure, F09 four apps, F10 acceptance.
+No KUNDE migration, AI, production provisioning or paid commitments. Foundation remains unaccepted.
