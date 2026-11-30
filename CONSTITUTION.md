@@ -13,3 +13,6 @@ Status: foundational requirements; implementation decisions recorded separately 
 9. Each service owns SLOs, telemetry, backup/restore and incident runbooks. Shared infrastructure risks must be explicit.
 10. Four applications: Client, Business, Pro, Control. Maps is independently owned. AI is future scope. Product availability is controlled by backend flags. No KUNDE migration.
 11. Team and company separation must be possible without shared database ownership or synchronized releases. Legal separation requires separate review.
+
+12. MASTER_STRATEGY.md is owner-approved as of 2026-12-01: eight business groups, thirteen products, ten target business backends, four apps. Groups, products and deployment units are distinct. Technical platform capabilities are not automatically standalone services. Registries define target ownership, not implementation status.
+13. Every agent session must follow the mandatory bootstrap and handoff in AGENTS.md. Strategic changes require owner approval. Development and commercial activation are separate; validate demand early and keep unreleased products disabled.
