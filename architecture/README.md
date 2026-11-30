@@ -7,3 +7,25 @@ F01 Constitution and agent policy; F02 domain registry and dependency graph; F03
 
 ## Acceptance
 Demonstrate two independently deployable services, isolated databases, compatible contracts, selective CI, scoped rollback and failure isolation before expanding the product portfolio.
+
+## Service template pilot
+
+`services/geography` and `services/feature-flags` are bootstrap services for
+F05. Each directory contains a standalone Java 21 build and container recipe.
+The pilot exercises packaging, HTTP startup and independent CI selection.
+Product APIs, persistence and deployments are later foundation work.
+
+From the repository root, build and check either service:
+
+```sh
+sh services/geography/build.sh
+python scripts/smoke_service.py geography services/geography/build/service.jar
+PORT=8080 java -jar services/geography/build/service.jar
+```
+
+The health endpoint is `GET /healthz`. Set a distinct `PORT` per process when
+running both locally. To build a container, use the service directory as its
+build context, for example `docker build -t zangar-geography services/geography`.
+
+Architecture Gate builds only runnable pilot services selected by the impact job.
+The `foundation-gate` job checks the registry, impact and selected build results.

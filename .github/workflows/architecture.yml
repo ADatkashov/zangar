@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       components: ${{ steps.select.outputs.components }}
+      build-services: ${{ steps.select.outputs.build-services }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,3 +55,61 @@ jobs:
           esac
           printf 'components=%s\n' "$components" >> "$GITHUB_OUTPUT"
           printf '### Components selected for CI\n\n`%s`\n' "$components" >> "$GITHUB_STEP_SUMMARY"
+          build_services=$(python - "$components" <<'PYTHON'
+          import json
+          import sys
+
+          affected = set(json.loads(sys.argv[1]))
+          print(json.dumps(sorted(affected & {"geography", "feature-flags"})))
+          PYTHON
+          )
+          printf 'build-services=%s\n' "$build_services" >> "$GITHUB_OUTPUT"
+
+  service-build:
+    needs: impact
+    if: needs.impact.outputs.build-services != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.impact.outputs.build-services) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and smoke-test the service in isolation
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          isolated=$(mktemp -d)
+          cp -R "services/$SERVICE" "$isolated/"
+          sh "$isolated/$SERVICE/build.sh"
+          python scripts/smoke_service.py "$SERVICE" "$isolated/$SERVICE/build/service.jar"
+
+  foundation-gate:
+    needs: [registry, impact, service-build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required results
+        env:
+          REGISTRY: ${{ needs.registry.result }}
+          IMPACT: ${{ needs.impact.result }}
+          BUILD: ${{ needs.service-build.result }}
+          SERVICES: ${{ needs.impact.outputs.build-services }}
+        run: |
+          test "$REGISTRY" = success
+          test "$IMPACT" = success
+          test -n "$SERVICES"
+          if [ "$SERVICES" = '[]' ]; then
+            test "$BUILD" = skipped
+          else
+            test "$BUILD" = success
+          fi
