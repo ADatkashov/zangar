@@ -6,12 +6,12 @@ defaults:
   dependencies: deny_unless_declared
 services:
   identity: {kind: platform, database: zangar_identity, dependencies: []}
-  geography: {kind: platform, database: zangar_geography, dependencies: []}
+  geography: {implementation: pilot, kind: platform, database: zangar_geography, dependencies: []}
   organizations: {kind: platform, database: zangar_organizations, dependencies: [identity, geography]}
   payments: {kind: platform, database: zangar_payments, dependencies: [identity]}
   notifications: {kind: platform, database: zangar_notifications, dependencies: []}
   media: {kind: platform, database: zangar_media, dependencies: [identity]}
-  feature-flags: {kind: platform, database: zangar_feature_flags, dependencies: []}
+  feature-flags: {implementation: pilot, kind: platform, database: zangar_feature_flags, dependencies: []}
   audit: {kind: platform, database: zangar_audit, dependencies: []}
   maps: {kind: platform, database: zangar_maps, dependencies: [], repository: zangar-maps}
   gateway: {kind: edge, database: null, dependencies: [identity]}
