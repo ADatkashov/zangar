@@ -6,7 +6,7 @@ Approved strategy: MASTER_STRATEGY.md. Follow AGENTS.md bootstrap. Last updated:
 - Service Package (geography) first run 46527993527 FAILED: curl "connection reset" race in container smoke test; fixed with `--retry-all-errors` on PR #1 branch.
 - Branch ccr-0d43fcfd-tq76tq / draft PR #1 (not merged; main is authorized but this session was told to use the branch):
   - Spring Template: 16 tests incl. real PostgreSQL role isolation (DML ok; DDL, flyway history read/modify denied; later migration not auto-granted), 401/403/correlation-id/OpenAPI tests PASSED; container smoke against real Postgres (separate migrate job, runtime w/o migration creds, readiness/liveness UP, SIGTERM graceful) PASSED.
-  - Trivy image scan FOUND 10 fixable CRITICAL CVEs in Spring Boot 3.5.8 (tomcat, spring-security, spring-webmvc) -> upgraded to 3.5.16 in 87eb134; result of re-run: see PR #1 checks (verify before relying).
+  - Trivy image scan FOUND 10 fixable CRITICAL CVEs in Spring Boot 3.5.8 (tomcat, spring-security, spring-webmvc) -> Boot 3.5.16 + Tomcat override 10.1.62 (d0457c5) leaves 2 CRITICAL: spring-webmvc 6.2.19 CVE-2026-47884 (XsltView RCE) and CVE-2026-47890 (SSE with views); fix exists only in Spring Framework 7.x. Gate is intentionally RED on PR #1. Owner decision needed: (a) time-boxed documented .trivyignore (template uses neither XsltView nor SSE) or (b) migrate to Spring Boot 4. Agent did not suppress (security gate bypass).
   - Terraform workflow (fmt, init -backend=false -lockfile=readonly, validate, trivy config): success @ 1373928+. Secret Scan (gitleaks): success.
 
 ## Implemented this session
@@ -15,13 +15,13 @@ Approved strategy: MASTER_STRATEGY.md. Follow AGENTS.md bootstrap. Last updated:
 - CI: secret-scan.yml, terraform.yml; pinned Trivy docker image (trivy-action tag 0.28.0 does not resolve).
 
 ## NOT done / status
-- IMPLEMENTED+VERIFIED: items above marked passed. NOT VERIFIED: Spring Template after Boot upgrade until PR #1 checks are green.
+- IMPLEMENTED+VERIFIED: items above marked passed. Spring Template workflow overall: RED (Trivy only).
 - BLOCKED: Terraform plan/apply (no NEON_API_KEY / RENDER_API_KEY / RENDER_OWNER_ID; no state backend chosen - owner decision, may be paid). No Render/Neon resources exist. No deployment, rollback or failure-isolation evidence.
 - NOT STARTED: terraform plan/apply workflows, drift job; OIDC provider choice (Keycloak vs hosted) and F06 beyond template resource-server; contracts/events (F07); four Flutter apps (F09; Flutter not installed locally, use CI); pilots geography/feature-flags migration to template; Home Services design; Required CI Gate + branch protection (API returned 403 - token cannot read protection); dependency scanning for pilots; contract tests.
 - Foundation remains UNACCEPTED.
 
 ## Next actions in order
-1. Check PR #1 checks (Spring Template post-upgrade). Fix, then merge PR #1 if branch policy allows.
+1. Owner decision on the 2 spring-webmvc CVEs (see above); everything else in Spring Template passes (tests + container smoke). Then merge PR #1.
 2. Owner decisions: Terraform state backend; Render/Neon credentials as GitHub Environment secrets (never in Git).
 3. Add terraform-plan workflow_dispatch (environment-gated), then DEV plan once credentials exist.
 4. Choose OIDC provider (evaluate Keycloak on Render vs hosted OIDC; cost) via ADR.
