@@ -1,0 +1,40 @@
+"""Conservative component selection for CI; never a deployment selector."""
+import argparse
+import json
+from pathlib import Path
+import yaml
+
+APPS = {"client", "business", "pro", "control"}
+
+def affected(paths, services):
+    all_components = set(services) | {"app:" + a for a in APPS}
+    selected = set()
+    for path in paths:
+        parts = path.split("/")
+        if len(parts) >= 3 and parts[0] == "services" and parts[1] in services:
+            selected.add(parts[1])
+        elif len(parts) >= 3 and parts[0] == "apps" and parts[1] in APPS:
+            selected.add("app:" + parts[1])
+        elif path.endswith(".md") and (len(parts) == 1 or parts[0] == "architecture"):
+            continue
+        else:
+            return sorted(all_components)
+    # Until contract-level consumer mapping exists, conservatively test
+    # declared transitive consumers and app consumers of backend changes.
+    changed = True
+    while changed:
+        before = len(selected)
+        for name, spec in services.items():
+            if selected.intersection(spec.get("dependencies", [])):
+                selected.add(name)
+        changed = len(selected) != before
+    if selected.intersection(services):
+        selected.update("app:" + a for a in APPS)
+    return sorted(selected)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("paths", nargs="*")
+    args = parser.parse_args()
+    registry = yaml.safe_load(Path("architecture/service-registry.yaml").read_text())
+    print(json.dumps(affected(args.paths, registry["services"])))
