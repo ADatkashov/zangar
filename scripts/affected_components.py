@@ -1,6 +1,8 @@
 """Conservative component selection for CI; never a deployment selector."""
 import argparse
 import json
+import subprocess
+import sys
 from pathlib import Path
 import yaml
 
@@ -32,9 +34,37 @@ def affected(paths, services):
         selected.update("app:" + a for a in APPS)
     return sorted(selected)
 
+def affected_for_diff(base, head, services, *, merge_base=False):
+    if not base or not head:
+        return affected([""], services)
+    revision_range = f"{base}...{head}" if merge_base else f"{base}..{head}"
+    diff = subprocess.run(
+        ["git", "diff", "--name-only", "--no-renames", "-z", revision_range, "--"],
+        capture_output=True,
+        check=False,
+    )
+    if diff.returncode:
+        print("Git diff unavailable. Selecting every component.", file=sys.stderr)
+        return affected([""], services)
+    paths = diff.stdout.decode("utf-8", errors="surrogateescape").split("\0")
+    return affected(paths[:-1], services)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", nargs="*")
+    parser.add_argument("--git-diff", nargs=2, metavar=("BASE", "HEAD"))
+    parser.add_argument("--merge-base", action="store_true")
+    parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
+    if args.merge_base and not args.git_diff:
+        parser.error("--merge-base requires --git-diff")
+    if sum((bool(args.paths), bool(args.git_diff), args.all)) > 1:
+        parser.error("choose paths, --git-diff, or --all")
     registry = yaml.safe_load(Path("architecture/service-registry.yaml").read_text())
-    print(json.dumps(affected(args.paths, registry["services"])))
+    services = registry["services"]
+    if args.git_diff:
+        selected = affected_for_diff(*args.git_diff, services, merge_base=args.merge_base)
+    else:
+        selected = affected([""] if args.all else args.paths, services)
+    print(json.dumps(selected))

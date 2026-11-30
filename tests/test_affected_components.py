@@ -1,5 +1,10 @@
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
-from scripts.affected_components import affected
+from unittest.mock import patch
+
+from scripts.affected_components import affected, affected_for_diff
 
 SERVICES = {"identity":{"dependencies":[]}, "taxi":{"dependencies":["identity"]}, "food":{"dependencies":["identity"]}}
 
@@ -20,3 +25,46 @@ class AffectedTest(unittest.TestCase):
         result = affected(["services/taxi/a", "services/food/b"], SERVICES)
         self.assertIn("taxi", result)
         self.assertIn("food", result)
+
+
+class GitDiffTest(unittest.TestCase):
+    def test_push_pr_and_missing_history(self):
+        with TemporaryDirectory() as directory:
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-C", directory, *args], text=True, stderr=subprocess.PIPE
+                ).strip()
+
+            def commit(path):
+                file = Path(directory, path)
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(path, encoding="utf-8")
+                git("add", path)
+                git("commit", "-m", path)
+                return git("rev-parse", "HEAD")
+
+            git("init")
+            git("config", "user.name", "ZANGAR Tests")
+            git("config", "user.email", "tests@example.invalid")
+            root = commit("README.md")
+            base = commit("services/food/source")
+            git("checkout", "--detach", root)
+            head = commit("services/taxi/source")
+            real_run = subprocess.run
+
+            def run_in_repo(*args, **kwargs):
+                return real_run(*args, cwd=directory, **kwargs)
+
+            with patch("scripts.affected_components.subprocess.run", side_effect=run_in_repo):
+                self.assertEqual(
+                    affected(["services/taxi/source"], SERVICES),
+                    affected_for_diff(base, head, SERVICES, merge_base=True),
+                )
+                self.assertEqual(
+                    affected(["services/taxi/source", "services/food/source"], SERVICES),
+                    affected_for_diff(base, head, SERVICES),
+                )
+                self.assertEqual(
+                    affected(["unknown"], SERVICES),
+                    affected_for_diff("0" * 40, head, SERVICES),
+                )
