@@ -1,0 +1,30 @@
+name: Database Isolation
+on:
+  push:
+    branches: [main]
+    paths: ['infrastructure/local/database/**', '.github/workflows/database-isolation.yml']
+  pull_request:
+    paths: ['infrastructure/local/database/**', '.github/workflows/database-isolation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infrastructure/local/database
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate disposable credentials
+        run: |
+          for name in LOCAL_POSTGRES_PASSWORD GEOGRAPHY_APP_PASSWORD GEOGRAPHY_MIGRATION_PASSWORD FLAGS_APP_PASSWORD FLAGS_MIGRATION_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: docker compose up -d --wait
+      - run: sh verify.sh
+      - if: always()
+        run: docker compose down -v
