@@ -1,0 +1,17 @@
+version: 1
+status: approved_target
+products:
+  taxi: {group: mobility, backend: taxi}
+  delivery: {group: logistics, backend: delivery}
+  food: {group: food, backend: food}
+  shopping: {group: commerce, backend: commerce}
+  groceries: {group: commerce, backend: commerce, extraction: conditional}
+  flowers-gifts: {group: commerce, backend: commerce}
+  home-services: {group: services, backend: home-services}
+  beauty: {group: services, backend: beauty}
+  education: {group: services, backend: education}
+  auto: {group: auto, backend: auto}
+  health: {group: health, backend: health}
+  events: {group: entertainment, backend: entertainment}
+  leisure: {group: entertainment, backend: entertainment, extraction: conditional}
+# Target ownership, not evidence of implementation or launch.
