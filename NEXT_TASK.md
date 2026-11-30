@@ -13,3 +13,6 @@ F05 JDK fixtures and experimental Spring template.
 4. Verify immutable artifacts, independent deployment/rollback and failure isolation; branch rules and security gates.
 5. F06 OIDC and resource authorization, then F07 contracts/events, F08 infrastructure, F09 four apps, F10 acceptance.
 No KUNDE migration, AI, production provisioning or paid commitments. Foundation remains unaccepted.
+
+## Infrastructure requirement (owner-approved)
+Use Terraform for Render and Neon. Implement reusable modules, DEV plan first, isolated environment/service state as appropriate, GitHub Actions validation/plan/controlled apply, and drift/import procedures. See architecture/standards/infrastructure-standard.md. Provider capabilities, credentials and costs must be verified before provisioning. No apply or paid resources authorized by this requirement alone.
