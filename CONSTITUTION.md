@@ -16,3 +16,5 @@ Status: foundational requirements; implementation decisions recorded separately 
 
 12. MASTER_STRATEGY.md is owner-approved as of 2026-12-01: eight business groups, thirteen products, ten target business backends, four apps. Groups, products and deployment units are distinct. Technical platform capabilities are not automatically standalone services. Registries define target ownership, not implementation status.
 13. Every agent session must follow the mandatory bootstrap and handoff in AGENTS.md. Strategic changes require owner approval. Development and commercial activation are separate; validate demand early and keep unreleased products disabled.
+
+14. Terraform is mandatory for Render and Neon infrastructure. Environment and state isolation, least privilege, reviewed plans, controlled apply, and secret protection are required. Flyway owns schema migrations; infrastructure changes must not force coordinated application releases.
