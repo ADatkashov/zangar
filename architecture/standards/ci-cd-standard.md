@@ -1,0 +1,3 @@
+# Independent CI/CD standard
+
+CI impact selection and deployment selection are separate. A dependency change can require consumer compatibility tests, but never implies consumer deployment. Unknown paths select all components. Until precise contract consumers are recorded, backend changes conservatively select all four app consumers. Each component release must have its own artifact digest, environment lock, deployment credentials and rollback target. Required gates must verify expected jobs and fail on missing or failed jobs. Full regression is scheduled/manual, not a substitute for mandatory checks. Use merge-base diffs for PRs and before/after diffs for pushes, with conservative fallback for missing history. Do not treat an unimplemented component as a passing build.
