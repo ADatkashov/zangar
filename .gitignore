@@ -1,2 +1,13 @@
 __pycache__/
 services/*/build/
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform/
+tfplan*
+crash.log
+.env
