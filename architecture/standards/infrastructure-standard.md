@@ -1,0 +1,9 @@
+# Infrastructure standard
+Mandatory Terraform for Render and Neon. DEV first; TEST and PROD are future isolated environments, not provisioning commitments.
+- Verify maintained provider versions and supported resource types against official documentation. Pin versions and commit dependency lock files. Document unsupported resources and controlled bootstrap/import procedures; no silent manual drift.
+- Reusable modules for Render service hosting and Neon projects/databases/roles where supported. Separate environment state and service lifecycle boundaries; shared infrastructure has its own state. Never duplicate ownership of a resource across states.
+- Remote encrypted state with locking, restricted access and recovery; select backend after capability/cost review. State and plan files may contain secrets; never commit them or publish unrestricted artifacts.
+- GitHub Actions: fmt, init, validate, security checks, scoped plan on PR or manual dispatch; apply only reviewed exact plan from trusted revision with environment approvals, concurrency locks and least-privilege credentials. No automatic destroy or unapproved paid provisioning. Protect databases from accidental deletion.
+- Render services independently deployed from immutable artifacts where supported; choose one owner for release-specific configuration to avoid Terraform/deployment drift. No unrelated service redeploy. Neon database and runtime/migration role isolation; shared physical infrastructure initially permitted, explicit risk. Flyway owns schema and data migrations, not Terraform.
+- Verify provider limits, regions, pricing, secrets handling, backup/restore, drift detection, rollback and failure isolation. No production secrets in Git. No paid resources or destructive operations without explicit approval.
+- Record actual plan/apply results and blockers in NEXT_TASK.md. Do not claim infrastructure provisioned based on configuration alone.
