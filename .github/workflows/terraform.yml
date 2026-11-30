@@ -25,9 +25,6 @@ jobs:
           terraform init -backend=false -input=false -lockfile=readonly
           terraform validate
       - name: Security scan (misconfiguration)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: infrastructure/terraform
-          severity: HIGH,CRITICAL
-          exit-code: '1'
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.57.1 \
+            config --severity HIGH,CRITICAL --exit-code 1 /src/infrastructure/terraform

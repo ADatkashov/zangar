@@ -58,10 +58,7 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/whoami"); test "$code" = 401
           docker stop -t 30 zref-app
           test "$(docker inspect zref-app --format '{{.State.ExitCode}}')" = 0
-      - name: Container vulnerability scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: zangar-reference:ci
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
+      - name: Container vulnerability scan (Trivy, CRITICAL fixable)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
+            image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-reference:ci
