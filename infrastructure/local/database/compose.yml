@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:?Set a disposable local password}
+      GEOGRAPHY_APP_PASSWORD: ${GEOGRAPHY_APP_PASSWORD:?Required}
+      GEOGRAPHY_MIGRATION_PASSWORD: ${GEOGRAPHY_MIGRATION_PASSWORD:?Required}
+      FLAGS_APP_PASSWORD: ${FLAGS_APP_PASSWORD:?Required}
+      FLAGS_MIGRATION_PASSWORD: ${FLAGS_MIGRATION_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
