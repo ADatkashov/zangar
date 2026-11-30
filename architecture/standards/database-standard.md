@@ -1,0 +1,3 @@
+# Database standard
+
+Use separate logical databases and application/migration identities; revoke public connection privileges where applicable. No cross-database queries or shared ownership. Use service-local Flyway history, backward-compatible expand-contract changes, bounded connection pools and tested backups. Record RPO/RTO per service. Shared clusters are an explicit cost/availability tradeoff. Dedicated clusters, read replicas, partitioning and sharding require workload evidence. Geography and tenant placement are domain-specific; globally unique IDs do not replace authorization. Restore drills must verify isolation and data integrity.
