@@ -4,7 +4,7 @@ Mission: Your City. Your Life. International everyday ecosystem, Almaty first.
 ## Business and product model
 Eight business groups, thirteen products, ten target independently deployable business backends. See business and product registries. Business groups are not legal entities or deployment units. Separate teams, P&L and companies only when justified by economics, regulation and scale.
 ## Architecture
-Independent coarse-grained Spring Boot business backends, each internally modular; Java 21, Gradle, PostgreSQL, Flutter. Separate databases, roles, migrations, contracts, tests, artifacts, deployment and rollback per backend; shared physical PostgreSQL initially allowed with explicit shared failure risk. No cross-database access or business-code imports. Versioned compatible APIs/events, local JWT validation and resource authorization, outbox/idempotency when needed, expand-contract migrations. Multi-city, country, tenant and legal-entity isolation. Scale independently on measured demand.
+Independent coarse-grained Spring Boot business backends, each internally modular; Java 21, Spring Boot 4.x / Spring Framework 7.x (ADR-004), Gradle, PostgreSQL, Flutter. Separate databases, roles, migrations, contracts, tests, artifacts, deployment and rollback per backend; shared physical PostgreSQL initially allowed with explicit shared failure risk. No cross-database access or business-code imports. Versioned compatible APIs/events, local JWT validation and resource authorization, outbox/idempotency when needed, expand-contract migrations. Multi-city, country, tenant and legal-entity isolation. Scale independently on measured demand.
 Four apps: ZANGAR (consumer), ZANGAR Business, ZANGAR Pro, ZANGAR Control; shared Flutter design, networking, auth, localization and maps SDK. ZANGAR Maps separate project, initially pragmatic open data/provider abstraction, not a full commercial map competitor. AI deferred.
 Shared platform capabilities are not automatically microservices: established OIDC, payment provider integration, notifications, organizations, geography reference module, feature flags, object storage, audit, observability, PostgreSQL search initially. Reviews and promotions domain-owned; loyalty later. No universal order, booking or catalog across businesses. No premature Kubernetes, service mesh, sharding, own bank or payment processing. Geography and feature-flags pilots are CI fixtures, not approved production deployments.
 ## Delivery and launch
@@ -16,3 +16,7 @@ This strategy and Constitution govern all sessions. Older proposed architecture 
 
 ## Infrastructure as Code — owner requirement
 Render for backend hosting and Neon for PostgreSQL are the initial target providers. Terraform is mandatory for provisioning and managing supported resources, with GitHub Actions validation, plan and controlled apply. Separate environments and state boundaries; independent service deployment and rollback. Flyway owns schema migrations. No paid provisioning without separate approval.
+
+
+## Decisions 2026-11-30 (owner)
+Spring Boot 4.x / Spring Framework 7.x on Java 21 is the backend baseline (ADR-004). Terraform state: ADR-005. OIDC: Keycloak primary, ZITADEL fallback (ADR-006).

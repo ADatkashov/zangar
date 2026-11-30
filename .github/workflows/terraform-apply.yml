@@ -1,0 +1,66 @@
+name: Terraform Apply
+# Applies exactly the saved plan from a Terraform Plan run of the SAME commit. Requires GitHub Environment approval.
+# PROD is intentionally not selectable. No destroy is possible (plan workflow refuses deletes).
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [dev]
+      plan_run_id:
+        description: Run ID of the Terraform Plan workflow run to apply
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: terraform-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    env:
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_OWNER_ID: ${{ secrets.RENDER_OWNER_ID }}
+      PLAN_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
+      PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+    steps:
+      - name: Verify plan run is a successful Plan workflow run for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r name concl sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PLAN_RUN_ID" --jq '[.name,.conclusion,.head_sha]|@tsv')
+          test "$name" = "Terraform Plan"
+          test "$concl" = "success"
+          test "$sha" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-${{ github.sha }}
+          run-id: ${{ inputs.plan_run_id }}
+          github-token: ${{ github.token }}
+          path: plan
+      - name: init and decrypt plan
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: |
+          terraform init -input=false -lockfile=readonly
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PLAN_KEY -in "$GITHUB_WORKSPACE/plan/tfplan.enc" -out tfplan
+      - name: apply saved plan
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: terraform apply -input=false -lock-timeout=60s tfplan
+      - name: record outcome
+        if: always()
+        run: echo "apply job status=${{ job.status }} commit=$GITHUB_SHA plan_run=$PLAN_RUN_ID" >> "$GITHUB_STEP_SUMMARY"

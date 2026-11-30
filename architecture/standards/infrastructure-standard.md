@@ -7,3 +7,5 @@ Mandatory Terraform for Render and Neon. DEV first; TEST and PROD are future iso
 - Render services independently deployed from immutable artifacts where supported; choose one owner for release-specific configuration to avoid Terraform/deployment drift. No unrelated service redeploy. Neon database and runtime/migration role isolation; shared physical infrastructure initially permitted, explicit risk. Flyway owns schema and data migrations, not Terraform.
 - Verify provider limits, regions, pricing, secrets handling, backup/restore, drift detection, rollback and failure isolation. No production secrets in Git. No paid resources or destructive operations without explicit approval.
 - Record actual plan/apply results and blockers in NEXT_TASK.md. Do not claim infrastructure provisioned based on configuration alone.
+
+- State backend decision: ADR-005 (HCP Terraform Free, local execution, one workspace per environment). Plan/apply workflows: terraform-plan.yml (manual, encrypted plan artifact, refuses deletes) and terraform-apply.yml (manual, main only, environment approval, same-commit plan, concurrency lock, DEV only).

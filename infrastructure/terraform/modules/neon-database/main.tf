@@ -3,7 +3,7 @@
 # become members of neon_superuser. The least-privilege runtime role is created by
 # infrastructure/scripts/neon-bootstrap.sql executed as the migration role. See infrastructure-standard.md.
 terraform {
-  required_version = ">= 1.9.0, < 2.0.0"
+  required_version = ">= 1.12.0, < 2.0.0"
   required_providers {
     neon = { source = "kislerdm/neon", version = "0.18.0" }
   }

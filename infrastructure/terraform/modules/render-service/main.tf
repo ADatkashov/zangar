@@ -2,7 +2,7 @@
 # Release ownership: Terraform owns infrastructure (plan, region, health check, env var NAMES, scaling).
 # The deployment pipeline owns the running image tag/digest; runtime_source is therefore ignored after creation.
 terraform {
-  required_version = ">= 1.9.0, < 2.0.0"
+  required_version = ">= 1.12.0, < 2.0.0"
   required_providers {
     render = { source = "render-oss/render", version = "1.9.1" }
   }

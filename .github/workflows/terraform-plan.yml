@@ -1,0 +1,68 @@
+name: Terraform Plan
+# Manual only: never runs on pull requests, so untrusted code never sees credentials.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [dev]
+permissions:
+  contents: read
+concurrency:
+  group: terraform-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment }}-plan
+    env:
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_OWNER_ID: ${{ secrets.RENDER_OWNER_ID }}
+      PLAN_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
+    steps:
+      - name: Preflight (reports presence only, never values)
+        run: |
+          missing=0
+          for n in TF_CLOUD_ORGANIZATION TF_TOKEN_app_terraform_io NEON_API_KEY RENDER_API_KEY RENDER_OWNER_ID PLAN_KEY; do
+            if [ -z "${!n}" ]; then echo "::error::missing credential/variable: $n"; missing=1; else echo "present: $n"; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - name: init
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: terraform init -input=false -lockfile=readonly
+      - name: plan
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: terraform plan -input=false -lock-timeout=60s -out=tfplan
+      - name: Refuse destructive plans
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: |
+          terraform show -json tfplan > plan.json
+          deletes=$(jq '[.resource_changes[]?|select(.change.actions|index("delete"))]|length' plan.json)
+          echo "resources to delete: $deletes"
+          rm plan.json
+          test "$deletes" = 0
+      - name: Plan summary
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: |
+          echo '### Terraform plan (no secrets shown: sensitive values are masked by Terraform)' >> "$GITHUB_STEP_SUMMARY"
+          terraform show -no-color tfplan | tail -n 200 >> "$GITHUB_STEP_SUMMARY"
+      - name: Encrypt plan (plan files can contain secrets)
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PLAN_KEY -in tfplan -out tfplan.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-${{ github.sha }}
+          path: infrastructure/terraform/environments/${{ inputs.environment }}/tfplan.enc
+          retention-days: 3
+          if-no-files-found: error
