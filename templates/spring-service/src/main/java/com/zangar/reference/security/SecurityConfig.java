@@ -1,6 +1,6 @@
 package com.zangar.reference.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.zangar.reference.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collection;
