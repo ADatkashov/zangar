@@ -1,10 +1,16 @@
 # Next task
 
-- F01: Constitution and owner authorization recorded.
-- F02: Proposed service registry and dependency validation are in place. Service ownership contacts and criticality still need to be recorded.
-- F03: Database ownership ADR and standard are proposed. Physical isolation awaits runnable services.
-- F04: The Architecture Gate validates the registry, runs selector tests, and reports affected components for pull requests and pushes. Manual runs select all components. The foundation gate now checks registry, impact and selected pilot build results. Release workflows remain pending.
+F01: Constitution and autonomous owner authorization committed.
+F02: Proposed registry, dependency validation and dynamic pilot build matrix committed.
+F03: Local PostgreSQL fixture, separate database and role provisioning, isolation assertions and CI workflow committed. Execution not verified.
+F04: Git diff selection, foundation gate and independent manual container packaging committed. Registry publication, deployment and rollback pending.
+F05: Two standalone JDK pilots and experimental Spring Boot/Gradle template committed. Template test and container workflow committed; results not verified.
 
-- F05: Geography and Feature Flags have standalone Java 21 builds, container recipes and HTTP smoke checks. Their artifacts have been built and smoke-tested locally. Container builds and independent deployment still need verification.
+## Acceptance blockers (in order)
+1. Obtain actual GitHub Actions results for Architecture Gate, Spring Template, Database Isolation and Service Package for both pilots. Combined commit status returned no checks; do not infer success.
+2. Verify dependency/security baseline and Gradle wrapper. Keep production Flyway migration credentials out of runtime; protect migration history from app writes.
+3. Migrate Geography and Feature Flags separately to Spring Boot; preserve HTTP health contract or update smoke checks atomically. Run independent database integration tests and cross-service access denial.
+4. Publish immutable service artifacts, deploy and roll back each independently; verify failure isolation and scaling.
+5. Integrate required security and architecture checks with branch rules, then proceed to F06 Identity/OIDC.
 
-Next: validate independent container packaging, releases and rollback for the two pilots, then continue with F06 identity and security foundation.
+No KUNDE migration, product AI or production provisioning. Do not mark foundation accepted until evidence is recorded.
