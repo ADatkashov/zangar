@@ -1,0 +1,3 @@
+# Local database isolation fixture
+
+Disposable development/CI PostgreSQL cluster. Export five distinct disposable passwords using the variables in compose.yml. Run docker compose up -d --wait, then sh verify.sh. Never use production credentials. Initialization runs only on an empty data directory. The fixture verifies separate database access and application versus migration privileges, not physical failure isolation. Default table grants are for the fixture; production Flyway history must be explicitly excluded from application write access. Production roles, backup and restore policies require separate validation.
