@@ -23,6 +23,10 @@ for service in geography flags; do
     app=$FLAGS_APP_PASSWORD migration=$FLAGS_MIGRATION_PASSWORD
   fi
   query "${service}_migration" "$migration" "$own" 'CREATE TABLE IF NOT EXISTS isolation_probe (id integer PRIMARY KEY)'
+  query "${service}_migration" "$migration" "$own" "GRANT SELECT, INSERT, UPDATE, DELETE ON isolation_probe TO ${service}_app"
+  query "${service}_migration" "$migration" "$own" 'CREATE TABLE IF NOT EXISTS flyway_schema_history (installed_rank integer PRIMARY KEY)'
+  deny 'permission denied for table' "${service}_app" "$app" "$own" 'INSERT INTO flyway_schema_history VALUES (1)'
+  deny 'permission denied for table' "${service}_app" "$app" "$own" 'SELECT * FROM flyway_schema_history'
   query "${service}_app" "$app" "$own" 'INSERT INTO isolation_probe VALUES (1) ON CONFLICT DO NOTHING'
   test "$(query "${service}_app" "$app" "$own" 'SELECT count(*) FROM isolation_probe')" = 1
   deny 'permission denied for database' "${service}_app" "$app" "$other" 'SELECT 1'
