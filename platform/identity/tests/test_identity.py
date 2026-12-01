@@ -8,7 +8,7 @@ from kc import adm, create_user, delete_user, http, login, refresh, token, token
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "kc_realm.py"
 ENV = kc.os.environ.get("KC_ENV", "local")
-OTP_SECRET = "ZangarTestSecret-123"  # test-only value; real operators enroll their own secret
+OTP_SECRET = kc.OTP_SECRET
 
 
 def realm_tool(cmd, *extra):

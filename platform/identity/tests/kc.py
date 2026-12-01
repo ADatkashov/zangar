@@ -7,6 +7,8 @@ KC = os.environ.get("KC_URL", "http://localhost:8180")
 REALM = os.environ.get("KC_REALM", "zangar-local")
 BASE = f"{KC}/realms/{REALM}"
 ADMIN = f"{KC}/admin/realms/{REALM}"
+# Random per run: a test-only OTP secret for users created by the tests (never a real credential).
+OTP_SECRET = secrets.token_hex(10)
 REDIRECT = {"zangar-client": "zangar://callback", "zangar-business": "zangar-business://callback",
             "zangar-pro": "zangar-pro://callback", "zangar-control": "zangar-control://callback"}
 

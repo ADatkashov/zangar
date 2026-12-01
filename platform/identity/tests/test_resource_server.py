@@ -5,7 +5,7 @@ import kc
 from kc import adm, create_user, delete_user, http, tokens
 
 API = os.environ.get("API_URL")
-OTP = "ZangarTestSecret-123"
+OTP = kc.OTP_SECRET
 
 
 def call(path, access=None):
