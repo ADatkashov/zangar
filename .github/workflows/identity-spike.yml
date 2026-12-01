@@ -45,6 +45,9 @@ jobs:
           curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
       - name: Run identity spike
         run: API_URL=http://localhost:8081 python spikes/identity/spike.py
+      - name: Keycloak log tail on failure
+        if: failure()
+        run: docker logs kc 2>&1 | grep -iE 'error|exception|unrecognized|failed' | cut -c1-300 | head -15
       - name: Template log on failure (ECS JSON; contains no credentials)
         if: failure()
         run: grep -E '"log.level":"(ERROR|WARN)"|"level":"(ERROR|WARN)"' /tmp/template.log | cut -c1-1500 | head -20
