@@ -57,7 +57,7 @@ jobs:
         run: |
           echo '### Terraform plan (no secrets shown: sensitive values are masked by Terraform)' >> "$GITHUB_STEP_SUMMARY"
           terraform show -no-color tfplan | tail -n 200 >> "$GITHUB_STEP_SUMMARY"
-      - name: Encrypt plan (authenticated: OpenPGP AES-256 with integrity protection; plan files can contain secrets)
+      - name: Encrypt plan with OpenPGP AES-256 (integrity protected)
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
           printf '%s' "$PLAN_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
