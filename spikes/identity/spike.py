@@ -74,8 +74,11 @@ def login(username, password, scope="openid"):
     s, page, _ = http("GET", f"{BASE}/protocol/openid-connect/auth?" + urllib.parse.urlencode(q), opener=op)
     m = re.search(r'action="([^"]+)"', page)
     assert s == 200 and m, f"no login form ({s})"
-    s, _, h = http("POST", html.unescape(m.group(1)), {"username": username, "password": password}, opener=op, form=True)
+    s, body, h = http("POST", html.unescape(m.group(1)), {"username": username, "password": password}, opener=op, form=True)
     loc = h.get("Location", "")
+    if not (s == 302 and loc.startswith("zangar://callback")):
+        text = re.sub(r"<[^>]+>", " ", body)
+        print("DEBUG login response:", s, "cookies:", [c.name for c in jar], re.sub(r"\s+", " ", text)[:300])
     assert s == 302 and loc.startswith("zangar://callback"), f"login failed {s}"
     code = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query)["code"][0]
     return code, verifier
