@@ -1,0 +1,210 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'browser.dart';
+import 'config.dart';
+import 'errors.dart';
+import 'pkce.dart';
+import 'storage.dart';
+import 'tokens.dart';
+
+enum AuthState { unknown, unauthenticated, authenticated, sessionExpired }
+
+/// Events the app reacts to without parsing HTTP: a forbidden response means "signed in, not allowed" (show an access screen,
+/// do NOT sign out); sessionExpired means "sign in again".
+enum IdentityEvent { forbidden, sessionExpired }
+
+class IdentitySession {
+  IdentitySession({
+    required this.config,
+    required SecureStore store,
+    required AuthBrowser browser,
+    http.Client? httpClient,
+    DateTime Function()? now,
+  })  : _store = store,
+        _browser = browser,
+        _http = httpClient ?? http.Client(),
+        _now = now ?? (() => DateTime.now().toUtc());
+
+  static const _storeKey = 'zangar.identity.session';
+
+  final IdentityConfig config;
+  final SecureStore _store;
+  final AuthBrowser _browser;
+  final http.Client _http;
+  final DateTime Function() _now;
+
+  TokenSet? _tokens;
+  Future<TokenSet>? _refreshing; // single-flight: at most one refresh request is ever in flight
+  AuthState _state = AuthState.unknown;
+  final _states = StreamController<AuthState>.broadcast();
+  final _events = StreamController<IdentityEvent>.broadcast();
+
+  AuthState get state => _state;
+  Stream<AuthState> get states => _states.stream;
+  Stream<IdentityEvent> get events => _events.stream;
+
+  void _set(AuthState s) {
+    if (_state == s) return;
+    _state = s;
+    _states.add(s);
+  }
+
+  /// Loads a previous session from secure storage. Does not touch the network.
+  Future<bool> restore() async {
+    final raw = await _store.read(_storeKey);
+    if (raw == null) {
+      _set(AuthState.unauthenticated);
+      return false;
+    }
+    try {
+      _tokens = TokenSet.fromJson(json.decode(raw) as Map<String, dynamic>);
+    } on Object {
+      await _store.delete(_storeKey);
+      _set(AuthState.unauthenticated);
+      return false;
+    }
+    _set(AuthState.authenticated);
+    return true;
+  }
+
+  /// Authorization Code + PKCE (S256) in the system browser, with state and nonce validation.
+  Future<void> login() async {
+    final p = PkceSession();
+    final url = config.authorizationEndpoint.replace(queryParameters: {
+      'client_id': config.clientId,
+      'response_type': 'code',
+      'scope': config.scopes.join(' '),
+      'redirect_uri': config.redirectUri,
+      'state': p.state,
+      'nonce': p.nonce,
+      'code_challenge': p.challenge,
+      'code_challenge_method': 'S256',
+    });
+    final callback = await _browser.authorize(url, config.callbackScheme);
+    if (callback == null) throw LoginCancelledException();
+    final q = callback.queryParameters;
+    if (q['error'] != null) throw LoginFailedException('provider error: ${q['error']}');
+    if (q['state'] != p.state) throw LoginFailedException('state mismatch');
+    final code = q['code'];
+    if (code == null || code.isEmpty) throw LoginFailedException('missing code');
+
+    final res = await _post({
+      'grant_type': 'authorization_code',
+      'client_id': config.clientId,
+      'code': code,
+      'redirect_uri': config.redirectUri,
+      'code_verifier': p.verifier,
+    });
+    if (res.statusCode != 200) throw LoginFailedException('token endpoint answered ${res.statusCode}');
+    final tokens = TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now());
+    _validateIdToken(tokens.idToken, p.nonce);
+    await _accept(tokens);
+  }
+
+  void _validateIdToken(String? idToken, String nonce) {
+    if (idToken == null) throw LoginFailedException('no id_token');
+    final c = unverifiedClaims(idToken);
+    if (c['iss'] != config.issuer) throw LoginFailedException('issuer mismatch');
+    final aud = c['aud'];
+    if (!(aud == config.clientId || (aud is List && aud.contains(config.clientId)))) throw LoginFailedException('audience mismatch');
+    if (c['nonce'] != nonce) throw LoginFailedException('nonce mismatch');
+  }
+
+  Future<void> _accept(TokenSet t) async {
+    await _store.write(_storeKey, json.encode(t.toJson())); // persist BEFORE use: a rotated token must never be lost
+    _tokens = t;
+    _set(AuthState.authenticated);
+  }
+
+  /// A valid access token. Refreshes (single-flight) when it is about to expire or [forceRefresh] is set.
+  Future<String> accessToken({bool forceRefresh = false}) async {
+    final t = _tokens;
+    if (t == null) throw SessionExpiredException();
+    if (!forceRefresh && t.isFresh(_now(), config.expirySkew)) return t.accessToken;
+    return (await _refresh()).accessToken;
+  }
+
+  Future<TokenSet> _refresh() {
+    // Concurrent callers share ONE request. With refresh-token rotation and reuse detection, two parallel refreshes of the same
+    // token would make Keycloak revoke the whole token family and sign the user out.
+    return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  }
+
+  Future<TokenSet> _doRefresh() async {
+    final current = _tokens;
+    if (current == null) throw SessionExpiredException();
+    final http.Response res;
+    try {
+      res = await _post({'grant_type': 'refresh_token', 'client_id': config.clientId, 'refresh_token': current.refreshToken});
+    } on Object catch (e) {
+      throw IdentityNetworkException(e.toString());
+    }
+    if (res.statusCode == 200) {
+      final t = TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now());
+      await _accept(t);
+      return t;
+    }
+    if (res.statusCode == 400 || res.statusCode == 401) {
+      await _expire();
+      throw SessionExpiredException();
+    }
+    throw IdentityNetworkException('token endpoint answered ${res.statusCode}'); // 5xx/429: keep the session, try later
+  }
+
+  Future<void> _expire() async {
+    _tokens = null;
+    await _store.delete(_storeKey);
+    _set(AuthState.sessionExpired);
+    _events.add(IdentityEvent.sessionExpired);
+  }
+
+  /// Sends [request] with a bearer token. 401: refresh once (unless another caller already did) and retry once; still 401 means
+  /// the session is gone. 403: the user is signed in but not allowed: no refresh, [IdentityEvent.forbidden] is emitted.
+  Future<http.Response> send(http.BaseRequest Function() build) async {
+    final used = await accessToken();
+    var res = await _sendWith(build(), used);
+    if (res.statusCode == 401) {
+      final latest = _tokens?.accessToken;
+      final retryWith = (latest != null && latest != used) ? latest : await accessToken(forceRefresh: true);
+      res = await _sendWith(build(), retryWith);
+      if (res.statusCode == 401) {
+        await _expire();
+        throw SessionExpiredException();
+      }
+    }
+    if (res.statusCode == 403) _events.add(IdentityEvent.forbidden);
+    return res;
+  }
+
+  Future<http.Response> _sendWith(http.BaseRequest r, String token) async {
+    r.headers['Authorization'] = 'Bearer $token';
+    return http.Response.fromStream(await _http.send(r));
+  }
+
+  /// Ends the server session (the refresh token is revoked) and forgets everything locally. Local data is cleared even when the
+  /// network call fails.
+  Future<void> logout() async {
+    final t = _tokens;
+    _tokens = null;
+    await _store.delete(_storeKey);
+    _set(AuthState.unauthenticated);
+    if (t != null) {
+      try {
+        await _post({'client_id': config.clientId, 'refresh_token': t.refreshToken}, endpoint: config.logoutEndpoint);
+      } on Object {
+        // best effort: the server session expires by itself
+      }
+    }
+  }
+
+  Future<http.Response> _post(Map<String, String> body, {Uri? endpoint}) =>
+      _http.post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body);
+
+  Future<void> dispose() async {
+    await _states.close();
+    await _events.close();
+  }
+}

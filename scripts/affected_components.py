@@ -22,6 +22,8 @@ def affected(paths, services):
             selected.add(parts[1])
             if parts[2] != "contract":
                 isolated.add(parts[1])
+        elif len(parts) >= 3 and parts[0] == "packages" and parts[1] == "zangar_identity":
+            selected.update("app:" + a for a in APPS)   # shared SDK: its consumers are the four apps, not the backends
         elif len(parts) >= 3 and parts[0] == "services" and parts[1] in services:
             selected.add(parts[1])
         elif len(parts) >= 3 and parts[0] == "apps" and parts[1] in APPS:

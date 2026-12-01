@@ -1,0 +1,11 @@
+name: zangar_identity
+description: Shared OIDC (Authorization Code + PKCE) identity core for the four ZANGAR apps. Pure Dart; Flutter adapters (AppAuth browser, secure storage) plug in through small interfaces.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.0.0
+dependencies:
+  crypto: ^3.0.3
+  http: ^1.2.0
+dev_dependencies:
+  test: ^1.25.0
