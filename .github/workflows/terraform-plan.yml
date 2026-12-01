@@ -13,11 +13,13 @@ permissions:
 concurrency:
   group: terraform-${{ inputs.environment }}
   cancel-in-progress: false
+# identity-dev reuses the existing `dev`/`dev-plan` GitHub Environments (same protections and credentials) until the owner creates dedicated
+# `identity-dev`/`identity-dev-plan` ones and sets the repository variable IDENTITY_DEDICATED_ENVIRONMENTS=true.
 jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ inputs.environment }}-plan
+    environment: ${{ (inputs.environment == 'identity-dev' && vars.IDENTITY_DEDICATED_ENVIRONMENTS != 'true') && 'dev' || inputs.environment }}-plan
     env:
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
