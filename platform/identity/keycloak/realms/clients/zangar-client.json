@@ -1,0 +1,55 @@
+{
+  "clientId": "zangar-client",
+  "name": "ZANGAR",
+  "description": "Consumer mobile app (Flutter, Android/iOS). Public client, Authorization Code + PKCE S256, system browser.",
+  "enabled": true,
+  "publicClient": true,
+  "standardFlowEnabled": true,
+  "directAccessGrantsEnabled": false,
+  "implicitFlowEnabled": false,
+  "serviceAccountsEnabled": false,
+  "fullScopeAllowed": false,
+  "redirectUris": "{{redirectUris}}",
+  "webOrigins": [],
+  "rootUrl": "",
+  "frontchannelLogout": false,
+  "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "post.logout.redirect.uris": "{{postLogoutRedirectUris}}",
+    "client.session.idle.timeout": "2592000",
+    "client.session.max.lifespan": "7776000",
+    "access.token.lifespan": "300",
+    "oauth2.device.authorization.grant.enabled": "false",
+    "backchannel.logout.session.required": "true",
+    "require.pushed.authorization.requests": "false"
+  },
+  "defaultClientScopes": [
+    "basic",
+    "acr",
+    "zangar-roles"
+  ],
+  "optionalClientScopes": [
+    "zangar-phone",
+    "profile",
+    "email"
+  ],
+  "protocolMappers": [
+    {
+      "name": "audience-zangar-api",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {
+        "included.custom.audience": "zangar-api",
+        "access.token.claim": "true",
+        "id.token.claim": "false",
+        "introspection.token.claim": "true"
+      }
+    }
+  ],
+  "x-zangar": {
+    "requiredRole": "consumer",
+    "scopeRoles": [
+      "consumer"
+    ]
+  }
+}

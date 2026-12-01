@@ -1,0 +1,26 @@
+# Prometheus alert rules for Keycloak (management port /metrics). IMPLEMENTED as code, NOT DEPLOYED: there is no monitoring
+# stack yet and none is created without owner approval. Every metric below was checked against a live Keycloak 26.8.2 /metrics.
+# NOT available by default, so NOT alerted on yet: login success/failure counters and token-endpoint latency histograms need
+# `event-metrics-user-enabled` / `http-metrics-histograms-enabled`; enable and add rules together with a monitoring stack. Labels never contain usernames, phone numbers or tokens.
+groups:
+  - name: zangar-identity
+    rules:
+      - alert: IdentityDown
+        expr: up{job="zangar-identity"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Keycloak unreachable; sign-in and refresh are failing"}
+      - alert: IdentityDbPoolWaiting
+        expr: agroal_awaiting_count{job="zangar-identity"} > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Threads wait for a database connection (pool exhausted or database slow)"}
+      - alert: IdentityHeapHigh
+        expr: jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"} > 0.9
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "JVM heap above 90 %"}
+      - alert: IdentityRestarts
+        expr: changes(process_start_time_seconds{job="zangar-identity"}[30m]) > 2
+        labels: {severity: critical}
+        annotations: {summary: "Keycloak restarted repeatedly"}

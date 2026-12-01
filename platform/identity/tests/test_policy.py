@@ -1,0 +1,64 @@
+"""Static policy validator unit tests: unsafe configurations must be refused before any apply (no Keycloak needed)."""
+import copy, sys, unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import kc_realm
+
+
+class PolicyTest(unittest.TestCase):
+    def setUp(self):
+        self.realm, self.clients = kc_realm.desired_state("dev")
+
+    def bad(self, env, realm=None, clients=None):
+        with self.assertRaises(SystemExit):
+            kc_realm.validate(env, realm or self.realm, clients or self.clients)
+
+    def test_declared_dev_and_local_are_valid(self):
+        kc_realm.desired_state("local")
+        kc_realm.desired_state("dev")
+
+    def test_wildcard_redirect_rejected(self):
+        c = copy.deepcopy(self.clients)
+        c[0]["redirectUris"].append("https://app.example/*")
+        self.bad("dev", clients=c)
+
+    def test_prod_requires_https_app_links_and_ssl_all(self):
+        self.bad("prod")  # custom-scheme redirects + sslRequired=external are not production-grade
+
+    def test_direct_grants_and_implicit_rejected(self):
+        for key in ("directAccessGrantsEnabled", "implicitFlowEnabled", "serviceAccountsEnabled"):
+            c = copy.deepcopy(self.clients)
+            c[1][key] = True
+            self.bad("dev", clients=c)
+
+    def test_pkce_mandatory(self):
+        c = copy.deepcopy(self.clients)
+        c[2]["attributes"]["pkce.code.challenge.method"] = "plain"
+        self.bad("dev", clients=c)
+
+    def test_registration_and_non_rotating_refresh_rejected(self):
+        r = copy.deepcopy(self.realm)
+        r["registrationAllowed"] = True
+        self.bad("dev", realm=r)
+        r = copy.deepcopy(self.realm)
+        r["refreshTokenMaxReuse"] = 1
+        self.bad("dev", realm=r)
+
+    def test_master_realm_is_never_a_user_realm(self):
+        r = copy.deepcopy(self.realm)
+        r["realm"] = "master"
+        self.bad("dev", realm=r)
+
+    def test_full_scope_rejected(self):
+        c = copy.deepcopy(self.clients)
+        c[3]["fullScopeAllowed"] = True
+        self.bad("dev", clients=c)
+
+    def test_session_policy_differs_per_application(self):
+        idle = {c["clientId"]: int(c["attributes"]["client.session.idle.timeout"]) for c in self.clients}
+        self.assertEqual(4, len(set(idle.values())))
+        self.assertEqual("zangar-control", min(idle, key=idle.get))
+
+
+if __name__ == "__main__":
+    unittest.main()

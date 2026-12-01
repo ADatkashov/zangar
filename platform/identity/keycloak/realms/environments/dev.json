@@ -1,0 +1,41 @@
+{
+  "realm": "zangar-dev",
+  "displayName": "ZANGAR (dev)",
+  "sslRequired": "external",
+  "clients": {
+    "zangar-client": {
+      "redirectUris": [
+        "zangar://callback",
+        "zangar-dev://callback"
+      ],
+      "postLogoutRedirectUris": [
+        "zangar://logout",
+        "zangar-dev://logout"
+      ]
+    },
+    "zangar-business": {
+      "redirectUris": [
+        "zangar-business://callback"
+      ],
+      "postLogoutRedirectUris": [
+        "zangar-business://logout"
+      ]
+    },
+    "zangar-pro": {
+      "redirectUris": [
+        "zangar-pro://callback"
+      ],
+      "postLogoutRedirectUris": [
+        "zangar-pro://logout"
+      ]
+    },
+    "zangar-control": {
+      "redirectUris": [
+        "zangar-control://callback"
+      ],
+      "postLogoutRedirectUris": [
+        "zangar-control://logout"
+      ]
+    }
+  }
+}
