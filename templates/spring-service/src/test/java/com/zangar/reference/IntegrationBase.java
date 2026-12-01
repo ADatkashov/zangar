@@ -13,6 +13,7 @@ abstract class IntegrationBase {
         r.add("DB_USER", POSTGRES::getUsername);
         r.add("DB_PASSWORD", POSTGRES::getPassword);
         r.add("OIDC_ISSUER", () -> "https://issuer.test");
+        r.add("OIDC_AUDIENCE", () -> "zangar-api");
         r.add("OIDC_JWK_SET_URI", () -> "http://localhost:9/jwks");
         r.add("spring.flyway.enabled", () -> "true");
         r.add("spring.flyway.url", POSTGRES::getJdbcUrl);

@@ -23,6 +23,7 @@ logging:
 zangar:
   security:
     issuer: ${OIDC_ISSUER}
+    audience: ${OIDC_AUDIENCE}
     jwk-set-uri: ${OIDC_JWK_SET_URI}
 management:
   endpoints:
