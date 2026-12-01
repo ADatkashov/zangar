@@ -16,10 +16,19 @@ variable "render_plan" {
     error_message = "Keycloak needs at least the 2 GB `standard` plan; free/starter are refused."
   }
 }
-variable "image_url" {
-  description = "Registry path of the Identity image (pinned by tag/digest by the deploy pipeline)."
+variable "image_repository" {
+  description = "Bare registry path without tag or digest, e.g. ghcr.io/adatkashov/zangar-identity. The tag is a separate input because Render appends it."
   type        = string
   default     = ""
+  validation {
+    condition     = !can(regex("[@]|:[^/]+$", var.image_repository))
+    error_message = "image_repository must not contain a tag or digest."
+  }
+}
+variable "image_tag" {
+  description = "Initial image tag only (the deploy pipeline pins the running digest afterwards; runtime_source is ignored by Terraform)."
+  type        = string
+  default     = "bootstrap"
 }
 variable "public_hostname" {
   description = "Public https URL Keycloak is served from (becomes KC_HOSTNAME and the token issuer). Changing it changes every issuer."

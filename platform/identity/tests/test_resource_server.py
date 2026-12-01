@@ -64,6 +64,7 @@ class ResourceServer(unittest.TestCase):
         """Real expiry: shorten the realm lifetime, mint a token, wait, expect 401; lifetime is restored afterwards."""
         realm = adm("GET", "")[1]
         original = realm["accessTokenLifespan"]
+        saved = adm("GET", "/clients?clientId=zangar-client")[1][0]["attributes"].get("access.token.lifespan")
         try:
             realm["accessTokenLifespan"] = 5
             self.assertEqual(204, adm("PUT", "", realm)[0])
@@ -79,7 +80,10 @@ class ResourceServer(unittest.TestCase):
             realm["accessTokenLifespan"] = original
             adm("PUT", "", realm)
             client = adm("GET", "/clients?clientId=zangar-client")[1][0]
-            client["attributes"]["access.token.lifespan"] = "300"
+            if saved is None:
+                client["attributes"].pop("access.token.lifespan", None)
+            else:
+                client["attributes"]["access.token.lifespan"] = saved
             adm("PUT", f"/clients/{client['id']}", client)
 
     @unittest.skipUnless(os.environ.get("KC_STOP_CMD"), "set KC_STOP_CMD/KC_START_CMD to test Keycloak unavailability")

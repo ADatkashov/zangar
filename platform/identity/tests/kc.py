@@ -121,11 +121,11 @@ def form_action(page, must_contain=None):
     return None
 
 
-def login(client, user, otp=None, opener=None, challenge_override=None, redirect=None):
+def login(client, user, otp=None, opener=None, challenge_override=None, redirect=None, scope="openid"):
     """Authorization Code + PKCE S256. Returns LoginResult (code present only if Keycloak redirected back with one)."""
     verifier, challenge = pkce()
     op = opener or new_session()
-    s, page, h = http("GET", auth_url(client, challenge_override if challenge_override is not None else challenge, redirect), opener=op)
+    s, page, h = http("GET", auth_url(client, challenge_override if challenge_override is not None else challenge, redirect, extra={"scope": scope}), opener=op)
     if s == 302:  # SSO: Keycloak answered directly
         return LoginResult(s, h, page, verifier, op, client)
     action = form_action(page, 'name="username"')
@@ -148,8 +148,8 @@ def refresh(client, rt):
     return http("POST", f"{BASE}/protocol/openid-connect/token", {"grant_type": "refresh_token", "client_id": client, "refresh_token": rt}, form=True)
 
 
-def tokens(client, user, otp=None):
-    r = login(client, user, otp)
+def tokens(client, user, otp=None, scope="openid"):
+    r = login(client, user, otp, scope=scope)
     assert r.code, f"no code for {user['username']} on {client}: {r.status} {r.text[:200]}"
     s, b, _ = token(client, r.code, r.verifier)
     assert s == 200, f"token exchange {s} {b[:200]}"

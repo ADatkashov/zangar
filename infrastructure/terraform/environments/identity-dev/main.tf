@@ -7,6 +7,8 @@ module "neon" {
   source    = "../../modules/neon-project"
   name      = "zangar-identity-dev"
   region_id = var.neon_region
+  # Keycloak needs the role password and the provider reads it back on refresh: storage must be on (neon HTTP 412 otherwise).
+  store_password = "yes"
   # Keycloak writes sessions/events continuously: do not let the compute scale to 0 while serving logins is a cost decision
   # for the owner; the Neon free defaults (0.25 CU, 5 min suspend) are kept and their effect on cold start is documented.
 }
@@ -23,7 +25,8 @@ module "render" {
   count             = var.deploy_keycloak ? 1 : 0
   name              = "zangar-identity-dev"
   plan              = var.render_plan
-  image_url         = var.image_url
+  image_url         = var.image_repository
+  initial_image_tag = var.image_tag
   health_check_path = "/realms/master" # public, 200 only when the database answers; /health and /metrics stay on the unpublished management port 9000
   env_vars = {
     KC_DB_URL           = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=require"

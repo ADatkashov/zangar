@@ -38,7 +38,7 @@ jobs:
           for e in local dev; do python platform/identity/scripts/kc_realm.py validate --env "$e"; done
       - name: Guards (no start-dev, pinned image digest, no committed secrets)
         run: |
-          ! grep -RInE 'start-dev|KC_BOOTSTRAP_ADMIN_PASSWORD: *[A-Za-z0-9]{6,}' platform/identity --include=Dockerfile --include='*.yml' --include='*.sh'
+          if grep -RInE 'start-dev|KC_BOOTSTRAP_ADMIN_PASSWORD: *[A-Za-z0-9]{6,}' platform/identity --include=Dockerfile --include='*.yml' --include='*.sh' | grep -vE ':[0-9]+:[[:space:]]*#'; then echo '::error::forbidden start-dev or literal bootstrap password'; exit 1; fi
           grep -qE '^ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:[0-9.]+@sha256:[0-9a-f]{64}$' platform/identity/keycloak/Dockerfile
       - name: Config scan (Trivy misconfiguration, HIGH/CRITICAL)
         run: docker run --rm -v "$PWD/platform/identity:/w:ro" aquasec/trivy:0.57.1 config --severity HIGH,CRITICAL --exit-code 1 /w

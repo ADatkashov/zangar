@@ -93,6 +93,21 @@ class OidcFlow(Base):
                 self.assertIn("id_token", t)
                 self.assertEqual("nn", kc.jwt.decode(t["id_token"], options={"verify_signature": False})["nonce"])
 
+    def test_pii_scopes_never_leak_into_access_tokens(self):
+        """Requesting email/profile/phone returns them via UserInfo only; the access token (sent to every API) stays PII-free."""
+        u = self.user("pii", ["consumer"])
+        adm("PUT", f"/users/{u['id']}", {"username": u["username"], "enabled": True, "email": f"{u['username']}@example.test",
+                                         "firstName": "Aigul", "lastName": "T", "attributes": {"phone_number": ["+77011234567"]}})
+        t = tokens("zangar-client", u, scope="openid zangar-email zangar-profile zangar-phone")
+        c = verify(t["access_token"])
+        for k in ("email", "given_name", "family_name", "phone_number", "preferred_username", "name"):
+            self.assertNotIn(k, c, k)
+        s, b, _ = http("GET", f"{kc.BASE}/protocol/openid-connect/userinfo", headers={"Authorization": "Bearer " + t["access_token"]})
+        info = json.loads(b)
+        self.assertEqual(200, s)
+        self.assertEqual("+77011234567", info.get("phone_number"))
+        self.assertEqual(f"{u['username']}@example.test", info.get("email"))
+
     def test_missing_pkce_is_rejected(self):
         """Authorization request without code_challenge never produces a code."""
         u = self.user("nopkce", ["consumer"])
@@ -155,14 +170,19 @@ class RefreshAndSessions(Base):
         refresh; a naive parallel refresh can log the user out.) The resulting family state is asserted, not printed."""
         u = self.user("conc", ["consumer"])
         t = tokens("zangar-client", u)
-        out, gate = [], threading.Barrier(2)
+        out, errors, gate = [], [], threading.Barrier(2)
 
         def go():
-            gate.wait()
-            out.append(refresh("zangar-client", t["refresh_token"]))
+            try:
+                gate.wait()
+                out.append(refresh("zangar-client", t["refresh_token"]))
+            except Exception as e:  # a transport failure must fail the test, not hide as "no success"
+                errors.append(e)
         th = [threading.Thread(target=go) for _ in range(2)]
         [x.start() for x in th]
         [x.join() for x in th]
+        self.assertEqual([], errors)
+        self.assertEqual(2, len(out))
         ok = [json.loads(b)["refresh_token"] for s, b, _ in out if s == 200]
         self.assertLessEqual(len(ok), 1, "two concurrent refreshes both succeeded: rotation is not enforced")
         for rt in ok:  # a loser may or may not revoke the family; the winner token state must be consistent and recorded
@@ -258,8 +278,11 @@ class AppAccessAndMfa(Base):
         u = self.user("sso", ["business"])
         session = kc.new_session()
         self.assertTrue(login("zangar-client", u, opener=session).code)
-        r = login("zangar-business", u, opener=session)
-        self.assertTrue(r.code, "expected SSO into Business without a second password prompt")
+        _, ch = kc.pkce()
+        s, _, h = http("GET", kc.auth_url("zangar-business", ch), opener=session)  # no credentials are ever submitted here
+        self.assertEqual(302, s, "expected SSO into Business without a second password prompt")
+        self.assertIn("zangar-business://callback?", h["Location"])
+        self.assertIn("code=", h["Location"])
 
     def test_sso_does_not_open_apps_the_user_lacks(self):
         """SSO from Client must not grant Business to a consumer (gate applies after the cookie authenticator)."""
@@ -375,6 +398,26 @@ class RealmAsCode(Base):
         self.assertIn("address", [s["name"] for s in adm("GET", f"/clients/{client['id']}/optional-client-scopes")[1]])
         self.assertEqual(0, realm_tool("apply", "--allow-destructive").returncode)
         self.assertNotIn("address", [s["name"] for s in adm("GET", f"/clients/{client['id']}/optional-client-scopes")[1]])
+        self.assertEqual(0, realm_tool("check").returncode)
+
+    def test_flow_gate_tampering_is_detected_and_clients_are_never_bound_to_altered_flows(self):
+        """Flipping `negate` on the role gate keeps the flow's shape, so only a configuration-aware drift check sees it.
+        `check` must exit 2 and `apply` must refuse (exit != 0) instead of keeping a client bound to a weakened gate."""
+        flow = "zangar-browser-business"
+        execs = adm("GET", f"/authentication/flows/{flow}/executions")[1]
+        gate = next(e for e in execs if e.get("providerId") == "conditional-user-role")
+        cfg = adm("GET", f"/authentication/config/{gate['authenticationConfig']}")[1]
+        original = dict(cfg["config"])
+        try:
+            cfg["config"]["negate"] = "false"
+            self.assertEqual(204, adm("PUT", f"/authentication/config/{cfg['id']}", cfg)[0])
+            self.assertEqual(2, realm_tool("check").returncode)
+            r = realm_tool("apply")
+            self.assertNotEqual(0, r.returncode, "apply must refuse while the gate differs from its declaration")
+            self.assertIn("refusing", r.stderr + r.stdout)
+        finally:
+            cfg["config"] = original
+            adm("PUT", f"/authentication/config/{cfg['id']}", cfg)
         self.assertEqual(0, realm_tool("check").returncode)
 
     def test_policy_validation_rejects_unsafe_configuration(self):

@@ -16,7 +16,7 @@ groups:
         labels: {severity: warning}
         annotations: {summary: "Threads wait for a database connection (pool exhausted or database slow)"}
       - alert: IdentityHeapHigh
-        expr: jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"} > 0.9
+        expr: jvm_memory_used_bytes{job="zangar-identity",area="heap"} / jvm_memory_max_bytes{job="zangar-identity",area="heap"} > 0.9
         for: 10m
         labels: {severity: warning}
         annotations: {summary: "JVM heap above 90 %"}

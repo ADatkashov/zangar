@@ -215,7 +215,7 @@ def reconcile_mappers(a, owner_path, want, have, label, destructive):
 
 def reconcile_clients(a, realm_name, clients, destructive):
     R = f"/admin/realms/{realm_name}"
-    exists = a.get(f"{R}") is not None
+    exists = a.get(R, ok404=True) is not None
     have_all = {c["clientId"]: c for c in a.get(f"{R}/clients?max=500")} if exists else {}
     scopes = {s["name"]: s["id"] for s in a.get(f"{R}/client-scopes")} if exists else {}
     flow_ids = {f["alias"]: f["id"] for f in a.get(f"{R}/authentication/flows")} if exists else {}
@@ -256,8 +256,11 @@ def reconcile_clients(a, realm_name, clients, destructive):
             reps = [a.get(f"{R}/roles/{n}") for n in missing]
             a.write("POST", f"{R}/clients/{cid}/scope-mappings/realm", reps, f"allow roles {missing} in tokens of {c['clientId']}")
         for n in sorted(have_roles - set(c["x-zangar"]["scopeRoles"])):
-            a.actions.append(f"DRIFT undeclared scope role {n} on {c['clientId']}")
-            print(f"DRIFT undeclared scope role {n} on {c['clientId']}")
+            if destructive:
+                a.write("DELETE", f"{R}/clients/{cid}/scope-mappings/realm", [a.get(f"{R}/roles/{n}")], f"remove undeclared scope role {n} from {c['clientId']}")
+            else:
+                a.actions.append(f"DRIFT undeclared scope role {n} on {c['clientId']}")
+                print(f"DRIFT undeclared scope role {n} on {c['clientId']}")
         reconcile_mappers(a, f"{R}/clients/{cid}", c["protocolMappers"], have.get("protocolMappers", []), c["clientId"], destructive)
 
 
@@ -284,37 +287,54 @@ def flow_spec(client):
 def signature(items, level=0):
     out = []
     for kind, name, req, rest in items:
-        out.append((level, name, req))
+        cfg = tuple(sorted(rest["config"].items())) if kind == "ex" and rest else ()
+        out.append((level, name, req, cfg))
         if kind == "sub":
             out += signature(rest, level + 1)
     return out
 
 
+def live_signature(a, R, alias):
+    """Same shape as signature(), read from Keycloak, including each step's configuration (condUserRole, negate, ...)."""
+    out = []
+    for e in a.get(f"{R}/authentication/flows/{urllib.parse.quote(alias)}/executions"):
+        cfg = ()
+        if e.get("authenticationConfig"):
+            cfg = tuple(sorted(a.get(f"{R}/authentication/config/{e['authenticationConfig']}")["config"].items()))
+        out.append((e["level"], e.get("providerId") if not e.get("authenticationFlow") else e["displayName"], e["requirement"], cfg))
+    return out
+
+
 def reconcile_flows(a, realm_name, clients, destructive):
+    """Returns the aliases of flows that exactly match their declaration. A client must never be bound to any other flow:
+    a partial or altered flow can lack the role gate (see apply, which refuses to touch clients in that case)."""
     R = f"/admin/realms/{realm_name}"
     exists = a.get(R, ok404=True) is not None
     have_flows = {f["alias"]: f for f in a.get(f"{R}/authentication/flows")} if exists else {}
+    trusted = set()
     for c in clients:
         spec = flow_spec(c)
         if spec is None:
             continue
         alias, items = spec
-        want = signature(items)
         if alias in have_flows:
-            execs = a.get(f"{R}/authentication/flows/{urllib.parse.quote(alias)}/executions")
-            have = [(e["level"], e.get("providerId") if not e.get("authenticationFlow") else e["displayName"], e["requirement"]) for e in execs]
-            if have == want:
+            if live_signature(a, R, alias) == signature(items):
+                trusted.add(alias)
                 continue
             a.actions.append(f"DRIFT authentication flow {alias} differs from declaration")
             print(f"DRIFT authentication flow {alias} differs from declaration")
-            if not destructive:
-                continue
-            raise SystemExit(f"flow {alias}: rebuilding a bound flow is a manual, reviewed operation (see docs/runbooks)")
+            if destructive:
+                raise SystemExit(f"flow {alias}: rebuilding a bound flow is a manual, reviewed operation (see README runbooks)")
+            continue
         a.write("POST", f"{R}/authentication/flows", {"alias": alias, "providerId": "basic-flow", "topLevel": True, "builtIn": False,
                 "description": f"ZANGAR per-client browser flow for {c['clientId']}"}, f"create authentication flow {alias}")
         if a.dry:
             continue
         build(a, R, alias, items)
+        if live_signature(a, R, alias) != signature(items):
+            raise SystemExit(f"flow {alias} was not built as declared; clients are left untouched")
+        trusted.add(alias)
+    return trusted
 
 
 def build(a, R, parent, items):
@@ -355,7 +375,10 @@ def main():
         print(f"exported {realm['realm']} to {args.output} (no users, no credentials; secrets are masked by Keycloak)")
         return 0
     reconcile_realm(a, realm, args.allow_destructive)
-    reconcile_flows(a, realm["realm"], clients, args.allow_destructive)
+    trusted = reconcile_flows(a, realm["realm"], clients, args.allow_destructive)
+    untrusted = [f[0] for f in map(flow_spec, clients) if f and f[0] not in trusted and not a.dry]
+    if untrusted:
+        raise SystemExit(f"refusing to create/bind clients while flows {untrusted} differ from their declaration (role gate/MFA could be missing)")
     reconcile_clients(a, realm["realm"], clients, args.allow_destructive)
     writes = [x for x in a.actions]
     if args.command == "check":

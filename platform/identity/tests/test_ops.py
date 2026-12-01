@@ -98,9 +98,11 @@ class Operations(unittest.TestCase):
                          headers={"Authorization": "Bearer " + json.loads(b)["access_token"]})
             self.assertEqual(u["username"], json.loads(users[1])[0]["username"])
         finally:
-            delete_user(u)
-            sh("docker", "rm", "-f", kcn, pg, check=False)
-            sh("docker", "network", "rm", net, check=False)
+            try:
+                delete_user(u)
+            finally:
+                sh("docker", "rm", "-f", kcn, pg, check=False)
+                sh("docker", "network", "rm", net, check=False)
 
 
 if __name__ == "__main__":

@@ -30,8 +30,8 @@
   ],
   "optionalClientScopes": [
     "zangar-phone",
-    "profile",
-    "email"
+    "zangar-email",
+    "zangar-profile"
   ],
   "protocolMappers": [
     {
