@@ -57,12 +57,16 @@ jobs:
         run: |
           echo '### Terraform plan (no secrets shown: sensitive values are masked by Terraform)' >> "$GITHUB_STEP_SUMMARY"
           terraform show -no-color tfplan | tail -n 200 >> "$GITHUB_STEP_SUMMARY"
-      - name: Encrypt plan (plan files can contain secrets)
+      - name: Encrypt plan (authenticated: OpenPGP AES-256 with integrity protection; plan files can contain secrets)
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
-        run: openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PLAN_KEY -in tfplan -out tfplan.enc
+        run: |
+          printf '%s' "$PLAN_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+            --output tfplan.gpg tfplan
+          rm -f tfplan
       - uses: actions/upload-artifact@v4
         with:
           name: tfplan-${{ inputs.environment }}-${{ github.sha }}
-          path: infrastructure/terraform/environments/${{ inputs.environment }}/tfplan.enc
+          path: infrastructure/terraform/environments/${{ inputs.environment }}/tfplan.gpg
           retention-days: 3
           if-no-files-found: error

@@ -23,3 +23,6 @@ Providers (pinned, lock file committed): `kislerdm/neon 0.18.0`, `render-oss/ren
 - Drift: scheduled `terraform plan -detailed-exitcode` once credentials/state exist.
 - Import: `terraform import module.neon.neon_project.this <project_id>` for any resource created manually.
 - Apply: not automated. Future apply workflow requires GitHub Environment approval, exact saved plan, no destroy; PROD never automatic.
+
+## Known risk: Neon API-created roles (verify after first apply)
+`neon_role` migrators are `neon_superuser` members. If that membership inherits `pg_read_all_data`/`pg_write_all_data`, a migrator of backend A could read backend B's tables inside the same Neon project. Before any real data: run the cross-database isolation check against the real project (migrator A must be denied on database B), and/or `REVOKE` the membership as the project owner, or move to one Neon project per backend (Free plan allows 100 projects, so this need not cost money). Not yet verified because nothing is applied.

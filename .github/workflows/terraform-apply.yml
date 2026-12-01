@@ -34,12 +34,14 @@ jobs:
       PLAN_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
       PLAN_RUN_ID: ${{ inputs.plan_run_id }}
     steps:
-      - name: Verify plan run is a successful Plan workflow run for this exact commit
+      - name: Verify plan run is a successful Terraform Plan run (workflow file, main branch, manual dispatch) for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r name concl sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PLAN_RUN_ID" --jq '[.name,.conclusion,.head_sha]|@tsv')
-          test "$name" = "Terraform Plan"
+          read -r path event branch concl sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PLAN_RUN_ID" --jq '[.path,.event,.head_branch,.conclusion,.head_sha]|@tsv')
+          test "$path" = ".github/workflows/terraform-plan.yml"
+          test "$event" = "workflow_dispatch"
+          test "$branch" = "main"
           test "$concl" = "success"
           test "$sha" = "$GITHUB_SHA"
       - uses: actions/checkout@v4
@@ -57,7 +59,8 @@ jobs:
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
           terraform init -input=false -lockfile=readonly
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PLAN_KEY -in "$GITHUB_WORKSPACE/plan/tfplan.enc" -out tfplan
+          printf '%s' "$PLAN_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --decrypt --output tfplan "$GITHUB_WORKSPACE/plan/tfplan.gpg"
       - name: apply saved plan
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: terraform apply -input=false -lock-timeout=60s tfplan
