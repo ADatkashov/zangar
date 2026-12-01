@@ -52,7 +52,7 @@
       "implicitFlowEnabled": false,
       "redirectUris": ["zangar://callback"],
       "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "+"},
-      "defaultClientScopes": ["web-origins", "profile", "email", "roles", "zangar-claims"]
+      "defaultClientScopes": ["basic", "acr", "web-origins", "profile", "email", "roles", "zangar-claims"]
     }
   ]
 }
