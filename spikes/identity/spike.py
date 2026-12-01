@@ -12,6 +12,12 @@ API = os.environ.get("API_URL")  # optional: Spring template under test
 results = []
 
 
+class AllowSecureOverHttp(cookiejar.DefaultCookiePolicy):
+    """Local spike runs over plain http; Keycloak marks session cookies Secure, so allow them here only."""
+    def return_ok_secure(self, cookie, request):
+        return True
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k):
         return None
@@ -67,7 +73,7 @@ def login(username, password, scope="openid"):
     """Authorization code + PKCE (S256) flow driven without a browser."""
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    jar = cookiejar.CookieJar()
+    jar = cookiejar.CookieJar(policy=AllowSecureOverHttp())
     op = urllib.request.build_opener(NoRedirect, urllib.request.HTTPCookieProcessor(jar))
     q = {"client_id": "zangar-mobile", "response_type": "code", "scope": scope, "redirect_uri": "zangar://callback",
          "code_challenge": challenge, "code_challenge_method": "S256", "state": "st"}
