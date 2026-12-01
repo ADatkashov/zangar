@@ -1,0 +1,47 @@
+package kz.zangar.identity.otp;
+
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+
+/** Process-wide settings read once at startup from the environment (secrets come from the platform, never from the image). */
+public final class Settings {
+    public final String env;
+    public final String providerId;
+    public final OtpService.Hasher hasher;
+
+    private Settings(String env, String providerId, OtpService.Hasher hasher) {
+        this.env = env;
+        this.providerId = providerId;
+        this.hasher = hasher;
+    }
+
+    private static volatile Settings instance;
+
+    /** Fails (and therefore aborts Keycloak startup) on any production-unsafe combination. */
+    public static synchronized Settings load(java.util.function.Function<String, String> getenv) {
+        if (instance != null) return instance;
+        String env = getenv.apply("ZANGAR_ENV");
+        String provider = getenv.apply("ZANGAR_SMS_PROVIDER");
+        SmsProviders.validate(env, provider, getenv.apply("ZANGAR_OTP_FIXED_CODE"));
+        String pepper = getenv.apply("ZANGAR_OTP_PEPPER");
+        byte[] key;
+        if (pepper != null && pepper.length() >= 32) {
+            key = pepper.getBytes(StandardCharsets.UTF_8);
+        } else if ("local".equalsIgnoreCase(env)) {
+            key = new byte[32];   // LOCAL only: an ephemeral pepper is acceptable for a single throwaway instance
+            new SecureRandom().nextBytes(key);
+        } else {
+            throw new IllegalStateException("ZANGAR_OTP_PEPPER (>= 32 chars, from the secret store) is required outside local");
+        }
+        instance = new Settings(env.strip().toLowerCase(), provider, new OtpService.Hasher(key));
+        return instance;
+    }
+
+    public static Settings get() {
+        Settings s = instance;
+        if (s == null) throw new IllegalStateException("phone OTP SPI not initialized");
+        return s;
+    }
+
+    public boolean fakeAllowed() { return SmsProviders.fakeAllowed(env, providerId); }
+}

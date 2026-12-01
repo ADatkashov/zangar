@@ -54,20 +54,27 @@ def adm(method, path, data=None):
     return s, (json.loads(b) if b and b.lstrip()[:1] in "[{" else b)
 
 
-def create_user(prefix, roles=(), otp_secret=None, password=None):
+def new_phone():
+    return "+7701" + "".join(secrets.choice("0123456789") for _ in range(7))
+
+
+def create_user(prefix, roles=(), otp_secret=None, password=None, phone=True):
+    """Admin-provisioned user. Consumers/business/pro sign in by phone OTP (verified number); control uses password + TOTP."""
     password = password or secrets.token_urlsafe(18)
     name = f"{prefix}-{secrets.token_hex(4)}"
+    phone_no = new_phone() if phone else None
     cred = [{"type": "password", "value": password, "temporary": False}]
     if otp_secret:
         cred.append({"type": "otp", "secretData": json.dumps({"value": otp_secret}),
                      "credentialData": json.dumps({"subType": "totp", "digits": 6, "period": 30, "algorithm": "HmacSHA1"})})
-    s, b = adm("POST", "/users", {"username": name, "enabled": True, "credentials": cred})
+    attrs = {"phone_number": [phone_no], "phone_number_verified": ["true"]} if phone_no else {}
+    s, b = adm("POST", "/users", {"username": name, "enabled": True, "credentials": cred, "attributes": attrs})
     assert s == 201, f"create user {s} {b}"
     uid = adm("GET", f"/users?username={name}&exact=true")[1][0]["id"]
     for r in roles:
         role = adm("GET", f"/roles/{r}")[1]
         assert adm("POST", f"/users/{uid}/role-mappings/realm", [role])[0] == 204
-    return {"id": uid, "username": name, "password": password, "otp_secret": otp_secret}
+    return {"id": uid, "username": name, "password": password, "otp_secret": otp_secret, "phone": phone_no}
 
 
 def delete_user(u):
@@ -121,6 +128,60 @@ def form_action(page, must_contain=None):
     return None
 
 
+_last_send = {}
+
+
+def sms_code(phone, wait=5):
+    """Reads the fake SMS through the admin-protected test endpoint (the only place a test OTP is readable)."""
+    for _ in range(wait * 4):
+        s, b, _h = http("GET", f"{BASE}/zangar-test-sms/last?phone={urllib.parse.quote(phone)}", headers={"Authorization": "Bearer " + admin_token()})
+        if s == 200:
+            m = re.search(r"(\d{6})", json.loads(b)["text"])
+            if m:
+                return m.group(1)
+        time.sleep(0.25)
+    raise AssertionError("no fake SMS for number")
+
+
+def phone_flow(op, page, phone, code=None, wrong=False):
+    """Drives the browser phone-OTP screens. Returns (status, body, headers) after the code form was submitted."""
+    action = form_action(page, 'name="phone"')
+    gap = 2.3 - (time.time() - _last_send.get(phone, 0))   # honour the LOCAL resend cooldown (2 s)
+    if gap > 0:
+        time.sleep(gap)
+    s, body, h = http("POST", action, {"phone": phone}, opener=op, form=True)
+    _last_send[phone] = time.time()
+    action = form_action(body, 'name="code"')
+    if not action:
+        return s, body, h
+    value = code or ("000000" if wrong else sms_code(phone))
+    return http("POST", action, {"code": value}, opener=op, form=True)
+
+
+def phone_start(client, phone, opener=None, respect_cooldown=True):
+    """Opens the authorization page and submits the phone number. Returns (opener, verifier, status, body, headers)."""
+    verifier, ch = pkce()
+    op = opener or new_session()
+    s, page, h = http("GET", auth_url(client, ch), opener=op)
+    action = form_action(page, 'name="phone"')
+    assert s == 200 and action, f"no phone form ({s})"
+    gap = 2.3 - (time.time() - _last_send.get(phone, 0))
+    if gap > 0 and respect_cooldown:
+        time.sleep(gap)
+    s, body, h = http("POST", action, {"phone": phone}, opener=op, form=True)
+    _last_send[phone] = time.time()
+    return op, verifier, s, body, h
+
+
+def submit(op, body, field, value, client="zangar-client", verifier=None):
+    """Posts one field of the current form (code / resend / change) and wraps the answer."""
+    key = {"code": 'name="code"', "resend": 'name="resend"', "change": 'name="change"', "phone": 'name="phone"'}[field]
+    action = form_action(body, key)
+    assert action, f"form with {field} not on page"
+    s, b, h = http("POST", action, {field: value}, opener=op, form=True)
+    return LoginResult(s, h, b, verifier, op, client)
+
+
 def login(client, user, otp=None, opener=None, challenge_override=None, redirect=None, scope="openid"):
     """Authorization Code + PKCE S256. Returns LoginResult (code present only if Keycloak redirected back with one)."""
     verifier, challenge = pkce()
@@ -128,6 +189,9 @@ def login(client, user, otp=None, opener=None, challenge_override=None, redirect
     s, page, h = http("GET", auth_url(client, challenge_override if challenge_override is not None else challenge, redirect, extra={"scope": scope}), opener=op)
     if s == 302:  # SSO: Keycloak answered directly
         return LoginResult(s, h, page, verifier, op, client)
+    if s == 200 and client != "zangar-control" and form_action(page, 'name="phone"'):
+        s, body, h = phone_flow(op, page, user["phone"])
+        return LoginResult(s, h, body, verifier, op, client)
     action = form_action(page, 'name="username"')
     if s != 200 or not action:
         return LoginResult(s, h, page, verifier, op, client)

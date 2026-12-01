@@ -25,10 +25,15 @@ def load_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+OTP_CONFIG = {}  # per-environment overrides of the phone OTP authenticator (LOCAL shortens TTL/cooldown for tests)
+
+
 def desired_state(env):
     """Merge realm.json + clients/*.json + environments/<env>.json into one desired-state document."""
     realm = load_json(ROOT / "realm.json")
     envcfg = load_json(ROOT / "environments" / f"{env}.json")
+    OTP_CONFIG.clear()
+    OTP_CONFIG.update(envcfg.get("otp", {}))
     realm["realm"] = envcfg["realm"]
     realm["displayName"] = envcfg.get("displayName", envcfg["realm"])
     realm["sslRequired"] = envcfg["sslRequired"]
@@ -276,21 +281,27 @@ def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
 
 def flow_spec(client):
     """Per-client browser flow. Top level contains only REQUIRED/CONDITIONAL steps, so SSO (Cookie) can never skip the gate.
-    consumer: built-in browser flow. business/pro: SSO allowed, role gate. control: NO SSO, password + OTP (MFA) every time, role gate."""
+    consumer: phone OTP, self-registration allowed, no gate (every user is a consumer).
+    business/pro: SSO + phone OTP WITHOUT self-registration (accounts must exist and hold the role) + role gate.
+    control: NO SSO, password + TOTP (MFA) every time, role gate; accounts are provisioned by an identity admin."""
     role = client["x-zangar"]["requiredRole"]
-    if role == "consumer":
-        return None
     alias = f"zangar-browser-{role}"
-    msg = "noAppAccess"
+
+    def phone(register):
+        cfg = {"otp.allow.registration": "true" if register else "false", **OTP_CONFIG}
+        return ("ex", "zangar-phone-otp", "REQUIRED", {"alias": f"{alias}-phone", "config": cfg})
+
     if role == "control":
         login = [("sub", f"{alias} login", "REQUIRED", [("ex", "auth-username-password-form", "REQUIRED", None), ("ex", "auth-otp-form", "REQUIRED", None)])]
     else:
         login = [("sub", f"{alias} login", "REQUIRED", [
             ("ex", "auth-cookie", "ALTERNATIVE", None),
-            ("sub", f"{alias} credentials", "ALTERNATIVE", [("ex", "auth-username-password-form", "REQUIRED", None)])])]
+            ("sub", f"{alias} credentials", "ALTERNATIVE", [phone(register=(role == "consumer"))])])]
+    if role == "consumer":
+        return alias, login
     gate = ("sub", f"{alias} gate", "CONDITIONAL", [
         ("ex", "conditional-user-role", "REQUIRED", {"alias": f"{alias}-needs-{role}", "config": {"condUserRole": role, "negate": "true"}}),
-        ("ex", "deny-access-authenticator", "REQUIRED", {"alias": f"{alias}-deny", "config": {"denyErrorMessage": msg}})])
+        ("ex", "deny-access-authenticator", "REQUIRED", {"alias": f"{alias}-deny", "config": {"denyErrorMessage": "noAppAccess"}})])
     return alias, login + [gate]
 
 

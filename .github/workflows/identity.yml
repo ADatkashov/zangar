@@ -40,6 +40,12 @@ jobs:
         run: |
           if grep -RInE 'start-dev|KC_BOOTSTRAP_ADMIN_PASSWORD: *[A-Za-z0-9]{6,}' platform/identity --include=Dockerfile --include='*.yml' --include='*.sh' | grep -vE ':[0-9]+:[[:space:]]*#'; then echo '::error::forbidden start-dev or literal bootstrap password'; exit 1; fi
           grep -qE '^ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:[0-9.]+@sha256:[0-9a-f]{64}$' platform/identity/keycloak/Dockerfile
+          grep -qE '^ARG GRADLE_IMAGE=gradle:[0-9.]+-jdk21@sha256:[0-9a-f]{64}$' platform/identity/keycloak/Dockerfile
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: Phone OTP SPI unit tests (atomicity, limits, hashing, production guard)
+        working-directory: platform/identity/sms-otp
+        run: ./gradlew --no-daemon test
       - name: Config scan (Trivy misconfiguration, HIGH/CRITICAL)
         run: docker run --rm -v "$PWD/platform/identity:/w:ro" aquasec/trivy:0.57.1 config --severity HIGH,CRITICAL --exit-code 1 /w
 
@@ -64,7 +70,11 @@ jobs:
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd platform/identity/tests && IDENTITY_DB_CONTAINER=zangar-identity-keycloak-db-1 python -m unittest test_identity -v
-      - name: Operational tests (restart, persistence, backup and isolated restore)
+      - name: Phone OTP integration tests (real SPI in the standard browser flow, fake SMS via admin-only endpoint)
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          cd platform/identity/tests && python -m unittest test_phone_otp -v
+      - name: Operational tests (restart, persistence, backup and isolated restore, production guards)
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd platform/identity/tests && IDENTITY_OPS_TESTS=1 python -m unittest test_ops -v

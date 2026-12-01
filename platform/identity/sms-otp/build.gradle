@@ -1,0 +1,25 @@
+plugins { id 'java-library' }
+
+group = 'kz.zangar.identity'
+version = '0.1.0'
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+repositories { mavenCentral() }
+
+def kc = '26.8.2'   // must equal the Keycloak version pinned in keycloak/Dockerfile
+dependencies {
+    compileOnly "org.keycloak:keycloak-server-spi:${kc}"
+    compileOnly "org.keycloak:keycloak-server-spi-private:${kc}"
+    compileOnly "org.keycloak:keycloak-services:${kc}"
+    compileOnly "org.keycloak:keycloak-core:${kc}"
+    compileOnly 'jakarta.ws.rs:jakarta.ws.rs-api:3.1.0'
+    compileOnly 'org.jboss.logging:jboss-logging:3.6.1.Final'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+test { useJUnitPlatform() }
+jar {
+    archiveFileName = 'zangar-identity-phone-otp.jar'
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}

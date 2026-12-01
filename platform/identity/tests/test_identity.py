@@ -97,7 +97,7 @@ class OidcFlow(Base):
         """Requesting email/profile/phone returns them via UserInfo only; the access token (sent to every API) stays PII-free."""
         u = self.user("pii", ["consumer"])
         adm("PUT", f"/users/{u['id']}", {"username": u["username"], "enabled": True, "email": f"{u['username']}@example.test",
-                                         "firstName": "Aigul", "lastName": "T", "attributes": {"phone_number": ["+77011234567"]}})
+                                         "firstName": "Aigul", "lastName": "T", "attributes": {"phone_number": [u["phone"]], "phone_number_verified": ["true"]}})
         t = tokens("zangar-client", u, scope="openid zangar-email zangar-profile zangar-phone")
         c = verify(t["access_token"])
         for k in ("email", "given_name", "family_name", "phone_number", "preferred_username", "name"):
@@ -105,7 +105,7 @@ class OidcFlow(Base):
         s, b, _ = http("GET", f"{kc.BASE}/protocol/openid-connect/userinfo", headers={"Authorization": "Bearer " + t["access_token"]})
         info = json.loads(b)
         self.assertEqual(200, s)
-        self.assertEqual("+77011234567", info.get("phone_number"))
+        self.assertEqual(u["phone"], info.get("phone_number"))
         self.assertEqual(f"{u['username']}@example.test", info.get("email"))
 
     def test_missing_pkce_is_rejected(self):
@@ -315,13 +315,14 @@ class RefreshAndSessions(Base):
         self.assertNotIn("business", verify(json.loads(b)["access_token"])["roles"])
         self.assertIn("business", verify(t["access_token"])["roles"], "documented: old access token valid until exp")
 
-    def test_brute_force_protection_locks_after_failures(self):
-        """After repeated wrong passwords the account is temporarily locked, even for the right password."""
-        u = self.user("bf", ["consumer"])
+    def test_brute_force_protection_locks_the_password_flow_after_failures(self):
+        """Control (password + TOTP): repeated wrong passwords lock the account even for the right password and OTP.
+        (Phone OTP has its own attempt/rate limits: see PhoneOtp tests.)"""
+        u = self.user("bf", ["control"], otp_secret=kc.OTP_SECRET)
         wrong = dict(u, password="wrong-password-123")
         for _ in range(6):
-            login("zangar-client", wrong)
-        self.assertFalse(login("zangar-client", u).code)
+            login("zangar-control", wrong)
+        self.assertFalse(login("zangar-control", u, otp=totp(kc.OTP_SECRET)).code)
 
 
 class AppAccessAndMfa(Base):
