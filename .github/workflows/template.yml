@@ -51,7 +51,7 @@ jobs:
           docker run --rm --network zref -e SPRING_PROFILES_ACTIVE=migrate -e DB_URL="$url" \
             -e MIGRATION_USER=postgres -e MIGRATION_PASSWORD="$pw" zangar-reference:ci
           docker run -d --name zref-app --network zref -p 127.0.0.1::8080 -e DB_URL="$url" -e DB_USER=postgres \
-            -e DB_PASSWORD="$pw" -e OIDC_ISSUER=https://issuer.test -e OIDC_JWK_SET_URI=http://localhost:9/jwks zangar-reference:ci
+            -e DB_PASSWORD="$pw" -e OIDC_AUDIENCE=zangar-api -e OIDC_ISSUER=https://issuer.test -e OIDC_JWK_SET_URI=http://localhost:9/jwks zangar-reference:ci
           port=$(docker port zref-app 8080/tcp | head -1 | cut -d: -f2)
           curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 "http://127.0.0.1:$port/actuator/health/readiness"
           curl --fail --max-time 5 "http://127.0.0.1:$port/actuator/health/liveness"

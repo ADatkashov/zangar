@@ -16,4 +16,5 @@ spring:
 zangar:
   security:
     issuer: unused
+    audience: unused
     jwk-set-uri: http://localhost/unused

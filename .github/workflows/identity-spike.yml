@@ -1,0 +1,55 @@
+name: Identity Spike
+on:
+  pull_request:
+    paths: ['spikes/identity/**', '.github/workflows/identity-spike.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  keycloak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Start Keycloak 26.8.2 with imported realm
+        run: |
+          adminpw=$(openssl rand -hex 16); echo "::add-mask::$adminpw"
+          echo "KC_ADMIN=admin" >> "$GITHUB_ENV"; echo "KC_ADMIN_PASSWORD=$adminpw" >> "$GITHUB_ENV"
+          docker run -d --name kc --network host \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD="$adminpw" \
+            -e KC_HTTP_PORT=8180 -e KC_HOSTNAME_STRICT=false -e KC_HEALTH_ENABLED=true \
+            -v "$PWD/spikes/identity/realm.json:/opt/keycloak/data/import/realm.json:ro" \
+            quay.io/keycloak/keycloak:26.8.2 start-dev --features=organization --import-realm
+          curl --fail --retry 60 --retry-all-errors --retry-delay 2 --max-time 5 http://localhost:8180/realms/zangar-dev/.well-known/openid-configuration >/dev/null
+      - name: Start Spring template (resource server) against Keycloak
+        working-directory: templates/spring-service
+        run: |
+          pgpw=$(openssl rand -hex 16); echo "::add-mask::$pgpw"
+          docker run -d --name pg --network host -e POSTGRES_PASSWORD="$pgpw" -e POSTGRES_DB=ref postgres:16
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres -d ref && break; sleep 1; done; sleep 2
+          ./gradlew --no-daemon bootJar -x test
+          DB_URL=jdbc:postgresql://localhost:5432/ref MIGRATION_USER=postgres MIGRATION_PASSWORD="$pgpw" \
+            SPRING_PROFILES_ACTIVE=migrate java -jar build/libs/service.jar
+          DB_URL=jdbc:postgresql://localhost:5432/ref DB_USER=postgres DB_PASSWORD="$pgpw" PORT=8081 \
+            OIDC_ISSUER=http://localhost:8180/realms/zangar-dev OIDC_AUDIENCE=zangar-api \
+            OIDC_JWK_SET_URI=http://localhost:8180/realms/zangar-dev/protocol/openid-connect/certs \
+            nohup java -jar build/libs/service.jar > /tmp/template.log 2>&1 &
+          curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
+      - name: Run identity spike
+        run: API_URL=http://localhost:8081 python spikes/identity/spike.py
+      - name: Keycloak log tail on failure
+        if: failure()
+        run: docker logs kc 2>&1 | grep -iE 'error|exception|unrecognized|failed' | cut -c1-300 | head -15
+      - name: Template log on failure (ECS JSON; contains no credentials)
+        if: failure()
+        run: grep -E '"log.level":"(ERROR|WARN)"|"level":"(ERROR|WARN)"' /tmp/template.log | cut -c1-1500 | head -20
+      - if: always()
+        run: docker rm -f kc pg >/dev/null 2>&1 || true
