@@ -1,6 +1,6 @@
 # ADR-006: OIDC identity provider
 
-Status: Accepted provisionally; spike acceptance criteria below must pass before production use.
+Status: Accepted. Provider selection and fallback remain here; platform design, clients, tokens and operations are in ADR-007 (supersedes the spike-only parts). Spike code `spikes/identity/` is superseded by `platform/identity/tests` (all 18 spike checks have equivalents there, with refresh-family revocation and organizations no longer INFO-only).
 Date: 2026-11-30
 
 Context: Four apps (Consumer, Business, Pro, Control), phone-first consumers (Kazakhstan), multiple organizations, per-service JWT validation. No home-grown password or token storage.
