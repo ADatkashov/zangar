@@ -86,7 +86,6 @@
     {
       "clientId": "zangar-mobile",
       "enabled": true,
-  "organizationsEnabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
