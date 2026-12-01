@@ -8,7 +8,7 @@ on:
         description: Target environment
         required: true
         type: choice
-        options: [dev]
+        options: [dev, identity-dev]
       plan_run_id:
         description: Run ID of the Terraform Plan workflow run to apply
         required: true

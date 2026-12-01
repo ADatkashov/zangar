@@ -68,3 +68,23 @@ class GitDiffTest(unittest.TestCase):
                     affected(["unknown"], SERVICES),
                     affected_for_diff("0" * 40, head, SERVICES),
                 )
+
+
+class PlatformIdentityTest(unittest.TestCase):
+    S = {"identity": {"kind": "platform", "dependencies": []},
+         "taxi": {"kind": "business", "dependencies": ["identity"]},
+         "food": {"kind": "business", "dependencies": []}}
+
+    def test_identity_change_is_isolated(self):
+        self.assertEqual(["identity"], affected(["platform/identity/keycloak/Dockerfile"], self.S))
+
+    def test_identity_contract_change_selects_consumers_and_apps(self):
+        result = affected(["platform/identity/contract/token-contract.md"], self.S)
+        self.assertIn("taxi", result)
+        self.assertIn("app:client", result)
+
+    def test_business_change_does_not_select_identity(self):
+        self.assertNotIn("identity", affected(["services/food/src/Main.java"], self.S))
+
+    def test_unlisted_platform_path_stays_conservative(self):
+        self.assertIn("taxi", affected(["platform/other/x"], self.S))

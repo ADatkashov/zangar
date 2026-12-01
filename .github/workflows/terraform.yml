@@ -21,9 +21,11 @@ jobs:
         run: terraform fmt -check -recursive infrastructure/terraform
       - name: init and validate (no backend, no credentials)
         run: |
-          cd infrastructure/terraform/environments/dev
-          for i in 1 2 3; do terraform init -backend=false -input=false -lockfile=readonly && break || { echo "init attempt $i failed (provider download from github.com is occasionally flaky)"; [ $i = 3 ] && exit 1; sleep 10; }; done
-          terraform validate
+          for env in dev identity-dev; do
+            (cd infrastructure/terraform/environments/$env
+             for i in 1 2 3; do terraform init -backend=false -input=false -lockfile=readonly && break || { echo "init attempt $i failed (provider download from github.com is occasionally flaky)"; [ $i = 3 ] && exit 1; sleep 10; }; done
+             terraform validate)
+          done
       - name: Security scan (misconfiguration)
         run: |
           docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.57.1 \

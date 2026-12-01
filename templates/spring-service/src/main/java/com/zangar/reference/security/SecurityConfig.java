@@ -51,13 +51,36 @@ public class SecurityConfig {
     @Bean
     JwtDecoder jwtDecoder(@Value("${zangar.security.jwk-set-uri}") String jwkSetUri,
                           @Value("${zangar.security.issuer}") String issuer,
-                          @Value("${zangar.security.audience}") String audience) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+                          @Value("${zangar.security.audience}") String audience,
+                          @Value("${zangar.security.allowed-clients:}") List<String> allowedClients) {
+        // Only RS256 is accepted (Nimbus default for JWK-set decoders); "none" and HMAC tokens are rejected.
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
+                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256).build();
+        decoder.setJwtValidator(validator(issuer, audience, allowedClients));
+        return decoder;
+    }
+
+    /**
+     * Shared token contract (platform/identity/contract): signature is checked by the decoder; this validator adds
+     * expiry/not-before + issuer (defaults), required audience, non-blank subject and, when configured, the calling
+     * client (azp). ID tokens are not access tokens: they carry no `zangar-api` audience and are refused.
+     */
+    static OAuth2TokenValidator<Jwt> validator(String issuer, String audience, List<String> allowedClients) {
         OAuth2TokenValidator<Jwt> audienceValidator = token -> token.getAudience() != null && token.getAudience().contains(audience)
                 ? OAuth2TokenValidatorResult.success()
-                : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Required audience is missing", null));
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer), audienceValidator));
-        return decoder;
+                : failure("Required audience is missing");
+        OAuth2TokenValidator<Jwt> subject = token -> token.getSubject() != null && !token.getSubject().isBlank()
+                ? OAuth2TokenValidatorResult.success()
+                : failure("Subject is missing");
+        List<String> clients = allowedClients == null ? List.of() : allowedClients.stream().filter(c -> !c.isBlank()).toList();
+        OAuth2TokenValidator<Jwt> client = token -> clients.isEmpty() || clients.contains(token.getClaimAsString("azp"))
+                ? OAuth2TokenValidatorResult.success()
+                : failure("Client is not allowed for this API");
+        return new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer), audienceValidator, subject, client);
+    }
+
+    private static OAuth2TokenValidatorResult failure(String message) {
+        return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", message, null));
     }
 
     private static JwtAuthenticationConverter converter() {

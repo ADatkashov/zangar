@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""Declarative, idempotent Keycloak realm management for ZANGAR Identity (stdlib only).
+
+  kc_realm.py apply  --env dev      create/reconcile realm, roles, scopes, user profile, clients, flows
+  kc_realm.py check  --env dev      drift detection: exit 0 = in sync, exit 2 = drift (nothing is changed)
+  kc_realm.py export --env dev -o f partial export (realm + clients, no users) for backup before changes
+
+Safety rules (see platform/identity/README.md):
+  * never deletes a realm, user, credential or session;
+  * never removes anything it finds that is not declared (extra scopes, mappers, roles) unless
+    --allow-destructive is given; undeclared extras are reported as drift instead;
+  * re-running `apply` on an up-to-date realm performs zero writes.
+Credentials come from the environment (KC_ADMIN_USER/KC_ADMIN_PASSWORD or KC_ADMIN_CLIENT_ID/KC_ADMIN_CLIENT_SECRET)
+and are never printed.
+"""
+import argparse, copy, json, os, sys, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent / "keycloak" / "realms"
+# Realm keys managed through dedicated endpoints rather than the realm PUT.
+SECTIONS = {"roles", "clientScopes", "userProfile", "defaultRoleComposites"}
+
+
+def load_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def desired_state(env):
+    """Merge realm.json + clients/*.json + environments/<env>.json into one desired-state document."""
+    realm = load_json(ROOT / "realm.json")
+    envcfg = load_json(ROOT / "environments" / f"{env}.json")
+    realm["realm"] = envcfg["realm"]
+    realm["displayName"] = envcfg.get("displayName", envcfg["realm"])
+    realm["sslRequired"] = envcfg["sslRequired"]
+    clients = []
+    for f in sorted((ROOT / "clients").glob("*.json")):
+        c = load_json(f)
+        sub = envcfg["clients"][c["clientId"]]
+        c["redirectUris"] = list(sub["redirectUris"])
+        c["attributes"]["post.logout.redirect.uris"] = "##".join(sub["postLogoutRedirectUris"])
+        clients.append(c)
+    validate(env, realm, clients)
+    return realm, clients
+
+
+def validate(env, realm, clients):
+    """Static policy checks that must hold for every environment (also run in CI before any apply)."""
+    errors = []
+    for c in clients:
+        cid = c["clientId"]
+        if "{{" in json.dumps(c):
+            errors.append(f"{cid}: unresolved placeholder")
+        if not c.get("publicClient") or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled") or c.get("serviceAccountsEnabled"):
+            errors.append(f"{cid}: must be a public, code-flow-only client (no direct grants/implicit/service account)")
+        if c["attributes"].get("pkce.code.challenge.method") != "S256":
+            errors.append(f"{cid}: PKCE S256 required")
+        for uri in c["redirectUris"] + c["attributes"].get("post.logout.redirect.uris", "").split("##"):
+            if "*" in uri or uri in ("+", "/*"):
+                errors.append(f"{cid}: wildcard redirect URI {uri}")
+            if env in ("prod", "test") and uri and not uri.startswith("https://"):
+                errors.append(f"{cid}: {env} requires verified https App Link/Universal Link redirect, got {uri}")
+        if c.get("fullScopeAllowed"):
+            errors.append(f"{cid}: fullScopeAllowed must be false")
+    if realm.get("registrationAllowed"):
+        errors.append("self-registration must stay disabled")
+    if realm.get("revokeRefreshToken") is not True or realm.get("refreshTokenMaxReuse") != 0:
+        errors.append("refresh token rotation with max reuse 0 is mandatory")
+    if realm["realm"] == "master":
+        errors.append("ZANGAR users must never live in master")
+    if env == "prod" and realm["sslRequired"] != "all":
+        errors.append("prod requires sslRequired=all")
+    if errors:
+        raise SystemExit("policy validation failed:\n  " + "\n  ".join(errors))
+
+
+class Admin:
+    def __init__(self, base, dry):
+        self.base, self.dry, self.actions, self._tok = base.rstrip("/"), dry, [], None
+
+    def token(self):
+        if self._tok:
+            return self._tok
+        if os.environ.get("KC_ADMIN_CLIENT_ID"):
+            form = {"grant_type": "client_credentials", "client_id": os.environ["KC_ADMIN_CLIENT_ID"],
+                    "client_secret": os.environ["KC_ADMIN_CLIENT_SECRET"]}
+        else:
+            form = {"grant_type": "password", "client_id": "admin-cli",
+                    "username": os.environ["KC_ADMIN_USER"], "password": os.environ["KC_ADMIN_PASSWORD"]}
+        s, b = self._raw("POST", f"{self.base}/realms/master/protocol/openid-connect/token", form, form=True, auth=False)
+        if s != 200:
+            raise SystemExit(f"admin authentication failed (HTTP {s})")
+        self._tok = json.loads(b)["access_token"]
+        return self._tok
+
+    def _raw(self, method, url, data=None, form=False, auth=True):
+        headers = {}
+        body = None
+        if data is not None:
+            body = urllib.parse.urlencode(data).encode() if form else json.dumps(data).encode()
+            headers["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
+        if auth:
+            headers["Authorization"] = "Bearer " + self.token()
+        req = urllib.request.Request(url, data=body, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.status, r.read().decode()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+
+    def get(self, path, ok404=False):
+        s, b = self._raw("GET", self.base + path)
+        if s == 404 and ok404:
+            return None
+        if s != 200:
+            raise SystemExit(f"GET {path} -> {s}")
+        return json.loads(b) if b else None
+
+    def write(self, method, path, data, what):
+        """Record the action; perform it unless this is a dry run."""
+        self.actions.append(what)
+        print(("WOULD " if self.dry else "") + what, flush=True)
+        if self.dry:
+            return None
+        s, b = self._raw(method, self.base + path, data)
+        if s not in (200, 201, 204, 409 if method == "POST" and "role-mappings" in path else -1):
+            raise SystemExit(f"{method} {path} -> {s} {b[:300]}")
+        return s
+
+
+def norm(v):
+    if isinstance(v, bool):
+        return str(v).lower()
+    return str(v) if isinstance(v, (int, float)) else v
+
+
+def differs(want, have):
+    """True if `have` does not contain everything in `want` (subset comparison, lists as sets, scalars as strings)."""
+    if isinstance(want, dict):
+        return not isinstance(have, dict) or any(differs(v, have.get(k)) for k, v in want.items())
+    if isinstance(want, list):
+        if not isinstance(have, list):
+            return True
+        if want and isinstance(want[0], dict):
+            return len(want) != len(have) or any(differs(w, h) for w, h in zip(want, have))
+        return sorted(map(str, want)) != sorted(map(str, have))
+    return norm(want) != norm(have)
+
+
+def reconcile_realm(a, realm, destructive):
+    name = realm["realm"]
+    current = a.get(f"/admin/realms/{name}", ok404=True)
+    if current is None:
+        a.write("POST", "/admin/realms", {"realm": name, "enabled": True}, f"create realm {name}")
+        current = {} if a.dry else a.get(f"/admin/realms/{name}")
+    settings = {k: v for k, v in realm.items() if k not in SECTIONS}
+    if differs(settings, current):
+        merged = copy.deepcopy(current)
+        for k, v in settings.items():
+            merged[k] = {**merged.get(k, {}), **v} if isinstance(v, dict) else v
+        a.write("PUT", f"/admin/realms/{name}", merged, f"update realm settings {name}")
+    R = f"/admin/realms/{name}"
+    # roles
+    have_roles = {r["name"]: r for r in (a.get(f"{R}/roles") if current else [])}
+    for role in realm["roles"]:
+        if role["name"] not in have_roles:
+            a.write("POST", f"{R}/roles", role, f"create realm role {role['name']}")
+        elif differs({"description": role.get("description")}, have_roles[role["name"]]):
+            a.write("PUT", f"{R}/roles-by-id/{have_roles[role['name']]['id']}", {**have_roles[role["name"]], **role}, f"update realm role {role['name']}")
+    # default role composites (every user is a consumer)
+    if current:
+        dr = a.get(f"{R}/roles/default-roles-{name}", ok404=True)
+        if dr is not None:
+            comp = {c["name"] for c in a.get(f"{R}/roles-by-id/{dr['id']}/composites")}
+            for want in realm["defaultRoleComposites"]:
+                if want not in comp:
+                    role = a.get(f"{R}/roles/{want}")
+                    a.write("POST", f"{R}/roles-by-id/{dr['id']}/composites", [role], f"add {want} to default roles")
+    # client scopes
+    have_scopes = {s["name"]: s for s in (a.get(f"{R}/client-scopes") if current else [])}
+    for sc in realm["clientScopes"]:
+        scope = have_scopes.get(sc["name"])
+        base = {k: v for k, v in sc.items() if k != "protocolMappers"}
+        if scope is None:
+            a.write("POST", f"{R}/client-scopes", sc, f"create client scope {sc['name']}")
+            continue
+        if differs(base, scope):
+            a.write("PUT", f"{R}/client-scopes/{scope['id']}", {**scope, **base}, f"update client scope {sc['name']}")
+        reconcile_mappers(a, f"{R}/client-scopes/{scope['id']}", sc["protocolMappers"], scope.get("protocolMappers", []), sc["name"], destructive)
+    # user profile
+    if current:
+        have = a.get(f"{R}/users/profile")
+        want = realm["userProfile"]
+        if differs(want["attributes"], have["attributes"]):
+            a.write("PUT", f"{R}/users/profile", {**have, "attributes": want["attributes"], "unmanagedAttributePolicy": want["unmanagedAttributePolicy"]}, "update user profile")
+        elif have.get("unmanagedAttributePolicy") != want["unmanagedAttributePolicy"]:
+            a.write("PUT", f"{R}/users/profile", {**have, "unmanagedAttributePolicy": want["unmanagedAttributePolicy"]}, "update user profile policy")
+
+
+def reconcile_mappers(a, owner_path, want, have, label, destructive):
+    by = {m["name"]: m for m in have}
+    for m in want:
+        h = by.get(m["name"])
+        if h is None:
+            a.write("POST", f"{owner_path}/protocol-mappers/models", m, f"create mapper {label}/{m['name']}")
+        elif differs({"protocolMapper": m["protocolMapper"], "config": m["config"]}, h):
+            a.write("PUT", f"{owner_path}/protocol-mappers/models/{h['id']}", {**h, **m}, f"update mapper {label}/{m['name']}")
+    extras = set(by) - {m["name"] for m in want}
+    for ex in sorted(extras):
+        if destructive:
+            a.write("DELETE", f"{owner_path}/protocol-mappers/models/{by[ex]['id']}", None, f"delete undeclared mapper {label}/{ex}")
+        else:
+            a.actions.append(f"DRIFT undeclared mapper {label}/{ex}")
+            print(f"DRIFT undeclared mapper {label}/{ex} (kept; use --allow-destructive to remove)")
+
+
+def reconcile_clients(a, realm_name, clients, destructive):
+    R = f"/admin/realms/{realm_name}"
+    exists = a.get(R, ok404=True) is not None
+    have_all = {c["clientId"]: c for c in a.get(f"{R}/clients?max=500")} if exists else {}
+    scopes = {s["name"]: s["id"] for s in a.get(f"{R}/client-scopes")} if exists else {}
+    flow_ids = {f["alias"]: f["id"] for f in a.get(f"{R}/authentication/flows")} if exists else {}
+    for c in clients:
+        spec = {k: v for k, v in c.items() if k not in ("protocolMappers", "defaultClientScopes", "optionalClientScopes", "x-zangar")}
+        fs = flow_spec(c)
+        if fs and not a.dry or (fs and fs[0] in flow_ids):
+            spec["authenticationFlowBindingOverrides"] = {"browser": flow_ids[fs[0]]}
+        have = have_all.get(c["clientId"])
+        fresh = have is None  # scopes Keycloak attaches at creation are a baseline, not operator choices: prune them
+        if have is None:
+            a.write("POST", f"{R}/clients", spec, f"create client {c['clientId']}")
+            if a.dry:
+                continue
+            have = a.get(f"{R}/clients?clientId={c['clientId']}")[0]
+        elif differs(spec, have):
+            a.write("PUT", f"{R}/clients/{have['id']}", {**have, **spec, "attributes": {**have.get("attributes", {}), **spec["attributes"]}}, f"update client {c['clientId']}")
+        cid = have["id"]
+        for kind, names in (("default", c["defaultClientScopes"]), ("optional", c["optionalClientScopes"])):
+            cur = {s["name"] for s in a.get(f"{R}/clients/{cid}/{kind}-client-scopes")}
+            other = "optional" if kind == "default" else "default"
+            other_cur = {s["name"] for s in a.get(f"{R}/clients/{cid}/{other}-client-scopes")}
+            for n in names:
+                if n not in cur:
+                    if n in other_cur:  # moving between default/optional is an explicit change
+                        a.write("DELETE", f"{R}/clients/{cid}/{other}-client-scopes/{scopes[n]}", None, f"unassign {n} from {other} scopes of {c['clientId']}")
+                    a.write("PUT", f"{R}/clients/{cid}/{kind}-client-scopes/{scopes[n]}", None, f"assign {kind} scope {n} to {c['clientId']}")
+            for n in sorted(cur - set(names)):
+                if destructive or fresh:
+                    a.write("DELETE", f"{R}/clients/{cid}/{kind}-client-scopes/{scopes[n]}", None, f"remove undeclared {kind} scope {n} from {c['clientId']}")
+                else:
+                    a.actions.append(f"DRIFT undeclared {kind} scope {n} on {c['clientId']}")
+                    print(f"DRIFT undeclared {kind} scope {n} on {c['clientId']}")
+        # fullScopeAllowed=false: only the listed realm roles may appear in this client's tokens (least privilege per app)
+        have_roles = {r["name"] for r in a.get(f"{R}/clients/{cid}/scope-mappings/realm")}
+        missing = [n for n in c["x-zangar"]["scopeRoles"] if n not in have_roles]
+        if missing:
+            reps = [a.get(f"{R}/roles/{n}") for n in missing]
+            a.write("POST", f"{R}/clients/{cid}/scope-mappings/realm", reps, f"allow roles {missing} in tokens of {c['clientId']}")
+        for n in sorted(have_roles - set(c["x-zangar"]["scopeRoles"])):
+            if destructive:
+                a.write("DELETE", f"{R}/clients/{cid}/scope-mappings/realm", [a.get(f"{R}/roles/{n}")], f"remove undeclared scope role {n} from {c['clientId']}")
+            else:
+                a.actions.append(f"DRIFT undeclared scope role {n} on {c['clientId']}")
+                print(f"DRIFT undeclared scope role {n} on {c['clientId']}")
+        reconcile_mappers(a, f"{R}/clients/{cid}", c["protocolMappers"], have.get("protocolMappers", []), c["clientId"], destructive)
+
+
+def flow_spec(client):
+    """Per-client browser flow. Top level contains only REQUIRED/CONDITIONAL steps, so SSO (Cookie) can never skip the gate.
+    consumer: built-in browser flow. business/pro: SSO allowed, role gate. control: NO SSO, password + OTP (MFA) every time, role gate."""
+    role = client["x-zangar"]["requiredRole"]
+    if role == "consumer":
+        return None
+    alias = f"zangar-browser-{role}"
+    msg = "noAppAccess"
+    if role == "control":
+        login = [("sub", f"{alias} login", "REQUIRED", [("ex", "auth-username-password-form", "REQUIRED", None), ("ex", "auth-otp-form", "REQUIRED", None)])]
+    else:
+        login = [("sub", f"{alias} login", "REQUIRED", [
+            ("ex", "auth-cookie", "ALTERNATIVE", None),
+            ("sub", f"{alias} credentials", "ALTERNATIVE", [("ex", "auth-username-password-form", "REQUIRED", None)])])]
+    gate = ("sub", f"{alias} gate", "CONDITIONAL", [
+        ("ex", "conditional-user-role", "REQUIRED", {"alias": f"{alias}-needs-{role}", "config": {"condUserRole": role, "negate": "true"}}),
+        ("ex", "deny-access-authenticator", "REQUIRED", {"alias": f"{alias}-deny", "config": {"denyErrorMessage": msg}})])
+    return alias, login + [gate]
+
+
+def signature(items, level=0):
+    out = []
+    for kind, name, req, rest in items:
+        cfg = tuple(sorted(rest["config"].items())) if kind == "ex" and rest else ()
+        out.append((level, name, req, cfg))
+        if kind == "sub":
+            out += signature(rest, level + 1)
+    return out
+
+
+def live_signature(a, R, alias):
+    """Same shape as signature(), read from Keycloak, including each step's configuration (condUserRole, negate, ...)."""
+    out = []
+    for e in a.get(f"{R}/authentication/flows/{urllib.parse.quote(alias)}/executions"):
+        cfg = ()
+        if e.get("authenticationConfig"):
+            cfg = tuple(sorted(a.get(f"{R}/authentication/config/{e['authenticationConfig']}")["config"].items()))
+        out.append((e["level"], e.get("providerId") if not e.get("authenticationFlow") else e["displayName"], e["requirement"], cfg))
+    return out
+
+
+def reconcile_flows(a, realm_name, clients, destructive):
+    """Returns the aliases of flows that exactly match their declaration. A client must never be bound to any other flow:
+    a partial or altered flow can lack the role gate (see apply, which refuses to touch clients in that case)."""
+    R = f"/admin/realms/{realm_name}"
+    exists = a.get(R, ok404=True) is not None
+    have_flows = {f["alias"]: f for f in a.get(f"{R}/authentication/flows")} if exists else {}
+    trusted = set()
+    for c in clients:
+        spec = flow_spec(c)
+        if spec is None:
+            continue
+        alias, items = spec
+        if alias in have_flows:
+            if live_signature(a, R, alias) == signature(items):
+                trusted.add(alias)
+                continue
+            a.actions.append(f"DRIFT authentication flow {alias} differs from declaration")
+            print(f"DRIFT authentication flow {alias} differs from declaration")
+            if destructive:
+                raise SystemExit(f"flow {alias}: rebuilding a bound flow is a manual, reviewed operation (see README runbooks)")
+            continue
+        a.write("POST", f"{R}/authentication/flows", {"alias": alias, "providerId": "basic-flow", "topLevel": True, "builtIn": False,
+                "description": f"ZANGAR per-client browser flow for {c['clientId']}"}, f"create authentication flow {alias}")
+        if a.dry:
+            continue
+        build(a, R, alias, items)
+        if live_signature(a, R, alias) != signature(items):
+            raise SystemExit(f"flow {alias} was not built as declared; clients are left untouched")
+        trusted.add(alias)
+    return trusted
+
+
+def build(a, R, parent, items):
+    for kind, name, req, rest in items:
+        q = urllib.parse.quote(parent)
+        before = {e["id"] for e in a.get(f"{R}/authentication/flows/{q}/executions")}
+        if kind == "ex":
+            a.write("POST", f"{R}/authentication/flows/{q}/executions/execution", {"provider": name}, f"add step {name} to {parent}")
+        else:
+            a.write("POST", f"{R}/authentication/flows/{q}/executions/flow", {"alias": name, "type": "basic-flow", "provider": "registration-page-form", "description": name}, f"add sub-flow {name} to {parent}")
+        new = [e for e in a.get(f"{R}/authentication/flows/{q}/executions") if e["id"] not in before][0]
+        a.write("PUT", f"{R}/authentication/flows/{q}/executions", {**new, "requirement": req}, f"set {name} {req}")
+        if kind == "ex" and rest:
+            a.write("POST", f"{R}/authentication/executions/{new['id']}/config", rest, f"configure {name}")
+        if kind == "sub":
+            build(a, R, name, rest)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["apply", "check", "export", "validate"])
+    ap.add_argument("--env", required=True, choices=["local", "dev", "test", "prod"])
+    ap.add_argument("--url", default=os.environ.get("KC_URL", "http://localhost:8180"))
+    ap.add_argument("--allow-destructive", action="store_true")
+    ap.add_argument("-o", "--output")
+    args = ap.parse_args()
+    realm, clients = desired_state(args.env)
+    if args.command == "validate":
+        print(f"policy validation passed for {args.env} ({realm['realm']}, {len(clients)} clients)")
+        return 0
+    a = Admin(args.url, dry=args.command in ("check",))
+    if args.command == "export":
+        data = a._raw("POST", f"{a.base}/admin/realms/{realm['realm']}/partial-export?exportClients=true&exportGroupsAndRoles=true")
+        if data[0] != 200:
+            raise SystemExit(f"export failed {data[0]}")
+        Path(args.output).write_text(data[1])
+        os.chmod(args.output, 0o600)
+        print(f"exported {realm['realm']} to {args.output} (no users, no credentials; secrets are masked by Keycloak)")
+        return 0
+    reconcile_realm(a, realm, args.allow_destructive)
+    trusted = reconcile_flows(a, realm["realm"], clients, args.allow_destructive)
+    untrusted = [f[0] for f in map(flow_spec, clients) if f and f[0] not in trusted and not a.dry]
+    if untrusted:
+        raise SystemExit(f"refusing to create/bind clients while flows {untrusted} differ from their declaration (role gate/MFA could be missing)")
+    reconcile_clients(a, realm["realm"], clients, args.allow_destructive)
+    writes = [x for x in a.actions]
+    if args.command == "check":
+        print("IN SYNC" if not writes else f"DRIFT: {len(writes)} difference(s)")
+        return 0 if not writes else 2
+    print(f"applied {len([x for x in writes if not x.startswith('DRIFT')])} change(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

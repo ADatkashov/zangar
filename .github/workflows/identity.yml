@@ -1,0 +1,104 @@
+name: Identity
+# Independent pipeline of the ZANGAR Identity Platform (Keycloak). Runs only for identity changes, the shared
+# token-contract code in the Spring template, nightly, or on demand. Business services do not trigger it.
+# No deployment secrets are used here: PRs from forks cannot reach anything sensitive.
+on:
+  pull_request:
+    paths:
+      - 'platform/identity/**'
+      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
+      - 'templates/spring-service/src/test/java/com/zangar/reference/security/**'
+      - '.github/workflows/identity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'platform/identity/**'
+      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
+      - '.github/workflows/identity.yml'
+  schedule:
+    - cron: '17 3 * * *'   # nightly regression against the pinned Keycloak image
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: identity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  policy:
+    name: Identity policy and static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Realm policy unit tests and declared environments
+        run: |
+          python -m unittest discover -s platform/identity/tests -p 'test_policy.py' -v
+          for e in local dev; do python platform/identity/scripts/kc_realm.py validate --env "$e"; done
+      - name: Guards (no start-dev, pinned image digest, no committed secrets)
+        run: |
+          if grep -RInE 'start-dev|KC_BOOTSTRAP_ADMIN_PASSWORD: *[A-Za-z0-9]{6,}' platform/identity --include=Dockerfile --include='*.yml' --include='*.sh' | grep -vE ':[0-9]+:[[:space:]]*#'; then echo '::error::forbidden start-dev or literal bootstrap password'; exit 1; fi
+          grep -qE '^ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:[0-9.]+@sha256:[0-9a-f]{64}$' platform/identity/keycloak/Dockerfile
+      - name: Config scan (Trivy misconfiguration, HIGH/CRITICAL)
+        run: docker run --rm -v "$PWD/platform/identity:/w:ro" aquasec/trivy:0.57.1 config --severity HIGH,CRITICAL --exit-code 1 /w
+
+  integration:
+    name: Keycloak + PostgreSQL + Spring resource server
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Start identity stack (production-style image, own PostgreSQL) and apply realm as code
+        run: platform/identity/scripts/local-up.sh
+      - name: Drift check is clean after apply
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          python platform/identity/scripts/kc_realm.py check --env local
+      - name: Security integration tests (real Keycloak)
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          cd platform/identity/tests && python -m unittest test_identity -v
+      - name: Operational tests (restart, persistence, backup and isolated restore)
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          cd platform/identity/tests && IDENTITY_OPS_TESTS=1 python -m unittest test_ops -v
+      - name: JWT contract unit tests (real signatures) in the Spring template
+        working-directory: templates/spring-service
+        run: ./gradlew --no-daemon test --tests '*JwtValidationTest'
+      - name: Spring resource server against real Keycloak (incl. Keycloak outage)
+        working-directory: templates/spring-service
+        run: |
+          set -a; . ../../platform/identity/local/.env; set +a
+          pgpw=$(openssl rand -hex 16); echo "::add-mask::$pgpw"
+          docker run -d --name pgref --network host -e POSTGRES_PASSWORD="$pgpw" -e POSTGRES_DB=ref postgres:16
+          for i in $(seq 1 30); do docker exec pgref pg_isready -U postgres -d ref && break; sleep 1; done; sleep 2
+          ./gradlew --no-daemon bootJar -x test
+          DB_URL=jdbc:postgresql://localhost:5432/ref MIGRATION_USER=postgres MIGRATION_PASSWORD="$pgpw" SPRING_PROFILES_ACTIVE=migrate java -jar build/libs/service.jar
+          DB_URL=jdbc:postgresql://localhost:5432/ref DB_USER=postgres DB_PASSWORD="$pgpw" PORT=8081 \
+            OIDC_ISSUER=http://localhost:8180/realms/zangar-local OIDC_AUDIENCE=zangar-api \
+            OIDC_JWK_SET_URI=http://localhost:8180/realms/zangar-local/protocol/openid-connect/certs \
+            nohup java -jar build/libs/service.jar > /tmp/template.log 2>&1 &
+          curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
+          compose="docker compose -f $GITHUB_WORKSPACE/platform/identity/local/compose.yml --env-file $GITHUB_WORKSPACE/platform/identity/local/.env"
+          cd ../../platform/identity/tests
+          API_URL=http://localhost:8081 KC_STOP_CMD="$compose stop keycloak" KC_START_CMD="$compose start keycloak" \
+            python -m unittest test_resource_server -v
+      - name: Image vulnerability scan (Trivy, CRITICAL with a fix available)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
+            image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-identity-keycloak:local
+      - name: Diagnostics on failure (no credentials are logged by Keycloak)
+        if: failure()
+        run: |
+          docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|failed' | cut -c1-300 | head -20 || true
+          grep -E '"level":"(ERROR|WARN)"' /tmp/template.log | cut -c1-600 | head -10 || true
+      - if: always()
+        run: |
+          docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
+          docker rm -f pgref >/dev/null 2>&1 || true

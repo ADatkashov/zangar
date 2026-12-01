@@ -7,7 +7,7 @@ on:
         description: Target environment
         required: true
         type: choice
-        options: [dev]
+        options: [dev, identity-dev]
 permissions:
   contents: read
 concurrency:

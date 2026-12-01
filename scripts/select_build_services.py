@@ -11,8 +11,12 @@ def select(affected, services, root=Path("services")):
             raise ValueError(f"Invalid service name: {name}")
         directory = root / name
         state = spec.get("implementation", "planned")
-        if state not in {"planned", "pilot", "implemented"}:
+        if state not in {"planned", "pilot", "implemented", "platform"}:
             raise ValueError(f"Unknown implementation state: {name}")
+        if state == "platform":  # built and released by its own pipeline under platform/<name>/
+            if directory.exists():
+                raise ValueError(f"Platform component must not live under services/: {name}")
+            continue
         if state == "planned":
             if directory.is_dir() and (directory / "build.sh").exists():
                 raise ValueError(f"Undeclared buildable service: {name}")
