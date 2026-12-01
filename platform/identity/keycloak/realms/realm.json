@@ -345,5 +345,13 @@
   },
   "defaultRoleComposites": [
     "consumer"
-  ]
+  ],
+  "builtinClients": {
+    "admin-cli": {
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false
+    }
+  }
 }

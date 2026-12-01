@@ -153,6 +153,95 @@ class OidcFlow(Base):
         self.assertEqual("unauthorized_client", json.loads(b)["error"])
 
 
+class AuditRegressions(Base):
+    def test_no_builtin_client_issues_tokens_for_a_password_grant(self):
+        """Regression (audit finding): `admin-cli` shipped with Direct Access Grants, so any user could mint a token with a
+        password alone, bypassing PKCE, the role gate and MFA. No client in the realm may accept the password grant."""
+        u = self.user("pwgrant", ["consumer"])
+        for c in adm("GET", "/clients?max=200")[1]:
+            with self.subTest(c["clientId"]):
+                self.assertFalse(c["directAccessGrantsEnabled"], c["clientId"])
+                if c["publicClient"]:
+                    s, b, _ = http("POST", f"{kc.BASE}/protocol/openid-connect/token", {"grant_type": "password", "client_id": c["clientId"],
+                                   "username": u["username"], "password": u["password"]}, form=True)
+                    self.assertEqual(400, s, (c["clientId"], b[:120]))
+                    self.assertEqual("unauthorized_client", json.loads(b)["error"])
+
+    def test_zangar_users_cannot_reach_any_admin_api(self):
+        """Admin API: no token -> 401; a ZANGAR user's token -> 401/403 on the ZANGAR realm, on `master`, and on realm listing;
+        and ZANGAR credentials cannot be exchanged for a master-realm admin token."""
+        u = self.user("noadm", ["consumer", "control"], otp_secret=kc.OTP_SECRET)
+        t = tokens("zangar-control", u, otp=totp(kc.OTP_SECRET))
+        h = {"Authorization": "Bearer " + t["access_token"]}
+        for path in (f"{kc.KC}/admin/realms", f"{kc.KC}/admin/realms/master/users", f"{kc.ADMIN}/users", f"{kc.ADMIN}/clients", f"{kc.ADMIN}/roles"):
+            self.assertEqual(401, http("GET", path)[0], path)
+            self.assertIn(http("GET", path, headers=h)[0], (401, 403), path)
+        s, _, _ = http("POST", f"{kc.KC}/realms/master/protocol/openid-connect/token", {"grant_type": "password", "client_id": "admin-cli",
+                       "username": u["username"], "password": u["password"]}, form=True)
+        self.assertIn(s, (400, 401))
+        self.assertIn(http("GET", f"{kc.KC}/realms/master/protocol/openid-connect/certs")[0], (200,))  # public by design
+
+    def test_role_removal_blocks_new_authorization_and_new_privileged_tokens(self):
+        """A removed role is enforced on the next authorization (gate) and on refresh (claim gone) for Business and Control."""
+        for client, role, otp in (("zangar-business", "business", False), ("zangar-control", "control", True)):
+            with self.subTest(client):
+                u = self.user("rm-" + role, [role], otp_secret=kc.OTP_SECRET if otp else None)
+                code = totp(kc.OTP_SECRET) if otp else None
+                t = tokens(client, u, otp=code)
+                self.assertIn(role, verify(t["access_token"])["roles"])
+                self.assertEqual(204, adm("DELETE", f"/users/{u['id']}/role-mappings/realm", [adm("GET", f"/roles/{role}")[1]])[0])
+                s, b, _ = refresh(client, t["refresh_token"])
+                if s == 200:
+                    self.assertNotIn(role, verify(json.loads(b)["access_token"])["roles"])
+                self.assertFalse(login(client, u, otp=totp(kc.OTP_SECRET, at=kc.time.time() + 30) if otp else None).code,
+                                 "new authorization must be denied after role removal")
+
+    def test_service_account_tokens_have_their_own_narrow_shape(self):
+        """Client Credentials policy: a service token carries no user roles, is NOT accepted by user-facing audiences, and its
+        client is confidential. (No service client is declared yet: this temporary one is created and removed by the test.)"""
+        cid = "zangar-svc-audit-" + kc.secrets.token_hex(3)
+        s, _ = adm("POST", "/clients", {"clientId": cid, "enabled": True, "publicClient": False, "serviceAccountsEnabled": True,
+                                        "standardFlowEnabled": False, "directAccessGrantsEnabled": False, "fullScopeAllowed": False,
+                                        "defaultClientScopes": ["basic"], "optionalClientScopes": []})
+        self.assertEqual(201, s)
+        c = adm("GET", f"/clients?clientId={cid}")[1][0]
+        try:
+            secret = adm("GET", f"/clients/{c['id']}/client-secret")[1]["value"]
+            s, b, _ = http("POST", f"{kc.BASE}/protocol/openid-connect/token", {"grant_type": "client_credentials", "client_id": cid, "client_secret": secret}, form=True)
+            self.assertEqual(200, s)
+            claims = kc.jwt.decode(json.loads(b)["access_token"], options={"verify_signature": False})
+            self.assertEqual(cid, claims["azp"])
+            self.assertNotIn("roles", claims)
+            self.assertNotIn("zangar-api", claims.get("aud", []))
+            s, _, _ = http("POST", f"{kc.BASE}/protocol/openid-connect/token", {"grant_type": "client_credentials", "client_id": cid, "client_secret": "wrong"}, form=True)
+            self.assertEqual(401, s)
+        finally:
+            adm("DELETE", f"/clients/{c['id']}")
+
+    def test_realm_apply_preserves_signing_keys_users_and_credentials(self):
+        """Applying configuration never rotates/deletes signing keys, users or their credentials."""
+        u = self.user("keep", ["consumer"])
+        keys_before = sorted(k["kid"] for k in adm("GET", "/keys")[1]["keys"])
+        self.assertEqual(0, realm_tool("apply").returncode)
+        self.assertEqual(keys_before, sorted(k["kid"] for k in adm("GET", "/keys")[1]["keys"]))
+        self.assertTrue(login("zangar-client", u).code, "password credential must survive apply")
+
+    def test_database_role_is_not_privileged(self):
+        """Keycloak's DB role is a plain owner of its own database: no superuser/createrole/createdb, cannot read other
+        databases' data or create roles (least privilege, isolated from any business role)."""
+        if not kc.os.environ.get("IDENTITY_DB_CONTAINER"):
+            self.skipTest("set IDENTITY_DB_CONTAINER to the PostgreSQL container name")
+        def psql(db, sql):
+            r = subprocess.run(["docker", "exec", kc.os.environ["IDENTITY_DB_CONTAINER"], "psql", "-U", "keycloak_db_user", "-d", db, "-tAc", sql],
+                               capture_output=True, text=True)
+            return r.returncode, (r.stdout + r.stderr).strip()
+        rc, out = psql("keycloak", "select rolsuper::text||rolcreaterole::text||rolcreatedb::text||rolbypassrls::text from pg_roles where rolname=current_user")
+        self.assertEqual("falsefalsefalsefalse", out)
+        self.assertNotEqual(0, psql("keycloak", "create role evil login")[0])
+        self.assertNotEqual(0, psql("keycloak", "select * from pg_authid")[0])
+        self.assertNotEqual(0, psql("postgres", "select 1")[0], "role must not connect to other databases")
+
+
 class RefreshAndSessions(Base):
     def test_refresh_rotation_reuse_detection_revokes_whole_family(self):
         """Each refresh returns a NEW refresh token; replaying the old one fails AND revokes the newest token too."""

@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "keycloak" / "realms"
 # Realm keys managed through dedicated endpoints rather than the realm PUT.
-SECTIONS = {"roles", "clientScopes", "userProfile", "defaultRoleComposites"}
+SECTIONS = {"roles", "clientScopes", "userProfile", "defaultRoleComposites", "builtinClients"}
 
 
 def load_json(path):
@@ -213,10 +213,20 @@ def reconcile_mappers(a, owner_path, want, have, label, destructive):
             print(f"DRIFT undeclared mapper {label}/{ex} (kept; use --allow-destructive to remove)")
 
 
-def reconcile_clients(a, realm_name, clients, destructive):
+def reconcile_builtin_clients(a, realm_name, builtin, have_all):
+    """Keycloak ships clients such as admin-cli with Direct Access Grants ON: a password-only token path that bypasses PKCE,
+    the per-client role gate and any OTP/MFA policy of the browser flows. They are locked down declaratively."""
+    for cid, want in builtin.items():
+        have = have_all.get(cid)
+        if have is not None and differs(want, have):
+            a.write("PUT", f"/admin/realms/{realm_name}/clients/{have['id']}", {**have, **want}, f"lock down built-in client {cid}")
+
+
+def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
     R = f"/admin/realms/{realm_name}"
     exists = a.get(R, ok404=True) is not None
     have_all = {c["clientId"]: c for c in a.get(f"{R}/clients?max=500")} if exists else {}
+    reconcile_builtin_clients(a, realm_name, builtin or {}, have_all)
     scopes = {s["name"]: s["id"] for s in a.get(f"{R}/client-scopes")} if exists else {}
     flow_ids = {f["alias"]: f["id"] for f in a.get(f"{R}/authentication/flows")} if exists else {}
     for c in clients:
@@ -379,7 +389,7 @@ def main():
     untrusted = [f[0] for f in map(flow_spec, clients) if f and f[0] not in trusted and not a.dry]
     if untrusted:
         raise SystemExit(f"refusing to create/bind clients while flows {untrusted} differ from their declaration (role gate/MFA could be missing)")
-    reconcile_clients(a, realm["realm"], clients, args.allow_destructive)
+    reconcile_clients(a, realm["realm"], clients, args.allow_destructive, realm.get("builtinClients"))
     writes = [x for x in a.actions]
     if args.command == "check":
         print("IN SYNC" if not writes else f"DRIFT: {len(writes)} difference(s)")

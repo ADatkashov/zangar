@@ -1,0 +1,84 @@
+name: Identity Deploy
+# Deploys or rolls back the Identity service on Render by IMAGE DIGEST (never a tag). Manual only; GitHub Environment approval
+# is mandatory; the digest must be a signed image published by identity-image.yml from a commit on main. Home Services is never touched.
+# STATUS: implemented, NOT run (no Render service exists; Terraform Apply and the owner's Render plan approval are prerequisites).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: deploy a new digest, or roll back to an earlier one
+        type: choice
+        options: [deploy, rollback]
+        required: true
+      digest:
+        description: Image digest, sha256:<64 hex>
+        type: string
+        required: true
+      schema_compatibility:
+        description: "ROLLBACK ONLY: type `confirmed-schema-compatible` after checking the target digest runs on the current database schema, or restore the pre-upgrade dump first"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: identity-deploy-dev
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/adatkashov/zangar-identity
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ vars.IDENTITY_DEDICATED_ENVIRONMENTS == 'true' && 'identity-dev' || 'dev' }}
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ vars.IDENTITY_RENDER_SERVICE_ID }}
+      DIGEST: ${{ inputs.digest }}
+      PUBLIC_URL: ${{ vars.IDENTITY_PUBLIC_URL }}
+    steps:
+      - name: Validate inputs and preconditions
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
+          if [ "${{ inputs.mode }}" = rollback ] && [ "${{ inputs.schema_compatibility }}" != confirmed-schema-compatible ]; then
+            echo "::error::rollback refused: a Keycloak upgrade may have migrated the schema; confirm compatibility or restore the pre-upgrade dump first"; exit 1; fi
+          for n in RENDER_API_KEY RENDER_SERVICE_ID PUBLIC_URL; do [ -n "${!n}" ] || { echo "::error::missing $n (owner setting)"; exit 1; }; done
+      - uses: sigstore/cosign-installer@v3
+      - name: Verify signature, provenance identity and commit binding of the digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/identity-image\.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          rev=$(docker buildx imagetools inspect "${IMAGE}@${DIGEST}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
+          [ -n "$rev" ] || { echo "::error::no revision label"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${rev}...main" --jq '.status' | grep -qE 'identical|ahead' || { echo "::error::image commit is not on main"; exit 1; }
+      - name: Trigger Render deploy of exactly this digest
+        run: |
+          out=$(curl -sS -X POST "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" -H 'Content-Type: application/json' \
+            -d "{\"imageUrl\":\"${IMAGE}@${DIGEST}\"}")
+          id=$(echo "$out" | jq -r '.id // empty'); [ -n "$id" ] || { echo "::error::deploy not accepted"; exit 1; }
+          echo "DEPLOY_ID=$id" >> "$GITHUB_ENV"
+      - name: Wait until live
+        run: |
+          for i in $(seq 1 60); do
+            st=$(curl -sS "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys/${DEPLOY_ID}" -H "Authorization: Bearer ${RENDER_API_KEY}" | jq -r .status)
+            echo "deploy status: $st"
+            case "$st" in live) exit 0;; build_failed|update_failed|canceled|deactivated) exit 1;; esac
+            sleep 20
+          done; exit 1
+      - name: Smoke (public OIDC discovery, issuer, keys, S256, no management exposure)
+        run: |
+          set -e
+          d=$(curl -fsS --retry 10 --retry-all-errors --retry-delay 6 "${PUBLIC_URL}/realms/zangar-dev/.well-known/openid-configuration")
+          echo "$d" | jq -e --arg i "${PUBLIC_URL}/realms/zangar-dev" '.issuer == $i and (.code_challenge_methods_supported|index("S256"))' >/dev/null
+          curl -fsS "${PUBLIC_URL}/realms/zangar-dev/protocol/openid-connect/certs" | jq -e '.keys|length>0' >/dev/null
+          for p in /metrics /health /health/ready /admin/master/console/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}${p}"); echo "${p} -> ${code}"
+            case "$p" in /metrics|/health|/health/ready) [ "$code" = 404 ] || { echo "::error::management endpoint ${p} is publicly reachable"; exit 1; };; esac
+          done
+      - name: Record
+        if: always()
+        run: echo "mode=${{ inputs.mode }} digest=${DIGEST} commit=${GITHUB_SHA} deploy=${DEPLOY_ID:-none} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

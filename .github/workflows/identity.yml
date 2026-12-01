@@ -63,7 +63,7 @@ jobs:
       - name: Security integration tests (real Keycloak)
         run: |
           set -a; . platform/identity/local/.env; set +a
-          cd platform/identity/tests && python -m unittest test_identity -v
+          cd platform/identity/tests && IDENTITY_DB_CONTAINER=zangar-identity-keycloak-db-1 python -m unittest test_identity -v
       - name: Operational tests (restart, persistence, backup and isolated restore)
         run: |
           set -a; . platform/identity/local/.env; set +a
