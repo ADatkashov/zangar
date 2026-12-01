@@ -35,3 +35,18 @@ variable "public_hostname" {
   type        = string
   default     = ""
 }
+variable "registry_credential_id" {
+  description = "Render registry credential id for pulling the private GHCR image (owner creates it in Render; no PAT in Git or state)."
+  type        = string
+  default     = null
+}
+variable "otp_pepper" {
+  description = "Secret pepper for OTP hashing (>= 32 chars). Required when deploy_keycloak is true."
+  type        = string
+  default     = null
+  sensitive   = true
+  validation {
+    condition     = var.otp_pepper == null || length(coalesce(var.otp_pepper, "")) >= 32
+    error_message = "otp_pepper must be at least 32 characters."
+  }
+}

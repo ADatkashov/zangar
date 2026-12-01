@@ -88,3 +88,10 @@ class PlatformIdentityTest(unittest.TestCase):
 
     def test_unlisted_platform_path_stays_conservative(self):
         self.assertIn("taxi", affected(["platform/other/x"], self.S))
+
+
+class SharedSdkTest(unittest.TestCase):
+    def test_identity_sdk_selects_the_four_apps_only(self):
+        S = {"identity": {"kind": "platform", "dependencies": []}, "taxi": {"kind": "business", "dependencies": []}}
+        r = affected(["packages/zangar_identity/lib/src/session.dart"], S)
+        self.assertEqual(["app:business", "app:client", "app:control", "app:pro"], r)

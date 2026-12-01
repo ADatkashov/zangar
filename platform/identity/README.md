@@ -11,7 +11,7 @@ scripts/kc_realm.py          apply | check (drift, exit 2) | export | validate
 scripts/local-up.sh          LOCAL stack: Keycloak + own PostgreSQL + apply realm
 local/compose.yml            LOCAL only
 tests/                       security + ops + resource-server integration tests, policy unit tests
-monitoring/alerts.yml        alert rules (not deployed)
+monitoring/alerts.yml        alert rules: promtool-valid, every metric verified against live /metrics (NOT deployed: no monitoring stack)
 ```
 
 ## Local development

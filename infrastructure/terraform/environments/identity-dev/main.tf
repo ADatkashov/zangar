@@ -21,13 +21,14 @@ module "database" {
 
 # Render service only after owner approval of a paid plan (var.deploy_keycloak).
 module "render" {
-  source            = "../../modules/render-service"
-  count             = var.deploy_keycloak ? 1 : 0
-  name              = "zangar-identity-dev"
-  plan              = var.render_plan
-  image_url         = var.image_repository
-  initial_image_tag = var.image_tag
-  health_check_path = "/health/ready" # DB-aware readiness (503 when PostgreSQL is down; /realms/master stays 200 in that case). Health is on the public port by build option; /metrics stays on the unpublished management port 9000
+  source                 = "../../modules/render-service"
+  count                  = var.deploy_keycloak ? 1 : 0
+  name                   = "zangar-identity-dev"
+  plan                   = var.render_plan
+  image_url              = var.image_repository
+  initial_image_tag      = var.image_tag
+  registry_credential_id = var.registry_credential_id # read-only credential for the PRIVATE ghcr.io package (created in Render by the owner)
+  health_check_path      = "/health/ready"            # DB-aware readiness (503 when PostgreSQL is down; /realms/master stays 200 in that case). Health is on the public port by build option; /metrics stays on the unpublished management port 9000
   env_vars = {
     KC_DB_URL           = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=require"
     KC_DB_USERNAME      = module.database.role_name
@@ -36,9 +37,13 @@ module "render" {
     KC_PROXY_HEADERS    = "xforwarded"
     KC_HOSTNAME_STRICT  = "true"
     KC_DB_POOL_MAX_SIZE = "10"
+    PORT                = "8080" # Render routes to $PORT (default 10000); Keycloak listens on 8080
+    ZANGAR_ENV          = "dev"  # enables the fake SMS provider (refused at startup for anything but local/dev/test)
+    ZANGAR_SMS_PROVIDER = "fake"
   }
   secret_env_vars = {
-    KC_DB_PASSWORD = module.database.role_password
+    KC_DB_PASSWORD    = module.database.role_password
+    ZANGAR_OTP_PEPPER = var.otp_pepper # >= 32 chars; lands in Terraform state: keep the HCP workspace restricted (rotation invalidates only in-flight codes)
   }
   # KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD are deliberately NOT in Terraform state: set once as Render secrets, removed after bootstrap (docs/runbooks).
 }
