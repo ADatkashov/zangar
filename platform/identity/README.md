@@ -39,7 +39,10 @@ monitoring/alerts.yml        alert rules (not deployed)
 **Rotate secrets / keys**: DB password via Terraform role + Render secret, then restart; admin credentials: reset in `master`; signing key: add a new `rsa-generated` provider with higher priority, keep the old one active/passive for ≥ JWKS cache TTL + 5 min, then remove it (tested by `test_key_rotation…`).
 **Backup/restore**: `pg_dump -Fc --no-owner` of database `keycloak` contains realm, keys and credentials; restore into a fresh PostgreSQL and start the same image (verified by `test_ops`). Neon PITR window on Free is 6 h: schedule dumps to storage the owner approves. Before every Keycloak upgrade take a dump: schema migration makes image-only rollback unsafe.
 **Incident**: (1) brute force/fraud: disable users or tighten `failureFactor`, revoke sessions via admin API; (2) key compromise: rotate key, remove old key immediately (accepts logging everyone out), revoke sessions; (3) outage: APIs with warm JWKS keep validating until tokens expire (≤5 min), new sign-ins fail; restore from last dump if the database is lost.
-**Troubleshooting**: `--optimized` ignoring a build option (e.g. health on the main port) → option must be in the Dockerfile builder stage; `invalid_redirect_uri` → client/env file mismatch; cookies marked Secure over http only in LOCAL tests.
+**Troubleshooting**: `--optimized` ignores build options set at runtime (this is why health-on-main-port is set in the Dockerfile builder stage); `invalid_redirect_uri` → client/env file mismatch; cookies marked Secure over http only in LOCAL tests.
+
+## Sizing
+See `docs/performance.md`: 2 GB is enough with headroom (peak RSS 874 MiB under saturating load), 512 MB is not. Health is served on the public port (`/health/ready` is DB-aware); `/metrics` stays on the unpublished management port.
 
 ## Honest limits
 Single instance DEV design; PROD HA is architecture only. Monitoring rules exist but no stack. Metric/alert coverage for login failures needs extra Keycloak options (see `monitoring/alerts.yml`).

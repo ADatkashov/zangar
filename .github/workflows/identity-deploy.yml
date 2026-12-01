@@ -75,10 +75,9 @@ jobs:
           d=$(curl -fsS --retry 10 --retry-all-errors --retry-delay 6 "${PUBLIC_URL}/realms/zangar-dev/.well-known/openid-configuration")
           echo "$d" | jq -e --arg i "${PUBLIC_URL}/realms/zangar-dev" '.issuer == $i and (.code_challenge_methods_supported|index("S256"))' >/dev/null
           curl -fsS "${PUBLIC_URL}/realms/zangar-dev/protocol/openid-connect/certs" | jq -e '.keys|length>0' >/dev/null
-          for p in /metrics /health /health/ready /admin/master/console/; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}${p}"); echo "${p} -> ${code}"
-            case "$p" in /metrics|/health|/health/ready) [ "$code" = 404 ] || { echo "::error::management endpoint ${p} is publicly reachable"; exit 1; };; esac
-          done
+          curl -fsS "${PUBLIC_URL}/health/ready" | jq -e '.status == "UP"' >/dev/null   # DB-aware readiness
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/metrics"); echo "/metrics -> ${code}"
+          [ "$code" = 404 ] || { echo "::error::/metrics (management interface) is publicly reachable"; exit 1; }
       - name: Record
         if: always()
         run: echo "mode=${{ inputs.mode }} digest=${DIGEST} commit=${GITHUB_SHA} deploy=${DEPLOY_ID:-none} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

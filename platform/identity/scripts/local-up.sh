@@ -10,10 +10,10 @@ grep -q '^KC_DB_SUPERUSER_PASSWORD=' local/.env || echo "KC_DB_SUPERUSER_PASSWOR
 grep -q '^ZANGAR_OTP_PEPPER=' local/.env || echo "ZANGAR_OTP_PEPPER=$(openssl rand -hex 24)" >> local/.env
 docker compose -f local/compose.yml --env-file local/.env up -d --build
 for i in $(seq 1 90); do
-  curl -fsS http://127.0.0.1:9000/health/ready >/dev/null 2>&1 && break
+  curl -fsS http://127.0.0.1:8180/health/ready >/dev/null 2>&1 && break
   sleep 2
 done
-curl -fsS http://127.0.0.1:9000/health/ready >/dev/null
+curl -fsS http://127.0.0.1:8180/health/ready >/dev/null
 set -a; . local/.env; set +a
 KC_URL=http://localhost:8180 python3 scripts/kc_realm.py apply --env local
 echo "Keycloak ready: http://localhost:8180/realms/zangar-local (admin credentials in local/.env)"

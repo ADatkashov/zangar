@@ -25,6 +25,7 @@ FROM ${KEYCLOAK_IMAGE} AS builder
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
+    KC_HTTP_MANAGEMENT_HEALTH_ENABLED=false \
     KC_HTTP_RELATIVE_PATH=/
 COPY --from=spi-out --chown=keycloak:keycloak /src/build/libs/zangar-identity-phone-otp.jar /opt/keycloak/providers/
 COPY --chown=keycloak:keycloak keycloak/themes/zangar /opt/keycloak/themes/zangar
