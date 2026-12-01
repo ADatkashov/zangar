@@ -1,7 +1,7 @@
 """Keycloak OIDC spike against a running instance. Prints PASS/FAIL per check; exits non-zero on any FAIL.
 Credentials arrive via environment (never printed). Users are created through the admin API at runtime."""
 import base64, hashlib, html, json, os, re, secrets, sys, urllib.error, urllib.parse, urllib.request
-import http.cookiejar
+import http.cookiejar as cookiejar
 import jwt  # PyJWT[crypto]
 
 KC = os.environ.get("KC_URL", "http://localhost:8180")
@@ -67,7 +67,7 @@ def login(username, password, scope="openid"):
     """Authorization code + PKCE (S256) flow driven without a browser."""
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    jar = http.cookiejar.CookieJar()
+    jar = cookiejar.CookieJar()
     op = urllib.request.build_opener(NoRedirect, urllib.request.HTTPCookieProcessor(jar))
     q = {"client_id": "zangar-mobile", "response_type": "code", "scope": scope, "redirect_uri": "zangar://callback",
          "code_challenge": challenge, "code_challenge_method": "S256", "state": "st"}
