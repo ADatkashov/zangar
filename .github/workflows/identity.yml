@@ -85,7 +85,7 @@ jobs:
             OIDC_JWK_SET_URI=http://localhost:8180/realms/zangar-local/protocol/openid-connect/certs \
             nohup java -jar build/libs/service.jar > /tmp/template.log 2>&1 &
           curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
-          compose="docker compose -f ../../platform/identity/local/compose.yml --env-file ../../platform/identity/local/.env"
+          compose="docker compose -f $GITHUB_WORKSPACE/platform/identity/local/compose.yml --env-file $GITHUB_WORKSPACE/platform/identity/local/.env"
           cd ../../platform/identity/tests
           API_URL=http://localhost:8081 KC_STOP_CMD="$compose stop keycloak" KC_START_CMD="$compose start keycloak" \
             python -m unittest test_resource_server -v
