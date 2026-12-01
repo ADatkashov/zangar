@@ -1,6 +1,7 @@
 {
   "realm": "zangar-dev",
   "enabled": true,
+  "organizationsEnabled": true,
   "registrationAllowed": false,
   "sslRequired": "none",
   "accessTokenLifespan": 300,
@@ -85,6 +86,7 @@
     {
       "clientId": "zangar-mobile",
       "enabled": true,
+  "organizationsEnabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,

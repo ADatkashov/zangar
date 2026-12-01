@@ -40,7 +40,8 @@ jobs:
           terraform_wrapper: false
       - name: init
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
-        run: terraform init -input=false -lockfile=readonly
+        run: |
+          for i in 1 2 3; do terraform init -input=false -lockfile=readonly && break || { echo "init attempt $i failed"; [ $i = 3 ] && exit 1; sleep 10; }; done
       - name: plan
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: terraform plan -input=false -lock-timeout=60s -out=tfplan

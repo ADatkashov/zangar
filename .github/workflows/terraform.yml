@@ -22,7 +22,7 @@ jobs:
       - name: init and validate (no backend, no credentials)
         run: |
           cd infrastructure/terraform/environments/dev
-          terraform init -backend=false -input=false -lockfile=readonly
+          for i in 1 2 3; do terraform init -backend=false -input=false -lockfile=readonly && break || { echo "init attempt $i failed (provider download from github.com is occasionally flaky)"; [ $i = 3 ] && exit 1; sleep 10; }; done
           terraform validate
       - name: Security scan (misconfiguration)
         run: |

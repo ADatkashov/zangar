@@ -58,7 +58,7 @@ jobs:
       - name: init and decrypt plan
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
-          terraform init -input=false -lockfile=readonly
+          for i in 1 2 3; do terraform init -input=false -lockfile=readonly && break || { echo "init attempt $i failed"; [ $i = 3 ] && exit 1; sleep 10; }; done
           printf '%s' "$PLAN_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
             --decrypt --output tfplan "$GITHUB_WORKSPACE/plan/tfplan.gpg"
       - name: apply saved plan
