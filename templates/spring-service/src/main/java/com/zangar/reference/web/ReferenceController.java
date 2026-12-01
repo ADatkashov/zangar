@@ -18,7 +18,7 @@ public class ReferenceController {
     }
 
     @GetMapping("/admin/ping")
-    @PreAuthorize("hasAuthority('ROLE_admin')")
+    @PreAuthorize("hasAuthority('ROLE_control')")
     Map<String, String> adminPing() {
         return Map.of("status", "ok");
     }

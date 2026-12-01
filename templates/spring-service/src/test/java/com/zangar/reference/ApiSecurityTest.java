@@ -51,7 +51,7 @@ class ApiSecurityTest extends IntegrationBase {
 
     @Test void adminRoleIs200() throws Exception {
         mvc.perform(get("/api/v1/admin/ping")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_admin"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_control"))))
                 .andExpect(status().isOk());
     }
 

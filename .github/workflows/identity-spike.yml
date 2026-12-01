@@ -45,5 +45,8 @@ jobs:
           curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
       - name: Run identity spike
         run: API_URL=http://localhost:8081 python spikes/identity/spike.py
+      - name: Template log on failure (ECS JSON; contains no credentials)
+        if: failure()
+        run: grep -E '"log.level":"(ERROR|WARN)"|"level":"(ERROR|WARN)"' /tmp/template.log | cut -c1-1500 | head -20
       - if: always()
         run: docker rm -f kc pg >/dev/null 2>&1 || true
