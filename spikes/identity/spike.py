@@ -77,8 +77,8 @@ def login(username, password, scope="openid"):
     s, body, h = http("POST", html.unescape(m.group(1)), {"username": username, "password": password}, opener=op, form=True)
     loc = h.get("Location", "")
     if not (s == 302 and loc.startswith("zangar://callback")):
-        text = re.sub(r"<[^>]+>", " ", body)
-        print("DEBUG login response:", s, "cookies:", [c.name for c in jar], re.sub(r"\s+", " ", text)[:300])
+        fb = re.findall(r'(?:kc-feedback-text|pf-m-danger|alert-error|aria-invalid)[^>]*>([^<]{0,200})', body)
+        print("DEBUG login response:", s, "feedback:", fb[:3])
     assert s == 302 and loc.startswith("zangar://callback"), f"login failed {s}"
     code = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query)["code"][0]
     return code, verifier
