@@ -37,6 +37,7 @@ services:
     ports:
       - "127.0.0.1:8180:8080"
       - "127.0.0.1:9000:9000"       # LOCAL convenience; not published in deployed environments
+    extra_hosts: ["host.docker.internal:host-gateway"]   # lets tests receive OIDC back-channel logout calls on the host
     networks: [identity]
 volumes:
   keycloak-pgdata:

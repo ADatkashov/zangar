@@ -25,7 +25,9 @@ monitoring/alerts.yml        alert rules (not deployed)
 - `test_resource_server.py`: 401/403/200 on the Spring template with real tokens, ID token refused, tampered token, real expiry, Keycloak outage with warm JWKS cache.
 - `templates/spring-service` `JwtValidationTest`: wrong signature/issuer/audience, expired, not-yet-valid, missing subject, `alg=none`, HS256 key confusion, `azp` restriction (real RSA signatures).
 - `test_ops.py` also proves Keycloak REFUSES TO START with FakeSmsProvider outside local/dev/test, with an unset environment, with a fixed-code bypass or without the OTP pepper.
-- NOT covered (needs missing components): OIDC back-channel logout delivery, real mobile browser/App Link flow, cross-tenant access and multi-organization membership (need a business service owning membership), real Keycloak-version upgrade/rollback.
+- `BackChannelLogout` (3): a real HTTP receiver gets Keycloak's signed logout token after admin session revoke and after RP logout; token validated per OIDC Back-Channel Logout 1.0 (RS256 via JWKS, iss, aud=client, iat, unique jti, events claim, sid/sub, no nonce). The four public mobile clients have no server endpoint: a receiver exists only for confidential/BFF clients (Control Web BFF, not built).
+- `tests/e2e/screens.js`: Playwright on real flows, 9 screens, mobile/desktop x light/dark, ru/kk/en, axe (WCAG 2.1 AA serious/critical = 0); screenshots in `docs/screenshots/`. NOT implemented: passkey screen (no WebAuthn flow yet), recovery screen, account-security screen (account theme).
+- NOT covered (needs missing components): real mobile browser/App Link flow, cross-tenant access and multi-organization membership (need a business service owning membership), real Keycloak-version upgrade/rollback.
 
 ## Runbooks
 **DEV deployment** (after owner approves Apply, a paid Render plan and a registry): Terraform Plan/Apply `identity-dev` → publish image → set Render secrets (`KC_BOOTSTRAP_ADMIN_*`) → first start creates master admin → `kc_realm.py apply --env dev --url https://<identity-host>` with a dedicated admin → delete bootstrap admin → Smoke. Not executed: nothing is deployed.

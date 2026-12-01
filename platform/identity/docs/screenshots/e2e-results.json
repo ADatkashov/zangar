@@ -1,0 +1,38 @@
+[
+  {
+    "screen": "01-phone",
+    "violations": []
+  },
+  {
+    "screen": "02-code",
+    "violations": []
+  },
+  {
+    "screen": "03-resend-timer",
+    "violations": []
+  },
+  {
+    "screen": "04-error-invalid-code",
+    "violations": []
+  },
+  {
+    "screen": "05-error-invalid-phone",
+    "violations": []
+  },
+  {
+    "screen": "06-operator-login",
+    "violations": []
+  },
+  {
+    "screen": "07-operator-totp",
+    "violations": []
+  },
+  {
+    "screen": "08-access-denied",
+    "violations": []
+  },
+  {
+    "screen": "09-session-expired",
+    "violations": []
+  }
+]
