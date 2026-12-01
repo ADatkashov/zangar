@@ -1,7 +1,8 @@
-# Prometheus alert rules for Keycloak (management port /metrics). IMPLEMENTED as code, NOT DEPLOYED: there is no monitoring
-# stack yet and none is created without owner approval. Every metric below was checked against a live Keycloak 26.8.2 /metrics.
-# NOT available by default, so NOT alerted on yet: login success/failure counters and token-endpoint latency histograms need
-# `event-metrics-user-enabled` / `http-metrics-histograms-enabled`; enable and add rules together with a monitoring stack. Labels never contain usernames, phone numbers or tokens.
+# Prometheus alert rules for Keycloak (management port /metrics). IMPLEMENTED as code and checked against a live Keycloak
+# 26.8.2 /metrics by tests/test_monitoring (every metric used here exists), NOT DEPLOYED: no monitoring stack exists and none
+# is created without owner approval. Labels never contain usernames, phone numbers or tokens (only realm, event, error).
+# NOT AVAILABLE as metrics today (so not alerted on): active sessions, SMS volume/delivery failures (the OTP SPI emits no
+# counters; delivery failures are WARN log lines), per-client login counts. Add SPI Micrometer counters before relying on them.
 groups:
   - name: zangar-identity
     rules:
@@ -10,6 +11,25 @@ groups:
         for: 2m
         labels: {severity: critical}
         annotations: {summary: "Keycloak unreachable; sign-in and refresh are failing"}
+      - alert: IdentityTokenLatencyHigh
+        expr: sum(rate(http_server_requests_seconds_sum{job="zangar-identity",uri=~".*/token"}[5m])) / sum(rate(http_server_requests_seconds_count{job="zangar-identity",uri=~".*/token"}[5m])) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Average token endpoint latency above 1 s (CPU saturated or database slow)"}
+      - alert: IdentityLoginFailuresSpike
+        expr: sum(increase(keycloak_user_events_total{job="zangar-identity",event="login",error!=""}[10m])) > 50
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Many failed logins (wrong OTP/password, brute force or credential stuffing)"}
+      - alert: IdentityBruteForceLockouts
+        expr: sum(increase(keycloak_user_events_total{job="zangar-identity",event="user_disabled_by_temporary_lockout"}[15m])) > 5
+        labels: {severity: warning}
+        annotations: {summary: "Several accounts were temporarily locked by brute-force protection"}
+      - alert: IdentityRefreshFailures
+        expr: sum(increase(keycloak_user_events_total{job="zangar-identity",event="refresh_token",error!=""}[10m])) > 20
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Refresh failures: token reuse (parallel refresh bug in an app) or mass session revocation"}
       - alert: IdentityDbPoolWaiting
         expr: agroal_awaiting_count{job="zangar-identity"} > 0
         for: 5m

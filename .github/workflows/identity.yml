@@ -47,7 +47,9 @@ jobs:
         with: {distribution: temurin, java-version: '21'}
       - name: Phone OTP SPI unit tests (atomicity, limits, hashing, production guard)
         working-directory: platform/identity/sms-otp
-        run: ./gradlew --no-daemon test
+        run: for i in 1 2 3 4; do ./gradlew --no-daemon test && exit 0; echo "attempt $i failed (Maven Central flake?)"; sleep $((i * 15)); done; exit 1
+      - name: Alert rules validation (promtool)
+        run: docker run --rm --entrypoint promtool -v "$PWD/platform/identity/monitoring:/m:ro" quay.io/prometheus/prometheus:v2.55.1 check rules /m/alerts.yml
       - name: Config scan (Trivy misconfiguration, HIGH/CRITICAL)
         run: docker run --rm -v "$PWD/platform/identity:/w:ro" aquasec/trivy:0.57.1 config --severity HIGH,CRITICAL --exit-code 1 /w
 
@@ -75,7 +77,7 @@ jobs:
       - name: Phone OTP integration tests (real SPI in the standard browser flow, fake SMS via admin-only endpoint)
         run: |
           set -a; . platform/identity/local/.env; set +a
-          cd platform/identity/tests && python -m unittest test_phone_otp -v
+          cd platform/identity/tests && python -m unittest test_phone_otp test_monitoring -v
       - uses: dart-lang/setup-dart@v1
         with: {sdk: stable}
       - name: "zangar_identity SDK - analyze, unit tests, real-Keycloak integration (single-flight refresh under rotation)"

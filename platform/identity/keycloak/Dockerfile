@@ -11,7 +11,8 @@ ARG GRADLE_IMAGE=gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff
 FROM ${GRADLE_IMAGE} AS spi
 WORKDIR /src
 COPY sms-otp/ ./
-RUN gradle --no-daemon --console=plain test jar
+# Maven Central is occasionally unreachable from CI networks (429/404 on every artifact at once): bounded retries, then fail.
+RUN for i in 1 2 3 4; do gradle --no-daemon --console=plain test jar && exit 0; echo "gradle attempt $i failed, retrying"; sleep $((i * 15)); done; exit 1
 
 # 1b) Optional: a jar built outside Docker (only for sandboxes whose container network cannot reach Maven Central).
 #     Select with --build-arg SPI_STAGE=spi-prebuilt. CI and release builds use the default `spi` stage.
@@ -26,6 +27,7 @@ ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
     KC_HTTP_MANAGEMENT_HEALTH_ENABLED=false \
+    KC_EVENT_METRICS_USER_ENABLED=true \
     KC_HTTP_RELATIVE_PATH=/
 COPY --from=spi-out --chown=keycloak:keycloak /src/build/libs/zangar-identity-phone-otp.jar /opt/keycloak/providers/
 COPY --chown=keycloak:keycloak keycloak/themes/zangar /opt/keycloak/themes/zangar
