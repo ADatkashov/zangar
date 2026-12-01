@@ -55,6 +55,18 @@ def admin_token():
     return json.loads(b)["access_token"]
 
 
+def declare_org_attribute(tok):
+    """org_id is a tenant attribute: only admins may edit it; users must never self-assign a tenant."""
+    h = {"Authorization": f"Bearer {tok}"}
+    s, b, _ = http("GET", f"{ADMIN}/users/profile", headers=h)
+    prof = json.loads(b)
+    if not any(a["name"] == "org_id" for a in prof["attributes"]):
+        prof["attributes"].append({"name": "org_id", "displayName": "org_id",
+                                   "permissions": {"view": ["admin"], "edit": ["admin"]}, "multivalued": False})
+    s, b, _ = http("PUT", f"{ADMIN}/users/profile", prof, h)
+    assert s == 200, f"user profile update {s} {b[:200]}"
+
+
 def create_user(tok, username, password, roles, org):
     h = {"Authorization": f"Bearer {tok}"}
     s, b, _ = http("POST", f"{ADMIN}/users", {"username": username, "enabled": True, "email": f"{username}@example.test",
@@ -111,6 +123,7 @@ def verify_local(access):
 def main():
     pw = secrets.token_urlsafe(18)
     tok = admin_token()
+    declare_org_attribute(tok)
     create_user(tok, "alice", pw, ["consumer"], "org-a")
     create_user(tok, "bob", pw, ["consumer"], "org-b")
     create_user(tok, "root", pw, ["control"], "org-ctl")
@@ -130,10 +143,6 @@ def main():
     check("JWT verified locally (RS256 via JWKS, issuer, audience, exp)", True)
     check("roles claim carries RBAC role", claims.get("roles") == ["consumer"] or "consumer" in claims.get("roles", []), str(claims.get("roles")))
     check("tenant (org_id) claim present", claims.get("org_id") == "org-a", str(claims.get("org_id")))
-    s, _, _ = http("POST", f"{BASE}/protocol/openid-connect/token", {"grant_type": "authorization_code", "client_id": "zangar-mobile",
-                    "code": code, "redirect_uri": "zangar://callback", "code_verifier": ver}, form=True)
-    check("authorization code is single-use", s == 400, f"status {s}")
-
     # refresh token rotation + reuse detection
     rt1 = tokens["refresh_token"]
     s, b, _ = refresh(rt1)
@@ -143,6 +152,12 @@ def main():
     check("reuse of rotated refresh token rejected", s == 400, f"status {s}")
     s, _, _ = refresh(rt2)
     print(f"INFO  after reuse of old token, newest refresh token status={s} (400 = family revoked)")
+
+    # authorization code replay must fail (Keycloak also revokes tokens issued from a replayed code)
+    code, ver = login("alice", pw)
+    first = exchange(code, ver)[0]
+    replay = exchange(code, ver)[0]
+    check("authorization code is single-use", first == 200 and replay == 400, f"first {first} replay {replay}")
 
     # logout
     code, ver = login("alice", pw)
@@ -174,9 +189,11 @@ def main():
         alice = json.loads(exchange(*login("alice", pw))[1])["access_token"]
         root = json.loads(exchange(*login("root", pw))[1])["access_token"]
         check("template: no token -> 401", call("/api/v1/whoami")[0] == 401)
-        check("template: Keycloak token accepted", call("/api/v1/whoami", alice)[0] == 200)
+        r = call("/api/v1/whoami", alice)
+        check("template: Keycloak token accepted", r[0] == 200, f"status {r[0]} body {r[1][:200]}")
         check("template: consumer on admin endpoint -> 403", call("/api/v1/admin/ping", alice)[0] == 403)
-        check("template: control role on admin endpoint -> 200", call("/api/v1/admin/ping", root)[0] == 200)
+        r = call("/api/v1/admin/ping", root)
+        check("template: control role on admin endpoint -> 200", r[0] == 200, f"status {r[0]} body {r[1][:200]}")
         forged = alice[:-4] + ("AAAA" if not alice.endswith("AAAA") else "BBBB")
         check("template: tampered signature -> 401", call("/api/v1/whoami", forged)[0] == 401)
 
