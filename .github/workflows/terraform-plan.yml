@@ -44,6 +44,19 @@ jobs:
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
           for i in 1 2 3; do terraform init -input=false -lockfile=readonly && break || { echo "init attempt $i failed"; [ $i = 3 ] && exit 1; sleep 10; }; done
+      - name: Ensure the HCP workspace uses local execution (ADR-005)
+        # `terraform init` auto-creates a missing workspace in HCP's default REMOTE mode, which cannot see the provider credentials
+        # of this job. Idempotent: reads the mode and patches only when it differs. The token never leaves this step's environment.
+        if: inputs.environment == 'identity-dev'
+        run: |
+          api="https://app.terraform.io/api/v2/organizations/${TF_CLOUD_ORGANIZATION}/workspaces/zangar-identity-dev"
+          auth="Authorization: Bearer ${TF_TOKEN_app_terraform_io}"
+          mode=$(curl -fsS -H "$auth" "$api" | jq -r '.data.attributes."execution-mode"')
+          echo "workspace execution mode: $mode"
+          if [ "$mode" != local ]; then
+            curl -fsS -X PATCH -H "$auth" -H 'Content-Type: application/vnd.api+json' "$api" \
+              -d '{"data":{"type":"workspaces","attributes":{"execution-mode":"local"}}}' | jq -r '.data.attributes."execution-mode"'
+          fi
       - name: plan
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: terraform plan -input=false -lock-timeout=60s -out=tfplan
