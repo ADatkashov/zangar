@@ -34,9 +34,12 @@ services:
       ZANGAR_ENV: local                # local|dev|test enable the fake SMS provider; anything else (or unset) refuses it at startup
       ZANGAR_SMS_PROVIDER: fake
       ZANGAR_OTP_PEPPER: ${ZANGAR_OTP_PEPPER:?run scripts/local-up.sh}
+    mem_limit: 2g        # = Render `standard` (1 CPU / 2 GB): measurements must run under the real limits
+    cpus: 1.0
     ports:
       - "127.0.0.1:8180:8080"
       - "127.0.0.1:9000:9000"       # LOCAL convenience; not published in deployed environments
+    extra_hosts: ["host.docker.internal:host-gateway"]   # lets tests receive OIDC back-channel logout calls on the host
     networks: [identity]
 volumes:
   keycloak-pgdata:

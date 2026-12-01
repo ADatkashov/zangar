@@ -27,7 +27,7 @@ module "render" {
   plan              = var.render_plan
   image_url         = var.image_repository
   initial_image_tag = var.image_tag
-  health_check_path = "/realms/master" # public, 200 only when the database answers; /health and /metrics stay on the unpublished management port 9000
+  health_check_path = "/health/ready" # DB-aware readiness (503 when PostgreSQL is down; /realms/master stays 200 in that case). Health is on the public port by build option; /metrics stays on the unpublished management port 9000
   env_vars = {
     KC_DB_URL           = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=require"
     KC_DB_USERNAME      = module.database.role_name

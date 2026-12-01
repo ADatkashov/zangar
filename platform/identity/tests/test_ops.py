@@ -14,7 +14,7 @@ def sh(*cmd, **kw):
     return subprocess.run(list(cmd), check=kw.pop("check", True), capture_output=True, text=True, **kw)
 
 
-def wait_ready(url="http://127.0.0.1:9000/health/ready", seconds=180):
+def wait_ready(url="http://127.0.0.1:8180/health/ready", seconds=180):
     end = time.time() + seconds
     while time.time() < end:
         try:
@@ -65,6 +65,22 @@ class Operations(unittest.TestCase):
         finally:
             delete_user(u)
 
+    def test_readiness_reflects_the_database_and_metrics_stay_private(self):
+        """Health is served on the public port (build option) and is DB-aware: with PostgreSQL down /health/ready is 503 while
+        OIDC discovery and /realms/master still answer 200 (so they are NOT a readiness signal). /metrics is NOT on the public port."""
+        main = "http://127.0.0.1:8180"
+        self.assertEqual(200, http("GET", main + "/health/ready")[0])
+        self.assertEqual(404, http("GET", main + "/metrics")[0], "metrics must stay on the management port only")
+        self.assertEqual(200, http("GET", "http://127.0.0.1:9000/metrics")[0])
+        sh(*COMPOSE, "stop", "keycloak-db")
+        try:
+            time.sleep(8)
+            self.assertEqual(503, http("GET", main + "/health/ready")[0])
+            self.assertEqual(200, http("GET", main + "/realms/master")[0], "public OIDC endpoints are not a readiness signal")
+        finally:
+            sh(*COMPOSE, "start", "keycloak-db")
+        wait_ready()
+
     def test_backup_and_restore_into_isolated_environment(self):
         """pg_dump of the Keycloak database restored into a separate PostgreSQL + Keycloak (own network/port) yields the same
         signing keys and the same users: realm config, keys and credentials are fully contained in the database dump."""
@@ -89,7 +105,7 @@ class Operations(unittest.TestCase):
                "-e", f"KC_DB_URL=jdbc:postgresql://{pg}:5432/keycloak", "-e", "KC_DB_USERNAME=keycloak_db_user", "-e", f"KC_DB_PASSWORD={pw}",
                "-e", "KC_HOSTNAME=http://localhost:8181", "-e", "KC_HTTP_ENABLED=true",
                "-e", "ZANGAR_ENV=local", "-e", "ZANGAR_SMS_PROVIDER=fake", "-e", "ZANGAR_OTP_PEPPER=" + secrets.token_hex(24), IMAGE)
-            wait_ready("http://127.0.0.1:9001/health/ready")
+            wait_ready("http://127.0.0.1:8181/health/ready")
             restored = json.loads(http("GET", f"http://localhost:8181/realms/{kc.REALM}/protocol/openid-connect/certs")[1])["keys"]
             self.assertEqual(kids(), sorted(k["kid"] for k in restored), "signing keys must survive restore")
             s, b, _ = http("POST", "http://localhost:8181/realms/master/protocol/openid-connect/token",

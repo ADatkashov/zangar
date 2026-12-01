@@ -25,7 +25,9 @@ monitoring/alerts.yml        alert rules (not deployed)
 - `test_resource_server.py`: 401/403/200 on the Spring template with real tokens, ID token refused, tampered token, real expiry, Keycloak outage with warm JWKS cache.
 - `templates/spring-service` `JwtValidationTest`: wrong signature/issuer/audience, expired, not-yet-valid, missing subject, `alg=none`, HS256 key confusion, `azp` restriction (real RSA signatures).
 - `test_ops.py` also proves Keycloak REFUSES TO START with FakeSmsProvider outside local/dev/test, with an unset environment, with a fixed-code bypass or without the OTP pepper.
-- NOT covered (needs missing components): OIDC back-channel logout delivery, real mobile browser/App Link flow, cross-tenant access and multi-organization membership (need a business service owning membership), real Keycloak-version upgrade/rollback.
+- `BackChannelLogout` (3): a real HTTP receiver gets Keycloak's signed logout token after admin session revoke and after RP logout; token validated per OIDC Back-Channel Logout 1.0 (RS256 via JWKS, iss, aud=client, iat, unique jti, events claim, sid/sub, no nonce). The four public mobile clients have no server endpoint: a receiver exists only for confidential/BFF clients (Control Web BFF, not built).
+- `tests/e2e/screens.js`: Playwright on real flows, 9 screens, mobile/desktop x light/dark, ru/kk/en, axe (WCAG 2.1 AA serious/critical = 0); screenshots in `docs/screenshots/`. NOT implemented: passkey screen (no WebAuthn flow yet), recovery screen, account-security screen (account theme).
+- NOT covered (needs missing components): real mobile browser/App Link flow, cross-tenant access and multi-organization membership (need a business service owning membership), real Keycloak-version upgrade/rollback.
 
 ## Runbooks
 **DEV deployment** (after owner approves Apply, a paid Render plan and a registry): Terraform Plan/Apply `identity-dev` → publish image → set Render secrets (`KC_BOOTSTRAP_ADMIN_*`) → first start creates master admin → `kc_realm.py apply --env dev --url https://<identity-host>` with a dedicated admin → delete bootstrap admin → Smoke. Not executed: nothing is deployed.
@@ -37,7 +39,10 @@ monitoring/alerts.yml        alert rules (not deployed)
 **Rotate secrets / keys**: DB password via Terraform role + Render secret, then restart; admin credentials: reset in `master`; signing key: add a new `rsa-generated` provider with higher priority, keep the old one active/passive for ≥ JWKS cache TTL + 5 min, then remove it (tested by `test_key_rotation…`).
 **Backup/restore**: `pg_dump -Fc --no-owner` of database `keycloak` contains realm, keys and credentials; restore into a fresh PostgreSQL and start the same image (verified by `test_ops`). Neon PITR window on Free is 6 h: schedule dumps to storage the owner approves. Before every Keycloak upgrade take a dump: schema migration makes image-only rollback unsafe.
 **Incident**: (1) brute force/fraud: disable users or tighten `failureFactor`, revoke sessions via admin API; (2) key compromise: rotate key, remove old key immediately (accepts logging everyone out), revoke sessions; (3) outage: APIs with warm JWKS keep validating until tokens expire (≤5 min), new sign-ins fail; restore from last dump if the database is lost.
-**Troubleshooting**: `--optimized` ignoring a build option (e.g. health on the main port) → option must be in the Dockerfile builder stage; `invalid_redirect_uri` → client/env file mismatch; cookies marked Secure over http only in LOCAL tests.
+**Troubleshooting**: `--optimized` ignores build options set at runtime (this is why health-on-main-port is set in the Dockerfile builder stage); `invalid_redirect_uri` → client/env file mismatch; cookies marked Secure over http only in LOCAL tests.
+
+## Sizing
+See `docs/performance.md`: 2 GB is enough with headroom (peak RSS 874 MiB under saturating load), 512 MB is not. Health is served on the public port (`/health/ready` is DB-aware); `/metrics` stays on the unpublished management port.
 
 ## Honest limits
 Single instance DEV design; PROD HA is architecture only. Monitoring rules exist but no stack. Metric/alert coverage for login failures needs extra Keycloak options (see `monitoring/alerts.yml`).

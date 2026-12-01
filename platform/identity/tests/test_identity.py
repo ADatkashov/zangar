@@ -242,6 +242,104 @@ class AuditRegressions(Base):
         self.assertNotEqual(0, psql("postgres", "select 1")[0], "role must not connect to other databases")
 
 
+class BackChannelLogout(Base):
+    """Real OIDC Back-Channel Logout: Keycloak POSTs a signed logout token to the relying party's endpoint. A real receiver
+    (HTTP server in this test) validates it as OIDC Back-Channel Logout 1.0 requires. RP logout (refresh-token revoke) and admin
+    session revoke are different mechanisms: these tests prove the *notification* is delivered and valid."""
+
+    @staticmethod
+    def receiver():
+        import http.server
+        got, ev = [], threading.Event()
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+                got.append((self.path, self.headers.get("Content-Type", ""), kc.urllib.parse.parse_qs(body)))
+                self.send_response(200)
+                self.end_headers()
+                ev.set()
+
+            def log_message(self, *a):
+                pass
+        srv = http.server.ThreadingHTTPServer(("0.0.0.0", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        return srv, got, ev
+
+    def with_client(self, port):
+        cid = "zangar-bcl-test-" + kc.secrets.token_hex(3)
+        s, _ = adm("POST", "/clients", {"clientId": cid, "enabled": True, "publicClient": True, "standardFlowEnabled": True,
+                                        "directAccessGrantsEnabled": False, "redirectUris": ["zangar://callback"], "fullScopeAllowed": False,
+                                        "attributes": {"pkce.code.challenge.method": "S256", "backchannel.logout.url": f"http://host.docker.internal:{port}/bcl",
+                                                       "backchannel.logout.session.required": "true"}})
+        self.assertEqual(201, s)
+        return cid, adm("GET", f"/clients?clientId={cid}")[1][0]["id"]
+
+    def validate_logout_token(self, cid, raw, user_id):
+        key = kc.jwt.PyJWKClient(f"{kc.BASE}/protocol/openid-connect/certs").get_signing_key_from_jwt(raw).key
+        c = kc.jwt.decode(raw, key, algorithms=["RS256"], issuer=kc.BASE, audience=cid, options={"require": ["iss", "aud", "iat", "jti", "events"]})
+        self.assertIn("http://schemas.openid.net/event/backchannel-logout", c["events"])
+        self.assertNotIn("nonce", c, "a logout token must not carry a nonce")
+        self.assertTrue(c.get("sid") or c.get("sub"))
+        self.assertEqual(user_id, c.get("sub"))
+        self.assertLess(abs(kc.time.time() - c["iat"]), 120)
+        return c
+
+    def run_case(self, how):
+        srv, got, ev = self.receiver()
+        cid, uuid = self.with_client(srv.server_address[1])
+        u = self.user("bcl", ["consumer"])
+        try:
+            r = self._login_generic(cid, u)
+            s, b, _ = token(cid, r.code, r.verifier, "zangar://callback")
+            self.assertEqual(200, s, b)
+            t = json.loads(b)
+            sid = kc.jwt.decode(t["access_token"], options={"verify_signature": False})["sid"]
+            if how == "admin":
+                self.assertEqual(204, adm("DELETE", f"/sessions/{sid}")[0])
+            else:
+                s, _, _ = http("POST", f"{kc.BASE}/protocol/openid-connect/logout", {"client_id": cid, "refresh_token": t["refresh_token"]}, form=True)
+                self.assertIn(s, (200, 204))
+            self.assertTrue(ev.wait(15), "Keycloak did not deliver a back-channel logout request")
+            path, ctype, form = got[0]
+            self.assertEqual("/bcl", path)
+            self.assertIn("application/x-www-form-urlencoded", ctype)
+            claims = self.validate_logout_token(cid, form["logout_token"][0], u["id"])
+            self.assertEqual(sid, claims["sid"])
+            # a replay of the same jti must be detectable by the RP: jti is unique per delivery
+            return claims
+        finally:
+            srv.shutdown()
+            adm("DELETE", f"/clients/{uuid}")
+
+    def _login_generic(self, cid, user):
+        """Login to a throw-away client: it uses the realm default browser flow (username/password)."""
+        verifier, ch = kc.pkce()
+        op = kc.new_session()
+        s, page, _ = http("GET", kc.auth_url(cid, ch, redirect="zangar://callback"), opener=op)
+        action = kc.form_action(page, 'name="username"')
+        self.assertTrue(action, "default browser flow should show the password form")
+        s, body, h = http("POST", action, {"username": user["username"], "password": user["password"]}, opener=op, form=True)
+        res = kc.LoginResult.__new__(kc.LoginResult)
+        loc = h.get("Location", "")
+        res.code = kc.urllib.parse.parse_qs(kc.urllib.parse.urlparse(loc).query).get("code", [None])[0]
+        res.verifier = verifier
+        return res
+
+    def test_admin_session_revoke_delivers_a_valid_logout_token(self):
+        """Admin deleting the session -> signed logout token POSTed to the RP: iss/aud/iat/jti/events/sid/sub valid, no nonce."""
+        self.run_case("admin")
+
+    def test_rp_initiated_logout_delivers_a_valid_logout_token(self):
+        """RP-initiated logout -> the same notification for the client (a real back-channel call, not just a rejected refresh)."""
+        self.run_case("rp")
+
+    def test_each_delivery_has_a_unique_jti(self):
+        """Receivers can reject replays: two logouts produce different jti values."""
+        a, b = self.run_case("admin"), self.run_case("admin")
+        self.assertNotEqual(a["jti"], b["jti"])
+
+
 class RefreshAndSessions(Base):
     def test_refresh_rotation_reuse_detection_revokes_whole_family(self):
         """Each refresh returns a NEW refresh token; replaying the old one fails AND revokes the newest token too."""
