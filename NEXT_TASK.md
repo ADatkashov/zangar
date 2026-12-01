@@ -39,6 +39,7 @@ Statuses: VERIFIED = executed here with real components (local Docker: Keycloak 
 - REAL Identity Terraform Plan: run 46678076863 on main 7a36611: SUCCESS, 3 to add / 0 change / 0 destroy (neon_project zangar-identity-dev aws-eu-central-1 PG17 0.25 CU store_password=yes; neon_database keycloak; neon_role keycloak_db_user). Render service not planned (deploy_keycloak=false). Apply NOT RUN (requires owner permission).
 - Audit findings and fixes: see platform/identity/docs/security-findings.md (F1 admin-cli direct grants FIXED; F5 public Admin Console is an OPEN owner decision).
 - Owner-only GitHub/HCP settings: platform/identity/docs/github-settings.md (branch protection/secrets not readable by the agent: unverified).
+- Phase I3 (PR #9): phone OTP SPI IMPLEMENTED and VERIFIED locally: 17 unit + 13 integration tests + 4 ops tests (incl. startup guards); identity suite 61 tests green. Theme visual design, E2E screenshots, change-phone flow, passkeys, back-channel logout test, perf measurements, Flutter SDK, SMS vendor comparison: NOT STARTED.
 
 ## Next actions
 1. Owner: approve Terraform Apply for DEV (free resources) or say wait.

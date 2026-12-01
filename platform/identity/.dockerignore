@@ -1,0 +1,9 @@
+local/
+tests/
+docs/
+monitoring/
+contract/
+**/__pycache__
+sms-otp/build/*
+!sms-otp/build/libs
+sms-otp/.gradle

@@ -7,6 +7,7 @@ if [ ! -f local/.env ]; then
   { echo "KC_ADMIN_USER=kcadmin"; echo "KC_ADMIN_PASSWORD=$(openssl rand -hex 20)"; echo "KC_DB_PASSWORD=$(openssl rand -hex 20)"; } > local/.env
 fi
 grep -q '^KC_DB_SUPERUSER_PASSWORD=' local/.env || echo "KC_DB_SUPERUSER_PASSWORD=$(openssl rand -hex 20)" >> local/.env
+grep -q '^ZANGAR_OTP_PEPPER=' local/.env || echo "ZANGAR_OTP_PEPPER=$(openssl rand -hex 24)" >> local/.env
 docker compose -f local/compose.yml --env-file local/.env up -d --build
 for i in $(seq 1 90); do
   curl -fsS http://127.0.0.1:9000/health/ready >/dev/null 2>&1 && break

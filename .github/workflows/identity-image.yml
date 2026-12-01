@@ -4,10 +4,10 @@ name: Identity Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['platform/identity/keycloak/**', '.github/workflows/identity-image.yml']
+    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml']
   push:
     branches: [main]
-    paths: ['platform/identity/keycloak/**', '.github/workflows/identity-image.yml']
+    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml']
     tags: ['identity-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
@@ -32,7 +32,8 @@ jobs:
       - name: Build (pinned base digest, commit-time timestamps)
         uses: docker/build-push-action@v6
         with:
-          context: platform/identity/keycloak
+          context: platform/identity
+          file: platform/identity/keycloak/Dockerfile
           load: true
           tags: zangar-identity:scan
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
@@ -83,7 +84,8 @@ jobs:
       - id: build
         uses: docker/build-push-action@v6
         with:
-          context: platform/identity/keycloak
+          context: platform/identity
+          file: platform/identity/keycloak/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

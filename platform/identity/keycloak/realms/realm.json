@@ -353,5 +353,6 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false
     }
-  }
+  },
+  "loginTheme": "zangar"
 }

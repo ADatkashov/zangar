@@ -87,7 +87,8 @@ class Operations(unittest.TestCase):
                            input=dump, capture_output=True, check=True)
             sh("docker", "run", "-d", "--name", kcn, "--network", net, "-p", "127.0.0.1:8181:8080", "-p", "127.0.0.1:9001:9000",
                "-e", f"KC_DB_URL=jdbc:postgresql://{pg}:5432/keycloak", "-e", "KC_DB_USERNAME=keycloak_db_user", "-e", f"KC_DB_PASSWORD={pw}",
-               "-e", "KC_HOSTNAME=http://localhost:8181", "-e", "KC_HTTP_ENABLED=true", IMAGE)
+               "-e", "KC_HOSTNAME=http://localhost:8181", "-e", "KC_HTTP_ENABLED=true",
+               "-e", "ZANGAR_ENV=local", "-e", "ZANGAR_SMS_PROVIDER=fake", "-e", "ZANGAR_OTP_PEPPER=" + secrets.token_hex(24), IMAGE)
             wait_ready("http://127.0.0.1:9001/health/ready")
             restored = json.loads(http("GET", f"http://localhost:8181/realms/{kc.REALM}/protocol/openid-connect/certs")[1])["keys"]
             self.assertEqual(kids(), sorted(k["kid"] for k in restored), "signing keys must survive restore")
@@ -103,6 +104,42 @@ class Operations(unittest.TestCase):
             finally:
                 sh("docker", "rm", "-f", kcn, pg, check=False)
                 sh("docker", "network", "rm", net, check=False)
+
+    def test_keycloak_refuses_to_start_with_unsafe_otp_configuration(self):
+        """Production guard (startup): FakeSmsProvider outside local/dev/test, an unset environment (treated as production), a
+        fixed-code OTP bypass and a missing pepper all make Keycloak exit with an error instead of serving traffic."""
+        tag, net, pg, pw = secrets.token_hex(3), None, None, secrets.token_hex(12)
+        net, pg = f"zguard-{tag}", f"zguard-pg-{tag}"
+        base = ["-e", f"KC_DB_URL=jdbc:postgresql://{pg}:5432/keycloak", "-e", "KC_DB_USERNAME=keycloak_db_user", "-e", f"KC_DB_PASSWORD={pw}",
+                "-e", "KC_HOSTNAME=http://localhost:8182", "-e", "KC_HTTP_ENABLED=true", "-e", "ZANGAR_SMS_PROVIDER=fake",
+                "-e", "ZANGAR_OTP_PEPPER=" + "p" * 40]
+        cases = {
+            "prod + fake": ["-e", "ZANGAR_ENV=prod"],
+            "environment unset": [],
+            "dev + fixed OTP code": ["-e", "ZANGAR_ENV=dev", "-e", "ZANGAR_OTP_FIXED_CODE=123456"],
+            "dev without pepper": ["-e", "ZANGAR_ENV=dev", "-e", "ZANGAR_OTP_PEPPER="],
+        }
+        expected = {"prod + fake": "forbidden unless ZANGAR_ENV", "environment unset": "forbidden unless ZANGAR_ENV",
+                    "dev + fixed OTP code": "forbidden OTP bypass", "dev without pepper": "ZANGAR_OTP_PEPPER"}
+        sh("docker", "network", "create", net)
+        try:
+            sh("docker", "run", "-d", "--name", pg, "--network", net, "-e", "POSTGRES_DB=keycloak", "-e", "POSTGRES_USER=keycloak_db_user",
+               "-e", f"POSTGRES_PASSWORD={pw}", "postgres:17")
+            time.sleep(8)
+            for name, env in cases.items():
+                cname = f"zguard-kc-{tag}-{abs(hash(name)) % 9999}"
+                sh("docker", "run", "-d", "--name", cname, "--network", net, *base, *env, IMAGE)
+                try:
+                    code = int(sh("docker", "wait", cname, timeout=150).stdout.strip() or "0")
+                    logs = sh("docker", "logs", cname, check=False)
+                    out = logs.stdout + logs.stderr
+                    self.assertNotEqual(0, code, f"{name}: Keycloak must not keep running")
+                    self.assertIn(expected[name], out, f"{name}: reason must be logged")
+                finally:
+                    sh("docker", "rm", "-f", cname, check=False)
+        finally:
+            sh("docker", "rm", "-f", pg, check=False)
+            sh("docker", "network", "rm", net, check=False)
 
 
 if __name__ == "__main__":

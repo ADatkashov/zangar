@@ -5,7 +5,8 @@ Independent platform component (ADR-007). Own image, realm as code, database, Te
 ```
 keycloak/Dockerfile          pinned image + digest, kc build, start --optimized (never start-dev)
 keycloak/realms/             realm.json, clients/*.json, environments/{local,dev}.json  (test/prod: add files when owner provides real domains)
-keycloak/providers/          custom SPI jars (phone OTP, NOT implemented yet)
+sms-otp/                     Phone OTP Authenticator SPI (Java 21, Gradle): OtpService, SmsProvider contract, FakeSmsProvider, test endpoint
+keycloak/themes/zangar/      login theme (functional phone/code forms, ru/kk/en messages; visual design is a later PR)
 scripts/kc_realm.py          apply | check (drift, exit 2) | export | validate
 scripts/local-up.sh          LOCAL stack: Keycloak + own PostgreSQL + apply realm
 local/compose.yml            LOCAL only
@@ -18,10 +19,13 @@ monitoring/alerts.yml        alert rules (not deployed)
 
 ## Test matrix (all run against real Keycloak 26.8.2 + PostgreSQL 17; expected behavior is in each test's docstring)
 - `test_identity.py`: discovery/S256, four hardened clients, per-client token contract, missing/wrong PKCE, code replay (+revokes issued tokens), redirect URI look-alikes, implicit/direct grant refused, refresh rotation + **family revocation (hard assertion)**, concurrent refresh, logout, admin revoke, user disabled, role removed, brute force lockout, role gate for Business/Pro/Control, **MFA required for Control**, **SSO never bypasses Control MFA**, SSO between permitted apps, SSO not opening unpermitted apps, no self-registration / self role / tenant / verified-phone, E.164, key rotation with overlap, JWKS public-only, realm idempotency, drift detection, non-destructive apply.
+- `test_phone_otp.py` (13): registration of an unknown number (one account, random username, verified phone), same number -> same account, **no takeover through an unverified number**, no SMS/account for unknown numbers in Business/Pro, indistinguishable screens for known/unknown numbers, 5-attempt budget, replay, expiry, resend cooldown + invalidation, per-phone SMS bombing limit, concurrent redemption (exactly one winner), malformed numbers, admin-only fake-SMS endpoint, no code/phone in logs or metrics.
+- `sms-otp` unit tests (17): hashing (no plain code/phone/IP in the store), TTL, single use, brute force budget, parallel verification = exactly one success, parallel guessing <= budget, cooldown, per-phone and per-IP hourly limits, decoys, delivery failure, E.164 normalization, production guard.
 - `test_ops.py`: Keycloak restart persistence (keys, users, sessions), PostgreSQL restart recovery, `pg_dump` → isolated restore with identical signing keys and users.
 - `test_resource_server.py`: 401/403/200 on the Spring template with real tokens, ID token refused, tampered token, real expiry, Keycloak outage with warm JWKS cache.
 - `templates/spring-service` `JwtValidationTest`: wrong signature/issuer/audience, expired, not-yet-valid, missing subject, `alg=none`, HS256 key confusion, `azp` restriction (real RSA signatures).
-- NOT covered (needs missing components): phone OTP tests, OIDC back-channel logout delivery, real mobile browser/App Link flow, cross-tenant access and multi-organization membership (need a business service owning membership), real Keycloak-version upgrade/rollback.
+- `test_ops.py` also proves Keycloak REFUSES TO START with FakeSmsProvider outside local/dev/test, with an unset environment, with a fixed-code bypass or without the OTP pepper.
+- NOT covered (needs missing components): OIDC back-channel logout delivery, real mobile browser/App Link flow, cross-tenant access and multi-organization membership (need a business service owning membership), real Keycloak-version upgrade/rollback.
 
 ## Runbooks
 **DEV deployment** (after owner approves Apply, a paid Render plan and a registry): Terraform Plan/Apply `identity-dev` → publish image → set Render secrets (`KC_BOOTSTRAP_ADMIN_*`) → first start creates master admin → `kc_realm.py apply --env dev --url https://<identity-host>` with a dedicated admin → delete bootstrap admin → Smoke. Not executed: nothing is deployed.
@@ -37,3 +41,7 @@ monitoring/alerts.yml        alert rules (not deployed)
 
 ## Honest limits
 Single instance DEV design; PROD HA is architecture only. Monitoring rules exist but no stack. Metric/alert coverage for login failures needs extra Keycloak options (see `monitoring/alerts.yml`).
+
+## Phone OTP (Phase I3)
+Authenticator `zangar-phone-otp` in per-client browser flows: Client (self-registration allowed), Business/Pro (existing accounts only, role gate), Control keeps password + TOTP. State lives in Keycloak's SingleUseObjectProvider (cluster-shared, TTL = cleanup), never in a JVM map. Defaults (all configurable per flow): 6 digits, TTL 120 s, resend cooldown 60 s, 5 attempts, 5 SMS/phone/h, 20 SMS/IP/h. Only HMAC-SHA256 (secret pepper `ZANGAR_OTP_PEPPER`) of a salted code is stored. Runtime environment variables: `ZANGAR_ENV` (local|dev|test|prod; unset = prod), `ZANGAR_SMS_PROVIDER` (`fake` only), `ZANGAR_OTP_PEPPER` (secret, required outside local); `ZANGAR_OTP_FIXED_CODE` must never be set. Real SMS provider: implement `SmsProvider` (see `docs/sms-provider-contract.md`) after the owner picks a vendor; none is connected.
+Known limits: SMS delivery adds latency for known numbers in no-registration flows (timing side channel, mitigated by identical responses only); safe phone CHANGE for logged-in users and passkeys are NOT implemented yet.

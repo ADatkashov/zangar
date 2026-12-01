@@ -1,15 +1,33 @@
-# ZANGAR Identity: reproducible, optimized Keycloak image (never start-dev).
-# Version and digest are pinned; bump both together after reading the release notes and security advisories.
-# keycloak 26.8.2 digest (linux/amd64 index) verified with `docker pull` on 2026-12-01.
+# ZANGAR Identity: reproducible, optimized Keycloak image (never `start-dev`).
+# Build context is platform/identity (see compose.yml and .github/workflows/identity-image.yml):
+#   docker build -f keycloak/Dockerfile platform/identity
+# Versions and digests are pinned; bump the Keycloak image, sms-otp/build.gradle `kc` and the compose/Terraform references together.
+# keycloak 26.8.2 digest verified with `docker pull` on 2026-12-01; gradle 8.14.3-jdk21 digest likewise.
 ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+ARG SPI_STAGE=spi
+ARG GRADLE_IMAGE=gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff10f72d445d02fb39d3cff9da91d7
 
+# 1) Phone OTP authenticator SPI: unit tests must pass for the jar to be produced.
+FROM ${GRADLE_IMAGE} AS spi
+WORKDIR /src
+COPY sms-otp/ ./
+RUN gradle --no-daemon --console=plain test jar
+
+# 1b) Optional: a jar built outside Docker (only for sandboxes whose container network cannot reach Maven Central).
+#     Select with --build-arg SPI_STAGE=spi-prebuilt. CI and release builds use the default `spi` stage.
+FROM scratch AS spi-prebuilt
+COPY sms-otp/build/libs/zangar-identity-phone-otp.jar /src/build/libs/
+
+FROM ${SPI_STAGE} AS spi-out
+
+# 2) Keycloak build stage: build-time options are baked in and cannot be changed with `start --optimized`.
 FROM ${KEYCLOAK_IMAGE} AS builder
-# Build-time options are baked in; they cannot be changed at runtime with `start --optimized`.
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
     KC_HTTP_RELATIVE_PATH=/
-COPY --chown=keycloak:keycloak providers/ /opt/keycloak/providers/
+COPY --from=spi-out --chown=keycloak:keycloak /src/build/libs/zangar-identity-phone-otp.jar /opt/keycloak/providers/
+COPY --chown=keycloak:keycloak keycloak/themes/zangar /opt/keycloak/themes/zangar
 RUN /opt/keycloak/bin/kc.sh build
 
 FROM ${KEYCLOAK_IMAGE}

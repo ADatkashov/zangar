@@ -10,3 +10,5 @@
 | F6 | JWKS is served `Cache-Control: no-cache`; resource servers must cache. | Info | Documented in the token contract. |
 | F7 | Neon projects always include a default database and an owner role in `neon_superuser`. They exist only inside the dedicated Identity project; Keycloak uses the unprivileged `keycloak_db_user`. | Info | Verify after Apply that Keycloak connects only as `keycloak_db_user`. |
 | F8 | Neon Free suspends compute after 5 minutes idle: the first query after suspend is slow and pooled connections drop. | Medium (availability) | OPEN: needs a reconnect test against the real endpoint; paid Neon plans can disable suspension. |
+| F9 | Phone OTP: `SingleUseObjectProvider.remove()` returns an immutable map; mutating it raised `UnsupportedOperationException` on the first wrong code (found by the integration test, hidden by a mutable test double). | Medium | FIXED + test double made immutable |
+| F10 | `EnvironmentDependentProviderFactory.isSupported` is evaluated at Keycloak BUILD time (no runtime env), silently disabling the test endpoint; environment checks must be per request or at start. | Low | FIXED (runtime check) |
