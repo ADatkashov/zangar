@@ -7,13 +7,22 @@ from pathlib import Path
 import yaml
 
 APPS = {"client", "business", "pro", "control"}
+# Platform components own their directory under platform/<name>/ and have an independent pipeline.
+# A change inside them selects only that component. Only the published contract directory
+# (platform/<name>/contract/) fans out to declared dependents and apps (consumer compatibility).
+PLATFORM = {"identity"}
 
 def affected(paths, services):
     all_components = set(services) | {"app:" + a for a in APPS}
     selected = set()
+    isolated = set()
     for path in paths:
         parts = path.split("/")
-        if len(parts) >= 3 and parts[0] == "services" and parts[1] in services:
+        if len(parts) >= 3 and parts[0] == "platform" and parts[1] in PLATFORM and parts[1] in services:
+            selected.add(parts[1])
+            if parts[2] != "contract":
+                isolated.add(parts[1])
+        elif len(parts) >= 3 and parts[0] == "services" and parts[1] in services:
             selected.add(parts[1])
         elif len(parts) >= 3 and parts[0] == "apps" and parts[1] in APPS:
             selected.add("app:" + parts[1])
@@ -23,14 +32,17 @@ def affected(paths, services):
             return sorted(all_components)
     # Until contract-level consumer mapping exists, conservatively test
     # declared transitive consumers and app consumers of backend changes.
+    # A platform component touched only outside its contract directory does not fan out.
+    isolated_only = {n for n in isolated if not any(
+        p.startswith(f"platform/{n}/contract/") for p in paths)}
     changed = True
     while changed:
         before = len(selected)
         for name, spec in services.items():
-            if selected.intersection(spec.get("dependencies", [])):
+            if selected.difference(isolated_only).intersection(spec.get("dependencies", [])):
                 selected.add(name)
         changed = len(selected) != before
-    if selected.intersection(services):
+    if selected.difference(isolated_only).intersection(services):
         selected.update("app:" + a for a in APPS)
     return sorted(selected)
 

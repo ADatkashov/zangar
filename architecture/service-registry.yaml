@@ -5,6 +5,9 @@ defaults:
   deployment: independent
   dependencies: deny_unless_declared
 services:
+  # Independent Identity Platform (Keycloak). Own pipeline, own Neon project, own Terraform state. ADR-007.
+  # Consumers validate JWTs locally (issuer + JWKS); no runtime dependency is declared, see ADR-007.
+  identity: {kind: platform, database: keycloak, dependencies: [], implementation: platform, scope: platform}
   # CI fixtures only; never production dependencies.
   geography: {implementation: pilot, kind: platform, database: zangar_geography, dependencies: [], scope: fixture}
   feature-flags: {implementation: pilot, kind: platform, database: zangar_feature_flags, dependencies: [], scope: fixture}
