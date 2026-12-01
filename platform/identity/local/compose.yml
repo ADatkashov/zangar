@@ -5,10 +5,12 @@ services:
   keycloak-db:
     image: postgres:17
     environment:
-      POSTGRES_DB: keycloak
-      POSTGRES_USER: keycloak_db_user
-      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?run scripts/local-up.sh}
-    volumes: [keycloak-pgdata:/var/lib/postgresql/data]
+      POSTGRES_USER: postgres          # bootstrap superuser, used ONLY by init-db.sh; Keycloak never sees it
+      POSTGRES_PASSWORD: ${KC_DB_SUPERUSER_PASSWORD:?run scripts/local-up.sh}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?run scripts/local-up.sh}
+    volumes:
+      - keycloak-pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-keycloak-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keycloak_db_user -d keycloak"]
       interval: 3s

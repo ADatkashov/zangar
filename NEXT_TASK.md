@@ -34,6 +34,12 @@ Statuses: VERIFIED = executed here with real components (local Docker: Keycloak 
 - Owner actions: approve (a) Identity plan run and later Apply, (b) a paid Render plan (or an alternative host), (c) container registry for the image (GHCR is free), (d) real SMS provider, (e) create GitHub Environments `identity-dev-plan`/`identity-dev`, (f) branch protection requiring `Identity` checks for identity paths.
 - Next action: after PR merge run `gh workflow run terraform-plan.yml -f environment=identity-dev` (plan only), review, then implement phone OTP SPI (Phase I3) with the fake provider.
 
+## Identity session 2 (2026-12-01, after PR #5 merge)
+- PR #5 merged (squash 52a3b4d) after full CodeRabbit review (16 findings, all fixed in 1b6ef23, CI green: Identity 46662973139 on e157b1e lineage; final head run set green). PR #6 (33288c5) and #7 (7a36611) merged: identity-dev reuses `dev` environments; plan workflow sets HCP workspace to local.
+- REAL Identity Terraform Plan: run 46678076863 on main 7a36611: SUCCESS, 3 to add / 0 change / 0 destroy (neon_project zangar-identity-dev aws-eu-central-1 PG17 0.25 CU store_password=yes; neon_database keycloak; neon_role keycloak_db_user). Render service not planned (deploy_keycloak=false). Apply NOT RUN (requires owner permission).
+- Audit findings and fixes: see platform/identity/docs/security-findings.md (F1 admin-cli direct grants FIXED; F5 public Admin Console is an OPEN owner decision).
+- Owner-only GitHub/HCP settings: platform/identity/docs/github-settings.md (branch protection/secrets not readable by the agent: unverified).
+
 ## Next actions
 1. Owner: approve Terraform Apply for DEV (free resources) or say wait.
 2. After apply: verify state in HCP, Neon project/db/role, run neon-bootstrap.sql, run cross-database isolation checks, record drift plan (expect no changes).
