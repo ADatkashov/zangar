@@ -21,8 +21,9 @@ variable "store_password" {
   default     = "no"
 }
 variable "suspend_timeout_seconds" {
-  type    = number
-  default = 300
+  description = "null = keep the plan default. The Neon Free plan rejects any explicit value (HTTP 412 'modifying the suspend interval is not permitted', found by the first real Identity apply)."
+  type        = number
+  default     = null
 }
 variable "autoscaling_limit_min_cu" {
   type    = number
