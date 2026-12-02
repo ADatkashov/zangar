@@ -33,12 +33,12 @@ module "render" {
     # TLS certificate AND host name are verified against the JVM trust store.
     KC_DB_URL = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
     # Least-privilege runtime role created by SQL (finding F12): NEVER module.database.role_name (neon_superuser member).
-    KC_DB_USERNAME      = "keycloak_app"
-    KC_DB_SCHEMA        = "keycloak"
-    KC_HOSTNAME         = var.public_hostname
-    KC_HTTP_ENABLED     = "true" # TLS terminates at the Render edge
-    KC_PROXY_HEADERS    = "xforwarded"
-    KC_HOSTNAME_STRICT  = "true"
+    KC_DB_USERNAME     = "keycloak_app"
+    KC_DB_SCHEMA       = "keycloak"
+    KC_HOSTNAME        = var.public_hostname
+    KC_HTTP_ENABLED    = "true" # TLS terminates at the Render edge
+    KC_PROXY_HEADERS   = "xforwarded"
+    KC_HOSTNAME_STRICT = "true"
     # Render Free = 512 MB RAM, 0.1 CPU, sleeps after 15 min idle. JVM budget is verified by tests/test_free_tier.py (compose.free.yml mirrors it).
     # PORT: Render routes to $PORT (default 10000); Keycloak listens on 8080. ZANGAR_ENV=dev enables the fake SMS provider (refused outside local/dev/test).
     KC_DB_POOL_INITIAL_SIZE  = "1"
