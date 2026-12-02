@@ -1,0 +1,60 @@
+name: Identity DB Provision
+# Manual. Provisions/verifies the least-privilege Keycloak runtime role on the REAL Identity DEV Neon project (finding F12).
+# The runtime password is generated in the runner, delivered ONLY to the sink (verify: a temp file shredded afterwards; rotate: Render env var)
+# and is never written to Terraform state, artifacts, summaries or logs. Does not touch Terraform state or create resources.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: verify = provision + privilege tests + lockdown; provision = grants only (role stays NOLOGIN); rotate = new password into Render
+        type: choice
+        options: [verify, provision, rotate]
+        default: verify
+      neon_project_id:
+        description: Identity DEV Neon project id
+        type: string
+        default: shy-unit-44882834
+permissions:
+  contents: read
+concurrency:
+  group: identity-db-provision
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      PROJECT_ID: ${{ inputs.neon_project_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Resolve provisioning connection (verify-full TLS) without printing it
+        run: |
+          set -euo pipefail
+          [[ "$PROJECT_ID" =~ ^[a-z0-9-]{3,60}$ ]]
+          uri=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" -G "https://console.neon.tech/api/v2/projects/$PROJECT_ID/connection_uri" \
+            --data-urlencode database_name=keycloak --data-urlencode role_name=keycloak_db_user --data-urlencode pooled=false | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
+          echo "::add-mask::$uri"
+          pw=$(python3 -c 'import sys;from urllib.parse import urlsplit;print(urlsplit(sys.argv[1]).password)' "$uri"); echo "::add-mask::$pw"
+          uri="${uri%%\?*}?sslmode=verify-full"
+          echo "::add-mask::$uri"
+          echo "IDENTITY_DB_ADMIN_URL=$uri" >> "$GITHUB_ENV"
+          echo "ADMIN_URL=$uri" >> "$GITHUB_ENV"
+      - name: provision / verify
+        if: inputs.mode != 'rotate'
+        run: |
+          if [ "${{ inputs.mode }}" = provision ]; then platform/identity/scripts/db-provision.sh provision
+          else python -m unittest discover -s platform/identity/tests -p 'test_db_privileges.py' -v; fi
+      - name: rotate (password goes only to Render)
+        if: inputs.mode == 'rotate'
+        run: |
+          set -euo pipefail
+          sid=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=1" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d[0]["service"]["id"] if d else "")')
+          test -n "$sid" || { echo "::error::Render service zangar-identity-dev does not exist yet; rotation refused (password would be lost)"; exit 1; }
+          export PASSWORD_SINK_CMD='python3 -c "import sys,json,urllib.request,os;r=urllib.request.Request(\"https://api.render.com/v1/services/'"$sid"'/env-vars/KC_DB_PASSWORD\",data=json.dumps({\"value\":sys.stdin.read()}).encode(),method=\"PUT\",headers={\"Authorization\":\"Bearer \"+os.environ[\"RENDER_API_KEY\"],\"Content-Type\":\"application/json\"});urllib.request.urlopen(r,timeout=30)"'
+          platform/identity/scripts/db-provision.sh rotate
