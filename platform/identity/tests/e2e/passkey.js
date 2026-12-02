@@ -93,7 +93,7 @@ async function exchange(code, verifier) {
   await ctx.clearCookies();
   const p3 = pkce();
   await page.goto(authUrl(p3)); await page.waitForSelector("#phone");
-  await page.click("#try-another-way");
+  await page.click("#kc-select-try-another-way-form button");
   const options = await page.$$eval("button[name=authenticationExecution], a[href*=authenticationExecution], [id^=kc-select-credential]", (n) => n.map((e) => (e.textContent || "").trim().replace(/\s+/g, " ")));
   log("alternatives: " + JSON.stringify(options));
   const pass = page.locator("button[name=authenticationExecution]").filter({ hasNotText: /phone|телефон|sms|ZANGAR Phone/i }).first();
@@ -110,7 +110,7 @@ async function exchange(code, verifier) {
   await cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId });
   await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   const before = redirects.length;
-  await page.goto(authUrl(pkce())); await page.waitForSelector("#phone"); await page.click("#try-another-way");
+  await page.goto(authUrl(pkce())); await page.waitForSelector("#phone"); await page.click("#kc-select-try-another-way-form button");
   await page.locator("button[name=authenticationExecution]").filter({ hasNotText: /phone|телефон|sms|ZANGAR Phone/i }).first().click();
   await page.waitForSelector("#authenticateWebAuthnButton, #kc-form-webauthn", { timeout: 20000 });
   if (await page.$("#authenticateWebAuthnButton")) await page.click("#authenticateWebAuthnButton");

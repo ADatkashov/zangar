@@ -73,8 +73,3 @@ body.zg-body { margin: 0; min-height: 100dvh; color: var(--zg-text); background:
 .zg-card #kc-form-options, .zg-card #kc-info-wrapper { margin-top: 8px; }
 /* the base theme ships an icon-font based password toggle: without that font it renders as an empty box */
 .zg-card button[aria-controls="password"] { display: none; }
-
-/* secondary action (e.g. "try another way" under the phone form); beats the generic submit-button rule by specificity */
-.zg-card button[type="submit"].zg-btn-secondary { background: transparent; color: var(--zg-accent); border: 1px solid var(--zg-accent); }
-.zg-card button[type="submit"].zg-btn-secondary:hover { background: transparent; border-width: 2px; }
-.zg-alt { margin-top: 12px; }
