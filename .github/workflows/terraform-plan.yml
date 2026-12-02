@@ -59,7 +59,20 @@ jobs:
           fi
       - name: plan
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
-        run: terraform plan -input=false -lock-timeout=60s -out=tfplan
+        env:
+          # Identity only: non-secret repository variables (owner-set) switch the Render service on. Unset = Neon only.
+          V_DEPLOY: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_DEPLOY_KEYCLOAK || '' }}
+          V_PLAN: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_RENDER_PLAN || '' }}
+          V_IMAGE: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_IMAGE_REPOSITORY || '' }}
+          V_HOST: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_PUBLIC_HOSTNAME || '' }}
+          V_CRED: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
+        run: |
+          [ -z "$V_DEPLOY" ] || export TF_VAR_deploy_keycloak="$V_DEPLOY"
+          [ -z "$V_PLAN" ] || export TF_VAR_render_plan="$V_PLAN"
+          [ -z "$V_IMAGE" ] || export TF_VAR_image_repository="$V_IMAGE"
+          [ -z "$V_HOST" ] || export TF_VAR_public_hostname="$V_HOST"
+          [ -z "$V_CRED" ] || export TF_VAR_registry_credential_id="$V_CRED"
+          terraform plan -input=false -lock-timeout=60s -out=tfplan
       - name: Refuse destructive plans
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
