@@ -21,7 +21,7 @@ module "database" {
 
 # Render service only after owner approval of a paid plan (var.deploy_keycloak).
 module "render" {
-  source                 = "../../modules/render-service"
+  source                 = "../../modules/render-identity-service"
   count                  = var.deploy_keycloak ? 1 : 0
   name                   = "zangar-identity-dev"
   plan                   = var.render_plan
@@ -30,8 +30,9 @@ module "render" {
   registry_credential_id = var.registry_credential_id # read-only credential for the PRIVATE ghcr.io package (created in Render by the owner)
   health_check_path      = "/health/ready"            # DB-aware readiness (503 when PostgreSQL is down; /realms/master stays 200 in that case). Health is on the public port by build option; /metrics stays on the unpublished management port 9000
   env_vars = {
-    KC_DB_URL           = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=require"
-    KC_DB_USERNAME      = module.database.role_name
+    KC_DB_URL           = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory" # certificate AND host name verified against the JVM trust store
+    KC_DB_USERNAME      = "keycloak_app" # least-privilege runtime role created by SQL (finding F12), NEVER module.database.role_name (neon_superuser member)
+    KC_DB_SCHEMA        = "keycloak"
     KC_HOSTNAME         = var.public_hostname
     KC_HTTP_ENABLED     = "true" # TLS terminates at the Render edge
     KC_PROXY_HEADERS    = "xforwarded"
@@ -42,8 +43,8 @@ module "render" {
     ZANGAR_SMS_PROVIDER = "fake"
   }
   secret_env_vars = {
-    KC_DB_PASSWORD    = module.database.role_password
-    ZANGAR_OTP_PEPPER = var.otp_pepper # >= 32 chars; lands in Terraform state: keep the HCP workspace restricted (rotation invalidates only in-flight codes)
+    KC_DB_PASSWORD    = "unset-run-identity-db-provision-rotate" # placeholder; the real runtime password is written by the rotate workflow and never enters state
+    ZANGAR_OTP_PEPPER = "unset-run-identity-render-secrets" # placeholder; the Identity Render Secrets workflow generates the real pepper straight into Render (never in state)
   }
   # KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD are deliberately NOT in Terraform state: set once as Render secrets, removed after bootstrap (docs/runbooks).
 }
