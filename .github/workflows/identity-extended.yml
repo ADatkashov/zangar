@@ -17,6 +17,8 @@ on:
       - 'platform/identity/keycloak/Dockerfile'
       - 'platform/identity/local/**'
       - 'platform/identity/tests/test_free_tier.py'
+      - 'platform/identity/tests/test_admin_guard.py'
+      - 'platform/identity/sms-otp/**'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity-extended.yml'
       - '.github/actions/identity-stack/**'
@@ -123,5 +125,28 @@ jobs:
         run: |
           docker inspect -f 'oom={{.State.OOMKilled}} exit={{.State.ExitCode}} restarts={{.RestartCount}}' zangar-identity-keycloak-1 || true
           docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|OutOfMemory|killed' | cut -c1-300 | tail -15 || true
+      - if: always()
+        run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
+
+  admin-guard:
+    name: Admin plane guard (F5) on a real stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
+      - name: Recreate Keycloak with the guard ON and a per-run secret
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          sec=$(openssl rand -hex 24); echo "::add-mask::$sec"; echo "ADMIN_EDGE_SECRET=$sec" >> "$GITHUB_ENV"
+          ADMIN_EDGE_SECRET=$sec docker compose -f platform/identity/local/compose.yml -f platform/identity/local/compose.guard.yml --env-file platform/identity/local/.env up -d --no-build --force-recreate keycloak
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:8180/health/ready >/dev/null 2>&1 && break; sleep 2; done
+      - name: Admin plane guard tests
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          cd platform/identity/tests && python -u -m unittest test_admin_guard -v
+      - name: Diagnostics on failure
+        if: failure()
+        run: docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|AdminPlaneGuard|jandex' | cut -c1-300 | tail -15 || true
       - if: always()
         run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
