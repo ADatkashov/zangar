@@ -136,10 +136,26 @@ jobs:
           dart pub get
           dart analyze --fatal-infos
           KC_URL=http://localhost:8180 dart test
+      - name: Trivy database cache (the vulnerability and Java DBs are rate limited at mirror.gcr.io: 429 seen 2026-12-02)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: trivy-db-
       - name: Image vulnerability scan (Trivy, CRITICAL with a fix available)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
-            image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-identity-keycloak:local
+          mkdir -p "$HOME/.cache/trivy"
+          for i in 1 2 3 4; do
+            set +e
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache/trivy:/root/.cache/trivy" aquasec/trivy:0.57.1 \
+              image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-identity-keycloak:local 2>&1 | tee /tmp/trivy.log
+            rc=${PIPESTATUS[0]}; set -e
+            [ "$rc" = 0 ] && exit 0
+            # A FATAL line = the scanner itself failed (database download, rate limit): retry. Otherwise it found CRITICAL vulnerabilities: fail now.
+            grep -q "FATAL" /tmp/trivy.log || exit "$rc"
+            echo "trivy infrastructure failure, attempt $i"; sleep $((i * 20))
+          done
+          exit 1
       - name: Diagnostics on failure (no credentials are logged by Keycloak)
         if: failure()
         run: docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|failed' | cut -c1-300 | head -20 || true
