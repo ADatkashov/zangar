@@ -53,6 +53,36 @@ jobs:
       - name: Config scan (Trivy misconfiguration, HIGH/CRITICAL)
         run: docker run --rm -v "$PWD/platform/identity:/w:ro" aquasec/trivy:0.57.1 config --severity HIGH,CRITICAL --exit-code 1 /w
 
+  db-privileges:
+    name: Runtime DB role least privilege (Neon-like PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      pg:
+        image: postgres:17
+        env: {POSTGRES_PASSWORD: ci-superuser-only}
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Emulate Neon (provisioning role in neon_superuser, NOT a real superuser)
+        env: {PGPASSWORD: ci-superuser-only}
+        run: |
+          set -e
+          ADMINPW=$(openssl rand -hex 16); echo "::add-mask::$ADMINPW"
+          echo "IDENTITY_DB_ADMIN_URL=postgresql://keycloak_db_user:${ADMINPW}@localhost:5432/keycloak" >> "$GITHUB_ENV"
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -v adminpw="$ADMINPW" <<'SQL'
+          CREATE ROLE neon_superuser NOLOGIN CREATEDB CREATEROLE BYPASSRLS;
+          SELECT format('CREATE ROLE keycloak_db_user LOGIN PASSWORD %L CREATEDB CREATEROLE BYPASSRLS IN ROLE neon_superuser', :'adminpw') \gexec
+          CREATE DATABASE keycloak OWNER keycloak_db_user;
+          CREATE DATABASE neondb;
+          SQL
+      - name: Provision (twice = idempotent), positive and negative privilege tests
+        run: python -m unittest discover -s platform/identity/tests -p 'test_db_privileges.py' -v
+
   integration:
     name: Keycloak + PostgreSQL + Spring resource server
     runs-on: ubuntu-latest
