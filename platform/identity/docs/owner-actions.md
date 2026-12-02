@@ -33,6 +33,9 @@ Existing Render services in the workspace belong to other projects (kunde-*, jol
    `IDENTITY_DEPLOY_KEYCLOAK=true`.
 4. Cost check: Render Standard (1 vCPU / 2 GB) is about $25/month per instance (third-party and Render marketing pages; confirm on render.com/pricing). The Render workspace plan fee, if any, is separate.
 
+## Startup safety by construction (any order is safe)
+Terraform creates the service with placeholders. Until the real values exist Keycloak cannot start in a weak state: the placeholder DB password cannot authenticate, and the phone-OTP SPI refuses a pepper that starts with `unset-` (unit test `SettingsPlaceholderTest`), so Keycloak exits instead of running with a public pepper. Render restarts it automatically when the workflows below write the real values.
+
 ## 2. Then run, in this order (Actions -> run workflow on `main`)
 1. `Terraform Plan` (environment `identity-dev`): expect `+ render_web_service` only; review it.
 2. `Terraform Apply` with that plan run id.

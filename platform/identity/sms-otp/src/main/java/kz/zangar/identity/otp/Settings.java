@@ -18,6 +18,17 @@ public final class Settings {
 
     private static volatile Settings instance;
 
+    /**
+     * Terraform creates the Render service with the placeholder "unset-..." until the Identity Render Secrets workflow writes a
+     * real pepper. A placeholder is public knowledge (it is in Git), so Keycloak must refuse to start with it whatever the
+     * order in which the owner ran the provisioning steps.
+     */
+    static void rejectPlaceholder(String pepper) {
+        if (pepper != null && pepper.strip().toLowerCase().startsWith("unset-")) {
+            throw new IllegalStateException("ZANGAR_OTP_PEPPER is still the Terraform placeholder: run the Identity Render Secrets workflow first");
+        }
+    }
+
     /** Fails (and therefore aborts Keycloak startup) on any production-unsafe combination. */
     public static synchronized Settings load(java.util.function.Function<String, String> getenv) {
         if (instance != null) return instance;
@@ -25,6 +36,7 @@ public final class Settings {
         String provider = getenv.apply("ZANGAR_SMS_PROVIDER");
         SmsProviders.validate(env, provider, getenv.apply("ZANGAR_OTP_FIXED_CODE"));
         String pepper = getenv.apply("ZANGAR_OTP_PEPPER");
+        rejectPlaceholder(pepper);
         byte[] key;
         if (pepper != null && pepper.length() >= 32) {
             key = pepper.getBytes(StandardCharsets.UTF_8);
