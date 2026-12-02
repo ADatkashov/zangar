@@ -54,6 +54,10 @@ async function exchange(code, verifier) {
   const page = await ctx.newPage();
   const redirects = [];
   page.on("response", (r) => { const l = r.headers()["location"]; if (l && l.startsWith(REDIRECT)) redirects.push(l); });
+  page.on("console", (m) => { if (["error", "warning"].includes(m.type())) console.log("  [browser " + m.type() + "] " + m.text().slice(0, 300)); });
+  page.on("pageerror", (e) => console.log("  [pageerror] " + String(e).slice(0, 300)));
+  page.on("requestfailed", (r) => console.log("  [requestfailed] " + r.url().slice(0, 140) + " " + (r.failure() || {}).errorText));
+  page.on("response", (r) => { if (r.status() >= 400) console.log("  [http " + r.status() + "] " + r.url().slice(0, 160)); });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
   const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", { options: {
@@ -74,7 +78,10 @@ async function exchange(code, verifier) {
   await page.goto(authUrl(p2, "&kc_action=webauthn-register-passwordless"));
   await page.waitForSelector("#registerWebAuthn", { timeout: 20000 });
   log("registration page shown");
+  log("registration button: " + JSON.stringify(await page.$$eval("#registerWebAuthn, [id*=egister]", (n) => n.map((e) => e.tagName + "#" + e.id + "[" + (e.type || "") + "]"))));
   await page.click("#registerWebAuthn");
+  await sleep(1500);
+  log("after click url=" + page.url().slice(0, 120) + " inputs=" + JSON.stringify(await page.$$eval("input", (n) => n.map((e) => e.name + "=" + (e.value || "").slice(0, 20)))));
   await waitRedirects(2);
   const creds = (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials;
   if (creds.length !== 1 || !creds[0].isResidentCredential) throw new Error("virtual authenticator holds no resident credential: " + JSON.stringify(creds.map((c) => c.isResidentCredential)));
