@@ -25,7 +25,11 @@ def wait_ready(limit=900):
         except Exception:
             pass
         time.sleep(2)
-    raise AssertionError("not ready within %ss" % limit)
+    state = subprocess.run(["docker", "inspect", "-f", "status={{.State.Status}} oom={{.State.OOMKilled}} exit={{.State.ExitCode}} restarts={{.RestartCount}} started={{.State.StartedAt}}", CONTAINER], capture_output=True, text=True).stdout.strip()
+    stats = subprocess.run(["docker", "stats", "--no-stream", "--format", "mem={{.MemUsage}} cpu={{.CPUPerc}}", CONTAINER], capture_output=True, text=True).stdout.strip()
+    logs = subprocess.run(["docker", "logs", "--tail", "25", CONTAINER], capture_output=True, text=True)
+    tail = " | ".join(l[:180] for l in (logs.stdout + logs.stderr).splitlines()[-12:])
+    raise AssertionError(f"not ready within {limit}s: {state}; {stats}; last logs: {tail}")
 
 
 def mem_mib(path):

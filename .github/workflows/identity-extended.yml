@@ -117,6 +117,7 @@ jobs:
       - name: OIDC, phone OTP, refresh, logout, cold restart (sleep/wake) under the limits
         run: |
           set -a; . platform/identity/local/.env; set +a
+          set -o pipefail   # without it `| tee` hides a failing test (it did: run 46967174880 showed green while the test failed)
           cd platform/identity/tests
           IDENTITY_FREE_TIER_TESTS=1 KC_HTTP_TIMEOUT=180 python -u -m unittest test_free_tier -v 2>&1 | tee /tmp/free.log
           { echo '### Render Free emulation (512 MB, 0.1 CPU)'; grep FREE_TIER_RESULT /tmp/free.log | sed 's/FREE_TIER_RESULT //' | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
