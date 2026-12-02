@@ -31,6 +31,8 @@ services:
       KC_HOSTNAME_STRICT: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_MANAGEMENT_PORT: "9000" # health + metrics on a separate, unpublished-by-default port
+      ZANGAR_SMS_MAX_PER_HOUR: "10000"      # test suites send hundreds of SMS; production keeps the defaults (200/h, 150/h per prefix)
+      ZANGAR_SMS_MAX_PER_PREFIX_HOUR: "10000"
       ZANGAR_ENV: local                # local|dev|test enable the fake SMS provider; anything else (or unset) refuses it at startup
       ZANGAR_SMS_PROVIDER: fake
       ZANGAR_OTP_PEPPER: ${ZANGAR_OTP_PEPPER:?run scripts/local-up.sh}

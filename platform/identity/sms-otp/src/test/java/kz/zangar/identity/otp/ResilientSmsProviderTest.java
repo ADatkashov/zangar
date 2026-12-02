@@ -127,4 +127,26 @@ class ResilientSmsProviderTest {
         String dump = store.dump() + events;
         assertFalse(dump.contains("70000000001") || dump.contains("424242"), dump);
     }
+
+    @Test void policyFromEnvIsBoundedAndKeepsProtectionWhenMisconfigured() {
+        var p = ResilientSmsProvider.Policy.fromEnv(k -> switch (k) {
+            case "ZANGAR_SMS_MAX_PER_HOUR" -> "-5";
+            case "ZANGAR_SMS_MAX_PER_PREFIX_HOUR" -> "garbage";
+            case "ZANGAR_SMS_ALLOWED_PREFIXES" -> "+7, +996";
+            default -> null; });
+        assertEquals(1, p.maxPerHour());                    // clamped to the minimum, never 0/negative = never "unlimited"
+        assertEquals(150, p.maxPerPrefixPerHour());         // unparsable -> safe default
+        assertEquals(Set.of("+7", "+996"), p.allowedPrefixes());
+        assertEquals(Set.of("+7"), ResilientSmsProvider.Policy.fromEnv(k -> null).allowedPrefixes());
+    }
+
+    @Test void metricsRecordFixedLabelsOnly() {
+        OtpMetrics.SMS.record("scripted", "sent");
+        OtpMetrics.request(OtpService.SendResult.SENT);
+        OtpMetrics.verification(OtpService.VerifyResult.INVALID);
+        var names = io.micrometer.core.instrument.Metrics.globalRegistry.getMeters().stream()
+                .filter(m -> m.getId().getName().startsWith("zangar_")).toList();
+        assertFalse(names.isEmpty());
+        for (var m : names) m.getId().getTags().forEach(t -> assertTrue(t.getValue().matches("[a-z_]+"), t.getValue()));
+    }
 }

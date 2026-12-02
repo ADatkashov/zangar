@@ -195,6 +195,22 @@ class PhoneOtp(unittest.TestCase):
             s, body, _ = http("POST", kc.form_action(page, 'name="phone"'), {"phone": bad}, opener=op, form=True)
             self.assertTrue(kc.form_action(body, 'name="phone"') and not kc.form_action(body, 'name="code"'), bad)
 
+    def test_otp_and_sms_metrics_are_exposed_without_personal_data(self):
+        phone = new_phone()
+        op, ver, s, body, _ = phone_start("zangar-client", phone)
+        code = sms_code(phone)
+        self.finish(op, ver, body, "000000" if code != "000000" else "111111")   # one wrong code
+        m = http("GET", "http://127.0.0.1:9000/metrics")[1]
+        for pat in (r'zangar_otp_requests_total\{[^}]*result="sent"', r'zangar_otp_verifications_total\{[^}]*result="invalid"',
+                    r'zangar_sms_events_total\{[^}]*outcome="sent"'):
+            self.assertRegex(m, pat)
+        digits = re.sub(r"\D", "", phone)
+        for line in m.splitlines():
+            if line.startswith("zangar_"):
+                self.assertNotIn(digits[-7:], line)
+                self.assertNotRegex(line, r"\+?\d{9,}")   # no phone-like number in any label
+                self.assertNotIn(code, line)
+
     def test_fake_sms_endpoint_is_admin_only(self):
         """The only way to read a test OTP needs a master-realm admin token."""
         url = f"{kc.BASE}/zangar-test-sms/last?phone=%2B77011234567"

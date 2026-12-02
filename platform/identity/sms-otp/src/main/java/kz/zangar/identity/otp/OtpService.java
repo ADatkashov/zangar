@@ -58,6 +58,12 @@ public final class OtpService {
      *                self-registration) while the response stays indistinguishable.
      */
     public SendResult issue(String phone, String ip, OtpConfig cfg, boolean deliver) {
+        SendResult r = issue0(phone, ip, cfg, deliver);
+        OtpMetrics.request(r);
+        return r;
+    }
+
+    private SendResult issue0(String phone, String ip, OtpConfig cfg, boolean deliver) {
         String id = hasher.id(phone);
         if (cfg.resendCooldownSeconds() > 0 && !store.putIfAbsent("otp-cd:" + id, cfg.resendCooldownSeconds())) return SendResult.COOLDOWN;
         if (!slot("phone", id, cfg.sendsPerPhonePerHour()) || !slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
@@ -84,6 +90,12 @@ public final class OtpService {
     }
 
     public VerifyResult verify(String phone, String candidate, OtpConfig cfg) {
+        VerifyResult r = verify0(phone, candidate, cfg);
+        OtpMetrics.verification(r);
+        return r;
+    }
+
+    private VerifyResult verify0(String phone, String candidate, OtpConfig cfg) {
         String id = hasher.id(phone);
         Map<String, String> taken = store.take("otp:" + id);   // atomic: one verifier at a time sees the record
         if (taken == null) return VerifyResult.EXPIRED_OR_MISSING;

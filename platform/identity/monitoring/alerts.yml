@@ -1,8 +1,9 @@
 # Prometheus alert rules for Keycloak (management port /metrics). IMPLEMENTED as code and checked against a live Keycloak
 # 26.8.2 /metrics by tests/test_monitoring (every metric used here exists), NOT DEPLOYED: no monitoring stack exists and none
 # is created without owner approval. Labels never contain usernames, phone numbers or tokens (only realm, event, error).
-# NOT AVAILABLE as metrics today (so not alerted on): active sessions, SMS volume/delivery failures (the OTP SPI emits no
-# counters; delivery failures are WARN log lines), per-client login counts. Add SPI Micrometer counters before relying on them.
+# OTP/SMS metrics come from the phone OTP SPI (zangar_otp_*, zangar_sms_events_total; fixed-enum labels only).
+# NOT AVAILABLE as metrics today (so not alerted on): active sessions (no cheap, safe source), provider delivery receipts
+# (no real provider connected), per-client login counts.
 groups:
   - name: zangar-identity
     rules:
@@ -44,3 +45,31 @@ groups:
         expr: changes(process_start_time_seconds{job="zangar-identity"}[30m]) > 2
         labels: {severity: critical}
         annotations: {summary: "Keycloak restarted repeatedly"}
+  - name: zangar-identity-otp-sms
+    rules:
+      - alert: IdentitySmsDeliveryFailing
+        expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome=~"failed|timeout"}[10m])) / clamp_min(sum(increase(zangar_sms_events_total{job="zangar-identity",outcome=~"sent|failed|timeout"}[10m])), 1) > 0.2
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "More than 20 % of SMS sends failing: users cannot sign in by phone"}
+      - alert: IdentitySmsCircuitOpen
+        expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome="circuit_open"}[5m])) > 0
+        labels: {severity: critical}
+        annotations: {summary: "SMS circuit breaker opened: provider outage, sends are refused"}
+      - alert: IdentitySmsSpendLimitHit
+        expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome="rate_limited_budget"}[1h])) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Hourly SMS budget exhausted: possible SMS pumping or real growth, check runbook before raising it"}
+      - alert: IdentitySmsRejectedDestinations
+        expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome="rejected_destination"}[15m])) > 20
+        labels: {severity: warning}
+        annotations: {summary: "Many sends to non-allow-listed country prefixes: SMS pumping attempt"}
+      - alert: IdentityOtpVerificationFailuresSpike
+        expr: sum(increase(zangar_otp_verifications_total{job="zangar-identity",result=~"invalid|too_many_attempts"}[10m])) > 100
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Spike of wrong OTP codes: guessing attack or broken SMS delivery"}
+      - alert: IdentityOtpRateLimited
+        expr: sum(increase(zangar_otp_requests_total{job="zangar-identity",result="rate_limited"}[10m])) > 50
+        labels: {severity: warning}
+        annotations: {summary: "Many OTP requests hitting rate limits"}
