@@ -22,6 +22,7 @@ Run **46974640621** (job "Render Free viability", head 03f7a2a lineage + metaspa
 | Logout | revokes the session (refresh token stops working) |
 | Session created before the restart | refreshes after the restart (sessions are in PostgreSQL) |
 | Memory | peak **367 MiB** of 512 (72%), current 363 MiB, no OOM kill, 0 container restarts |
+Second independent run **46976077622** (final head 256bed8): ready 86 s, wake 89 s, login 7.6 s (9.0 s after wake), refresh 0.6 s, peak **370 MiB**, no OOM, 0 restarts. Variation between runs is about +/-30% in time (shared GitHub runners); the memory peak is stable (367-370 MiB).
 Not covered by the emulation: Neon latency/suspend/resume and TLS verify-full from Render's network, Render's own scheduling and CPU burst behaviour, concurrency beyond one user. These are re-measured on the real deployment (see NEXT_TASK).
 
 ## What was tuned (no security mechanism removed)
