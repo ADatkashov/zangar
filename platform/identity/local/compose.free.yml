@@ -1,0 +1,18 @@
+# Render FREE emulation: 512 MB RAM, no swap, 0.1 CPU. Applied on top of compose.yml AFTER the realm exists:
+#   docker compose -f local/compose.yml -f local/compose.free.yml --env-file local/.env up -d --no-build --force-recreate keycloak
+# Memory is tightened without removing any security mechanism (TLS/hostname checks, brute-force protection, PKCE, rate limits stay on).
+services:
+  keycloak:
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.1
+    environment:
+      # Explicit JVM budget (heap + metaspace + code cache + direct + stacks + native must fit in 512 MiB with headroom).
+      JAVA_OPTS_KC_HEAP: >-
+        -Xms48m -Xmx176m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m
+        -Xss384k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -XX:+UseStringDeduplication
+      MALLOC_ARENA_MAX: "2"
+      KC_DB_POOL_INITIAL_SIZE: "1"
+      KC_DB_POOL_MIN_SIZE: "1"
+      KC_DB_POOL_MAX_SIZE: "5"
+      KC_HTTP_POOL_MAX_THREADS: "24"

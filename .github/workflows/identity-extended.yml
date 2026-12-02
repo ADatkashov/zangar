@@ -16,6 +16,7 @@ on:
       - 'platform/identity/tests/test_resource_server.py'
       - 'platform/identity/keycloak/Dockerfile'
       - 'platform/identity/local/**'
+      - 'platform/identity/tests/test_free_tier.py'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity-extended.yml'
       - '.github/actions/identity-stack/**'
@@ -99,3 +100,28 @@ jobs:
         run: |
           docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
           docker rm -f pgref >/dev/null 2>&1 || true
+
+  free-tier:
+    name: Render Free viability (512 MB RAM, 0.1 CPU, no swap)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
+      - name: Recreate Keycloak with the Render Free limits (realm already applied; data stays in PostgreSQL)
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          docker compose -f platform/identity/local/compose.yml -f platform/identity/local/compose.free.yml --env-file platform/identity/local/.env up -d --no-build --force-recreate keycloak
+      - name: OIDC, phone OTP, refresh, logout, cold restart (sleep/wake) under the limits
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          cd platform/identity/tests
+          IDENTITY_FREE_TIER_TESTS=1 KC_HTTP_TIMEOUT=180 python -u -m unittest test_free_tier -v 2>&1 | tee /tmp/free.log
+          { echo '### Render Free emulation (512 MB, 0.1 CPU)'; grep FREE_TIER_RESULT /tmp/free.log | sed 's/FREE_TIER_RESULT //' | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          docker inspect -f 'oom={{.State.OOMKilled}} exit={{.State.ExitCode}} restarts={{.RestartCount}}' zangar-identity-keycloak-1 || true
+          docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|OutOfMemory|killed' | cut -c1-300 | tail -15 || true
+      - if: always()
+        run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
