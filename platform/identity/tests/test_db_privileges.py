@@ -31,7 +31,9 @@ class RuntimeRoleIsLeastPrivilege(unittest.TestCase):
         cls.pwfile = os.path.join(cls.tmp, "pw")
         env = {**os.environ, "ADMIN_URL": ADMIN, "DB_NAME": DB, "PASSWORD_SINK_CMD": f"umask 077; cat > {cls.pwfile}"}
         for _ in range(2):  # idempotent: the second run must succeed and change nothing structural
-            subprocess.run([SCRIPT, "rotate"], env=env, check=True, capture_output=True, text=True)
+            r = subprocess.run([SCRIPT, "rotate"], env=env, capture_output=True, text=True)
+            if r.returncode:  # psql/provisioning errors never contain credentials; show them so a real-Neon failure is diagnosable
+                raise AssertionError("provisioning failed (rc=%s): %s" % (r.returncode, r.stderr.strip()[-1500:]))
         cls.pw = Path(cls.pwfile).read_text()
         cls.app = with_creds(ADMIN, APP, cls.pw, DB)
         cls.env = env
