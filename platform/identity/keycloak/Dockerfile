@@ -11,8 +11,8 @@ ARG GRADLE_IMAGE=gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff
 FROM ${GRADLE_IMAGE} AS spi
 WORKDIR /src
 COPY sms-otp/ ./
-# Maven Central is occasionally unreachable from CI networks (429/404 on every artifact at once): bounded retries, then fail.
-RUN for i in 1 2 3 4; do gradle --no-daemon --console=plain test jar && exit 0; echo "gradle attempt $i failed, retrying"; sleep $((i * 15)); done; exit 1
+# Maven Central is occasionally unreachable from CI networks (429 observed on main 2026-12-02): bounded retries with growing pauses (up to ~7 min), then fail.
+RUN for i in 1 2 3 4 5 6; do gradle --no-daemon --console=plain test jar && exit 0; echo "gradle attempt $i failed, retrying"; sleep $((i * 20)); done; exit 1
 
 # 1b) Optional: a jar built outside Docker (only for sandboxes whose container network cannot reach Maven Central).
 #     Select with --build-arg SPI_STAGE=spi-prebuilt. CI and release builds use the default `spi` stage.
