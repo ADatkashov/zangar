@@ -1,6 +1,28 @@
-# Owner actions to finish Identity DEV (exact steps)
+# Owner actions to finish Identity DEV (exact steps, with verified status as of 2026-12-02 19:00 UTC)
 
-Everything else is automated. Nothing below puts a secret in Git or Terraform state.
+No secret values appear here. "Verified" = proven by a real workflow run; "inferred" = deduced from a run; "unknown" = the agent cannot read it (the proxy returns 403 for Actions variables/secrets/environments).
+
+## Status table
+| Name | Where to get the value | Where to add it | Type | Used for | Status |
+|---|---|---|---|---|---|
+| `TF_CLOUD_ORGANIZATION` | HCP Terraform org name (`ADatkashov`) | Repo variables | Variable | Terraform state backend | Present, verified (plan run 46946392155) |
+| `TF_API_TOKEN` | HCP Terraform user/team token | `dev` and `dev-plan` environment secrets | Secret | State access | Present, verified (plan 46946392155, apply 46878367407) |
+| `NEON_API_KEY` | Neon console -> Account -> API keys | `dev` / `dev-plan` secrets | Secret | Neon project/role Terraform, `Identity DB Provision` | Present, verified (apply 46878367407, provision 46936304813) |
+| `RENDER_API_KEY` | Render -> Account Settings -> API Keys | `dev` / `dev-plan` secrets | Secret | Render service Terraform, secrets/rotate workflows | Present (preflight); not yet exercised by a Render resource |
+| `RENDER_OWNER_ID` | Render workspace id `tea-da7lqlk9v7es739gcjcg` (My Workspace, team) | `dev` / `dev-plan` secrets | Secret | Render provider | Present (preflight); matches the only workspace the agent sees |
+| `TF_PLAN_ENCRYPTION_KEY` | any 32+ char random string | `dev` / `dev-plan` secrets | Secret | Encrypts saved plan artifact | Present, verified |
+| `IDENTITY_DEPLOY_KEYCLOAK` = `true` | - | Repo variables | Variable | Switches the Render service on | **Missing** (inferred: plan 46946392155 shows "No changes") |
+| `IDENTITY_RENDER_PLAN` = `standard` | Render plan id `1c-2g` = legacy name `standard` (1 CPU, 2 GB, $25/month per your confirmation; provider 1.9.1 documents `standard`) | Repo variables | Variable | Render plan | **Missing** (inferred) |
+| `IDENTITY_IMAGE_REPOSITORY` = `ghcr.io/adatkashov/zangar-identity` | fixed | Repo variables | Variable | Image path (digest is pinned by the deploy workflow) | **Missing** (inferred) |
+| `IDENTITY_PUBLIC_HOSTNAME` = `https://zangar-identity-dev.onrender.com` | Render URL (becomes the token issuer; changing it changes every issuer) | Repo variables | Variable | `KC_HOSTNAME` | **Missing** (inferred) |
+| `IDENTITY_REGISTRY_CREDENTIAL_ID` = `rgc-...` | Render registry credential (below) | Repo variables | Variable | Render pulls the private GHCR image | **Missing**; whether a Render credential already exists is **unknown** (not readable): check the list first, do not create a duplicate |
+| GHCR read token (PAT classic, scope `read:packages` only) | GitHub -> Developer settings -> Tokens | Entered once in Render, never in GitHub | Secret (Render) | Render image pull | Unknown |
+| GHCR package visibility | `zangar-identity` package settings | GitHub package settings | Setting | Private (needs a pull credential) or public (no credential; image has no secrets) | Private by default, unverified |
+| Cloudflare account + domain | Cloudflare dashboard | Cloudflare Zero Trust | - | Access in front of Admin Console (F5) | Not started; no domain known |
+
+Direct links: [repo variables](https://github.com/ADatkashov/zangar/settings/variables/actions) - [repo secrets](https://github.com/ADatkashov/zangar/settings/secrets/actions) - [environments](https://github.com/ADatkashov/zangar/settings/environments) - [GHCR package settings](https://github.com/users/ADatkashov/packages/container/zangar-identity/settings) - [new classic PAT](https://github.com/settings/tokens/new) - [Render dashboard](https://dashboard.render.com) (Account Settings -> Registry Credentials / API Keys) - [Cloudflare dashboard](https://dash.cloudflare.com).
+
+Existing Render services in the workspace belong to other projects (kunde-*, jolay-*, orleu-*, darman, jemis, feya, zairo); `zangar-identity-dev` does not exist yet. Nothing there is touched.
 
 ## 1. Render pull access to the private GHCR image (blocker for the Render service)
 1. GitHub -> Settings -> Developer settings -> Personal access tokens (classic) -> new token, scope **read:packages** only, expiry 90 days. (Alternative: make the package `ghcr.io/adatkashov/zangar-identity` public; it contains no secrets, but that is your decision.)
@@ -10,6 +32,9 @@ Everything else is automated. Nothing below puts a secret in Git or Terraform st
    `IDENTITY_RENDER_PLAN=standard`, `IDENTITY_PUBLIC_HOSTNAME=https://zangar-identity-dev.onrender.com` (use your own custom domain here if Cloudflare Access is set up first),
    `IDENTITY_DEPLOY_KEYCLOAK=true`.
 4. Cost check: Render Standard (1 vCPU / 2 GB) is about $25/month per instance (third-party and Render marketing pages; confirm on render.com/pricing). The Render workspace plan fee, if any, is separate.
+
+## Startup safety by construction (any order is safe)
+Terraform creates the service with placeholders. Until the real values exist Keycloak cannot start in a weak state: the placeholder DB password cannot authenticate, and the phone-OTP SPI refuses a pepper that starts with `unset-` (unit test `SettingsPlaceholderTest`), so Keycloak exits instead of running with a public pepper. Render restarts it automatically when the workflows below write the real values.
 
 ## 2. Then run, in this order (Actions -> run workflow on `main`)
 1. `Terraform Plan` (environment `identity-dev`): expect `+ render_web_service` only; review it.

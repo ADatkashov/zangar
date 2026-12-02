@@ -1,0 +1,95 @@
+name: Identity Extended
+# Long-running resilience, operations and browser E2E checks. Not part of the fast PR gate (identity.yml), but they run
+#  - nightly and on demand,
+#  - on PRs only when the files they cover change (theme/E2E, image, compose, ops tests, resource-server contract).
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'platform/identity/keycloak/themes/**'
+      - 'platform/identity/tests/e2e/**'
+      - 'platform/identity/tests/test_ops.py'
+      - 'platform/identity/tests/test_resource_server.py'
+      - 'platform/identity/keycloak/Dockerfile'
+      - 'platform/identity/local/**'
+      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
+      - '.github/workflows/identity-extended.yml'
+      - '.github/actions/identity-stack/**'
+permissions:
+  contents: read
+concurrency:
+  group: identity-extended-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  browser-e2e:
+    name: Login theme browser E2E (screenshots, axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Playwright E2E (mobile/desktop, light/dark, ru/kk/en, axe accessibility)
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 @axe-core/playwright@4.10.2 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules SHOTS_DIR="$RUNNER_TEMP/screenshots" node screens.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-login-screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 14
+      - if: always()
+        run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
+
+  operations:
+    name: Operations (restart, persistence, backup and isolated restore, production guards)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
+      - name: Operational tests
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          cd platform/identity/tests && IDENTITY_OPS_TESTS=1 python -m unittest test_ops -v
+      - if: always()
+        run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
+
+  resource-server:
+    name: Spring resource server against real Keycloak (incl. Keycloak outage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
+      - name: Resource server, token validation and Keycloak outage
+        working-directory: templates/spring-service
+        run: |
+          set -a; . ../../platform/identity/local/.env; set +a
+          pgpw=$(openssl rand -hex 16); echo "::add-mask::$pgpw"
+          docker run -d --name pgref --network host -e POSTGRES_PASSWORD="$pgpw" -e POSTGRES_DB=ref postgres:16
+          for i in $(seq 1 30); do docker exec pgref pg_isready -U postgres -d ref && break; sleep 1; done; sleep 2
+          for i in 1 2 3 4; do ./gradlew --no-daemon bootJar -x test && break; sleep $((i * 15)); done
+          DB_URL=jdbc:postgresql://localhost:5432/ref MIGRATION_USER=postgres MIGRATION_PASSWORD="$pgpw" SPRING_PROFILES_ACTIVE=migrate java -jar build/libs/service.jar
+          DB_URL=jdbc:postgresql://localhost:5432/ref DB_USER=postgres DB_PASSWORD="$pgpw" PORT=8081 \
+            OIDC_ISSUER=http://localhost:8180/realms/zangar-local OIDC_AUDIENCE=zangar-api \
+            OIDC_JWK_SET_URI=http://localhost:8180/realms/zangar-local/protocol/openid-connect/certs \
+            nohup java -jar build/libs/service.jar > /tmp/template.log 2>&1 &
+          curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
+          compose="docker compose -f $GITHUB_WORKSPACE/platform/identity/local/compose.yml --env-file $GITHUB_WORKSPACE/platform/identity/local/.env"
+          cd ../../platform/identity/tests
+          API_URL=http://localhost:8081 KC_STOP_CMD="$compose stop keycloak" KC_START_CMD="$compose start keycloak" \
+            python -m unittest test_resource_server -v
+      - name: Diagnostics on failure
+        if: failure()
+        run: grep -E '"level":"(ERROR|WARN)"' /tmp/template.log | cut -c1-600 | head -10 || true
+      - if: always()
+        run: |
+          docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
+          docker rm -f pgref >/dev/null 2>&1 || true

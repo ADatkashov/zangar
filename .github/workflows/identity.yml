@@ -10,6 +10,7 @@ on:
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - 'templates/spring-service/src/test/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
+      - '.github/actions/identity-stack/**'
   push:
     branches: [main]
     paths:
@@ -17,14 +18,16 @@ on:
       - 'packages/zangar_identity/**'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
+      - '.github/actions/identity-stack/**'
   schedule:
     - cron: '17 3 * * *'   # nightly regression against the pinned Keycloak image
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
+  # Cancel superseded PR runs only. Runs on main are NEVER cancelled (they were: consecutive merges cancelled each other).
   group: identity-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   policy:
     name: Identity policy and static checks
@@ -44,7 +47,11 @@ jobs:
           grep -qE '^ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:[0-9.]+@sha256:[0-9a-f]{64}$' platform/identity/keycloak/Dockerfile
           grep -qE '^ARG GRADLE_IMAGE=gradle:[0-9.]+-jdk21@sha256:[0-9a-f]{64}$' platform/identity/keycloak/Dockerfile
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '21'}
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: platform/identity/sms-otp/*.gradle*
       - name: Phone OTP SPI unit tests (atomicity, limits, hashing, production guard)
         working-directory: platform/identity/sms-otp
         run: for i in 1 2 3 4; do ./gradlew --no-daemon test && exit 0; echo "attempt $i failed (Maven Central flake?)"; sleep $((i * 15)); done; exit 1
@@ -83,89 +90,68 @@ jobs:
       - name: Provision (twice = idempotent), positive and negative privilege tests
         run: python -m unittest discover -s platform/identity/tests -p 'test_db_privileges.py' -v
 
-  integration:
-    name: Keycloak + PostgreSQL + Spring resource server
+  jwt-contract:
+    name: JWT contract unit tests (Spring template)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '21'}
-      - run: python -m pip install "PyJWT[crypto]==2.10.1"
-      - name: Start identity stack (production-style image, own PostgreSQL) and apply realm as code
-        run: platform/identity/scripts/local-up.sh
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            templates/spring-service/*.gradle*
+            templates/spring-service/gradle/wrapper/gradle-wrapper.properties
+      - name: JWT contract unit tests (real signatures)
+        working-directory: templates/spring-service
+        run: for i in 1 2 3 4; do ./gradlew --no-daemon test --tests '*JwtValidationTest' && exit 0; echo "attempt $i failed (Maven Central flake?)"; sleep $((i * 15)); done; exit 1
+
+  security:
+    name: Keycloak security regression (real stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
       - name: Drift check is clean after apply
         run: |
           set -a; . platform/identity/local/.env; set +a
           python platform/identity/scripts/kc_realm.py check --env local
-      - name: Security integration tests (real Keycloak)
+      - name: Security integration tests (role isolation, PKCE, redirect URIs, tokens, MFA, lockout, direct grants)
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd platform/identity/tests && IDENTITY_DB_CONTAINER=zangar-identity-keycloak-db-1 python -m unittest test_identity -v
-      - name: Phone OTP integration tests (real SPI in the standard browser flow, fake SMS via admin-only endpoint)
+      - name: Phone OTP, SMS limits and metrics tests (real SPI, fake SMS via admin-only endpoint)
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd platform/identity/tests && python -m unittest test_phone_otp test_monitoring -v
       - uses: dart-lang/setup-dart@v1
         with: {sdk: stable}
-      - name: "zangar_identity SDK - analyze, unit tests, real-Keycloak integration (single-flight refresh under rotation)"
+      - name: "zangar_identity SDK: analyze, unit tests, real-Keycloak integration (single-flight refresh under rotation)"
         working-directory: packages/zangar_identity
         run: |
           set -a; . "$GITHUB_WORKSPACE/platform/identity/local/.env"; set +a
           dart pub get
           dart analyze --fatal-infos
           KC_URL=http://localhost:8180 dart test
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Login theme browser E2E (real flows, screenshots mobile/desktop light/dark ru/kk/en, axe accessibility)
-        run: |
-          set -a; . platform/identity/local/.env; set +a
-          mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 @axe-core/playwright@4.10.2 >/dev/null
-          npx playwright install --with-deps chromium >/dev/null
-          cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules SHOTS_DIR="$RUNNER_TEMP/screenshots" node screens.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: identity-login-screenshots
-          path: ${{ runner.temp }}/screenshots
-          retention-days: 14
-      - name: Operational tests (restart, persistence, backup and isolated restore, production guards)
-        run: |
-          set -a; . platform/identity/local/.env; set +a
-          cd platform/identity/tests && IDENTITY_OPS_TESTS=1 python -m unittest test_ops -v
-      - name: JWT contract unit tests (real signatures) in the Spring template
-        working-directory: templates/spring-service
-        run: ./gradlew --no-daemon test --tests '*JwtValidationTest'
-      - name: Spring resource server against real Keycloak (incl. Keycloak outage)
-        working-directory: templates/spring-service
-        run: |
-          set -a; . ../../platform/identity/local/.env; set +a
-          pgpw=$(openssl rand -hex 16); echo "::add-mask::$pgpw"
-          docker run -d --name pgref --network host -e POSTGRES_PASSWORD="$pgpw" -e POSTGRES_DB=ref postgres:16
-          for i in $(seq 1 30); do docker exec pgref pg_isready -U postgres -d ref && break; sleep 1; done; sleep 2
-          ./gradlew --no-daemon bootJar -x test
-          DB_URL=jdbc:postgresql://localhost:5432/ref MIGRATION_USER=postgres MIGRATION_PASSWORD="$pgpw" SPRING_PROFILES_ACTIVE=migrate java -jar build/libs/service.jar
-          DB_URL=jdbc:postgresql://localhost:5432/ref DB_USER=postgres DB_PASSWORD="$pgpw" PORT=8081 \
-            OIDC_ISSUER=http://localhost:8180/realms/zangar-local OIDC_AUDIENCE=zangar-api \
-            OIDC_JWK_SET_URI=http://localhost:8180/realms/zangar-local/protocol/openid-connect/certs \
-            nohup java -jar build/libs/service.jar > /tmp/template.log 2>&1 &
-          curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8081/actuator/health/readiness
-          compose="docker compose -f $GITHUB_WORKSPACE/platform/identity/local/compose.yml --env-file $GITHUB_WORKSPACE/platform/identity/local/.env"
-          cd ../../platform/identity/tests
-          API_URL=http://localhost:8081 KC_STOP_CMD="$compose stop keycloak" KC_START_CMD="$compose start keycloak" \
-            python -m unittest test_resource_server -v
       - name: Image vulnerability scan (Trivy, CRITICAL with a fix available)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
             image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-identity-keycloak:local
       - name: Diagnostics on failure (no credentials are logged by Keycloak)
         if: failure()
-        run: |
-          docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|failed' | cut -c1-300 | head -20 || true
-          grep -E '"level":"(ERROR|WARN)"' /tmp/template.log | cut -c1-600 | head -10 || true
+        run: docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|failed' | cut -c1-300 | head -20 || true
       - if: always()
-        run: |
-          docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
-          docker rm -f pgref >/dev/null 2>&1 || true
+        run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
+
+  gate:
+    name: Identity Gate
+    # One stable check name for branch protection: green only when every blocking Identity job passed.
+    if: always()
+    needs: [policy, db-privileges, jwt-contract, security]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | python3 -c 'import sys,json;n=json.load(sys.stdin);bad={k:v["result"] for k,v in n.items() if v["result"]!="success"};print(bad or "all blocking Identity jobs passed");sys.exit(1 if bad else 0)'

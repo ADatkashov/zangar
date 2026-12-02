@@ -8,7 +8,9 @@ if [ ! -f local/.env ]; then
 fi
 grep -q '^KC_DB_SUPERUSER_PASSWORD=' local/.env || echo "KC_DB_SUPERUSER_PASSWORD=$(openssl rand -hex 20)" >> local/.env
 grep -q '^ZANGAR_OTP_PEPPER=' local/.env || echo "ZANGAR_OTP_PEPPER=$(openssl rand -hex 24)" >> local/.env
-docker compose -f local/compose.yml --env-file local/.env up -d --build
+# CI builds the image beforehand with a shared layer cache (IDENTITY_IMAGE_PREBUILT=1); local runs build here.
+if [ "${IDENTITY_IMAGE_PREBUILT:-}" = 1 ]; then BUILD_FLAG=--no-build; else BUILD_FLAG=--build; fi
+docker compose -f local/compose.yml --env-file local/.env up -d $BUILD_FLAG
 for i in $(seq 1 90); do
   curl -fsS http://127.0.0.1:8180/health/ready >/dev/null 2>&1 && break
   sleep 2
