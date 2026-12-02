@@ -8,12 +8,12 @@ variable "deploy_keycloak" {
   default     = false
 }
 variable "render_plan" {
-  description = "Render plan for Keycloak. No default on purpose: choosing a paid plan is an owner decision."
+  description = "Render plan for Keycloak. Strategy (ADR-007 update 2026-12-02): FREE infrastructure only at this stage. Paid plans are refused here; adding one needs a code change that the owner approves separately."
   type        = string
-  default     = null
+  default     = "free"
   validation {
-    condition     = var.render_plan == null || contains(["standard", "pro", "pro_plus"], coalesce(var.render_plan, "standard"))
-    error_message = "Keycloak needs at least the 2 GB `standard` plan; free/starter are refused."
+    condition     = var.render_plan == "free"
+    error_message = "Only the Render `free` plan is allowed at this stage (owner decision: no paid infrastructure without separate written approval)."
   }
 }
 variable "image_repository" {

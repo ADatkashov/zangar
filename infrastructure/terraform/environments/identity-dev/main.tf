@@ -39,10 +39,17 @@ module "render" {
     KC_HTTP_ENABLED     = "true" # TLS terminates at the Render edge
     KC_PROXY_HEADERS    = "xforwarded"
     KC_HOSTNAME_STRICT  = "true"
-    KC_DB_POOL_MAX_SIZE = "10"
-    PORT                = "8080" # Render routes to $PORT (default 10000); Keycloak listens on 8080
-    ZANGAR_ENV          = "dev"  # enables the fake SMS provider (refused at startup for anything but local/dev/test)
-    ZANGAR_SMS_PROVIDER = "fake"
+    # Render Free = 512 MB RAM, 0.1 CPU, sleeps after 15 min idle. JVM budget is verified by tests/test_free_tier.py (compose.free.yml mirrors it).
+    # PORT: Render routes to $PORT (default 10000); Keycloak listens on 8080. ZANGAR_ENV=dev enables the fake SMS provider (refused outside local/dev/test).
+    KC_DB_POOL_INITIAL_SIZE  = "1"
+    KC_DB_POOL_MIN_SIZE      = "1"
+    KC_DB_POOL_MAX_SIZE      = "5"
+    KC_HTTP_POOL_MAX_THREADS = "24"
+    MALLOC_ARENA_MAX         = "2"
+    JAVA_OPTS_KC_HEAP        = "-Xms48m -Xmx176m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m -Xss384k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -XX:+UseStringDeduplication"
+    PORT                     = "8080"
+    ZANGAR_ENV               = "dev"
+    ZANGAR_SMS_PROVIDER      = "fake"
   }
   secret_env_vars = {
     # Placeholders: the rotate / Render Secrets workflows write the real values straight into Render (never into state).

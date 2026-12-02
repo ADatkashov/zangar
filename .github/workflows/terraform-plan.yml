@@ -9,7 +9,7 @@ on:
         type: choice
         options: [dev, identity-dev]
       what_if_render:
-        description: "identity-dev only: preview the Render service (plan standard) WITHOUT repo variables. No plan artifact is produced, so it can never be applied."
+        description: "identity-dev only: preview the Render service (plan free) WITHOUT repo variables. No plan artifact is produced, so it can never be applied."
         required: false
         type: boolean
         default: false
@@ -74,7 +74,7 @@ jobs:
           V_CRED: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
         run: |
           if [ "$WHAT_IF" = true ]; then
-            V_DEPLOY=true; V_PLAN=${V_PLAN:-standard}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-https://zangar-identity-dev.onrender.com}
+            V_DEPLOY=true; V_PLAN=${V_PLAN:-free}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-https://zangar-identity-dev.onrender.com}
             echo "WHAT-IF PREVIEW: nothing from this run can be applied" >> "$GITHUB_STEP_SUMMARY"
           fi
           [ -z "$V_DEPLOY" ] || export TF_VAR_deploy_keycloak="$V_DEPLOY"
