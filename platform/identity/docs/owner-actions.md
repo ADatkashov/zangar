@@ -48,7 +48,7 @@ Terraform creates the service with placeholders. Until the real values exist Key
 Needs a domain on Cloudflare (Access Free covers up to 50 users). Steps:
 1. Add the DNS record `id-dev.<your-domain>` as a proxied CNAME to the Render hostname; add it as a custom domain in the Render service and set `IDENTITY_PUBLIC_HOSTNAME=https://id-dev.<your-domain>`.
 2. Zero Trust -> Access -> Applications -> Self-hosted, hostname `id-dev.<your-domain>`, paths `/admin/*` and `/realms/master/*` plus `/realms/*/admin/*`: policy "Allow" for your admin emails with MFA required. Leave `/realms/zangar/*` (OIDC, JWKS, login, token, logout, account) outside Access.
-3. Block the direct Render hostname for admin paths: in the Render service add the env var `KC_HOSTNAME_ADMIN` is NOT sufficient (verified). Instead enable Cloudflare **Authenticated Origin Pulls** or add a Cloudflare Access service-token header check in front of Render (the repo ships `platform/identity/cloudflare/` tests that fail unless `https://zangar-identity-dev.onrender.com/admin/` answers 403/404 without the Cloudflare header).
+3. Block the direct Render hostname for admin paths: in the Render service add the env var `KC_HOSTNAME_ADMIN` is NOT sufficient (verified). Instead enable Cloudflare **Authenticated Origin Pulls** or add a Cloudflare Access service-token header check in front of Render (see `platform/identity/docs/admin-exposure.md`; `tests/test_admin_exposure.py` fails unless the direct Render URL answers 401/403/404 on every admin and management path).
 4. Tell me the hostname and I run the bypass tests; F5 stays OPEN until they pass.
 
 ## 4. Optional later
