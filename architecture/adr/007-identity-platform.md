@@ -35,3 +35,7 @@ PROD: ≥2 instances behind a load balancer, shared PostgreSQL, Keycloak distrib
 
 ## ZITADEL fallback criteria
 Switch (new ADR) if any: phone OTP SPI cannot reach the security bar or maintenance cost exceeds an alternative; a Keycloak CVE class with no timely fix; Render cost for HA Keycloak exceeds budget with ZITADEL materially cheaper. Services keep depending only on OIDC (issuer + JWKS + `roles`), so the switch changes no service code.
+
+## Update 2026-12-02 (session 3)
+- Database access: Keycloak runs as SQL-created `keycloak_app` (own schema `keycloak`, no privileges, verify-full TLS), never as the Terraform/Neon-API role (member of `neon_superuser`, provisioning only). Verified on real Neon (run 46936304813). Passwords are generated in CI runners and written only to Render; never Terraform state or Git. The Identity Render module ignores env var values after creation for that reason.
+- SMS: every provider is wrapped by `ResilientSmsProvider` (allow-list, hourly budgets, duplicate suppression, timeout, retry only when provably not accepted, circuit breaker). Fake SMS stays local/dev/test only. Metrics `zangar_otp_*`, `zangar_sms_events_total` use fixed-enum labels only.
