@@ -136,7 +136,7 @@ jobs:
           dart pub get
           dart analyze --fatal-infos
           KC_URL=http://localhost:8180 dart test
-      - name: Trivy database cache (the vulnerability and Java DBs are rate limited at mirror.gcr.io: 429 seen 2026-12-02)
+      - name: Trivy database cache (DB downloads are rate limited at mirror.gcr.io, 429 seen 2026-12-02)
         uses: actions/cache@v4
         with:
           path: ~/.cache/trivy
