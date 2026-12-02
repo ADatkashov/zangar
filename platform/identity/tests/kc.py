@@ -35,7 +35,7 @@ def http(method, url, data=None, headers=None, opener=None, form=False):
         headers["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with (opener or urllib.request.build_opener(_NoRedirect)).open(req, timeout=30) as r:
+        with (opener or urllib.request.build_opener(_NoRedirect)).open(req, timeout=int(os.environ.get("KC_HTTP_TIMEOUT", "30"))) as r:
             return r.status, r.read().decode(), dict(r.headers)
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode(), dict(e.headers)

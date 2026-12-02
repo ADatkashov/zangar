@@ -1,0 +1,6 @@
+# Admin-plane guard ON (as in every deployed environment). The secret is generated per run and never committed.
+services:
+  keycloak:
+    environment:
+      ZANGAR_ADMIN_GUARD: "on"
+      ZANGAR_ADMIN_EDGE_SECRET: ${ADMIN_EDGE_SECRET:?generate with openssl rand -hex 24}

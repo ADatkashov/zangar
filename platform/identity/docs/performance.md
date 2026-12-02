@@ -14,7 +14,7 @@ Method: production-style image (optimized build, OTP SPI, theme), Docker limits 
 | PostgreSQL stopped for 8 s | discovery and JWKS keep answering 200 (cached), refresh and new logins fail (500), `/health/ready` 503; recovery 5.3 s after PostgreSQL returned, no Keycloak restart |
 
 ## Is 2 GB enough for DEV?
-Yes with headroom: peak RSS 874 MiB (43%) under saturating load. **512 MB is not viable**: idle RSS alone is 446-560 MiB, and the JVM is deliberately not squeezed (`MaxRAMPercentage=65`) to fit it. CPU (1 core) is the bottleneck before memory: about 33 logins/s or 140 refreshes/s per instance, which is far above DEV needs; PROD scales horizontally (2+ instances, shared PostgreSQL).
+Yes with headroom: peak RSS 874 MiB (43%) under saturating load. **512 MB with the default JVM settings is not viable** (idle RSS 446-560 MiB with `MaxRAMPercentage=65`). SUPERSEDED for the free-tier strategy: with an explicit JVM budget (Serial GC, heap 144m, metaspace 176m) Keycloak ran under 512 MB / 0.1 CPU with a 367 MiB peak (run 46974640621, see free-tier.md). CPU (1 core) is the bottleneck before memory: about 33 logins/s or 140 refreshes/s per instance, which is far above DEV needs; PROD scales horizontally (2+ instances, shared PostgreSQL).
 Not measured: real Neon latency and cold start (Free suspends compute after 5 minutes: first query pays the resume time), concurrent session count in the thousands, multi-instance cache behavior.
 
 ## Cheaper hosting alternatives (no resource created; prices are unverified list-price estimates, confirm before deciding)

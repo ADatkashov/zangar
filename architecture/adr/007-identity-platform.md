@@ -39,3 +39,9 @@ Switch (new ADR) if any: phone OTP SPI cannot reach the security bar or maintena
 ## Update 2026-12-02 (session 3)
 - Database access: Keycloak runs as SQL-created `keycloak_app` (own schema `keycloak`, no privileges, verify-full TLS), never as the Terraform/Neon-API role (member of `neon_superuser`, provisioning only). Verified on real Neon (run 46936304813). Passwords are generated in CI runners and written only to Render; never Terraform state or Git. The Identity Render module ignores env var values after creation for that reason.
 - SMS: every provider is wrapped by `ResilientSmsProvider` (allow-list, hourly budgets, duplicate suppression, timeout, retry only when provably not accepted, circuit breaker). Fake SMS stays local/dev/test only. Metrics `zangar_otp_*`, `zangar_sms_events_total` use fixed-enum labels only.
+
+## Update 2026-12-02 (free infrastructure strategy)
+- Owner decision: free infrastructure only. Terraform allows `render_plan = "free"` only; paid plans need a separate approval and a code change. Neon Free (`zangar-identity-dev`, role `keycloak_app`) stays.
+- Keycloak is viable on Render Free (512 MB / 0.1 CPU) with an explicit JVM budget: measured peak 367 MiB, start 118 s, wake 114 s, full OIDC/OTP/refresh/logout and session persistence across restarts (CI run 46974640621; `docs/free-tier.md`). The earlier "512 MB is not viable" conclusion applied to default JVM settings only.
+- Admin plane (F5): guarded inside Keycloak by a fail-closed secret-header filter (`kz.zangar.identity.guard`), verified on a real stack; Cloudflare Access is no longer required and no domain is bought.
+- Consequence: first request after idle takes ~2 minutes (Render wake + Keycloak boot); SDK/apps need "waking up" UX and long first-call timeouts on DEV. Always-on keep-alive pings are rejected (they would exhaust Neon's free compute hours).

@@ -33,21 +33,31 @@ module "render" {
     # TLS certificate AND host name are verified against the JVM trust store.
     KC_DB_URL = "jdbc:postgresql://${module.neon.database_host}/${module.database.database_name}?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
     # Least-privilege runtime role created by SQL (finding F12): NEVER module.database.role_name (neon_superuser member).
-    KC_DB_USERNAME      = "keycloak_app"
-    KC_DB_SCHEMA        = "keycloak"
-    KC_HOSTNAME         = var.public_hostname
-    KC_HTTP_ENABLED     = "true" # TLS terminates at the Render edge
-    KC_PROXY_HEADERS    = "xforwarded"
-    KC_HOSTNAME_STRICT  = "true"
-    KC_DB_POOL_MAX_SIZE = "10"
-    PORT                = "8080" # Render routes to $PORT (default 10000); Keycloak listens on 8080
-    ZANGAR_ENV          = "dev"  # enables the fake SMS provider (refused at startup for anything but local/dev/test)
-    ZANGAR_SMS_PROVIDER = "fake"
+    KC_DB_USERNAME     = "keycloak_app"
+    KC_DB_SCHEMA       = "keycloak"
+    KC_HOSTNAME        = var.public_hostname
+    KC_HTTP_ENABLED    = "true" # TLS terminates at the Render edge
+    KC_PROXY_HEADERS   = "xforwarded"
+    KC_HOSTNAME_STRICT = "true"
+    # Render Free = 512 MB RAM, 0.1 CPU, sleeps after 15 min idle. JVM budget is verified by tests/test_free_tier.py (compose.free.yml mirrors it).
+    # PORT: Render routes to $PORT (default 10000); Keycloak listens on 8080. ZANGAR_ENV=dev enables the fake SMS provider (refused outside local/dev/test).
+    KC_DB_POOL_INITIAL_SIZE  = "1"
+    KC_DB_POOL_MIN_SIZE      = "1"
+    KC_DB_POOL_MAX_SIZE      = "5"
+    KC_HTTP_POOL_MAX_THREADS = "24"
+    MALLOC_ARENA_MAX         = "2"
+    JAVA_OPTS                = "-XX:+UseSerialGC -XX:MetaspaceSize=96m -XX:MaxMetaspaceSize=176m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m -Xss384k -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.err.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djava.security.egd=file:/dev/urandom"
+    JAVA_OPTS_KC_HEAP        = "-Xms48m -Xmx144m"
+    PORT                     = "8080"
+    ZANGAR_ENV               = "dev"
+    ZANGAR_SMS_PROVIDER      = "fake"
   }
   secret_env_vars = {
     # Placeholders: the rotate / Render Secrets workflows write the real values straight into Render (never into state).
     KC_DB_PASSWORD    = "unset-run-identity-db-provision-rotate"
     ZANGAR_OTP_PEPPER = "unset-run-identity-render-secrets"
+    # Admin Console / Admin REST / master realm answer 404 unless this header secret is presented (fail closed while it is a placeholder).
+    ZANGAR_ADMIN_EDGE_SECRET = "unset-run-identity-render-secrets"
   }
   # KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD are deliberately NOT in Terraform state: set once as Render secrets, removed after bootstrap (docs/runbooks).
 }
