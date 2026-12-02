@@ -95,16 +95,23 @@ class RuntimeRoleIsLeastPrivilege(unittest.TestCase):
 
     def test_other_databases_expose_nothing(self):
         dbs = psql(ADMIN, "select datname from pg_database where not datistemplate and datname<>'" + DB + "'").stdout.split()
+        q = ("select t.table_schema||'.'||t.table_name from information_schema.tables t where t.table_schema not in "
+             "('pg_catalog','information_schema') and has_table_privilege(format('%I.%I', t.table_schema, t.table_name), 'SELECT')")
         for d in dbs:
-            r = psql(with_creds(ADMIN, APP, self.pw, d), "select count(*) from information_schema.tables t where t.table_schema not in ('pg_catalog','information_schema') and has_table_privilege(format('%I.%I', t.table_schema, t.table_name), 'SELECT')", check=False)
+            url = with_creds(ADMIN, APP, self.pw, d)
+            r = psql(url, q, check=False)
             if r.returncode == 0:  # connection allowed (PUBLIC CONNECT not revocable on managed DBs): must still see no data and create nothing
-                self.assertEqual(r.stdout.strip(), "0", f"readable tables in {d}")
-                self.assertNotEqual(psql(with_creds(ADMIN, APP, self.pw, d), "create table evil(id int)", check=False).returncode, 0)
+                self.assertEqual(r.stdout.strip(), "", f"readable tables in {d}: {r.stdout.split()}")
+                self.assertNotEqual(psql(url, "create table evil(id int)", check=False).returncode, 0)
 
     def test_tls_is_enforced_when_required(self):
         if "sslmode=" not in ADMIN:
             self.skipTest("ADMIN URL does not require TLS (local container)")
-        self.assertIn(psql(self.app, "select ssl from pg_stat_ssl where pid=pg_backend_pid()").stdout.strip(), ("t",))
+        # Neon terminates TLS at its proxy, so pg_stat_ssl on the backend is not evidence: check the CLIENT side and that plaintext is refused.
+        info = subprocess.run(["psql", self.app, "-X", "-At", "-c", "\\conninfo"], capture_output=True, text=True).stdout
+        self.assertIn("SSL connection", info)
+        plain = self.app.split("?")[0] + "?sslmode=disable"
+        self.assertNotEqual(psql(plain, "select 1", check=False).returncode, 0, "plaintext connection must be refused")
 
 
 if __name__ == "__main__":
