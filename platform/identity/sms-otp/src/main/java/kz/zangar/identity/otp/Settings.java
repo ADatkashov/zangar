@@ -8,6 +8,7 @@ public final class Settings {
     public final String env;
     public final String providerId;
     public final OtpService.Hasher hasher;
+    public final ResilientSmsProvider.Shared smsShared = new ResilientSmsProvider.Shared();
 
     private Settings(String env, String providerId, OtpService.Hasher hasher) {
         this.env = env;

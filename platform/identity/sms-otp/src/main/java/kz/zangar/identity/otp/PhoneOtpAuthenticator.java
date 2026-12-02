@@ -146,7 +146,9 @@ public class PhoneOtpAuthenticator implements Authenticator {
     private OtpService service(KeycloakSession session) {
         Settings s = Settings.get();
         AtomicStore store = new KeycloakStore(session.singleUseObjects());
-        return new OtpService(store, new FakeSmsProvider(store, s.hasher), s.hasher, Clock.systemUTC());
+        SmsProvider resilient = new ResilientSmsProvider(new FakeSmsProvider(store, s.hasher), store, s.hasher::id, Clock.systemUTC(),
+                ResilientSmsProvider.Policy.fromEnv(System::getenv), OtpMetrics.SMS, s.smsShared);
+        return new OtpService(store, resilient, s.hasher, Clock.systemUTC());
     }
 
     private Response phoneForm(AuthenticationFlowContext ctx, String error) {
