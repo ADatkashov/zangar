@@ -56,3 +56,8 @@ PRs merged: #5 52a3b4d, #6 33288c5, #7 7a36611, #8 c22c9ec, #9 f40ce43, #10 d0db
 2. After apply: verify state in HCP, Neon project/db/role, run neon-bootstrap.sql, run cross-database isolation checks, record drift plan (expect no changes).
 3. Home Services design doc and backend skeleton from the Spring template; deployment workflow with image digest and rollback.
 4. Contracts/events, Flutter workspace.
+
+## Session 3 (2026-12-02) — bootstrap audit + first real Identity Apply
+- Audit: main ea257e2 == branch base; no open PRs besides #13; CI on ea257e2 green (Architecture Gate 46713562002, Secret Scan 46713561964). Branch protection/environments/GHCR package versions are NOT readable from this agent (HTTP 403 by proxy) — unverified. Docker daemon is unavailable in this session, so local Keycloak/E2E suites, cosign verification and image pull were NOT re-run here; earlier VERIFIED claims remain based on recorded CI runs only.
+- Terraform Plan identity-dev on main ea257e2: run 46877712579 SUCCESS (3 add/0 change/0 destroy).
+- Terraform Apply run 46877885702: FAILED at neon_project creation: HTTP 412 "modifying the suspend interval is not permitted on this account" (Neon Free rejects suspend_timeout_seconds). Nothing was created (failure at first resource). Fix: PR #13 (suspend timeout default null). Next: merge, re-plan, re-apply.
