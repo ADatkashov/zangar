@@ -24,14 +24,18 @@
       <script src="${script}" defer></script>
     </#list>
   </#if>
+  <#-- Bare module specifiers used by Keycloak's WebAuthn scripts (webauthnRegister.js imports "rfc4648"). -->
+  <script type="importmap">
+    { "imports": { "rfc4648": "${url.resourcesCommonPath}/vendor/rfc4648/rfc4648.js" } }
+  </script>
   <script type="module">
-    import { startSessionPolling } from ${(url.resourcesPath + "/js/authChecker.js")?c};
-    startSessionPolling(${url.ssoLoginInOtherTabsUrl?c});
+    import { startSessionPolling } from "${url.resourcesPath}/js/authChecker.js";
+    startSessionPolling("${url.ssoLoginInOtherTabsUrl?no_esc}");
   </script>
   <#if authenticationSession??>
   <script type="module">
-    import { checkAuthSession } from ${(url.resourcesPath + "/js/authChecker.js")?c};
-    checkAuthSession(${authenticationSession.authSessionIdHash?c});
+    import { checkAuthSession } from "${url.resourcesPath}/js/authChecker.js";
+    checkAuthSession("${authenticationSession.authSessionIdHash}");
   </script>
   </#if>
 </head>

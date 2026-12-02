@@ -296,7 +296,10 @@ def flow_spec(client):
     else:
         login = [("sub", f"{alias} login", "REQUIRED", [
             ("ex", "auth-cookie", "ALTERNATIVE", None),
-            ("sub", f"{alias} credentials", "ALTERNATIVE", [phone(register=(role == "consumer"))])])]
+            ("sub", f"{alias} credentials", "ALTERNATIVE", [phone(register=(role == "consumer"))]),
+            # Passkey (usernameless WebAuthn, user verification required): signs in an EXISTING account only, never creates one.
+            # The role gate below still applies to it. Operators (control) keep password + TOTP only.
+            ("sub", f"{alias} passkey", "ALTERNATIVE", [("ex", "webauthn-authenticator-passwordless", "REQUIRED", None)])])]
     if role == "consumer":
         return alias, login
     gate = ("sub", f"{alias} gate", "CONDITIONAL", [
