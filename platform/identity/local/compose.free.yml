@@ -8,9 +8,9 @@ services:
     cpus: 0.1
     environment:
       # Explicit JVM budget (heap + metaspace + code cache + direct + stacks + native must fit in 512 MiB with headroom).
-      JAVA_OPTS_KC_HEAP: >-
-        -Xms48m -Xmx176m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m
-        -Xss384k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -XX:+UseStringDeduplication
+      # JAVA_OPTS REPLACES kc.sh's defaults (which select G1); mixing a second collector makes the JVM refuse to start.
+      JAVA_OPTS: "-XX:+UseSerialGC -XX:MetaspaceSize=64m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m -Xss384k -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.err.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djava.security.egd=file:/dev/urandom"
+      JAVA_OPTS_KC_HEAP: "-Xms48m -Xmx176m"
       MALLOC_ARENA_MAX: "2"
       KC_DB_POOL_INITIAL_SIZE: "1"
       KC_DB_POOL_MIN_SIZE: "1"

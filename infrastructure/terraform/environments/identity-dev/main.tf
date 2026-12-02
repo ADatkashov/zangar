@@ -46,7 +46,8 @@ module "render" {
     KC_DB_POOL_MAX_SIZE      = "5"
     KC_HTTP_POOL_MAX_THREADS = "24"
     MALLOC_ARENA_MAX         = "2"
-    JAVA_OPTS_KC_HEAP        = "-Xms48m -Xmx176m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m -Xss384k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -XX:+UseStringDeduplication"
+    JAVA_OPTS                = "-XX:+UseSerialGC -XX:MetaspaceSize=64m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=40m -XX:MaxDirectMemorySize=32m -Xss384k -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.err.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djava.security.egd=file:/dev/urandom"
+    JAVA_OPTS_KC_HEAP        = "-Xms48m -Xmx176m"
     PORT                     = "8080"
     ZANGAR_ENV               = "dev"
     ZANGAR_SMS_PROVIDER      = "fake"
@@ -55,6 +56,8 @@ module "render" {
     # Placeholders: the rotate / Render Secrets workflows write the real values straight into Render (never into state).
     KC_DB_PASSWORD    = "unset-run-identity-db-provision-rotate"
     ZANGAR_OTP_PEPPER = "unset-run-identity-render-secrets"
+    # Admin Console / Admin REST / master realm answer 404 unless this header secret is presented (fail closed while it is a placeholder).
+    ZANGAR_ADMIN_EDGE_SECRET = "unset-run-identity-render-secrets"
   }
   # KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD are deliberately NOT in Terraform state: set once as Render secrets, removed after bootstrap (docs/runbooks).
 }
