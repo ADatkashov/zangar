@@ -8,6 +8,11 @@ on:
         required: true
         type: choice
         options: [dev, identity-dev]
+      what_if_render:
+        description: "identity-dev only: preview the Render service (plan standard) WITHOUT repo variables. No plan artifact is produced, so it can never be applied."
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -61,12 +66,17 @@ jobs:
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         env:
           # Identity only: non-secret repository variables (owner-set) switch the Render service on. Unset = Neon only.
+          WHAT_IF: ${{ inputs.what_if_render && inputs.environment == 'identity-dev' }}
           V_DEPLOY: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_DEPLOY_KEYCLOAK || '' }}
           V_PLAN: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_RENDER_PLAN || '' }}
           V_IMAGE: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_IMAGE_REPOSITORY || '' }}
           V_HOST: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_PUBLIC_HOSTNAME || '' }}
           V_CRED: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
         run: |
+          if [ "$WHAT_IF" = true ]; then
+            V_DEPLOY=true; V_PLAN=${V_PLAN:-standard}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-https://zangar-identity-dev.onrender.com}
+            echo "WHAT-IF PREVIEW: nothing from this run can be applied" >> "$GITHUB_STEP_SUMMARY"
+          fi
           [ -z "$V_DEPLOY" ] || export TF_VAR_deploy_keycloak="$V_DEPLOY"
           [ -z "$V_PLAN" ] || export TF_VAR_render_plan="$V_PLAN"
           [ -z "$V_IMAGE" ] || export TF_VAR_image_repository="$V_IMAGE"
@@ -87,6 +97,7 @@ jobs:
           echo '### Terraform plan (no secrets shown: sensitive values are masked by Terraform)' >> "$GITHUB_STEP_SUMMARY"
           terraform show -no-color tfplan | tail -n 200 >> "$GITHUB_STEP_SUMMARY"
       - name: Encrypt plan with OpenPGP AES-256 (integrity protected)
+        if: ${{ !(inputs.what_if_render && inputs.environment == 'identity-dev') }}
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
           printf '%s' "$PLAN_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
@@ -94,6 +105,7 @@ jobs:
             --output tfplan.gpg tfplan
           rm -f tfplan
       - uses: actions/upload-artifact@v4
+        if: ${{ !(inputs.what_if_render && inputs.environment == 'identity-dev') }}
         with:
           name: tfplan-${{ inputs.environment }}-${{ github.sha }}
           path: infrastructure/terraform/environments/${{ inputs.environment }}/tfplan.gpg
