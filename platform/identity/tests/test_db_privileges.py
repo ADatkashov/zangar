@@ -6,6 +6,7 @@ from urllib.parse import urlsplit, urlunsplit, quote
 
 ADMIN = os.environ.get("IDENTITY_DB_ADMIN_URL")
 APP, DB, SCHEMA = "keycloak_app", os.environ.get("DB_NAME", "keycloak"), "keycloak"
+KNOWN_PLATFORM_VIEWS = {"public.pg_stat_statements", "public.pg_stat_statements_info"}
 SCRIPT = str(Path(__file__).resolve().parent.parent / "scripts" / "db-provision.sh")
 
 
@@ -101,7 +102,10 @@ class RuntimeRoleIsLeastPrivilege(unittest.TestCase):
             url = with_creds(ADMIN, APP, self.pw, d)
             r = psql(url, q, check=False)
             if r.returncode == 0:  # connection allowed (PUBLIC CONNECT not revocable on managed DBs): must still see no data and create nothing
-                self.assertEqual(r.stdout.strip(), "", f"readable tables in {d}: {r.stdout.split()}")
+                # Neon installs pg_stat_statements in the platform databases; for an unprivileged role its rows hide other
+                # roles' queries ("<insufficient privilege>"). Anything else readable is a failure.
+                leaked = [t for t in r.stdout.split() if t not in KNOWN_PLATFORM_VIEWS]
+                self.assertEqual(leaked, [], f"readable tables in {d}: {leaked}")
                 self.assertNotEqual(psql(url, "create table evil(id int)", check=False).returncode, 0)
 
     def test_tls_is_enforced_when_required(self):
@@ -109,7 +113,8 @@ class RuntimeRoleIsLeastPrivilege(unittest.TestCase):
             self.skipTest("ADMIN URL does not require TLS (local container)")
         # Neon terminates TLS at its proxy, so pg_stat_ssl on the backend is not evidence: check the CLIENT side and that plaintext is refused.
         info = subprocess.run(["psql", self.app, "-X", "-At", "-c", "\\conninfo"], capture_output=True, text=True).stdout
-        self.assertIn("SSL connection", info)
+        self.assertIn("SSL Connection|true", info)
+        self.assertRegex(info, r"SSL Protocol\|TLSv1\.[23]")
         plain = self.app.split("?")[0] + "?sslmode=disable"
         self.assertNotEqual(psql(plain, "select 1", check=False).returncode, 0, "plaintext connection must be refused")
 
