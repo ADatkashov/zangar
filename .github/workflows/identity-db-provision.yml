@@ -41,7 +41,7 @@ jobs:
             --data-urlencode database_name=keycloak --data-urlencode role_name=keycloak_db_user --data-urlencode pooled=false | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
           echo "::add-mask::$uri"
           pw=$(python3 -c 'import sys;from urllib.parse import urlsplit;print(urlsplit(sys.argv[1]).password)' "$uri"); echo "::add-mask::$pw"
-          uri="${uri%%\?*}?sslmode=verify-full"
+          uri="${uri%%\?*}?sslmode=verify-full&sslrootcert=system"
           echo "::add-mask::$uri"
           echo "IDENTITY_DB_ADMIN_URL=$uri" >> "$GITHUB_ENV"
           echo "ADMIN_URL=$uri" >> "$GITHUB_ENV"
