@@ -36,7 +36,7 @@ public class ChangePhoneAction implements RequiredActionProvider {
 
     @Override public void processAction(RequiredActionContext ctx) {
         MultivaluedMap<String, String> f = ctx.getHttpRequest().getDecodedFormParameters();
-        OtpConfig cfg = OtpConfig.from(null);
+        OtpConfig cfg = realmOtpConfig(ctx);
         String pending = ctx.getAuthenticationSession().getAuthNote(NOTE_NEW);
         if (f.containsKey("change")) {
             ctx.getAuthenticationSession().removeAuthNote(NOTE_NEW);
@@ -48,6 +48,18 @@ public class ChangePhoneAction implements RequiredActionProvider {
         } else {
             verify(ctx, cfg, pending, f.getFirst("code"));
         }
+    }
+
+    /** One OTP policy for the realm: the configuration of the phone-OTP step of the browser flows (limits, TTL, cooldown, length). */
+    static OtpConfig realmOtpConfig(RequiredActionContext ctx) {
+        var realm = ctx.getRealm();
+        return OtpConfig.from(realm.getAuthenticationFlowsStream()
+                .flatMap(f -> realm.getAuthenticationExecutionsStream(f.getId()))
+                .filter(e -> PhoneOtpAuthenticatorFactory.ID.equals(e.getAuthenticator()) && e.getAuthenticatorConfig() != null)
+                .map(e -> realm.getAuthenticatorConfigById(e.getAuthenticatorConfig()))
+                .filter(java.util.Objects::nonNull)
+                .map(c -> c.getConfig())
+                .findFirst().orElse(null));
     }
 
     private void request(RequiredActionContext ctx, OtpConfig cfg, String raw) {
