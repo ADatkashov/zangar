@@ -53,7 +53,8 @@ def login_with_recovery(user, code):
         s, body, h = http("POST", action, {"tryAnotherWay": "on"}, opener=op, form=True)
         m = re.search(r'name="authenticationExecution"[^>]*value="([^"]+)"[^<]*(?:<[^>]+>\s*){0,6}[^<]*recovery', body, re.I | re.S) \
             or re.search(r'value="([^"]+)"[^>]*name="authenticationExecution"(?:[^<]|<(?!/form))*?recovery', body, re.I | re.S)
-        assert m, f"recovery option not offered: {re.sub(r'\\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', body[body.find('<form'):body.find('<form') + 3000])))[:700]}"
+        seen = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body[body.find("<form"):][:3000])))[:700]
+        assert m, "recovery option not offered: " + seen
         action = form_action(body, "authenticationExecution")
         s, body, h = http("POST", action, {"authenticationExecution": m.group(1)}, opener=op, form=True)
     action = form_action(body, 'name="recoveryCodeInput"')
