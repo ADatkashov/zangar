@@ -21,7 +21,7 @@ def main(argv):
         sys.exit("bad key")
     try:
         if cmd == "put":
-            value = sys.stdin.read()
+            value = sys.stdin.read().rstrip("\r\n")   # `cut`/`echo` append a newline that would silently become part of a secret
             if not value:
                 sys.exit("refusing to write an empty value")
             call("PUT", key, json.dumps({"value": value}).encode())
