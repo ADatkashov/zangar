@@ -301,7 +301,12 @@ def flow_spec(client):
         return ("ex", "zangar-phone-otp", "REQUIRED", {"alias": f"{alias}-phone", "config": cfg})
 
     if role == "control":
-        login = [("sub", f"{alias} login", "REQUIRED", [("ex", "auth-username-password-form", "REQUIRED", None), ("ex", "auth-otp-form", "REQUIRED", None)])]
+        # Second factor = authenticator-app OTP OR a single-use recovery authentication code (native Keycloak feature, supported since 26.3).
+        # Both are SECOND factors after the password: a recovery code never replaces the password and never is an SMS-only path.
+        login = [("sub", f"{alias} login", "REQUIRED", [("ex", "auth-username-password-form", "REQUIRED", None),
+                 ("sub", f"{alias} second factor", "REQUIRED", [
+                     ("ex", "auth-otp-form", "ALTERNATIVE", None),
+                     ("ex", "auth-recovery-authn-code-form", "ALTERNATIVE", None)])])]
     else:
         login = [("sub", f"{alias} login", "REQUIRED", [
             ("ex", "auth-cookie", "ALTERNATIVE", None),
