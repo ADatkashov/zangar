@@ -132,7 +132,7 @@ async function exchange(code, verifier) {
   // re-authentication: a stale session (older than max_age) must sign in again BEFORE the confirmation is shown
   await sleep(3000);
   const beforeReauth = redirects.length;
-  await page.goto(authUrl(pkce(), `&kc_action=delete_credential:${passkeyId}&max_age=1`));
+  await gotoTolerant(authUrl(pkce(), `&kc_action=delete_credential:${passkeyId}&max_age=1`));
   await page.waitForSelector("#phone, #kc-select-try-another-way-form, #authenticateWebAuthnButton, #kc-form-webauthn", { timeout: 20000 });
   if (await page.$(confirmSel)) throw new Error("removal was offered WITHOUT re-authentication (max_age ignored)");
   if ((await credCount(u.id, "webauthn-passwordless")) !== 1) throw new Error("passkey removed before re-authentication");
