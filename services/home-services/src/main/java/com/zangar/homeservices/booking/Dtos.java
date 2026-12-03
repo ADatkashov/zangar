@@ -1,0 +1,61 @@
+package com.zangar.homeservices.booking;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/** Wire types of the Home Services API (api/openapi.yaml is the contract). */
+public final class Dtos {
+    private Dtos() {}
+
+    public record Master(String name, String photoUrl, BigDecimal rating, int reviews) {}
+
+    public record Hours(String start, String end) {}
+
+    public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
+                              Master master, List<String> included, Hours hours, int slotMinutes) {}
+
+    public record SlotView(String start, boolean available) {}
+
+    public record BookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
+                              String street, String apartment, String note, String createdAt, String updatedAt) {}
+
+    public record CreateBooking(
+            @NotNull UUID serviceId,
+            @NotNull OffsetDateTime slot,
+            @NotBlank @Size(max = 200) String street,
+            @NotBlank @Size(max = 20) String apartment,
+            @Size(max = 500) String note) {}
+
+    public record CreateOffer(
+            @NotBlank @Pattern(regexp = "^[a-z][a-z-]{1,39}$") String city,
+            @NotBlank @Size(max = 120) String title,
+            @NotBlank @Size(max = 500) String summary,
+            @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
+            @NotBlank @Size(max = 120) String masterName,
+            @Pattern(regexp = "^https://\\S{1,492}$") String masterPhotoUrl,
+            @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal rating,
+            @Min(0) Integer reviews,
+            @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
+            LocalTime workStart,
+            LocalTime workEnd,
+            @Min(15) @Max(480) Integer slotMinutes) {}
+
+    public record CreatePartner(@NotBlank @Size(max = 120) String name, @NotBlank @Size(max = 128) String memberSubject) {}
+
+    public record PartnerView(UUID id, String name) {}
+
+    /** Partner-side view of a request: what the master needs to do the job. No consumer identity is exposed. */
+    public record PartnerBookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
+                                     String street, String apartment, String note, String createdAt) {}
+}

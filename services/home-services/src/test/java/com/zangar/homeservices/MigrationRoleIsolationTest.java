@@ -1,0 +1,111 @@
+package com.zangar.homeservices;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+/** Proves runtime-role least privilege against real PostgreSQL: DML only, no DDL, no Flyway history access. */
+class MigrationRoleIsolationTest {
+    static final PostgreSQLContainer<?> PG = IntegrationBase.EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:16") : null;
+    static String url;
+    static String adminUser;
+    static String adminPassword;
+    static String dbName;
+
+    static Connection as(String user, String pass) throws SQLException {
+        return DriverManager.getConnection(url, user, pass);
+    }
+
+    @BeforeAll
+    static void setup() throws Exception {
+        if (PG != null) PG.start();
+        // External mode needs a dedicated, empty database and roles that do not exist yet (they are created below).
+        String isolationUrl = System.getenv("ZANGAR_TEST_ISOLATION_DB_URL");
+        org.junit.jupiter.api.Assumptions.assumeTrue(PG != null || isolationUrl != null,
+                "needs Testcontainers or ZANGAR_TEST_ISOLATION_DB_URL (dedicated empty database)");
+        url = PG != null ? PG.getJdbcUrl() : isolationUrl;
+        adminUser = PG != null ? PG.getUsername() : System.getenv("ZANGAR_TEST_DB_USER");
+        adminPassword = PG != null ? PG.getPassword() : System.getenv("ZANGAR_TEST_DB_PASSWORD");
+        dbName = PG != null ? dbName : url.substring(url.lastIndexOf('/') + 1);
+        try (Connection c = as(adminUser, adminPassword); Statement s = c.createStatement()) {
+            s.execute("CREATE ROLE svc_migrator LOGIN PASSWORD 'mig'");
+            s.execute("CREATE ROLE svc_app LOGIN PASSWORD 'app'");
+            s.execute("REVOKE ALL ON SCHEMA public FROM PUBLIC");
+            s.execute("GRANT ALL ON SCHEMA public TO svc_migrator");
+            s.execute("GRANT USAGE ON SCHEMA public TO svc_app");
+            s.execute("REVOKE ALL ON DATABASE " + dbName + " FROM PUBLIC");
+            s.execute("GRANT CONNECT ON DATABASE " + dbName + " TO svc_migrator, svc_app");
+        }
+        Flyway.configure().dataSource(url, "svc_migrator", "mig").load().migrate();
+        try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement()) {
+            // Explicit grants; never default privileges. History table is intentionally not granted.
+            s.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON service_metadata TO svc_app");
+            // The shipped runtime grants (ops/runtime-grants.sql), exactly as the provisioning role applies them.
+            String grants = new String(MigrationRoleIsolationTest.class.getResourceAsStream("/ops/runtime-grants.sql").readAllBytes())
+                    .replace(":runtime_role", "svc_app");
+            for (String line : grants.split("\n")) if (!line.startsWith("--") && !line.isBlank()) s.execute(line);
+        }
+    }
+
+    @Test void runtimeRoleHasDmlOnOwnTable() throws Exception {
+        try (Connection c = as("svc_app", "app"); Statement s = c.createStatement()) {
+            s.execute("INSERT INTO service_metadata(id) VALUES (1)");
+            s.execute("UPDATE service_metadata SET id = 1 WHERE id = 1");
+            s.execute("DELETE FROM service_metadata WHERE id = 1");
+        }
+    }
+
+    @Test void runtimeRoleCannotRunDdl() throws Exception {
+        try (Connection c = as("svc_app", "app"); Statement s = c.createStatement()) {
+            assertThatThrownBy(() -> s.execute("CREATE TABLE evil(id int)")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("ALTER TABLE service_metadata ADD COLUMN x int")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("DROP TABLE service_metadata")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("TRUNCATE service_metadata")).isInstanceOf(SQLException.class);
+        }
+    }
+
+    @Test void runtimeRoleCannotReadOrModifyFlywayHistory() throws Exception {
+        try (Connection c = as("svc_app", "app"); Statement s = c.createStatement()) {
+            assertThatThrownBy(() -> s.execute("SELECT * FROM flyway_schema_history")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("DELETE FROM flyway_schema_history")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("UPDATE flyway_schema_history SET success = false")).isInstanceOf(SQLException.class);
+        }
+    }
+
+    @Test void migrationHistoryExistsForMigrator() throws Exception {
+        try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
+             var rs = s.executeQuery("SELECT count(*) FROM flyway_schema_history WHERE success")) {
+            rs.next();
+            assertThat(rs.getInt(1)).isGreaterThanOrEqualTo(1);
+        }
+    }
+
+    @Test void newMigrationDoesNotWidenRuntimeAccess() throws Exception {
+        try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE later_table(id int)"); // simulates a later migration without explicit grant
+        }
+        try (Connection c = as("svc_app", "app"); Statement s = c.createStatement()) {
+            assertThatThrownBy(() -> s.execute("SELECT * FROM later_table")).isInstanceOf(SQLException.class);
+        }
+    }
+
+    @Test void runtimeRoleHasOnlyTheGrantedDmlOnBookingTables() throws Exception {
+        try (Connection c = as("svc_app", "app"); Statement s = c.createStatement()) {
+            s.execute("INSERT INTO partner(id, name) VALUES ('00000000-0000-0000-0000-000000000001', 'p')");
+            s.execute("UPDATE partner SET name = 'q' WHERE id = '00000000-0000-0000-0000-000000000001'");
+            s.execute("SELECT count(*) FROM booking_request");
+            // bookings are never deleted by the service: no DELETE grant
+            assertThatThrownBy(() -> s.execute("DELETE FROM booking_request")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("DELETE FROM partner")).isInstanceOf(SQLException.class);
+            assertThatThrownBy(() -> s.execute("CREATE INDEX x ON booking_request(status)")).isInstanceOf(SQLException.class);
+        }
+    }
+}
