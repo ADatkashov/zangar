@@ -36,7 +36,7 @@ def signin(client="zangar-client"):
     op, ver, s, body, _ = phone_start(client, phone)
     code = sms_code(phone, wait=40)
     r = submit(op, body, "code", code, client, ver)
-    assert r.code, f"no authorization code: {r.status} {r.text[:150]}"
+    assert r.code, f"no authorization code: {r.status} location={str(r.headers.get('Location'))[:260]} body={r.text[:120]}"
     s, b, _ = token(client, r.code, ver)
     assert s == 200, f"token exchange {s} {b[:120]}"
     return phone, json.loads(b)
