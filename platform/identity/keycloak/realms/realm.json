@@ -365,6 +365,12 @@
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false
+    },
+    "account-console": {
+      "enabled": false
+    },
+    "account": {
+      "enabled": false
     }
   },
   "loginTheme": "zangar",

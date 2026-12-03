@@ -164,8 +164,9 @@ class AuditRegressions(Base):
                 if c["publicClient"]:
                     s, b, _ = http("POST", f"{kc.BASE}/protocol/openid-connect/token", {"grant_type": "password", "client_id": c["clientId"],
                                    "username": u["username"], "password": u["password"]}, form=True)
-                    self.assertEqual(400, s, (c["clientId"], b[:120]))
-                    self.assertEqual("unauthorized_client", json.loads(b)["error"])
+                    # a DISABLED client (stock account clients) answers invalid_client, an enabled one unauthorized_client: both refuse
+                    expected = ("invalid_client", 401) if not c["enabled"] else ("unauthorized_client", 400)
+                    self.assertEqual(expected, (json.loads(b)["error"], s), (c["clientId"], b[:120]))
 
     def test_zangar_users_cannot_reach_any_admin_api(self):
         """Admin API: no token -> 401; a ZANGAR user's token -> 401/403 on the ZANGAR realm, on `master`, and on realm listing;
@@ -495,7 +496,7 @@ class PrivilegeAndProfile(Base):
         self.assertIn(http("GET", f"{kc.ADMIN}/users", headers=h)[0], (401, 403))
         control = adm("GET", "/roles/control")[1]
         self.assertIn(http("POST", f"{kc.ADMIN}/users/{u['id']}/role-mappings/realm", [control], h)[0], (401, 403))
-        self.assertIn(http("POST", f"{kc.BASE}/account", {"attributes": {"org_id": ["org-evil"], "phone_number_verified": ["true"]}}, h)[0], (401, 403))
+        self.assertIn(http("POST", f"{kc.BASE}/account", {"attributes": {"org_id": ["org-evil"], "phone_number_verified": ["true"]}}, h)[0], (401, 403, 404))   # 404: the account service is not served (stock clients disabled)
         # even an admin cannot store an undeclared tenant attribute: tenancy is never a Keycloak attribute
         adm("PUT", f"/users/{u['id']}", {"username": u["username"], "enabled": True, "attributes": {"org_id": ["org-evil"]}})
         self.assertNotIn("org_id", adm("GET", f"/users/{u['id']}")[1].get("attributes", {}))
