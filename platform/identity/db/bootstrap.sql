@@ -35,8 +35,8 @@ SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'schema', :'ap
 SELECT format('ALTER SCHEMA %I OWNER TO %I', :'schema', :'app') \gexec
 SELECT format('REVOKE %I FROM CURRENT_USER', :'app') \gexec
 SELECT format('ALTER ROLE %I IN DATABASE %I SET search_path = %I', :'app', :'dbname', :'schema') \gexec
-SELECT format('ALTER ROLE %I SET statement_timeout = %L', :'app', '60s') \gexec
-SELECT format('ALTER ROLE %I SET idle_in_transaction_session_timeout = %L', :'app', '60s') \gexec
+SELECT format('ALTER ROLE %I SET statement_timeout = %L', :'app', '300s') \gexec
+SELECT format('ALTER ROLE %I SET idle_in_transaction_session_timeout = %L', :'app', '300s') \gexec
 -- Best effort on the other databases of the (dedicated) project: Neon may refuse to let the provisioning role
 -- change them. The result is reported, never hidden; the privilege tests assert what is actually reachable.
 DO $$

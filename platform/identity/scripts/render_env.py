@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read/write ONE Render service environment variable through the Render API. Values travel only over stdin/stdout (never argv),
-an empty value is refused. Env: RENDER_API_KEY, SID (service id).   render_env.py put KEY  < value     render_env.py get KEY"""
+an empty value is refused. Env: RENDER_API_KEY, SID (service id).   render_env.py put KEY  < value     render_env.py get KEY     render_env.py envfile KEY ENVNAME  (GITHUB_ENV lines, exact value)"""
 import json, os, sys, urllib.error, urllib.request
 
 API = "https://api.render.com/v1/services/%s/env-vars/%s"
@@ -14,9 +14,16 @@ def call(method, key, body=None):
 
 
 def main(argv):
-    if len(argv) != 3 or argv[1] not in ("put", "get"):
+    if len(argv) not in (3, 4) or argv[1] not in ("put", "get", "envfile") or (argv[1] == "envfile") != (len(argv) == 4):
         sys.exit(__doc__)
     cmd, key = argv[1], argv[2]
+    if cmd == "envfile":   # emit GITHUB_ENV syntax with the EXACT value (bash $(...) would drop a trailing newline)
+        import secrets
+        name = argv[3]
+        value = call("GET", key).get("value", "")
+        delim = "ZG_" + secrets.token_hex(12)
+        sys.stdout.write("%s<<%s\n%s\n%s\n" % (name, delim, value, delim))
+        return
     if not key.replace("_", "").isalnum():
         sys.exit("bad key")
     try:
