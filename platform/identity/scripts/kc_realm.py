@@ -92,6 +92,9 @@ class Admin:
             form = {"grant_type": "password", "client_id": "admin-cli",
                     "username": os.environ["KC_ADMIN_USER"], "password": os.environ["KC_ADMIN_PASSWORD"]}
         s, b = self._raw("POST", f"{self.base}/realms/master/protocol/openid-connect/token", form, form=True, auth=False)
+        if s != 200 and form.get("password", "") != form.get("password", "").strip():
+            # a bootstrap secret stored with a trailing newline may or may not have been trimmed by Keycloak: try the trimmed form once
+            s, b = self._raw("POST", f"{self.base}/realms/master/protocol/openid-connect/token", {**form, "password": form["password"].strip()}, form=True, auth=False)
         if s != 200:
             raise SystemExit(f"admin authentication failed (HTTP {s})")
         self._tok = json.loads(b)["access_token"]
