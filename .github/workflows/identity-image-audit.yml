@@ -77,7 +77,7 @@ jobs:
           bad=0
           echo "--- private key material (outside certificate trust stores):"
           if grep -rIl --exclude-dir=proc --exclude-dir=sys -E -e '-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----' . 2>/dev/null | grep -vE 'docs/|test|sample|example' | tee /tmp/keys.txt | grep .; then bad=1; fi
-          find . -type f \( -name '*.p12' -o -name '*.pfx' -o -name '*.jks' -o -name '*.pem' -o -name '.env' -o -name '*.kdbx' -o -name 'id_rsa*' -o -name '*.sqlite' -o -name '*.db' \) -not -path './etc/ssl/*' -not -path './usr/share/ca-certificates/*' -not -path './etc/pki/*' -not -path './usr/lib/jvm/*' 2>/dev/null | tee /tmp/files.txt | head -20
+          find . -type f \( -name '*.p12' -o -name '*.pfx' -o -name '*.jks' -o -name '*.pem' -o -name '.env' -o -name '*.kdbx' -o -name 'id_rsa*' -o -name '*.sqlite' -o -name '*.db' \) -not -path './var/lib/rpm/*' -not -path './var/lib/dnf/*' -not -path './etc/ssl/*' -not -path './usr/share/ca-certificates/*' -not -path './etc/pki/*' -not -path './usr/lib/jvm/*' 2>/dev/null | tee /tmp/files.txt | head -20
           test -s /tmp/files.txt && bad=1 || true
           echo "--- tokens/JWTs/cloud keys:"
           if grep -rIEl --exclude-dir=proc --exclude-dir=sys -e 'gh[pousr]_[A-Za-z0-9]{36}' -e 'AKIA[0-9A-Z]{16}' -e 'eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}' -e 'glpat-[A-Za-z0-9_-]{20}' -e 'xox[baprs]-[A-Za-z0-9-]{10,}' . 2>/dev/null | tee /tmp/tok.txt | grep .; then bad=1; fi
