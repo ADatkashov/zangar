@@ -34,7 +34,7 @@ class MigrationRoleIsolationTest {
         url = PG != null ? PG.getJdbcUrl() : isolationUrl;
         adminUser = PG != null ? PG.getUsername() : System.getenv("ZANGAR_TEST_DB_USER");
         adminPassword = PG != null ? PG.getPassword() : System.getenv("ZANGAR_TEST_DB_PASSWORD");
-        dbName = PG != null ? dbName : url.substring(url.lastIndexOf('/') + 1);
+        dbName = PG != null ? PG.getDatabaseName() : url.substring(url.lastIndexOf('/') + 1);
         try (Connection c = as(adminUser, adminPassword); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE svc_migrator LOGIN PASSWORD 'mig'");
             s.execute("CREATE ROLE svc_app LOGIN PASSWORD 'app'");
