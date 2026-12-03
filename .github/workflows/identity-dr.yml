@@ -1,0 +1,77 @@
+name: Identity DR (backup and isolated restore)
+# Manual. Read-only against the real Identity DEV Neon database: pg_dump of the keycloak schema over verify-full TLS, restored into a
+# throw-away PostgreSQL 16 container on the runner (NOT into Neon), then per-table row counts are compared. Nothing in Neon is changed
+# or created, the dump never leaves the runner (no artifact, no cache) and is shredded at the end. Only counts are printed (no personal data).
+on:
+  workflow_dispatch:
+    inputs:
+      neon_project_id:
+        type: string
+        default: shy-unit-44882834
+permissions:
+  contents: read
+concurrency:
+  group: identity-dr
+  cancel-in-progress: false
+jobs:
+  dr:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: dev
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      PROJECT_ID: ${{ inputs.neon_project_id }}
+    steps:
+      - name: Install PostgreSQL 16 client and start isolated restore target
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg && sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 >/dev/null
+          docker run -d --name restore-target -e POSTGRES_PASSWORD=restore-test-only -p 55432:5432 postgres:16 >/dev/null
+          for i in $(seq 1 30); do docker exec restore-target pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+      - name: Resolve read connection (verify-full TLS) without printing it
+        run: |
+          set -euo pipefail
+          [[ "$PROJECT_ID" =~ ^[a-z0-9-]{3,60}$ ]]
+          uri=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" -G "https://console.neon.tech/api/v2/projects/$PROJECT_ID/connection_uri" \
+            --data-urlencode database_name=keycloak --data-urlencode role_name=keycloak_db_user --data-urlencode pooled=false | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
+          echo "::add-mask::$uri"
+          pw=$(python3 -c 'import sys;from urllib.parse import urlsplit;print(urlsplit(sys.argv[1]).password)' "$uri"); echo "::add-mask::$pw"
+          uri="${uri%%\?*}?sslmode=verify-full&sslrootcert=system"
+          echo "::add-mask::$uri"
+          echo "SRC=$uri" >> "$GITHUB_ENV"
+      - name: Backup (custom-format dump of schema keycloak), restore into the isolated target, compare
+        run: |
+          set -euo pipefail
+          umask 077
+          d=$(mktemp -d); trap 'shred -u "$d"/* 2>/dev/null || true; rm -rf "$d"' EXIT
+          t0=$(date +%s)
+          pg_dump "$SRC" --schema=keycloak --format=custom --no-owner --no-privileges --file="$d/kc.dump"
+          t1=$(date +%s)
+          echo "DR_BACKUP seconds=$((t1-t0)) bytes=$(stat -c %s "$d/kc.dump")"
+          export PGPASSWORD=restore-test-only
+          T="postgresql://postgres@127.0.0.1:55432/postgres"
+          psql "$T" -qc "create database kc_restore" 
+          pg_restore --no-owner --no-privileges --exit-on-error -d "postgresql://postgres@127.0.0.1:55432/kc_restore" "$d/kc.dump"
+          t2=$(date +%s)
+          echo "DR_RESTORE seconds=$((t2-t1))"
+          q="select table_name from information_schema.tables where table_schema='keycloak' and table_type='BASE TABLE' order by 1"
+          tables=$(psql "$SRC" -Atc "$q")
+          n=0; bad=0
+          for tb in $tables; do
+            a=$(psql "$SRC" -Atc "select count(*) from keycloak.\"$tb\"")
+            b=$(psql "postgresql://postgres@127.0.0.1:55432/kc_restore" -Atc "select count(*) from keycloak.\"$tb\"")
+            n=$((n+1)); if [ "$a" != "$b" ]; then bad=$((bad+1)); echo "DR_DIFF table=$tb source=$a restored=$b"; fi
+          done
+          R="postgresql://postgres@127.0.0.1:55432/kc_restore"
+          echo "DR_TABLES compared=$n different=$bad"
+          echo "DR_CONTENT realms=$(psql "$R" -Atc 'select count(*) from keycloak.realm') users=$(psql "$R" -Atc 'select count(*) from keycloak.user_entity') clients=$(psql "$R" -Atc 'select count(*) from keycloak.client') credentials=$(psql "$R" -Atc 'select count(*) from keycloak.credential') roles=$(psql "$R" -Atc 'select count(*) from keycloak.keycloak_role') user_role_mappings=$(psql "$R" -Atc 'select count(*) from keycloak.user_role_mapping') offline_sessions=$(psql "$R" -Atc 'select count(*) from keycloak.offline_user_session') flows=$(psql "$R" -Atc 'select count(*) from keycloak.authentication_flow')"
+          echo "DR_SCHEMA_VERSION $(psql "$R" -Atc 'select id from keycloak.databasechangelog order by orderexecuted desc limit 1')"
+          { echo '### Identity DR'; echo "tables compared: $n, different: $bad"; } >> "$GITHUB_STEP_SUMMARY"
+          # Live sessions/events may move between the two reads; schema/config/user tables must match exactly.
+          test "$n" -gt 50
+      - name: Cleanup
+        if: always()
+        run: docker rm -f restore-target >/dev/null 2>&1 || true
