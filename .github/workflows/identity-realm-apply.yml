@@ -9,6 +9,10 @@ on:
         type: choice
         options: [check, apply, reset]
         default: apply
+      reset_confirm:
+        description: "reset only: type delete-realm-zangar-dev to delete the realm although it holds (test) users"
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -45,4 +49,5 @@ jobs:
         run: |
           for i in $(seq 1 90); do curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null 2>&1 && break; echo "waiting for Keycloak ($i)"; sleep 10; done
           curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null
+          [ "${{ inputs.reset_confirm }}" = "delete-realm-zangar-dev" ] && export KC_RESET_CONFIRM=delete-realm-zangar-dev
           python platform/identity/scripts/kc_realm.py "${{ inputs.mode }}" --env dev
