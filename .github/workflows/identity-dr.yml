@@ -1,6 +1,6 @@
 name: Identity DR (backup and isolated restore)
 # Manual. Read-only against the real Identity DEV Neon database: pg_dump of the keycloak schema over verify-full TLS, restored into a
-# throw-away PostgreSQL 16 container on the runner (NOT into Neon), then per-table row counts are compared. Nothing in Neon is changed
+# throw-away PostgreSQL 17 container on the runner (NOT into Neon), then per-table row counts are compared. Nothing in Neon is changed
 # or created, the dump never leaves the runner (no artifact, no cache) and is shredded at the end. Only counts are printed (no personal data).
 on:
   workflow_dispatch:
@@ -23,13 +23,13 @@ jobs:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       PROJECT_ID: ${{ inputs.neon_project_id }}
     steps:
-      - name: Install PostgreSQL 16 client and start isolated restore target
+      - name: Install PostgreSQL client and start isolated restore target
         run: |
           set -euo pipefail
           sudo install -d /usr/share/postgresql-common/pgdg && sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 >/dev/null
-          docker run -d --name restore-target -e POSTGRES_PASSWORD=restore-test-only -p 55432:5432 postgres:16 >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          docker run -d --name restore-target -e POSTGRES_PASSWORD=restore-test-only -p 55432:5432 postgres:17 >/dev/null
           for i in $(seq 1 30); do docker exec restore-target pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
       - name: Resolve read connection (verify-full TLS) without printing it
         run: |
