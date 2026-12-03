@@ -55,3 +55,7 @@ Needs a domain on Cloudflare (Access Free covers up to 50 users). Steps:
 
 ## 4. Optional later
 Real SMS provider (paid): choose from `sms-providers-kazakhstan.md`; nothing is connected today and the fake provider is refused outside local/dev/test.
+
+## Update 2026-12-03 (DEV is live)
+- IDENTITY_* variables and the registry credential are NO LONGER needed: the service exists and is deployed (see NEXT_TASK.md).
+- Remaining owner steps: (a) GitHub -> Packages -> zangar-identity -> Package settings -> Change visibility -> Public (image audit passed: no secrets/PII); then run workflow `Identity Image Audit` with anonymous=true. (b) Settings -> Rules -> Rulesets -> Import `.github/rulesets/main.json`. (c) Create a personal admin with MFA and retire the bootstrap admin.

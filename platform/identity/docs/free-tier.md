@@ -41,3 +41,15 @@ Failures found by the experiment (kept as lessons): mixing `-XX:+UseSerialGC` wi
 3. Fly.io has no free tier for new accounts; Railway has no always-free tier: not free.
 4. A home/office machine with Cloudflare Tunnel: free, depends on your uptime.
 Switching hosts does not change the image, realm-as-code or the database (Neon).
+
+## Real Render Free measurements (2026-12-03, run 47033792599, origin zangar-identity-dev.onrender.com)
+| Measure | Result |
+|---|---|
+| First request after 17 min idle (no keep-alive) | 99.3 s (HTTP 200); session from before sleep still refreshed; sign-in after wake 9.3 s |
+| Warm discovery | 3.0 s |
+| Phone OTP sign-in (Fake SMS) | 10.4 s |
+| Refresh with rotation | 0.51 s |
+| Concurrent sign-ins 1 / 3 / 5 / 10 | 1.2 / 3.6 / 4.3 / 7.1 s wall, 0 failures |
+| RAM (Render metrics) | 247-420 MB of 512 MB; no OOM/unexpected restart observed |
+| CPU | peak 0.036 of 0.1 CPU |
+SDK and apps must therefore allow ~100 s for the first request (IdentityWarmUp does: 120 s first attempt, bounded backoff, cancel, localized waiting text).
