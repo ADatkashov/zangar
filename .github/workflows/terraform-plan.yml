@@ -13,6 +13,16 @@ on:
         required: false
         type: boolean
         default: false
+      create_render_free:
+        description: "identity-dev only: plan the FREE Render service for real (applyable) without repo variables. Terraform accepts only plan `free`; a post-plan check refuses anything else."
+        required: false
+        type: boolean
+        default: false
+      image_tag:
+        description: "identity-dev only: initial image tag for the new Render service (the deploy workflow pins a digest afterwards)"
+        required: false
+        type: string
+        default: sha-d87c8f95e2e7c392df1835bc3a6dcbf89e4d2b1e
 permissions:
   contents: read
 concurrency:
@@ -67,12 +77,20 @@ jobs:
         env:
           # Identity only: non-secret repository variables (owner-set) switch the Render service on. Unset = Neon only.
           WHAT_IF: ${{ inputs.what_if_render && inputs.environment == 'identity-dev' }}
+          CREATE_FREE: ${{ inputs.create_render_free && inputs.environment == 'identity-dev' }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
           V_DEPLOY: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_DEPLOY_KEYCLOAK || '' }}
           V_PLAN: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_RENDER_PLAN || '' }}
           V_IMAGE: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_IMAGE_REPOSITORY || '' }}
           V_HOST: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_PUBLIC_HOSTNAME || '' }}
           V_CRED: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
         run: |
+          if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
+            [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
+            V_DEPLOY=true; V_PLAN=free; V_IMAGE=ghcr.io/adatkashov/zangar-identity; V_HOST=https://zangar-identity-dev.onrender.com
+            export TF_VAR_image_tag="$IMAGE_TAG"
+            echo "FREE Render service plan (applyable). Initial tag: $IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ "$WHAT_IF" = true ]; then
             V_DEPLOY=true; V_PLAN=${V_PLAN:-free}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-https://zangar-identity-dev.onrender.com}
             echo "WHAT-IF PREVIEW: nothing from this run can be applied" >> "$GITHUB_STEP_SUMMARY"
@@ -83,6 +101,15 @@ jobs:
           [ -z "$V_HOST" ] || export TF_VAR_public_hostname="$V_HOST"
           [ -z "$V_CRED" ] || export TF_VAR_registry_credential_id="$V_CRED"
           terraform plan -input=false -lock-timeout=60s -out=tfplan
+      - name: Refuse any paid Render plan (free infrastructure policy)
+        working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
+        run: |
+          terraform show -json tfplan > /tmp/plan-paid.json
+          paid=$(jq '[.resource_changes[]?|select(.type=="render_web_service" or .type=="render_postgres" or .type=="render_key_value" or .type=="render_cron_job" or .type=="render_static_site" or .type=="render_private_service" or .type=="render_background_worker")|select((.change.after.plan // "free") != "free")]|length' /tmp/plan-paid.json)
+          other=$(jq '[.resource_changes[]?|select(.type|startswith("render_"))|select(.type!="render_web_service")]|length' /tmp/plan-paid.json)
+          rm /tmp/plan-paid.json
+          echo "render resources with a non-free plan: $paid; other render resource types: $other"
+          test "$paid" = 0 && test "$other" = 0
       - name: Refuse destructive plans
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |

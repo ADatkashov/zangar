@@ -105,6 +105,8 @@ class Admin:
             headers["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
         if auth:
             headers["Authorization"] = "Bearer " + self.token()
+        if os.environ.get("KC_EDGE_SECRET"):   # deployed Keycloak answers 404 on the admin plane without this header (F5 guard)
+            headers["X-Zangar-Edge-Secret"] = os.environ["KC_EDGE_SECRET"]
         req = urllib.request.Request(url, data=body, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
