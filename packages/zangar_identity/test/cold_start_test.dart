@@ -96,4 +96,87 @@ void main() {
       expect(g.canSend, isTrue);
     });
   });
+
+  group('slow wake-up (Render takes longer than the first-attempt timeout)', () {
+    const fast = ColdStartPolicy(
+      firstAttemptTimeout: Duration(milliseconds: 80),
+      attemptTimeout: Duration(milliseconds: 80),
+      totalBudget: Duration(seconds: 2),
+      wakingAfter: Duration(milliseconds: 10),
+    );
+
+    test('first attempt times out, second succeeds; the stuck request does not leak an error', () async {
+      var n = 0;
+      final w = IdentityWarmUp(
+        probe: _probe,
+        policy: fast,
+        delay: (_) async {},
+        httpClient: MockClient((_) async {
+          n++;
+          if (n == 1) {
+            await Future<void>.delayed(const Duration(milliseconds: 300)); // sleeping instance
+            return http.Response('', 503);
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      final phases = <WarmUpPhase>[];
+      w.status.listen((s) => phases.add(s.phase));
+      await w.ensureAwake();
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      expect(n, 2);
+      expect(phases, contains(WarmUpPhase.waking));
+      expect(phases.last, WarmUpPhase.ready);
+    });
+
+    test('never answering: stops within the budget with IdentityUnavailableException', () async {
+      final w = IdentityWarmUp(
+        probe: _probe,
+        policy: const ColdStartPolicy(
+          firstAttemptTimeout: Duration(milliseconds: 60),
+          attemptTimeout: Duration(milliseconds: 60),
+          initialBackoff: Duration(milliseconds: 5),
+          maxBackoff: Duration(milliseconds: 10),
+          maxAttempts: 50,
+          totalBudget: Duration(milliseconds: 400),
+        ),
+        httpClient: MockClient((_) => Completer<http.Response>().future),
+      );
+      final sw = Stopwatch()..start();
+      await expectLater(w.ensureAwake(), throwsA(isA<IdentityUnavailableException>()));
+      expect(sw.elapsed, lessThan(const Duration(seconds: 2))); // bounded, no infinite retry
+    });
+
+    test('cancel while a request is stuck returns promptly and a late cancel after success is harmless', () async {
+      final stuck = Completer<http.Response>();
+      final w = IdentityWarmUp(probe: _probe, policy: fast, httpClient: MockClient((_) => stuck.future));
+      final t = CancelToken();
+      final f = w.ensureAwake(cancel: t);
+      Timer(const Duration(milliseconds: 20), t.cancel);
+      await expectLater(f, throwsA(isA<WarmUpCancelledException>()));
+
+      final ok = _warm(MockClient((_) async => http.Response('{}', 200)));
+      final t2 = CancelToken();
+      await ok.ensureAwake(cancel: t2);
+      t2.cancel(); // must not raise an unhandled async error
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+
+    test('default policy: waking screen threshold, one OTP send while the wake-up is in flight', () async {
+      expect(const ColdStartPolicy().wakingAfter, lessThan(const Duration(seconds: 10)));
+      final g = OtpSendGuard();
+      final gate = Completer<void>();
+      var sends = 0;
+      final first = g.run(() async {
+        sends++;
+        await gate.future;
+      });
+      for (var i = 0; i < 5; i++) {
+        await g.run(() async => sends++); // impatient taps
+      }
+      gate.complete();
+      await first;
+      expect(sends, 1);
+    });
+  });
 }
