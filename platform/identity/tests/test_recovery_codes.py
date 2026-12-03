@@ -29,7 +29,11 @@ def setup_codes(user):
     action = form_action(body, 'name="otp"')
     assert action, "otp form expected"
     s, body, h = http("POST", action, {"otp": totp(kc.OTP_SECRET)}, opener=op, form=True)
-    assert "kc-recovery-codes-list" in body, f"recovery code page expected: {s} {body[:300]}"
+    for _ in range(4):   # the pending required action is reached through a redirect
+        if s != 302 or h.get("Location", "").startswith("zangar-control://"):
+            break
+        s, body, h = http("GET", h["Location"], opener=op)
+    assert "kc-recovery-codes-list" in body, f"recovery code page expected: {s} loc={h.get('Location', '')[:200]} {body[:300]}"
     codes = re.findall(r"<li>\s*(?:<span>[^<]*</span>)?\s*([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})", body)
     assert len(codes) >= 8, codes
     action = form_action(body, "generatedRecoveryAuthnCodes")
