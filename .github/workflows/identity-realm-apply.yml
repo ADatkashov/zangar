@@ -1,0 +1,47 @@
+name: Identity Realm Apply
+# Manual. Applies the declarative realm (realm as code) to the DEPLOYED Keycloak over the guarded admin plane. Credentials and the edge
+# secret are read from the Render service through its API inside the runner and masked; nothing is stored in GitHub or logged.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: apply = create/repair, check = report drift only
+        type: choice
+        options: [check, apply]
+        default: apply
+permissions:
+  contents: read
+concurrency:
+  group: identity-realm-apply
+  cancel-in-progress: false
+jobs:
+  realm:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Resolve service, URL and admin credentials from Render (masked)
+        run: |
+          set -euo pipefail
+          api=https://api.render.com/v1
+          svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "$api/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          url=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); url=${url%/}
+          [ -n "$sid" ] && [ -n "$url" ] || { echo "::error::service not found"; exit 1; }
+          val() { curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "$api/services/$sid/env-vars/$1" | jq -r '.value // empty'; }
+          user=$(val KC_BOOTSTRAP_ADMIN_USERNAME); pw=$(val KC_BOOTSTRAP_ADMIN_PASSWORD); edge=$(val ZANGAR_ADMIN_EDGE_SECRET)
+          for v in "$pw" "$edge"; do echo "::add-mask::$v"; done
+          { [ -n "$user" ] && [ -n "$pw" ] && [ -n "$edge" ] && [[ "$edge" != unset-* ]]; } || { echo "::error::admin credentials or edge secret not provisioned yet (run Identity Render Secrets)"; exit 1; }
+          { echo "KC_URL=$url"; echo "KC_ADMIN_USER=$user"; echo "KC_ADMIN_PASSWORD=$pw"; echo "KC_EDGE_SECRET=$edge"; } >> "$GITHUB_ENV"
+          echo "target $url"
+      - name: Wait for the (possibly sleeping) service, then apply the realm
+        run: |
+          for i in $(seq 1 90); do curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null 2>&1 && break; echo "waiting for Keycloak ($i)"; sleep 10; done
+          curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null
+          python platform/identity/scripts/kc_realm.py "${{ inputs.mode }}" --env dev

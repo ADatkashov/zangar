@@ -1,7 +1,7 @@
 name: Identity Deploy
 # Deploys or rolls back the Identity service on Render by IMAGE DIGEST (never a tag). Manual only; GitHub Environment approval
 # is mandatory; the digest must be a signed image published by identity-image.yml from a commit on main. Home Services is never touched.
-# STATUS: implemented, NOT run (no Render service exists; Terraform Apply and the owner's Render plan approval are prerequisites).
+# Finds the service and its URL through the Render API by name; refuses anything that is not on the free plan.
 on:
   workflow_dispatch:
     inputs:
@@ -33,16 +33,25 @@ jobs:
     environment: ${{ vars.IDENTITY_DEDICATED_ENVIRONMENTS == 'true' && 'identity-dev' || 'dev' }}
     env:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-      RENDER_SERVICE_ID: ${{ vars.IDENTITY_RENDER_SERVICE_ID }}
       DIGEST: ${{ inputs.digest }}
-      PUBLIC_URL: ${{ vars.IDENTITY_PUBLIC_URL }}
     steps:
       - name: Validate inputs and preconditions
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
           if [ "${{ inputs.mode }}" = rollback ] && [ "${{ inputs.schema_compatibility }}" != confirmed-schema-compatible ]; then
             echo "::error::rollback refused: a Keycloak upgrade may have migrated the schema; confirm compatibility or restore the pre-upgrade dump first"; exit 1; fi
-          for n in RENDER_API_KEY RENDER_SERVICE_ID PUBLIC_URL; do [ -n "${!n}" ] || { echo "::error::missing $n (owner setting)"; exit 1; }; done
+          [ -n "$RENDER_API_KEY" ] || { echo "::error::missing RENDER_API_KEY"; exit 1; }
+      - name: Discover the Render service by name (no repository variables needed)
+        run: |
+          set -euo pipefail
+          svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          id=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          url=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty')
+          [ -n "$id" ] && [ -n "$url" ] || { echo "::error::Render service zangar-identity-dev not found (run Terraform Apply with create_render_free first)"; exit 1; }
+          plan=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.plan // empty')
+          [ "$plan" = free ] || { echo "::error::service plan is '$plan', expected free (free infrastructure policy)"; exit 1; }
+          echo "RENDER_SERVICE_ID=$id" >> "$GITHUB_ENV"; echo "PUBLIC_URL=${url%/}" >> "$GITHUB_ENV"
+          echo "service $id plan=$plan url=${url%/}"
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
