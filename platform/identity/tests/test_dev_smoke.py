@@ -20,7 +20,17 @@ def _install_header_and_tolerant_admin():
         return real(method, url, data, hd, opener, form)
     kc.http = with_header
 
+    cache = {"t": None, "at": 0.0}
+    lock = threading.Lock()
+
     def admin_token():
+        with lock:   # password hashing costs seconds at 0.1 CPU: one token serves all polls for 45 s
+            if cache["t"] and time.time() - cache["at"] < 45:
+                return cache["t"]
+            cache["t"], cache["at"] = _mint(), time.time()
+            return cache["t"]
+
+    def _mint():
         pw = os.environ["KC_ADMIN_PASSWORD"]
         for cand in dict.fromkeys([pw, pw.strip()]):
             s, b, _ = kc.http("POST", f"{kc.KC}/realms/master/protocol/openid-connect/token",
@@ -34,7 +44,7 @@ def _install_header_and_tolerant_admin():
 def signin(client="zangar-client"):
     phone = new_phone()
     op, ver, s, body, _ = phone_start(client, phone)
-    code = sms_code(phone, wait=40)
+    code = sms_code(phone, wait=150)
     r = submit(op, body, "code", code, client, ver)
     assert r.code, f"no authorization code: {r.status} location={str(r.headers.get('Location'))[:260]} body={r.text[:120]}"
     s, b, _ = token(client, r.code, ver)
@@ -65,6 +75,8 @@ class DevSmoke(unittest.TestCase):
     def test_real_origin(self):
         _install_header_and_tolerant_admin()
         m = {}
+        def stage(name, **kv):
+            m.update(kv); print("STAGE", name, json.dumps(kv), flush=True)
         # discovery + keys + algorithms
         t = time.time()
         s, b, _ = http("GET", f"{BASE}/.well-known/openid-configuration")
@@ -75,10 +87,11 @@ class DevSmoke(unittest.TestCase):
         self.assertIn("S256", d["code_challenge_methods_supported"])
         self.assertTrue(all(v.startswith("https://") for k, v in d.items() if k.endswith("_endpoint") and isinstance(v, str)), "every endpoint is https")
         s, b, _ = http("GET", d["jwks_uri"]); self.assertEqual(200, s); self.assertTrue(json.loads(b)["keys"])
-        m["jwks_ok"] = True
+        stage("discovery", jwks_ok=True, discovery_s=m["discovery_s"])
 
         # phone OTP sign-in, token content, no personal data in the token
         t = time.time(); phone, tk = signin(); m["otp_signin_s"] = round(time.time() - t, 1)
+        stage("otp_signin", otp_signin_s=m["otp_signin_s"])
         claims = verify(tk["access_token"]); self.assertIn("consumer", claims["roles"])
         self.assertNotIn(phone.lstrip("+")[-8:], json.dumps(claims)); self.assertNotIn("phone_number", claims)
 
@@ -87,17 +100,17 @@ class DevSmoke(unittest.TestCase):
         self.assertEqual(200, s); tk2 = json.loads(b)
         self.assertNotEqual(tk["refresh_token"], tk2["refresh_token"])
         self.assertNotEqual(200, refresh("zangar-client", tk["refresh_token"])[0], "an already-rotated refresh token must be rejected")
-        m["rotation_ok"] = True
+        stage("rotation", rotation_ok=True, refresh_s=m["refresh_s"])
 
         # logout revokes the session
         _, tk3 = signin()
         s, _, _ = http("POST", f"{BASE}/protocol/openid-connect/logout", {"client_id": "zangar-client", "refresh_token": tk3["refresh_token"]}, form=True)
-        self.assertIn(s, (200, 204)); self.assertNotEqual(200, refresh("zangar-client", tk3["refresh_token"])[0]); m["logout_ok"] = True
+        self.assertIn(s, (200, 204)); self.assertNotEqual(200, refresh("zangar-client", tk3["refresh_token"])[0]); stage("logout", logout_ok=True)
 
         # wrong code is refused and does not authenticate
-        ph = new_phone(); op, ver, _, body, _ = phone_start("zangar-client", ph); real = sms_code(ph, wait=40)
+        ph = new_phone(); op, ver, _, body, _ = phone_start("zangar-client", ph); real = sms_code(ph, wait=150)
         wrong = "000000" if real != "000000" else "111111"
-        self.assertIsNone(submit(op, body, "code", wrong, "zangar-client", ver).code); m["wrong_otp_refused"] = True
+        self.assertIsNone(submit(op, body, "code", wrong, "zangar-client", ver).code); stage("wrong_otp", wrong_otp_refused=True)
 
         # concurrency
         conc = {}
@@ -111,6 +124,7 @@ class DevSmoke(unittest.TestCase):
             t0 = time.time(); [x.start() for x in th]; [x.join() for x in th]
             conc[str(n)] = {"ok": len(lat), "failed": len(fail), "wall_s": round(time.time() - t0, 1),
                             "p50_s": pct(lat, 0.5) if lat else None, "max_s": round(max(lat), 1) if lat else None, "errors": fail[:2]}
+            print("STAGE concurrency", n, json.dumps(conc[str(n)]), flush=True)
         m["concurrency"] = conc
 
         # restart + session persistence (Render restart = cold process start, state stays in Neon)
