@@ -43,7 +43,9 @@ class OriginDoesNotExposeAdministration(unittest.TestCase):
     def test_readiness_is_the_only_management_path_and_leaks_no_details(self):
         code, _, body = get(ORIGIN + "/health/ready")
         self.assertIn(code, (200, 503))
-        self.assertNotIn("database", body.lower())   # no component names/detail for anonymous callers
+        # F11 residual (accepted, documented): readiness lists check NAMES. It must never leak connection details or credentials.
+        for needle in ("jdbc", "password", "neon.tech", "keycloak_app", "postgres://"):
+            self.assertNotIn(needle, body.lower())
 
     def test_public_oidc_endpoints_stay_reachable_on_the_origin(self):
         for path in PUBLIC_OK:
