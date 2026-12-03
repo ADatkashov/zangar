@@ -1,6 +1,7 @@
 // Passkey (WebAuthn, usernameless, user verification required) on REAL Keycloak with a Chrome virtual authenticator:
 // phone sign-in -> register a passkey (application-initiated action) -> drop the SSO session -> sign in WITH the passkey only
-// -> the issued token belongs to the same account. Negative: a different (unregistered) virtual device cannot sign in.
+// -> the issued token belongs to the same account. Then REMOVE the passkey (native delete_credential, re-authentication required, foreign ids refused), the removed key is refused,
+// phone sign-in still works, audit events exist. Negative: a different (unregistered) virtual device cannot sign in.
 // Env as screens.js. Run: node passkey.js
 const { chromium } = require("playwright");
 const crypto = require("crypto");
@@ -104,6 +105,85 @@ async function exchange(code, verifier) {
   const sub3 = (await exchange(codeOf(redirects[2]), p3.v)).sub;
   if (sub3 !== sub1) throw new Error("passkey signed in a DIFFERENT account");
   log("passkey sign-in ok, same account");
+
+  // 3b) removal (native `delete_credential` required action, application-initiated). Foreign / unknown credential ids must not delete anything.
+  const passkeyId = (await admin("GET", `/admin/realms/${REALM}/users/${u.id}/credentials`)).body.find((c) => c.type === "webauthn-passwordless").id;
+  const other = await admin("POST", `/admin/realms/${REALM}/users`, { username: "pk-other-" + crypto.randomBytes(4).toString("hex"), enabled: true,
+    credentials: [{ type: "password", value: crypto.randomBytes(12).toString("hex") + "Aa1!", temporary: false }] });
+  if (other.status !== 201) throw new Error("create other user " + other.status);
+  const otherName = (await admin("GET", `/admin/realms/${REALM}/users?max=5&search=pk-other-`)).body[0];
+  const foreignId = (await admin("GET", `/admin/realms/${REALM}/users/${otherName.id}/credentials`)).body[0].id;
+  const credCount = async (userId, type) => (await admin("GET", `/admin/realms/${REALM}/users/${userId}/credentials`)).body.filter((c) => c.type === type).length;
+  const confirmSel = "#kc-accept, input[name=accept], button[name=accept]";
+  for (const [label, id] of [["another user's credential id", foreignId], ["unknown credential id", crypto.randomUUID()]]) {
+    const before = redirects.length;
+    await page.goto(authUrl(pkce(), `&kc_action=delete_credential:${id}`));
+    await sleep(2500);
+    if (await page.$(confirmSel)) throw new Error(`delete_credential offered a confirmation for ${label}`);
+    if (redirects.length !== before && /kc_action_status=success/.test(redirects[redirects.length - 1])) throw new Error(`delete_credential succeeded for ${label}`);
+  }
+  if ((await credCount(otherName.id, "password")) !== 1) throw new Error("another user's credential was removed");
+  if ((await credCount(u.id, "webauthn-passwordless")) !== 1) throw new Error("own passkey disappeared on a refused request");
+  log("foreign and unknown credential ids delete nothing");
+
+  // re-authentication: a stale session (older than max_age) must sign in again BEFORE the confirmation is shown
+  await sleep(3000);
+  const beforeReauth = redirects.length;
+  await page.goto(authUrl(pkce(), `&kc_action=delete_credential:${passkeyId}&max_age=1`));
+  await page.waitForSelector("#phone, #kc-select-try-another-way-form, #authenticateWebAuthnButton, #kc-form-webauthn", { timeout: 20000 });
+  if (await page.$(confirmSel)) throw new Error("removal was offered WITHOUT re-authentication (max_age ignored)");
+  if ((await credCount(u.id, "webauthn-passwordless")) !== 1) throw new Error("passkey removed before re-authentication");
+  log("stale session must re-authenticate before the removal confirmation");
+  if (await page.$("#kc-select-try-another-way-form button")) await page.click("#kc-select-try-another-way-form button");
+  if (!(await page.$("#authenticateWebAuthnButton, #kc-form-webauthn"))) {
+    await page.locator("button[name=authenticationExecution]").filter({ hasNotText: /phone|телефон|sms|ZANGAR Phone/i }).first().click();
+    await page.waitForSelector("#authenticateWebAuthnButton, #kc-form-webauthn", { timeout: 20000 });
+  }
+  if (await page.$("#authenticateWebAuthnButton")) await page.click("#authenticateWebAuthnButton");
+  await page.waitForSelector(confirmSel, { timeout: 20000 });
+  log("re-authenticated with the passkey, confirmation shown");
+  await page.click(confirmSel);
+  await waitRedirects(beforeReauth + 1);
+  if (!/kc_action_status=success/.test(redirects[redirects.length - 1])) throw new Error("removal did not report success: " + redirects[redirects.length - 1]);
+  if ((await credCount(u.id, "webauthn-passwordless")) !== 0) throw new Error("passkey still stored after removal");
+  log("passkey removed");
+
+  // the removed key no longer works, even though the device still holds it; phone sign-in (the allowed alternative) still does
+  await ctx.clearCookies();
+  const stillOnDevice = (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials.length;
+  if (stillOnDevice !== 1) throw new Error("test setup: device should still hold its credential, has " + stillOnDevice);
+  const afterRemoval = redirects.length;
+  await page.goto(authUrl(pkce())); await page.waitForSelector("#phone");
+  if (await page.$("#kc-select-try-another-way-form button")) {
+    await page.click("#kc-select-try-another-way-form button");
+    const passkeyOption = page.locator("button[name=authenticationExecution]").filter({ hasNotText: /phone|телефон|sms|ZANGAR Phone/i });
+    if (await passkeyOption.count()) {
+      await passkeyOption.first().click();
+      await page.waitForSelector("#authenticateWebAuthnButton, #kc-form-webauthn", { timeout: 20000 });
+      if (await page.$("#authenticateWebAuthnButton")) await page.click("#authenticateWebAuthnButton");
+      await sleep(4000);
+      if (redirects.length !== afterRemoval) throw new Error("a REMOVED passkey still signed in");
+      log("removed passkey is refused");
+    }
+  }
+  const p5 = pkce();
+  await ctx.clearCookies();
+  await page.goto(authUrl(p5)); await page.waitForSelector("#phone"); await page.fill("#phone", u.phone); await page.click("#zangar-phone-form button[type=submit]");
+  await page.waitForSelector("#code"); await page.fill("#code", await smsCode(u.phone)); await page.click("#zangar-code-form button[type=submit]");
+  await waitRedirects(afterRemoval + 1);
+  if ((await exchange(codeOf(redirects[redirects.length - 1]), p5.v)).sub !== sub1) throw new Error("phone sign-in after removal reached another account");
+  log("phone sign-in still works after the passkey was removed");
+
+  // audit: registration and removal are in the event store, with credential type and id only (no phone, code, token or WebAuthn payload)
+  const ev = async (type) => (await admin("GET", `/admin/realms/${REALM}/events?type=${type}&user=${u.id}&max=50`)).body;
+  const upd = await ev("UPDATE_CREDENTIAL"), rem = await ev("REMOVE_CREDENTIAL");
+  if (!upd.some((e) => (e.details || {}).credential_type === "webauthn-passwordless" && !e.error)) throw new Error("no UPDATE_CREDENTIAL audit event for the registration: " + JSON.stringify(upd).slice(0, 300));
+  if (!rem.some((e) => (e.details || {}).credential_type === "webauthn-passwordless" && (e.details || {}).credential_id === passkeyId)) throw new Error("no REMOVE_CREDENTIAL audit event for the removal: " + JSON.stringify(rem).slice(0, 300));
+  const dump = JSON.stringify([...upd, ...rem]);
+  if (dump.includes(u.phone) || dump.includes(u.phone.slice(-8))) throw new Error("audit events contain the phone number");
+  for (const e of [...upd, ...rem]) for (const [k, v] of Object.entries(e.details || {})) if (String(v).length > 120) throw new Error("audit detail " + k + " is unexpectedly long (payload?)");
+  log("audit: UPDATE_CREDENTIAL and REMOVE_CREDENTIAL recorded without personal data");
+  await admin("DELETE", `/admin/realms/${REALM}/users/${otherName.id}`);
 
   // 4) negative: a fresh device (no credential) cannot sign in as this user
   await ctx.clearCookies();
