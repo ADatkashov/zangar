@@ -1,6 +1,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:math';
+
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -9,7 +11,8 @@ import 'support.dart';
 
 // SDK harness for the four ZANGAR apps against the LOCAL Keycloak stack: every app signs in with its OWN client, role isolation holds,
 // a cold start restores the stored session, logout kills the refresh token. Skipped when KC_URL is not set.
-const otpSecret = 'a1b2c3d4e5f60718293a';
+// Random per run (like the Python tests): no TOTP seed literal lives in the repository.
+final otpSecret = List.generate(10, (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 
 IdentityConfig cfg(IdentityApp app) => IdentityConfig.forApp(app, issuer: '$kc/realms/$realm');
 
