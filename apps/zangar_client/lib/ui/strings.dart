@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'strings_booking.dart';
+
 /// Minimal localization for the auth slice (RU default, KK, EN). Wake-up texts come from the SDK's ColdStartMessages.
 class Strings {
   Strings(this.lang);
@@ -83,7 +85,10 @@ class Strings {
     },
   };
 
-  String operator [](String key) => (_t[lang] ?? _t['ru']!)[key] ?? _t['en']![key]!;
+  String operator [](String key) {
+    final l = _t.containsKey(lang) ? lang : 'ru';
+    return _t[l]![key] ?? bookingStrings[l]![key] ?? bookingStrings['en']![key] ?? _t['en']![key]!;
+  }
 
   /// Locale code for the SDK's wake-up texts (unknown languages fall back to Russian here, not to the SDK's English).
   String get sdkLocale => _t.containsKey(lang) ? lang : 'ru';
