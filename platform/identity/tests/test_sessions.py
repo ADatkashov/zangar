@@ -42,7 +42,8 @@ class SessionManagement(unittest.TestCase):
 
     def test_end_one_session_revokes_only_that_refresh_token(self):
         rt_a, rt_b = two_sessions(self.u)
-        victim = sorted(self.sessions(), key=lambda s: s["start"])[0]["id"]
+        victim = kc.jwt.decode(rt_a, options={"verify_signature": False})["sid"]   # the session this refresh token belongs to
+        self.assertIn(victim, [s["id"] for s in self.sessions()])
         self.assertEqual(204, adm("DELETE", f"/sessions/{victim}")[0])
         self.assertEqual(1, len(self.sessions()))
         self.assertNotEqual(200, refresh("zangar-control", rt_a)[0], "the ended session must not refresh")
