@@ -106,6 +106,7 @@ async function exchange(code, verifier) {
   if (sub3 !== sub1) throw new Error("passkey signed in a DIFFERENT account");
   log("passkey sign-in ok, same account");
 
+  const gotoTolerant = async (url) => { try { await page.goto(url); } catch (e) { if (!/ERR_ABORTED/.test(String(e))) throw e; } };
   // 3b) removal (native `delete_credential` required action, application-initiated). Foreign / unknown credential ids must not delete anything.
   const passkeyId = (await admin("GET", `/admin/realms/${REALM}/users/${u.id}/credentials`)).body.find((c) => c.type === "webauthn-passwordless").id;
   const other = await admin("POST", `/admin/realms/${REALM}/users`, { username: "pk-other-" + crypto.randomBytes(4).toString("hex"), enabled: true,
@@ -117,10 +118,12 @@ async function exchange(code, verifier) {
   const confirmSel = "#kc-accept, input[name=accept], button[name=accept]";
   for (const [label, id] of [["another user's credential id", foreignId], ["unknown credential id", crypto.randomUUID()]]) {
     const before = redirects.length;
-    await page.goto(authUrl(pkce(), `&kc_action=delete_credential:${id}`));
+    await gotoTolerant(authUrl(pkce(), `&kc_action=delete_credential:${id}`));   // the app scheme redirect aborts the navigation: that is not a failure
     await sleep(2500);
     if (await page.$(confirmSel)) throw new Error(`delete_credential offered a confirmation for ${label}`);
-    if (redirects.length !== before && /kc_action_status=success/.test(redirects[redirects.length - 1])) throw new Error(`delete_credential succeeded for ${label}`);
+    const last = redirects.length !== before ? redirects[redirects.length - 1] : "(page shown, no redirect)";
+    log(`${label}: ${last.replace(/code=[^&]+/, "code=<redacted>").slice(0, 160)}`);
+    if (redirects.length !== before && /kc_action_status=success/.test(last)) throw new Error(`delete_credential succeeded for ${label}`);
   }
   if ((await credCount(otherName.id, "password")) !== 1) throw new Error("another user's credential was removed");
   if ((await credCount(u.id, "webauthn-passwordless")) !== 1) throw new Error("own passkey disappeared on a refused request");
