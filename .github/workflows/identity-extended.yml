@@ -43,7 +43,7 @@ jobs:
           mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 @axe-core/playwright@4.10.2 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules SHOTS_DIR="$RUNNER_TEMP/screenshots" node screens.js
-      - name: Passkey E2E (virtual authenticator - register, sign in, unregistered device refused)
+      - name: Passkey E2E (virtual authenticator - register, sign in, re-auth + remove, removed key refused, audit, unregistered device refused)
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules KC_ADMIN_USER="$KC_ADMIN_USER" KC_ADMIN_PASSWORD="$KC_ADMIN_PASSWORD" node passkey.js

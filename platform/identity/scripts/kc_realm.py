@@ -375,7 +375,9 @@ def reconcile_flows(a, realm_name, clients, destructive):
     return trusted
 
 
-REQUIRED_ACTIONS = {"ZANGAR_CHANGE_PHONE": "ZANGAR: change phone number", "CONFIGURE_RECOVERY_AUTHN_CODES": None}
+# Native passkey self-service: register (kc_action=webauthn-register-passwordless) and remove (kc_action=delete_credential:<id>).
+REQUIRED_ACTIONS = {"ZANGAR_CHANGE_PHONE": "ZANGAR: change phone number", "CONFIGURE_RECOVERY_AUTHN_CODES": None,
+                    "webauthn-register-passwordless": None, "delete_credential": None}
 
 
 def reconcile_required_actions(a, realm_name):

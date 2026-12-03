@@ -31,6 +31,14 @@ class PolicyTest(unittest.TestCase):
             c[1][key] = True
             self.bad("dev", clients=c)
 
+    def test_control_flow_has_no_passkey_path_and_others_have_one(self):
+        """Operators (control) sign in with password + TOTP or recovery code only; the passkey alternative exists for the other apps."""
+        def flow(role):
+            return repr(kc_realm.flow_spec({"x-zangar": {"requiredRole": role}}))
+        self.assertNotIn("webauthn", flow("control"))
+        for role in ("consumer", "business", "pro"):
+            self.assertIn("webauthn-authenticator-passwordless", flow(role), role)
+
     def test_pkce_mandatory(self):
         c = copy.deepcopy(self.clients)
         c[2]["attributes"]["pkce.code.challenge.method"] = "plain"
