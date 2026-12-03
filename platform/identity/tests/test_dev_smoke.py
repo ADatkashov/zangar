@@ -72,8 +72,16 @@ def wait_ready(url, limit=900):
 
 @unittest.skipUnless(os.environ.get("KC_URL", "").startswith("https://") and EDGE, "needs the deployed origin and DEV_EDGE_SECRET")
 class DevSmoke(unittest.TestCase):
+    def _cleanup(self):
+        res = kc.cleanup_issued_users()
+        print("DEV_CLEANUP_RESULT " + json.dumps(res), flush=True)
+        self.assertEqual(0, res["left"], "every user created by this run must be gone")
+        self.assertEqual(0, res["skipped_privileged"], "a test user must never hold a privileged role")
+
     def test_real_origin(self):
         _install_header_and_tolerant_admin()
+        self.addCleanup(self._cleanup)   # runs even when an assertion below fails
+        print("RUN_ID", kc.RUN_ID, flush=True)
         m = {}
         def stage(name, **kv):
             m.update(kv); print("STAGE", name, json.dumps(kv), flush=True)
