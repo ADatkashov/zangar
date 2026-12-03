@@ -1,0 +1,49 @@
+name: Identity Test Data Cleanup
+# Manual. Removes smoke users that accumulated before per-run cleanup existed. Dry run by default. A user is deleted only when its phone
+# matches the reserved test pattern, it holds no privileged role, has no name/email, AND it was created inside the time window of a
+# recorded Identity DEV Smoke run (windows come from the Actions API, i.e. objective evidence of test origin).
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Actually delete (default is a dry run that only counts)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: identity-dev-smoke
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Resolve origin and credentials (masked) and smoke run windows
+        run: |
+          set -euo pipefail
+          svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          url=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); url=${url%/}
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); pw=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_PASSWORD)
+          for v in "$edge" "$pw"; do echo "::add-mask::$v"; done
+          windows=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/identity-dev-smoke.yml/runs?per_page=100" --jq '[.workflow_runs[]|[(.run_started_at|fromdateiso8601*1000),(.updated_at|fromdateiso8601*1000)]]' | jq -c .)
+          { echo "KC_URL=$url"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "DEV_EDGE_SECRET=$edge"; echo "WINDOWS=$windows"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+          echo "smoke windows: $(echo "$windows" | jq length)"
+      - name: Wait until the origin answers (it may be asleep)
+        run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Purge provable test users
+        run: cd platform/identity/tests && APPLY=${{ inputs.apply && '1' || '0' }} python -u legacy_cleanup.py

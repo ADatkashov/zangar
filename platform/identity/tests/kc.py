@@ -54,8 +54,39 @@ def adm(method, path, data=None):
     return s, (json.loads(b) if b and b.lstrip()[:1] in "[{" else b)
 
 
+RUN_ID = secrets.token_hex(6)   # identifies this test run in logs
+ISSUED_PHONES = []              # every number this run generated: the ONLY users a cleanup may delete
+
+
 def new_phone():
-    return "+7701" + "".join(secrets.choice("0123456789") for _ in range(7))
+    ph = "+7701" + "".join(secrets.choice("0123456789") for _ in range(7))
+    ISSUED_PHONES.append(ph)
+    return ph
+
+
+PRIVILEGED_ROLES = {"admin", "operator", "control", "control-admin", "realm-admin"}
+
+
+def users_by_phone(phone):
+    """Exact match on the verified phone attribute (the admin q= filter is a prefix/contains search, so re-check)."""
+    s, b = adm("GET", "/users?exact=false&q=" + urllib.parse.quote(f"phone_number:{phone}"))
+    return [u for u in (b if isinstance(b, list) else []) if phone in (u.get("attributes") or {}).get("phone_number", [])]
+
+
+def cleanup_issued_users():
+    """Deletes only users whose phone number THIS run generated, and never a user holding a privileged role. Safe to call twice.
+    Returns {"deleted": n, "skipped_privileged": n, "left": n}; `left` must be 0 after a clean run."""
+    deleted = skipped = left = 0
+    for ph in list(ISSUED_PHONES):
+        for u in users_by_phone(ph):
+            roles = {r["name"] for r in adm("GET", f"/users/{u['id']}/role-mappings/realm")[1] or []}
+            if roles & PRIVILEGED_ROLES:
+                skipped += 1
+                continue
+            adm("DELETE", f"/users/{u['id']}")
+            deleted += 1
+        left += len(users_by_phone(ph))
+    return {"run_id": RUN_ID, "deleted": deleted, "skipped_privileged": skipped, "left": left}
 
 
 def create_user(prefix, roles=(), otp_secret=None, password=None, phone=True):
