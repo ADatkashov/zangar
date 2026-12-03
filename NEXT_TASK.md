@@ -128,3 +128,12 @@ NOT deployed to DEV on purpose: the control flow changed (OTP OR recovery code) 
 NOT IMPLEMENTED: consumer phone-loss recovery (needs owner decision, see ADR-007), Account Console binding + ZANGAR account theme + browser E2E/axe, trusted devices UI, Dart SDK harness for four clients and role isolation, remaining DR drills (image rollback with schema confirmation, Neon-only sleep, PostgreSQL unavailable, failed deploy), edge-secret rotation exercise, minimal `/health`.
 Backend Platform Foundation plan: architecture/adr/008-backend-platform-foundation.md (PROPOSED, no business MVP before owner agreement).
 BLOCKED on owner (unchanged): GHCR package public, ruleset import, personal admin with MFA then retire bootstrap admin.
+
+## Handoff 2026-12-03 (session 6, part 5) - DEV rollout evidence (verified on the real origin)
+- Main 2714e21 (merged #53-#58). DEV runs image digest `sha256:0b73dec04a4f9ede58e40514e751d281ece1482ff84dd9374231f9ab7ba5048c` (Identity Image run 47153955113, deploy run 47154865808).
+- Realm reset (0 users) / apply / check IN SYNC: runs 47155523724 / 47155687152 / 47156042986. DEV smoke 47156154432 green. Peak memory about 391 MB of ~537 MB.
+- Rollback drill: 47156514255 (refused without schema confirmation, as designed), 47156606172 (rollback), roll-forward 47157080884, smoke on both images 47157491532 / 47157943882. Per-run test data cleanup: 23 deleted, 0 left each time.
+- Neon-only sleep drill run 47159600596 (success, cleanup 21 deleted / 0 left): after 480 s idle the Neon endpoint still reported `active` BEFORE the check, so the drill did NOT prove a suspended-compute recovery (Keycloak pool connections probably keep it awake). Refresh 0.4 s, sign-in 2.5 s, old session survived. Status: NOT VERIFIED for real Neon suspend; needs a drill that suspends the endpoint (Neon API suspend) or closes the pool first.
+- PR #59 (SDK harness for the four apps): gitleaks flagged a test TOTP seed literal; seed now random per run and the history finding is in `.gitleaksignore`. Dart analyze/test result NOT yet verified (read the step log of the "Keycloak security regression" job).
+- Recovery-code and phone-change flows are verified in the CI local real stack only, not on the real DEV origin (smoke does not exercise them).
+- Next: read #59 and the Neon drill results; then Account Recovery for Phone OTP design (native-first), passkey management/audit, Account Console binding + ZANGAR account theme (E2E + axe), trusted-device UI hint, temporary PostgreSQL unavailability drill, P9 hardening, Final Identity Security Gate.
