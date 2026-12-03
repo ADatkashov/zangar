@@ -13,6 +13,10 @@ on:
         description: After the checks, stay silent for 17 minutes, then measure the first request (Render Free sleeps after ~15 min idle)
         type: boolean
         default: false
+      neon_sleep:
+        description: After the checks, stay silent for 8 minutes (Neon Free suspends its compute after ~5 min, Render stays awake), then prove sign-in and the old session still work
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -71,3 +75,16 @@ jobs:
           sleep 1020
           cd platform/identity/tests && STATE_FILE="$RUNNER_TEMP/idle.json" python -u dev_idle_probe.py verify | tee /tmp/idle.log
           { echo '### Idle wake-up (Render Free)'; grep DEV_IDLE_RESULT /tmp/idle.log | sed 's/DEV_IDLE_RESULT //' | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Neon-only sleep, step 1 - create a session, then send NO traffic
+        if: inputs.neon_sleep
+        run: cd platform/identity/tests && STATE_FILE="$RUNNER_TEMP/neon.json" python -u dev_idle_probe.py prepare
+      - name: Neon-only sleep, step 2 - 8 minutes of silence, then the first database-backed requests
+        if: inputs.neon_sleep
+        env:   # read-only endpoint listing, only in this step
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: shy-unit-44882834
+        run: |
+          set -o pipefail
+          sleep 480
+          cd platform/identity/tests && STATE_FILE="$RUNNER_TEMP/neon.json" python -u dev_idle_probe.py verify_neon | tee /tmp/neon.log
+          { echo '### Neon-only sleep recovery'; grep DEV_NEON_SLEEP_RESULT /tmp/neon.log | sed 's/DEV_NEON_SLEEP_RESULT //' | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
