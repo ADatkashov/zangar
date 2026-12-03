@@ -9,7 +9,7 @@ RA = "CONFIGURE_RECOVERY_AUTHN_CODES"
 
 def pw_step(op, user, client="zangar-control"):
     verifier, challenge = pkce()
-    s, page, _ = http("GET", auth_url(client, challenge), opener=op)
+    s, page, _ = http("GET", auth_url(client, challenge, extra={"ui_locales": "en", "kc_locale": "en"}), opener=op)
     action = form_action(page, 'name="username"')
     assert action, f"no login form: {s} {page[:200]}"
     s, body, h = http("POST", action, {"username": user["username"], "password": user["password"]}, opener=op, form=True)
@@ -53,7 +53,7 @@ def login_with_recovery(user, code):
         s, body, h = http("POST", action, {"tryAnotherWay": "on"}, opener=op, form=True)
         m = re.search(r'name="authenticationExecution"[^>]*value="([^"]+)"[^<]*(?:<[^>]+>\s*){0,6}[^<]*recovery', body, re.I | re.S) \
             or re.search(r'value="([^"]+)"[^>]*name="authenticationExecution"(?:[^<]|<(?!/form))*?recovery', body, re.I | re.S)
-        assert m, f"recovery option not offered: {re.sub(chr(10), ' ', body[:600])}"
+        assert m, f"recovery option not offered: {re.sub(r'\\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', body[body.find('<form'):body.find('<form') + 3000])))[:700]}"
         action = form_action(body, "authenticationExecution")
         s, body, h = http("POST", action, {"authenticationExecution": m.group(1)}, opener=op, form=True)
     action = form_action(body, 'name="recoveryCodeInput"')
