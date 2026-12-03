@@ -11,6 +11,7 @@ import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.events.Errors;
+import org.keycloak.events.EventType;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
@@ -66,15 +67,18 @@ public class PhoneOtpAuthenticator implements Authenticator {
         OtpService.SendResult r = svc.issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver);
         switch (r) {
             case SENT, COOLDOWN -> {
+                audit(ctx, r == OtpService.SendResult.COOLDOWN ? "otp_cooldown" : resend ? "otp_resent" : "otp_requested", phone);
                 ctx.getAuthenticationSession().setAuthNote(NOTE_PHONE, phone);
                 ctx.challenge(codeForm(ctx, r == OtpService.SendResult.COOLDOWN ? "otpCooldown" : null));
             }
             case RATE_LIMITED -> {
+                audit(ctx, "otp_rate_limited", phone);
                 ctx.getEvent().error(Errors.GENERIC_AUTHENTICATION_ERROR);
                 ctx.getAuthenticationSession().removeAuthNote(NOTE_PHONE);
                 ctx.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS, phoneForm(ctx, "otpRateLimited"));
             }
             case DELIVERY_FAILED -> {
+                audit(ctx, "otp_delivery_failed", phone);
                 LOG.warn("sms delivery failed");   // no phone, no code
                 ctx.getAuthenticationSession().removeAuthNote(NOTE_PHONE);
                 ctx.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS, phoneForm(ctx, "otpDeliveryFailed"));
@@ -84,6 +88,7 @@ public class PhoneOtpAuthenticator implements Authenticator {
 
     private void handleCode(AuthenticationFlowContext ctx, OtpConfig cfg, String phone, String code) {
         OtpService.VerifyResult v = service(ctx.getSession()).verify(phone, code, cfg);
+        audit(ctx, "otp_verify_" + v.name().toLowerCase(), phone);
         switch (v) {
             case OK -> {
                 UserModel user = resolveUser(ctx, cfg, phone);
@@ -141,6 +146,20 @@ public class PhoneOtpAuthenticator implements Authenticator {
     static List<UserModel> usersWithVerifiedPhone(KeycloakSession session, RealmModel realm, String phone) {
         return session.users().searchForUserByUserAttributeStream(realm, ATTR_PHONE, phone)
                 .filter(u -> "true".equals(u.getFirstAttribute(ATTR_VERIFIED))).toList();
+    }
+
+    /**
+     * Security audit trail through Keycloak's own event store (listener-agnostic, expires with eventsExpiration). Records WHAT happened and a
+     * keyed pseudonymous reference to the number (HMAC with the server pepper, truncated) so repeated abuse of one number is traceable
+     * without storing the number, the code or any token. Never pass secrets here.
+     */
+    private static void audit(AuthenticationFlowContext ctx, String what, String phone) {
+        try {
+            ctx.getEvent().clone().event(EventType.CUSTOM_REQUIRED_ACTION).detail("zangar_audit", what)
+                    .detail("phone_ref", Settings.get().hasher.id(phone == null ? "none" : phone).substring(0, 12)).success();
+        } catch (RuntimeException e) {
+            LOG.warn("audit event could not be written");   // auditing must never break sign-in, and must not log the cause (could echo input)
+        }
     }
 
     private OtpService service(KeycloakSession session) {
