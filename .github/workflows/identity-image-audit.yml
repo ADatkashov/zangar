@@ -82,10 +82,10 @@ jobs:
           echo "--- tokens/JWTs/cloud keys:"
           if grep -rIEl --exclude-dir=proc --exclude-dir=sys -e 'gh[pousr]_[A-Za-z0-9]{36}' -e 'AKIA[0-9A-Z]{16}' -e 'eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}' -e 'glpat-[A-Za-z0-9_-]{20}' -e 'xox[baprs]-[A-Za-z0-9-]{10,}' . 2>/dev/null | tee /tmp/tok.txt | grep .; then bad=1; fi
           echo "--- personal data in what ZANGAR added (phones in +7 form, e-mail addresses) :"
-          if grep -rIEn -e '\+7[0-9]{10}' -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' opt/keycloak/themes/zangar opt/keycloak/data opt/keycloak/conf 2>/dev/null | head; then bad=1; fi
-          if unzip -p opt/keycloak/providers/zangar-identity-phone-otp.jar '*.class' '*.properties' '*.ftl' 2>/dev/null | strings | grep -E '\+7[0-9]{10}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -v 'example' | head -5; then bad=1; fi
+          pii=$(grep -rIEn -e '\+7[0-9]{10}' -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' opt/keycloak/themes/zangar opt/keycloak/data opt/keycloak/conf 2>/dev/null | head -5 || true); if [ -n "$pii" ]; then echo "$pii"; bad=1; fi
+          jarpii=$(unzip -p opt/keycloak/providers/zangar-identity-phone-otp.jar '*.class' '*.properties' '*.ftl' 2>/dev/null | strings | grep -E '\+7[0-9]{10}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -v example | head -5 || true); if [ -n "$jarpii" ]; then echo "$jarpii"; bad=1; fi
           echo "--- realm exports / users / credentials files:"
-          if find . -type f \( -iname '*realm*.json' -o -iname '*users*.json' \) -not -path './proc/*' -not -path './usr/*' -not -path './opt/keycloak/lib/*' 2>/dev/null | head; then :; fi
+          rl=$(find . -type f \( -iname '*realm*.json' -o -iname '*users*.json' \) -not -path './proc/*' -not -path './usr/*' -not -path './opt/keycloak/lib/*' 2>/dev/null | head -5 || true); if [ -n "$rl" ]; then echo "$rl"; bad=1; fi
           test "$bad" = 0 && echo "RESULT: no private keys, tokens, key stores, databases or personal data found"
           test "$bad" = 0
 
