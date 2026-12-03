@@ -37,6 +37,10 @@ def last_sms(phone):
     return json.loads(b)["text"] if s == 200 else None
 
 
+def page_text(body, n=500):
+    return kc.re.sub(r"\s+", " ", kc.html.unescape(kc.re.sub(r"<(script|style)[^>]*>.*?</\1>|<[^>]+>", " ", body, flags=kc.re.S)))[:n]
+
+
 def attr(u, name):
     return (adm("GET", f"/users/{u['id']}")[1].get("attributes") or {}).get(name, [None])[0]
 
@@ -59,7 +63,7 @@ class PhoneChange(unittest.TestCase):
         new = new_phone()
         op, verifier, body = sign_in_with_pending_change(self.u)
         s, body, h = submit_new_number(op, body, new)
-        self.assertTrue(form_action(body, 'name="code"'), "code form expected after the new number")
+        self.assertTrue(form_action(body, 'name="code"'), "code form expected after the new number: " + page_text(body))
         self.assertEqual(self.old, attr(self.u, "phone_number"), "nothing changes before the code is verified")
         s, b, h = http("POST", form_action(body, 'name="code"'), {"code": "000000" if sms_code(new) != "000000" else "111111"}, opener=op, form=True)
         self.assertEqual(self.old, attr(self.u, "phone_number"), "a wrong code changes nothing")
@@ -95,7 +99,7 @@ class PhoneChange(unittest.TestCase):
         self.addCleanup(delete_user, victim)
         op, verifier, body = sign_in_with_pending_change(self.u)
         s, body, h = submit_new_number(op, body, victim["phone"])
-        self.assertTrue(form_action(body, 'name="code"'), "identical screen: nobody learns that the number is taken")
+        self.assertTrue(form_action(body, 'name="code"'), "identical screen: nobody learns that the number is taken: " + page_text(body))
         self.assertNotIn("already", kc.html.unescape(body).lower())
         before = last_sms(victim["phone"])
         s, b, h = http("POST", form_action(body, 'name="code"'), {"code": "123456"}, opener=op, form=True)
