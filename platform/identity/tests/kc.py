@@ -36,9 +36,9 @@ def http(method, url, data=None, headers=None, opener=None, form=False):
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
         with (opener or urllib.request.build_opener(_NoRedirect)).open(req, timeout=int(os.environ.get("KC_HTTP_TIMEOUT", "30"))) as r:
-            return r.status, r.read().decode(), dict(r.headers)
+            return r.status, r.read().decode(), {k.title(): v for k, v in r.headers.items()}   # HTTP/2 proxies (Render) lower-case header names
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode(), dict(e.headers)
+        return e.code, e.read().decode(), {k.title(): v for k, v in e.headers.items()}
 
 
 def admin_token():
