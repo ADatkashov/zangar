@@ -100,7 +100,7 @@ class Admin:
         self._tok = json.loads(b)["access_token"]
         return self._tok
 
-    def _raw(self, method, url, data=None, form=False, auth=True):
+    def _raw(self, method, url, data=None, form=False, auth=True, retry=True):
         headers = {}
         body = None
         if data is not None:
@@ -112,9 +112,13 @@ class Admin:
             headers["X-Zangar-Edge-Secret"] = os.environ["KC_EDGE_SECRET"]
         req = urllib.request.Request(url, data=body, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 return r.status, r.read().decode()
         except urllib.error.HTTPError as e:
+            if e.code == 401 and auth and retry:
+                # master-realm admin tokens live 60 s; a slow (free-tier, 0.1 CPU) server makes a long apply outlive the token
+                self._tok = None
+                return self._raw(method, url, data, form, auth, retry=False)
             return e.code, e.read().decode()
 
     def get(self, path, ok404=False):
@@ -384,7 +388,7 @@ def build(a, R, parent, items):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["apply", "check", "export", "validate"])
+    ap.add_argument("command", choices=["apply", "check", "export", "validate", "reset"])
     ap.add_argument("--env", required=True, choices=["local", "dev", "test", "prod"])
     ap.add_argument("--url", default=os.environ.get("KC_URL", "http://localhost:8180"))
     ap.add_argument("--allow-destructive", action="store_true")
@@ -394,6 +398,17 @@ def main():
     if args.command == "validate":
         print(f"policy validation passed for {args.env} ({realm['realm']}, {len(clients)} clients)")
         return 0
+    if args.command == "reset":
+        # Recreate a throw-away realm after a half-applied run. Never for prod; the realm must hold no users but the ones tests create.
+        if args.env not in ("dev", "local", "test"):
+            raise SystemExit("reset is refused outside dev/local/test")
+        a = Admin(args.url, dry=False)
+        users = a.get(f"/admin/realms/{realm['realm']}/users/count", ok404=True)
+        if users not in (None, 0) and os.environ.get("KC_RESET_CONFIRM") != "delete-realm-" + realm["realm"]:
+            raise SystemExit(f"realm {realm['realm']} has {users} user(s): set KC_RESET_CONFIRM=delete-realm-{realm['realm']} to delete it anyway")
+        s_, _b = a._raw("DELETE", f"{a.base}/admin/realms/{realm['realm']}")
+        print(f"reset: DELETE realm {realm['realm']} -> HTTP {s_} ({users if users is not None else 'absent'} users before)")
+        return 0 if s_ in (204, 404) else 1
     a = Admin(args.url, dry=args.command in ("check",))
     if args.command == "export":
         data = a._raw("POST", f"{a.base}/admin/realms/{realm['realm']}/partial-export?exportClients=true&exportGroupsAndRoles=true")

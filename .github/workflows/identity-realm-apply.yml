@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: apply = create/repair, check = report drift only
+        description: apply = create/repair, check = report drift only, reset = delete the throw-away DEV realm (refused when it has users)
         type: choice
-        options: [check, apply]
+        options: [check, apply, reset]
         default: apply
 permissions:
   contents: read
