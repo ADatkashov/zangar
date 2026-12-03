@@ -1,0 +1,78 @@
+/// Client-side view of the Home Services booking contract.
+///
+/// There is NO booking API in this repository yet (ADR-008 is only proposed). These types describe what the screens need so the
+/// real contract can be mapped onto them; see `docs/booking-contract-gap.md`. Nothing here is persisted by the app.
+enum BookingStatus { pending, confirmed, declined, cancelled }
+
+class ServiceOffer {
+  const ServiceOffer({
+    required this.id,
+    required this.title,
+    required this.summary,
+    required this.priceFromTenge,
+    required this.masterName,
+    this.photoUrl,
+    this.rating,
+    this.reviews,
+    this.included = const [],
+    this.hours,
+  });
+
+  final String id;
+  final String title;
+  final String summary;
+  final int priceFromTenge;
+  final String masterName;
+  final String? photoUrl;
+  final double? rating;
+  final int? reviews;
+  final List<String> included;
+  final String? hours;
+}
+
+/// A bookable slot as reported by the server. `available == false` is rendered as "Занято", never hidden.
+class TimeSlot {
+  const TimeSlot(this.start, {this.available = true});
+  final DateTime start;
+  final bool available;
+}
+
+class BookingDraft {
+  const BookingDraft({
+    required this.service,
+    required this.slot,
+    required this.street,
+    this.apartment = '',
+    this.comment = '',
+  });
+
+  final ServiceOffer service;
+  final DateTime slot;
+  final String street;
+  final String apartment;
+  final String comment;
+
+  String get address => [street.trim(), if (apartment.trim().isNotEmpty) 'кв. ${apartment.trim()}', 'Алматы'].join(', ');
+}
+
+class BookingRequest {
+  const BookingRequest({required this.id, required this.draft, required this.status});
+  final String id;
+  final BookingDraft draft;
+
+  /// Set only from the server's answer. The client never moves a request to `confirmed` by itself.
+  final BookingStatus status;
+}
+
+/// Thrown when the backend contract does not exist yet or cannot be reached.
+class ContractUnavailable implements Exception {
+  const ContractUnavailable(this.reason);
+  final String reason;
+  @override
+  String toString() => 'ContractUnavailable($reason)';
+}
+
+/// The slot was taken between the list and the submit (HTTP 409 in the future contract).
+class SlotTaken implements Exception {
+  const SlotTaken();
+}

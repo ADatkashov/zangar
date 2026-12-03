@@ -1,6 +1,6 @@
 # ZANGAR client app (apps/zangar_client)
 
-Flutter consumer app. This slice implements **sign-in only**: "Войти" -> existing branded Keycloak page in the system browser -> return -> session restored after restart -> refresh -> sign-out. No booking, Business/Pro/Control, Account Security UI, passkey management or phone-loss recovery. Android only (iOS is not configured and is not claimed).
+Flutter consumer app. Implemented: sign-in ("Войти" -> existing branded Keycloak page in the system browser -> return -> session restored after restart -> refresh -> sign-out) and the **Home Services booking screens** from Stitch (services -> service card -> date/time/address -> review -> status). The booking screens talk to two interfaces; **no booking API exists yet**, so the real build shows an honest "catalog not connected" state (see `docs/booking-contract-gap.md`). Design source and screen ids: `docs/design.md`. No Business/Pro/Control, payment, Account Security UI, passkey management or phone-loss recovery. Android only (iOS is not configured and is not claimed).
 
 ## How it is wired
 | Piece | Choice |

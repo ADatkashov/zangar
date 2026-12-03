@@ -14,6 +14,11 @@ Future<void> settle(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
+Future<void> openProfile(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('tab-profile')));
+  await t.pumpAndSettle();
+}
+
 Future<Harness> boot(WidgetTester t, {ColdStartPolicy? policy, Locale? locale}) async {
   final h = Harness(policy: policy);
   t.platformDispatcher.localesTestValue = [locale ?? const Locale('ru')];
@@ -43,6 +48,9 @@ void main() {
 
     h.browser.pending!.complete(h.browser.callbackFor(h.browser.lastUrl!));
     await settle(t);
+    // signed in: the Home tab shows; the session card lives in Profile
+    expect(find.byKey(const Key('tab-home')), findsOneWidget);
+    await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
     // cold start: new SDK session + controller + widget tree over the same Keystore
@@ -50,6 +58,7 @@ void main() {
     await t.pumpWidget(ZangarApp(controller: h.controller));
     await h.controller.bootstrap();
     await t.pumpAndSettle();
+    await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
     await t.tap(find.byKey(const Key('logout')));
@@ -106,6 +115,7 @@ void main() {
     final h = await boot(t);
     await t.tap(find.byKey(const Key('sign-in')));
     await settle(t);
+    await openProfile(t);
     await t.tap(find.byKey(const Key('refresh')));
     await settle(t);
     expect(find.byKey(const Key('refreshed')), findsOneWidget);
