@@ -1,0 +1,72 @@
+name: Identity DEV Smoke
+# Manual. Real checks against the DEPLOYED Render Free origin over HTTPS: OIDC discovery/JWKS, phone OTP (fake SMS) sign-in, PKCE,
+# refresh rotation and reuse rejection, logout, wrong code, concurrency 1/3/5/10, optional Render restart with session persistence,
+# optional idle wake-up measurement, and the admin-plane exposure tests (F5). No keep-alive traffic is ever sent.
+on:
+  workflow_dispatch:
+    inputs:
+      restart:
+        description: Restart the Render service and prove a pre-restart session survives
+        type: boolean
+        default: true
+      idle_wake:
+        description: After the checks, stay silent for 17 minutes, then measure the first request (Render Free sleeps after ~15 min idle)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: identity-dev-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Resolve origin and credentials (masked)
+        run: |
+          set -euo pipefail
+          svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          url=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); url=${url%/}
+          plan=$(echo "$svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.plan // empty')
+          [ "$plan" = free ] || { echo "::error::plan is '$plan', not free"; exit 1; }
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); pw=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_PASSWORD)
+          for v in "$edge" "$pw"; do echo "::add-mask::$v"; done
+          { echo "SID=$sid"; echo "KC_URL=$url"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "DEV_EDGE_SECRET=$edge"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+          echo "origin $url plan=$plan service=$sid"
+      - name: First request (this is the wake-up latency if the service was asleep)
+        run: |
+          t0=$(date +%s.%N)
+          for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+          echo "first successful /health/ready after $(printf '%.1f' $(echo "$(date +%s.%N) - $t0" | bc)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Real sign-in, rotation, logout, concurrency, restart
+        run: |
+          set -o pipefail
+          cd platform/identity/tests
+          DEV_RESTART=${{ inputs.restart && '1' || '0' }} python -u -m unittest test_dev_smoke -v 2>&1 | tee /tmp/smoke.log
+          { echo '### DEV smoke (Render Free)'; grep DEV_SMOKE_RESULT /tmp/smoke.log | sed 's/DEV_SMOKE_RESULT //' | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Admin plane exposure on the real origin (F5)
+        run: |
+          set -o pipefail
+          cd platform/identity/tests
+          IDENTITY_ORIGIN_URL="$KC_URL" IDENTITY_REALM=zangar-dev python -u -m unittest test_admin_exposure -v 2>&1 | tee /tmp/exposure.log
+      - name: Idle wake-up (no traffic for 17 minutes, then one request)
+        if: inputs.idle_wake
+        run: |
+          sleep 1020
+          t0=$(date +%s.%N)
+          curl -fsS -m 300 -o /dev/null -w "first request after idle: HTTP %{http_code} in %{time_total}s\n" "$KC_URL/realms/zangar-dev/.well-known/openid-configuration" | tee -a "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 3; done
+          echo "ready again after $(printf '%.1f' $(echo "$(date +%s.%N) - $t0" | bc)) s from the first request" | tee -a "$GITHUB_STEP_SUMMARY"
