@@ -56,5 +56,6 @@ jobs:
           set -euo pipefail
           sid=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=1" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d[0]["service"]["id"] if d else "")')
           test -n "$sid" || { echo "::error::Render service zangar-identity-dev does not exist yet; rotation refused (password would be lost)"; exit 1; }
-          export PASSWORD_SINK_CMD='python3 -c "import sys,json,urllib.request,os;r=urllib.request.Request(\"https://api.render.com/v1/services/'"$sid"'/env-vars/KC_DB_PASSWORD\",data=json.dumps({\"value\":sys.stdin.read()}).encode(),method=\"PUT\",headers={\"Authorization\":\"Bearer \"+os.environ[\"RENDER_API_KEY\"],\"Content-Type\":\"application/json\"});urllib.request.urlopen(r,timeout=30)"'
+          export SID=$sid
+          export PASSWORD_SINK_CMD='python3 platform/identity/scripts/render_env.py put KC_DB_PASSWORD'
           platform/identity/scripts/db-provision.sh rotate
