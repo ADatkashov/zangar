@@ -375,6 +375,24 @@ def reconcile_flows(a, realm_name, clients, destructive):
     return trusted
 
 
+REQUIRED_ACTIONS = {"ZANGAR_CHANGE_PHONE": "ZANGAR: change phone number", "CONFIGURE_RECOVERY_AUTHN_CODES": None}
+
+
+def reconcile_required_actions(a, realm_name):
+    """Required-action providers added after a realm was created are not registered in it: register and enable the ones we rely on."""
+    R = f"/admin/realms/{realm_name}"
+    if a.get(R, ok404=True) is None:
+        return
+    have = {r["alias"]: r for r in a.get(f"{R}/authentication/required-actions")}
+    for alias, name in REQUIRED_ACTIONS.items():
+        if alias not in have:
+            if name is None:
+                continue   # a native provider that this server does not offer: nothing to register
+            a.write("POST", f"{R}/authentication/register-required-action", {"providerId": alias, "name": name}, f"register required action {alias}")
+        elif not have[alias].get("enabled"):
+            a.write("PUT", f"{R}/authentication/required-actions/{alias}", {**have[alias], "enabled": True}, f"enable required action {alias}")
+
+
 def build(a, R, parent, items):
     for kind, name, req, rest in items:
         q = urllib.parse.quote(parent)
@@ -424,6 +442,7 @@ def main():
         print(f"exported {realm['realm']} to {args.output} (no users, no credentials; secrets are masked by Keycloak)")
         return 0
     reconcile_realm(a, realm, args.allow_destructive)
+    reconcile_required_actions(a, realm["realm"])
     trusted = reconcile_flows(a, realm["realm"], clients, args.allow_destructive)
     untrusted = [f[0] for f in map(flow_spec, clients) if f and f[0] not in trusted and not a.dry]
     if untrusted:

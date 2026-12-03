@@ -154,15 +154,19 @@ public class PhoneOtpAuthenticator implements Authenticator {
      * without storing the number, the code or any token. Never pass secrets here.
      */
     private static void audit(AuthenticationFlowContext ctx, String what, String phone) {
+        audit(ctx.getEvent(), what, phone);
+    }
+
+    static void audit(org.keycloak.events.EventBuilder base, String what, String phone) {
         try {
-            ctx.getEvent().clone().event(EventType.CUSTOM_REQUIRED_ACTION).detail("zangar_audit", what)
+            base.clone().event(EventType.CUSTOM_REQUIRED_ACTION).detail("zangar_audit", what)
                     .detail("phone_ref", Settings.get().hasher.id(phone == null ? "none" : phone).substring(0, 12)).success();
         } catch (RuntimeException e) {
             LOG.warn("audit event could not be written");   // auditing must never break sign-in, and must not log the cause (could echo input)
         }
     }
 
-    private OtpService service(KeycloakSession session) {
+    static OtpService service(KeycloakSession session) {
         Settings s = Settings.get();
         AtomicStore store = new KeycloakStore(session.singleUseObjects());
         SmsProvider resilient = new ResilientSmsProvider(new FakeSmsProvider(store, s.hasher), store, s.hasher::id, Clock.systemUTC(),
