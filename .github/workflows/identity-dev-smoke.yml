@@ -62,11 +62,12 @@ jobs:
           set -o pipefail
           cd platform/identity/tests
           IDENTITY_ORIGIN_URL="$KC_URL" IDENTITY_REALM=zangar-dev python -u -m unittest test_admin_exposure -v 2>&1 | tee /tmp/exposure.log
-      - name: Idle wake-up (no traffic for 17 minutes, then one request)
+      - name: Idle probe, step 1 - create a session, then send NO traffic
+        if: inputs.idle_wake
+        run: cd platform/identity/tests && STATE_FILE="$RUNNER_TEMP/idle.json" python -u dev_idle_probe.py prepare
+      - name: Idle probe, step 2 - 17 minutes of silence (Render Free sleeps after ~15), then the first request
         if: inputs.idle_wake
         run: |
           sleep 1020
-          t0=$(date +%s.%N)
-          curl -fsS -m 300 -o /dev/null -w "first request after idle: HTTP %{http_code} in %{time_total}s\n" "$KC_URL/realms/zangar-dev/.well-known/openid-configuration" | tee -a "$GITHUB_STEP_SUMMARY"
-          for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 3; done
-          echo "ready again after $(printf '%.1f' $(echo "$(date +%s.%N) - $t0" | bc)) s from the first request" | tee -a "$GITHUB_STEP_SUMMARY"
+          cd platform/identity/tests && STATE_FILE="$RUNNER_TEMP/idle.json" python -u dev_idle_probe.py verify | tee /tmp/idle.log
+          { echo '### Idle wake-up (Render Free)'; grep DEV_IDLE_RESULT /tmp/idle.log | sed 's/DEV_IDLE_RESULT //' | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"

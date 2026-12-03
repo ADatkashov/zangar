@@ -28,7 +28,7 @@ def get(url, method="GET"):
 
 # Everything an anonymous visitor must never reach on the origin (no admin login page either: nothing to brute force).
 ADMIN_PATHS = ["/admin/", "/admin/master/console/", f"/admin/realms/{'{r}'}", "/admin/realms", "/realms/master", "/realms/master/protocol/openid-connect/auth?client_id=security-admin-console&response_type=code&redirect_uri=x",
-               "/metrics", "/health", "/health/live", "/q/metrics", "/resources/master/admin/en/", "/admin/serverinfo"]
+               "/metrics", "/q/metrics", "/resources/master/admin/en/", "/admin/serverinfo"]
 PUBLIC_OK = ["/realms/{r}/.well-known/openid-configuration", "/realms/{r}/protocol/openid-connect/certs"]
 
 
@@ -40,9 +40,16 @@ class OriginDoesNotExposeAdministration(unittest.TestCase):
             self.assertIn(code, (401, 403, 404), f"{path} answered {code} on the origin (anonymous)")
             self.assertNotIn("Keycloak Administration Console", body)
 
-    def test_readiness_is_the_only_management_path_and_leaks_no_details(self):
+    def test_health_endpoints_leak_no_connection_details(self):
+        # /health, /health/live, /health/ready share the public port (Render needs a DB-aware readiness check there). They list
+        # check NAMES only (finding F11, accepted); /metrics and the full management interface stay unpublished (404 above).
         code, _, body = get(ORIGIN + "/health/ready")
         self.assertIn(code, (200, 503))
+        for extra in ("/health", "/health/live"):
+            c, _, b = get(ORIGIN + extra)
+            self.assertIn(c, (200, 404, 503))
+            for needle in ("jdbc", "password", "neon.tech", "keycloak_app", "postgres://"):
+                self.assertNotIn(needle, b.lower(), extra)
         # F11 residual (accepted, documented): readiness lists check NAMES. It must never leak connection details or credentials.
         for needle in ("jdbc", "password", "neon.tech", "keycloak_app", "postgres://"):
             self.assertNotIn(needle, body.lower())
