@@ -1,0 +1,55 @@
+name: Home Services DEV Device Login
+# Manual. DEV SMS is a FAKE provider (no SMS reaches phones). This waits for a code sent to ONE fixed SYNTHETIC test number and prints it, so the owner
+# can sign in on a phone. Creates and deletes nothing. The number and one-time fake codes are not personal data.
+on:
+  workflow_dispatch:
+    inputs:
+      window_minutes:
+        description: How long to wait for sign-in attempts (minutes)
+        type: string
+        default: "15"
+permissions:
+  contents: read
+concurrency:
+  group: home-services-dev-device-login
+  cancel-in-progress: false
+jobs:
+  device-login:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Resolve origins and credentials (masked)
+        run: |
+          set -euo pipefail
+          idsvc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          kc=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); kc=${kc%/}
+          hs=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+               | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty'); hs=${hs%/}
+          [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$hs" ] || { echo "::error::Identity or Home Services (free) service not found"; exit 1; }
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
+          { echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "HS_URL=$hs"; echo "DEV_EDGE_SECRET=$edge"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+          echo "identity=$kc home-services=$hs"
+      - name: Wake Identity (Render Free may be asleep)
+        run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Wait for the fake SMS code of the synthetic number and show it
+        env:
+          WINDOW_MINUTES: ${{ inputs.window_minutes }}
+        run: |
+          python -u services/home-services/ops/dev_device_login.py 2>&1 | tee /tmp/hs-login.log &
+          pid=$!
+          for i in $(seq 1 120); do grep -q "DEVICE_LOGIN number" /tmp/hs-login.log 2>/dev/null && break; sleep 1; done
+          { echo "### Device sign-in (DEV, fake SMS)"; grep "DEVICE_LOGIN number" /tmp/hs-login.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+          wait $pid
+          { grep -E "DEVICE_LOGIN (code|done)" /tmp/hs-login.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
