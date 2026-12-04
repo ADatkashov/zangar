@@ -57,7 +57,8 @@ resource "render_web_service" "this" {
   region                     = var.region
   num_instances              = var.num_instances
   health_check_path          = var.health_check_path
-  max_shutdown_delay_seconds = 30
+  # Render rejects this setting on free-tier services (found by the first apply, run 47391070031); Spring still shuts down gracefully.
+  max_shutdown_delay_seconds = var.plan == "free" ? null : 30
 
   runtime_source = {
     image = {
