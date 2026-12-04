@@ -85,7 +85,8 @@ def main():
         day = (dt.datetime.now(ZONE) + dt.timedelta(days=2)).date()
         s, slots = call("GET", f"/api/v1/services/{sid}/slots?date={day}", a)
         expect(s == 200 and len(slots) == 9 and all(x["available"] for x in slots), f"slots: {s} {slots}")
-        expect(slots[0]["start"].endswith("+06:00"), "slots must be in Asia/Almaty offset")
+        first_dt = dt.datetime.fromisoformat(slots[0]["start"])
+        expect(first_dt.utcoffset() == first_dt.astimezone(ZONE).utcoffset() and first_dt.hour == 9, "slots must be on the Asia/Almaty wall clock")
         slot = slots[3]["start"]
         step("slots", day=str(day), count=len(slots), first=slots[0]["start"])
 
