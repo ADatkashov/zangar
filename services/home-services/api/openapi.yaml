@@ -1,0 +1,212 @@
+openapi: 3.1.0
+info:
+  title: ZANGAR Home Services API
+  version: 1.0.0
+  description: |
+    Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
+    roles `consumer` / `business` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
+    Errors always have the shape {code, message, correlationId, timestamp}; codes are stable, messages carry no personal data.
+    A booking request is created `pending`. Only the partner (or the consumer, for cancellation) changes its status, on the
+    server; clients never send a status.
+servers:
+  - url: https://home-services-dev.example.invalid   # DEV is not deployed yet; see NEXT_TASK.md
+security:
+  - bearer: []
+paths:
+  /api/v1/services:
+    get:
+      operationId: listServices
+      summary: Active services of a city (role consumer)
+      parameters:
+        - {name: city, in: query, required: false, schema: {type: string, default: almaty}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Service'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/services/{id}:
+    get:
+      operationId: getService
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/services/{id}/slots:
+    get:
+      operationId: listSlots
+      summary: Every grid slot of a day (Asia/Almaty); busy and past slots have available=false
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: date, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Slot'}}}}}
+        '422': {description: date_out_of_range (before today or more than 60 days ahead), content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/booking-requests:
+    get:
+      operationId: listMyBookingRequests
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/BookingRequest'}}}}}
+    post:
+      operationId: createBookingRequest
+      summary: Creates a pending request. Idempotent per (caller, Idempotency-Key).
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8,64}$'}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateBookingRequest'}}}
+      responses:
+        '201': {description: Created (status pending), content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
+        '200': {description: Replay of an earlier request with the same key, content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
+        '400': {description: validation_failed | idempotency_key_required}
+        '404': {description: service_not_found}
+        '409': {description: slot_taken}
+        '422': {description: invalid_slot | idempotency_key_reused}
+  /api/v1/booking-requests/{id}:
+    get:
+      operationId: getMyBookingRequest
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
+        '404': {description: booking_not_found (also for another consumer's request)}
+  /api/v1/booking-requests/{id}/cancel:
+    post:
+      operationId: cancelBookingRequest
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: status cancelled, content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state (already declined or cancelled)}
+  /api/v1/partner/booking-requests:
+    get:
+      operationId: listPartnerBookingRequests
+      summary: Requests of the caller's partner (role business; tenant resolved server-side)
+      parameters:
+        - {name: status, in: query, required: false, schema: {$ref: '#/components/schemas/Status'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}}
+        '403': {description: not_a_partner}
+  /api/v1/partner/booking-requests/{id}/confirm:
+    post:
+      operationId: confirmBookingRequest
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: status confirmed, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '404': {description: booking_not_found (also for another tenant's request)}
+        '409': {description: invalid_state (only pending can be decided)}
+  /api/v1/partner/booking-requests/{id}/decline:
+    post:
+      operationId: declineBookingRequest
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: status declined, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state}
+  /api/v1/partner/services:
+    get:
+      operationId: listPartnerServices
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Service'}}}}}
+    post:
+      operationId: createPartnerService
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateService'}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '422': {description: invalid_hours}
+  /api/v1/control/partners:
+    post:
+      operationId: createPartner
+      summary: Onboards a partner and links the business user (role control)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [name, memberSubject], properties: {name: {type: string}, memberSubject: {type: string}}}}}
+      responses:
+        '201': {description: Created}
+        '409': {description: already_linked}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+  responses:
+    Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Status: {type: string, enum: [pending, confirmed, declined, cancelled]}
+    Error:
+      type: object
+      required: [code, message, correlationId, timestamp]
+      properties: {code: {type: string}, message: {type: string}, correlationId: {type: string}, timestamp: {type: string, format: date-time}}
+    Service:
+      type: object
+      required: [id, title, summary, priceFrom, currency, city, master, included, hours, slotMinutes]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        summary: {type: string}
+        priceFrom: {type: integer}
+        currency: {type: string, example: KZT}
+        city: {type: string}
+        master:
+          type: object
+          required: [name, reviews]
+          properties: {name: {type: string}, photoUrl: {type: [string, 'null']}, rating: {type: [number, 'null']}, reviews: {type: integer}}
+        included: {type: array, items: {type: string}}
+        hours: {type: object, properties: {start: {type: string}, end: {type: string}}}
+        slotMinutes: {type: integer}
+    Slot:
+      type: object
+      required: [start, available]
+      properties: {start: {type: string, format: date-time}, available: {type: boolean}}
+    CreateBookingRequest:
+      type: object
+      required: [serviceId, slot, street, apartment]
+      properties:
+        serviceId: {type: string, format: uuid}
+        slot: {type: string, format: date-time, description: One of the `start` values returned by listSlots}
+        street: {type: string, maxLength: 200}
+        apartment: {type: string, maxLength: 20}
+        note: {type: [string, 'null'], maxLength: 500}
+    BookingRequest:
+      type: object
+      required: [id, status, serviceId, serviceTitle, slot, street, apartment, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/Status'}
+        serviceId: {type: string, format: uuid}
+        serviceTitle: {type: string}
+        slot: {type: string, format: date-time}
+        street: {type: string}
+        apartment: {type: string}
+        note: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    PartnerBookingRequest:
+      type: object
+      description: Same as BookingRequest without updatedAt and without any consumer identity.
+      required: [id, status, serviceId, serviceTitle, slot, street, apartment, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/Status'}
+        serviceId: {type: string, format: uuid}
+        serviceTitle: {type: string}
+        slot: {type: string, format: date-time}
+        street: {type: string}
+        apartment: {type: string}
+        note: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+    CreateService:
+      type: object
+      required: [city, title, summary, priceFrom, masterName]
+      properties:
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        title: {type: string}
+        summary: {type: string}
+        priceFrom: {type: integer, minimum: 0}
+        masterName: {type: string}
+        masterPhotoUrl: {type: [string, 'null'], pattern: '^https://'}
+        rating: {type: [number, 'null'], minimum: 0, maximum: 5}
+        reviews: {type: [integer, 'null'], minimum: 0}
+        included: {type: array, maxItems: 12, items: {type: string}}
+        workStart: {type: string, example: '09:00'}
+        workEnd: {type: string, example: '20:00'}
+        slotMinutes: {type: integer, minimum: 15, maximum: 480}

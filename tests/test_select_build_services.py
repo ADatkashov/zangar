@@ -24,3 +24,19 @@ class BuildSelectionTest(unittest.TestCase):
     def test_planned_is_not_built(self):
         with TemporaryDirectory() as tmp:
             self.assertEqual([], select({"taxi"}, {"taxi": {}}, Path(tmp)))
+
+    def test_own_pipeline_service_is_not_in_the_fixture_matrix(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "home-services"
+            folder.mkdir()
+            (folder / "Dockerfile").touch()
+            services = {"home-services": {"implementation": "own-pipeline"}}
+            self.assertEqual([], select({"home-services"}, services, root))
+            (folder / "build.sh").touch()
+            with self.assertRaises(ValueError):
+                select({"home-services"}, services, root)
+            (folder / "build.sh").unlink()
+            (folder / "Dockerfile").unlink()
+            with self.assertRaises(ValueError):
+                select(set(), services, root)

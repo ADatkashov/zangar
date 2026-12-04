@@ -1,0 +1,20 @@
+# One-shot migration job: SPRING_PROFILES_ACTIVE=migrate. Uses migration credentials only; no web server.
+spring:
+  main:
+    web-application-type: none
+  datasource:
+    url: ${DB_URL}
+    username: ${MIGRATION_USER}
+    password: ${MIGRATION_PASSWORD}
+    hikari:
+      maximum-pool-size: 1
+  flyway:
+    enabled: true
+    url: ${DB_URL}
+    user: ${MIGRATION_USER}
+    password: ${MIGRATION_PASSWORD}
+zangar:
+  security:
+    issuer: unused
+    audience: unused
+    jwk-set-uri: http://localhost/unused

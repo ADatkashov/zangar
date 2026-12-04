@@ -1,5 +1,7 @@
 # Booking contract: what exists and what is missing
 
+> **Update 2026-12-03:** the backend now exists as `services/home-services` (contract `services/home-services/api/openapi.yaml`, ADR-008 accepted). It is **not deployed** and the app does **not** call it yet: the app still wires `NotConnectedBackend`. The table below remains the list of calls the app needs; the service implements all of them (plus `cancel`, which the app does not use yet). Remaining client work: an HTTP `ServiceCatalog`/`BookingApi` (Bearer token from the SDK, `Idempotency-Key`, mapping `409 slot_taken` to `SlotTaken`), after a DEV deployment exists.
+
 State of `main` at 015053b: there is **no** booking, catalog, slot or partner-confirmation API in this repository (`services/` holds only the CI fixtures `geography` and `feature-flags`; ADR-008 "Backend Platform Foundation" is *Proposed*, "no business MVP before owner agreement"). The consumer app therefore wires the screens to two interfaces (`lib/booking/repository.dart`) and the real build uses `NotConnectedBackend`, which fails every call with `ContractUnavailable`; the UI says "Каталог услуг пока не подключён". No sample data is shown in the real app.
 
 ## Needed from the backend (minimum for this scenario)

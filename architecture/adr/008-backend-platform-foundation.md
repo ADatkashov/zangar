@@ -1,6 +1,6 @@
 # ADR-008: Backend Platform Foundation (transition plan from Identity Foundation)
 
-Status: Proposed (needs owner agreement before any implementation; no business MVP starts before it)
+Status: Accepted by the owner on 2026-12-03 (chat: "Принимаю ADR-008, делай API бронирования"). The first business vertical is Home Services; its booking API is `services/home-services`. Items 1-10 are implemented incrementally; see NEXT_TASK.md for what is actually done.
 Date: 2026-12-03
 
 ## Context
