@@ -45,12 +45,18 @@ public final class OtpService {
     private final Hasher hasher;
     private final SecureRandom random = new SecureRandom();
     private final Clock clock;
+    private final TestNumbers testNumbers;
 
     public OtpService(AtomicStore store, SmsProvider sms, Hasher hasher, Clock clock) {
+        this(store, sms, hasher, clock, TestNumbers.none());
+    }
+
+    public OtpService(AtomicStore store, SmsProvider sms, Hasher hasher, Clock clock, TestNumbers testNumbers) {
         this.store = store;
         this.sms = sms;
         this.hasher = hasher;
         this.clock = clock;
+        this.testNumbers = testNumbers;
     }
 
     /**
@@ -69,7 +75,8 @@ public final class OtpService {
         if (!slot("phone", id, cfg.sendsPerPhonePerHour()) || !slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
             return SendResult.RATE_LIMITED;
         }
-        String code = digits(cfg.length());
+        String fixed = testNumbers.codeFor(phone, cfg.length());   // synthetic non-production numbers only (see TestNumbers)
+        String code = fixed != null ? fixed : digits(cfg.length());
         byte[] salt = new byte[16];
         random.nextBytes(salt);
         String saltB64 = b64(salt);

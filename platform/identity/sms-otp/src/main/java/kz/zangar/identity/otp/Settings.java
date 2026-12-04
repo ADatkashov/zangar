@@ -8,12 +8,14 @@ public final class Settings {
     public final String env;
     public final String providerId;
     public final OtpService.Hasher hasher;
+    public final TestNumbers testNumbers;
     public final ResilientSmsProvider.Shared smsShared = new ResilientSmsProvider.Shared();
 
-    private Settings(String env, String providerId, OtpService.Hasher hasher) {
+    private Settings(String env, String providerId, OtpService.Hasher hasher, TestNumbers testNumbers) {
         this.env = env;
         this.providerId = providerId;
         this.hasher = hasher;
+        this.testNumbers = testNumbers;
     }
 
     private static volatile Settings instance;
@@ -35,6 +37,7 @@ public final class Settings {
         String env = getenv.apply("ZANGAR_ENV");
         String provider = getenv.apply("ZANGAR_SMS_PROVIDER");
         SmsProviders.validate(env, provider, getenv.apply("ZANGAR_OTP_FIXED_CODE"));
+        TestNumbers testNumbers = TestNumbers.parse(env, getenv.apply("ZANGAR_OTP_TEST_NUMBERS"), getenv.apply("ZANGAR_OTP_TEST_CODE"));
         String pepper = getenv.apply("ZANGAR_OTP_PEPPER");
         rejectPlaceholder(pepper);
         byte[] key;
@@ -46,7 +49,7 @@ public final class Settings {
         } else {
             throw new IllegalStateException("ZANGAR_OTP_PEPPER (>= 32 chars, from the secret store) is required outside local");
         }
-        instance = new Settings(env.strip().toLowerCase(), provider, new OtpService.Hasher(key));
+        instance = new Settings(env.strip().toLowerCase(), provider, new OtpService.Hasher(key), testNumbers);
         return instance;
     }
 
