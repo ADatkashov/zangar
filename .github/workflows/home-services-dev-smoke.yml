@@ -1,0 +1,46 @@
+name: Home Services DEV Smoke
+# Manual. REAL end-to-end check of the deployed Home Services on Render Free: separate consumer and partner accounts obtained from the shared
+# Identity DEV Keycloak (phone OTP with the fake SMS provider; needs the already-authorised DEV admin credentials stored on the Identity Render
+# service), consumer creates pending -> partner confirms through the API -> consumer sees confirmed. Test users are deleted afterwards.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: home-services-dev-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Resolve origins and credentials (masked)
+        run: |
+          set -euo pipefail
+          idsvc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          kc=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); kc=${kc%/}
+          hs=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+               | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty'); hs=${hs%/}
+          [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$hs" ] || { echo "::error::Identity or Home Services (free) service not found"; exit 1; }
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
+          { echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "HS_URL=$hs"; echo "DEV_EDGE_SECRET=$edge"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+          echo "identity=$kc home-services=$hs"
+      - name: Wake Identity (Render Free may be asleep)
+        run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Real flow - create pending, retry, busy slot, partner confirms, consumer sees confirmed
+        run: |
+          set -o pipefail
+          python -u services/home-services/ops/dev_smoke.py 2>&1 | tee /tmp/hs-smoke.log
+          { echo '### Home Services DEV smoke (Render Free)'; grep -E 'STEP|DEV_HS_SMOKE_RESULT' /tmp/hs-smoke.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"

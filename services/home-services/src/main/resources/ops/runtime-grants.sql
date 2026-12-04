@@ -1,3 +1,7 @@
--- Explicit grants for the runtime role (never default privileges). Run by the provisioning role after migrations.
--- Replace :runtime_role with the service's runtime role. Flyway history is intentionally not granted.
+-- STEP 3 of the DB order: explicit grants for the runtime role (never default privileges). Run by the migration owner AFTER Flyway succeeded,
+-- because it references the tables the migrations created. Idempotent. Replace :runtime_role with the service's runtime role (a plain,
+-- lower-case identifier). Flyway history and every other object are intentionally not granted; DELETE/TRUNCATE are not granted either
+-- (requests are cancelled/declined by status, never removed).
+GRANT USAGE ON SCHEMA public TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON partner, partner_member, service_offer, booking_request TO :runtime_role;
+REVOKE ALL ON flyway_schema_history FROM :runtime_role;

@@ -188,3 +188,19 @@ After PR #68 (main 0e614a0): Terraform Plan run 47284080085 (3 add / 0 change / 
 VERIFIED independently with read-only Neon API calls (describe project, list databases): project, region, PG version, free plan, and database owner as above. NOT verified: HCP state contents, drift plan after apply (expect no changes), isolation of other Neon projects (not touched), the migration role password (never read).
 Cost: $0. Render: nothing created. No runtime role yet, no schema migrated, no service deployed.
 Next actions (in order): (1) drift plan on dev (expect 0 changes); (2) provisioning workflow for the least-privilege runtime role (password generated in-runner, never in Git; same pattern as Identity F12) + apply `ops/runtime-grants.sql`; (3) run the Flyway migration job against `zangar_home_services` (profile `migrate`, migration role); (4) image publish + Render Free service in Terraform + deploy-by-digest workflow; (5) smoke with a real Keycloak token; (6) Flutter HTTP client.
+
+## Handoff 2026-12-04 (session 9) - DEV deploy pipeline for Home Services (status split + corrected order)
+STATUS SPLIT (updated at every handoff; read this first):
+- MERGED to main (0e614a0): booking API service (#67), Neon `store_password` fix (#68). Nothing else.
+- IN THIS PR (#69, draft; not merged): independent image pipeline, DB provisioning workflow, Render Free Terraform, deploy-by-digest workflow, DEV smoke workflow. Evidence is listed below only after CI ran.
+- DEPLOYED: only the 3 Neon resources (Terraform Apply 47284144501): project blue-unit-70933676, database `zangar_home_services`, role `home_services_migrator`. No Render service, no runtime role, no schema, no image published.
+- VERIFIED ON LIVE DEV: nothing for Home Services yet (no live request has reached the API).
+- VERIFIED ON A DEVICE: nothing (no emulator here: no /dev/kvm; Samsung steps in apps/zangar_client/README.md). The client app still shows "not connected" for the booking screens.
+CORRECTED ORDER (the earlier handoff put grants before migrations; `ops/runtime-grants.sql` references tables, so it must come after Flyway):
+1. Drift plan of the existing dev Terraform (`terraform-plan.yml`, environment dev, nothing else ticked): expect 0 changes.
+2. Merge this PR (owner), then Home Services Image publishes the image by digest from main (signed, attested).
+3. Plan with `home_services_free=true` (scope-guarded: only `module.render["home-services"]` may be created; paid plan refused by module validation and by the plan workflow). OWNER approval for Apply (AGENTS.md: new Render resource). Needs a Render registry credential for the private GHCR package (repository variable HOME_SERVICES_REGISTRY_CREDENTIAL_ID, falls back to IDENTITY_REGISTRY_CREDENTIAL_ID) or a public package: owner action.
+4. `Home Services DB` workflow (GitHub Actions, not a Render pre-deploy): runtime role (NOLOGIN) -> Flyway as `home_services_migrator` from the signed digest (run twice) -> `runtime-grants.sql` (refused unless migrations ran) -> privilege tests twice -> lockdown; then mode `rotate` writes DB_URL/DB_USER/DB_PASSWORD to Render only.
+5. `Home Services Deploy` by digest, then `Home Services DEV Smoke` (consumer A/B, partner and a temporary control user from the shared Keycloak; pending -> confirmed).
+6. Flutter HTTP client (next PR, after this one is merged).
+OPEN: control token audience (`zangar-api` today, ADR wants `zangar-control-api`): the smoke onboards the partner with a temporary `control` user; if the realm rejects that audience the smoke fails and says so. Smoke offers titled "[DEV smoke]" remain in the Almaty catalog (runtime role cannot DELETE; no deactivate endpoint yet).

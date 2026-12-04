@@ -1,0 +1,116 @@
+name: Home Services Image
+# Signed, attested Home Services image in GHCR: ghcr.io/adatkashov/zangar-home-services (own pipeline, never built with Home Services)
+# PRs: build + scan only (no push, no packages permission). main/tag: publish by digest, SBOM, provenance, keyless signature,
+# then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
+on:
+  pull_request:
+    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
+  push:
+    branches: [main]
+    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
+    tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: home-services-image-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/adatkashov/zangar-home-services
+jobs:
+  build:
+    name: Build and scan (no publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      epoch: ${{ steps.epoch.outputs.epoch }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: epoch
+        run: echo "epoch=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (pinned base digest, commit-time timestamps)
+        uses: docker/build-push-action@v6
+        with:
+          context: services/home-services
+          load: true
+          tags: zangar-home-services:scan
+          build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
+          outputs: type=docker,rewrite-timestamp=true
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Vulnerability scan (CRITICAL with a fix fails the build)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
+            image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-home-services:scan
+      - name: Image must contain no environment secrets or test material
+        run: |
+          docker run --rm --entrypoint sh zangar-home-services:scan -c 'env' | grep -iE 'PASSWORD|SECRET|TOKEN' && { echo '::error::secret-like env in image'; exit 1; } || true
+
+  publish:
+    name: Publish by digest, sign, attest, verify
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/home-services-v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write      # push to GHCR (this job only)
+      id-token: write      # keyless signing (Sigstore OIDC)
+      attestations: write  # build provenance attestation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false           # never `latest`: deployments pin digests
+          tags: |
+            type=sha,format=long,prefix=sha-
+            type=match,pattern=home-services-v(\d+\.\d+\.\d+),group=1
+          labels: |
+            org.opencontainers.image.title=zangar-home-services
+            org.opencontainers.image.description=ZANGAR Home Services booking API
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: services/home-services
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: SOURCE_DATE_EPOCH=${{ needs.build.outputs.epoch }}
+          outputs: type=registry,rewrite-timestamp=true
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the digest (keyless)
+        run: cosign sign --yes "${IMAGE}@${{ steps.build.outputs.digest }}"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Verify signature, provenance and digest-to-commit binding
+        run: |
+          d="${{ steps.build.outputs.digest }}"
+          cosign verify "${IMAGE}@${d}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/home-services-image\.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          rev=$(docker buildx imagetools inspect "${IMAGE}@${d}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
+          test "$rev" = "$GITHUB_SHA" || { echo "::error::image revision label ($rev) != commit $GITHUB_SHA"; exit 1; }
+          printf '%s@%s\n' "$IMAGE" "$d" > image-ref.txt
+          echo "### Home Services image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${IMAGE}@${d}\` built from \`${GITHUB_SHA}\` (signed, attested, SBOM + provenance attached)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-services-image-ref
+          path: image-ref.txt
+          retention-days: 90
