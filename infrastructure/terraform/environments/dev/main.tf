@@ -9,6 +9,8 @@ module "neon" {
   source    = "../../modules/neon-project"
   name      = "zangar-dev"
   region_id = var.neon_region
+  # Neon rejects "no" (HTTP 400 "opting out of storing passwords is not supported yet", found by the first dev apply, run 47283805065).
+  store_password = "yes"
 }
 
 module "database" {
