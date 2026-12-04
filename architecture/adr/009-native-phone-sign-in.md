@@ -28,6 +28,8 @@ SDK/app: `NativePhoneSignIn` in `zangar_identity` (request, verify, code exchang
 ## Spike (this PR)
 A throwaway provider (`platform/identity/spikes/native-code`, test image only, never in the production jar or image) skips the phone proof and answers one question: can a custom endpoint mint a standard authorization code without a browser, with the same token result as the browser flow? `identity-native-spike.yml` runs real-token tests: code issued, no cookies, nonce in the ID token, claims equal to the browser flow, PKCE binding, single use, refresh rotation and reuse detection, logout revocation, other clients and bad redirect/challenge refused, endpoint not public, disabled user refused, pending required action -> `use_browser`, LOGIN event written.
 
+Result (CI, real Keycloak 26.8.2, head f02ff94): 10/10 tests green; see NEXT_TASK.md (session 9, part 8). The first run found a browser cookie leak, fixed by construction (item 6).
+
 Gate: if the spike cannot be made green without unsafe workarounds, this ADR is withdrawn and the app stays on the browser flow (optionally with Custom Tabs).
 
 ## Consequences and risks
