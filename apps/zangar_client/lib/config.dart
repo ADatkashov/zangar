@@ -12,6 +12,10 @@ class AppConfig {
   /// `zangar-client`, redirect `zangar://callback` (exactly as registered in the realm, no wildcard).
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.client, issuer: issuer);
 
+  /// Home Services DEV origin (Render Free). Override with `--dart-define=ZANGAR_HOME_SERVICES_URL=https://...`; the deployed URL is
+  /// printed by the Home Services Deploy workflow. Nothing secret here.
+  static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL', defaultValue: 'https://zangar-dev-home-services.onrender.com');
+
   /// Public OIDC discovery document: used to wake the free-tier Identity service before opening the browser.
   static Uri warmUpProbe() => Uri.parse('$issuer/.well-known/openid-configuration');
 }

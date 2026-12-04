@@ -1,0 +1,199 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+import 'models.dart';
+import 'repository.dart';
+
+/// Sends an authenticated request. The real app passes `IdentitySession.send` (Bearer token from the shared Identity SDK, one refresh
+/// and retry on 401). Tests pass a function over a fake server.
+typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
+
+/// The server answered with an error that has no dedicated client meaning (problem body: code, message, correlationId).
+class BookingApiException implements Exception {
+  const BookingApiException(this.status, this.code, [this.correlationId]);
+  final int status;
+  final String code;
+  final String? correlationId;
+  @override
+  String toString() => 'BookingApiException($status, $code, $correlationId)';
+}
+
+/// Real implementation of the Home Services contract (`services/home-services/api/openapi.yaml`).
+/// - catalog and slots come from the server; nothing is invented on the client;
+/// - the booking status is only ever what the server reports;
+/// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
+/// - `409 slot_taken` becomes [SlotTaken].
+class HttpBackend implements ServiceCatalog, BookingApi {
+  HttpBackend({
+    required this.baseUrl,
+    required this.send,
+    this.city = 'almaty',
+    this.timeout = const Duration(seconds: 100), // Render Free may need about a minute to wake up
+    String Function()? newKey,
+  }) : _newKey = newKey ?? _randomKey;
+
+  final String baseUrl;
+  final AuthorizedSend send;
+  final String city;
+  final Duration timeout;
+  final String Function() _newKey;
+
+  final Map<String, ServiceOffer> _offers = {};
+  final Map<String, String> _keys = {};
+  String _offset = '+05:00'; // learned from the slots answer (Asia/Almaty); never assumed once the server has spoken
+
+  static String _randomKey() {
+    final r = Random.secure();
+    return 'cl-${List.generate(24, (_) => r.nextInt(16).toRadixString(16)).join()}';
+  }
+
+  Uri _u(String path, [Map<String, String>? q]) => Uri.parse('$baseUrl$path').replace(queryParameters: q);
+
+  Future<Object?> _json(http.BaseRequest Function() build, {Set<int> ok = const {200, 201}}) async {
+    final res = await send(build).timeout(timeout);
+    if (ok.contains(res.statusCode)) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    String code = 'http_${res.statusCode}';
+    String? cid;
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) {
+        code = (p['code'] as String?) ?? code;
+        cid = p['correlationId'] as String?;
+      }
+    } on FormatException {
+      // not a problem body (proxy page, cold start): keep the status-based code
+    }
+    if (res.statusCode == 409 && code == 'slot_taken') throw const SlotTaken();
+    throw BookingApiException(res.statusCode, code, cid);
+  }
+
+  http.Request _get(Uri u) => http.Request('GET', u)..headers['Accept'] = 'application/json';
+
+  // ---- catalog -----------------------------------------------------------------------------------------------------
+
+  @override
+  Future<List<ServiceOffer>> listServices() async {
+    final body = await _json(() => _get(_u('/api/v1/services', {'city': city}))) as List<dynamic>;
+    final offers = [for (final o in body) _offer(o as Map<String, dynamic>)];
+    for (final o in offers) {
+      _offers[o.id] = o;
+    }
+    return offers;
+  }
+
+  static ServiceOffer _offer(Map<String, dynamic> j) {
+    final master = (j['master'] as Map<String, dynamic>?) ?? const {};
+    final hours = j['hours'] as Map<String, dynamic>?;
+    String hm(Object? t) => t == null ? '' : t.toString().substring(0, 5);
+    return ServiceOffer(
+      id: j['id'] as String,
+      title: j['title'] as String,
+      summary: (j['summary'] as String?) ?? '',
+      priceFromTenge: (j['priceFrom'] as num).toInt(),
+      masterName: (master['name'] as String?) ?? '',
+      photoUrl: master['photoUrl'] as String?,
+      rating: (master['rating'] as num?)?.toDouble(),
+      reviews: (master['reviews'] as num?)?.toInt(),
+      included: [for (final i in (j['included'] as List<dynamic>? ?? const [])) i as String],
+      hours: hours == null ? null : '${hm(hours['start'])}–${hm(hours['end'])}',
+    );
+  }
+
+  @override
+  Future<List<TimeSlot>> slots(String serviceId, DateTime day) async {
+    final d = '${day.year.toString().padLeft(4, '0')}-${_pad2(day.month)}-${_pad2(day.day)}';
+    final body = await _json(() => _get(_u('/api/v1/services/$serviceId/slots', {'date': d}))) as List<dynamic>;
+    return [
+      for (final s in body)
+        () {
+          final start = (s as Map<String, dynamic>)['start'] as String;
+          _offset = start.substring(start.length - 6);
+          return TimeSlot(_wall(start), available: s['available'] as bool);
+        }(),
+    ];
+  }
+
+  // ---- booking -----------------------------------------------------------------------------------------------------
+
+  @override
+  Future<BookingRequest> submit(BookingDraft draft) async {
+    final body = {
+      'serviceId': draft.service.id,
+      'slot': _iso(draft.slot),
+      'street': draft.street.trim(),
+      // The server requires an apartment value; the screen treats it as optional (private house): "-" stands for "none".
+      'apartment': draft.apartment.trim().isEmpty ? '-' : draft.apartment.trim(),
+      if (draft.comment.trim().isNotEmpty) 'note': draft.comment.trim(),
+    };
+    final sig = jsonEncode(body);
+    final key = _keys.putIfAbsent(sig, _newKey); // same draft -> same key, also across retries
+    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests'))
+      ..headers['Content-Type'] = 'application/json'
+      ..headers['Idempotency-Key'] = key
+      ..headers['Accept'] = 'application/json'
+      ..body = jsonEncode(body)) as Map<String, dynamic>;
+    return _request(json, known: draft.service);
+  }
+
+  @override
+  Future<BookingRequest> refresh(String id) async {
+    final json = await _json(() => _get(_u('/api/v1/booking-requests/$id'))) as Map<String, dynamic>;
+    return _request(json);
+  }
+
+  @override
+  Future<List<BookingRequest>> mine() async {
+    final list = await _json(() => _get(_u('/api/v1/booking-requests'))) as List<dynamic>;
+    if (list.isNotEmpty && _offers.isEmpty) {
+      try {
+        await listServices(); // to show master/price for each request; titles come from the booking itself otherwise
+      } on Object {
+        // the list of requests is still useful without the catalog
+      }
+    }
+    return [for (final j in list) await _request(j as Map<String, dynamic>)];
+  }
+
+  Future<BookingRequest> _request(Map<String, dynamic> j, {ServiceOffer? known}) async {
+    final serviceId = j['serviceId'] as String;
+    final service = known ??
+        _offers[serviceId] ??
+        ServiceOffer(id: serviceId, title: (j['serviceTitle'] as String?) ?? '', summary: '', priceFromTenge: 0, masterName: '');
+    final apt = (j['apartment'] as String?) ?? '';
+    return BookingRequest(
+      id: j['id'] as String,
+      status: _status(j['status'] as String),
+      draft: BookingDraft(
+        service: service,
+        slot: _wall(j['slot'] as String),
+        street: (j['street'] as String?) ?? '',
+        apartment: apt == '-' ? '' : apt,
+        comment: (j['note'] as String?) ?? '',
+      ),
+    );
+  }
+
+  static BookingStatus _status(String s) => switch (s) {
+        'pending' => BookingStatus.pending,
+        'confirmed' => BookingStatus.confirmed,
+        'declined' => BookingStatus.declined,
+        'cancelled' => BookingStatus.cancelled,
+        _ => throw BookingApiException(200, 'unknown_status:$s'),
+      };
+
+  // ---- time: the UI works with the Almaty wall clock; the wire carries an offset ------------------------------------
+
+  static String _pad2(int n) => n.toString().padLeft(2, '0');
+
+  static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
+
+  DateTime _wall(String iso) {
+    final m = _wallRe.firstMatch(iso);
+    if (m == null) throw BookingApiException(200, 'bad_time');
+    return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
+  }
+
+  String _iso(DateTime t) => '${t.year.toString().padLeft(4, '0')}-${_pad2(t.month)}-${_pad2(t.day)}T${_pad2(t.hour)}:${_pad2(t.minute)}:00$_offset';
+}
