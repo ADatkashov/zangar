@@ -32,16 +32,13 @@ module "render" {
   health_check_path = "/actuator/health/readiness"
 
   registry_credential_id = var.registry_credential_id
-  # Names + non-secret values. DB_URL/DB_USER/DB_PASSWORD are placeholders: the real values are written by the Home Services provision/deploy
-  # workflows (Render API) and are ignored by Terraform afterwards, so no secret ever enters Terraform state.
+  # Non-secret values only. The database settings (DB_URL, DB_USER and the runtime password) are never in Terraform or its state: the Home
+  # Services DB workflow (mode rotate) writes them to the service through the Render API.
   env_vars = {
     SERVICE_NAME         = each.key
     OIDC_ISSUER          = var.oidc_issuer
     OIDC_AUDIENCE        = "zangar-api"
     OIDC_JWK_SET_URI     = "${var.oidc_issuer}/protocol/openid-connect/certs"
     OIDC_ALLOWED_CLIENTS = "zangar-client,zangar-business"
-    DB_URL               = "set-by-workflow"
-    DB_USER              = "set-by-workflow"
-    DB_PASSWORD          = "set-by-workflow"
   }
 }

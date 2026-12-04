@@ -2,3 +2,5 @@
 992bacd0220733186b486e1b92e08a537c241b26:platform/identity/tests/test_identity.py:generic-api-key:11
 # Test-only TOTP seed for the local stack, removed in the next commit (generated at runtime); false positive.
 50f57fbb8d8c18d91fb88b59f4e3bbf01a55b89c:packages/zangar_identity/test/four_apps_integration_test.dart:generic-api-key:12
+# Non-secret placeholder text ("set-by-workflow") in a Terraform env var, removed in the next commit (DB settings are written by the DB workflow, never in Terraform); false positive.
+c5f9c79f1e3c7e4c472b2d921e37573f0dc46e04:infrastructure/terraform/environments/dev/main.tf:hashicorp-tf-password:45
