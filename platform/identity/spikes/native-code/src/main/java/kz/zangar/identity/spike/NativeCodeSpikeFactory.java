@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Set;
 import org.jboss.logging.Logger;
 import org.keycloak.Config;
+import org.keycloak.authentication.AuthenticationProcessor;
+import org.keycloak.common.util.Time;
 import org.keycloak.events.EventBuilder;
 import org.keycloak.events.EventType;
 import org.keycloak.models.ClientModel;
@@ -24,6 +26,8 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RoleModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.UserSessionModel;
+import org.keycloak.protocol.LoginProtocol;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
 import org.keycloak.protocol.oidc.utils.RedirectUtils;
 import org.keycloak.services.managers.AppAuthManager;
@@ -96,13 +100,30 @@ public class NativeCodeSpikeFactory implements RealmResourceProviderFactory {
 
             EventBuilder event = new EventBuilder(realm, session, session.getContext().getConnection()).event(EventType.LOGIN).client(client)
                     .detail("zangar_native", "spike");
-            var response = AuthenticationManager.nextActionAfterAuthentication(session, as, session.getContext().getConnection(),
-                    session.getContext().getHttpRequest(), session.getContext().getUri(), event);
-            // Keycloak adds its browser session cookies to the response context; CookieStripFilter removes them for this path.
+            var connection = session.getContext().getConnection();
+            var request = session.getContext().getHttpRequest();
+            // Fail closed: any pending required action / consent means the browser flow must run. Checked BEFORE a user session exists.
+            String pending = user.isEnabled() ? AuthenticationManager.nextRequiredAction(session, as, request, event) : "disabled";
+            if (pending != null) {
+                LOG.infof("native spike: no code (%s), the client must use the browser", pending);
+                new AuthenticationSessionManager(session).removeAuthenticationSession(realm, as, true);
+                return err("use_browser");
+            }
+            // Same steps as AuthenticationManager.finishedRequiredActions, WITHOUT redirectAfterSuccessfulFlow: that method writes the
+            // browser SSO cookies (KEYCLOAK_SESSION / KEYCLOAK_IDENTITY), which a native app must never receive.
+            var ctx = AuthenticationProcessor.attachSession(as, null, session, realm, connection, event);
+            var userSession = ctx.getClientSession().getUserSession();
+            userSession.setState(UserSessionModel.State.LOGGED_IN);
+            userSession.setNote(AuthenticationManager.AUTH_TIME, String.valueOf(Time.currentTime()));
+            AuthenticationManager.logSuccess(session, as);
+            event.event(EventType.LOGIN).session(userSession);
+            LoginProtocol protocol = session.getProvider(LoginProtocol.class, as.getProtocol());
+            protocol.setRealm(realm).setHttpHeaders(request.getHttpHeaders()).setUriInfo(session.getContext().getUri()).setEventBuilder(event);
+            var response = protocol.authenticated(as, userSession, ctx);
+            event.success();
             URI location = response != null && response.getStatus() == 302 ? response.getLocation() : null;
             if (location == null || !location.toString().startsWith(redirect)) {
-                LOG.infof("native spike: flow wants more steps (status=%s), the client must use the browser", response == null ? "null" : response.getStatus());
-                new AuthenticationSessionManager(session).removeAuthenticationSession(realm, as, true);
+                LOG.warnf("native spike: unexpected response (status=%s)", response == null ? "null" : response.getStatus());
                 return err("use_browser");
             }
             Map<String, Object> out = new LinkedHashMap<>();

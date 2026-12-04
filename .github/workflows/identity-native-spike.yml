@@ -30,6 +30,7 @@ jobs:
           IDENTITY_IMAGE_PREBUILT=1 platform/identity/scripts/local-up.sh
       - name: Spike tests (standard code without a browser, PKCE, rotation, logout, claims, cookies, gates)
         run: |
+          set -eo pipefail   # a failing test must fail the job (tee alone would hide it)
           set -a; . platform/identity/local/.env; set +a
           export KC_URL=http://localhost:8180 KC_REALM=zangar-local
           cd platform/identity/tests && python -m unittest test_native_spike -v 2>&1 | tee /tmp/spike.log
