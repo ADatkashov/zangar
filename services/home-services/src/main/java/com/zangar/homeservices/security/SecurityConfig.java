@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -30,6 +31,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
 @EnableMethodSecurity
 public class SecurityConfig {
+    static final String CONTROL_AUDIENCE = "zangar-control-api";
+
+    static boolean hasAudience(org.springframework.security.core.Authentication auth, String audience) {
+        return auth != null && auth.getPrincipal() instanceof Jwt jwt && jwt.getAudience() != null && jwt.getAudience().contains(audience);
+    }
 
     @Bean
     SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper) throws Exception {
@@ -38,6 +44,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
+                // Control API (ADR-008): the audience `zangar-control-api` is required IN ADDITION to the role `control`
+                // (@PreAuthorize on each endpoint). A token that only carries `zangar-api` never reaches a control endpoint.
+                .requestMatchers("/api/v1/control/**").access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter()))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))

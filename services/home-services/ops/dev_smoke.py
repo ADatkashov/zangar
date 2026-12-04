@@ -65,8 +65,13 @@ def main():
     claims = kc.verify(p)
     ctrl = kc.create_user("hs-control", roles=("control",), otp_secret=kc.OTP_SECRET, phone=False)
     created_users = [partner, ctrl]
+    my_offers = []   # IDs of the offers created by THIS run: the only ones deactivated at the end
     try:
         c = kc.tokens("zangar-control", ctrl, otp=kc.totp(kc.OTP_SECRET))["access_token"]
+        cclaims = kc.verify(c, audience="zangar-control-api")   # the Control token must carry the Control audience (ADR-008)
+        expect("control" in (cclaims.get("roles") or []), "control token must hold the control role")
+        s, _e = call("POST", "/api/v1/control/partners", a, {"name": "x", "memberSubject": "x"}); expect(s == 403, f"consumer token on control API must be 403, got {s}")
+        s, _e = call("POST", "/api/v1/control/partners", p, {"name": "x", "memberSubject": "x"}); expect(s == 403, f"business token on control API must be 403, got {s}")
         step("identities", consumer_a=True, consumer_b=True, partner_role=claims.get("roles") or claims.get("realm_access"), azp=claims.get("azp"))
 
         # --- onboarding + catalog ------------------------------------------------------------------------------------
@@ -77,7 +82,7 @@ def main():
         offer = {"city": "almaty", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
                  "masterName": "Smoke Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60}
         s, svc = call("POST", "/api/v1/partner/services", p, offer); expect(s == 201, f"offer create {s} {svc}")
-        sid = svc["id"]
+        sid = svc["id"]; my_offers.append(sid)
         s, cat = call("GET", "/api/v1/services?city=almaty", a)
         expect(s == 200 and any(x["id"] == sid for x in cat), "offer must be in the Almaty catalog")
         step("catalog", almaty_offers=len(cat), offer=sid)
@@ -111,6 +116,13 @@ def main():
         step("confirmation", booking=first["id"], pending_to="confirmed", consumer_sees="confirmed")
         result["ok"] = True
     finally:
+        for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)
+            try:
+                st, _b = call("POST", f"/api/v1/partner/services/{oid}/deactivate", p)
+                print("DEACTIVATED_OFFER", oid, st, flush=True)
+                result.setdefault("deactivated", []).append({"id": oid, "status": st})
+            except Exception as e:
+                print("could not deactivate offer", oid, type(e).__name__, flush=True)
         for u in created_users:
             try: kc.delete_user(u)
             except Exception as e: print("cleanup failed for a test user:", type(e).__name__)

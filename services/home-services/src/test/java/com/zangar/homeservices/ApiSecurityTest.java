@@ -60,6 +60,34 @@ class ApiSecurityTest extends IntegrationBase {
                 .content("{\"name\":\"x\",\"memberSubject\":\"y\"}")).andExpect(status().isForbidden());
     }
 
+    private static final String PARTNER_BODY = "{\"name\":\"Ctl test\",\"memberSubject\":\"ctl-sub-%s\"}";
+
+    private org.springframework.test.web.servlet.ResultActions control(java.util.List<String> aud, String... roles) throws Exception {
+        var auth = java.util.Arrays.stream(roles).map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toArray(SimpleGrantedAuthority[]::new);
+        return mvc.perform(post("/api/v1/control/partners").with(jwt().jwt(j -> j.subject("c").audience(aud)).authorities(auth))
+                .contentType("application/json").content(PARTNER_BODY.formatted(java.util.UUID.randomUUID())));
+    }
+
+    @Test void controlWithRoleAndControlAudienceIsAccepted() throws Exception {
+        control(java.util.List.of("zangar-api", "zangar-control-api"), "control").andExpect(status().isCreated());
+    }
+
+    @Test void controlRoleWithoutControlAudienceIsRefused() throws Exception {
+        control(java.util.List.of("zangar-api"), "control").andExpect(status().isForbidden());
+        control(java.util.List.of(), "control").andExpect(status().isForbidden());
+    }
+
+    @Test void controlAudienceWithoutControlRoleIsRefused() throws Exception {
+        control(java.util.List.of("zangar-api", "zangar-control-api"), "business").andExpect(status().isForbidden());
+        control(java.util.List.of("zangar-api", "zangar-control-api"), "consumer").andExpect(status().isForbidden());
+        control(java.util.List.of("zangar-api", "zangar-control-api")).andExpect(status().isForbidden());
+    }
+
+    @Test void controlEndpointWithoutTokenIs401() throws Exception {
+        mvc.perform(post("/api/v1/control/partners").contentType("application/json").content(PARTNER_BODY.formatted("x")))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test void consumerRoleIsAccepted() throws Exception {
         mvc.perform(get("/api/v1/services").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_consumer"))))
                 .andExpect(status().isOk());

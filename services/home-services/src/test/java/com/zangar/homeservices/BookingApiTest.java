@@ -52,6 +52,11 @@ class BookingApiTest extends IntegrationBase {
         return jwt().jwt(j -> j.subject(subject)).authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
+    /** A Control token as Identity issues it: role control and both audiences. */
+    static RequestPostProcessor control() {
+        return jwt().jwt(j -> j.subject("ctl").audience(List.of("zangar-api", "zangar-control-api"))).authorities(new SimpleGrantedAuthority("ROLE_control"));
+    }
+
     static String uid() { return UUID.randomUUID().toString().substring(0, 12); }
 
     JsonNode body(MvcResult r) throws Exception { return JSON.readTree(r.getResponse().getContentAsString()); }
@@ -59,7 +64,7 @@ class BookingApiTest extends IntegrationBase {
     /** Onboards a partner (control) and returns the business subject. */
     String partner() throws Exception {
         String sub = "biz-" + uid();
-        mvc.perform(post("/api/v1/control/partners").with(as("ctl", "control")).contentType("application/json")
+        mvc.perform(post("/api/v1/control/partners").with(control()).contentType("application/json")
                 .content("{\"name\":\"Master " + sub + "\",\"memberSubject\":\"" + sub + "\"}")).andExpect(status().isCreated());
         return sub;
     }
@@ -274,7 +279,7 @@ class BookingApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/partner/booking-requests").with(as("biz-orphan-" + uid(), "business")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
         String biz = partner();
-        mvc.perform(post("/api/v1/control/partners").with(as("ctl", "control")).contentType("application/json")
+        mvc.perform(post("/api/v1/control/partners").with(control()).contentType("application/json")
                 .content("{\"name\":\"Again\",\"memberSubject\":\"" + biz + "\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("already_linked"));
     }
@@ -300,5 +305,23 @@ class BookingApiTest extends IntegrationBase {
         mvc.perform(get("/actuator/health")).andExpect(header().exists("X-Correlation-Id"));
         assertThat(body(taken).get("correlationId").asString()).isNotBlank();
         assertThat(taken.getResponse().getContentAsString()).doesNotContain("Абая").doesNotContain("Домофон");
+    }
+
+    @Test void partnerDeactivatesOnlyOwnOfferAndItLeavesTheCatalog() throws Exception {
+        String biz = partner(), other = partner();
+        UUID mine = offer(biz, "almaty", "Свой " + uid()), foreign = offer(other, "almaty", "Чужой " + uid());
+        mvc.perform(post("/api/v1/partner/services/" + foreign + "/deactivate").with(as(biz, "business")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("service_not_found"));
+        mvc.perform(get("/api/v1/services/" + foreign).with(as("c1", "consumer"))).andExpect(status().isOk()); // untouched
+        mvc.perform(post("/api/v1/partner/services/" + mine + "/deactivate").with(as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/partner/services/" + mine + "/deactivate").with(as(biz, "business"))).andExpect(status().isOk()); // idempotent
+        mvc.perform(get("/api/v1/services/" + mine).with(as("c1", "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/services?city=almaty").with(as("c1", "consumer")))
+                .andExpect(jsonPath("$[?(@.id=='" + mine + "')]").isEmpty()).andExpect(jsonPath("$[?(@.id=='" + foreign + "')]").isNotEmpty());
+        // no new booking on a deactivated offer
+        book("c-" + uid(), "key-" + uid(), mine, slot(10, 9), 404);
+        mvc.perform(post("/api/v1/partner/services/" + mine + "/deactivate").with(as("c1", "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/partner/services/" + mine + "/deactivate").with(as("nobody", "business")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
     }
 }
