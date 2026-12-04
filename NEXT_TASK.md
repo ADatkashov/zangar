@@ -221,3 +221,8 @@ THIS PR (small, `services/home-services` + smoke only): (1) `/api/v1/control/**`
 TESTS (local, PostgreSQL 16): 46 run, 0 failures, 6 skipped (role isolation needs an external DB locally; runs in CI). New: control role+audience accepted; role without audience, audience without role (business/consumer/none) refused; no token 401; deactivate own / foreign 404 / idempotent / leaves catalog / no booking on it / non-partner 403.
 STATUS SPLIT unchanged: deployed = 3 Neon resources only; live DEV and device = nothing verified.
 NEXT: owner sets `HOME_SERVICES_REGISTRY_CREDENTIAL_ID`; after this PR is merged and its image published, fresh Terraform Plan from main (plan only); then owner permission for Apply, DB workflow, Deploy, Smoke.
+
+## Handoff 2026-12-04 (session 9, part 3) - first Render apply failed (nothing created)
+Terraform Apply run 47391070031 (plan run 47390660340, main a6d2174, owner-approved) FAILED creating `module.render["home-services"].render_web_service.this`: Render API "max shutdown delay is not supported for free tier services". Nothing was created (the error is at creation; no Render service exists). Fix in this PR: `max_shutdown_delay_seconds` is null for the free plan. After merge: new image is published (module change does not touch the image, but main moves), a NEW plan from main is required, then a new owner-approved apply.
+Registry credential: id prefix is `rgc-` (not `rdc-`); the earlier public plan logs 47376225168 and 47375677699 printed an old `rnd_` value (an API key); the owner must have revoked it.
+Still not done: Render service, migrations on live DB, deploy, smoke. Deployed = 3 Neon resources only.
