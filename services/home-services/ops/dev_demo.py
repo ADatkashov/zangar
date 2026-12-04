@@ -5,7 +5,7 @@ modes (env DEMO_MODE):
   confirm confirm every PENDING booking request of the demo partner (so the phone can show `confirmed`), by ID, nothing else.
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
-import json, os, sys, time
+import json, os, re, sys, time, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 import dev_smoke as sm  # noqa: E402
 
@@ -34,9 +34,24 @@ def find_partner():
     return mine[0] if mine else None
 
 
+def _last_code(phone):
+    s, b, _h = kc.http("GET", f"{kc.BASE}/zangar-test-sms/last?phone={urllib.parse.quote(phone)}", headers={"Authorization": "Bearer " + kc.admin_token()})
+    m = re.search(r"(\d{6})", json.loads(b)["text"]) if s == 200 else None
+    return m.group(1) if m else None
+
+
 def partner_login(u):
     phone = (u.get("attributes", {}).get("phone_number") or [None])[0]
     expect(phone, "demo partner has no phone attribute")
+    before = _last_code(phone)   # the demo partner is a REUSED user: its previous fake SMS is still "the last one", so wait for a different code
+
+    def fresh(phone_, wait=5):
+        for _ in range(120):
+            c = _last_code(phone_)
+            if c and c != before: return c
+            time.sleep(0.5)
+        raise AssertionError("no fresh fake SMS for the demo partner")
+    kc.sms_code = fresh
     return kc.tokens("zangar-business", {"username": u["username"], "phone": phone})["access_token"]
 
 
