@@ -87,6 +87,10 @@ class BookingControllers {
         return ResponseEntity.status(HttpStatus.CREATED).location(URI.create("/api/v1/services/" + v.id())).body(v);
     }
 
+    @PostMapping("/partner/services/{id}/deactivate")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ServiceView deactivateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.deactivateOffer(jwt.getSubject(), id); }
+
     // ---- control (onboarding of a partner; the only way a business user gets a tenant) -----------------------------
 
     @PostMapping("/control/partners")

@@ -95,6 +95,17 @@ class BookingRepository {
                 .param("p", partnerId).query(BookingRepository::offerRow).list();
     }
 
+    /** Soft removal: the runtime role has no DELETE. Scoped to the partner; the catalog only lists active offers. */
+    void deactivateOffer(UUID partnerId, UUID id) {
+        jdbc.sql("UPDATE service_offer SET active = false WHERE id = :id AND partner_id = :p AND active")
+                .param("id", id).param("p", partnerId).update();
+    }
+
+    Optional<ServiceView> offerOf(UUID partnerId, UUID id) {
+        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE id = :id AND partner_id = :p")
+                .param("id", id).param("p", partnerId).query(BookingRepository::offerRow).optional();
+    }
+
     Optional<Offer> offerForBooking(UUID id) {
         return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end FROM service_offer WHERE active AND id = :id")
                 .param("id", id).query((rs, n) -> new Offer(rs.getObject("id", UUID.class), rs.getObject("partner_id", UUID.class),

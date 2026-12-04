@@ -175,6 +175,14 @@ public class BookingService {
         return service(repo.createOffer(partner, req));
     }
 
+    /** Idempotent. Only the owning partner can deactivate; another tenant's offer is indistinguishable from a missing one. */
+    @Transactional
+    public ServiceView deactivateOffer(String subject, UUID id) {
+        UUID partner = partner(subject);
+        repo.deactivateOffer(partner, id);
+        return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+    }
+
     public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(partner(subject)); }
 
     // ---- control ---------------------------------------------------------------------------------------------

@@ -113,10 +113,18 @@ paths:
       responses:
         '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
         '422': {description: invalid_hours}
+  /api/v1/partner/services/{id}/deactivate:
+    post:
+      operationId: deactivatePartnerService
+      summary: Removes the offer from the catalog (soft; idempotent; own offers only, otherwise 404)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
   /api/v1/control/partners:
     post:
       operationId: createPartner
-      summary: Onboards a partner and links the business user (role control)
+      summary: Onboards a partner and links the business user (role control AND audience zangar-control-api)
       requestBody:
         required: true
         content: {application/json: {schema: {type: object, required: [name, memberSubject], properties: {name: {type: string}, memberSubject: {type: string}}}}}
