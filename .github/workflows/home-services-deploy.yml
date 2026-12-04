@@ -1,0 +1,98 @@
+name: Home Services Deploy
+# Deploys or rolls back Home Services on Render FREE by IMAGE DIGEST (never a tag). Manual only; GitHub Environment approval is mandatory;
+# the digest must be a signed image published by home-services-image.yml from a commit on main. Identity and every other service are never touched.
+# Migrations are NOT run here (not a Render pre-deploy command): run Home Services DB first. Rollback needs a schema-compatibility confirmation.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [deploy, rollback]
+        required: true
+      digest:
+        description: Image digest, sha256:<64 hex>
+        type: string
+        required: true
+      schema_compatibility:
+        description: "ROLLBACK ONLY: type `confirmed-schema-compatible` after checking that the target digest runs on the current schema"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: home-services-deploy-dev
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/adatkashov/zangar-home-services
+  SERVICE: zangar-dev-home-services
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      DIGEST: ${{ inputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate inputs
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
+          if [ "${{ inputs.mode }}" = rollback ] && [ "${{ inputs.schema_compatibility }}" != confirmed-schema-compatible ]; then
+            echo "::error::rollback refused: confirm schema compatibility first"; exit 1; fi
+          [ -n "$RENDER_API_KEY" ] || { echo "::error::missing RENDER_API_KEY"; exit 1; }
+      - name: Discover the Render service (must exist, must be free)
+        run: |
+          set -euo pipefail
+          svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=${SERVICE}&limit=5")
+          row=$(echo "$svc" | jq -c "[.[]|select(.service.name==\"${SERVICE}\")][0].service // empty")
+          [ -n "$row" ] || { echo "::error::Render service ${SERVICE} not found (needs the approved Terraform Apply)"; exit 1; }
+          id=$(echo "$row" | jq -r .id); url=$(echo "$row" | jq -r .serviceDetails.url); plan=$(echo "$row" | jq -r .serviceDetails.plan)
+          [ "$plan" = free ] || { echo "::error::service plan is '$plan', expected free (free infrastructure policy)"; exit 1; }
+          echo "RENDER_SERVICE_ID=$id" >> "$GITHUB_ENV"; echo "PUBLIC_URL=${url%/}" >> "$GITHUB_ENV"
+          echo "service $id plan=$plan url=${url%/}"
+      - name: Runtime credentials must have been provisioned (Home Services DB rotate)
+        run: |
+          export SID="$RENDER_SERVICE_ID"
+          v=$(python3 platform/identity/scripts/render_env.py get DB_PASSWORD); echo "::add-mask::$v"
+          [ -n "$v" ] || { echo "::error::DB_PASSWORD is not set on the service: run Home Services DB with mode=rotate first"; exit 1; }
+          u=$(python3 platform/identity/scripts/render_env.py get DB_URL); [ -n "$u" ] || { echo "::error::DB_URL is not set on the service"; exit 1; }
+      - uses: sigstore/cosign-installer@v3
+      - name: Verify signature, provenance identity and commit binding of the digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/home-services-image\.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          rev=$(docker buildx imagetools inspect "${IMAGE}@${DIGEST}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
+          [ -n "$rev" ] || { echo "::error::no revision label"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${rev}...main" --jq '.status' | grep -qE 'identical|ahead' || { echo "::error::image commit is not on main"; exit 1; }
+          echo "IMAGE_COMMIT=$rev" >> "$GITHUB_ENV"
+      - name: Trigger Render deploy of exactly this digest
+        run: |
+          out=$(curl -sS -X POST "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" -H 'Content-Type: application/json' -d "{\"imageUrl\":\"${IMAGE}@${DIGEST}\"}")
+          id=$(echo "$out" | jq -r '.id // empty'); [ -n "$id" ] || { echo "::error::deploy not accepted"; exit 1; }
+          echo "DEPLOY_ID=$id" >> "$GITHUB_ENV"
+      - name: Wait until live
+        run: |
+          for i in $(seq 1 90); do
+            st=$(curl -sS "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys/${DEPLOY_ID}" -H "Authorization: Bearer ${RENDER_API_KEY}" | jq -r .status)
+            echo "deploy status: $st"
+            case "$st" in live) exit 0;; build_failed|update_failed|canceled|deactivated) exit 1;; esac
+            sleep 20
+          done; exit 1
+      - name: Smoke (readiness incl. DB, authentication enforced, management surface closed)
+        run: |
+          set -e
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 10 "${PUBLIC_URL}/actuator/health/readiness" | jq -e '.status == "UP"' >/dev/null
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/api/v1/services"); echo "GET /api/v1/services without token -> $code"; [ "$code" = 401 ]
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/actuator/prometheus"); echo "/actuator/prometheus -> $code"; [ "$code" != 200 ]
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/actuator/env"); echo "/actuator/env -> $code"; [ "$code" != 200 ]
+      - name: Record
+        if: always()
+        run: |
+          echo "mode=${{ inputs.mode }} digest=${DIGEST} commit=${IMAGE_COMMIT:-unknown} deploy=${DEPLOY_ID:-none} url=${PUBLIC_URL:-none} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

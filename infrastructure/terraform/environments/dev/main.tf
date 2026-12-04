@@ -23,12 +23,22 @@ module "database" {
 
 # Render services are created only for backends that have a published image (var.deployed_backends).
 module "render" {
-  source    = "../../modules/render-service"
-  for_each  = var.deployed_backends
-  name      = "zangar-dev-${each.key}"
-  image_url = each.value.image_url
+  source            = "../../modules/render-service"
+  for_each          = var.deployed_backends
+  name              = "zangar-dev-${each.key}"
+  plan              = "free" # the module refuses anything else
+  image_url         = each.value.image_url
+  initial_image_tag = each.value.image_tag
+  health_check_path = "/actuator/health/readiness"
+
+  registry_credential_id = var.registry_credential_id
+  # Non-secret values only. The database settings (DB_URL, DB_USER and the runtime password) are never in Terraform or its state: the Home
+  # Services DB workflow (mode rotate) writes them to the service through the Render API.
   env_vars = {
-    SERVICE_NAME = each.key
-    OIDC_ISSUER  = var.oidc_issuer
+    SERVICE_NAME         = each.key
+    OIDC_ISSUER          = var.oidc_issuer
+    OIDC_AUDIENCE        = "zangar-api"
+    OIDC_JWK_SET_URI     = "${var.oidc_issuer}/protocol/openid-connect/certs"
+    OIDC_ALLOWED_CLIENTS = "zangar-client,zangar-business"
   }
 }

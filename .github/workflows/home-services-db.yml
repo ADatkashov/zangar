@@ -1,0 +1,104 @@
+name: Home Services DB
+# Manual, main only, GitHub Environment `dev`. The ONLY place that touches the Home Services DEV database (Neon Free, DB zangar_home_services):
+#   1. role      create/repair the least-privilege runtime role (NOLOGIN, no table rights)        ops/db-provision.sh role
+#   2. migrate   Flyway as home_services_migrator, run from the SIGNED image digest (profile `migrate`)   NOT a Render pre-deploy command
+#   3. grants    only after (2) succeeded (the script refuses otherwise)                           ops/db-provision.sh grants
+#   4. verify    least-privilege tests, twice (idempotent), then lockdown   |   rotate: new runtime password goes ONLY to Render
+# Nothing is created in Neon here and Terraform state is untouched. Secrets are masked, never printed, never written to artifacts.
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Image digest whose migrations to apply, sha256:<64 hex> (from Home Services Image)
+        type: string
+        required: true
+      mode:
+        description: verify = role+migrate+grants+privilege tests+lockdown; rotate = same, then write a fresh runtime password to the Render service
+        type: choice
+        options: [verify, rotate]
+        default: verify
+      neon_project_id:
+        description: Neon DEV project id (home-services)
+        type: string
+        default: blue-unit-70933676
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: home-services-db
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/adatkashov/zangar-home-services
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: dev
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      PROJECT_ID: ${{ inputs.neon_project_id }}
+      DIGEST: ${{ inputs.digest }}
+      APP_ROLE: home_services_app
+      DB_NAME: zangar_home_services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@v3
+      - name: Verify the digest is a signed Home Services image built from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
+          [[ "$PROJECT_ID" =~ ^[a-z0-9-]{3,60}$ ]]
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/home-services-image\.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          rev=$(docker buildx imagetools inspect "${IMAGE}@${DIGEST}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
+          [ -n "$rev" ] || { echo "::error::no revision label"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${rev}...main" --jq '.status' | grep -qE 'identical|ahead' || { echo "::error::image commit is not on main"; exit 1; }
+          echo "digest ${DIGEST} built from ${rev}"
+          docker pull -q "${IMAGE}@${DIGEST}" >/dev/null
+      - name: Resolve the migrator connection (masked; verify-full TLS)
+        run: |
+          set -euo pipefail
+          uri=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" -G "https://console.neon.tech/api/v2/projects/$PROJECT_ID/connection_uri" \
+            --data-urlencode database_name="$DB_NAME" --data-urlencode role_name=home_services_migrator --data-urlencode pooled=false | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
+          echo "::add-mask::$uri"
+          read -r host port user pw < <(python3 -c 'import sys;from urllib.parse import urlsplit,unquote;u=urlsplit(sys.argv[1]);print(u.hostname,u.port or 5432,unquote(u.username),unquote(u.password))' "$uri")
+          echo "::add-mask::$pw"; echo "::add-mask::$host"
+          admin="postgresql://${user}:$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$pw")@${host}:${port}/${DB_NAME}?sslmode=verify-full&sslrootcert=system"
+          echo "::add-mask::$admin"
+          { echo "ADMIN_URL=$admin"; echo "HS_DB_ADMIN_URL=$admin"; echo "MIG_USER=$user"; echo "JDBC_URL=jdbc:postgresql://${host}:${port}/${DB_NAME}?sslmode=require"; } >> "$GITHUB_ENV"
+          echo "::add-mask::jdbc:postgresql://${host}:${port}/${DB_NAME}?sslmode=require"
+          { echo "MIG_PW<<ZG_EOF"; echo "$pw"; echo "ZG_EOF"; } >> "$GITHUB_ENV"
+      - name: 1. runtime role (before migrations; no table rights yet)
+        run: services/home-services/ops/db-provision.sh role
+      - name: '2. Flyway as home_services_migrator, from the signed image (twice; the second run must be a no-op)'
+        run: |
+          for run in 1 2; do
+            docker run --rm -e SPRING_PROFILES_ACTIVE=migrate -e DB_URL="$JDBC_URL" -e MIGRATION_USER="$MIG_USER" -e MIGRATION_PASSWORD="$MIG_PW" \
+              "${IMAGE}@${DIGEST}" > flyway.log 2>&1 || { tail -n 40 flyway.log; exit 1; }
+            grep -oE "Successfully applied [0-9]+ migration[s]?|is up to date|Migrating schema [^,]*" flyway.log | sort -u || true
+          done
+      - name: 3. runtime grants (refused unless migrations ran)
+        run: services/home-services/ops/db-provision.sh grants
+      - name: 4a. least-privilege verification, twice, then lockdown
+        if: inputs.mode == 'verify'
+        run: python3 -m unittest discover -s services/home-services/ops/tests -v
+      - name: '4b. rotate (the new runtime password goes only to the Render service)'
+        if: inputs.mode == 'rotate'
+        run: |
+          set -euo pipefail
+          sid=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service.id // empty')
+          test -n "$sid" || { echo "::error::Render service zangar-dev-home-services does not exist yet (needs the approved Terraform Apply); rotation refused so the password is not lost"; exit 1; }
+          export SID=$sid
+          rp="python3 platform/identity/scripts/render_env.py"
+          printf '%s' "${JDBC_URL}" | $rp put DB_URL
+          printf '%s' "${APP_ROLE}" | $rp put DB_USER
+          PASSWORD_SINK_CMD="$rp put DB_PASSWORD" services/home-services/ops/db-provision.sh rotate
+          echo "runtime credentials delivered to Render service ${sid} (values not shown)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record
+        if: always()
+        run: echo "mode=${{ inputs.mode }} digest=${DIGEST} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

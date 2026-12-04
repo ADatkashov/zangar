@@ -9,10 +9,15 @@ variable "backends" {
 }
 variable "deployed_backends" {
   description = "Backends to host on Render, keyed by name."
-  type        = map(object({ image_url = string }))
+  type        = map(object({ image_url = string, image_tag = optional(string, "bootstrap") }))
   default     = {}
 }
 variable "oidc_issuer" {
   type    = string
   default = ""
+}
+variable "registry_credential_id" {
+  description = "Render registry credential (rdc-...) for pulling the private GHCR package. Not a secret itself."
+  type        = string
+  default     = null
 }

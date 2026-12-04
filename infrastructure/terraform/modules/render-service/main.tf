@@ -1,5 +1,5 @@
 # Independently deployable backend on Render, run from a container image.
-# Release ownership: Terraform owns infrastructure (plan, region, health check, env var NAMES, scaling).
+# Release ownership: Terraform owns infrastructure (plan, region, health check, env var names, scaling).
 # The deployment pipeline owns the running image tag/digest; runtime_source is therefore ignored after creation.
 terraform {
   required_version = ">= 1.12.0, < 2.0.0"
@@ -14,8 +14,13 @@ variable "region" {
   default = "frankfurt"
 }
 variable "plan" {
-  type    = string
-  default = "starter"
+  description = "Free infrastructure policy: only the free plan is accepted. A paid plan needs an owner decision and a changed module."
+  type        = string
+  default     = "free"
+  validation {
+    condition     = var.plan == "free"
+    error_message = "Only the Render free plan is allowed (free infrastructure policy)."
+  }
 }
 variable "image_url" { type = string }
 variable "initial_image_tag" {
@@ -68,7 +73,9 @@ resource "render_web_service" "this" {
   )
 
   lifecycle {
-    ignore_changes = [runtime_source]
+    # env var VALUES are owned by the deploy/provision workflows (DB_PASSWORD is rotated straight into Render and must never be
+    # reverted by `terraform apply`); only the NAMES and initial values come from here.
+    ignore_changes = [runtime_source, env_vars]
   }
 }
 

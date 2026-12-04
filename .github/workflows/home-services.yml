@@ -63,6 +63,18 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/services"); test "$code" = 401
           docker stop -t 30 zhs-app
           rc=$(docker inspect zhs-app --format '{{.State.ExitCode}}'); echo "exit code after SIGTERM: $rc"; test "$rc" = 0 -o "$rc" = 143
+      - name: Runtime role least privilege and DB order (role -> Flyway as owner -> grants -> verify; twice)
+        run: ops/ci-db-privileges.sh zangar-home-services:ci
+      - name: Render Free fit measurement (512 MB, 0.1 CPU; informational, records the blocker if it does not fit)
+        id: fit
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ops/ci-free-fit.sh zangar-home-services:ci | tee /tmp/fit.log
+      - name: Record Render Free measurement
+        if: always()
+        run: |
+          { echo '### Render Free fit (measured, not assumed)'; grep HS_FREE_FIT /tmp/fit.log | sed 's/HS_FREE_FIT //' | sed 's/^/    /' || echo "    no measurement line: see the step log"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Container vulnerability scan (Trivy, CRITICAL fixable)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \

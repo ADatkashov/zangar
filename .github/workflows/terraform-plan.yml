@@ -23,6 +23,16 @@ on:
         required: false
         type: string
         default: sha-d87c8f95e2e7c392df1835bc3a6dcbf89e4d2b1e
+      home_services_free:
+        description: "dev only: plan the FREE Render service for Home Services (applyable; scope-guarded to module.render[\"home-services\"]). Off = drift check of what already exists."
+        required: false
+        type: boolean
+        default: false
+      home_services_image_tag:
+        description: "dev only: initial image tag of the Home Services service (the deploy workflow pins a digest afterwards)"
+        required: false
+        type: string
+        default: bootstrap
 permissions:
   contents: read
 concurrency:
@@ -84,7 +94,17 @@ jobs:
           V_IMAGE: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_IMAGE_REPOSITORY || '' }}
           V_HOST: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_PUBLIC_HOSTNAME || '' }}
           V_CRED: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
+          HS_FREE: ${{ inputs.environment == 'dev' && inputs.home_services_free }}
+          HS_TAG: ${{ inputs.home_services_image_tag }}
+          HS_CRED: ${{ vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
         run: |
+          if [ "$HS_FREE" = true ]; then
+            [[ "$HS_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
+            export TF_VAR_oidc_issuer="https://zangar-identity-dev.onrender.com/realms/zangar-dev"
+            export TF_VAR_deployed_backends="{\"home-services\":{\"image_url\":\"ghcr.io/adatkashov/zangar-home-services\",\"image_tag\":\"$HS_TAG\"}}"
+            [ -z "$HS_CRED" ] || export TF_VAR_registry_credential_id="$HS_CRED"
+            echo "Home Services FREE Render service plan (applyable). Initial tag: $HS_TAG. Registry credential: ${HS_CRED:+set}${HS_CRED:-NOT SET (private package pull will fail until the owner sets it)}" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
             [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
             V_DEPLOY=true; V_PLAN=free; V_IMAGE=ghcr.io/adatkashov/zangar-identity; V_HOST=https://zangar-identity-dev.onrender.com
@@ -110,6 +130,17 @@ jobs:
           rm /tmp/plan-paid.json
           echo "render resources with a non-free plan: $paid; other render resource types: $other"
           test "$paid" = 0 && test "$other" = 0
+      - name: Scope guard (dev) - only Home Services Render resources may be created; nothing existing may change
+        if: inputs.environment == 'dev'
+        working-directory: infrastructure/terraform/environments/dev
+        run: |
+          terraform show -json tfplan > /tmp/plan-scope.json
+          bad=$(jq -r '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])|select((.address|startswith("module.render[\"home-services\"].")|not) or (.change.actions!=["create"]))|.address]|join(",")' /tmp/plan-scope.json)
+          n=$(jq '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])]|length' /tmp/plan-scope.json)
+          rm /tmp/plan-scope.json
+          echo "changes in plan: $n; out-of-scope or non-create changes: ${bad:-none}"
+          echo "Scope guard: $n change(s); out-of-scope: ${bad:-none}" >> "$GITHUB_STEP_SUMMARY"
+          test -z "$bad"
       - name: Refuse destructive plans
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
@@ -119,6 +150,7 @@ jobs:
           rm plan.json
           test "$deletes" = 0
       - name: Plan summary
+        if: always()
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |
           echo '### Terraform plan (no secrets shown: sensitive values are masked by Terraform)' >> "$GITHUB_STEP_SUMMARY"
