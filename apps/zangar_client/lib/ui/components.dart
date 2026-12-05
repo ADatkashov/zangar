@@ -3,30 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../booking/models.dart';
 import 'theme.dart';
 
-/// White bordered card (no heavy shadow), the only card style in the app.
-class ZCard extends StatelessWidget {
-  const ZCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(ZSpace.md)});
-  final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: ZColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ZSpace.radius),
-        side: const BorderSide(color: ZColors.outline),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(ZSpace.radius),
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
-      ),
-    );
-  }
-}
-
 /// Master/service photo with an initials fallback. Photos come from the backend (`photoUrl`); none are bundled or hot-linked.
 class MasterAvatar extends StatelessWidget {
   const MasterAvatar({super.key, required this.name, this.photoUrl, this.size = 48});
@@ -41,8 +17,8 @@ class MasterAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(color: ZColors.skeleton, shape: BoxShape.circle),
-      child: Text(initials, style: TextStyle(fontWeight: FontWeight.w700, color: ZColors.ink, fontSize: size * 0.34)),
+      decoration: BoxDecoration(color: ZangarColors.of(context).skeleton, shape: BoxShape.circle),
+      child: Text(initials, style: TextStyle(fontWeight: FontWeight.w700, color: ZangarColors.of(context).ink, fontSize: size * 0.34)),
     );
     final url = photoUrl;
     if (url == null) return Semantics(label: name, child: fallback);
@@ -55,6 +31,7 @@ class MasterAvatar extends StatelessWidget {
   }
 }
 
+/// Booking status as a design-system badge (icon + text; colour never carries the status alone).
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.status, required this.label});
   final BookingStatus status;
@@ -62,20 +39,16 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, icon) = switch (status) {
-      BookingStatus.pending => (ZColors.pendingBg, ZColors.pendingFg, Icons.schedule),
-      BookingStatus.confirmed => (ZColors.confirmedBg, ZColors.confirmedFg, Icons.check_circle_outline),
-      BookingStatus.declined || BookingStatus.cancelled => (ZColors.dangerBg, ZColors.dangerFg, Icons.cancel_outlined),
+    final kind = switch (status) {
+      BookingStatus.pending => ZStatusKind.pending,
+      BookingStatus.confirmed => ZStatusKind.confirmed,
+      BookingStatus.declined => ZStatusKind.declined,
+      BookingStatus.cancelled => ZStatusKind.neutral,
+      BookingStatus.assigned || BookingStatus.accepted || BookingStatus.enRoute || BookingStatus.arrived => ZStatusKind.confirmed,
+      BookingStatus.inProgress => ZStatusKind.pending,
+      BookingStatus.completed => ZStatusKind.success,
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 18, color: fg),
-        const SizedBox(width: 6),
-        Flexible(child: Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700))),
-      ]),
-    );
+    return ZStatusBadge(kind: kind, label: label);
   }
 }
 
@@ -90,8 +63,8 @@ class TimeSlotChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = !available ? ZColors.background : (selected ? ZColors.indigo : ZColors.surface);
-    final fg = !available ? ZColors.muted : (selected ? Colors.white : ZColors.ink);
+    final bg = !available ? ZangarColors.of(context).background : (selected ? ZangarColors.of(context).primary : ZangarColors.of(context).card);
+    final fg = !available ? ZangarColors.of(context).muted : (selected ? Colors.white : ZangarColors.of(context).ink);
     return Semantics(
       button: true,
       selected: selected,
@@ -108,12 +81,12 @@ class TimeSlotChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(ZSpace.radius),
-            border: Border.all(color: selected ? ZColors.indigo : ZColors.outline),
+            border: Border.all(color: selected ? ZangarColors.of(context).primary : ZangarColors.of(context).outline),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(label,
                 style: TextStyle(color: fg, fontWeight: FontWeight.w700, decoration: available ? null : TextDecoration.lineThrough)),
-            if (!available) Text(busyLabel, style: const TextStyle(color: ZColors.muted, fontSize: 12)),
+            if (!available) Text(busyLabel, style: TextStyle(color: ZangarColors.of(context).muted, fontSize: 12)),
           ]),
         ),
       ),
@@ -144,14 +117,14 @@ class DayChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 72),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? ZColors.indigo : ZColors.surface,
+            color: selected ? ZangarColors.of(context).primary : ZangarColors.of(context).card,
             borderRadius: BorderRadius.circular(ZSpace.radius),
-            border: Border.all(color: selected ? ZColors.indigo : ZColors.outline),
+            border: Border.all(color: selected ? ZangarColors.of(context).primary : ZangarColors.of(context).outline),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(weekday, style: TextStyle(fontSize: 12, color: selected ? Colors.white : ZColors.muted)),
+            Text(weekday, style: TextStyle(fontSize: 12, color: selected ? Colors.white : ZangarColors.of(context).muted)),
             const SizedBox(height: 2),
-            Text(day, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: selected ? Colors.white : ZColors.ink)),
+            Text(day, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: selected ? Colors.white : ZangarColors.of(context).ink)),
           ]),
         ),
       ),
@@ -169,7 +142,7 @@ class SkeletonBlock extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: ZColors.skeleton,
+          color: ZangarColors.of(context).skeleton,
           shape: circle ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: circle ? null : BorderRadius.circular(6),
         ),
@@ -190,10 +163,10 @@ class StateMessage extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return ZCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: ZColors.muted),
+        Icon(icon, color: ZangarColors.of(context).muted),
         const SizedBox(height: ZSpace.sm),
         Text(title, style: t.titleMedium),
-        if (body != null) ...[const SizedBox(height: ZSpace.xs), Text(body!, style: t.bodyMedium?.copyWith(color: ZColors.muted))],
+        if (body != null) ...[const SizedBox(height: ZSpace.xs), Text(body!, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))],
         if (actionLabel != null) ...[
           const SizedBox(height: ZSpace.md),
           OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
@@ -218,11 +191,11 @@ class SummaryRow extends StatelessWidget {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: t.bodyMedium?.copyWith(color: ZColors.muted)),
+            Text(label, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
             Text(value, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
           ]),
         ),
-        if (onChange != null) TextButton(onPressed: onChange, child: Text(changeLabel ?? '')),
+        if (onChange != null) Flexible(child: TextButton(onPressed: onChange, child: Text(changeLabel ?? ''))),
       ]),
     );
   }

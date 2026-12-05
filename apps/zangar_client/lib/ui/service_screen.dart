@@ -25,7 +25,7 @@ class ServiceScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(ZSpace.radius),
               child: AspectRatio(
                 aspectRatio: 4 / 3,
-                child: Image.network(offer.photoUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const ColoredBox(color: ZColors.skeleton)),
+                child: Image.network(offer.photoUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => ColoredBox(color: ZangarColors.of(context).skeleton)),
               ),
             ),
           const SizedBox(height: ZSpace.md),
@@ -51,7 +51,7 @@ class ServiceScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.check, size: 20, color: ZColors.indigo),
+                  Icon(Icons.check, size: 20, color: ZangarColors.of(context).primary),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(child: Text(i)),
                 ]),
@@ -60,12 +60,12 @@ class ServiceScreen extends StatelessWidget {
           const SizedBox(height: ZSpace.lg),
           ZCard(
             child: Row(children: [
-              Expanded(child: Text('${s['priceFrom']} ${formatPrice(offer.priceFromTenge)}', style: t.titleLarge?.copyWith(color: ZColors.indigo))),
+              Expanded(child: Text('${s['priceFrom']} ${formatPrice(offer.priceFromTenge)}', style: t.titleLarge?.copyWith(color: ZangarColors.of(context).primary))),
             ]),
           ),
           if (offer.hours != null) ...[
             const SizedBox(height: ZSpace.sm),
-            Text('${s['hours']}: ${offer.hours}', style: t.bodyMedium?.copyWith(color: ZColors.muted)),
+            Text('${s['hours']}: ${offer.hours}', style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
           ],
         ],
       ),

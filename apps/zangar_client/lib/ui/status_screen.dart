@@ -46,6 +46,45 @@ class _StatusScreenState extends State<StatusScreen> {
     }
   }
 
+  /// Lifecycle steps in server order. Everything before the current status is done, the current one is highlighted.
+  List<Widget> _timeline(Strings s) {
+    final pending = _r.status == BookingStatus.pending;
+    // (label, rank). While pending an extra upcoming row shows what the master still has to do.
+    final steps = <(String, int)>[
+      (s['stepSent'], 0),
+      (pending ? s['stepPending'] : s['stepConfirmed'], 1),
+      if (pending) (s['statusConfirmed'], 2),
+      (s['stepAssigned'], 3),
+      (s['stepEnRoute'], 5),
+      (s['stepArrived'], 6),
+      (s['stepInProgress'], 7),
+      (s['stepCompleted'], 8),
+    ];
+    // `accepted` has no own row: it keeps "assigned" as the highlighted step.
+    final rank = switch (_r.status) {
+      BookingStatus.pending => 1,
+      BookingStatus.confirmed => 2,
+      BookingStatus.assigned => 3,
+      BookingStatus.accepted => 4,
+      BookingStatus.enRoute => 5,
+      BookingStatus.arrived => 6,
+      BookingStatus.inProgress => 7,
+      BookingStatus.completed => 9,
+      _ => 0,
+    };
+    final isConfirmedOnly = _r.status == BookingStatus.confirmed;
+    return [
+      for (var i = 0; i < steps.length; i++)
+        _Step(
+          label: steps[i].$1,
+          state: steps[i].$2 < rank && !(rank == 4 && steps[i].$2 == 3)
+              ? _StepState.done
+              : (!isConfirmedOnly && (steps[i].$2 == rank || (rank == 4 && steps[i].$2 == 3)) ? _StepState.current : _StepState.upcoming),
+          last: i == steps.length - 1,
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -56,14 +95,20 @@ class _StatusScreenState extends State<StatusScreen> {
       BookingStatus.confirmed => s['confirmedTitle'],
       BookingStatus.declined => s['declinedTitle'],
       BookingStatus.cancelled => s['cancelledTitle2'],
+      _ => statusLabel(s, _r.status),
     };
     final body = switch (_r.status) {
       BookingStatus.pending => s['pendingBody'],
       BookingStatus.confirmed => '${d.service.masterName} ${s['confirmedBody']}',
       BookingStatus.declined => s['declinedBody'],
       BookingStatus.cancelled => '',
+      BookingStatus.assigned => s['assignedBody'],
+      BookingStatus.accepted => s['acceptedBody'],
+      BookingStatus.enRoute => s['enRouteBody'],
+      BookingStatus.arrived => s['arrivedBody'],
+      BookingStatus.inProgress => s['inProgressBody'],
+      BookingStatus.completed => s['completedBody'],
     };
-    final confirmed = _r.status == BookingStatus.confirmed;
     return Scaffold(
       appBar: AppBar(),
       body: ListView(
@@ -72,12 +117,11 @@ class _StatusScreenState extends State<StatusScreen> {
           Text(title, key: const Key('status-title'), style: t.headlineMedium),
           const SizedBox(height: ZSpace.md),
           Align(alignment: Alignment.centerLeft, child: StatusChip(key: const Key('status-chip'), status: _r.status, label: statusLabel(s, _r.status))),
+          if (_failed) ...[const SizedBox(height: ZSpace.md), Text(s['statusRefreshFailed'], key: const Key('status-refresh-failed'))],
           if (body.isNotEmpty) ...[const SizedBox(height: ZSpace.md), Text(body, key: const Key('status-body'), style: t.bodyLarge)],
-          if (_r.status == BookingStatus.pending || confirmed) ...[
+          if (_r.status != BookingStatus.declined && _r.status != BookingStatus.cancelled) ...[
             const SizedBox(height: ZSpace.lg),
-            _Step(label: s['stepSent'], state: _StepState.done),
-            _Step(label: confirmed ? s['stepConfirmed'] : s['stepPending'], state: confirmed ? _StepState.done : _StepState.current),
-            if (!confirmed) _Step(label: s['statusConfirmed'], state: _StepState.upcoming, last: true),
+            ..._timeline(s),
           ],
           const SizedBox(height: ZSpace.lg),
           ZCard(
@@ -89,7 +133,6 @@ class _StatusScreenState extends State<StatusScreen> {
               SummaryRow(label: s['rowAddress'], value: d.address),
             ]),
           ),
-          if (_failed) ...[const SizedBox(height: ZSpace.md), Text(s['statusRefreshFailed'], key: const Key('status-refresh-failed'))],
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -117,16 +160,16 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (state) {
-      _StepState.done => (Icons.check_circle, ZColors.confirmedFg),
-      _StepState.current => (Icons.schedule, ZColors.pendingFg),
-      _StepState.upcoming => (Icons.radio_button_unchecked, ZColors.muted),
+      _StepState.done => (Icons.check_circle, ZangarColors.of(context).confirmed.fg),
+      _StepState.current => (Icons.schedule, ZangarColors.of(context).pending.fg),
+      _StepState.upcoming => (Icons.radio_button_unchecked, ZangarColors.of(context).muted),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
         Icon(icon, color: color),
         const SizedBox(width: ZSpace.md),
-        Expanded(child: Text(label, style: TextStyle(fontWeight: state == _StepState.current ? FontWeight.w700 : FontWeight.w500, color: state == _StepState.upcoming ? ZColors.muted : ZColors.ink))),
+        Expanded(child: Text(label, style: TextStyle(fontWeight: state == _StepState.current ? FontWeight.w700 : FontWeight.w500, color: state == _StepState.upcoming ? ZangarColors.of(context).muted : ZangarColors.of(context).ink))),
       ]),
     );
   }

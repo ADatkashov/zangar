@@ -121,7 +121,7 @@ class _SignInScreenState extends State<SignInScreen> {
               runSpacing: ZSpace.xs,
               children: [
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.home_repair_service, color: ZColors.indigo),
+                  Icon(Icons.home_repair_service, color: ZangarColors.of(context).primary),
                   const SizedBox(width: ZSpace.sm),
                   Text('ZANGAR', style: theme.textTheme.titleLarge, textScaler: TextScaler.noScaling),
                 ]),
@@ -167,7 +167,7 @@ class _SignInScreenState extends State<SignInScreen> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(s['phoneTitle'], key: const Key('welcome-title'), style: theme.textTheme.headlineMedium),
       const SizedBox(height: ZSpace.sm),
-      Text(s['phoneBody'], style: theme.textTheme.bodyLarge?.copyWith(color: ZColors.muted)),
+      Text(s['phoneBody'], style: theme.textTheme.bodyLarge?.copyWith(color: ZangarColors.of(context).muted)),
       const SizedBox(height: ZSpace.lg),
       TextField(
         key: const Key('phone-field'),
@@ -181,12 +181,12 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
       if (c.browserFallback) ...[
         const SizedBox(height: ZSpace.sm),
-        Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZColors.muted)),
+        Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
       ],
       const SizedBox(height: ZSpace.lg),
       FilledButton(key: const Key('sign-in'), onPressed: () => c.submitPhone(_phone.text), child: Text(s['getCode'])),
       const SizedBox(height: ZSpace.md),
-      Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ZColors.muted)),
+      Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
     ]);
   }
 
@@ -199,7 +199,7 @@ class _SignInScreenState extends State<SignInScreen> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(s['codeTitle'], key: const Key('code-title'), style: theme.textTheme.headlineMedium),
       const SizedBox(height: ZSpace.sm),
-      Text('${s['codeSentTo']} ${maskPhone(c.phone ?? '')}', key: const Key('code-sent-to'), style: theme.textTheme.bodyLarge?.copyWith(color: ZColors.muted)),
+      Text('${s['codeSentTo']} ${maskPhone(c.phone ?? '')}', key: const Key('code-sent-to'), style: theme.textTheme.bodyLarge?.copyWith(color: ZangarColors.of(context).muted)),
       const SizedBox(height: ZSpace.lg),
       TextField(
         key: const Key('code-field'),
@@ -217,13 +217,13 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
       if (_resent && error == null) ...[
         const SizedBox(height: ZSpace.sm),
-        Text(s['resendSent'], key: const Key('resent-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZColors.muted)),
+        Text(s['resendSent'], key: const Key('resent-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
       ],
       const SizedBox(height: ZSpace.lg),
       FilledButton(key: const Key('confirm'), onPressed: dead ? null : () => c.submitCode(_code.text), child: Text(s['confirm'])),
       const SizedBox(height: ZSpace.sm),
       if (left > 0)
-        Text('${s['resendIn']} $left ${s['resendSecondsUnit']}', key: const Key('resend-wait'), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: ZColors.muted))
+        Text('${s['resendIn']} $left ${s['resendSecondsUnit']}', key: const Key('resend-wait'), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
       else
         OutlinedButton(
           key: const Key('resend'),
@@ -263,7 +263,7 @@ class _LanguageSwitch extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 code.toUpperCase(),
-                style: TextStyle(fontWeight: code == current ? FontWeight.w800 : FontWeight.w500, color: code == current ? ZColors.indigo : ZColors.muted),
+                style: TextStyle(fontWeight: code == current ? FontWeight.w800 : FontWeight.w500, color: code == current ? ZangarColors.of(context).primary : ZangarColors.of(context).muted),
               ),
             ),
           ),

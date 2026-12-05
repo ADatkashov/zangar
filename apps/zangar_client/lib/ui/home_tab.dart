@@ -29,15 +29,15 @@ class _HomeTabState extends State<HomeTab> {
       children: [
         Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.home_repair_service, color: ZColors.indigo),
+            Icon(Icons.home_repair_service, color: ZangarColors.of(context).primary),
             const SizedBox(width: ZSpace.sm),
             Text('ZANGAR', style: t.titleLarge, textScaler: TextScaler.noScaling),
           ]),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: ZColors.surface, borderRadius: BorderRadius.circular(999), border: Border.all(color: ZColors.outline)),
+            decoration: BoxDecoration(color: ZangarColors.of(context).card, borderRadius: BorderRadius.circular(999), border: Border.all(color: ZangarColors.of(context).outline)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.location_on_outlined, size: 18, color: ZColors.indigo),
+              Icon(Icons.location_on_outlined, size: 18, color: ZangarColors.of(context).primary),
               const SizedBox(width: 4),
               Text(s['city'], style: const TextStyle(fontWeight: FontWeight.w600)),
             ]),
@@ -92,12 +92,12 @@ class _ServiceRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(offer.title, style: t.titleMedium),
-              Text(offer.summary, style: t.bodyMedium?.copyWith(color: ZColors.muted)),
+              Text(offer.summary, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
               const SizedBox(height: 4),
-              Text('${s['priceFrom']} ${formatPrice(offer.priceFromTenge)}', style: t.bodyMedium?.copyWith(color: ZColors.indigo, fontWeight: FontWeight.w700)),
+              Text('${s['priceFrom']} ${formatPrice(offer.priceFromTenge)}', style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).primary, fontWeight: FontWeight.w700)),
             ]),
           ),
-          const Icon(Icons.chevron_right, color: ZColors.muted),
+          Icon(Icons.chevron_right, color: ZangarColors.of(context).muted),
         ]),
       ),
     );

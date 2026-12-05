@@ -177,6 +177,22 @@ void main() {
     expect(r.draft.slot, DateTime(2026, 12, 8, 10));
   });
 
+  test('every status of the server state machine (openapi 1.1.0) is understood', () async {
+    final o = (await backend.listServices()).single;
+    await backend.slots(o.id, DateTime(2026, 12, 8));
+    final r = await backend.submit(BookingDraft(service: o, slot: DateTime(2026, 12, 8, 10), street: 'Абая 1', apartment: '3'));
+    const wire = {
+      'pending': BookingStatus.pending, 'confirmed': BookingStatus.confirmed, 'declined': BookingStatus.declined,
+      'cancelled': BookingStatus.cancelled, 'assigned': BookingStatus.assigned, 'accepted': BookingStatus.accepted,
+      'en_route': BookingStatus.enRoute, 'arrived': BookingStatus.arrived, 'in_progress': BookingStatus.inProgress,
+      'completed': BookingStatus.completed,
+    };
+    for (final e in wire.entries) {
+      server.bookings.firstWhere((b) => b['id'] == r.id)['status'] = e.key;
+      expect((await backend.refresh(r.id)).status, e.value, reason: e.key);
+    }
+  });
+
   test('resubmitting the same draft after a failure reuses the key: the server holds exactly one request', () async {
     final o = (await backend.listServices()).single;
     await backend.slots(o.id, DateTime(2026, 12, 8));

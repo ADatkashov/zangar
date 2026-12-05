@@ -56,4 +56,10 @@ String statusLabel(Strings s, BookingStatus st) => switch (st) {
       BookingStatus.confirmed => s['statusConfirmed'],
       BookingStatus.declined => s['statusDeclined'],
       BookingStatus.cancelled => s['statusCancelled'],
+      BookingStatus.assigned => s['statusAssigned'],
+      BookingStatus.accepted => s['statusAccepted'],
+      BookingStatus.enRoute => s['statusEnRoute'],
+      BookingStatus.arrived => s['statusArrived'],
+      BookingStatus.inProgress => s['statusInProgress'],
+      BookingStatus.completed => s['statusCompleted'],
     };
