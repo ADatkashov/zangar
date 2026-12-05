@@ -38,3 +38,10 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
 Not generated yet: future-scope screens, dark mode for all screens except HS-019, design system board, Pro, Business, Control.
+
+## ZANGAR Pro (partner app)
+| ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
+|---|---|---|---|---|---|---|---|
+| PRO-001 | Заявки (incoming requests, root tab) | A | 86cadbe5f2ad4282ba2a947eaa160ca8 | generated | PNG (780x2230) | reviewed (defects open) | pro/PRO-001-requests.png |
+
+Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest, listPartnerServices, createPartnerService, deactivatePartnerService = Supported. Not generated yet for Pro: request detail, decline confirmation, services list, create/deactivate service, profile, empty/error states, dark.

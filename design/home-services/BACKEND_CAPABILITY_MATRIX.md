@@ -26,3 +26,7 @@ Status: Supported = contract exists; Partial; Future/Backend Required = no contr
 | Photo attachments | none | Future/Backend Required | HS-009 (future) |
 | Push notifications, in-app inbox, notification preferences | none | Future/Backend Required | HS-027 (future) |
 | Support channel (chat, phone, e-mail) and FAQ content | none (no contact policy) | Future/Backend Required | HS-028 (future), "Связаться с поддержкой" button in HS-019/HS-025 |
+| Partner request inbox: list, confirm, decline | listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest | Supported | PRO-001 |
+| Partner service catalogue: list, create, deactivate | listPartnerServices, createPartnerService, deactivatePartnerService | Supported | Pro services screens (not yet designed) |
+| Partner create (control/ops) | createPartner (`/api/v1/control/partners`) | Supported (only control operation) | Control screens (not yet designed) |
+| Partner earnings, schedule/calendar, availability, client phone/name, in-app chat | none | Future/Backend Required | not designed; never show on Pro screens as active |

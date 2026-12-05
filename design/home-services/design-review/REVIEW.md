@@ -96,3 +96,8 @@ Open:
 - Dark render good: clear hierarchy, readable amber status pill, timeline states distinguishable by icon+text, cancel link uses the error palette (`#ec7c8a`, not saturated red).
 - Open: invented subtitles "Поиск свободного мастера" and "Ожидание завершения" (no backend basis; remove); upcoming steps are low-contrast (about 3.5:1); radius resolved to 8 not 12 (token mismatch with light); "Связаться с поддержкой" is outlined and primary-looking despite being Future (use the disabled style).
 - Only HS-019 exists in dark; the other screens still need dark variants (priority: HS-001, 002, 014, 017).
+
+## Round 19 (PRO-001)
+- Contract fit is good: only confirm and decline per request, no phone numbers, names, earnings or ratings. Status chip "Ожидает ответа" with number and slot; client comment shown (comment exists in the contract).
+- Open: hamburger menu and bell appear without a destination (no notifications, no drawer content: remove or mark Future); tab "Отклонённые" is clipped at the right edge (scrollable chips need a fade hint or fewer tabs; KK/EN will be longer); "Отклонить" is one tap with no confirmation sheet while decline is irreversible (add a confirmation, HS-022 pattern), and "Подтвердить" has no undo; bottom nav icon for "Услуги" (crossed tools) reads as "settings/repair", acceptable; the page is long (2230 px) — three cards need a sticky filter bar; empty state ("Новых заявок нет") and offline state not designed; response time/SLA pressure is deliberately absent.
+- The "Новые" count badge relies on a pending filter that the list endpoint may or may not support (check query params before implementation).
