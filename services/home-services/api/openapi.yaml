@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -339,11 +339,58 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+  /api/v1/pro/jobs/{id}/photos:
+    get:
+      operationId: proListPhotos
+      summary: Photos of the specialist's own job (all states)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
+        '404': {description: "booking_not_found"}
+    post:
+      operationId: requestPhoto
+      summary: Reserves a photo and returns an upload URL (arrived or in_progress). 503 storage_not_configured while no storage provider is enabled; nothing is stored then.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RequestPhoto'}}}
+      responses:
+        '201': {description: "reserved", content: {application/json: {schema: {$ref: '#/components/schemas/PhotoUpload'}}}}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state | photo_limit"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/pro/jobs/{id}/photos/{photoId}/confirm:
+    post:
+      operationId: confirmPhoto
+      summary: Marks the photo uploaded only after the storage confirms the object exists
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: "uploaded", content: {application/json: {schema: {$ref: '#/components/schemas/PhotoView'}}}}
+        '404': {description: "booking_not_found | photo_not_found"}
+        '409': {description: "not_uploaded"}
+  /api/v1/booking-requests/{id}/photos:
+    get:
+      operationId: listConsumerPhotos
+      summary: Uploaded photos of the consumer's own request (metadata only)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/partner/booking-requests/{id}/photos:
+    get:
+      operationId: listPartnerPhotos
+      summary: Uploaded photos of the partner's own request (metadata only)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
+        '403': {description: "not_a_partner"}
+        '404': {description: "booking_not_found (also for another tenant)"}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   parameters:
     Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    PhotoId: {name: photoId, in: path, required: true, schema: {type: string, format: uuid}}
     EstimateId: {name: estimateId, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
@@ -499,3 +546,28 @@ components:
         title: {type: string, maxLength: 120}
         amountTenge: {type: integer, minimum: 1, maximum: 10000000}
         note: {type: string, maxLength: 500}
+    RequestPhoto:
+      type: object
+      required: [kind, contentType, sizeBytes]
+      properties:
+        kind: {type: string, enum: [before, after, evidence]}
+        contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        sizeBytes: {type: integer, minimum: 1, maximum: 10485760}
+    PhotoView:
+      type: object
+      required: [id, bookingId, kind, contentType, sizeBytes, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        kind: {type: string, enum: [before, after, evidence]}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+        status: {type: string, enum: [requested, uploaded]}
+        createdAt: {type: string, format: date-time}
+    PhotoUpload:
+      type: object
+      required: [photo, uploadUrl, expiresAt]
+      properties:
+        photo: {$ref: '#/components/schemas/PhotoView'}
+        uploadUrl: {type: string, description: "short-lived URL for HTTP PUT of the bytes"}
+        expiresAt: {type: string, format: date-time}

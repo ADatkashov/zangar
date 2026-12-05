@@ -208,4 +208,30 @@ class BookingControllers {
     @GetMapping("/partner/booking-requests/{id}/estimates")
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<EstimateView> partnerEstimates(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerEstimates(jwt.getSubject(), id); }
+
+    // ---- photo evidence ----------------------------------------------------------------------------------------------
+
+    @PostMapping("/pro/jobs/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<PhotoUpload> requestPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody RequestPhoto body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.requestPhoto(jwt.getSubject(), id, body));
+    }
+
+    @PostMapping("/pro/jobs/{id}/photos/{photoId}/confirm")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    PhotoView confirmPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.confirmPhoto(jwt.getSubject(), id, photoId);
+    }
+
+    @GetMapping("/pro/jobs/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<PhotoView> proPhotos(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proPhotos(jwt.getSubject(), id); }
+
+    @GetMapping("/booking-requests/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<PhotoView> consumerPhotos(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.consumerPhotos(jwt.getSubject(), id); }
+
+    @GetMapping("/partner/booking-requests/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<PhotoView> partnerPhotos(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerPhotos(jwt.getSubject(), id); }
 }

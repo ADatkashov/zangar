@@ -1,0 +1,19 @@
+package com.zangar.homeservices.booking;
+
+import java.time.Instant;
+
+/**
+ * Object storage for photo evidence. No provider is approved yet, so the only production implementation is
+ * {@link NotConfiguredPhotoStorage}, which refuses honestly (503 storage_not_configured); a real provider is added behind
+ * {@code zangar.photos.provider} once the owner approves one. Nothing here ever pretends an upload succeeded.
+ */
+public interface PhotoStorage {
+    /** A short-lived URL the client uploads the bytes to with HTTP PUT. */
+    record UploadTarget(String url, Instant expiresAt) {}
+
+    /** @throws com.zangar.homeservices.web.ApiException 503 when no provider is configured */
+    UploadTarget prepareUpload(String key, String contentType, long sizeBytes);
+
+    /** True only when the object really exists in storage with the announced size. */
+    boolean exists(String key, long sizeBytes);
+}

@@ -85,4 +85,12 @@ public final class Dtos {
 
     public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
                                String createdAt, String decidedAt) {}
+
+    public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
+                               @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
+                               @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
+
+    public record PhotoView(UUID id, UUID bookingId, String kind, String contentType, int sizeBytes, String status, String createdAt) {}
+
+    public record PhotoUpload(PhotoView photo, String uploadUrl, String expiresAt) {}
 }
