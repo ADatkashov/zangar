@@ -153,3 +153,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 30 (FUT-08 before/after photos)
 - Good: Future pill and info card, empty placeholder tiles without real photos or people, 12px corners, fonts correct, no invented data.
 - Open: background is pure white instead of the off-white #FAF7F2 token; the disabled "Добавить фото" button is translucent indigo with white text (about 2.9:1, and it still looks tappable; use the neutral disabled style from FUT-07); large empty area under the tiles; photo upload/storage has no backend support (see capability matrix), so the screen is design-only.
+
+## Round 31 (FUT-09 master replacement)
+- Good: off-white background correct, neutral grey disabled button with lock (explicit "NOT indigo" fixed the FUT-08 defect), unselected radios, no names/photos/ratings/phones, Future pill + info card pointing to the real workaround (cancel and recreate, which the contract supports).
+- Open: invented subtitle "Установка сантехнического оборудования" (not in the prompt); the status pill "Ожидает подтверждения" wraps onto two lines; the reason "Мастер не отвечает" presumes response tracking that does not exist; the order summary mixes number, title and status without hierarchy. Design-only until a replacement operation exists.
