@@ -56,3 +56,8 @@ Open:
 ## Round 10 (HS-009, FUTURE)
 - Photo upload is not in the backend contract (no attachments endpoint): the screen is stored under `client/future/` and carries a "Скоро" pill plus an info card "Загрузка фото появится в следующих версиях", so it cannot be mistaken for a shipped feature. In the MVP flow the step is skipped (HS-008 → HS-010).
 - Open: the sample thumbnail is a stock-style interior photo (placeholder content; replace with a neutral grey placeholder in the final kit); the grid shows 4 tiles while the helper says "До 5 фото"; "Продолжить" is fully active although the feature is unavailable (should be disabled or route-skipped in the future-state spec); the info card is placed above the grid, good for visibility.
+
+## Round 11 (HS-011, FUTURE)
+- Map pin and geocoding are not in the backend contract; screen lives in `client/future/` with a "Скоро" pill and an info chip.
+- Defects (open): the map is a low-resolution raster with English street labels ("Central Park", "Al-Farabi Ave") that looks like a third-party map tile — it is a Stitch-generated visual reference only; the real map provider and its licence/attribution must be decided by the owner (not in this design scope) and this image must not be reused as an asset. A stray clipped glyph "A)" is visible at the left edge under the top bar; map block has hard frame edges instead of full-bleed; "Подтвердить адрес" is active although the pin cannot be moved; the address "Самал-2, 58" is prefilled (illustrative data).
+- Title colour is indigo here vs dark on other screens (token inconsistency to resolve in the design system).
