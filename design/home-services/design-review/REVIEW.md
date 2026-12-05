@@ -131,3 +131,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 25 (FUT-03)
 - Good: stars are visibly disabled with the caption "Оценка недоступна в этой версии", info card at the top, disabled submit button, no photos/names, "Скоро" pill. 
 - Open: the kebab menu (⋮) has no function; "Отзыв увидят только после проверки" promises moderation that does not exist; the chips look like unselected-disabled but are not marked disabled; the order referenced (№4801 "Замена смесителя") only exists as a completed order, which itself is Future (HS-018). The partner-declared `rating`/`reviews` in the contract (see Correction) are a different thing from client reviews.
+
+## Round 26 (FUT-04)
+- Good: the screen explains the supported alternative (cancel and create a new request) and keeps that action active while the reschedule controls are visibly disabled; slot chips and day strip reuse HS-012/013 patterns; "Скоро" pill present.
+- Open: both a back arrow and a close (X) are shown (redundant); the day strip shows no selected state and slots are pale (disabled text contrast intentionally low, but unreadable at about 1.5:1: acceptable only for a disabled future preview); "Отменить и создать новую" combines two operations (cancelBookingRequest + createBookingRequest) with no atomicity: the client must handle a failure between them (design the partial-failure message); no confirmation text about losing the current slot.
