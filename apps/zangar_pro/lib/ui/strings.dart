@@ -1,0 +1,156 @@
+import 'package:material_ui/material_ui.dart';
+
+/// RU / KK / EN. Russian is the fallback (the product's first language).
+class Strings {
+  Strings(this.lang);
+  final String lang;
+
+  static Strings of(BuildContext context) {
+    final code = Localizations.localeOf(context).languageCode;
+    return Strings(_t.containsKey(code) ? code : 'ru');
+  }
+
+  String operator [](String key) => _t[lang]?[key] ?? _t['ru']![key] ?? key;
+
+  static const _t = <String, Map<String, String>>{
+    'ru': {
+      'appName': 'ZANGAR Pro',
+      'signInTitle': 'Вход для мастеров',
+      'signInBody': 'Войдите аккаунтом мастера, чтобы видеть назначенные заказы.',
+      'signIn': 'Войти',
+      'signingIn': 'Открываем вход…',
+      'signInCancelled': 'Вход отменён.',
+      'signInFailed': 'Не удалось войти. Проверьте интернет и повторите.',
+      'sessionExpired': 'Сессия истекла. Войдите снова.',
+      'signOut': 'Выйти',
+      'jobs': 'Заказы',
+      'jobsEmptyTitle': 'Пока нет заказов',
+      'jobsEmptyBody': 'Когда бизнес назначит вам заказ, он появится здесь.',
+      'loadFailedTitle': 'Не удалось загрузить заказы',
+      'loadFailedBody': 'Проверьте интернет. Сервис может просыпаться — это занимает до минуты.',
+      'notLinkedTitle': 'Аккаунт мастера не привязан',
+      'notLinkedBody': 'Обратитесь к администратору вашей компании: он должен привязать этот аккаунт.',
+      'retry': 'Повторить',
+      'refresh': 'Обновить',
+      'address': 'Адрес',
+      'when': 'Время',
+      'note': 'Комментарий клиента',
+      'noNote': 'Без комментария',
+      'accept': 'Принять заказ',
+      'decline': 'Отказаться',
+      'depart': 'Выезжаю',
+      'arrive': 'Я на месте',
+      'start': 'Начать работу',
+      'complete': 'Работа выполнена',
+      'declineTitle': 'Отказаться от заказа?',
+      'declineBody': 'Заказ вернётся в компанию, и ему назначат другого мастера.',
+      'declineConfirm': 'Отказаться',
+      'cancel': 'Назад',
+      'actionFailed': 'Не удалось выполнить действие. Попробуйте ещё раз.',
+      'actionStale': 'Статус заказа уже изменился. Мы обновили данные.',
+      'sNew': 'Новый заказ',
+      'sAccepted': 'Принят',
+      'sEnRoute': 'В пути',
+      'sArrived': 'На месте',
+      'sInProgress': 'В работе',
+      'sCompleted': 'Выполнен',
+      'handedBack': 'Заказ возвращён в компанию.',
+    },
+    'kk': {
+      'appName': 'ZANGAR Pro',
+      'signInTitle': 'Шеберлерге арналған кіру',
+      'signInBody': 'Тағайындалған тапсырыстарды көру үшін шебер аккаунтымен кіріңіз.',
+      'signIn': 'Кіру',
+      'signingIn': 'Кіру ашылуда…',
+      'signInCancelled': 'Кіру болдырылмады.',
+      'signInFailed': 'Кіру мүмкін болмады. Интернетті тексеріп, қайталаңыз.',
+      'sessionExpired': 'Сессия аяқталды. Қайта кіріңіз.',
+      'signOut': 'Шығу',
+      'jobs': 'Тапсырыстар',
+      'jobsEmptyTitle': 'Әзірге тапсырыс жоқ',
+      'jobsEmptyBody': 'Бизнес сізге тапсырыс тағайындағанда, ол осында шығады.',
+      'loadFailedTitle': 'Тапсырыстар жүктелмеді',
+      'loadFailedBody': 'Интернетті тексеріңіз. Сервис оянып жатқан болуы мүмкін — бұл бір минутқа дейін созылады.',
+      'notLinkedTitle': 'Шебер аккаунты байланыстырылмаған',
+      'notLinkedBody': 'Компания әкімшісіне хабарласыңыз: ол бұл аккаунтты байланыстыруы керек.',
+      'retry': 'Қайталау',
+      'refresh': 'Жаңарту',
+      'address': 'Мекенжай',
+      'when': 'Уақыт',
+      'note': 'Клиенттің түсініктемесі',
+      'noNote': 'Түсініктемесіз',
+      'accept': 'Тапсырысты қабылдау',
+      'decline': 'Бас тарту',
+      'depart': 'Шығып кеттім',
+      'arrive': 'Жеттім',
+      'start': 'Жұмысты бастау',
+      'complete': 'Жұмыс орындалды',
+      'declineTitle': 'Тапсырыстан бас тарту керек пе?',
+      'declineBody': 'Тапсырыс компанияға қайтады, оған басқа шебер тағайындалады.',
+      'declineConfirm': 'Бас тарту',
+      'cancel': 'Артқа',
+      'actionFailed': 'Әрекет орындалмады. Қайталап көріңіз.',
+      'actionStale': 'Тапсырыс күйі өзгерген. Деректерді жаңарттық.',
+      'sNew': 'Жаңа тапсырыс',
+      'sAccepted': 'Қабылданды',
+      'sEnRoute': 'Жолда',
+      'sArrived': 'Жеттім',
+      'sInProgress': 'Жұмыста',
+      'sCompleted': 'Орындалды',
+      'handedBack': 'Тапсырыс компанияға қайтарылды.',
+    },
+    'en': {
+      'appName': 'ZANGAR Pro',
+      'signInTitle': 'Sign in for specialists',
+      'signInBody': 'Sign in with your specialist account to see assigned jobs.',
+      'signIn': 'Sign in',
+      'signingIn': 'Opening sign-in…',
+      'signInCancelled': 'Sign-in cancelled.',
+      'signInFailed': 'Could not sign in. Check your connection and try again.',
+      'sessionExpired': 'Your session expired. Sign in again.',
+      'signOut': 'Sign out',
+      'jobs': 'Jobs',
+      'jobsEmptyTitle': 'No jobs yet',
+      'jobsEmptyBody': 'When your company assigns you a job it will appear here.',
+      'loadFailedTitle': 'Could not load jobs',
+      'loadFailedBody': 'Check your connection. The service may be waking up; this can take up to a minute.',
+      'notLinkedTitle': 'Specialist account not linked',
+      'notLinkedBody': 'Ask your company administrator to link this account.',
+      'retry': 'Retry',
+      'refresh': 'Refresh',
+      'address': 'Address',
+      'when': 'Time',
+      'note': 'Customer note',
+      'noNote': 'No note',
+      'accept': 'Accept job',
+      'decline': 'Decline',
+      'depart': "I'm on my way",
+      'arrive': "I've arrived",
+      'start': 'Start work',
+      'complete': 'Work completed',
+      'declineTitle': 'Decline this job?',
+      'declineBody': 'The job goes back to your company, which will assign another specialist.',
+      'declineConfirm': 'Decline',
+      'cancel': 'Back',
+      'actionFailed': 'Could not complete the action. Try again.',
+      'actionStale': 'The job status has already changed. We refreshed the data.',
+      'sNew': 'New job',
+      'sAccepted': 'Accepted',
+      'sEnRoute': 'On the way',
+      'sArrived': 'Arrived',
+      'sInProgress': 'In progress',
+      'sCompleted': 'Completed',
+      'handedBack': 'The job was returned to your company.',
+    },
+  };
+}
+
+const monthsRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const monthsKk = ['қаң', 'ақп', 'нау', 'сәу', 'мам', 'мау', 'шіл', 'там', 'қыр', 'қаз', 'қар', 'жел'];
+const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+String formatWhen(String lang, DateTime t) {
+  final m = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[t.month - 1];
+  String p(int n) => n.toString().padLeft(2, '0');
+  return '${t.day} $m, ${p(t.hour)}:${p(t.minute)}';
+}
