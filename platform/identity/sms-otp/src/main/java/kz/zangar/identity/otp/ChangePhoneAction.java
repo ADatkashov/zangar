@@ -74,8 +74,8 @@ public class ChangePhoneAction implements RequiredActionProvider {
     private void send(RequiredActionContext ctx, OtpConfig cfg, String phone) {
         KeycloakSession session = ctx.getSession();
         UserModel user = ctx.getUser();
-        boolean free = PhoneOtpAuthenticator.usersWithVerifiedPhone(session, ctx.getRealm(), phone).isEmpty();
-        boolean deliver = free && !phone.equals(user.getFirstAttribute(PhoneOtpAuthenticator.ATTR_PHONE));
+        boolean free = PhoneAccounts.usersWithVerifiedPhone(session, ctx.getRealm(), phone).isEmpty();
+        boolean deliver = free && !phone.equals(user.getFirstAttribute(PhoneAccounts.ATTR_PHONE));
         OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver);
         switch (r) {
             case SENT, COOLDOWN -> {
@@ -114,18 +114,18 @@ public class ChangePhoneAction implements RequiredActionProvider {
         UserModel user = ctx.getUser();
         String lock = "phone-change:" + Settings.get().hasher.id(phone);
         boolean owned = session.singleUseObjects().putIfAbsent(lock, 30);
-        boolean taken = PhoneOtpAuthenticator.usersWithVerifiedPhone(session, ctx.getRealm(), phone).stream().anyMatch(u -> !u.getId().equals(user.getId()));
+        boolean taken = PhoneAccounts.usersWithVerifiedPhone(session, ctx.getRealm(), phone).stream().anyMatch(u -> !u.getId().equals(user.getId()));
         if (!owned || taken) {   // lost a race, or the number became another account's meanwhile: change nothing, say nothing specific
             PhoneOtpAuthenticator.audit(ctx.getEvent(), "phone_change_refused", phone);
             ctx.getAuthenticationSession().removeAuthNote(NOTE_NEW);
             ctx.challenge(ctx.form().setError("otpInvalid").createForm("phone-otp-phone.ftl"));
             return;
         }
-        String old = user.getFirstAttribute(PhoneOtpAuthenticator.ATTR_PHONE);
-        user.setSingleAttribute(PhoneOtpAuthenticator.ATTR_PHONE, phone);
-        user.setSingleAttribute(PhoneOtpAuthenticator.ATTR_VERIFIED, "true");
-        if (PhoneOtpAuthenticator.usersWithVerifiedPhone(session, ctx.getRealm(), phone).size() > 1) {   // a concurrent writer won: put the old number back
-            if (old != null) user.setSingleAttribute(PhoneOtpAuthenticator.ATTR_PHONE, old); else user.removeAttribute(PhoneOtpAuthenticator.ATTR_PHONE);
+        String old = user.getFirstAttribute(PhoneAccounts.ATTR_PHONE);
+        user.setSingleAttribute(PhoneAccounts.ATTR_PHONE, phone);
+        user.setSingleAttribute(PhoneAccounts.ATTR_VERIFIED, "true");
+        if (PhoneAccounts.usersWithVerifiedPhone(session, ctx.getRealm(), phone).size() > 1) {   // a concurrent writer won: put the old number back
+            if (old != null) user.setSingleAttribute(PhoneAccounts.ATTR_PHONE, old); else user.removeAttribute(PhoneAccounts.ATTR_PHONE);
             PhoneOtpAuthenticator.audit(ctx.getEvent(), "phone_change_refused", phone);
             ctx.getAuthenticationSession().removeAuthNote(NOTE_NEW);
             ctx.challenge(ctx.form().setError("otpInvalid").createForm("phone-otp-phone.ftl"));

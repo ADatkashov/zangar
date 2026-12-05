@@ -126,7 +126,7 @@ jobs:
       - name: Phone OTP, SMS limits and metrics tests (real SPI, fake SMS via admin-only endpoint)
         run: |
           set -a; . platform/identity/local/.env; set +a
-          cd platform/identity/tests && python -m unittest test_phone_otp test_monitoring test_cleanup test_audit test_sessions test_recovery_codes test_phone_change test_account_console -v
+          cd platform/identity/tests && python -m unittest test_phone_otp test_native_otp test_monitoring test_cleanup test_audit test_sessions test_recovery_codes test_phone_change test_account_console -v
       - uses: dart-lang/setup-dart@v1
         with: {sdk: stable}
       - name: "zangar_identity SDK: analyze, unit tests, real-Keycloak integration (single-flight refresh under rotation)"

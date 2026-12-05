@@ -66,6 +66,9 @@ def validate(env, realm, clients):
                 errors.append(f"{cid}: {env} requires verified https App Link/Universal Link redirect, got {uri}")
         if c.get("fullScopeAllowed"):
             errors.append(f"{cid}: fullScopeAllowed must be false")
+        # Native in-app phone sign-in (ADR-009) exists only for the consumer app; the server also needs ZANGAR_NATIVE_OTP=1 (default off).
+        if c["attributes"].get("zangar.native.otp") == "true" and c.get("x-zangar", {}).get("requiredRole") != "consumer":
+            errors.append(f"{cid}: native phone sign-in (zangar.native.otp) is allowed only for the consumer client")
     if realm.get("registrationAllowed"):
         errors.append("self-registration must stay disabled")
     if realm.get("revokeRefreshToken") is not True or realm.get("refreshTokenMaxReuse") != 0:

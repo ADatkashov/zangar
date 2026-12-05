@@ -31,6 +31,17 @@ class PolicyTest(unittest.TestCase):
             c[1][key] = True
             self.bad("dev", clients=c)
 
+    def test_native_phone_sign_in_only_for_the_consumer_client(self):
+        by = {c["clientId"]: c for c in self.clients}
+        self.assertEqual(by["zangar-client"]["attributes"].get("zangar.native.otp"), "true")
+        for other in ("zangar-business", "zangar-pro", "zangar-control"):
+            self.assertNotEqual(by[other]["attributes"].get("zangar.native.otp"), "true", other)
+            c = copy.deepcopy(self.clients)
+            for x in c:
+                if x["clientId"] == other:
+                    x["attributes"]["zangar.native.otp"] = "true"
+            self.bad("dev", clients=c)
+
     def test_control_flow_has_no_passkey_path_and_others_have_one(self):
         """Operators (control) sign in with password + TOTP or recovery code only; the passkey alternative exists for the other apps."""
         def flow(role):

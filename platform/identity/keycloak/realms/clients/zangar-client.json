@@ -21,7 +21,8 @@
     "access.token.lifespan": "300",
     "oauth2.device.authorization.grant.enabled": "false",
     "backchannel.logout.session.required": "true",
-    "require.pushed.authorization.requests": "false"
+    "require.pushed.authorization.requests": "false",
+    "zangar.native.otp": "true"
   },
   "defaultClientScopes": [
     "basic",

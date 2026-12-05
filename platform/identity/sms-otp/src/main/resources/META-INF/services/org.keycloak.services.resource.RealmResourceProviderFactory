@@ -1,1 +1,2 @@
 kz.zangar.identity.otp.TestSmsResourceProviderFactory
+kz.zangar.identity.otp.NativeAuthResourceProviderFactory

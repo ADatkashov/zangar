@@ -9,13 +9,16 @@ public final class Settings {
     public final String providerId;
     public final OtpService.Hasher hasher;
     public final TestNumbers testNumbers;
+    /** Native (in-app) phone sign-in endpoints exist only when this is explicitly switched on (ZANGAR_NATIVE_OTP=1); default off. */
+    public final boolean nativeOtp;
     public final ResilientSmsProvider.Shared smsShared = new ResilientSmsProvider.Shared();
 
-    private Settings(String env, String providerId, OtpService.Hasher hasher, TestNumbers testNumbers) {
+    private Settings(String env, String providerId, OtpService.Hasher hasher, TestNumbers testNumbers, boolean nativeOtp) {
         this.env = env;
         this.providerId = providerId;
         this.hasher = hasher;
         this.testNumbers = testNumbers;
+        this.nativeOtp = nativeOtp;
     }
 
     private static volatile Settings instance;
@@ -49,7 +52,7 @@ public final class Settings {
         } else {
             throw new IllegalStateException("ZANGAR_OTP_PEPPER (>= 32 chars, from the secret store) is required outside local");
         }
-        instance = new Settings(env.strip().toLowerCase(), provider, new OtpService.Hasher(key), testNumbers);
+        instance = new Settings(env.strip().toLowerCase(), provider, new OtpService.Hasher(key), testNumbers, "1".equals(getenv.apply("ZANGAR_NATIVE_OTP")));
         return instance;
     }
 

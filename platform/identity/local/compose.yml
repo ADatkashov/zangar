@@ -35,6 +35,7 @@ services:
       ZANGAR_SMS_MAX_PER_PREFIX_HOUR: "10000"
       ZANGAR_ENV: local                # local|dev|test enable the fake SMS provider; anything else (or unset) refuses it at startup
       ZANGAR_SMS_PROVIDER: fake
+      ZANGAR_NATIVE_OTP: "1"           # native in-app phone sign-in (ADR-009); default OFF everywhere else (DEV/PROD never set it without owner approval)
       ZANGAR_OTP_PEPPER: ${ZANGAR_OTP_PEPPER:?run scripts/local-up.sh}
     mem_limit: 2g        # = Render `standard` (1 CPU / 2 GB): measurements must run under the real limits
     cpus: 1.0
