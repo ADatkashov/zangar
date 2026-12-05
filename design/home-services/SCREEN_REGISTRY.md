@@ -11,9 +11,9 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-014 | Проверка заявки v2 (v1 `b49d236e8e60474287b880f509e0b696` superseded) | A | 3fc613e72b9647f28dd14519b8b8b329 | generated + 1 fix iteration | PNG | reviewed | client/light/HS-014-review-order.png |
 | HS-012/013 | Дата и время | A | c6d53d4495c94047873bd9513f1d6cd4 | generated | PNG (primary button cut at bottom of Stitch screenshot) | reviewed | client/light/HS-012-013-date-time.png |
 | HS-016 | Заявка отправлена v2 (v1 `4e744d81...` superseded: serif headline) | A | 9508cea2740447379f72ec7889e28168 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-016-request-sent.png |
-| HS-020 | Заказ подтверждён v2 (v1 `881a3697...` superseded) | A | 2ec76f9fd3e84019ba9de59905888ccc? see note | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-020-order-confirmed.png |
-| HS-021 | Заказ отклонён v2 (v1 `1d7385f4...` superseded) | A | 2272b989348d48a3b82ffdb7a635b033? see note | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-021-order-declined.png |
+| HS-020 | Заказ подтверждён v2 (v1 `881a3697...` superseded) | A | 2272b989348d48a3b82ffdb7a635b033 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-020-order-confirmed.png |
+| HS-021 | Заказ отклонён v2 (v1 `1d7385f4...` superseded) | A | 2ec76f9fd3e84019ba9de59905888ccc | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-021-order-declined.png |
 
-Note on HS-020/021 v2 ids: the edit response listed v2 screens in the order [4822?]. Mapping by prompt text: `2ec76f9f...` was edited for "Заказ №4822" (= HS-021 declined) and `2272b989...` for "Заказ №4821" (= HS-020 confirmed). Correct assignment: HS-020 v2 = `2272b989348d48a3b82ffdb7a635b033`, HS-021 v2 = `2ec76f9fd3e84019ba9de59905888ccc`.
+HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
 Not generated yet: HS-001 (C-A1 is the concept version), HS-003..006, HS-008..011, HS-015, HS-017..019, HS-022..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
