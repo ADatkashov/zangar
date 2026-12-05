@@ -185,3 +185,8 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 37 (PRO-005 decline sheet)
 - Good: clear destructive hierarchy (red filled "Отклонить", neutral "Не отклонять"), honest copy that the action is irreversible (matches the contract: decline is final), dimmed background keeps context, drag handle, off-white sheet, no invented client data or reason field (the contract has no reason).
 - Open: both buttons are fully pill-shaped (about 48px radius) instead of the 12px radius token; the dimmed summary card differs from the PRO-002 layout (label "УСЛУГА" over title, status pill wraps onto two lines); red #B3261E on #FAF7F2 is about 6.5:1 by token values (white text on red about 7:1), fine, but destructive/error colours are not yet in TOKENS.md as a named pair; no loading or 409 (already processed) state; no screen-reader focus/escape behaviour specified for the sheet.
+
+## Round 38 (CTRL-002 access denied)
+- v1 ignored "no English words" and added "Coming Soon" x3, "Settings" and "Logout" to the sidebar (same defect as CTRL-001). One `edit_screens` call removed them; v2 `6273e6703ed843b89a4b521fe76dfe0f` is the exported PNG.
+- Good (v2): Russian-only, no environment badge, no invented names or statistics, centered 403 message with a recovery action ("Выйти"), tokens correct.
+- Open: wordmark "ZANGAR Control" is English by brand (decide with owner); a user without the control role should arguably see no "Партнёры" nav at all; the 403 copy says "Обратитесь к администратору" but no contact exists; the "Партнёры" active chip uses a greyish tint instead of the indigo-tinted token; no 401/expired-session variant; CTRL-001 still has the English "Settings"/"Logout" and the invented environment badge (not fixed).

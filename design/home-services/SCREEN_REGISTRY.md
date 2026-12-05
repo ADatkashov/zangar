@@ -58,6 +58,7 @@ Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, decli
 | ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
 |---|---|---|---|---|---|---|---|
 | CTRL-001 | Подключение партнёра (createPartner form with already_linked error) | A | 8166eea386d64ae58e20d8218da47df2 | generated (DESKTOP 2560x2048) | PNG | reviewed (defects open) | control/CTRL-001-create-partner.png |
+| CTRL-002 | Доступ запрещён (403 state) v2 (v1 `708015cc8033441eb21f8a8ca9d7f4a3` superseded: English sidebar items) | A | 6273e6703ed843b89a4b521fe76dfe0f | generated + 1 fix iteration | PNG (2560x2048) | reviewed (minor defects open) | control/CTRL-002-access-denied.png |
 
 Control contract: only `createPartner` (name, memberSubject; 201 / 409 already_linked) = Supported. Everything else on a Control console (partner list, request/service moderation, users, audit) = Future/Backend Required.
 
