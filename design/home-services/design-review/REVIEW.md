@@ -80,3 +80,8 @@ Open:
 - No saved-address contract exists (address is free text inside createBookingRequest): screen is under `client/future/` with a "Скоро" pill and an info card; cards are muted and "Добавить адрес" has a disabled look.
 - Good: sans-serif title, icon + label per address, clear disabled affordance.
 - Open: the three address rows are illustrative and personal-looking: real data must never be shown in the live app until the backend exists; kebab menus have no defined actions (edit, delete, set default); the title and pill nearly touch the right edge at long KK/EN strings (check); the "Родители" icon is a family glyph, not a standard place icon; no empty state ("Адресов пока нет") designed yet.
+
+## Round 16 (HS-027, FUTURE)
+- No notification channel exists in the contract (no push, inbox or preferences): the screen is under `client/future/` with a "Скоро" pill, an info card and the heading "Примеры уведомлений" so the items are not read as real messages.
+- Good: sans-serif titles, icon + text for each state (confirmed, declined, reminder), unread dot, no promotions.
+- Open: the info card says "Мы работаем над улучшением сервиса" (generic marketing filler, shorten); the disabled switch looks off but not disabled (needs a clear disabled style); relative times ("2 мин назад") and the reminder item imply server-side scheduling that does not exist; item body text is grey on white and low contrast (not measured yet); the order-declined item text "выберите другое время" depends on HS-021's supported path (new request).
