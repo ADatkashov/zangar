@@ -54,3 +54,10 @@ Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, decli
 | CTRL-001 | Подключение партнёра (createPartner form with already_linked error) | A | 8166eea386d64ae58e20d8218da47df2 | generated (DESKTOP 2560x2048) | PNG | reviewed (defects open) | control/CTRL-001-create-partner.png |
 
 Control contract: only `createPartner` (name, memberSubject; 201 / 409 already_linked) = Supported. Everything else on a Control console (partner list, request/service moderation, users, audit) = Future/Backend Required.
+
+## ZANGAR Business (organisation app)
+| ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
+|---|---|---|---|---|---|---|---|
+| BIZ-001 | Обзор (request counts + active services real; team, schedule, finance = Future) | A | c963a6088c964705a599f6559ccd7b48 | generated | PNG (780x2716) | reviewed (minor defects open) | business/BIZ-001-overview.png |
+
+Business has no own contract. Counts derive client-side from `listPartnerBookingRequests`/`listPartnerServices` (the business user is linked to a partner by `createPartner.memberSubject`). Team/master assignment, schedule, finance and payouts = Future/Backend Required.
