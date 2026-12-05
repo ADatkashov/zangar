@@ -43,5 +43,6 @@ Not generated yet: future-scope screens, dark mode for all screens except HS-019
 | ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
 |---|---|---|---|---|---|---|---|
 | PRO-001 | Заявки (incoming requests, root tab) | A | 86cadbe5f2ad4282ba2a947eaa160ca8 | generated | PNG (780x2230) | reviewed (defects open) | pro/PRO-001-requests.png |
+| PRO-003 | Мои услуги (partner services, root tab) | A | 6f7489c5b6b048e0be6774583c2b9b92 | generated | PNG (780x1950) | reviewed (minor defects open) | pro/PRO-003-services.png |
 
 Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest, listPartnerServices, createPartnerService, deactivatePartnerService = Supported. Not generated yet for Pro: request detail, decline confirmation, services list, create/deactivate service, profile, empty/error states, dark.
