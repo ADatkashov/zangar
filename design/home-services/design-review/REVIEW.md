@@ -90,3 +90,9 @@ Open:
 - v1 rendered every text in a serif font despite the prompt (the prompt's Tailwind-style class hints were the likely trigger: avoid utility-class wording in prompts); fixed with one edit (v2 `6056ae1b…`).
 - No support channel or contact policy exists; channels are disabled with "Скоро" and no real phone/e-mail/WhatsApp values are shown (owner must supply real contacts later; never invent them).
 - Open: FAQ answers (e.g. "Когда я плачу за услугу?") are product/legal content the owner must approve before any copy is written; the info card filler "Мы работаем над расширением сервиса в Алматы" should be dropped; the pill "Скоро" appears both in the bar and on each channel (redundant).
+
+## Round 18 (dark HS-019)
+- Process finding: a design system created with `create_design_system` is NOT used by `generate_screen_from_text` until `update_design_system` has been called on it (the first dark attempt silently used Concept C: serif headlines, brass accent). After the update the asset became v2 with generated dark tokens. Two dark-intended screens now exist in Stitch; the first (`7ffe1092…`) is wrong and should be deleted by the owner.
+- Dark render good: clear hierarchy, readable amber status pill, timeline states distinguishable by icon+text, cancel link uses the error palette (`#ec7c8a`, not saturated red).
+- Open: invented subtitles "Поиск свободного мастера" and "Ожидание завершения" (no backend basis; remove); upcoming steps are low-contrast (about 3.5:1); radius resolved to 8 not 12 (token mismatch with light); "Связаться с поддержкой" is outlined and primary-looking despite being Future (use the disabled style).
+- Only HS-019 exists in dark; the other screens still need dark variants (priority: HS-001, 002, 014, 017).
