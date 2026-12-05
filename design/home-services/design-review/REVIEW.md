@@ -61,3 +61,8 @@ Open:
 - Map pin and geocoding are not in the backend contract; screen lives in `client/future/` with a "Скоро" pill and an info chip.
 - Defects (open): the map is a low-resolution raster with English street labels ("Central Park", "Al-Farabi Ave") that looks like a third-party map tile — it is a Stitch-generated visual reference only; the real map provider and its licence/attribution must be decided by the owner (not in this design scope) and this image must not be reused as an asset. A stray clipped glyph "A)" is visible at the left edge under the top bar; map block has hard frame edges instead of full-bleed; "Подтвердить адрес" is active although the pin cannot be moved; the address "Самал-2, 58" is prefilled (illustrative data).
 - Title colour is indigo here vs dark on other screens (token inconsistency to resolve in the design system).
+
+## Round 12 (HS-015)
+- HS-015 is defined here as the error state of the booking submit step (network/server failure); success is HS-016, review is HS-014.
+- Good: calm amber banner instead of saturated red, icon + text (not colour alone), summary retained so the user loses no input, clear primary retry and secondary edit action, sans-serif titles, no generation defects needing a fix.
+- Open: a help "?" icon in the top bar has no destination (support is Backend Required: remove or mark "Скоро"); the title is indigo (token inconsistency); other error classes (validation 422, time slot taken 409, session expired 401) still need states; the copy promises "Данные сохранены" — the app must actually persist the draft (client requirement for Flutter).

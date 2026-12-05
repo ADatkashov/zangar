@@ -9,6 +9,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-002 | Все категории v2 (v1 `964937d2c49b44db99d6b4ae030e8183` superseded: raw icon text) | A (chosen) | e03e644a2ce0413f854dac4cc3f0e9f6 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-002-categories.png |
 | HS-007 | Детальная страница услуги v2 (v1 `e5f49d28d2864f36b643526ff9108d7f` superseded) | A | 2cb8c9c5df594d619c91299eccb4df05 | generated + 1 fix iteration | PNG (Stitch screenshot cut at 1768 px: warranty/reviews not visible) | reviewed, open items | client/light/HS-007-service-detail.png |
 | HS-014 | Проверка заявки v2 (v1 `b49d236e8e60474287b880f509e0b696` superseded) | A | 3fc613e72b9647f28dd14519b8b8b329 | generated + 1 fix iteration | PNG | reviewed | client/light/HS-014-review-order.png |
+| HS-015 | Не удалось отправить заявку (error state of step 4) | A | fe2f9f3943e84aeab921002237e3ef98 | generated | PNG | reviewed (minor defects open) | client/light/HS-015-submit-error.png |
 | HS-012/013 | Дата и время | A | c6d53d4495c94047873bd9513f1d6cd4 | generated | PNG (primary button cut at bottom of Stitch screenshot) | reviewed | client/light/HS-012-013-date-time.png |
 | HS-008 | Описание задачи (шаг 1 из 4) | A | 0f356f78b67d42e0ac0c5c207bbdea45 | generated | PNG | reviewed | client/light/HS-008-describe-task.png |
 | HS-010 | Адрес (шаг 2 из 4; карта и сохранённые адреса помечены «Скоро») | A | c440ec85651f4d67967a012e0b6e6330 | generated | PNG | reviewed | client/light/HS-010-address.png |
@@ -28,4 +29,4 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: HS-001 (C-A1 is the concept version), HS-015, HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
+Not generated yet: HS-001 (C-A1 is the concept version), HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
