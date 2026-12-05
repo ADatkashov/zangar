@@ -17,7 +17,7 @@ variable "oidc_issuer" {
   default = ""
 }
 variable "registry_credential_id" {
-  description = "Render registry credential (rdc-...) for pulling the private GHCR package. Not a secret itself."
+  description = "Render registry credential (rgc-...) for pulling the private GHCR package. Not a secret itself."
   type        = string
   default     = null
 }

@@ -93,17 +93,29 @@ jobs:
           V_PLAN: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_RENDER_PLAN || '' }}
           V_IMAGE: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_IMAGE_REPOSITORY || '' }}
           V_HOST: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_PUBLIC_HOSTNAME || '' }}
-          V_CRED: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
+          # GitHub prints step environment configuration before the shell starts.
+          # Refuse a misplaced API key before copying any value into that environment.
+          V_CRED: ${{ inputs.environment == 'identity-dev' && startsWith(vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') && vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
+          V_CRED_INVALID: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID != '' && !startsWith(vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
           HS_FREE: ${{ inputs.environment == 'dev' && inputs.home_services_free }}
           HS_TAG: ${{ inputs.home_services_image_tag }}
-          HS_CRED: ${{ vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '' }}
+          HS_CRED: ${{ startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') && (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID) || '' }}
+          HS_CRED_INVALID: ${{ (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '') != '' && !startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
         run: |
           if [ "$HS_FREE" = true ]; then
+            if [ "$HS_CRED_INVALID" = true ] || { [ -n "$HS_CRED" ] && [[ ! "$HS_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
+              echo "::error::HOME_SERVICES_REGISTRY_CREDENTIAL_ID (or its Identity fallback) must be a Render registry credential ID"
+              exit 1
+            fi
             [[ "$HS_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
             export TF_VAR_oidc_issuer="https://zangar-identity-dev.onrender.com/realms/zangar-dev"
             export TF_VAR_deployed_backends="{\"home-services\":{\"image_url\":\"ghcr.io/adatkashov/zangar-home-services\",\"image_tag\":\"$HS_TAG\"}}"
-            [ -z "$HS_CRED" ] || export TF_VAR_registry_credential_id="$HS_CRED"
-            echo "Home Services FREE Render service plan (applyable). Initial tag: $HS_TAG. Registry credential: ${HS_CRED:+set}${HS_CRED:-NOT SET (private package pull will fail until the owner sets it)}" >> "$GITHUB_STEP_SUMMARY"
+            credential_status="not set"
+            if [ -n "$HS_CRED" ]; then
+              export TF_VAR_registry_credential_id="$HS_CRED"
+              credential_status="configured"
+            fi
+            echo "Home Services FREE Render service plan (applyable). Initial tag: $HS_TAG. Registry credential: $credential_status" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
             [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
@@ -119,6 +131,10 @@ jobs:
           [ -z "$V_PLAN" ] || export TF_VAR_render_plan="$V_PLAN"
           [ -z "$V_IMAGE" ] || export TF_VAR_image_repository="$V_IMAGE"
           [ -z "$V_HOST" ] || export TF_VAR_public_hostname="$V_HOST"
+          if [ "$V_CRED_INVALID" = true ] || { [ -n "$V_CRED" ] && [[ ! "$V_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
+            echo "::error::IDENTITY_REGISTRY_CREDENTIAL_ID must be a Render registry credential ID"
+            exit 1
+          fi
           [ -z "$V_CRED" ] || export TF_VAR_registry_credential_id="$V_CRED"
           terraform plan -input=false -lock-timeout=60s -out=tfplan
       - name: Refuse any paid Render plan (free infrastructure policy)
