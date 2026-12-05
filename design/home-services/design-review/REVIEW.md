@@ -169,3 +169,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 34 (HS-014 dark)
 - Good: correct tokens, every row matches a contract field (service, date, time, address, comment), no invented prices or names, primary button contrast (dark text on #b8c4ff about 9:1 by token values), honest note that payment is after the work.
 - Open: label and value text sit on different baselines in each row; no per-row edit affordance (user must go back); "Назад" text button duplicates the app-bar back arrow; no submitting/error/offline states (error codes from createBookingRequest are not shown); the note has no container or icon; the sample address and comment are illustrative.
+
+## Round 35 (HS-017 dark)
+- Good: amber and green status pills are readable on dark and do not wrap (explicit instruction worked), tabs with indigo underline, no invented names, prices or ratings, tokens correct. Only the contract statuses pending/confirmed are shown.
+- Open: a stray header "Сантехника" appears above the title "Заявки" (Stitch carried over context from the previous screen; must be removed, do not use this PNG as the final); the active bottom-nav pill is neutral grey, not the requested #334282 indigo container (same nav inconsistency as HS-002 dark); status is conveyed by colour plus text (ok), but pill border contrast is low; no empty/loading/error states; the "История" tab needs cancelled/declined handling (no completed status in the contract).

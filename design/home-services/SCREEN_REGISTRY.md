@@ -21,6 +21,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-001D | Главная — DARK | A-dark | 87f1ae20fb8245fdbfeec154d4d1dad8 | generated | PNG | reviewed (defects open) | client/dark/HS-001-home-dark.png |
 | HS-002D | Сантехника, список услуг — DARK | A-dark | bc8c749fb9984af1a1eee3aa46984cc4 | generated | PNG | reviewed (minor defects open) | client/dark/HS-002-service-list-dark.png |
 | HS-014D | Проверка заявки — DARK | A-dark | 01d2209729a8453996dd8ba58c19560a | generated | PNG | reviewed (minor defects open) | client/dark/HS-014-review-order-dark.png |
+| HS-017D | Заказы: Активные — DARK | A-dark | 9997109b40c64cc6bfc683ddc1a088af | generated | PNG | reviewed (defects open) | client/dark/HS-017-orders-active-dark.png |
 | HS-012/013 | Дата и время | A | c6d53d4495c94047873bd9513f1d6cd4 | generated | PNG (primary button cut at bottom of Stitch screenshot) | reviewed | client/light/HS-012-013-date-time.png |
 | HS-008 | Описание задачи (шаг 1 из 4) | A | 0f356f78b67d42e0ac0c5c207bbdea45 | generated | PNG | reviewed | client/light/HS-008-describe-task.png |
 | HS-010 | Адрес (шаг 2 из 4; карта и сохранённые адреса помечены «Скоро») | A | c440ec85651f4d67967a012e0b6e6330 | generated | PNG | reviewed | client/light/HS-010-address.png |
