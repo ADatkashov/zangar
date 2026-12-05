@@ -93,4 +93,16 @@ public final class Dtos {
     public record PhotoView(UUID id, UUID bookingId, String kind, String contentType, int sizeBytes, String status, String createdAt) {}
 
     public record PhotoUpload(PhotoView photo, String uploadUrl, String expiresAt) {}
+
+    public record SubmitReview(@NotNull @Min(1) @Max(5) Integer rating, @Size(max = 1000) String comment) {}
+
+    public record ReviewView(UUID id, UUID bookingId, int rating, String comment, String createdAt) {}
+
+    public record OpenDispute(@NotNull @Pattern(regexp = "price|quality|no_show|damage|other") String reason,
+                              @NotBlank @Size(max = 1000) String description) {}
+
+    public record ResolveDispute(@NotNull @Pattern(regexp = "resolved|rejected") String outcome, @NotBlank @Size(max = 1000) String resolution) {}
+
+    public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
+                              String createdAt, String resolvedAt) {}
 }

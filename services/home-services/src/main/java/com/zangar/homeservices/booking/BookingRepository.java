@@ -402,4 +402,50 @@ class BookingRepository {
     PhotoView photo(UUID id) {
         return jdbc.sql(PHOTO_SELECT + "WHERE id = :id").param("id", id).query(BookingRepository::photoRow).single();
     }
+
+    // ---- reviews and disputes -----------------------------------------------------------------------------------
+
+    /** Throws DuplicateKeyException when the booking already has a review. */
+    void insertReview(UUID id, UUID booking, String consumer, int rating, String comment) {
+        jdbc.sql("INSERT INTO review(id, booking_id, consumer_subject, rating, comment) VALUES (:id, :b, :c, :r, :m)")
+                .param("id", id).param("b", booking).param("c", consumer).param("r", rating).param("m", comment).update();
+    }
+
+    Optional<ReviewView> review(UUID booking) {
+        return jdbc.sql("SELECT id, booking_id, rating, comment, created_at FROM review WHERE booking_id = :b").param("b", booking)
+                .query((rs, n) -> new ReviewView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3), rs.getString(4),
+                        iso(rs.getObject(5, OffsetDateTime.class)))).optional();
+    }
+
+    /** Throws DuplicateKeyException when the booking already has an open dispute. */
+    void insertDispute(UUID id, UUID booking, String consumer, String reason, String description) {
+        jdbc.sql("INSERT INTO dispute(id, booking_id, consumer_subject, reason, description) VALUES (:id, :b, :c, :r, :d)")
+                .param("id", id).param("b", booking).param("c", consumer).param("r", reason).param("d", description).update();
+    }
+
+    private static final String DISPUTE_SELECT =
+            "SELECT id, booking_id, reason, description, status, resolution, created_at, resolved_at FROM dispute ";
+
+    private static DisputeView disputeRow(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new DisputeView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
+                rs.getString(6), iso(rs.getObject(7, OffsetDateTime.class)), rs.getObject(8, OffsetDateTime.class) == null ? null : iso(rs.getObject(8, OffsetDateTime.class)));
+    }
+
+    List<DisputeView> disputes(UUID booking) {
+        return jdbc.sql(DISPUTE_SELECT + "WHERE booking_id = :b ORDER BY created_at, id").param("b", booking).query(BookingRepository::disputeRow).list();
+    }
+
+    List<DisputeView> openDisputes() {
+        return jdbc.sql(DISPUTE_SELECT + "WHERE status = 'open' ORDER BY created_at, id LIMIT 200").query(BookingRepository::disputeRow).list();
+    }
+
+    Optional<DisputeView> dispute(UUID id) {
+        return jdbc.sql(DISPUTE_SELECT + "WHERE id = :id").param("id", id).query(BookingRepository::disputeRow).optional();
+    }
+
+    /** Guarded UPDATE: only an open dispute can be decided, exactly once. */
+    boolean resolveDispute(UUID id, String outcome, String resolution, String by) {
+        return jdbc.sql("UPDATE dispute SET status = :o, resolution = :r, resolved_by = :by, resolved_at = current_timestamp WHERE id = :id AND status = 'open'")
+                .param("o", outcome).param("r", resolution).param("by", by).param("id", id).update() == 1;
+    }
 }
