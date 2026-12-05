@@ -1,0 +1,234 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/orders/orders_api.dart';
+import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+Order order(OrderStatus s, {String id = 'o1', DateTime? slot, String? sp}) => Order(
+    id: id, status: s, serviceTitle: 'Электрик', slot: slot ?? DateTime(2026, 12, 8, 10), street: 'Абая 10', apartment: '25', note: 'Домофон 25', version: 1,
+    specialistId: sp, specialistName: sp == null ? null : 'Ерлан');
+
+const erlan = Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: true);
+const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true);
+
+/// Server stand-in applying the real partner transitions; tests can force a race.
+class FakeApi implements OrdersApi {
+  FakeApi(this.orders, {this.team = const [erlan, aida]});
+  List<Order> orders;
+  List<Specialist> team;
+  Object? listError;
+  Object? assignError;
+  bool stale = false;
+  Completer<void>? gate;
+  final calls = <String>[];
+
+  @override
+  Future<List<Order>> list() async {
+    if (listError != null) throw listError!;
+    return orders;
+  }
+
+  @override
+  Future<List<Specialist>> specialists() async => team;
+
+  void _put(Order o) => orders = [for (final x in orders) x.id == o.id ? o : x];
+
+  @override
+  Future<Order> act(String id, OrderAction a) async {
+    calls.add('${a.name}:$id');
+    if (gate != null) await gate!.future;
+    final o = orders.firstWhere((x) => x.id == id);
+    if (stale) {
+      stale = false;
+      _put(order(OrderStatus.cancelled, id: id));
+      throw const OrdersApiException(409, 'invalid_state');
+    }
+    final next = switch (a) {
+      OrderAction.confirm when o.canDecide => OrderStatus.confirmed,
+      OrderAction.decline when o.canDecide => OrderStatus.declined,
+      OrderAction.cancel when o.canCancel => OrderStatus.cancelled,
+      _ => throw const OrdersApiException(409, 'invalid_state'),
+    };
+    final u = order(next, id: id, sp: o.specialistId);
+    _put(u);
+    return u;
+  }
+
+  @override
+  Future<Order> assign(String id, String specialistId) async {
+    calls.add('assign:$id:$specialistId');
+    if (assignError != null) throw assignError!;
+    final o = orders.firstWhere((x) => x.id == id);
+    if (!o.canAssign) throw const OrdersApiException(409, 'invalid_state');
+    final u = order(OrderStatus.assigned, id: id, sp: specialistId);
+    _put(u);
+    return u;
+  }
+}
+
+Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800), double textScale = 1, String lang = 'ru', Brightness brightness = Brightness.light}) async {
+  t.view.physicalSize = size * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  t.platformDispatcher.platformBrightnessTestValue = brightness;
+  addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+  t.platformDispatcher.localesTestValue = [Locale(lang)];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(MaterialApp(
+    key: ObjectKey(api),
+    debugShowCheckedModeBanner: false,
+    theme: zangarLightTheme(),
+    darkTheme: zangarDarkTheme(),
+    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    localeResolutionCallback: (l, supported) => supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
+    home: HomeShell(key: ObjectKey(api), api: api, onSignOut: () {}),
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('queue: open orders first, status in text, loaded from the server', (t) async {
+    final api = FakeApi([order(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 7, 9)), order(OrderStatus.pending, id: 'new', slot: DateTime(2026, 12, 9, 9))]);
+    await pump(t, api);
+    expect(find.text('Ожидает решения'), findsOneWidget);
+    expect(find.text('Выполнен'), findsOneWidget);
+    expect(t.getTopLeft(find.byKey(const Key('order-new'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('order-done'))).dy));
+  });
+
+  testWidgets('empty, error with retry and not-a-partner states are explicit', (t) async {
+    final api = FakeApi([]);
+    await pump(t, api);
+    expect(find.byKey(const Key('queue-empty')), findsOneWidget);
+    final bad = FakeApi([])..listError = const OrdersApiException(502, 'http_502');
+    await pump(t, bad);
+    expect(find.byKey(const Key('queue-error')), findsOneWidget);
+    bad
+      ..listError = null
+      ..orders = [order(OrderStatus.pending)];
+    await t.tap(find.text('Повторить'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-o1')), findsOneWidget);
+    final nobody = FakeApi([])..listError = const OrdersApiException(403, 'not_a_partner');
+    await pump(t, nobody);
+    expect(find.byKey(const Key('not-linked')), findsOneWidget);
+  });
+
+  testWidgets('pending: confirm shows the server status, then assign picks a specialist', (t) async {
+    final api = FakeApi([order(OrderStatus.pending)]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('action-assign')), findsNothing); // cannot assign before confirming
+    await t.tap(find.byKey(const Key('action-confirm')));
+    await t.pumpAndSettle();
+    expect(find.text('Подтверждена'), findsOneWidget);
+    expect(find.text('Мастер не назначен'), findsOneWidget);
+    await t.tap(find.byKey(const Key('action-assign')));
+    await t.pumpAndSettle();
+    expect(find.text('Аккаунт не привязан'), findsOneWidget); // unlinked specialist is visibly marked
+    await t.tap(find.byKey(const Key('pick-sp1')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['confirm:o1', 'assign:o1:sp1']);
+    expect(find.text('Мастер назначен'), findsOneWidget);
+    expect(find.byKey(const Key('order-specialist')), findsOneWidget);
+    expect(find.text('Заменить мастера'), findsOneWidget);
+  });
+
+  testWidgets('specialist busy: the message is shown and the status is unchanged', (t) async {
+    final api = FakeApi([order(OrderStatus.confirmed)])..assignError = const OrdersApiException(409, 'specialist_busy');
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-assign')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('pick-sp1')));
+    await t.pumpAndSettle();
+    expect(find.text('Мастер занят в это время. Выберите другого.'), findsOneWidget);
+    expect(find.text('Подтверждена'), findsOneWidget);
+  });
+
+  testWidgets('decline and cancel ask for confirmation first', (t) async {
+    final api = FakeApi([order(OrderStatus.pending), order(OrderStatus.assigned, id: 'o2', sp: 'sp1', slot: DateTime(2026, 12, 9, 10))]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-decline')));
+    await t.pumpAndSettle();
+    expect(api.calls, isEmpty);
+    await t.tap(find.byKey(const Key('decline-confirm')));
+    await t.pumpAndSettle();
+    expect(find.text('Отклонена'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('order-o2')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-cancel')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('cancel-confirm')));
+    await t.pumpAndSettle();
+    expect(find.text('Отменена'), findsOneWidget);
+    expect(find.byKey(const Key('action-cancel')), findsNothing);
+  });
+
+  testWidgets('a double tap sends the action once', (t) async {
+    final api = FakeApi([order(OrderStatus.pending)])..gate = Completer();
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-confirm')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
+    await t.pump();
+    expect(api.calls, ['confirm:o1']);
+    api.gate!.complete();
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('stale order (changed elsewhere): reloads the truth and says so', (t) async {
+    final api = FakeApi([order(OrderStatus.pending)])..stale = true;
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-confirm')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-message')), findsOneWidget);
+    expect(find.text('Отменена'), findsOneWidget);
+  });
+
+  testWidgets('team tab lists specialists with the linked state; empty state is explicit', (t) async {
+    final api = FakeApi([], team: [erlan, aida]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    expect(find.text('Ерлан'), findsOneWidget);
+    expect(find.text('Аккаунт привязан'), findsOneWidget);
+    expect(find.text('Аккаунт не привязан'), findsOneWidget);
+    final none = FakeApi([], team: []);
+    await pump(t, none);
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('team-empty')), findsOneWidget);
+  });
+
+  for (final lang in ['ru', 'kk', 'en']) {
+    testWidgets('$lang, dark, 320dp at 200% text: no overflow on queue, order and team', (t) async {
+      final api = FakeApi([order(OrderStatus.confirmed, sp: 'sp1')]);
+      await pump(t, api, size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
+      expect(t.takeException(), isNull);
+      await t.tap(find.byKey(const Key('order-o1')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-team')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
+}
