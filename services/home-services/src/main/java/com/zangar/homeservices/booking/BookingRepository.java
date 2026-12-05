@@ -307,4 +307,57 @@ class BookingRepository {
         BookingView v = r.view();
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version());
     }
+
+    // ---- estimates and extra work -------------------------------------------------------------------------------
+
+    /** Row lock on the booking: proposing an estimate and completing the job serialize on it, so a job never completes with an open estimate. */
+    void lockBooking(UUID id) {
+        jdbc.sql("SELECT 1 FROM booking_request WHERE id = :id FOR UPDATE").param("id", id).query(Integer.class).optional();
+    }
+
+    /** Throws DuplicateKeyException when the booking already has an open estimate. */
+    void insertEstimate(UUID id, UUID booking, String kind, String title, int amount, String note, UUID specialist) {
+        jdbc.sql("""
+                INSERT INTO estimate(id, booking_id, kind, title, amount_tenge, note, proposed_by)
+                VALUES (:id, :b, :k, :t, :a, :n, :s)""")
+                .param("id", id).param("b", booking).param("k", kind).param("t", title).param("a", amount).param("n", note)
+                .param("s", specialist).update();
+    }
+
+    boolean hasOpenEstimate(UUID booking) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM estimate WHERE booking_id = :b AND status = 'proposed')")
+                .param("b", booking).query(Boolean.class).single();
+    }
+
+    List<EstimateView> estimates(UUID booking) {
+        return jdbc.sql("""
+                SELECT id, booking_id, kind, title, amount_tenge, note, status, created_at, decided_at
+                FROM estimate WHERE booking_id = :b ORDER BY created_at, id""")
+                .param("b", booking).query((rs, n) -> new EstimateView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getInt(5), rs.getString(6), rs.getString(7),
+                        iso(rs.getObject(8, OffsetDateTime.class)),
+                        rs.getObject(9, OffsetDateTime.class) == null ? null : iso(rs.getObject(9, OffsetDateTime.class)))).list();
+    }
+
+    boolean estimateOpen(UUID booking, UUID estimate) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM estimate WHERE id = :e AND booking_id = :b)").param("e", estimate).param("b", booking)
+                .query(Boolean.class).single();
+    }
+
+    /** Consumer decision: only the owner of the booking, only while proposed. */
+    boolean decideEstimate(String consumer, UUID booking, UUID estimate, String to) {
+        return jdbc.sql("""
+                UPDATE estimate SET status = :to, decided_at = current_timestamp
+                WHERE id = :e AND booking_id = :b AND status = 'proposed'
+                  AND EXISTS (SELECT 1 FROM booking_request r WHERE r.id = :b AND r.consumer_subject = :c)""")
+                .param("to", to).param("e", estimate).param("b", booking).param("c", consumer).update() == 1;
+    }
+
+    /** Only the proposing specialist can withdraw, only while proposed. */
+    boolean withdrawEstimate(UUID specialist, UUID booking, UUID estimate) {
+        return jdbc.sql("""
+                UPDATE estimate SET status = 'withdrawn', decided_at = current_timestamp
+                WHERE id = :e AND booking_id = :b AND status = 'proposed' AND proposed_by = :s""")
+                .param("e", estimate).param("b", booking).param("s", specialist).update() == 1;
+    }
 }

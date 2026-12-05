@@ -267,7 +267,13 @@ public class BookingService {
             case "depart" -> move(scope, id, "pro", subject, action, Set.of("accepted"), "en_route", BookingRepository.KEEP, "Accept the job first");
             case "arrive" -> move(scope, id, "pro", subject, action, Set.of("en_route"), "arrived", BookingRepository.KEEP, "Start the trip first");
             case "start" -> move(scope, id, "pro", subject, action, Set.of("arrived"), "in_progress", BookingRepository.KEEP, "Arrive first");
-            case "complete" -> move(scope, id, "pro", subject, action, Set.of("in_progress"), "completed", BookingRepository.KEEP, "The work has not started");
+            case "complete" -> {
+                repo.lockBooking(id);
+                if (repo.proJob(sp, id).isPresent() && repo.hasOpenEstimate(id)) {
+                    throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "The customer has not decided on the proposed price yet");
+                }
+                move(scope, id, "pro", subject, action, Set.of("in_progress"), "completed", BookingRepository.KEEP, "The work has not started");
+            }
             case "decline" -> {
                 ProJobView before = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
                 move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
@@ -327,5 +333,70 @@ public class BookingService {
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw notFound();
         return repo.audit(bookingId);
+    }
+
+    // ---- estimates and extra work (price approval) -------------------------------------------------------------------
+
+    static final Set<String> ESTIMATE_STATUSES = Set.of("arrived", "in_progress");
+
+    public List<EstimateView> proEstimates(String subject, UUID id) {
+        repo.proJob(specialist(subject), id).orElseThrow(BookingService::notFound);
+        return repo.estimates(id);
+    }
+
+    /** The specialist on site proposes a price (estimate) or additional work (extra). The customer must approve before completion. */
+    @Transactional
+    public EstimateView propose(String subject, UUID id, ProposeEstimate req) {
+        UUID sp = specialist(subject);
+        repo.lockBooking(id);
+        ProJobView job = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
+        if (!ESTIMATE_STATUSES.contains(job.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
+        }
+        UUID eid = UUID.randomUUID();
+        try {
+            repo.insertEstimate(eid, id, req.kind(), req.title().strip(), req.amountTenge(), req.note(), sp);
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "A proposed price is already waiting for the customer");
+        }
+        repo.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
+        return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
+    }
+
+    @Transactional
+    public EstimateView withdraw(String subject, UUID id, UUID estimateId) {
+        UUID sp = specialist(subject);
+        ProJobView job = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
+        if (!repo.withdrawEstimate(sp, id, estimateId)) {
+            throw estimateConflict(id, estimateId);
+        }
+        repo.addEvent(id, "pro", subject, "estimate_withdrawn", job.status(), job.status(), null);
+        return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
+    }
+
+    public List<EstimateView> consumerEstimates(String consumer, UUID id) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return repo.estimates(id);
+    }
+
+    @Transactional
+    public EstimateView decideEstimate(String consumer, UUID id, UUID estimateId, boolean approve) {
+        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected")) {
+            throw estimateConflict(id, estimateId);
+        }
+        repo.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
+        return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
+    }
+
+    public List<EstimateView> partnerEstimates(String subject, UUID id) {
+        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return repo.estimates(id);
+    }
+
+    private ApiException estimateConflict(UUID booking, UUID estimate) {
+        return repo.estimateOpen(booking, estimate)
+                ? new ApiException(HttpStatus.CONFLICT, "invalid_state", "The price was already decided or withdrawn")
+                : new ApiException(HttpStatus.NOT_FOUND, "estimate_not_found", "Estimate not found");
     }
 }

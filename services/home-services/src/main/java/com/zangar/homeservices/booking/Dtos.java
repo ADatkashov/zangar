@@ -79,4 +79,10 @@ public final class Dtos {
     /** Control audit entry. */
     public record AuditEntry(long id, String action, String actorRole, String actorSubject, String fromStatus,
                              String toStatus, String detail, String at) {}
+
+    public record ProposeEstimate(@NotBlank @Pattern(regexp = "estimate|extra") String kind, @NotBlank @Size(max = 120) String title,
+                                  @NotNull @Min(1) @Max(10000000) Integer amountTenge, @Size(max = 500) String note) {}
+
+    public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
+                               String createdAt, String decidedAt) {}
 }
