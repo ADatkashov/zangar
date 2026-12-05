@@ -21,3 +21,6 @@ Status: Supported = contract exists; Partial; Future/Backend Required = no contr
 | Tracking, ETA, live map | none | Future/Backend Required | future/ |
 | Reschedule, replace master, disputes, payments, notifications, support | none | Future/Backend Required | future/ |
 | Pro app, Business dashboard, Control registries/RBAC/audit/feature flags UI | none | Future/Backend Required | pro/business/control |
+| Completed order state, status history, per-step timestamps | none (`Status` = pending, confirmed, declined, cancelled; only `createdAt`) | Future/Backend Required | HS-018 (future), HS-023/HS-024 history of completed orders |
+| Submit failure states (network, 409 slot taken, 422 validation, 401) | Error schema with code/correlationId | Partial (client must map codes; draft persistence is a client duty) | HS-015 |
+| Photo attachments | none | Future/Backend Required | HS-009 (future) |
