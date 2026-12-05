@@ -297,9 +297,9 @@ NEXT ACTION: owner decision on ADR-009 (accept/withdraw; accepting also amends A
 
 
 
-## Handoff 2026-12-05 (design session) - Stitch Home Services design: IN PROGRESS (supersedes the earlier "blocked" text)
-- Stitch project `1020489410004847614`; chosen concept A (Premium Minimal). MCP timeout fixed (`MCP_TOOL_TIMEOUT=600000`, verified after restart); sequential generate -> export -> review loop works. `list_screens` still returns `{}`: IDs are tracked only in `design/home-services/SCREEN_REGISTRY.md`.
-- Done (PNG + review notes in `design/home-services/`): concepts A/B/C home; Client light HS-001 (concept home), 002-008, 010, 012/013, 014-017, 019-023, 025; Client future (labelled Future/Backend Required, `client/future/`): HS-009, 011, 018 (+024), 026, 027, 028. Defects and open items: `design-review/REVIEW.md`. Capability gaps incl. missing `completed` status: `BACKEND_CAPABILITY_MATRIX.md`.
-- NOT done: other future-scope screens (master selection, tracking/ETA, estimate, extra work, price approval, before/after, reviews, disputes, payment, reschedule, replacement), dark mode, design system tokens/components/Flutter mapping, Pro, Business, Control apps, user flows, contrast measurement, KK/EN checks, HTML references are not stored in Git (only PNG; file ids in the registry).
-- No Flutter, backend, Keycloak, infra, KUNDE or Feature Flag changes. Nothing deployed. PR #86 is still a Draft; CI had no failures on the heads reported so far.
-- NEXT ACTION: design-system board (Stitch design system + tokens doc), then future-scope Client screens, dark mode, Pro, Business, Control; then move PR #86 to Ready for Review and process CodeRabbit.
+## Handoff 2026-12-05 (design session) - Stitch Home Services design: IN PROGRESS (latest state)
+- Stitch project `1020489410004847614`, concept A. Everything is under `design/home-services/` (see its README.md for contents and the explicit "not done" list; SCREEN_REGISTRY.md has Stitch IDs).
+- Done: Client HS-001…028 (light, with Future ones in `client/future/`), FUT-01…03, dark design system + dark HS-019, PRO-001/003/004, BIZ-001, CTRL-001, TOKENS (computed contrast), COMPONENTS, FLOWS, ACCESSIBILITY (partial), capability matrix (incl. missing `completed` status, partner-declared rating/reviews fields), 25 review rounds.
+- NOT done: remaining future screens (estimate, extra work, price approval, before/after, dispute, payment, reschedule, replacement), dark mode for other screens, Pro detail/decline-confirm/profile, Business beyond overview, Control beyond CTRL-001, empty/error states, KK/EN checks, owner approval of tokens.
+- No Flutter, backend, Keycloak, infra, KUNDE or Feature Flag changes. Nothing deployed. PR #86 is Draft, mergeable_state clean at last check; CI had no failures on the heads reported.
+- NEXT ACTION: finish the remaining future-scope and dark screens one at a time (generate -> export -> review -> register), then move PR #86 to Ready for Review, wait for CodeRabbit, fix valid findings. Owner to delete stray Stitch screens (see REVIEW rounds 18 and 24).
