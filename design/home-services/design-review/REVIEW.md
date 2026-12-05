@@ -36,3 +36,7 @@ Open:
 ## Round 5 (HS-019, HS-025)
 - HS-019: good status pill (icon + text), clear timeline, price "от 6 000 ₸ · оплата после выполнения" consistent with no-payment scope. Defects: invented SLA "Партнёр обычно отвечает в течение 30 минут" has no backend support (remove or mark Future); timeline step "Мастер приедет" implies master assignment (Future); "Связаться с поддержкой" has no contact policy (Backend Required); cancel is supported (cancelBookingRequest). Only PNG inspected at 780x1768.
 - HS-025: no back arrow on root tab (correct), future items tagged "Скоро" (saved addresses, favourites, notifications, support). "Безопасность" and language/theme are not tagged and have no backend contract; "Выйти" in saturated red should use the danger token. Profile name/phone come from Identity (read-only in this scope).
+
+## Round 6 (HS-003)
+- v1 had a serif title and a search icon on a screen without search; fixed via edit (v2 `97ffb462…`).
+- Open: v2 title "Электрика" is right-aligned next to the back arrow (inconsistent with other screens, which centre or left-align titles); fix in the design-system app-bar spec. Price hints "от X ₸" are illustrative: the backend has no catalog/pricing endpoint (Backend Required). Only the top 700 px of v2 inspected.
