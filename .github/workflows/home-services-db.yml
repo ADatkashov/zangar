@@ -1,9 +1,9 @@
 name: Home Services DB
 # Manual, main only, GitHub Environment `dev`. The ONLY place that touches the Home Services DEV database (Neon Free, DB zangar_home_services):
-#   1. role      create/repair the least-privilege runtime role (NOLOGIN, no table rights)        ops/db-provision.sh role
+#   1. Existing service: require an active runtime role. Bootstrap: prepare the runtime role.
 #   2. migrate   Flyway as home_services_migrator, run from the SIGNED image digest (profile `migrate`)   NOT a Render pre-deploy command
 #   3. grants    only after (2) succeeded (the script refuses otherwise)                           ops/db-provision.sh grants
-#   4. verify    least-privilege tests, twice (idempotent), then lockdown   |   rotate: new runtime password goes ONLY to Render
+#   4. migrate: check effective grants without modifying the role. Bootstrap verify locks it down. Rotate delivers credentials to Render.
 # Nothing is created in Neon here and Terraform state is untouched. Secrets are masked, never printed, never written to artifacts.
 on:
   workflow_dispatch:
@@ -13,10 +13,10 @@ on:
         type: string
         required: true
       mode:
-        description: verify = role+migrate+grants+privilege tests+lockdown; rotate = same, then write a fresh runtime password to the Render service
+        description: "migrate: preserve active credentials; verify: test inactive bootstrap role; rotate: write a fresh password to Render"
         type: choice
-        options: [verify, rotate]
-        default: verify
+        options: [migrate, verify, rotate]
+        default: migrate
       neon_project_id:
         description: Neon DEV project id (home-services)
         type: string
@@ -40,6 +40,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       PROJECT_ID: ${{ inputs.neon_project_id }}
       DIGEST: ${{ inputs.digest }}
+      DB_MODE: ${{ inputs.mode }}
       APP_ROLE: home_services_app
       DB_NAME: zangar_home_services
     steps:
@@ -73,8 +74,15 @@ jobs:
           { echo "ADMIN_URL=$admin"; echo "HS_DB_ADMIN_URL=$admin"; echo "MIG_USER=$user"; echo "JDBC_URL=jdbc:postgresql://${host}:${port}/${DB_NAME}?sslmode=require"; } >> "$GITHUB_ENV"
           echo "::add-mask::jdbc:postgresql://${host}:${port}/${DB_NAME}?sslmode=require"
           { echo "MIG_PW<<ZG_EOF"; echo "$pw"; echo "ZG_EOF"; } >> "$GITHUB_ENV"
-      - name: 1. runtime role (before migrations; no table rights yet)
-        run: services/home-services/ops/db-provision.sh role
+      - name: 1. Select active or bootstrap database path
+        run: |
+          provision=services/home-services/ops/db-provision.sh
+          case "$DB_MODE" in
+            migrate) "$provision" require-active ;;
+            verify) "$provision" require-inactive && "$provision" role ;;
+            rotate) "$provision" role ;;
+            *) exit 1 ;;
+          esac
       - name: '2. Flyway as home_services_migrator, from the signed image (twice; the second run must be a no-op)'
         run: |
           for run in 1 2; do
@@ -84,10 +92,13 @@ jobs:
           done
       - name: 3. runtime grants (refused unless migrations ran)
         run: services/home-services/ops/db-provision.sh grants
-      - name: 4a. least-privilege verification, twice, then lockdown
+      - name: 4. Check effective runtime privileges without changing credentials
+        if: inputs.mode == 'migrate'
+        run: services/home-services/ops/db-provision.sh check-grants
+      - name: Bootstrap only — least-privilege verification, twice, then lockdown
         if: inputs.mode == 'verify'
         run: python3 -m unittest discover -s services/home-services/ops/tests -v
-      - name: '4b. rotate (the new runtime password goes only to the Render service)'
+      - name: 'Rotate (the new runtime password goes only to the Render service)'
         if: inputs.mode == 'rotate'
         run: |
           set -euo pipefail
@@ -101,4 +112,4 @@ jobs:
           echo "runtime credentials delivered to Render service ${sid} (values not shown)" >> "$GITHUB_STEP_SUMMARY"
       - name: Record
         if: always()
-        run: echo "mode=${{ inputs.mode }} digest=${DIGEST} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "mode=${DB_MODE} digest=${DIGEST} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
