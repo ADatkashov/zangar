@@ -61,7 +61,7 @@ Scaling: support OS text scale up to 200 percent without clipping (several PNGs 
 Material Symbols Outlined, 24 dp, stroke weight 400, indigo or text colour. Stitch icon mapping was unreliable (wrong glyphs on HS-004, raw icon text on HS-002): icons must come from the repo icon set, not from Stitch output.
 
 ## 6. Accessibility guidelines
-- WCAG 2.2 AA target; contrast table above; muted text may not be lighter than `#6B7280`.
+- WCAG 2.2 AA target; contrast table above; on light surfaces muted text may not be lighter than `#6B7280` (4.83:1 on white, 4.52:1 on the off-white background). On dark surfaces `#6B7280` gives only about 4.0:1 and is not allowed: use `on-surface-variant` `#a8aabc` (6.13:1) or lighter.
 - Status = icon + text; error = icon + text + message, never colour only.
 - Semantics: each tappable card has one accessible label ("Замена смесителя, от 4 000 тенге"); price reads "от 4 000 тенге".
 - Focus order follows reading order; bottom sheets trap focus and have a close control; sticky action bars never cover the last form field (HS-008/010/012 need a check at 200 percent scale).

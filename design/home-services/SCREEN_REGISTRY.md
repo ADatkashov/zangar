@@ -19,13 +19,13 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-028 | Поддержка — FUTURE / Backend Required | A | 6056ae1b26fa473fb6e689c026d239d2 (v1 b7a2200f… was all-serif) | generated + 1 fix | PNG | reviewed (minor defects open) | client/future/HS-028-support-FUTURE.png |
 | HS-019D | Заказ №4823 — DARK (v2 design system) | A-dark | 07ec7063eaf54bb8afaab71cf6d1d9e4 (first attempt `7ffe1092…` used Concept C by mistake: design system was not yet applied; ignore it) | generated | PNG | reviewed (minor defects open) | client/dark/HS-019-order-pending-dark.png |
 | HS-001D | Главная — DARK | A-dark | 87f1ae20fb8245fdbfeec154d4d1dad8 | generated | PNG | reviewed (defects open) | client/dark/HS-001-home-dark.png |
-| HS-002D | Сантехника, список услуг — DARK | A-dark | bc8c749fb9984af1a1eee3aa46984cc4 | generated | PNG | reviewed (minor defects open) | client/dark/HS-002-service-list-dark.png |
+| HS-004D | Результаты: список услуг «Сантехника» — DARK (equivalent of light HS-004, without sort/filter) | A-dark | bc8c749fb9984af1a1eee3aa46984cc4 | generated | PNG | reviewed (minor defects open) | client/dark/HS-004-service-list-dark.png |
 | HS-014D | Проверка заявки — DARK | A-dark | 01d2209729a8453996dd8ba58c19560a | generated | PNG | reviewed (minor defects open) | client/dark/HS-014-review-order-dark.png |
 | HS-017D | Заказы: Активные — DARK v2 (v1 `9997109b40c64cc6bfc683ddc1a088af` superseded: stray header, grey nav pill) | A-dark | 1cb286524fe046bab986f6aced40420d | generated + 1 fix iteration | PNG | reviewed (minor defects open) | client/dark/HS-017-orders-active-dark.png |
 | HS-012/013 | Дата и время | A | c6d53d4495c94047873bd9513f1d6cd4 | generated | PNG (primary button cut at bottom of Stitch screenshot) | reviewed | client/light/HS-012-013-date-time.png |
 | HS-008 | Описание задачи (шаг 1 из 4) | A | 0f356f78b67d42e0ac0c5c207bbdea45 | generated | PNG | reviewed | client/light/HS-008-describe-task.png |
 | HS-010 | Адрес (шаг 2 из 4; карта и сохранённые адреса помечены «Скоро») | A | c440ec85651f4d67967a012e0b6e6330 | generated | PNG | reviewed | client/light/HS-010-address.png |
-| HS-017 | Заказы: Активные (вкладка «История» = HS-023, не сгенерирована) | A | a8afde1935374ae9bc52602253c35f18 | generated | PNG | reviewed | client/light/HS-017-orders-active.png |
+| HS-017 | Заказы: Активные (вкладка «История» = HS-023, Future: no `completed` status) | A | a8afde1935374ae9bc52602253c35f18 | generated | PNG | reviewed | client/light/HS-017-orders-active.png |
 | HS-022 | Отмена заказа (bottom sheet) | A | 828ebdf71b1c40daab3e2ea587d716da | generated | PNG | reviewed | client/light/HS-022-cancel-order.png |
 | HS-019 | Заказ №4823 — ожидает подтверждения | A | 527a0642f56e496b9b29d2b8826b2352 | generated | PNG | reviewed (defects open) | client/light/HS-019-order-pending.png |
 | HS-003 | Подкатегории: Электрика | A | 97ffb462b02543a3bfed8fb12e0144a8 (v1 d39eb04d… had serif title + search icon) | generated, fixed once | PNG | reviewed (defects open) | client/light/HS-003-subcategories-electric.png |
@@ -41,7 +41,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: future-scope screens, dark mode for all screens except HS-019, design system board, Pro, Business, Control.
+Not generated yet: dark mode for Client screens other than HS-019, HS-001, HS-004 and HS-014 and HS-017, the design system board in Stitch, Pro profile, Business beyond BIZ-001, Control lists and success state. (Future-scope screens FUT-01..09, Pro PRO-001..005, BIZ-001 and CTRL-001/002 are generated: see the sections below.)
 
 ## ZANGAR Pro (partner app)
 | ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
@@ -52,7 +52,7 @@ Not generated yet: future-scope screens, dark mode for all screens except HS-019
 | PRO-005 | Отклонить заявку (decline confirmation bottom sheet) | A | 15183821f5fa411fa5656927919b6a12 | generated | PNG | reviewed (minor defects open) | pro/PRO-005-decline-sheet.png |
 | PRO-002 | Заявка (partner request detail, confirm/decline) | A | 5870448ee3d644b9a3e5ef38d6282450 | generated | PNG | reviewed (minor defects open) | pro/PRO-002-request-detail.png |
 
-Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest, listPartnerServices, createPartnerService, deactivatePartnerService = Supported. Not generated yet for Pro: request detail, decline confirmation, services list, create/deactivate service, profile, empty/error states, dark.
+Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest, listPartnerServices, createPartnerService, deactivatePartnerService = Supported. Generated for Pro: PRO-001 requests, PRO-002 request detail, PRO-003 services, PRO-004 new service, PRO-005 decline sheet. Not generated yet for Pro: deactivate confirmation, profile, empty/error states, dark.
 
 ## ZANGAR Control (internal operations console, desktop)
 | ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
@@ -67,7 +67,7 @@ Control contract: only `createPartner` (name, memberSubject; 201 / 409 already_l
 |---|---|---|---|---|---|---|---|
 | BIZ-001 | Обзор (request counts + active services real; team, schedule, finance = Future) | A | c963a6088c964705a599f6559ccd7b48 | generated | PNG (780x2716) | reviewed (minor defects open) | business/BIZ-001-overview.png |
 
-Business has no own contract. Counts derive client-side from `listPartnerBookingRequests`/`listPartnerServices` (the business user is linked to a partner by `createPartner.memberSubject`). Team/master assignment, schedule, finance and payouts = Future/Backend Required.
+Business has no own contract. The request count derives client-side from `listPartnerBookingRequests`; an ACTIVE-service count cannot come from `listPartnerServices` (it returns deactivated offers too and `Service` has no active flag): mark it Future/Backend Required until an active flag or active-only endpoint exists (the business user is linked to a partner by `createPartner.memberSubject`). Team/master assignment, schedule, finance and payouts = Future/Backend Required.
 
 ## Future-scope Client screens (all FUTURE / Backend Required; stored in client/future/)
 | ID | Screen | Stitch screen ID | Export | Review | Artifact |

@@ -1,12 +1,12 @@
 # Design review (running)
-Scope reviewed so far: C-A1, C-B1, C-C1, HS-007 (v1,v2), HS-014 (v1,v2). HS-002 not yet inspected.
+Status (2026-12-05): all rounds below are recorded (38 rounds). Reviewed: concepts A/B/C, Client light and Future screens, dark HS-019/001/004/014/017, Pro PRO-001..005, BIZ-001, CTRL-001/002. Still open: dark mode for the other Client screens, Pro profile, Business beyond overview, Control lists, empty/error/offline states, KK/EN, rendered-pixel contrast.
 
 ## Defects found and fixed through Stitch iterations
 - HS-007 v1: app bar title said "Категории" (wrong context); rating "(128 отзывов)" wrapped; provider text "ZANGAR Home Services, Алматы" is not a master; content cut. FIXED in v2 (title removed, one-line rating, text removed).
 - HS-014 v1: web footer "© 2024 ZANGAR Home Services, Almaty" + legal links on a mobile screen; duplicate "Изменить"; redundant "100%". FIXED in v2.
 ## Open items
 - HS-007 v2: Stitch screenshot is cut at 1768 px, so warranty + reviews (requested) are unverified in the PNG; verify in the Stitch canvas/HTML.
-- Rating 4.9 / 128 reviews, warranty, "Что входит / Оплачивается отдельно" lists: the backend service model has no ratings, reviews or warranty fields (see BACKEND_CAPABILITY_MATRIX.md). These must be labelled Future Scope or removed before implementation.
+- Rating / review count: `Service.master.rating` and `reviews` exist as optional PARTNER-DECLARED fields (show only when non-null, never as verified reviews; see the Correction section). Warranty and "Оплачивается отдельно" have no field and must be removed or labelled Future before implementation; "Что входит" maps to `included[]` (max 12).
 - C-A1/C-B1 show an active-order strip with "Мастер в пути / ETA": no tracking in backend (Future Scope).
 - C-C1: palette drifted (amber on black instead of brass on petrol), Stitch added an unrequested "Чат" tab and gradient overlays.
 - Contrast ratios are NOT yet measured (only visual impression). WCAG report pending.
@@ -39,7 +39,7 @@ Open:
 
 ## Round 6 (HS-003)
 - v1 had a serif title and a search icon on a screen without search; fixed via edit (v2 `97ffb462…`).
-- Open: v2 title "Электрика" is right-aligned next to the back arrow (inconsistent with other screens, which centre or left-align titles); fix in the design-system app-bar spec. Price hints "от X ₸" are illustrative: the backend has no catalog/pricing endpoint (Backend Required). Only the top 700 px of v2 inspected.
+- Open: v2 title "Электрика" is right-aligned next to the back arrow (inconsistent with other screens, which centre or left-align titles); fix in the design-system app-bar spec. Price hints "от X ₸" are illustrative values: `listServices`/`getService` exist and `Service.priceFrom` is required; the amounts shown are not real data. Only the top 700 px of v2 inspected.
 
 ## Round 7 (HS-005)
 - Good: sans-serif titles, clear (x) button, price emphasised in indigo, category in grey. First screen with no generation defects needing a fix.
@@ -51,7 +51,7 @@ Open:
 
 ## Round 9 (HS-004)
 - v1 defects fixed via edit (v2 `112b39ca…`): mismatched icons (4K badge for siphon, restroom icon for toilet, broom for clog) and truncated names/descriptions.
-- Open: "Установка унитаза" icon is a shower-like glyph, not a toilet (acceptable placeholder; define the icon set in the design system); sort label "Сначала дешевле" and filter need a catalogue API (Backend Required); the bar title is centred here but right-aligned in HS-003 (unify in the app-bar spec).
+- Open: "Установка унитаза" icon is a shower-like glyph, not a toilet (acceptable placeholder; define the icon set in the design system); sort label "Сначала дешевле" and filters are not supported: `listServices` exposes no server-side sorting or filtering (Backend Required, not a missing endpoint); the bar title is centred here but right-aligned in HS-003 (unify in the app-bar spec).
 
 ## Round 10 (HS-009, FUTURE)
 - Photo upload is not in the backend contract (no attachments endpoint): the screen is stored under `client/future/` and carries a "Скоро" pill plus an info card "Загрузка фото появится в следующих версиях", so it cannot be mistaken for a shipped feature. In the MVP flow the step is skipped (HS-008 → HS-010).
@@ -162,7 +162,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 - Good: dark tokens applied correctly (#0d0e13 background, #171922 cards, #b8c4ff primary), readable hierarchy, 2-column category grid, active bottom-nav state, fonts correct, no photos or ratings.
 - Open: invented user name "Zangrar" (typo and not from the prompt; use no name); bell icon implies notifications, which are not in the backend (see matrix); invented durations "1-2 часа" / "45 мин" (not contract fields; remove); service descriptions and "с гарантией" are invented claims; "Заказать" buttons duplicate the card tap target; icons are weak for "Ремонт техники" (toolbox) and "Мелкий ремонт" (download icon); "Смотреть все" and "Все" duplicate. Light HS-001 should be checked for the same invented items.
 
-## Round 33 (HS-002 dark)
+## Round 33 (dark equivalent of HS-004, service list; registry ID HS-004D, renamed from HS-002)
 - Good: clean, no invented names, ratings, durations or bell icon (explicit negatives in the prompt worked); correct tokens, readable prices (primary on surface), chevron affordance, selected chip clear.
 - Open: filter chips "Недорогие" and "Сегодня" have no backend support (listServices has no such filters; same defect as light HS-002 and must be removed or marked Future); the active bottom-nav pill is neutral grey instead of the indigo container used in dark HS-001 (nav component inconsistent between generations); descriptions are illustrative (summary is a contract field, text is not real data); large empty area (empty/loading states needed).
 
@@ -179,7 +179,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 - Still open: the app bar area is now an empty band above "Заявки" (title sits lower than on other screens); status pill border contrast is low; no empty/loading/error states; "История" needs cancelled/declined handling.
 
 ## Round 36 (PRO-002 request detail)
-- Good: every row matches a BookingRequest field (service, date, time, address, comment); amber status pill on one line; confirm/decline pair maps to confirmPartnerBookingRequest and declinePartnerBookingRequest; no invented client data; off-white background and indigo primary correct.
+- Good: every row matches a BookingRequest field (service, date, time, address, comment); amber status pill on one line; confirm/decline pair maps to confirmBookingRequest and declineBookingRequest; no invented client data; off-white background and indigo primary correct.
 - Open: the contract exposes no client name or phone, so the master has no way to contact the client (the comment "позвоните" implies one): product gap for the owner, not a design fix; no confirmation sheet for "Отклонить" (irreversible: designed separately as PRO-005, not yet generated); no loading/error/409 state for a request that is no longer pending; app-bar title is not clearly bold; the primary and secondary buttons have unequal widths.
 
 ## Round 37 (PRO-005 decline sheet)

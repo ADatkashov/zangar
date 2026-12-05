@@ -3,11 +3,15 @@
 ## Client — create a booking (supported path)
 ```mermaid
 flowchart LR
-  H[HS-001 Главная] --> C[HS-002 Категории]
+  %% Categories, subcategories, search and filters are Future/Backend Required (see matrix). Supported path today: Home -> service list (listServices) -> service detail.
+  H[HS-001 Главная] -.Future.-> C[HS-002 Категории]
+  H --> D
+  Z[Список услуг: listServices] --> D
+  H --> Z
   C --> S[HS-003 Подкатегории]
   S --> R[HS-004 Результаты]
-  H --> Q[HS-005 Поиск] --> R
-  R --> F[HS-006 Фильтры] --> R
+  H -.Future.-> Q[HS-005 Поиск] --> R
+  R -.Future.-> F[HS-006 Фильтры] --> R
   R --> D[HS-007 Услуга]
   D --> T[HS-008 Описание 1/4]
   T -. Future .-> P[HS-009 Фото]
@@ -30,19 +34,19 @@ stateDiagram-v2
   confirmed --> cancelled: client cancel (HS-022)
   confirmed --> completed: FUTURE (no contract) HS-018
 ```
-Screens: HS-017 active orders list, HS-019 pending, HS-020 confirmed, HS-021 declined (recovery = new request with another time), HS-023 history. 409 invalid_state on cancel needs an error state (not designed).
+Screens: HS-017 active orders list, HS-019 pending, HS-020 confirmed, HS-021 declined (recovery = new request with another time), HS-023 history (FUTURE for completed orders: the contract has no `completed` status; only cancelled/declined can be listed today). 409 invalid_state on cancel needs an error state (not designed).
 
 ## Client — navigation
-Bottom tabs: Главная, Каталог, Заказы, Профиль (HS-001, 017, 025). Profile → HS-023 История, HS-026 Адреса (Future), HS-027 Уведомления (Future), HS-028 Поддержка (Future). Language/Theme/Security rows have no designed screen yet. Back arrows only on non-root screens.
+Bottom tabs: Главная, Каталог, Заказы, Профиль (HS-001, 017, 025). Profile → HS-023 История (completed orders: FUTURE), HS-026 Адреса (Future), HS-027 Уведомления (Future), HS-028 Поддержка (Future). Language/Theme/Security rows have no designed screen yet. Back arrows only on non-root screens.
 
 ## Pro
-Tabs: Заявки (PRO-001) · Услуги (PRO-003) · Профиль (not designed). Requests: confirm / decline (decline needs a confirmation sheet — not designed). Services: Добавить услугу → PRO-004 → publish (201) or invalid_hours (422); deactivate is final in the contract.
+Tabs: Заявки (PRO-001, detail PRO-002) · Услуги (PRO-003, create PRO-004) · Профиль (not designed). Requests: confirm / decline (decline confirmation sheet: PRO-005, generated; open defects in REVIEW round 37). Services: Добавить услугу → PRO-004 → publish (201) or invalid_hours (422); deactivate is final in the contract.
 
 ## Business
 Tabs: Обзор (BIZ-001) · Заявки · Услуги · Профиль. Заявки/Услуги reuse the Pro screens. Team, schedule, finance are Future.
 
 ## Control
-Sidebar: Партнёры → CTRL-001 (createPartner; 201 / 409 already_linked). Everything else Future.
+Sidebar: Партнёры → CTRL-001 (createPartner; 201 / 409 already_linked); 403 state CTRL-002. Everything else Future.
 
 ## Gaps in flows (not designed)
-Onboarding/sign-in (exists in the Flutter app, out of this scope), empty states, offline, session-expired, KK/EN variants, decline confirmation (Pro), cancel 409, success state of CTRL-001, all future-scope flows (master selection, tracking, estimate/extra work/price approval, reviews, disputes, payment, reschedule, replacement).
+Onboarding/sign-in (exists in the Flutter app, out of this scope), empty states, offline, session-expired, KK/EN variants, cancel 409, success state of CTRL-001, all future-scope flows (master selection, tracking, estimate/extra work/price approval, reviews, disputes, payment, reschedule, replacement).
