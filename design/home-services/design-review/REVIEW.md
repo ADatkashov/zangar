@@ -177,3 +177,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ### Round 35 fix (HS-017 dark v2)
 - One `edit_screens` call removed the stray "Сантехника" header and applied the indigo #334282 container to the active nav item; the PNG in client/dark was replaced with v2 (`1cb286524fe046bab986f6aced40420d`).
 - Still open: the app bar area is now an empty band above "Заявки" (title sits lower than on other screens); status pill border contrast is low; no empty/loading/error states; "История" needs cancelled/declined handling.
+
+## Round 36 (PRO-002 request detail)
+- Good: every row matches a BookingRequest field (service, date, time, address, comment); amber status pill on one line; confirm/decline pair maps to confirmPartnerBookingRequest and declinePartnerBookingRequest; no invented client data; off-white background and indigo primary correct.
+- Open: the contract exposes no client name or phone, so the master has no way to contact the client (the comment "позвоните" implies one): product gap for the owner, not a design fix; no confirmation sheet for "Отклонить" (irreversible: designed separately as PRO-005, not yet generated); no loading/error/409 state for a request that is no longer pending; app-bar title is not clearly bold; the primary and secondary buttons have unequal widths.
