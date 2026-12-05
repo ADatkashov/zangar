@@ -82,4 +82,26 @@ void main() {
     await expectLater(api((r) async => http.Response('<html>cold start</html>', 502)).list(), throwsA(isA<JobsApiException>().having((e) => e.code, 'code', 'http_502')));
     await expectLater(api((r) async => json([job('weird')])).list(), throwsA(isA<JobsApiException>()));
   });
+
+  Map<String, dynamic> est(String status) => {'id': 'e1', 'bookingId': 'j1', 'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000, 'note': null, 'status': status, 'createdAt': '2026-12-08T10:00:00+05:00'};
+
+  test('estimates: list, propose (201) and withdraw use the contract paths and body', () async {
+    final log = <http.Request>[];
+    final a = api((r) async => r.method == 'POST' && !r.url.path.endsWith('withdraw') ? json(est('proposed'), 201) : json(r.method == 'GET' ? [est('approved')] : est('withdrawn')), log);
+    expect((await a.estimates('j1')).single.status, EstimateStatus.approved);
+    final e = await a.propose('j1', kind: EstimateKind.extra, title: 'Кабель', amountTenge: 5000);
+    expect(e.kind, EstimateKind.extra);
+    expect(jsonDecode(log[1].body), {'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000});
+    expect((await a.withdraw('j1', 'e1')).status, EstimateStatus.withdrawn);
+    expect(log.map((r) => '${r.method} ${r.url.path}'), [
+      'GET /api/v1/pro/jobs/j1/estimates',
+      'POST /api/v1/pro/jobs/j1/estimates',
+      'POST /api/v1/pro/jobs/j1/estimates/e1/withdraw',
+    ]);
+  });
+
+  test('estimate_pending is distinguished from invalid_state', () async {
+    await expectLater(api((r) async => json({'code': 'estimate_pending'}, 409)).act('j1', JobAction.complete),
+        throwsA(isA<JobsApiException>().having((e) => e.estimatePending, 'pending', true).having((e) => e.invalidState, 'invalid', false)));
+  });
 }

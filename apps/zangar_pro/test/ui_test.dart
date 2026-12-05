@@ -28,6 +28,30 @@ class FakeApi implements JobsApi {
     JobAction.complete: (JobStatus.inProgress, JobStatus.completed),
   };
 
+  final estimates_ = <Estimate>[];
+  bool proposeFails = false;
+
+  @override
+  Future<List<Estimate>> estimates(String jobId) async => List.of(estimates_);
+
+  @override
+  Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note}) async {
+    calls.add('propose:$title:$amountTenge');
+    if (proposeFails) throw const JobsApiException(500, 'internal_error');
+    if (estimates_.any((e) => e.status == EstimateStatus.proposed)) throw const JobsApiException(409, 'estimate_pending');
+    final e = Estimate(id: 'e${estimates_.length + 1}', kind: kind, title: title, amountTenge: amountTenge, note: note, status: EstimateStatus.proposed);
+    estimates_.add(e);
+    return e;
+  }
+
+  @override
+  Future<Estimate> withdraw(String jobId, String estimateId) async {
+    final i = estimates_.indexWhere((e) => e.id == estimateId);
+    final o = estimates_[i];
+    estimates_[i] = Estimate(id: o.id, kind: o.kind, title: o.title, amountTenge: o.amountTenge, status: EstimateStatus.withdrawn);
+    return estimates_[i];
+  }
+
   @override
   Future<List<Job>> list() async {
     listCalls++;
@@ -50,6 +74,9 @@ class FakeApi implements JobsApi {
       if (j.status != JobStatus.assigned && j.status != JobStatus.accepted) throw const JobsApiException(409, 'invalid_state');
       jobs = [...jobs]..removeAt(i);
       return JobHandedBack(id);
+    }
+    if (action == JobAction.complete && estimates_.any((e) => e.status == EstimateStatus.proposed)) {
+      throw const JobsApiException(409, 'estimate_pending');
     }
     final t = _next[action]!;
     if (j.status != t.$1) throw const JobsApiException(409, 'invalid_state');
@@ -207,4 +234,80 @@ void main() {
       expect(find.byKey(const Key('action-depart')), findsOneWidget);
     }
   });
+
+  testWidgets('price: propose on site, one open proposal, completion blocked by the server until the customer decides, withdraw frees it', (t) async {
+    final api = FakeApi([job(JobStatus.arrived)]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('propose-price')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('propose-price')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('est-send'))); // empty form is rejected locally, nothing is sent
+    await t.pumpAndSettle();
+    expect(find.text('Укажите, что за работа'), findsOneWidget);
+    expect(find.text('Сумма от 1 до 10 000 000'), findsOneWidget);
+    expect(api.calls, isEmpty);
+    await t.enterText(find.byKey(const Key('est-title')), 'Замена розетки');
+    await t.enterText(find.byKey(const Key('est-amount')), '12000');
+    await t.tap(find.byKey(const Key('est-send')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['propose:Замена розетки:12000']);
+    expect(find.text('Ждёт решения клиента'), findsOneWidget);
+    expect(find.byKey(const Key('propose-price')), findsNothing); // one open proposal at a time
+
+    await t.tap(find.byKey(const Key('action-start')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-complete')));
+    await t.pumpAndSettle();
+    expect(find.text('Клиент ещё не ответил по цене. Завершить работу можно после его решения.'), findsOneWidget);
+    expect(find.byKey(const Key('job-status')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('withdraw-e1')));
+    await t.pumpAndSettle();
+    expect(find.text('Отозвано'), findsOneWidget);
+    expect(find.byKey(const Key('propose-price')), findsOneWidget);
+    await t.tap(find.byKey(const Key('action-complete')));
+    await t.pumpAndSettle();
+    expect(find.text('Выполнен'), findsWidgets);
+  });
+
+  testWidgets('price: a failed proposal shows an error and keeps the form reachable', (t) async {
+    final api = FakeApi([job(JobStatus.inProgress)])..proposeFails = true;
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('propose-price')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('est-title')), 'Кабель');
+    await t.enterText(find.byKey(const Key('est-amount')), '5000');
+    await t.tap(find.byKey(const Key('est-send')));
+    await t.pumpAndSettle();
+    expect(find.text('Не удалось отправить цену. Попробуйте ещё раз.'), findsOneWidget);
+    expect(find.byKey(const Key('propose-price')), findsOneWidget);
+  });
+
+  testWidgets('price: not offered before arrival', (t) async {
+    await pump(t, FakeApi([job(JobStatus.accepted)]));
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('propose-price')), findsNothing);
+  });
+
+  for (final lang in ['kk', 'en']) {
+    testWidgets('price form fits 320dp at 200% text, $lang, dark', (t) async {
+      final api = FakeApi([job(JobStatus.arrived)]);
+      await pump(t, api, size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
+      await t.tap(find.byKey(const Key('job-j1')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 100, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('propose-price')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('propose-price')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('est-title')), findsOneWidget, reason: 'the form opened');
+    });
+  }
 }

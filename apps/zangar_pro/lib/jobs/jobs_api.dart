@@ -12,6 +12,10 @@ abstract class JobsApi {
 
   /// Returns the updated job, or [JobHandedBack] after `decline`.
   Future<Object> act(String id, JobAction action);
+
+  Future<List<Estimate>> estimates(String jobId);
+  Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note});
+  Future<Estimate> withdraw(String jobId, String estimateId);
 }
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
@@ -31,9 +35,9 @@ class HttpJobsApi implements JobsApi {
     JobAction.complete: 'complete',
   };
 
-  Future<Object?> _json(http.BaseRequest Function() build) async {
+  Future<Object?> _json(http.BaseRequest Function() build, {int okStatus = 200}) async {
     final res = await send(build).timeout(timeout);
-    if (res.statusCode == 200) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    if (res.statusCode == okStatus) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
     var code = 'http_${res.statusCode}';
     String? cid;
     try {
@@ -61,6 +65,43 @@ class HttpJobsApi implements JobsApi {
     if (body['status'] == 'declined') return JobHandedBack(id);
     return _job(body);
   }
+
+  @override
+  Future<List<Estimate>> estimates(String jobId) async {
+    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'))..headers['Accept'] = 'application/json');
+    return [for (final j in body as List<dynamic>) _estimate(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note}) async {
+    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'))
+      ..headers['Accept'] = 'application/json'
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'kind': kind.name, 'title': title, 'amountTenge': amountTenge, if (note != null && note.isNotEmpty) 'note': note}),
+        okStatus: 201);
+    return _estimate(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Estimate> withdraw(String jobId, String estimateId) async {
+    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates/$estimateId/withdraw'))
+      ..headers['Accept'] = 'application/json');
+    return _estimate(body as Map<String, dynamic>);
+  }
+
+  static Estimate _estimate(Map<String, dynamic> j) => Estimate(
+        id: j['id'] as String,
+        kind: j['kind'] == 'extra' ? EstimateKind.extra : EstimateKind.estimate,
+        title: j['title'] as String,
+        amountTenge: (j['amountTenge'] as num).toInt(),
+        note: j['note'] as String?,
+        status: switch (j['status']) {
+          'approved' => EstimateStatus.approved,
+          'rejected' => EstimateStatus.rejected,
+          'withdrawn' => EstimateStatus.withdrawn,
+          _ => EstimateStatus.proposed,
+        },
+      );
 
   static Job _job(Map<String, dynamic> j) => Job(
         id: j['id'] as String,
