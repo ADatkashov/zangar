@@ -75,3 +75,8 @@ Open:
 - HS-023 shows only states the contract can produce (cancelled, declined, confirmed); there is no completed state, so the usual "Выполнен" history rows are absent by design (see Round 13). HS-024 "completed order" is covered by HS-018 (Future).
 - Good: back arrow on a non-root screen (opened from Profile), segmented filter, status pills pair colour with text, sans-serif titles, "Отклонён" uses soft amber (not saturated red), no prices/ratings/master names.
 - Open: status pills have no icon (HS-017/019 use icon + text; unify in the status-badge component); the filter "Подтверждён" is missing from the segmented control while the list shows a confirmed order (add "Подтверждённые" or use "Все/Активные/Завершённые" once a completed state exists); "Показаны последние 30 дней" has no matching contract parameter (list API has no date filter: client-side); empty state for no history not yet designed; the bottom 25 percent of the screen is blank (fine for a list).
+
+## Round 15 (HS-026, FUTURE)
+- No saved-address contract exists (address is free text inside createBookingRequest): screen is under `client/future/` with a "Скоро" pill and an info card; cards are muted and "Добавить адрес" has a disabled look.
+- Good: sans-serif title, icon + label per address, clear disabled affordance.
+- Open: the three address rows are illustrative and personal-looking: real data must never be shown in the live app until the backend exists; kebab menus have no defined actions (edit, delete, set default); the title and pill nearly touch the right edge at long KK/EN strings (check); the "Родители" icon is a family glyph, not a standard place icon; no empty state ("Адресов пока нет") designed yet.
