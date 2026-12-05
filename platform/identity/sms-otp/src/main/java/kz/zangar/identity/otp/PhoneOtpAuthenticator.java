@@ -3,9 +3,7 @@ package kz.zangar.identity.otp;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import java.time.Clock;
-import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.jboss.logging.Logger;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
@@ -26,8 +24,6 @@ import org.keycloak.models.UserModel;
 public class PhoneOtpAuthenticator implements Authenticator {
     private static final Logger LOG = Logger.getLogger(PhoneOtpAuthenticator.class);
     static final String NOTE_PHONE = "zangar.otp.phone";
-    static final String ATTR_PHONE = "phone_number";
-    static final String ATTR_VERIFIED = "phone_number_verified";
 
     @Override public void authenticate(AuthenticationFlowContext ctx) {
         ctx.challenge(ctx.getAuthenticationSession().getAuthNote(NOTE_PHONE) != null ? codeForm(ctx, null) : phoneForm(ctx, null));
@@ -61,8 +57,7 @@ public class PhoneOtpAuthenticator implements Authenticator {
 
     private void send(AuthenticationFlowContext ctx, OtpConfig cfg, String phone, boolean resend) {
         KeycloakSession session = ctx.getSession();
-        List<UserModel> owners = usersWithVerifiedPhone(session, ctx.getRealm(), phone);
-        boolean deliver = owners.isEmpty() ? cfg.allowRegistration() : owners.size() == 1 && owners.get(0).isEnabled();
+        boolean deliver = PhoneAccounts.shouldDeliver(session, ctx.getRealm(), cfg, phone);
         OtpService svc = service(session);
         OtpService.SendResult r = svc.issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver);
         switch (r) {
@@ -118,34 +113,8 @@ public class PhoneOtpAuthenticator implements Authenticator {
         }
     }
 
-    /** Existing verified owner, or (only when allowed) a new account created exactly once per number. */
     private UserModel resolveUser(AuthenticationFlowContext ctx, OtpConfig cfg, String phone) {
-        KeycloakSession session = ctx.getSession();
-        RealmModel realm = ctx.getRealm();
-        List<UserModel> owners = usersWithVerifiedPhone(session, realm, phone);
-        if (owners.size() == 1) return owners.get(0);
-        if (owners.size() > 1) {
-            LOG.error("data integrity: several accounts share one verified phone; refusing sign-in");
-            return null;
-        }
-        if (!cfg.allowRegistration()) return null;
-        String lock = "phone-create:" + Settings.get().hasher.id(phone);
-        if (!session.singleUseObjects().putIfAbsent(lock, 30)) return null;   // a concurrent registration of the same number is in flight
-        UserModel created = session.users().addUser(realm, "u-" + UUID.randomUUID());
-        created.setEnabled(true);
-        created.setSingleAttribute(ATTR_PHONE, phone);
-        created.setSingleAttribute(ATTR_VERIFIED, "true");
-        if (usersWithVerifiedPhone(session, realm, phone).size() > 1) {   // lost a race: keep exactly one account
-            session.users().removeUser(realm, created);
-            return null;
-        }
-        ctx.getEvent().detail("registration", "phone");
-        return created;
-    }
-
-    static List<UserModel> usersWithVerifiedPhone(KeycloakSession session, RealmModel realm, String phone) {
-        return session.users().searchForUserByUserAttributeStream(realm, ATTR_PHONE, phone)
-                .filter(u -> "true".equals(u.getFirstAttribute(ATTR_VERIFIED))).toList();
+        return PhoneAccounts.resolveOrCreate(ctx.getSession(), ctx.getRealm(), cfg, phone, ctx.getEvent());
     }
 
     /**
