@@ -165,3 +165,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 33 (HS-002 dark)
 - Good: clean, no invented names, ratings, durations or bell icon (explicit negatives in the prompt worked); correct tokens, readable prices (primary on surface), chevron affordance, selected chip clear.
 - Open: filter chips "Недорогие" and "Сегодня" have no backend support (listServices has no such filters; same defect as light HS-002 and must be removed or marked Future); the active bottom-nav pill is neutral grey instead of the indigo container used in dark HS-001 (nav component inconsistent between generations); descriptions are illustrative (summary is a contract field, text is not real data); large empty area (empty/loading states needed).
+
+## Round 34 (HS-014 dark)
+- Good: correct tokens, every row matches a contract field (service, date, time, address, comment), no invented prices or names, primary button contrast (dark text on #b8c4ff about 9:1 by token values), honest note that payment is after the work.
+- Open: label and value text sit on different baselines in each row; no per-row edit affordance (user must go back); "Назад" text button duplicates the app-bar back arrow; no submitting/error/offline states (error codes from createBookingRequest are not shown); the note has no container or icon; the sample address and comment are illustrative.
