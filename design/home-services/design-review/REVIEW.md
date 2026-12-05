@@ -40,3 +40,7 @@ Open:
 ## Round 6 (HS-003)
 - v1 had a serif title and a search icon on a screen without search; fixed via edit (v2 `97ffb462…`).
 - Open: v2 title "Электрика" is right-aligned next to the back arrow (inconsistent with other screens, which centre or left-align titles); fix in the design-system app-bar spec. Price hints "от X ₸" are illustrative: the backend has no catalog/pricing endpoint (Backend Required). Only the top 700 px of v2 inspected.
+
+## Round 7 (HS-005)
+- Good: sans-serif titles, clear (x) button, price emphasised in indigo, category in grey. First screen with no generation defects needing a fix.
+- Open: long name truncated ("Замена розетки или выкл…") — allow two lines (KK/EN strings will be longer); filter icon in the search bar leads to HS-006 (filters/sort), which is not yet designed; "Недавние запросы" displayed together with results is odd (belongs to the empty-query state); search has no backend endpoint (client-side filter of a static catalog or Backend Required); empty-result state ("Ничего не найдено") still to be designed.
