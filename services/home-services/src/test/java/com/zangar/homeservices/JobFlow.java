@@ -1,0 +1,49 @@
+package com.zangar.homeservices;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+
+/** Drives a real order through the API (partner, specialist, offer, booking, confirm, assign, accept, depart, arrive). */
+final class JobFlow {
+    record Job(String business, String pro, String client, UUID id) {}
+
+    private final MockMvc mvc;
+
+    JobFlow(MockMvc mvc) { this.mvc = mvc; }
+
+    private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
+
+    Job jobAtArrived(int day) throws Exception {
+        String uid = BookingApiTest.uid();
+        String biz = "biz-" + uid, pro = "pro-" + uid, client = "c-" + uid;
+        UUID partner = UUID.fromString(body(mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"name\":\"F " + biz + "\",\"memberSubject\":\"" + biz + "\"}")).andExpect(status().isCreated()).andReturn()).get("id").asString());
+        UUID spec = UUID.fromString(body(mvc.perform(post("/api/v1/control/partners/" + partner + "/specialists").with(BookingApiTest.control())
+                .contentType("application/json").content("{\"name\":\"М " + pro + "\",\"memberSubject\":\"" + pro + "\"}"))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString());
+        UUID offer = UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                .content("""
+                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                         "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}"""))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString());
+        UUID id = UUID.fromString(body(mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid)
+                .contentType("application/json").content("""
+                        {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","note":"x"}""".formatted(offer, BookingApiTest.slot(day, 10))))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/confirm").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/assign").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                .content("{\"specialistId\":\"" + spec + "\"}")).andExpect(status().isOk());
+        for (String a : List.of("accept", "depart", "arrive")) mvc.perform(post("/api/v1/pro/jobs/" + id + "/" + a).with(BookingApiTest.as(pro, "pro"))).andExpect(status().isOk());
+        return new Job(biz, pro, client, id);
+    }
+
+    void finish(Job j) throws Exception {
+        for (String a : List.of("start", "complete")) mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/" + a).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+    }
+}
