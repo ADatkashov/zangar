@@ -44,3 +44,7 @@ Open:
 ## Round 7 (HS-005)
 - Good: sans-serif titles, clear (x) button, price emphasised in indigo, category in grey. First screen with no generation defects needing a fix.
 - Open: long name truncated ("Замена розетки или выкл…") — allow two lines (KK/EN strings will be longer); filter icon in the search bar leads to HS-006 (filters/sort), which is not yet designed; "Недавние запросы" displayed together with results is odd (belongs to the empty-query state); search has no backend endpoint (client-side filter of a static catalog or Backend Required); empty-result state ("Ничего не найдено") still to be designed.
+
+## Round 8 (HS-006)
+- Good: sans-serif titles, clear radio/chip selected states, sticky action bar with result count, no ratings/verified filters.
+- Open: price slider shows one thumb but the label says a range "от 2 000 до 20 000" (needs two thumbs); sheet title "Фильтры и сортировка" is indigo while other titles are dark (token inconsistency); "По популярности" sort has no backend basis (no popularity metric); the blurred background list is unreadable (fine for a modal); catalogue filtering/sorting has no backend endpoint (Backend Required, or client-side on a static catalogue).
