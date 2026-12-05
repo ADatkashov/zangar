@@ -22,3 +22,9 @@ Open:
 - HS-002: category hints text is illustrative; categories must come from a backend that does not exist yet.
 - Cancel button in HS-020 is supported (cancelBookingRequest); "Связаться с поддержкой" has no backend/contact policy yet.
 - Only the top 1500 px of each 1768 px screen was inspected in round 2.
+
+## Round 3 (HS-008, HS-010, HS-017)
+- Booking flow numbering is now consistent: HS-008 step 1, HS-010 step 2, HS-012/013 step 3, HS-014 step 4 of 4 (the earlier HS-014 and HS-012/013 used the same scheme).
+- HS-017: a back arrow sits on a bottom-nav root tab (should be none); "Отклонён" badge is saturated red, while HS-021 uses calm neutral: unify through status tokens (Declined = neutral/danger-soft). Status badges do pair icon + text (good for color-blind users).
+- HS-008: disabled "Продолжить" is low contrast (acceptable for a disabled control under WCAG, but add helper text on what is missing).
+- HS-010: future items are marked "Скоро" so they are not mistaken for implemented features (matches the capability matrix: saved addresses and map pin are Backend Required).
