@@ -12,3 +12,13 @@ Scope reviewed so far: C-A1, C-B1, C-C1, HS-007 (v1,v2), HS-014 (v1,v2). HS-002 
 - Contrast ratios are NOT yet measured (only visual impression). WCAG report pending.
 - RU only so far; KK/EN long-string checks pending.
 - Dark mode for the chosen concept not generated.
+
+## Round 2 (HS-002, HS-012/013, HS-016, HS-020, HS-021)
+Fixed via Stitch: HS-002 raw icon text in "Мелкий бытовой ремонт" (v2 shows handyman icon); HS-016/020/021 serif headlines replaced by Manrope (consistent with the system).
+Open:
+- HS-012/013: "75%" duplicates "Шаг 3 из 4"; Stitch screenshot clips the primary button (check in canvas).
+- HS-020: "Отменить заказ" is saturated red; use a neutral/danger token from the design system when the tokens are defined.
+- HS-021: "Найти другого исполнителя" has no backend contract (replacement) = Future/Backend Required; the supported recovery is "Выбрать другое время" (new request).
+- HS-002: category hints text is illustrative; categories must come from a backend that does not exist yet.
+- Cancel button in HS-020 is supported (cancelBookingRequest); "Связаться с поддержкой" has no backend/contact policy yet.
+- Only the top 1500 px of each 1768 px screen was inspected in round 2.
