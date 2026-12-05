@@ -49,6 +49,7 @@ Not generated yet: future-scope screens, dark mode for all screens except HS-019
 | PRO-001 | Заявки (incoming requests, root tab) | A | 86cadbe5f2ad4282ba2a947eaa160ca8 | generated | PNG (780x2230) | reviewed (defects open) | pro/PRO-001-requests.png |
 | PRO-003 | Мои услуги (partner services, root tab) | A | 6f7489c5b6b048e0be6774583c2b9b92 | generated | PNG (780x1950) | reviewed (minor defects open) | pro/PRO-003-services.png |
 | PRO-004 | Новая услуга (create service form) | A | 4bfb4a289a95420b82d6a6edfe5c2134 | generated | PNG (780x2424) | reviewed (defects open) | pro/PRO-004-new-service.png |
+| PRO-005 | Отклонить заявку (decline confirmation bottom sheet) | A | 15183821f5fa411fa5656927919b6a12 | generated | PNG | reviewed (minor defects open) | pro/PRO-005-decline-sheet.png |
 | PRO-002 | Заявка (partner request detail, confirm/decline) | A | 5870448ee3d644b9a3e5ef38d6282450 | generated | PNG | reviewed (minor defects open) | pro/PRO-002-request-detail.png |
 
 Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest, listPartnerServices, createPartnerService, deactivatePartnerService = Supported. Not generated yet for Pro: request detail, decline confirmation, services list, create/deactivate service, profile, empty/error states, dark.
