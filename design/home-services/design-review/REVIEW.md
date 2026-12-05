@@ -48,3 +48,7 @@ Open:
 ## Round 8 (HS-006)
 - Good: sans-serif titles, clear radio/chip selected states, sticky action bar with result count, no ratings/verified filters.
 - Open: price slider shows one thumb but the label says a range "от 2 000 до 20 000" (needs two thumbs); sheet title "Фильтры и сортировка" is indigo while other titles are dark (token inconsistency); "По популярности" sort has no backend basis (no popularity metric); the blurred background list is unreadable (fine for a modal); catalogue filtering/sorting has no backend endpoint (Backend Required, or client-side on a static catalogue).
+
+## Round 9 (HS-004)
+- v1 defects fixed via edit (v2 `112b39ca…`): mismatched icons (4K badge for siphon, restroom icon for toilet, broom for clog) and truncated names/descriptions.
+- Open: "Установка унитаза" icon is a shower-like glyph, not a toilet (acceptable placeholder; define the icon set in the design system); sort label "Сначала дешевле" and filter need a catalogue API (Backend Required); the bar title is centred here but right-aligned in HS-003 (unify in the app-bar spec).

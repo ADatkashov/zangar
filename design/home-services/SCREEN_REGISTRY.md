@@ -18,6 +18,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-003 | Подкатегории: Электрика | A | 97ffb462b02543a3bfed8fb12e0144a8 (v1 d39eb04d… had serif title + search icon) | generated, fixed once | PNG | reviewed (defects open) | client/light/HS-003-subcategories-electric.png |
 | HS-005 | Поиск услуг | A | 93276778407e4ba0986a2ac5d294eb6c | generated | PNG | reviewed (minor defects open) | client/light/HS-005-search.png |
 | HS-006 | Фильтры и сортировка (bottom sheet) | A | bb4a4a40b19b4b4db0f5f2c0dc607a44 | generated | PNG | reviewed (minor defects open) | client/light/HS-006-filters-sort.png |
+| HS-004 | Результаты: Сантехника | A | 112b39caf26d4e0d946c25fa1043529a (v1 f54f2bb5… had wrong icons + truncation) | generated, fixed once | PNG | reviewed (minor defects open) | client/light/HS-004-results-plumbing.png |
 | HS-025 | Профиль | A | f0ca99a7df6240d0b21e3cb20587c4b6 | generated | PNG | reviewed | client/light/HS-025-profile.png |
 | HS-016 | Заявка отправлена v2 (v1 `4e744d81...` superseded: serif headline) | A | 9508cea2740447379f72ec7889e28168 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-016-request-sent.png |
 | HS-020 | Заказ подтверждён v2 (v1 `881a3697...` superseded) | A | 2272b989348d48a3b82ffdb7a635b033 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-020-order-confirmed.png |
