@@ -5,7 +5,7 @@ Design-only: no Flutter/backend/Identity/Terraform changes. Stitch HTML is refer
 
 ## Contents (what actually exists, 2026-12-05)
 - `concepts/` — concept A/B/C home screens + COMPARISON.md (A chosen).
-- `client/light/` — 21 Client screens (HS-001…023, 025 minus those listed under future); `client/future/` — HS-009, 011, 018, 026, 027, 028 and FUT-01…03, all labelled Future/Backend Required; `client/dark/` — only HS-019 (dark).
+- `client/light/` — 20 PNG files (HS-001, 002–008, 010, 012/013, 014–017, 019–023, 025); `client/future/` — HS-009, 011, 018, 026, 027, 028 and FUT-01…03, all labelled Future/Backend Required; `client/dark/` — only HS-019 (dark).
 - `pro/` — PRO-001, 003, 004. `business/` — BIZ-001. `control/` — CTRL-001 (desktop).
 - `design-system/` — TOKENS.md (colour with computed contrast, typography, spacing, radius, elevation, motion, light/dark, a11y, Flutter mapping proposal), COMPONENTS.md.
 - `user-flows/FLOWS.md`, `design-review/REVIEW.md` (25 rounds, open defects), `design-review/ACCESSIBILITY.md`, `BACKEND_CAPABILITY_MATRIX.md`, `SCREEN_REGISTRY.md` (Stitch IDs, statuses).
