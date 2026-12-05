@@ -1,0 +1,45 @@
+-- Check effective privileges from the migration account without exercising DDL or changing a live role.
+SELECT set_config('zangar.runtime_role', :'runtime_role', false) \gset
+DO $$
+DECLARE
+  app name := current_setting('zangar.runtime_role');
+  role_attrs pg_roles%ROWTYPE;
+  target regclass;
+  privilege text;
+BEGIN
+  SELECT * INTO STRICT role_attrs FROM pg_roles WHERE rolname = app;
+  IF NOT role_attrs.rolcanlogin OR role_attrs.rolsuper OR role_attrs.rolcreatedb OR role_attrs.rolcreaterole
+     OR role_attrs.rolreplication OR role_attrs.rolbypassrls OR role_attrs.rolinherit
+     OR EXISTS (SELECT 1 FROM pg_auth_members WHERE member = role_attrs.oid) THEN
+    RAISE EXCEPTION 'unexpected runtime role attributes or memberships';
+  END IF;
+  IF NOT has_database_privilege(app, current_database(), 'CONNECT') OR
+     has_database_privilege(app, current_database(), 'CREATE,TEMP') OR
+     NOT has_schema_privilege(app, 'public', 'USAGE') OR has_schema_privilege(app, 'public', 'CREATE') THEN
+    RAISE EXCEPTION 'unexpected runtime database or schema privileges';
+  END IF;
+
+  FOREACH target IN ARRAY ARRAY[
+    'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate',
+    'booking_photo', 'review', 'dispute', 'booking_event'
+  ] LOOP
+    FOREACH privilege IN ARRAY ARRAY['SELECT', 'INSERT'] LOOP
+      IF NOT has_table_privilege(app, target, privilege) THEN
+        RAISE EXCEPTION 'runtime role lacks % on %', privilege, target;
+      END IF;
+    END LOOP;
+    IF has_table_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
+       has_any_column_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
+       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime table privileges on %', target;
+    END IF;
+  END LOOP;
+
+  IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
+     has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
+     NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'booking_event_id_seq', 'SELECT,UPDATE') THEN
+    RAISE EXCEPTION 'unexpected runtime Flyway or audit sequence privileges';
+  END IF;
+END
+$$;
