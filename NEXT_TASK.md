@@ -278,3 +278,10 @@ NEXT ACTION: owner decision on ADR-009 (accept/withdraw; accepting also amends A
 - Status: merged = step 2 server only; deployed = no; verified on live DEV = no; verified on device = no. Until the owner deploys Identity and sets `ZANGAR_NATIVE_OTP=1` on DEV, an APK from this branch falls back to the browser (announced).
 - NEXT ACTION (each needs the owner's separate permission): merge the step 3 PR; deploy Identity image from main; set `ZANGAR_NATIVE_OTP=1` on Identity DEV; build the APK; Samsung check (no browser, wrong code, resend wait, restart keeps session, refresh, logout, booking scenario). Known gaps: no SMS autofill (Android SMS Retriever) yet, no native passkey sign-in, Play Integrity before a paid SMS provider.
 
+## Handoff 2026-12-05 (session 9, part 11) - native sign-in step 4a: Identity image deployed to DEV (flag still OFF)
+- Merged: #80, #81, #82 (client SDK + screens, 64332c1). Identity image from main bae11e6 (run 47507654036, signed + attested): digest `sha256:d730e9380660cbc5d162f2b1ceee934aff2e13c17f8dd65c1100ed3dae3a339a`.
+- Deployed to Identity DEV by `Identity Deploy` run 47514555063 (owner permission given for the image deploy only): signature/provenance verified, live, workflow smoke green.
+- Verified live on DEV: discovery 200, issuer correct; `POST .../zangar-native-auth/otp/request` answers 404 (flag OFF), so sign-in on DEV is unchanged (browser flow). `ZANGAR_NATIVE_OTP` NOT set on DEV; no APK built; nothing verified on a device.
+- Status: merged yes | deployed yes (image, flag off) | verified on live DEV: image up, endpoints off | verified on device: no.
+- NEXT ACTION (each needs the owner's separate permission): 1) set `ZANGAR_NATIVE_OTP=1` on Identity DEV via the Render API (triggers a redeploy; env values are not in Terraform); verify `otp/request` for a test number with the 6-digit constant code; 2) build the APK (Client app workflow, DEV APK artifact); 3) Samsung check with `+77019990001` (no browser, wrong code x5 blocked, resend wait 60 s, restart keeps the session, refresh, logout, booking scenario). Rollback of step 1: unset the variable.
+
