@@ -161,3 +161,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 32 (HS-001 dark)
 - Good: dark tokens applied correctly (#0d0e13 background, #171922 cards, #b8c4ff primary), readable hierarchy, 2-column category grid, active bottom-nav state, fonts correct, no photos or ratings.
 - Open: invented user name "Zangrar" (typo and not from the prompt; use no name); bell icon implies notifications, which are not in the backend (see matrix); invented durations "1-2 часа" / "45 мин" (not contract fields; remove); service descriptions and "с гарантией" are invented claims; "Заказать" buttons duplicate the card tap target; icons are weak for "Ремонт техники" (toolbox) and "Мелкий ремонт" (download icon); "Смотреть все" and "Все" duplicate. Light HS-001 should be checked for the same invented items.
+
+## Round 33 (HS-002 dark)
+- Good: clean, no invented names, ratings, durations or bell icon (explicit negatives in the prompt worked); correct tokens, readable prices (primary on surface), chevron affordance, selected chip clear.
+- Open: filter chips "Недорогие" and "Сегодня" have no backend support (listServices has no such filters; same defect as light HS-002 and must be removed or marked Future); the active bottom-nav pill is neutral grey instead of the indigo container used in dark HS-001 (nav component inconsistent between generations); descriptions are illustrative (summary is a contract field, text is not real data); large empty area (empty/loading states needed).
