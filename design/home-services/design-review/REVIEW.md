@@ -52,3 +52,7 @@ Open:
 ## Round 9 (HS-004)
 - v1 defects fixed via edit (v2 `112b39ca…`): mismatched icons (4K badge for siphon, restroom icon for toilet, broom for clog) and truncated names/descriptions.
 - Open: "Установка унитаза" icon is a shower-like glyph, not a toilet (acceptable placeholder; define the icon set in the design system); sort label "Сначала дешевле" and filter need a catalogue API (Backend Required); the bar title is centred here but right-aligned in HS-003 (unify in the app-bar spec).
+
+## Round 10 (HS-009, FUTURE)
+- Photo upload is not in the backend contract (no attachments endpoint): the screen is stored under `client/future/` and carries a "Скоро" pill plus an info card "Загрузка фото появится в следующих версиях", so it cannot be mistaken for a shipped feature. In the MVP flow the step is skipped (HS-008 → HS-010).
+- Open: the sample thumbnail is a stock-style interior photo (placeholder content; replace with a neutral grey placeholder in the final kit); the grid shows 4 tiles while the helper says "До 5 фото"; "Продолжить" is fully active although the feature is unavailable (should be disabled or route-skipped in the future-state spec); the info card is placed above the grid, good for visibility.

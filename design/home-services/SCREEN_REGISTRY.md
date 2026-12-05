@@ -19,6 +19,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-005 | Поиск услуг | A | 93276778407e4ba0986a2ac5d294eb6c | generated | PNG | reviewed (minor defects open) | client/light/HS-005-search.png |
 | HS-006 | Фильтры и сортировка (bottom sheet) | A | bb4a4a40b19b4b4db0f5f2c0dc607a44 | generated | PNG | reviewed (minor defects open) | client/light/HS-006-filters-sort.png |
 | HS-004 | Результаты: Сантехника | A | 112b39caf26d4e0d946c25fa1043529a (v1 f54f2bb5… had wrong icons + truncation) | generated, fixed once | PNG | reviewed (minor defects open) | client/light/HS-004-results-plumbing.png |
+| HS-009 | Фото задачи — FUTURE / Backend Required | A | d80de6d3da6d4e0a816f554f38f81816 | generated | PNG | reviewed (minor defects open) | client/future/HS-009-task-photos-FUTURE.png |
 | HS-025 | Профиль | A | f0ca99a7df6240d0b21e3cb20587c4b6 | generated | PNG | reviewed | client/light/HS-025-profile.png |
 | HS-016 | Заявка отправлена v2 (v1 `4e744d81...` superseded: serif headline) | A | 9508cea2740447379f72ec7889e28168 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-016-request-sent.png |
 | HS-020 | Заказ подтверждён v2 (v1 `881a3697...` superseded) | A | 2272b989348d48a3b82ffdb7a635b033 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-020-order-confirmed.png |
@@ -26,4 +27,4 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: HS-001 (C-A1 is the concept version), HS-009, HS-011, HS-015, HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
+Not generated yet: HS-001 (C-A1 is the concept version), HS-011, HS-015, HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
