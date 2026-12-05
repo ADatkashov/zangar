@@ -69,4 +69,5 @@ Business has no own contract. Counts derive client-side from `listPartnerBooking
 | FUT-02 | Мастер в пути (tracking/ETA) | d9bd17332d1141a8b610e76fa8f335c8 (v1 f58096aa… embedded a fake master name/photo and real-looking map: superseded; also a stray image asset screen `435b9615…` exists in the project) | PNG | reviewed (DEFECT: map image broken) | client/future/FUT-02-tracking-eta-FUTURE.png |
 | FUT-03 | Оценка заказа (reviews/rating) | d2b389cb95b24800b9dada8776bff535 | PNG | reviewed (minor defects open) | client/future/FUT-03-review-rating-FUTURE.png |
 | FUT-04 | Перенести заказ (reschedule) | f9d31820dd984910b050fdd30639d189 | PNG | reviewed (minor defects open) | client/future/FUT-04-reschedule-FUTURE.png |
-Remaining future-scope screens not generated: estimate, extra work, price approval, before/after photos, dispute, payment, master replacement.
+| FUT-05 | Смета, доп. работы и согласование цены (one combined screen) | 93c0945fd8044b01b18c4fb7610d43ca | PNG | reviewed (defects open) | client/future/FUT-05-estimate-price-approval-FUTURE.png |
+Remaining future-scope screens not generated: before/after photos, dispute, payment, master replacement (estimate, extra work and price approval are combined in FUT-05).
