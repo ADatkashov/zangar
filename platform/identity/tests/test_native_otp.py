@@ -73,6 +73,7 @@ class NativeOtp(unittest.TestCase):
         self.users.append(u)
         res, verifier, _ = self.sign_in(u["phone"])
         native = json.loads(token("zangar-client", res["code"], verifier, REDIRECT)[1])
+        time.sleep(2.5)  # the browser flow shares the number's resend cooldown (2 s locally); wait it out so a fresh code is sent
         browser = kc.tokens("zangar-client", u)
         a, b = verify(native["access_token"]), verify(browser["access_token"])
         for k in ("iss", "azp", "aud", "roles", "typ", "scope", "sub"):
