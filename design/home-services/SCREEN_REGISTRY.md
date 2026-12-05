@@ -47,3 +47,10 @@ Not generated yet: future-scope screens, dark mode for all screens except HS-019
 | PRO-004 | Новая услуга (create service form) | A | 4bfb4a289a95420b82d6a6edfe5c2134 | generated | PNG (780x2424) | reviewed (defects open) | pro/PRO-004-new-service.png |
 
 Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest, listPartnerServices, createPartnerService, deactivatePartnerService = Supported. Not generated yet for Pro: request detail, decline confirmation, services list, create/deactivate service, profile, empty/error states, dark.
+
+## ZANGAR Control (internal operations console, desktop)
+| ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
+|---|---|---|---|---|---|---|---|
+| CTRL-001 | Подключение партнёра (createPartner form with already_linked error) | A | 8166eea386d64ae58e20d8218da47df2 | generated (DESKTOP 2560x2048) | PNG | reviewed (defects open) | control/CTRL-001-create-partner.png |
+
+Control contract: only `createPartner` (name, memberSubject; 201 / 409 already_linked) = Supported. Everything else on a Control console (partner list, request/service moderation, users, audit) = Future/Backend Required.
