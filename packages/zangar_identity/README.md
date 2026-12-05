@@ -10,6 +10,9 @@ Shared identity core for the four ZANGAR Flutter apps (ZANGAR, Business, Pro, Co
 - Session restore (no network), logout (server-side revoke, local wipe even if offline), `AuthState` stream.
 - Tests: 18 unit tests (mocked IdP) and a real-Keycloak test (`test/keycloak_integration_test.dart`): real login through the phone-OTP screens and 25 concurrent refreshes that produce exactly one token request while the token family stays valid. CI runs both (`Identity` workflow).
 
+## Native phone sign-in (ADR-009, consumer app only)
+`IdentitySession.requestPhoneCode(phone)` and `verifyPhoneCode(challenge, code)` talk to the realm's `zangar-native-auth` endpoints. The server keeps every rule (one-time code check, expiry, attempt and resend limits). A right code returns a STANDARD PKCE-bound authorization code, exchanged at the normal token endpoint with the same state/nonce/ID-token checks as the browser flow, so refresh rotation and logout are unchanged. No browser is opened and nothing secret is in the app. Refused locally for every app except `zangar-client` (the server refuses them too). `NativeSignInException.needsBrowser` tells the app to use the browser flow (feature not enabled on the server, or the account has a pending step). Tests: `test/native_phone_test.dart` (mocked server) and `test/native_keycloak_integration_test.dart` (real local Keycloak with `ZANGAR_NATIVE_OTP=1`).
+
 ## What is NOT implemented (and therefore not claimed)
 - The Flutter adapters. `AuthBrowser` must be implemented with `flutter_appauth` (or `flutter_web_auth_2`) using the system browser; `SecureStore` with `flutter_secure_storage` (Keystore/Keychain). Never SharedPreferences, never an embedded WebView.
 - Android App Links / iOS Universal Links (required for PROD redirects; DEV uses custom schemes), deep-link wiring per platform.

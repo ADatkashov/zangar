@@ -64,21 +64,24 @@ abstract class HeadlessBase implements AuthBrowser {
       RegExp(r'<form\b[^>]*action="([^"]+)"[^>]*>(.*?)</form>', dotAll: true).allMatches(html).any((m) => m.group(2)!.contains(marker));
 }
 
-/// Phone OTP sign-in (consumer, business, pro).
-class HeadlessBrowser extends HeadlessBase {
-  HeadlessBrowser(this.phone, this.adminTokenFn);
-  final String phone;
-  final Future<String> Function() adminTokenFn;
-
-  Future<String> _smsCode() async {
-    for (var i = 0; i < 40; i++) {
+/// The SMS the local stack captured for [phone] (test-only endpoint of the local Keycloak; never exists on DEV or PROD).
+Future<String> lastSmsCode(String phone, Future<String> Function() adminTokenFn) async {
+  for (var i = 0; i < 40; i++) {
       final r = await http.get(Uri.parse('$kc/realms/$realm/zangar-test-sms/last?phone=${Uri.encodeQueryComponent(phone)}'),
           headers: {'Authorization': 'Bearer ${await adminTokenFn()}'});
       if (r.statusCode == 200) return RegExp(r'(\d{6})').firstMatch(json.decode(r.body)['text'] as String)!.group(1)!;
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     throw StateError('no sms');
-  }
+}
+
+/// Phone OTP sign-in (consumer, business, pro).
+class HeadlessBrowser extends HeadlessBase {
+  HeadlessBrowser(this.phone, this.adminTokenFn);
+  final String phone;
+  final Future<String> Function() adminTokenFn;
+
+  Future<String> _smsCode() => lastSmsCode(phone, adminTokenFn);
 
   @override
   Future<Uri?> authorize(Uri url, String scheme) async {
