@@ -28,3 +28,7 @@ Open:
 - HS-017: a back arrow sits on a bottom-nav root tab (should be none); "Отклонён" badge is saturated red, while HS-021 uses calm neutral: unify through status tokens (Declined = neutral/danger-soft). Status badges do pair icon + text (good for color-blind users).
 - HS-008: disabled "Продолжить" is low contrast (acceptable for a disabled control under WCAG, but add helper text on what is missing).
 - HS-010: future items are marked "Скоро" so they are not mistaken for implemented features (matches the capability matrix: saved addresses and map pin are Backend Required).
+
+## Round 4 (HS-022)
+- Good: restrained dark red for the destructive action (contrast vs white text looks high; ratio not yet measured), neutral secondary, dimmed backdrop keeps context.
+- Backend gap: `cancelBookingRequest` has no request body, so the optional reason chips ("Изменились планы" etc.) are NOT supported. Either drop them or mark as Future (analytics reason). Also 409 invalid_state (already declined/cancelled) needs an error state.
