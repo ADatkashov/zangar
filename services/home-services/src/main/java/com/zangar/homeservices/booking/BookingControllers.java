@@ -60,6 +60,16 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     BookingView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.cancel(jwt.getSubject(), id); }
 
+    @PostMapping("/booking-requests/{id}/reschedule")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    BookingView reschedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Reschedule body) {
+        return service.reschedule(jwt.getSubject(), id, body.slot());
+    }
+
+    @GetMapping("/booking-requests/{id}/events")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<TimelineEntry> timeline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.timeline(jwt.getSubject(), id); }
+
     // ---- partner (role business; tenant resolved server-side from membership) ------------------------------------
 
     @GetMapping("/partner/booking-requests")
@@ -75,6 +85,26 @@ class BookingControllers {
     @PostMapping("/partner/booking-requests/{id}/decline")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerBookingView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.decide(jwt.getSubject(), id, false); }
+
+    @PostMapping("/partner/booking-requests/{id}/assign")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerBookingView assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Assign body) {
+        return service.assign(jwt.getSubject(), id, body.specialistId());
+    }
+
+    @PostMapping("/partner/booking-requests/{id}/reschedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerBookingView partnerReschedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Reschedule body) {
+        return service.partnerReschedule(jwt.getSubject(), id, body.slot());
+    }
+
+    @PostMapping("/partner/booking-requests/{id}/cancel")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerBookingView partnerCancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerCancel(jwt.getSubject(), id); }
+
+    @GetMapping("/partner/specialists")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<SpecialistView> specialists(@AuthenticationPrincipal Jwt jwt) { return service.specialists(jwt.getSubject()); }
 
     @GetMapping("/partner/services")
     @PreAuthorize("hasAuthority('ROLE_business')")
@@ -98,4 +128,46 @@ class BookingControllers {
     ResponseEntity<PartnerView> createPartner(@Valid @RequestBody CreatePartner body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createPartner(body));
     }
+
+    // ---- pro (role pro; the specialist is resolved server-side from the token subject) ---------------------------------
+
+    @GetMapping("/pro/jobs")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<ProJobView> proJobs(@AuthenticationPrincipal Jwt jwt) { return service.proJobs(jwt.getSubject()); }
+
+    @PostMapping("/pro/jobs/{id}/accept")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProJobView accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "accept"); }
+
+    @PostMapping("/pro/jobs/{id}/decline")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProJobView proDecline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "decline"); }
+
+    @PostMapping("/pro/jobs/{id}/depart")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProJobView depart(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "depart"); }
+
+    @PostMapping("/pro/jobs/{id}/arrive")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProJobView arrive(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "arrive"); }
+
+    @PostMapping("/pro/jobs/{id}/start")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProJobView start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "start"); }
+
+    @PostMapping("/pro/jobs/{id}/complete")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProJobView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "complete"); }
+
+    // ---- control additions ------------------------------------------------------------------------------------------
+
+    @PostMapping("/control/partners/{id}/specialists")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createSpecialist(id, body));
+    }
+
+    @GetMapping("/control/booking-requests/{id}/events")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<AuditEntry> audit(@PathVariable UUID id) { return service.audit(id); }
 }

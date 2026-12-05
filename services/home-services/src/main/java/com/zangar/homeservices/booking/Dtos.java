@@ -28,7 +28,8 @@ public final class Dtos {
     public record SlotView(String start, boolean available) {}
 
     public record BookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
-                              String street, String apartment, String note, String createdAt, String updatedAt) {}
+                              String street, String apartment, String note, String createdAt, String updatedAt,
+                              int version, String specialistName) {}
 
     public record CreateBooking(
             @NotNull UUID serviceId,
@@ -57,5 +58,25 @@ public final class Dtos {
 
     /** Partner-side view of a request: what the master needs to do the job. No consumer identity is exposed. */
     public record PartnerBookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
-                                     String street, String apartment, String note, String createdAt) {}
+                                     String street, String apartment, String note, String createdAt,
+                                     int version, UUID specialistId, String specialistName) {}
+
+    public record Reschedule(@NotNull OffsetDateTime slot) {}
+
+    public record Assign(@NotNull UUID specialistId) {}
+
+    public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
+
+    public record SpecialistView(UUID id, String name, boolean linked, boolean active) {}
+
+    /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed. */
+    public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
+                             String note, int version) {}
+
+    /** Consumer-visible timeline entry: no actor identity. */
+    public record TimelineEntry(String action, String status, String at) {}
+
+    /** Control audit entry. */
+    public record AuditEntry(long id, String action, String actorRole, String actorSubject, String fromStatus,
+                             String toStatus, String detail, String at) {}
 }
