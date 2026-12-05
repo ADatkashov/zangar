@@ -1,0 +1,94 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/orders/orders_api.dart';
+
+Map<String, dynamic> order(String status, {String? specialist}) => {
+      'id': 'o1',
+      'status': status,
+      'serviceId': 's1',
+      'serviceTitle': 'Электрик',
+      'slot': '2026-12-08T10:00:00+05:00',
+      'street': 'Абая 10',
+      'apartment': '-',
+      'note': 'Домофон',
+      'createdAt': '2026-12-07T10:00:00+05:00',
+      'version': 2,
+      'specialistId': specialist,
+      'specialistName': specialist == null ? null : 'Ерлан',
+    };
+
+HttpOrdersApi api(Future<http.Response> Function(http.Request r) handler, [List<http.Request>? log]) => HttpOrdersApi(
+      baseUrl: 'https://hs.test',
+      send: (build) async {
+        final r = build() as http.Request;
+        log?.add(r);
+        return handler(r);
+      },
+    );
+
+http.Response json(Object body, [int status = 200]) =>
+    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
+
+void main() {
+  test('list reads the partner queue; the tenant is never sent by the client', () async {
+    final log = <http.Request>[];
+    final l = await api((r) async => json([order('pending'), order('assigned', specialist: 'sp1')]), log).list();
+    expect(log.single.url.path, '/api/v1/partner/booking-requests');
+    expect(log.single.url.query, isEmpty);
+    expect(l.first.canDecide, isTrue);
+    expect(l.first.address, 'Абая 10'); // "-" apartment is hidden
+    expect(l.last.specialistName, 'Ерлан');
+    expect(l.last.canAssign, isTrue);
+    expect(l.first.slot, DateTime(2026, 12, 8, 10));
+  });
+
+  test('confirm, decline and cancel POST to the contract paths', () async {
+    final log = <http.Request>[];
+    final a = api((r) async => json(order('confirmed')), log);
+    await a.act('o1', OrderAction.confirm);
+    await a.act('o1', OrderAction.decline);
+    await a.act('o1', OrderAction.cancel);
+    expect(log.map((r) => '${r.method} ${r.url.path}'), [
+      'POST /api/v1/partner/booking-requests/o1/confirm',
+      'POST /api/v1/partner/booking-requests/o1/decline',
+      'POST /api/v1/partner/booking-requests/o1/cancel',
+    ]);
+  });
+
+  test('assign sends only the specialist id', () async {
+    final log = <http.Request>[];
+    final o = await api((r) async => json(order('assigned', specialist: 'sp1')), log).assign('o1', 'sp1');
+    expect(jsonDecode(log.single.body), {'specialistId': 'sp1'});
+    expect(log.single.url.path, endsWith('/o1/assign'));
+    expect(o.status, OrderStatus.assigned);
+  });
+
+  test('specialists are mapped with the linked flag', () async {
+    final l = await api((r) async => json([{'id': 'sp1', 'name': 'Ерлан', 'linked': true, 'active': true}, {'id': 'sp2', 'name': 'Аида', 'linked': false, 'active': true}])).specialists();
+    expect(l.map((s) => s.linked), [true, false]);
+  });
+
+  test('problem codes surface; a non-JSON gateway page does not crash', () async {
+    await expectLater(api((r) async => json({'code': 'not_a_partner'}, 403)).list(), throwsA(isA<OrdersApiException>().having((e) => e.notPartner, 'notPartner', true)));
+    await expectLater(api((r) async => json({'code': 'invalid_state'}, 409)).act('o1', OrderAction.confirm), throwsA(isA<OrdersApiException>().having((e) => e.invalidState, 'invalidState', true)));
+    await expectLater(api((r) async => json({'code': 'specialist_busy'}, 409)).assign('o1', 'x'), throwsA(isA<OrdersApiException>().having((e) => e.slotConflict, 'slotConflict', true)));
+    await expectLater(api((r) async => http.Response('<html>Bad gateway</html>', 502)).list(), throwsA(isA<OrdersApiException>().having((e) => e.code, 'code', 'http_502')));
+  });
+
+  test('all server statuses are known', () async {
+    for (final s in ['pending', 'confirmed', 'declined', 'cancelled', 'assigned', 'accepted', 'en_route', 'arrived', 'in_progress', 'completed']) {
+      expect((await api((r) async => json([order(s)])).list()).single.status, isA<OrderStatus>());
+    }
+  });
+
+  test('cancel is offered only while the server allows it', () {
+    Order o(OrderStatus s) => Order(id: 'x', status: s, serviceTitle: 't', slot: DateTime(2026), street: 's', apartment: '', version: 1);
+    expect(o(OrderStatus.arrived).canCancel, isFalse);
+    expect(o(OrderStatus.inProgress).canCancel, isFalse);
+    expect(o(OrderStatus.enRoute).canCancel, isTrue);
+    expect(o(OrderStatus.completed).isOpen, isFalse);
+  });
+}
