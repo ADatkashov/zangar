@@ -1,0 +1,45 @@
+name: Design package
+# Independent pipeline of the shared Flutter design system (packages/zangar_design). It is consumed by the four apps;
+# app pipelines must also run when it changes (they list the path). No deployment, no secrets.
+on:
+  pull_request:
+    paths:
+      - 'packages/zangar_design/**'
+      - '.github/workflows/design-package.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/zangar_design/**'
+      - '.github/workflows/design-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: design-package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  FLUTTER_VERSION: '3.50.1'
+jobs:
+  test:
+    name: Analyze, test, goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/zangar_design
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Static analysis (infos are failures)
+        run: flutter analyze --fatal-infos
+      - name: Tests (WCAG AA contrast of every token pair, themes, components, light/dark goldens)
+        run: flutter test --reporter expanded
+      - name: Fonts must ship with their licences
+        run: |
+          test -f fonts/OFL-Manrope.txt
+          test -f fonts/OFL-Inter.txt
