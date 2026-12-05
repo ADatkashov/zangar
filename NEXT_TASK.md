@@ -1,4 +1,15 @@
 # Next task
+
+## Current checkpoint — 2026-12-05, ZANGAR takeover
+
+- Baseline main: `d4b198addb41495df8abcc174a805dd4f339693f`, squash merge of #98. #86–98 verified merged. No newer or open PR at the initial snapshot. Working branch: `codex/home-services-bootstrap`, based on this main. Historical handoffs begin below.
+- [Bootstrap audit](design/home-services/IMPLEMENTATION_AUDIT.md) and [capability matrix](design/home-services/BACKEND_CAPABILITY_MATRIX.md) describe the actual app/API split. V6 and 49 OpenAPI operations are on main. Client review/dispute UI, Control and real object storage are pending.
+- Baseline CI on main: Architecture Gate 47556325156, Home Services 47556325151 (PG16, V1–V6, privilege suite 6/6), Home Services Image 47556325100, Secret Scan 47556324995. Local architecture tests 23/23. CodeRabbit #86 findings checked against main. #87/#88 had rate limits, #89–98 skipped automatic review.
+- DEV readiness UP, catalog without auth returned 401. Live Springdoc exposes 14 operations with no V3–V6 routes. Signed image digest `sha256:dc109ee3e60760e6289ca68c5739b764a5c5ba3a3e42a4b2e596ba9cc687a791`. Existing DB workflow verify mode changes working credentials and leaves the role NOLOGIN. Patch and test before live migration. Confirm DEV Pro azp authorization and registry/backup/rollback evidence. No application deployment run was started by this audit.
+- Current working-tree-equivalent DEV APKs: [Client 47555383664](https://github.com/ADatkashov/zangar/actions/runs/47555383664/artifacts/15947996341), [Pro 47555010945](https://github.com/ADatkashov/zangar/actions/runs/47555010945/artifacts/15947537636), [Business 47553457962](https://github.com/ADatkashov/zangar/actions/runs/47553457962/artifacts/15946644244). SHA-256 and Android Debug v2 certificates verified. No device evidence for these artifacts yet.
+- Next code work: Client reviews and disputes on V6 (FUT-03 and FUT-06). In parallel prepare the DEV migration fix and isolate the shared-city catalog assertion. Use signed digest, exact CI scope and independent PRs. No PROD, key, paid-provider or destructive changes.
+
+## Historical handoffs
 Approved strategy: MASTER_STRATEGY.md. Follow AGENTS.md bootstrap. Last updated: 2026-12-01.
 
 ## Baseline decisions

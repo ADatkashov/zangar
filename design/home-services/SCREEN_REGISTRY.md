@@ -1,4 +1,6 @@
 # Screen registry (generation log)
+The rows retain the status of each PNG at export. For current backend and application availability, see [the capability matrix](BACKEND_CAPABILITY_MATRIX.md).
+
 Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected visually, defects listed in design-review/REVIEW.md. HTML is retrievable in Stitch by the listed file name (not stored in Git yet: the MCP returns HTML inline, too large to save without a shell path).
 
 | ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
@@ -60,14 +62,14 @@ Pro contract (openapi): listPartnerBookingRequests, confirmBookingRequest, decli
 | CTRL-001 | Подключение партнёра (createPartner form with already_linked error) | A | 8166eea386d64ae58e20d8218da47df2 | generated (DESKTOP 2560x2048) | PNG | reviewed (defects open) | control/CTRL-001-create-partner.png |
 | CTRL-002 | Доступ запрещён (403 state) v2 (v1 `708015cc8033441eb21f8a8ca9d7f4a3` superseded: English sidebar items) | A | 6273e6703ed843b89a4b521fe76dfe0f | generated + 1 fix iteration | PNG (2560x2048) | reviewed (minor defects open) | control/CTRL-002-access-denied.png |
 
-Control contract: only `createPartner` (name, memberSubject; 201 / 409 already_linked) = Supported. Everything else on a Control console (partner list, request/service moderation, users, audit) = Future/Backend Required.
+Control had only `createPartner` when these PNGs were exported. The current API also includes specialist linking, booking audit, and open dispute management.
 
 ## ZANGAR Business (organisation app)
 | ID | Screen | Concept | Stitch screen ID | Generation | Export | Review | Artifact |
 |---|---|---|---|---|---|---|---|
 | BIZ-001 | Обзор (request counts + active services real; team, schedule, finance = Future) | A | c963a6088c964705a599f6559ccd7b48 | generated | PNG (780x2716) | reviewed (minor defects open) | business/BIZ-001-overview.png |
 
-Business has no own contract. The request count derives client-side from `listPartnerBookingRequests`; an ACTIVE-service count cannot come from `listPartnerServices` (it returns deactivated offers too and `Service` has no active flag): mark it Future/Backend Required until an active flag or active-only endpoint exists (the business user is linked to a partner by `createPartner.memberSubject`). Team/master assignment, schedule, finance and payouts = Future/Backend Required.
+Business has no own contract. The request count derives client-side from `listPartnerBookingRequests`; an ACTIVE-service count cannot come from `listPartnerServices` (it returns deactivated offers too and `Service` has no active flag): mark it Future/Backend Required until an active flag or active-only endpoint exists (the business user is linked to a partner by `createPartner.memberSubject`). The current API includes team reads and master assignment. Schedule, finance and payouts still require backend work.
 
 ## Future-scope Client screens (all FUTURE / Backend Required; stored in client/future/)
 | ID | Screen | Stitch screen ID | Export | Review | Artifact |
