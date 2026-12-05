@@ -173,3 +173,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 35 (HS-017 dark)
 - Good: amber and green status pills are readable on dark and do not wrap (explicit instruction worked), tabs with indigo underline, no invented names, prices or ratings, tokens correct. Only the contract statuses pending/confirmed are shown.
 - Open: a stray header "Сантехника" appears above the title "Заявки" (Stitch carried over context from the previous screen; must be removed, do not use this PNG as the final); the active bottom-nav pill is neutral grey, not the requested #334282 indigo container (same nav inconsistency as HS-002 dark); status is conveyed by colour plus text (ok), but pill border contrast is low; no empty/loading/error states; the "История" tab needs cancelled/declined handling (no completed status in the contract).
+
+### Round 35 fix (HS-017 dark v2)
+- One `edit_screens` call removed the stray "Сантехника" header and applied the indigo #334282 container to the active nav item; the PNG in client/dark was replaced with v2 (`1cb286524fe046bab986f6aced40420d`).
+- Still open: the app bar area is now an empty band above "Заявки" (title sits lower than on other screens); status pill border contrast is low; no empty/loading/error states; "История" needs cancelled/declined handling.
