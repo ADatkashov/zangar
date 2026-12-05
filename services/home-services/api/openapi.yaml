@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -256,7 +256,7 @@ paths:
         '200': {description: "in_progress -> completed", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
         '403': {description: "not_a_specialist"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
-        '409': {description: "invalid_state"}
+        '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price)"}
   /api/v1/control/partners/{id}/specialists:
     post:
       operationId: createSpecialist
@@ -277,11 +277,74 @@ paths:
       responses:
         '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AuditEntry'}}}}}
         '404': {description: "booking_not_found"}
+  /api/v1/pro/jobs/{id}/estimates:
+    get:
+      operationId: proListEstimates
+      summary: Estimates of the specialist's own job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found"}
+    post:
+      operationId: proposeEstimate
+      summary: Specialist proposes a price or extra work (arrived or in_progress); one open proposal per job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ProposeEstimate'}}}
+      responses:
+        '201': {description: "proposed", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state | estimate_pending"}
+  /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw:
+    post:
+      operationId: withdrawEstimate
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      responses:
+        '200': {description: "withdrawn", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '404': {description: "booking_not_found | estimate_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/booking-requests/{id}/estimates:
+    get:
+      operationId: listConsumerEstimates
+      summary: Estimates of the consumer's own request
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/booking-requests/{id}/estimates/{estimateId}/approve:
+    post:
+      operationId: approveEstimate
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      responses:
+        '200': {description: "approved", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '404': {description: "booking_not_found | estimate_not_found"}
+        '409': {description: "invalid_state (already decided or withdrawn)"}
+  /api/v1/booking-requests/{id}/estimates/{estimateId}/reject:
+    post:
+      operationId: rejectEstimate
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      responses:
+        '200': {description: "rejected", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '404': {description: "booking_not_found | estimate_not_found"}
+        '409': {description: "invalid_state (already decided or withdrawn)"}
+  /api/v1/partner/booking-requests/{id}/estimates:
+    get:
+      operationId: listPartnerEstimates
+      summary: Read-only view for the owning partner
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
+        '403': {description: "not_a_partner"}
+        '404': {description: "booking_not_found (also for another tenant)"}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   parameters:
     Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    EstimateId: {name: estimateId, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
@@ -414,3 +477,25 @@ components:
         workStart: {type: string, example: '09:00'}
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
+    Estimate:
+      type: object
+      description: A price proposed by the specialist on site (kind estimate) or additional work (kind extra); the consumer decides.
+      required: [id, bookingId, kind, title, amountTenge, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        kind: {type: string, enum: [estimate, extra]}
+        title: {type: string, maxLength: 120}
+        amountTenge: {type: integer, minimum: 1, maximum: 10000000}
+        note: {type: [string, 'null'], maxLength: 500}
+        status: {type: string, enum: [proposed, approved, rejected, withdrawn]}
+        createdAt: {type: string, format: date-time}
+        decidedAt: {type: [string, 'null'], format: date-time}
+    ProposeEstimate:
+      type: object
+      required: [kind, title, amountTenge]
+      properties:
+        kind: {type: string, enum: [estimate, extra]}
+        title: {type: string, maxLength: 120}
+        amountTenge: {type: integer, minimum: 1, maximum: 10000000}
+        note: {type: string, maxLength: 500}
