@@ -61,3 +61,10 @@ Control contract: only `createPartner` (name, memberSubject; 201 / 409 already_l
 | BIZ-001 | Обзор (request counts + active services real; team, schedule, finance = Future) | A | c963a6088c964705a599f6559ccd7b48 | generated | PNG (780x2716) | reviewed (minor defects open) | business/BIZ-001-overview.png |
 
 Business has no own contract. Counts derive client-side from `listPartnerBookingRequests`/`listPartnerServices` (the business user is linked to a partner by `createPartner.memberSubject`). Team/master assignment, schedule, finance and payouts = Future/Backend Required.
+
+## Future-scope Client screens (all FUTURE / Backend Required; stored in client/future/)
+| ID | Screen | Stitch screen ID | Export | Review | Artifact |
+|---|---|---|---|---|---|
+| FUT-01 | Выбор мастера | de0061f33ec842acad090f0a4badb79d | PNG | reviewed (minor defects open) | client/future/FUT-01-master-selection-FUTURE.png |
+| FUT-02 | Мастер в пути (tracking/ETA) | d9bd17332d1141a8b610e76fa8f335c8 (v1 f58096aa… embedded a fake master name/photo and real-looking map: superseded; also a stray image asset screen `435b9615…` exists in the project) | PNG | reviewed (DEFECT: map image broken) | client/future/FUT-02-tracking-eta-FUTURE.png |
+Remaining future-scope screens not generated: estimate, extra work, price approval, before/after photos, reviews/rating, dispute, payment, reschedule, master replacement.
