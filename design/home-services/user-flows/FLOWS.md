@@ -32,12 +32,17 @@ stateDiagram-v2
   pending --> declined: partner decline (HS-021)
   pending --> cancelled: client cancel (HS-022)
   confirmed --> cancelled: client cancel (HS-022)
-  confirmed --> completed: FUTURE (no contract) HS-018
+  confirmed --> assigned: partner assigns
+  assigned --> accepted: specialist accepts
+  accepted --> en_route: specialist departs
+  en_route --> arrived: specialist arrives
+  arrived --> in_progress: specialist starts work
+  in_progress --> completed: specialist completes (no pending estimate)
 ```
-Screens: HS-017 active orders list, HS-019 pending, HS-020 confirmed, HS-021 declined (recovery = new request with another time), HS-023 history (FUTURE for completed orders: the contract has no `completed` status; only cancelled/declined can be listed today). 409 invalid_state on cancel needs an error state (not designed).
+Screens: HS-017 active orders list, HS-019 pending, HS-020 confirmed, HS-021 declined (recovery = new request with another time), HS-018 completed order and HS-023 history (completed, cancelled and declined orders). 409 invalid_state on cancel needs an error state (not designed).
 
 ## Client — navigation
-Bottom tabs: Главная, Каталог, Заказы, Профиль (HS-001, 017, 025). Profile → HS-023 История (completed orders: FUTURE), HS-026 Адреса (Future), HS-027 Уведомления (Future), HS-028 Поддержка (Future). Language/Theme/Security rows have no designed screen yet. Back arrows only on non-root screens.
+Bottom tabs: Главная, Каталог, Заказы, Профиль (HS-001, 017, 025). Profile → HS-023 История, HS-026 Адреса (Future), HS-027 Уведомления (Future), HS-028 Поддержка (Future). Language/Theme/Security rows have no designed screen yet. Back arrows only on non-root screens.
 
 ## Pro
 Tabs: Заявки (PRO-001, detail PRO-002) · Услуги (PRO-003, create PRO-004) · Профиль (not designed). Requests: confirm / decline (decline confirmation sheet: PRO-005, generated; open defects in REVIEW round 37). Services: Добавить услугу → PRO-004 → publish (201) or invalid_hours (422); deactivate is final in the contract.
@@ -46,7 +51,7 @@ Tabs: Заявки (PRO-001, detail PRO-002) · Услуги (PRO-003, create PR
 Tabs: Обзор (BIZ-001) · Заявки · Услуги · Профиль. Заявки/Услуги reuse the Pro screens. Team, schedule, finance are Future.
 
 ## Control
-Sidebar: Партнёры → CTRL-001 (createPartner; 201 / 409 already_linked); 403 state CTRL-002. Everything else Future.
+Sidebar: Партнёры → CTRL-001 (createPartner; 201 / 409 already_linked); 403 state CTRL-002. The current API also supports reading a booking audit trail, linking a specialist, and listing and deciding open disputes. Control UI is pending at this baseline.
 
 ## Gaps in flows (not designed)
-Onboarding/sign-in (exists in the Flutter app, out of this scope), empty states, offline, session-expired, KK/EN variants, cancel 409, success state of CTRL-001, all future-scope flows (master selection, tracking, estimate/extra work/price approval, reviews, disputes, payment, reschedule, replacement).
+Onboarding/sign-in (exists in the Flutter app, out of this scope), empty states, offline, session-expired, KK/EN variants, cancel 409, success state of CTRL-001, remaining implementation and visual-state gaps are tracked in [the current capability matrix](../BACKEND_CAPABILITY_MATRIX.md).

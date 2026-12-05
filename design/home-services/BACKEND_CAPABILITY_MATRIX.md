@@ -1,34 +1,22 @@
-# Backend capability matrix (source: services/home-services/api/openapi.yaml at main, 13 operations; apps/zangar_client)
-Status: Supported = contract exists; Partial; Future/Backend Required = no contract (design allowed, must be labelled).
+# Home Services capability matrix
 
-| Capability | Contract | Status | Screens |
-|---|---|---|---|
-| Service catalog list/detail (active services of a city) | listServices, getService | Supported | HS-001, HS-007 |
-| Category tree, subcategories, dynamic categories | none | Future/Backend Required (brief requires backend-managed categories) | HS-002, HS-003 |
-| Search, filters, sort, favorites, recent queries | none | Future/Backend Required | HS-004..006 |
-| Day slots (Asia/Almaty, busy slots flagged) | listSlots | Supported | HS-012, HS-013 |
-| Address text (street, apartment) | in createBookingRequest | Supported (text only) | HS-010 |
-| Saved addresses, map pin, service-area check | none | Future/Backend Required (Maps) | HS-010, HS-011, HS-026 |
-| Task description | `note` field of createBookingRequest (max 500 characters) | Supported (note) | HS-008 |
-| Photo upload | none | Future/Backend Required | HS-009 |
-| Create request (idempotent, 409 slot_taken) | createBookingRequest | Supported | HS-014, HS-015 |
-| Statuses pending/confirmed/declined/cancelled | getMyBookingRequest, list | Supported | HS-017..022 |
-| Cancel request | cancelBookingRequest | Supported | HS-022 |
-| Partner confirm/decline, partner offers | partner endpoints | Supported (API only; no Business app) | Business |
-| Control: onboard partner | createPartner | Supported (API only) | Control |
-| Price: from-price only | priceFrom on service | Partial (no estimate, extras, price change) | HS-014 |
-| Specialist profile and selection; review submission and moderation | none | Future/Backend Required | future/ |
-| Partner-declared catalogue rating and review count on a service | optional `rating`/`reviews` in CreateService, returned in `Service.master` | Supported as partner-declared data only (show on a card only when non-null; never present as verified) | HS-007 |
-| Tracking, ETA, live map | none | Future/Backend Required | future/ |
-| Reschedule, replace master, disputes, payments, notifications, support | none | Future/Backend Required | future/ |
-| Pro app, Business dashboard, Control registries/RBAC/audit/feature flags UI | none | Future/Backend Required | pro/business/control |
-| Completed order state, status history, per-step timestamps | none (`Status` = pending, confirmed, declined, cancelled; only `createdAt`) | Future/Backend Required | HS-018 (future), HS-023/HS-024 history of completed orders |
-| Submit failure states (network, 409 slot taken, 400 `validation_failed`, 422 `invalid_slot` / `idempotency_key_reused`, 401) | Error schema with code/correlationId | Partial (client must map codes; draft persistence is a client duty) | HS-015 |
-| Photo attachments | none | Future/Backend Required | HS-009 (future) |
-| Push notifications, in-app inbox, notification preferences | none | Future/Backend Required | HS-027 (future) |
-| Support channel (chat, phone, e-mail) and FAQ content | none (no contact policy) | Future/Backend Required | HS-028 (future), "Связаться с поддержкой" button in HS-019/HS-025 |
-| Partner request inbox: list, confirm, decline | listPartnerBookingRequests, confirmBookingRequest, declineBookingRequest | Supported | PRO-001 |
-| Partner service catalogue: list, create, deactivate | listPartnerServices, createPartnerService, deactivatePartnerService | Supported | PRO-003 (list), PRO-004 (create); deactivate confirmation not designed |
-| Partner create (control/ops) | createPartner (`/api/v1/control/partners`) | Supported (only control operation) | CTRL-001 (create partner), CTRL-002 (403 state); success state and lists not designed |
-| Partner earnings, schedule/calendar, availability, client phone/name, in-app chat | none | Future/Backend Required | not designed; never show on Pro screens as active |
-| Service fields rating (0–5), reviews (count), masterName, masterPhotoUrl (https), included[] (≤12), workStart/workEnd, slotMinutes (15–480) | CreateService/Service schema; all optional except city, title, summary, priceFrom, masterName | Supported as PARTNER-DECLARED data; not verified reviews, no review submission, no moderation. Limitation: an omitted `reviews` on create is stored as 0 and returned as a non-null `Service.master.reviews`, so a client cannot tell an omitted count from a declared zero | HS-007 (rating/reviews shown only if present), PRO create-service form |
+Baseline `main d4b198a`, OpenAPI 1.4.0 (49 operations), Flyway V6. The API column describes merged code. See [audit](IMPLEMENTATION_AUDIT.md) for DEV, CI and acceptance evidence and [screen registry](SCREEN_REGISTRY.md) for the historical Stitch exports.
+
+| Capability | API | Applications and design |
+| --- | --- | --- |
+| Active catalog and detail by city | `listServices`, `getService`; returns up to 100 entries per city | Client live API, HS-001/007. |
+| Categories, filters, favorites, search | Pending | Client references HS-002–006. |
+| Almaty work slots | `listSlots`; past and busy slots are unavailable | Client, HS-012/013. |
+| Booking address and task note | `createBookingRequest` with street, apartment and optional `note` (500 chars) | Client form, HS-008/010. Saved addresses, geocoding and zones are pending. |
+| Booking creation | `createBookingRequest`; idempotency key; 409 `slot_taken`, 400 `validation_failed`, 422 `invalid_slot` / `idempotency_key_reused` | Client, HS-014–016. |
+| Lifecycle and history | Consumer list, detail, cancel, reschedule and timeline. Business confirm, decline, assign/replace, cancel and reschedule. Pro accepts, declines, departs, arrives, starts, completes or hands back. | Client status/history and Pro/Business core lifecycle shipped. Several UI actions still pending (Client cancel/reschedule, Business reschedule, richer role-specific timelines). HS-017–024, FUT-04, FUT-09. |
+| Partner team and specialist linking | Partner list specialists, Control create specialist under a partner | Business team read-only; Control UI pending. |
+| Offers, prices and hours | Partner list, create, deactivate. Response contains inactive offers with no active flag. | Business editor pending. PRO-003/004 are partner-service design references. BIZ-001 active-service KPI requires an explicit status or filtered contract. |
+| Partner-declared catalog rating/count | Optional input fields `rating` and `reviews`; response `Service.master.reviews` is non-null and zero for an omitted count | Catalog data is partner-declared. It does not aggregate booking reviews or indicate verification. HS-007. |
+| Estimates and extra work | Pro proposes/withdraws, Client approves/rejects, Business reads. Open proposal blocks completion. | Client and Pro implemented, Business UI pending. FUT-05. |
+| Order completion confirmation | Pro completion exists; customer acceptance/refusal state pending | Client has completed history and reads completed status, HS-018/023. |
+| Photo evidence | Pro reserve/confirm, Client and Business list uploaded metadata; default `503 storage_not_configured`. | Private download, actual object validation and lifecycle, S3 adapter, all photo UI and Control evidence pending. FUT-08. Photos attached at initial booking (HS-009) have no contract. |
+| Booking review | Consumer creates/reads one review per completed order; Business reads own booking review | Client form and saved review (FUT-03) pending at baseline. No Control review registry or moderation contract. |
+| Disputes | Consumer opens and lists; Business lists its own booking disputes; Control lists open and resolves/rejects. One open dispute per completed booking. | Client form and history (FUT-06), Business read UI and Control queue/decision UI pending. Evidence attachments pending. |
+| Administration | Control onboard partner, link specialist, read booking audit, list and decide open disputes | Control application pending. CTRL-001/002 cover partner creation and access denied. Full registries and scoped management endpoints pending. |
+| Tracking/ETA/Maps, payments, notifications, support | Pending | FUT-02/07, HS-011/026/027/028. Availability depends on server capabilities. |
