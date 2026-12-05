@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -116,7 +117,7 @@ class BookingRepository {
     Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {
         return Set.copyOf(jdbc.sql("""
                 SELECT slot_start FROM booking_request
-                WHERE offer_id = :o AND status IN ('pending','confirmed') AND slot_start >= :f AND slot_start < :t""")
+                WHERE offer_id = :o AND status IN ('pending','confirmed','assigned','accepted','en_route','arrived','in_progress') AND slot_start >= :f AND slot_start < :t""")
                 .param("o", offerId).param("f", from.atOffset(java.time.ZoneOffset.UTC)).param("t", to.atOffset(java.time.ZoneOffset.UTC))
                 .query((rs, n) -> rs.getObject(1, OffsetDateTime.class).toInstant()).list());
     }
@@ -125,18 +126,20 @@ class BookingRepository {
 
     private static final String BOOKING_SELECT = """
             SELECT b.id, b.status, b.offer_id, o.title, b.slot_start, b.street, b.apartment, b.note, b.created_at, b.updated_at,
-                   b.partner_id, b.consumer_subject, b.idempotency_key
-            FROM booking_request b JOIN service_offer o ON o.id = b.offer_id""";
+                   b.partner_id, b.consumer_subject, b.idempotency_key, b.version, b.specialist_id, sp.name AS specialist_name
+            FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
+            LEFT JOIN specialist sp ON sp.id = b.specialist_id""";
 
-    record Row(BookingView view, UUID partnerId, String consumer, String key) {}
+    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId) {}
 
     private static Row bookingRow(ResultSet rs, int n) throws SQLException {
         OffsetDateTime slot = rs.getObject("slot_start", OffsetDateTime.class);
         BookingView v = new BookingView(rs.getObject("id", UUID.class), rs.getString("status"),
                 rs.getObject("offer_id", UUID.class), rs.getString("title"), iso(slot), rs.getString("street"),
                 rs.getString("apartment"), rs.getString("note"), iso(rs.getObject("created_at", OffsetDateTime.class)),
-                iso(rs.getObject("updated_at", OffsetDateTime.class)));
-        return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"));
+                iso(rs.getObject("updated_at", OffsetDateTime.class)), rs.getInt("version"), rs.getString("specialist_name"));
+        return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"),
+                rs.getObject("specialist_id", UUID.class));
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
@@ -166,18 +169,10 @@ class BookingRepository {
                 .param("c", consumer).query(BookingRepository::bookingRow).list().stream().map(Row::view).toList();
     }
 
-    /** Atomic transition guarded by the current status; returns false when the row is absent or in another status. */
-    boolean consumerCancel(String consumer, UUID id) {
-        return jdbc.sql("""
-                UPDATE booking_request SET status = 'cancelled', updated_at = current_timestamp
-                WHERE id = :id AND consumer_subject = :c AND status IN ('pending','confirmed')""")
-                .param("id", id).param("c", consumer).update() == 1;
-    }
-
     private static PartnerBookingView partnerView(Row r) {
         BookingView v = r.view();
         return new PartnerBookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(),
-                v.apartment(), v.note(), v.createdAt());
+                v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName());
     }
 
     List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
@@ -192,10 +187,124 @@ class BookingRepository {
                 .param("p", partnerId).param("id", id).query(BookingRepository::bookingRow).optional().map(BookingRepository::partnerView);
     }
 
-    boolean partnerDecide(UUID partnerId, UUID id, String newStatus) {
+    // ---- lifecycle ---------------------------------------------------------------------------------------------
+
+    /** Who may touch a row: every non-null field narrows the WHERE clause, so a scope can never be skipped by omission. */
+    record Scope(UUID partnerId, String consumer, UUID specialistId) {
+        static Scope ofPartner(UUID p) { return new Scope(p, null, null); }
+        static Scope ofConsumer(String c) { return new Scope(null, c, null); }
+        static Scope ofSpecialist(UUID s) { return new Scope(null, null, s); }
+    }
+
+    private static final String SCOPE_SQL = " AND (CAST(:sp AS uuid) IS NULL OR partner_id = :sp) "
+            + "AND (CAST(:sc AS text) IS NULL OR consumer_subject = :sc) AND (CAST(:ss AS uuid) IS NULL OR specialist_id = :ss)";
+
+    Optional<String> statusOf(Scope scope, UUID id) {
+        return jdbc.sql("SELECT status FROM booking_request WHERE id = :id" + SCOPE_SQL)
+                .param("id", id).param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId())
+                .query(String.class).optional();
+    }
+
+    /**
+     * Compare-and-set transition: succeeds only when the row is in one of {@code from}. Concurrent callers race on this single
+     * UPDATE, exactly one wins; the version is bumped so clients can detect that the row changed.
+     * @param specialist {@code keep} leaves the assignment, {@code CLEAR} removes it, anything else assigns.
+     */
+    static final UUID KEEP = new UUID(0, 0), CLEAR = new UUID(0, 1);
+
+    boolean transition(Scope scope, UUID id, Collection<String> from, String to, UUID specialist) {
         return jdbc.sql("""
-                UPDATE booking_request SET status = :ns, updated_at = current_timestamp
-                WHERE id = :id AND partner_id = :p AND status = 'pending'""")
-                .param("ns", newStatus).param("id", id).param("p", partnerId).update() == 1;
+                UPDATE booking_request SET status = :to, version = version + 1, updated_at = current_timestamp,
+                  specialist_id = CASE WHEN :spec = :keep THEN specialist_id WHEN :spec = :clear THEN NULL ELSE :spec END,
+                  started_at = CASE WHEN :to = 'in_progress' THEN current_timestamp ELSE started_at END,
+                  completed_at = CASE WHEN :to = 'completed' THEN current_timestamp ELSE completed_at END
+                WHERE id = :id AND status IN (:from)""" + SCOPE_SQL)
+                .param("to", to).param("spec", specialist).param("keep", KEEP).param("clear", CLEAR).param("id", id)
+                .param("from", from).param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId())
+                .update() == 1;
+    }
+
+    boolean reschedule(Scope scope, UUID id, Collection<String> from, String to, Instant slot) {
+        return jdbc.sql("""
+                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp
+                WHERE id = :id AND status IN (:from)""" + SCOPE_SQL)
+                .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("to", to).param("id", id).param("from", from)
+                .param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId()).update() == 1;
+    }
+
+    Optional<UUID> offerIdOf(UUID bookingId) {
+        return jdbc.sql("SELECT offer_id FROM booking_request WHERE id = :id").param("id", bookingId).query(UUID.class).optional();
+    }
+
+    void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail) {
+        jdbc.sql("""
+                INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail)
+                VALUES (:b, :r, :s, :a, :f, :t, :d)""")
+                .param("b", booking).param("r", role).param("s", subject).param("a", action).param("f", from).param("t", to)
+                .param("d", detail).update();
+    }
+
+    List<TimelineEntry> timeline(UUID booking) {
+        return jdbc.sql("SELECT action, to_status, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
+                .param("b", booking).query((rs, n) -> new TimelineEntry(rs.getString(1), rs.getString(2),
+                        iso(rs.getObject(3, OffsetDateTime.class)))).list();
+    }
+
+    List<AuditEntry> audit(UUID booking) {
+        return jdbc.sql("SELECT id, action, actor_role, actor_subject, from_status, to_status, detail, created_at "
+                        + "FROM booking_event WHERE booking_id = :b ORDER BY id")
+                .param("b", booking).query((rs, n) -> new AuditEntry(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getString(7), iso(rs.getObject(8, OffsetDateTime.class)))).list();
+    }
+
+    boolean bookingExists(UUID id) {
+        return jdbc.sql("SELECT count(*) FROM booking_request WHERE id = :id").param("id", id).query(Integer.class).single() > 0;
+    }
+
+    // ---- specialists -------------------------------------------------------------------------------------------
+
+    boolean partnerExists(UUID id) {
+        return jdbc.sql("SELECT count(*) FROM partner WHERE id = :id").param("id", id).query(Integer.class).single() > 0;
+    }
+
+    UUID createSpecialist(UUID partnerId, String name, String subject) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO specialist(id, partner_id, subject, name) VALUES (:id, :p, :s, :n)")
+                .param("id", id).param("p", partnerId).param("s", subject).param("n", name).update();
+        return id;
+    }
+
+    private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
+        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("subject") != null, rs.getBoolean("active"));
+    }
+
+    List<SpecialistView> specialistsOf(UUID partnerId) {
+        return jdbc.sql("SELECT id, name, subject, active FROM specialist WHERE partner_id = :p ORDER BY created_at, id")
+                .param("p", partnerId).query(BookingRepository::specialistRow).list();
+    }
+
+    boolean activeSpecialistOf(UUID partnerId, UUID id) {
+        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND partner_id = :p AND active")
+                .param("id", id).param("p", partnerId).query(Integer.class).single() > 0;
+    }
+
+    Optional<UUID> specialistOfSubject(String subject) {
+        return jdbc.sql("SELECT id FROM specialist WHERE subject = :s AND active").param("s", subject).query(UUID.class).optional();
+    }
+
+    List<ProJobView> proJobs(UUID specialistId) {
+        return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
+                        + "('assigned','accepted','en_route','arrived','in_progress','completed') ORDER BY b.slot_start, b.id LIMIT 200")
+                .param("s", specialistId).query(BookingRepository::bookingRow).list().stream().map(BookingRepository::proView).toList();
+    }
+
+    Optional<ProJobView> proJob(UUID specialistId, UUID id) {
+        return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.id = :id").param("s", specialistId).param("id", id)
+                .query(BookingRepository::bookingRow).optional().map(BookingRepository::proView);
+    }
+
+    private static ProJobView proView(Row r) {
+        BookingView v = r.view();
+        return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version());
     }
 }

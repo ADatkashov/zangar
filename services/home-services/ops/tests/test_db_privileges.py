@@ -7,7 +7,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 ADMIN = os.environ.get("HS_DB_ADMIN_URL")
 APP = os.environ.get("APP_ROLE", "home_services_app")
 SCRIPT = str(Path(__file__).resolve().parent.parent / "db-provision.sh")
-TABLES = ["partner", "partner_member", "service_offer", "booking_request"]
+TABLES = ["partner", "partner_member", "service_offer", "booking_request", "specialist", "booking_event"]
 
 
 def psql(url, sql, check=True):
@@ -63,6 +63,12 @@ class RuntimeRoleIsLeastPrivilege(unittest.TestCase):
             r = psql(self.app, sql, check=False)
             self.assertNotEqual(0, r.returncode, f"must be refused: {sql}")
             self.assertRegex(r.stderr, r"permission denied|must be owner|not allowed", sql)
+
+    def test_audit_trail_is_append_only_for_the_runtime_role(self):
+        for sql in ("update booking_event set action='x'", "delete from booking_event", "truncate booking_event"):
+            r = psql(self.app, sql, check=False)
+            self.assertNotEqual(0, r.returncode, f"must be refused: {sql}")
+            self.assertRegex(r.stderr, r"permission denied", sql)
 
     def test_runtime_cannot_read_migration_history_or_become_owner(self):
         for sql in ("select * from flyway_schema_history", "set role home_services_migrator", "create role pwn"):

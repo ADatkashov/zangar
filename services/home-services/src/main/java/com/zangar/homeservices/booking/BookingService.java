@@ -29,7 +29,15 @@ public class BookingService {
     static final ZoneId ZONE = BookingRepository.ZONE;
     static final int HORIZON_DAYS = 60;
     private static final Pattern KEY = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
-    private static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled");
+    private static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted",
+            "en_route", "arrived", "in_progress", "completed");
+
+    // The order state machine. Each action lists the statuses it may start from; everything else is invalid_state (409).
+    // pending -> confirmed|declined (business) -> assigned (business) -> accepted (pro) -> en_route -> arrived -> in_progress -> completed (pro)
+    // cancel: consumer before the master leaves, business until the work starts; the pro can hand a job back (-> confirmed).
+    static final Set<String> CONSUMER_CANCEL = Set.of("pending", "confirmed", "assigned", "accepted");
+    static final Set<String> BUSINESS_CANCEL = Set.of("confirmed", "assigned", "accepted", "en_route", "arrived");
+    static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
     private final BookingRepository repo;
     private final Clock clock;
@@ -98,6 +106,7 @@ public class BookingService {
         }
         try {
             UUID id = repo.insertBooking(offer, consumer, slot, req, key);
+            repo.addEvent(id, "consumer", consumer, "create", null, "pending", null);
             return new Created(repo.consumerBooking(consumer, id).orElseThrow(), false);
         } catch (DuplicateKeyException e) {
             String msg = String.valueOf(e.getMostSpecificCause().getMessage());
@@ -128,11 +137,58 @@ public class BookingService {
 
     @Transactional
     public BookingView cancel(String consumer, UUID id) {
-        if (!repo.consumerCancel(consumer, id)) {
-            repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
-            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The request can no longer be cancelled");
-        }
+        var scope = BookingRepository.Scope.ofConsumer(consumer);
+        move(scope, id, "consumer", consumer, "cancel", CONSUMER_CANCEL, "cancelled", BookingRepository.KEEP, "The request can no longer be cancelled");
         return repo.consumerBooking(consumer, id).orElseThrow();
+    }
+
+    @Transactional
+    public BookingView reschedule(String consumer, UUID id, OffsetDateTime slot) {
+        rescheduleTo(BookingRepository.Scope.ofConsumer(consumer), id, "consumer", consumer, slot);
+        return repo.consumerBooking(consumer, id).orElseThrow();
+    }
+
+    public List<TimelineEntry> timeline(String consumer, UUID id) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return repo.timeline(id);
+    }
+
+    /**
+     * One guarded transition + its audit event, in the caller's transaction. Absent or out-of-scope rows are 404 (another
+     * tenant's row is indistinguishable from a missing one); a row in a status outside {@code from} is 409 invalid_state.
+     */
+    private void move(BookingRepository.Scope scope, UUID id, String role, String actor, String action, Set<String> from,
+                      String to, UUID specialist, String conflictMessage) {
+        String before = repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
+        if (!repo.transition(scope, id, from, to, specialist)) {
+            // lost a race or wrong state: re-read to report the truth, never to retry silently
+            repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", conflictMessage);
+        }
+        repo.addEvent(id, role, actor, action, before, to, null);
+    }
+
+    private void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested) {
+        String before = repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
+        UUID offerId = repo.offerIdOf(id).orElseThrow(BookingService::notFound);
+        Offer offer = repo.offerForBooking(offerId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+        Instant slot = requested.toInstant();
+        LocalDate day = slot.atZone(ZONE).toLocalDate();
+        LocalDate today = LocalDate.now(clock.withZone(ZONE));
+        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !grid(offer, day).contains(slot)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
+        }
+        // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
+        String to = before.equals("accepted") ? "assigned" : before;
+        try {
+            if (!repo.reschedule(scope, id, RESCHEDULABLE, to, slot)) {
+                throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The request can no longer be rescheduled");
+            }
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+        }
+        repo.addEvent(id, role, actor, "reschedule", before, to, null);
     }
 
     private static ApiException notFound() {
@@ -155,12 +211,72 @@ public class BookingService {
     @Transactional
     public PartnerBookingView decide(String subject, UUID id, boolean confirm) {
         UUID partner = partner(subject);
-        if (!repo.partnerDecide(partner, id, confirm ? "confirmed" : "declined")) {
-            // Another tenant's request is indistinguishable from a missing one.
-            repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
-            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only a pending request can be decided");
+        move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, confirm ? "confirm" : "decline", Set.of("pending"),
+                confirm ? "confirmed" : "declined", BookingRepository.KEEP, "Only a pending request can be decided");
+        return repo.partnerBooking(partner, id).orElseThrow();
+    }
+
+    /** Assigns (or replaces) the specialist. A specialist of another partner is indistinguishable from a missing one. */
+    @Transactional
+    public PartnerBookingView assign(String subject, UUID id, UUID specialistId) {
+        UUID partner = partner(subject);
+        if (!repo.activeSpecialistOf(partner, specialistId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+        }
+        try {
+            move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, "assign", Set.of("confirmed", "assigned", "accepted"),
+                    "assigned", specialistId, "Only a confirmed or assigned request can be assigned");
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
         }
         return repo.partnerBooking(partner, id).orElseThrow();
+    }
+
+    @Transactional
+    public PartnerBookingView partnerCancel(String subject, UUID id) {
+        UUID partner = partner(subject);
+        move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, "cancel", BUSINESS_CANCEL, "cancelled",
+                BookingRepository.KEEP, "The request can no longer be cancelled");
+        return repo.partnerBooking(partner, id).orElseThrow();
+    }
+
+    @Transactional
+    public PartnerBookingView partnerReschedule(String subject, UUID id, OffsetDateTime slot) {
+        UUID partner = partner(subject);
+        rescheduleTo(BookingRepository.Scope.ofPartner(partner), id, "business", subject, slot);
+        return repo.partnerBooking(partner, id).orElseThrow();
+    }
+
+    public List<SpecialistView> specialists(String subject) { return repo.specialistsOf(partner(subject)); }
+
+    // ---- pro (specialist; scope = the specialist row linked to the token subject) ----------------------------------
+
+    private UUID specialist(String subject) {
+        return repo.specialistOfSubject(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+    }
+
+    public List<ProJobView> proJobs(String subject) { return repo.proJobs(specialist(subject)); }
+
+    /** accept | decline | depart | arrive | start | complete. Unknown actions never reach here (fixed routes). */
+    @Transactional
+    public ProJobView proAct(String subject, UUID id, String action) {
+        UUID sp = specialist(subject);
+        var scope = BookingRepository.Scope.ofSpecialist(sp);
+        switch (action) {
+            case "accept" -> move(scope, id, "pro", subject, action, Set.of("assigned"), "accepted", BookingRepository.KEEP, "The job cannot be accepted now");
+            case "depart" -> move(scope, id, "pro", subject, action, Set.of("accepted"), "en_route", BookingRepository.KEEP, "Accept the job first");
+            case "arrive" -> move(scope, id, "pro", subject, action, Set.of("en_route"), "arrived", BookingRepository.KEEP, "Start the trip first");
+            case "start" -> move(scope, id, "pro", subject, action, Set.of("arrived"), "in_progress", BookingRepository.KEEP, "Arrive first");
+            case "complete" -> move(scope, id, "pro", subject, action, Set.of("in_progress"), "completed", BookingRepository.KEEP, "The work has not started");
+            case "decline" -> {
+                ProJobView before = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
+                move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
+                // the job left this specialist: report what it became for them, not a lookup that is now out of scope
+                return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1);
+            }
+            default -> throw new IllegalArgumentException(action);
+        }
+        return repo.proJob(sp, id).orElseThrow();
     }
 
     @Transactional
@@ -194,5 +310,22 @@ public class BookingService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a partner");
         }
+    }
+
+    @Transactional
+    public SpecialistView createSpecialist(UUID partnerId, CreateSpecialist req) {
+        if (!repo.partnerExists(partnerId)) throw new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found");
+        String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
+        try {
+            UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
+            return new SpecialistView(id, req.name().strip(), sub != null, true);
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
+        }
+    }
+
+    public List<AuditEntry> audit(UUID bookingId) {
+        if (!repo.bookingExists(bookingId)) throw notFound();
+        return repo.audit(bookingId);
     }
 }

@@ -1,13 +1,18 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
-    roles `consumer` / `business` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
+    roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
     Errors always have the shape {code, message, correlationId, timestamp}; codes are stable, messages carry no personal data.
-    A booking request is created `pending`. Only the partner (or the consumer, for cancellation) changes its status, on the
-    server; clients never send a status.
+    A booking request is created `pending`. Its status changes only through the action endpoints, on the server; clients never
+    send a status. State machine: pending -> confirmed | declined (business); confirmed -> assigned (business assigns a
+    specialist) -> accepted (pro) -> en_route -> arrived -> in_progress -> completed (pro). The pro may hand a job back
+    (-> confirmed). cancelled: consumer until `accepted`, business until `arrived`. Reschedule (consumer or business) is allowed
+    until `accepted`; an accepted job returns to `assigned`. Every change is written to an append-only audit trail. Concurrent
+    actions on one request are decided by the database: one wins, the others get 409 invalid_state. `version` increments on
+    every change.
 servers:
   - url: https://home-services-dev.example.invalid   # DEV is not deployed yet; see NEXT_TASK.md
 security:
@@ -131,6 +136,147 @@ paths:
       responses:
         '201': {description: Created}
         '409': {description: already_linked}
+  /api/v1/booking-requests/{id}/reschedule:
+    post:
+      operationId: rescheduleBookingRequest
+      summary: Consumer moves the request to another free slot (pending, confirmed, assigned, accepted)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Reschedule'}}}
+      responses:
+        '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
+        '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy"}
+        '422': {description: "invalid_slot"}
+  /api/v1/booking-requests/{id}/events:
+    get:
+      operationId: listBookingTimeline
+      summary: Status timeline of the consumer's own request
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TimelineEntry'}}}}}
+        '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
+  /api/v1/partner/booking-requests/{id}/assign:
+    post:
+      operationId: assignBookingRequest
+      summary: Assigns or replaces the specialist (confirmed, assigned, accepted); 404 specialist_not_found for another partner's specialist
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Assign'}}}
+      responses:
+        '200': {description: "assigned", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy"}
+  /api/v1/partner/booking-requests/{id}/reschedule:
+    post:
+      operationId: partnerRescheduleBookingRequest
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Reschedule'}}}
+      responses:
+        '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy"}
+        '422': {description: "invalid_slot"}
+  /api/v1/partner/booking-requests/{id}/cancel:
+    post:
+      operationId: partnerCancelBookingRequest
+      summary: Business cancels until the specialist has arrived
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "cancelled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy"}
+  /api/v1/partner/specialists:
+    get:
+      operationId: listPartnerSpecialists
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Specialist'}}}}}
+        '403': {description: "not_a_partner"}
+  /api/v1/pro/jobs:
+    get:
+      operationId: listProJobs
+      summary: Jobs assigned to the calling specialist (role pro)
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProJob'}}}}}
+        '403': {description: "not_a_specialist"}
+  /api/v1/pro/jobs/{id}/accept:
+    post:
+      operationId: proAcceptJob
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "assigned -> accepted", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+  /api/v1/pro/jobs/{id}/decline:
+    post:
+      operationId: proDeclineJob
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "assigned or accepted -> confirmed (the job returns to the business; response status is declined)", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+  /api/v1/pro/jobs/{id}/depart:
+    post:
+      operationId: proDepartJob
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "accepted -> en_route", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+  /api/v1/pro/jobs/{id}/arrive:
+    post:
+      operationId: proArriveJob
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "en_route -> arrived", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+  /api/v1/pro/jobs/{id}/start:
+    post:
+      operationId: proStartJob
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "arrived -> in_progress", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+  /api/v1/pro/jobs/{id}/complete:
+    post:
+      operationId: proCompleteJob
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "in_progress -> completed", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+  /api/v1/control/partners/{id}/specialists:
+    post:
+      operationId: createSpecialist
+      summary: Control creates a partner's specialist and links the pro user (role control AND audience zangar-control-api)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateSpecialist'}}}
+      responses:
+        '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '404': {description: "partner_not_found"}
+        '409': {description: "already_linked"}
+  /api/v1/control/booking-requests/{id}/events:
+    get:
+      operationId: listBookingAudit
+      summary: Full audit trail of a request (role control AND audience zangar-control-api)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AuditEntry'}}}}}
+        '404': {description: "booking_not_found"}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -139,7 +285,7 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
-    Status: {type: string, enum: [pending, confirmed, declined, cancelled]}
+    Status: {type: string, enum: [pending, confirmed, declined, cancelled, assigned, accepted, en_route, arrived, in_progress, completed]}
     Error:
       type: object
       required: [code, message, correlationId, timestamp]
@@ -188,6 +334,8 @@ components:
         note: {type: [string, 'null']}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
+        version: {type: integer}
+        specialistName: {type: [string, 'null']}
     PartnerBookingRequest:
       type: object
       description: Same as BookingRequest without updatedAt and without any consumer identity.
@@ -202,6 +350,54 @@ components:
         apartment: {type: string}
         note: {type: [string, 'null']}
         createdAt: {type: string, format: date-time}
+        version: {type: integer}
+        specialistId: {type: [string, 'null'], format: uuid}
+        specialistName: {type: [string, 'null']}
+    Reschedule:
+      type: object
+      required: [slot]
+      properties: {slot: {type: string, format: date-time, description: One of the `start` values returned by listSlots}}
+    Assign:
+      type: object
+      required: [specialistId]
+      properties: {specialistId: {type: string, format: uuid}}
+    CreateSpecialist:
+      type: object
+      required: [name]
+      properties: {name: {type: string, maxLength: 120}, memberSubject: {type: [string, 'null'], description: Keycloak subject of the pro user}}
+    Specialist:
+      type: object
+      required: [id, name, linked, active]
+      properties: {id: {type: string, format: uuid}, name: {type: string}, linked: {type: boolean}, active: {type: boolean}}
+    ProJob:
+      type: object
+      description: A job as the specialist sees it. No consumer identity.
+      required: [id, status, serviceTitle, slot, street, apartment, version]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, description: "A Status, or `declined` in the response of the decline action"}
+        serviceTitle: {type: string}
+        slot: {type: string, format: date-time}
+        street: {type: string}
+        apartment: {type: string}
+        note: {type: [string, 'null']}
+        version: {type: integer}
+    TimelineEntry:
+      type: object
+      required: [action, status, at]
+      properties: {action: {type: string}, status: {$ref: '#/components/schemas/Status'}, at: {type: string, format: date-time}}
+    AuditEntry:
+      type: object
+      required: [id, action, actorRole, actorSubject, toStatus, at]
+      properties:
+        id: {type: integer}
+        action: {type: string}
+        actorRole: {type: string, enum: [consumer, business, pro, control, system]}
+        actorSubject: {type: string}
+        fromStatus: {type: [string, 'null']}
+        toStatus: {type: string}
+        detail: {type: [string, 'null']}
+        at: {type: string, format: date-time}
     CreateService:
       type: object
       required: [city, title, summary, priceFrom, masterName]
