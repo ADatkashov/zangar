@@ -6,12 +6,14 @@ on:
     paths:
       - 'apps/zangar_client/**'
       - 'packages/zangar_identity/**'
+      - 'packages/zangar_design/**'
       - '.github/workflows/client-app.yml'
   push:
     branches: [main]
     paths:
       - 'apps/zangar_client/**'
       - 'packages/zangar_identity/**'
+      - 'packages/zangar_design/**'
       - '.github/workflows/client-app.yml'
   workflow_dispatch:
 permissions:
