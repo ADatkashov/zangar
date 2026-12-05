@@ -83,8 +83,15 @@ class FakeHomeServices {
       return b.isEmpty ? _problem(404, 'booking_not_found') : _ok(b.first);
     }
     if (r.method == 'GET' && path == '/api/v1/booking-requests') return _ok(bookings.reversed.toList());
+    final est = RegExp(r'^/api/v1/booking-requests/([^/]+)/estimates(?:/([^/]+)/(approve|reject))?$').firstMatch(path);
+    if (est != null) {
+      if (r.method == 'GET' && est[2] == null) return _ok([price('proposed')]);
+      if (r.method == 'POST' && est[2] != null) return _ok(price(est[3] == 'approve' ? 'approved' : 'rejected'));
+    }
     return _problem(404, 'not_found');
   }
+
+  Map<String, dynamic> price(String status) => {'id': 'e1', 'bookingId': 'b', 'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000, 'note': null, 'status': status, 'createdAt': '2026-12-08T10:00:00+05:00'};
 
   /// What the partner does through the partner API: only the server changes the status.
   void partnerConfirms(String id) => bookings.firstWhere((b) => b['id'] == id)['status'] = 'confirmed';
@@ -242,5 +249,17 @@ void main() {
   test('the request timeout is bounded (a sleeping Render instance cannot hang the UI forever)', () async {
     final slow = HttpBackend(baseUrl: 'https://api.test', timeout: const Duration(milliseconds: 20), send: (build) => Future<http.Response>.delayed(const Duration(seconds: 1), () => http.Response('[]', 200)));
     await expectLater(slow.listServices(), throwsA(isA<Exception>()));
+  });
+
+  test('prices: list and decisions use the contract paths; the client never invents an outcome', () async {
+    final p = (await backend.prices('b')).single;
+    expect((p.kind, p.title, p.amountTenge, p.status), (PriceKind.extra, 'Кабель', 5000, PriceStatus.proposed));
+    expect((await backend.decidePrice('b', 'e1', approve: true)).status, PriceStatus.approved);
+    expect((await backend.decidePrice('b', 'e1', approve: false)).status, PriceStatus.rejected);
+    expect(server.requests.where((r) => r.url.path.contains('estimates')).map((r) => '${r.method} ${r.url.path}'), [
+      'GET /api/v1/booking-requests/b/estimates',
+      'POST /api/v1/booking-requests/b/estimates/e1/approve',
+      'POST /api/v1/booking-requests/b/estimates/e1/reject',
+    ]);
   });
 }

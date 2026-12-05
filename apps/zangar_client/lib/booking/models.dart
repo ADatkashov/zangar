@@ -77,3 +77,18 @@ class ContractUnavailable implements Exception {
 class SlotTaken implements Exception {
   const SlotTaken();
 }
+
+enum PriceKind { estimate, extra }
+
+enum PriceStatus { proposed, approved, rejected, withdrawn }
+
+/// A price the master proposed on site. The customer decides; nothing is applied locally before the server answers.
+class PriceProposal {
+  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status});
+  final String id;
+  final PriceKind kind;
+  final String title;
+  final int amountTenge;
+  final String? note;
+  final PriceStatus status;
+}
