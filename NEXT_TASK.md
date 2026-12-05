@@ -297,8 +297,9 @@ NEXT ACTION: owner decision on ADR-009 (accept/withdraw; accepting also amends A
 
 
 
-## Handoff 2026-12-05 (design session) - Stitch Home Services design: IN PROGRESS, blocked by tool timeouts
-- Stitch project `ZANGAR — Home Services Design System` (`1020489410004847614`) created; design systems for Concepts A/B/C created and verified; one screen generated (A1 Client Home `bae311a25def486392c3d3f565f26143`, exported to `design/home-services/concepts/concept-a/a1-home.png`).
-- Blocker: `generate_screen_from_text` exceeds the 60 s MCP timeout most of the time; `list_screens` returns `{}`, so timed-out results cannot be found. Details and backend capability facts: `design/home-services/README.md`.
-- No Flutter, backend, Keycloak, infra, KUNDE or Feature Flag changes. Nothing deployed.
-- NEXT ACTION: owner checks which screens exist in the Stitch project and decides how to continue; then generate B/C concept screens one by one.
+## Handoff 2026-12-05 (design session) - Stitch Home Services design: IN PROGRESS (supersedes the earlier "blocked" text)
+- Stitch project `1020489410004847614`; chosen concept A (Premium Minimal). MCP timeout fixed (`MCP_TOOL_TIMEOUT=600000`, verified after restart); sequential generate -> export -> review loop works. `list_screens` still returns `{}`: IDs are tracked only in `design/home-services/SCREEN_REGISTRY.md`.
+- Done (PNG + review notes in `design/home-services/`): concepts A/B/C home; Client light HS-001 (concept home), 002-008, 010, 012/013, 014-017, 019-023, 025; Client future (labelled Future/Backend Required, `client/future/`): HS-009, 011, 018 (+024), 026, 027, 028. Defects and open items: `design-review/REVIEW.md`. Capability gaps incl. missing `completed` status: `BACKEND_CAPABILITY_MATRIX.md`.
+- NOT done: other future-scope screens (master selection, tracking/ETA, estimate, extra work, price approval, before/after, reviews, disputes, payment, reschedule, replacement), dark mode, design system tokens/components/Flutter mapping, Pro, Business, Control apps, user flows, contrast measurement, KK/EN checks, HTML references are not stored in Git (only PNG; file ids in the registry).
+- No Flutter, backend, Keycloak, infra, KUNDE or Feature Flag changes. Nothing deployed. PR #86 is still a Draft; CI had no failures on the heads reported so far.
+- NEXT ACTION: design-system board (Stitch design system + tokens doc), then future-scope Client screens, dark mode, Pro, Business, Control; then move PR #86 to Ready for Review and process CodeRabbit.

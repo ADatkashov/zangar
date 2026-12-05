@@ -13,6 +13,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-018 | Детали заказа: Выполнен — FUTURE / Backend Required (no `completed` status) | A | 552bbf3890114e59ab678b67be40fb86 | generated | PNG | reviewed (defects open) | client/future/HS-018-order-completed-FUTURE.png |
 | HS-023 | История заказов | A | 9a0ff67f7b404a82abee4b02680343ed | generated | PNG | reviewed (minor defects open) | client/light/HS-023-order-history.png |
 | HS-024 | Выполненный заказ | A | covered by HS-018 (FUTURE) | merged into HS-018 | PNG | see HS-018 | client/future/HS-018-order-completed-FUTURE.png |
+| HS-001 | Главная (copy of concept screen C-A1) | A | bae311a25def486392c3d3f565f26143 | generated (concept) | PNG | reviewed in concept comparison | client/light/HS-001-home.png |
 | HS-026 | Сохранённые адреса — FUTURE / Backend Required | A | fffe1ac3844548fea975c167a6e3fc6c | generated | PNG | reviewed (minor defects open) | client/future/HS-026-saved-addresses-FUTURE.png |
 | HS-027 | Уведомления — FUTURE / Backend Required | A | 7d3904959f544cabbbfa07c1abefadc0 | generated | PNG | reviewed (minor defects open) | client/future/HS-027-notifications-FUTURE.png |
 | HS-028 | Поддержка — FUTURE / Backend Required | A | 6056ae1b26fa473fb6e689c026d239d2 (v1 b7a2200f… was all-serif) | generated + 1 fix | PNG | reviewed (minor defects open) | client/future/HS-028-support-FUTURE.png |
@@ -35,4 +36,4 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: HS-001 (C-A1 is the concept version), future-scope screens, dark mode, design system board, Pro, Business, Control.
+Not generated yet: future-scope screens, dark mode, design system board, Pro, Business, Control.
