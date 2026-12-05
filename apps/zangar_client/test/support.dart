@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:zangar_client/auth/auth_controller.dart';
@@ -49,11 +51,41 @@ class FakeIdp {
   Completer<void>? probeGate; // hold the discovery answer to simulate a sleeping Render instance
   int probeStatus = 200;
 
+  // Native phone sign-in (zangar-native-auth), answered like the real server.
+  bool nativeEnabled = true;
+  String nativeCode = '123456';
+  int nativeResendAfter = 60;
+  int nativeRequestStatus = 200; // != 200: the request step answers with this status
+  String nativeRequestError = 'rate_limited';
+  int nativeVerifyStatus = 0; // != 0: the verify step answers with this status (+ nativeVerifyError)
+  String nativeVerifyError = 'invalid';
+  final nativeRequests = <Map<String, dynamic>>[];
+  final nativeVerifies = <Map<String, dynamic>>[];
+  String? _nativeNonce;
+  String? _nativeState;
+  bool _nativeVerified = false;
+
   http.Client get client => MockClient((r) async {
         requests.add('${r.method} ${r.url.path}');
         if (r.url.path.endsWith('/.well-known/openid-configuration')) {
           if (probeGate != null) await probeGate!.future;
           return http.Response('{}', probeStatus);
+        }
+        if (r.url.path.contains('/zangar-native-auth/otp/')) {
+          if (!nativeEnabled) return http.Response('{"error":"not_found"}', 404);
+          final b = json.decode(r.body) as Map<String, dynamic>;
+          if (r.url.path.endsWith('/request')) {
+            nativeRequests.add(b);
+            if (nativeRequestStatus != 200) return http.Response(json.encode({'error': nativeRequestError}), nativeRequestStatus);
+            _nativeNonce = b['nonce'] as String;
+            _nativeState = b['state'] as String;
+            return http.Response(json.encode({'txn': 'T' * 43, 'code_length': 6, 'expires_in': 120, 'resend_after': nativeResendAfter}), 200);
+          }
+          nativeVerifies.add(b);
+          if (nativeVerifyStatus != 0) return http.Response(json.encode({'error': nativeVerifyError}), nativeVerifyStatus);
+          if (b['code'] != nativeCode) return http.Response('{"error":"invalid"}', 401);
+          _nativeVerified = true;
+          return http.Response(json.encode({'code': 'native-code', 'state': _nativeState, 'iss': issuer, 'session_state': 's'}), 200);
         }
         final body = r.bodyFields;
         if (r.url.path.endsWith('/logout')) {
@@ -62,7 +94,8 @@ class FakeIdp {
         }
         tokenBodies.add(body);
         if (body['grant_type'] == 'authorization_code') {
-          final nonce = browser.lastUrl!.queryParameters['nonce'];
+          final nonce = _nativeVerified ? _nativeNonce : browser.lastUrl!.queryParameters['nonce'];
+          _nativeVerified = false;
           return http.Response(_tokens(nonce: nonce), 200);
         }
         refreshCount++;
@@ -79,12 +112,14 @@ class FakeIdp {
 }
 
 class Harness {
-  Harness({SecureStore? store, ColdStartPolicy? policy}) : store = store ?? InMemoryStore() {
+  Harness({SecureStore? store, ColdStartPolicy? policy, this.clock}) : store = store ?? InMemoryStore() {
     idp = FakeIdp(browser);
     rebuild(policy: policy);
   }
 
   final SecureStore store;
+  /// Optional fake clock shared by the SDK and the controller (resend countdown). Null: real time.
+  DateTime Function()? clock;
   final browser = FakeBrowser();
   late final FakeIdp idp;
   late IdentitySession session;
@@ -97,8 +132,10 @@ class Harness {
       store: store,
       browser: browser,
       httpClient: idp.client,
+      now: clock == null ? null : () => clock!(),
     );
     controller = AuthController(
+      now: clock,
       session: session,
       warmUp: IdentityWarmUp(
         probe: Uri.parse('$issuer/.well-known/openid-configuration'),
@@ -107,4 +144,17 @@ class Harness {
       ),
     );
   }
+}
+
+/// Types the number, taps "Получить код", types the SMS code and confirms: the whole native sign-in through the real screens.
+Future<void> nativeSignIn(WidgetTester t, {String phone = '701 999 00 01', String code = '123456'}) async {
+  await t.ensureVisible(find.byKey(const Key('sign-in')));
+  await t.enterText(find.byKey(const Key('phone-field')), phone);
+  await t.tap(find.byKey(const Key('sign-in')));
+  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+  await t.pumpAndSettle();
+  await t.enterText(find.byKey(const Key('code-field')), code);
+  await t.tap(find.byKey(const Key('confirm')));
+  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+  await t.pumpAndSettle();
 }

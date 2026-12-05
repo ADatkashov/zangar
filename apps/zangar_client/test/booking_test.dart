@@ -89,11 +89,7 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   await h.controller.bootstrap();
   await t.pumpAndSettle();
   await beforeSignIn?.call();
-  await t.ensureVisible(find.byKey(const Key('sign-in')));
-  await t.pumpAndSettle();
-  await t.tap(find.byKey(const Key('sign-in')));
-  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
-  await t.pumpAndSettle();
+  await nativeSignIn(t);
   return h;
 }
 

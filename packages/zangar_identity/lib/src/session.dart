@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'browser.dart';
 import 'config.dart';
 import 'errors.dart';
+import 'native_phone.dart';
 import 'pkce.dart';
 import 'storage.dart';
 import 'tokens.dart';
@@ -91,6 +92,103 @@ class IdentitySession {
     final code = q['code'];
     if (code == null || code.isEmpty) throw LoginFailedException('missing code');
 
+    await _exchangeCode(code, p);
+  }
+
+  // ---- Native phone sign-in (ADR-009): the consumer app only. Both screens live in the app; no browser is opened. ----
+
+  Uri get _nativeBase => Uri.parse('${config.issuer}/zangar-native-auth/otp');
+
+  /// Asks the server to send an SMS code to [phone] (E.164). The server applies the same one-time-code rules as the browser flow:
+  /// resend cooldown, per-number and per-network limits, and an answer that does not reveal whether the number is known.
+  Future<NativePhoneChallenge> requestPhoneCode(String phone) async {
+    _requireNativeClient();
+    final p = PkceSession();
+    final res = await _nativePost('request', {
+      'client_id': config.clientId,
+      'redirect_uri': config.redirectUri,
+      'phone': phone,
+      'code_challenge': p.challenge,
+      'state': p.state,
+      'nonce': p.nonce,
+      'scope': config.scopes.join(' '),
+    });
+    final body = _jsonBody(res);
+    if (res.statusCode != 200) throw _nativeError(res.statusCode, body);
+    final txn = body['txn'];
+    final length = body['code_length'];
+    final resend = body['resend_after'];
+    final expires = body['expires_in'];
+    if (txn is! String || txn.isEmpty || length is! int || resend is! num || expires is! num) {
+      throw NativeSignInException(NativeSignInError.network, 'malformed request answer');
+    }
+    return NativePhoneChallenge(
+      txn: txn,
+      codeLength: length,
+      resendAfter: Duration(seconds: resend.toInt()),
+      expiresIn: Duration(seconds: expires.toInt()),
+      cooldown: body['notice'] == 'cooldown',
+      pkce: p,
+      sentAt: _now(),
+    );
+  }
+
+  /// Checks [code] on the server and, when it is right, completes the sign-in with the STANDARD token endpoint: the server returns
+  /// an ordinary PKCE-bound authorization code, which is exchanged and validated exactly like the browser flow's code.
+  Future<void> verifyPhoneCode(NativePhoneChallenge challenge, String code) async {
+    _requireNativeClient();
+    final res = await _nativePost('verify', {'txn': challenge.txn, 'code': code});
+    final body = _jsonBody(res);
+    if (res.statusCode != 200) throw _nativeError(res.statusCode, body);
+    final authCode = body['code'];
+    if (body['state'] != challenge.pkce.state) throw LoginFailedException('state mismatch');
+    final iss = body['iss'];
+    if (iss != null && iss != config.issuer) throw LoginFailedException('issuer mismatch');
+    if (authCode is! String || authCode.isEmpty) throw LoginFailedException('missing code');
+    await _exchangeCode(authCode, challenge.pkce);
+  }
+
+  void _requireNativeClient() {
+    if (config.clientId != IdentityApp.client.clientId) {
+      throw StateError('native phone sign-in is only available to ${IdentityApp.client.clientId}');
+    }
+  }
+
+  Future<http.Response> _nativePost(String step, Map<String, String> body) async {
+    try {
+      return await _http
+          .post(Uri.parse('${_nativeBase}/$step'), headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: json.encode(body))
+          .timeout(const Duration(seconds: 25));
+    } on Object catch (e) {
+      throw NativeSignInException(NativeSignInError.network, e.runtimeType.toString());
+    }
+  }
+
+  Map<String, dynamic> _jsonBody(http.Response res) {
+    try {
+      final b = json.decode(res.body);
+      return b is Map<String, dynamic> ? b : const {};
+    } on Object {
+      return const {};
+    }
+  }
+
+  NativeSignInException _nativeError(int status, Map<String, dynamic> body) {
+    final e = body['error'];
+    return switch ((status, e)) {
+      (404, _) => NativeSignInException(NativeSignInError.unavailable),
+      (409, _) => NativeSignInException(NativeSignInError.useBrowser),
+      (400, 'invalid_phone') => NativeSignInException(NativeSignInError.invalidPhone),
+      (401, _) => NativeSignInException(NativeSignInError.invalidCode),
+      (410, _) => NativeSignInException(NativeSignInError.expired),
+      (429, 'too_many_attempts') => NativeSignInException(NativeSignInError.tooManyAttempts),
+      (429, _) => NativeSignInException(NativeSignInError.rateLimited),
+      (503, _) => NativeSignInException(NativeSignInError.deliveryFailed),
+      _ => NativeSignInException(NativeSignInError.network, 'status $status'),
+    };
+  }
+
+  Future<void> _exchangeCode(String code, PkceSession p) async {
     final res = await _post({
       'grant_type': 'authorization_code',
       'client_id': config.clientId,

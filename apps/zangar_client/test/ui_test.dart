@@ -30,24 +30,51 @@ Future<Harness> boot(WidgetTester t, {ColdStartPolicy? policy, Locale? locale}) 
 }
 
 void main() {
-  testWidgets('first launch shows the sign-in screen with a single "Войти" button and no phone field', (t) async {
-    await boot(t);
-    expect(find.text('Войти'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing); // phone/SMS form lives on the Keycloak page, not here
+  testWidgets('first launch shows the phone screen inside the app: a phone field and "Получить код", no browser', (t) async {
+    final h = await boot(t);
+    expect(find.byKey(const Key('phone-field')), findsOneWidget);
+    expect(find.text('Получить код'), findsOneWidget);
+    expect(find.byKey(const Key('code-field')), findsNothing);
+    expect(h.browser.calls, 0);
   });
 
-  testWidgets('full path: Войти -> browser -> signed in -> restart -> still signed in -> Выйти -> sign-in screen', (t) async {
+  testWidgets('code screen: masked number, resend countdown, wrong code message keeps the attempt, "Изменить номер" goes back', (t) async {
     final h = await boot(t);
-    h.browser.autoComplete = false;
-
+    await t.enterText(find.byKey(const Key('phone-field')), '8 701 999 00 01');
     await t.tap(find.byKey(const Key('sign-in')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 10));
-    expect(find.byKey(const Key('status')), findsOneWidget);
-    expect(find.textContaining('Завершите вход в браузере'), findsOneWidget);
-
-    h.browser.pending!.complete(h.browser.callbackFor(h.browser.lastUrl!));
     await settle(t);
+
+    expect(find.byKey(const Key('code-field')), findsOneWidget);
+    expect(find.textContaining('9990'), findsNothing); // the number is masked on screen
+    expect(find.byKey(const Key('resend-wait')), findsOneWidget);
+    expect(find.byKey(const Key('resend')), findsNothing);
+
+    await t.enterText(find.byKey(const Key('code-field')), '000000');
+    await t.tap(find.byKey(const Key('confirm')));
+    await settle(t);
+    expect(find.text('Неверный код. Проверьте SMS и попробуйте ещё раз.'), findsOneWidget);
+    expect(find.byKey(const Key('code-field')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('change-phone')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('phone-field')), findsOneWidget);
+    expect(h.browser.calls, 0);
+  });
+
+  testWidgets('the number must look like a phone number: the field shows the reason and nothing is sent', (t) async {
+    final h = await boot(t);
+    await t.enterText(find.byKey(const Key('phone-field')), '12');
+    await t.tap(find.byKey(const Key('sign-in')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Проверьте номер'), findsOneWidget);
+    expect(h.idp.nativeRequests, isEmpty);
+  });
+
+  testWidgets('full path: phone -> SMS code -> signed in (no browser) -> restart -> still signed in -> Выйти -> phone screen', (t) async {
+    final h = await boot(t);
+
+    await nativeSignIn(t);
+    expect(h.browser.calls, 0);
     // signed in: the Home tab shows; the session card lives in Profile
     expect(find.byKey(const Key('tab-home')), findsOneWidget);
     await openProfile(t);
@@ -67,11 +94,18 @@ void main() {
     expect(h.idp.logoutCount, 1);
   });
 
-  testWidgets('browser cancelled: message, "Повторить" and "Назад"; no automatic retry', (t) async {
+  testWidgets('fallback: native sign-in not enabled on the server -> the browser is announced; cancelled: message, "Повторить", "Назад"', (t) async {
     final h = await boot(t);
+    h.idp.nativeEnabled = false;
     h.browser.cancel = true;
+    await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
     await t.tap(find.byKey(const Key('sign-in')));
-    await settle(t);
+    // several real-time hops (probe, refused SMS request, probe, browser): the fake-async microtasks need a pump between them
+    for (var i = 0; i < 12; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.pump();
+    }
+    await t.pumpAndSettle();
 
     expect(find.text('Вход отменён'), findsOneWidget);
     expect(find.byKey(const Key('retry')), findsOneWidget);
@@ -87,6 +121,7 @@ void main() {
     final h = await boot(t, policy: const ColdStartPolicy(wakingAfter: Duration(seconds: 4)));
     h.idp.probeGate = Completer<void>();
 
+    await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
     await t.tap(find.byKey(const Key('sign-in')));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Подключение…'), findsOneWidget);
@@ -98,7 +133,9 @@ void main() {
     await t.tap(find.byKey(const Key('cancel')));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await t.pump();
-    expect(find.text('Вход отменён'), findsOneWidget);
+    // nothing was sent: back on the phone screen, no SMS requested, no browser
+    expect(find.byKey(const Key('phone-field')), findsOneWidget);
+    expect(h.idp.nativeRequests, isEmpty);
     expect(h.browser.calls, 0);
     h.idp.probeGate!.complete();
     await t.pump(const Duration(seconds: 1));
@@ -106,15 +143,14 @@ void main() {
 
   testWidgets('English and Kazakh locales render', (t) async {
     await boot(t, locale: const Locale('en'));
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Get code'), findsOneWidget);
     await boot(t, locale: const Locale('kk'));
-    expect(find.text('Кіру'), findsOneWidget);
+    expect(find.text('Код алу'), findsOneWidget);
   });
 
   testWidgets('home screen shows no token or personal data; refresh keeps working', (t) async {
     final h = await boot(t);
-    await t.tap(find.byKey(const Key('sign-in')));
-    await settle(t);
+    await nativeSignIn(t);
     await openProfile(t);
     await t.tap(find.byKey(const Key('refresh')));
     await settle(t);
