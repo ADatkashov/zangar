@@ -7,7 +7,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 ADMIN = os.environ.get("HS_DB_ADMIN_URL")
 APP = os.environ.get("APP_ROLE", "home_services_app")
 SCRIPT = str(Path(__file__).resolve().parent.parent / "db-provision.sh")
-TABLES = ["partner", "partner_member", "service_offer", "booking_request", "specialist", "estimate", "booking_photo", "booking_event"]
+TABLES = ["partner", "partner_member", "service_offer", "booking_request", "specialist", "estimate", "booking_photo", "review", "dispute", "booking_event"]
 
 
 def psql(url, sql, check=True):

@@ -234,4 +234,44 @@ class BookingControllers {
     @GetMapping("/partner/booking-requests/{id}/photos")
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<PhotoView> partnerPhotos(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerPhotos(jwt.getSubject(), id); }
+
+    // ---- reviews and disputes -------------------------------------------------------------------------------------
+
+    @PostMapping("/booking-requests/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<ReviewView> submitReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody SubmitReview body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.submitReview(jwt.getSubject(), id, body));
+    }
+
+    @GetMapping("/booking-requests/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ReviewView consumerReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.consumerReview(jwt.getSubject(), id); }
+
+    @GetMapping("/partner/booking-requests/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ReviewView partnerReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerReview(jwt.getSubject(), id); }
+
+    @PostMapping("/booking-requests/{id}/disputes")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<DisputeView> openDispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody OpenDispute body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.openDispute(jwt.getSubject(), id, body));
+    }
+
+    @GetMapping("/booking-requests/{id}/disputes")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<DisputeView> consumerDisputes(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.consumerDisputes(jwt.getSubject(), id); }
+
+    @GetMapping("/partner/booking-requests/{id}/disputes")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<DisputeView> partnerDisputes(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerDisputes(jwt.getSubject(), id); }
+
+    @GetMapping("/control/disputes")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<DisputeView> controlDisputes() { return service.controlOpenDisputes(); }
+
+    @PostMapping("/control/disputes/{id}/resolve")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    DisputeView resolveDispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ResolveDispute body) {
+        return service.resolveDispute(jwt.getSubject(), id, body);
+    }
 }

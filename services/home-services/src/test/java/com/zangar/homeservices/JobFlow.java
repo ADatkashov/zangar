@@ -29,7 +29,7 @@ final class JobFlow {
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         UUID offer = UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("""
-                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"jobflow-city","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}"""))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         UUID id = UUID.fromString(body(mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid)

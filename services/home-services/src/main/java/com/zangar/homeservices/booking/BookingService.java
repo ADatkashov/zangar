@@ -456,4 +456,70 @@ public class BookingService {
         repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
         return repo.photos(id, true);
     }
+
+    // ---- reviews and disputes -----------------------------------------------------------------------------------
+
+    @Transactional
+    public ReviewView submitReview(String consumer, UUID id, SubmitReview req) {
+        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        if (!"completed".equals(b.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only a completed job can be reviewed");
+        }
+        String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().strip();
+        try {
+            repo.insertReview(UUID.randomUUID(), id, consumer, req.rating(), comment);
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "already_reviewed", "This job already has a review");
+        }
+        repo.addEvent(id, "consumer", consumer, "review", b.status(), b.status(), "rating " + req.rating());
+        return repo.review(id).orElseThrow();
+    }
+
+    public ReviewView consumerReview(String consumer, UUID id) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return repo.review(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "No review yet"));
+    }
+
+    public ReviewView partnerReview(String subject, UUID id) {
+        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return repo.review(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "No review yet"));
+    }
+
+    @Transactional
+    public DisputeView openDispute(String consumer, UUID id, OpenDispute req) {
+        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        if (!"completed".equals(b.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A dispute can be opened for a completed job");
+        }
+        UUID did = UUID.randomUUID();
+        try {
+            repo.insertDispute(did, id, consumer, req.reason(), req.description().strip());
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "dispute_open", "This job already has an open dispute");
+        }
+        repo.addEvent(id, "consumer", consumer, "dispute_opened", b.status(), b.status(), req.reason());
+        return repo.dispute(did).orElseThrow();
+    }
+
+    public List<DisputeView> consumerDisputes(String consumer, UUID id) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return repo.disputes(id);
+    }
+
+    public List<DisputeView> partnerDisputes(String subject, UUID id) {
+        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return repo.disputes(id);
+    }
+
+    public List<DisputeView> controlOpenDisputes() { return repo.openDisputes(); }
+
+    @Transactional
+    public DisputeView resolveDispute(String actor, UUID disputeId, ResolveDispute req) {
+        DisputeView d = repo.dispute(disputeId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
+        if (!repo.resolveDispute(disputeId, req.outcome(), req.resolution().strip(), actor)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The dispute is already decided");
+        }
+        repo.addEvent(d.bookingId(), "control", actor, "dispute_" + req.outcome(), "completed", "completed", null);
+        return repo.dispute(disputeId).orElseThrow();
+    }
 }

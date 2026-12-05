@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.3.0
+  version: 1.4.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -385,6 +385,74 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+  /api/v1/booking-requests/{id}/review:
+    get:
+      operationId: getConsumerReview
+      summary: The consumer's own review of a completed job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewView'}}}}
+        '404': {description: "booking_not_found | review_not_found"}
+    post:
+      operationId: submitReview
+      summary: One review per completed job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SubmitReview'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewView'}}}}
+        '404': {description: "booking_not_found"}
+        '409': {description: "invalid_state | already_reviewed"}
+  /api/v1/partner/booking-requests/{id}/review:
+    get:
+      operationId: getPartnerReview
+      summary: Review of the partner's own job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewView'}}}}
+        '403': {description: "not_a_partner"}
+        '404': {description: "booking_not_found | review_not_found"}
+  /api/v1/booking-requests/{id}/disputes:
+    get:
+      operationId: listConsumerDisputes
+      summary: Disputes of the consumer's own request
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/DisputeView'}}}}}
+        '404': {description: "booking_not_found"}
+    post:
+      operationId: openDispute
+      summary: Opens a dispute on a completed job; one open dispute per job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OpenDispute'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/DisputeView'}}}}
+        '404': {description: "booking_not_found"}
+        '409': {description: "invalid_state | dispute_open"}
+  /api/v1/partner/booking-requests/{id}/disputes:
+    get:
+      operationId: listPartnerDisputes
+      summary: Disputes of the partner's own job (read only)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/DisputeView'}}}}}
+        '403': {description: "not_a_partner"}
+        '404': {description: "booking_not_found"}
+  /api/v1/control/disputes:
+    get:
+      operationId: listOpenDisputes
+      summary: Open disputes for the Control team
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/DisputeView'}}}}}
+  /api/v1/control/disputes/{id}/resolve:
+    post:
+      operationId: resolveDispute
+      summary: Decides an open dispute exactly once
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ResolveDispute'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DisputeView'}}}}
+        '404': {description: "dispute_not_found"}
+        '409': {description: "invalid_state"}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -571,3 +639,42 @@ components:
         photo: {$ref: '#/components/schemas/PhotoView'}
         uploadUrl: {type: string, description: "short-lived URL for HTTP PUT of the bytes"}
         expiresAt: {type: string, format: date-time}
+    SubmitReview:
+      type: object
+      required: [rating]
+      properties:
+        rating: {type: integer, minimum: 1, maximum: 5}
+        comment: {type: string, maxLength: 1000}
+    ReviewView:
+      type: object
+      required: [id, bookingId, rating, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        rating: {type: integer}
+        comment: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+    OpenDispute:
+      type: object
+      required: [reason, description]
+      properties:
+        reason: {type: string, enum: [price, quality, no_show, damage, other]}
+        description: {type: string, minLength: 1, maxLength: 1000}
+    ResolveDispute:
+      type: object
+      required: [outcome, resolution]
+      properties:
+        outcome: {type: string, enum: [resolved, rejected]}
+        resolution: {type: string, minLength: 1, maxLength: 1000}
+    DisputeView:
+      type: object
+      required: [id, bookingId, reason, description, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        reason: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [open, resolved, rejected]}
+        resolution: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        resolvedAt: {type: string, format: date-time, nullable: true}
