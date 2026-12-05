@@ -1,6 +1,6 @@
 # ADR-009: Native phone sign-in for the ZANGAR consumer app
 
-Status: Proposed. The owner approved the plan in chat on 2026-12-04 ("Согласен с планом, начинай с пункта 1"): only the ADR and a throwaway spike are built now. Nothing is deployed, no flag is enabled, DEV and the current browser sign-in are unchanged. Acceptance of this ADR (and the amendment of ADR-007 below) is an owner decision after the spike evidence.
+Status: Accepted by the owner on 2026-12-05 (chat: "Принимаю ADR-009, начинай шаг 2") after the spike evidence (10/10 tests, see below). This amends ADR-007 for `zangar-client` only. Implementation is incremental: nothing is deployed, the feature flag stays off and DEV and the current browser sign-in are unchanged until the owner approves each rollout step.
 Date: 2026-12-04
 
 ## Context
@@ -12,7 +12,7 @@ Verified facts (repository and DEV discovery document, 2026-12-04):
 - All one-time-code rules already live on the server in `OtpService` / `OtpConfig` (6 digits, TTL 120 s, single use by atomic take, 5 attempts, 60 s resend cooldown, 5 SMS/phone/h, 20 SMS/IP/h, HMAC with a secret pepper, uniform answers for unknown numbers).
 - The Dart SDK (`zangar_identity`) already owns PKCE, state/nonce, ID-token checks, single-flight refresh with rotation, logout/revoke and Keystore storage. Its only browser dependency is `IdentitySession.login()` -> `AuthBrowser.authorize()`.
 
-## Decision (proposed)
+## Decision
 Add a **server-side native sign-in scenario to the existing Identity SPI jar** for `zangar-client` only, and a matching native login in the SDK. The app never learns tokens from the OTP step: it receives a standard authorization code.
 
 1. `POST /realms/{realm}/zangar-native-auth/otp/request` { phone, code_challenge } -> { txn, code_length, resend_after, expires_in }. Calls the same `OtpService.issue()` (same limits, same decoy for unknown numbers). `txn` is an opaque, single-use, server-stored handle that binds phone, client, PKCE challenge and expiry.
