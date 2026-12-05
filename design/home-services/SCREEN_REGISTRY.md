@@ -14,10 +14,12 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-010 | Адрес (шаг 2 из 4; карта и сохранённые адреса помечены «Скоро») | A | c440ec85651f4d67967a012e0b6e6330 | generated | PNG | reviewed | client/light/HS-010-address.png |
 | HS-017 | Заказы: Активные (вкладка «История» = HS-023, не сгенерирована) | A | a8afde1935374ae9bc52602253c35f18 | generated | PNG | reviewed | client/light/HS-017-orders-active.png |
 | HS-022 | Отмена заказа (bottom sheet) | A | 828ebdf71b1c40daab3e2ea587d716da | generated | PNG | reviewed | client/light/HS-022-cancel-order.png |
+| HS-019 | Заказ №4823 — ожидает подтверждения | A | 527a0642f56e496b9b29d2b8826b2352 | generated | PNG | reviewed (defects open) | client/light/HS-019-order-pending.png |
+| HS-025 | Профиль | A | f0ca99a7df6240d0b21e3cb20587c4b6 | generated | PNG | reviewed | client/light/HS-025-profile.png |
 | HS-016 | Заявка отправлена v2 (v1 `4e744d81...` superseded: serif headline) | A | 9508cea2740447379f72ec7889e28168 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-016-request-sent.png |
 | HS-020 | Заказ подтверждён v2 (v1 `881a3697...` superseded) | A | 2272b989348d48a3b82ffdb7a635b033 | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-020-order-confirmed.png |
 | HS-021 | Заказ отклонён v2 (v1 `1d7385f4...` superseded) | A | 2ec76f9fd3e84019ba9de59905888ccc | generated + 1 fix | PNG | reviewed (top 1500 px) | client/light/HS-021-order-declined.png |
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: HS-001 (C-A1 is the concept version), HS-003..006, HS-009, HS-011, HS-015, HS-018, HS-019, HS-023..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
+Not generated yet: HS-001 (C-A1 is the concept version), HS-003..006, HS-009, HS-011, HS-015, HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.

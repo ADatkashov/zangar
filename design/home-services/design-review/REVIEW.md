@@ -32,3 +32,7 @@ Open:
 ## Round 4 (HS-022)
 - Good: restrained dark red for the destructive action (contrast vs white text looks high; ratio not yet measured), neutral secondary, dimmed backdrop keeps context.
 - Backend gap: `cancelBookingRequest` has no request body, so the optional reason chips ("Изменились планы" etc.) are NOT supported. Either drop them or mark as Future (analytics reason). Also 409 invalid_state (already declined/cancelled) needs an error state.
+
+## Round 5 (HS-019, HS-025)
+- HS-019: good status pill (icon + text), clear timeline, price "от 6 000 ₸ · оплата после выполнения" consistent with no-payment scope. Defects: invented SLA "Партнёр обычно отвечает в течение 30 минут" has no backend support (remove or mark Future); timeline step "Мастер приедет" implies master assignment (Future); "Связаться с поддержкой" has no contact policy (Backend Required); cancel is supported (cancelBookingRequest). Only PNG inspected at 780x1768.
+- HS-025: no back arrow on root tab (correct), future items tagged "Скоро" (saved addresses, favourites, notifications, support). "Безопасность" and language/theme are not tagged and have no backend contract; "Выйти" in saturated red should use the danger token. Profile name/phone come from Identity (read-only in this scope).
