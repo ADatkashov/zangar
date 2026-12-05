@@ -180,6 +180,12 @@ class HttpBackend implements ServiceCatalog, BookingApi {
         'confirmed' => BookingStatus.confirmed,
         'declined' => BookingStatus.declined,
         'cancelled' => BookingStatus.cancelled,
+        'assigned' => BookingStatus.assigned,
+        'accepted' => BookingStatus.accepted,
+        'en_route' => BookingStatus.enRoute,
+        'arrived' => BookingStatus.arrived,
+        'in_progress' => BookingStatus.inProgress,
+        'completed' => BookingStatus.completed,
         _ => throw BookingApiException(200, 'unknown_status:$s'),
       };
 

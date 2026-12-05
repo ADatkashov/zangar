@@ -35,7 +35,9 @@ class _ZangarAppState extends State<ZangarApp> {
     return MaterialApp(
       title: 'ZANGAR',
       debugShowCheckedModeBanner: false,
-      theme: zangarTheme(),
+      theme: zangarLightTheme(),
+      darkTheme: zangarDarkTheme(),
+      themeMode: ThemeMode.system,
       locale: _override,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

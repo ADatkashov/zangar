@@ -260,6 +260,21 @@ void main() {
     expect(find.text('Заявок пока нет'), findsOneWidget);
   });
 
+  testWidgets('dark mode: system dark brightness uses the dark design tokens and the flow does not overflow', (t) async {
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    final b = FakeBackend(services: [electrician]);
+    await signedIn(t, b);
+    final scaffold = t.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0D0E13));
+    expect(Theme.of(t.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
+    await t.ensureVisible(find.byKey(const Key('service-el')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('service-el')));
+    await pause(t);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('compact screen with 200% text: schedule and review do not overflow', (t) async {
     final b = FakeBackend(services: [electrician]);
     await signedIn(t, b, size: const Size(320, 568), textScale: 2.0);
