@@ -149,3 +149,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 29 (FUT-07 payment)
 - Good: "Скоро" pill plus info card state clearly that online payment does not exist and payment is made after the work; no card numbers, brand logos or bank names; disabled "Оплатить" with lock icon; 12px corners; sans-serif fonts correct.
 - Open: invented address "Алматы, ул. Желтоксан, 148" (not part of the prompt; replace with placeholder or remove); disabled method rows are very low contrast (decorative only, acceptable for disabled state but the "Скоро" label inside them fails 4.5:1); the "Скоро" pill is shown three times (redundant); the amount 4 000 ₸ is illustrative: real price is only "priceFrom" in the contract; screen must not be built until a payment backend and legal/provider decision exist.
+
+## Round 30 (FUT-08 before/after photos)
+- Good: Future pill and info card, empty placeholder tiles without real photos or people, 12px corners, fonts correct, no invented data.
+- Open: background is pure white instead of the off-white #FAF7F2 token; the disabled "Добавить фото" button is translucent indigo with white text (about 2.9:1, and it still looks tappable; use the neutral disabled style from FUT-07); large empty area under the tiles; photo upload/storage has no backend support (see capability matrix), so the screen is design-only.

@@ -72,4 +72,5 @@ Business has no own contract. Counts derive client-side from `listPartnerBooking
 | FUT-05 | Смета, доп. работы и согласование цены (one combined screen) | 93c0945fd8044b01b18c4fb7610d43ca | PNG | reviewed (defects open) | client/future/FUT-05-estimate-price-approval-FUTURE.png |
 | FUT-06 | Сообщить о проблеме (dispute) | dccf57429e3245558f8b7bf1c66bd80d | PNG | reviewed (minor defects open) | client/future/FUT-06-dispute-FUTURE.png |
 | FUT-07 | Оплата (payment, Future/Backend Required) | e856866e8937480aacef8fc3c85048c2 | PNG | reviewed (minor defects open) | client/future/FUT-07-payment-FUTURE.png |
-Remaining future-scope screens not generated: before/after photos, master replacement (estimate, extra work and price approval are combined in FUT-05).
+| FUT-08 | Фото до и после (before/after photos, Future/Backend Required) | 4de6c74f90284d75a5f222ba93879c31 | PNG | reviewed (minor defects open) | client/future/FUT-08-before-after-photos-FUTURE.png |
+Remaining future-scope screens not generated: master replacement (estimate, extra work and price approval are combined in FUT-05).
