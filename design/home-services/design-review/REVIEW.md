@@ -157,3 +157,7 @@ Earlier rounds (HS-007) stated that ratings/reviews are not backed by the backen
 ## Round 31 (FUT-09 master replacement)
 - Good: off-white background correct, neutral grey disabled button with lock (explicit "NOT indigo" fixed the FUT-08 defect), unselected radios, no names/photos/ratings/phones, Future pill + info card pointing to the real workaround (cancel and recreate, which the contract supports).
 - Open: invented subtitle "Установка сантехнического оборудования" (not in the prompt); the status pill "Ожидает подтверждения" wraps onto two lines; the reason "Мастер не отвечает" presumes response tracking that does not exist; the order summary mixes number, title and status without hierarchy. Design-only until a replacement operation exists.
+
+## Round 32 (HS-001 dark)
+- Good: dark tokens applied correctly (#0d0e13 background, #171922 cards, #b8c4ff primary), readable hierarchy, 2-column category grid, active bottom-nav state, fonts correct, no photos or ratings.
+- Open: invented user name "Zangrar" (typo and not from the prompt; use no name); bell icon implies notifications, which are not in the backend (see matrix); invented durations "1-2 часа" / "45 мин" (not contract fields; remove); service descriptions and "с гарантией" are invented claims; "Заказать" buttons duplicate the card tap target; icons are weak for "Ремонт техники" (toolbox) and "Мелкий ремонт" (download icon); "Смотреть все" and "Все" duplicate. Light HS-001 should be checked for the same invented items.
