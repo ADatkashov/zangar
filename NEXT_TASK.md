@@ -295,3 +295,10 @@ NEXT ACTION: owner decision on ADR-009 (accept/withdraw; accepting also amends A
 - Open: (1) `flutter_web_auth_2` stays as an announced fallback (404 / 409 use_browser); remove only on an owner decision. (2) No SMS autofill (Android SMS Retriever), no native passkey sign-in, Play Integrity before a paid SMS provider. (3) ADR-007 wording "system browser" for `zangar-client` is amended by ADR-009. (4) Owner: revoke the old `rnd_` Render key printed in public plan logs 47376225168 / 47375677699 and delete those runs. (5) `packages/zangar_identity/.dart_tool` is tracked in git (files change on every local run): add to .gitignore and untrack in a small cleanup PR.
 - NEXT ACTION: owner picks the next task (candidates: SMS autofill, removing the browser fallback, partner-side native sign-in is out of scope per the owner).
 
+
+
+## Handoff 2026-12-05 (design session) - Stitch Home Services design: IN PROGRESS, blocked by tool timeouts
+- Stitch project `ZANGAR — Home Services Design System` (`1020489410004847614`) created; design systems for Concepts A/B/C created and verified; one screen generated (A1 Client Home `bae311a25def486392c3d3f565f26143`, exported to `design/home-services/concepts/concept-a/a1-home.png`).
+- Blocker: `generate_screen_from_text` exceeds the 60 s MCP timeout most of the time; `list_screens` returns `{}`, so timed-out results cannot be found. Details and backend capability facts: `design/home-services/README.md`.
+- No Flutter, backend, Keycloak, infra, KUNDE or Feature Flag changes. Nothing deployed.
+- NEXT ACTION: owner checks which screens exist in the Stitch project and decides how to continue; then generate B/C concept screens one by one.
