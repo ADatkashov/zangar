@@ -1,0 +1,41 @@
+name: Identity native sign-in spike
+# SPIKE evidence for the native phone sign-in (ADR-009 proposal). Builds a THROWAWAY Keycloak image = the production-style Identity
+# image + a test-only provider that mints a standard authorization code without a browser, then runs real-token tests against it.
+# Nothing is published, deployed or touched on DEV; no secrets are used.
+on:
+  pull_request:
+    paths:
+      - 'platform/identity/spikes/native-code/**'
+      - 'platform/identity/tests/test_native_spike.py'
+      - '.github/workflows/identity-native-spike.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: identity-native-spike-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-stack
+      - name: Build the spike provider jar
+        working-directory: platform/identity/spikes/native-code
+        run: for i in 1 2 3 4; do ../../sms-otp/gradlew --no-daemon -p . jar && exit 0; echo "attempt $i failed (Maven Central flake?)"; sleep $((i * 15)); done; exit 1
+      - name: Layer the spike jar onto the Identity image and restart
+        run: |
+          docker build -f platform/identity/spikes/native-code/Dockerfile -t zangar-identity-keycloak:local platform/identity/spikes/native-code
+          IDENTITY_IMAGE_PREBUILT=1 platform/identity/scripts/local-up.sh
+      - name: Spike tests (standard code without a browser, PKCE, rotation, logout, claims, cookies, gates)
+        run: |
+          set -eo pipefail   # a failing test must fail the job (tee alone would hide it)
+          set -a; . platform/identity/local/.env; set +a
+          export KC_URL=http://localhost:8180 KC_REALM=zangar-local
+          cd platform/identity/tests && python -m unittest test_native_spike -v 2>&1 | tee /tmp/spike.log
+          { echo '### Native code spike'; grep NATIVE_SPIKE_RESULT /tmp/spike.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker logs zangar-identity-keycloak-1 2>&1 | grep -iE 'error|exception|spike' | cut -c1-400 | head -30 || true
+      - if: always()
+        run: docker compose -f platform/identity/local/compose.yml --env-file platform/identity/local/.env down -v || true
