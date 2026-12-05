@@ -1,0 +1,23 @@
+# Backend capability matrix (source: services/home-services/api/openapi.yaml at main, 13 operations; apps/zangar_client)
+Status: Supported = contract exists; Partial; Future/Backend Required = no contract (design allowed, must be labelled).
+
+| Capability | Contract | Status | Screens |
+|---|---|---|---|
+| Service catalog list/detail (active services of a city) | listServices, getService | Supported | HS-001, HS-007 |
+| Category tree, subcategories, dynamic categories | none | Future/Backend Required (brief requires backend-managed categories) | HS-002, HS-003 |
+| Search, filters, sort, favorites, recent queries | none | Future/Backend Required | HS-004..006 |
+| Day slots (Asia/Almaty, busy slots flagged) | listSlots | Supported | HS-012, HS-013 |
+| Address text (street, apartment) | in createBookingRequest | Supported (text only) | HS-010 |
+| Saved addresses, map pin, service-area check | none | Future/Backend Required (Maps) | HS-010, HS-011, HS-026 |
+| Task description / comment | comment field | Supported (comment) | HS-008 |
+| Photo upload | none | Future/Backend Required | HS-009 |
+| Create request (idempotent, 409 slot_taken) | createBookingRequest | Supported | HS-014, HS-015 |
+| Statuses pending/confirmed/declined/cancelled | getMyBookingRequest, list | Supported | HS-017..022 |
+| Cancel request | cancelBookingRequest | Supported | HS-022 |
+| Partner confirm/decline, partner offers | partner endpoints | Supported (API only; no Business app) | Business |
+| Control: onboard partner | createPartner | Supported (API only) | Control |
+| Price: from-price only | priceFrom on service | Partial (no estimate, extras, price change) | HS-014 |
+| Specialist profile/selection/ratings/reviews | none | Future/Backend Required | future/ |
+| Tracking, ETA, live map | none | Future/Backend Required | future/ |
+| Reschedule, replace master, disputes, payments, notifications, support | none | Future/Backend Required | future/ |
+| Pro app, Business dashboard, Control registries/RBAC/audit/feature flags UI | none | Future/Backend Required | pro/business/control |

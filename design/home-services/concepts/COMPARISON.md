@@ -1,5 +1,5 @@
 # Concept comparison (home screen only, as the owner instructed)
-Evidence: A and C PNGs reviewed visually; B could not be recovered, so B is NOT scored (no invented rating).
+Evidence: A, B and C home PNGs reviewed visually (B recovered after the timeout fix).
 
 | Criterion | A Premium Minimal | C Professional Luxury |
 |---|---|---|
@@ -15,3 +15,7 @@ Evidence: A and C PNGs reviewed visually; B could not be recovered, so B is NOT 
 | Accessibility | secondary text is light grey (contrast to be measured) | amber on black high contrast; small 10-11 px labels |
 
 Decision: **Concept A** is the base for all further screens (continuity with the existing Flutter app and Stitch MVP, lowest risk, light+dark derivable). C contributes ideas for a later "premium tier" and the dark theme tone. Caveat: B was not evaluated; if B shows up in the Stitch project it can be reviewed and the decision revisited.
+
+## Update after B was recovered
+B (`concepts/concept-b/b1-home.png`): the most functional home (real-looking map card with ETA, one-tap "Повторить за 18 500 ₸", large tappable tiles, clear hierarchy). Weaknesses: the slogan "Мастер за 30 минут" and "в пути / ETA" promise what the backend does not do (slot booking with partner confirmation, no tracking); pastel tile grid is close to a generic template; green-on-pale-green small price text needs a contrast check; pastel tiles scale worse to 12+ categories.
+Final decision stays **A**: it matches the real booking model and the shipped Flutter theme. Adopt from B: the one-tap repeat order row and the map card (as Future Scope / Backend Required). Adopt from C: dark-theme mood (warm dark surfaces, restrained accent).
