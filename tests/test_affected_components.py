@@ -19,6 +19,15 @@ class AffectedTest(unittest.TestCase):
         self.assertTrue(set(SERVICES).issubset(affected(["unknown.txt"], SERVICES)))
     def test_app_only(self):
         self.assertEqual(["app:client"], affected(["apps/client/lib/main.dart"], SERVICES))
+        for app in ("client", "business", "pro", "control"):
+            with self.subTest(app=app):
+                self.assertEqual([f"app:{app}"], affected([f"apps/zangar_{app}/lib/main.dart"], SERVICES))
+
+    def test_shared_design_selects_all_apps(self):
+        self.assertEqual(
+            ["app:business", "app:client", "app:control", "app:pro"],
+            affected(["packages/zangar_design/lib/src/theme.dart"], SERVICES),
+        )
     def test_docs_only(self):
         self.assertEqual([], affected(["README.md"], SERVICES))
     def test_multiple_changes(self):
