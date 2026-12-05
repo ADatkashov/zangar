@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/jobs/jobs_api.dart';
+import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/ui/jobs_screen.dart';
+
+Job job(JobStatus s, {String id = 'j1', DateTime? slot, String title = 'Электрик', int version = 1}) => Job(
+      id: id, status: s, serviceTitle: title, slot: slot ?? DateTime(2026, 12, 8, 10), street: 'Абая 10', apartment: '25', note: 'Домофон 25', version: version);
+
+/// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
+class FakeApi implements JobsApi {
+  FakeApi(this.jobs);
+  List<Job> jobs;
+  Object? listError;
+  int listCalls = 0;
+  final calls = <String>[];
+  Completer<void>? gate;
+  bool stale = false; // the next action answers 409 and the job is already completed server-side
+
+  static const _next = {
+    JobAction.accept: (JobStatus.assigned, JobStatus.accepted),
+    JobAction.depart: (JobStatus.accepted, JobStatus.enRoute),
+    JobAction.arrive: (JobStatus.enRoute, JobStatus.arrived),
+    JobAction.start: (JobStatus.arrived, JobStatus.inProgress),
+    JobAction.complete: (JobStatus.inProgress, JobStatus.completed),
+  };
+
+  @override
+  Future<List<Job>> list() async {
+    listCalls++;
+    if (listError != null) throw listError!;
+    return jobs;
+  }
+
+  @override
+  Future<Object> act(String id, JobAction action) async {
+    calls.add('${action.name}:$id');
+    if (gate != null) await gate!.future;
+    final i = jobs.indexWhere((j) => j.id == id);
+    if (stale) {
+      stale = false;
+      jobs = [job(JobStatus.completed, id: id)];
+      throw const JobsApiException(409, 'invalid_state');
+    }
+    final j = jobs[i];
+    if (action == JobAction.decline) {
+      if (j.status != JobStatus.assigned && j.status != JobStatus.accepted) throw const JobsApiException(409, 'invalid_state');
+      jobs = [...jobs]..removeAt(i);
+      return JobHandedBack(id);
+    }
+    final t = _next[action]!;
+    if (j.status != t.$1) throw const JobsApiException(409, 'invalid_state');
+    final upd = job(t.$2, id: id, version: j.version + 1);
+    jobs = [...jobs]..[i] = upd;
+    return upd;
+  }
+}
+
+Future<void> pump(WidgetTester t, FakeApi api,
+    {Size size = const Size(400, 800), double textScale = 1, String lang = 'ru', Brightness brightness = Brightness.light}) async {
+  t.view.physicalSize = size * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  t.platformDispatcher.platformBrightnessTestValue = brightness;
+  addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+  t.platformDispatcher.localesTestValue = [Locale(lang)];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(_Host(api: api));
+  await t.pumpAndSettle();
+}
+
+class _Host extends StatelessWidget {
+  const _Host({required this.api});
+  final FakeApi api;
+
+  // Same MaterialApp setup as ProApp, without the auth gate.
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        key: ObjectKey(api), // a new app per pump: no navigator state leaks between scenarios
+        debugShowCheckedModeBanner: false,
+        theme: zangarLightTheme(),
+        darkTheme: zangarDarkTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localeResolutionCallback: (l, supported) => supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
+        home: JobsScreen(key: ObjectKey(api), api: api, onSignOut: () {}),
+      );
+}
+
+void main() {
+  testWidgets('lists jobs from the server, active first, finished last, with status text', (t) async {
+    final api = FakeApi([
+      job(JobStatus.completed, id: 'done', title: 'Сантехник', slot: DateTime(2026, 12, 7, 9)),
+      job(JobStatus.assigned, id: 'new', slot: DateTime(2026, 12, 9, 9)),
+    ]);
+    await pump(t, api);
+    expect(find.text('Новый заказ'), findsOneWidget);
+    expect(find.text('Выполнен'), findsOneWidget);
+    final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
+    final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
+    expect(newY, lessThan(doneY));
+    expect(find.text('9 дек, 09:00'), findsOneWidget);
+  });
+
+  testWidgets('empty, error with retry, and not-linked states are explicit', (t) async {
+    final api = FakeApi([]);
+    await pump(t, api);
+    expect(find.byKey(const Key('jobs-empty')), findsOneWidget);
+
+    final bad = FakeApi([])..listError = const JobsApiException(502, 'http_502');
+    await pump(t, bad);
+    expect(find.byKey(const Key('jobs-error')), findsOneWidget);
+    bad
+      ..listError = null
+      ..jobs = [job(JobStatus.assigned)];
+    await t.tap(find.text('Повторить'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-j1')), findsOneWidget);
+
+    final unlinked = FakeApi([])..listError = const JobsApiException(403, 'not_a_specialist');
+    await pump(t, unlinked);
+    expect(find.byKey(const Key('not-linked')), findsOneWidget);
+    expect(find.text('Аккаунт мастера не привязан'), findsOneWidget);
+  });
+
+  testWidgets('walks the whole job: accept, depart, arrive, start, complete; every step is a server call', (t) async {
+    final api = FakeApi([job(JobStatus.assigned)]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-address')), findsOneWidget);
+    expect(find.text('Абая 10, 25'), findsOneWidget);
+    for (final (key, label) in [
+      ('action-accept', 'Принят'),
+      ('action-depart', 'В пути'),
+      ('action-arrive', 'На месте'),
+      ('action-start', 'В работе'),
+      ('action-complete', 'Выполнен'),
+    ]) {
+      await t.tap(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+      expect(t.widget<Text>(find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text))).data, label);
+    }
+    expect(api.calls, ['accept:j1', 'depart:j1', 'arrive:j1', 'start:j1', 'complete:j1']);
+    expect(find.byKey(const Key('action-complete')), findsNothing); // nothing left to do on a finished job
+  });
+
+  testWidgets('a double tap sends the action once', (t) async {
+    final api = FakeApi([job(JobStatus.assigned)])..gate = Completer<void>();
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-accept')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('action-accept')), warnIfMissed: false);
+    await t.pump();
+    expect(api.calls, ['accept:j1']);
+    api.gate!.complete();
+    await t.pumpAndSettle();
+    expect(api.calls, hasLength(1));
+  });
+
+  testWidgets('decline asks for confirmation, hands the job back and returns to the list', (t) async {
+    final api = FakeApi([job(JobStatus.assigned)]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-decline')));
+    await t.pumpAndSettle();
+    expect(find.text('Отказаться от заказа?'), findsOneWidget);
+    await t.tap(find.byKey(const Key('decline-back')));
+    await t.pumpAndSettle();
+    expect(api.calls, isEmpty);
+    await t.tap(find.byKey(const Key('action-decline')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('decline-confirm')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['decline:j1']);
+    expect(find.byKey(const Key('jobs-empty')), findsOneWidget);
+  });
+
+  testWidgets('a stale job (409): the screen reloads the server state and says so instead of pretending', (t) async {
+    final api = FakeApi([job(JobStatus.assigned)]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    api.stale = true;
+    await t.tap(find.byKey(const Key('action-accept')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-message')), findsOneWidget);
+    expect(find.text('Статус заказа уже изменился. Мы обновили данные.'), findsOneWidget);
+    expect(t.widget<Text>(find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text))).data, 'Выполнен');
+  });
+
+  testWidgets('Kazakh and English texts, dark theme and 200% text on a 320 px screen do not overflow', (t) async {
+    for (final lang in ['kk', 'en']) {
+      final api = FakeApi([job(JobStatus.accepted)]);
+      await pump(t, api, lang: lang, size: const Size(320, 568), textScale: 2, brightness: Brightness.dark);
+      await t.tap(find.byKey(const Key('job-j1')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: lang);
+      expect(find.byKey(const Key('action-depart')), findsOneWidget);
+    }
+  });
+}

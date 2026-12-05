@@ -1,0 +1,55 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:zangar_identity/zangar_identity.dart';
+
+enum ProAuthPhase { restoring, signedOut, signingIn, signedIn, cancelled, failed, sessionExpired }
+
+/// Sign-in with the shared Identity SDK (system browser, PKCE). No OIDC logic of its own.
+class ProAuth extends ChangeNotifier {
+  ProAuth({required this.session}) {
+    _sub = session.events.listen((e) {
+      if (e == IdentityEvent.sessionExpired) _set(ProAuthPhase.sessionExpired);
+    });
+  }
+
+  final IdentitySession session;
+  StreamSubscription<IdentityEvent>? _sub;
+  ProAuthPhase _phase = ProAuthPhase.restoring;
+  String? lastError;
+
+  ProAuthPhase get phase => _phase;
+
+  void _set(ProAuthPhase p) {
+    _phase = p;
+    notifyListeners();
+  }
+
+  /// Restores the stored session without network.
+  Future<void> bootstrap() async => _set(await session.restore() ? ProAuthPhase.signedIn : ProAuthPhase.signedOut);
+
+  Future<void> signIn() async {
+    if (_phase == ProAuthPhase.signingIn) return;
+    _set(ProAuthPhase.signingIn);
+    try {
+      await session.login();
+      _set(ProAuthPhase.signedIn);
+    } on LoginCancelledException {
+      _set(ProAuthPhase.cancelled);
+    } catch (e) {
+      lastError = e.runtimeType.toString(); // never the message: it could carry URLs or codes
+      _set(ProAuthPhase.failed);
+    }
+  }
+
+  Future<void> signOut() async {
+    await session.logout();
+    _set(ProAuthPhase.signedOut);
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+}
