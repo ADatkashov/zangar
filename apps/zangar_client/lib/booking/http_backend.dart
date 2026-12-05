@@ -156,6 +156,33 @@ class HttpBackend implements ServiceCatalog, BookingApi {
     return [for (final j in list) await _request(j as Map<String, dynamic>)];
   }
 
+  @override
+  Future<List<PriceProposal>> prices(String id) async {
+    final list = await _json(() => _get(_u('/api/v1/booking-requests/$id/estimates'))) as List<dynamic>;
+    return [for (final j in list) _price(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async {
+    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/estimates/$priceId/${approve ? 'approve' : 'reject'}'))
+      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
+    return _price(json);
+  }
+
+  static PriceProposal _price(Map<String, dynamic> j) => PriceProposal(
+        id: j['id'] as String,
+        kind: j['kind'] == 'extra' ? PriceKind.extra : PriceKind.estimate,
+        title: j['title'] as String,
+        amountTenge: (j['amountTenge'] as num).toInt(),
+        note: j['note'] as String?,
+        status: switch (j['status']) {
+          'approved' => PriceStatus.approved,
+          'rejected' => PriceStatus.rejected,
+          'withdrawn' => PriceStatus.withdrawn,
+          _ => PriceStatus.proposed,
+        },
+      );
+
   Future<BookingRequest> _request(Map<String, dynamic> j, {ServiceOffer? known}) async {
     final serviceId = j['serviceId'] as String;
     final service = known ??

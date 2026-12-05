@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/scope.dart';
 import 'components.dart';
@@ -22,6 +23,69 @@ class _StatusScreenState extends State<StatusScreen> {
   late BookingRequest _r = widget.request;
   bool _refreshing = false;
   bool _failed = false;
+  List<PriceProposal> _prices = const [];
+  bool _deciding = false;
+  String? _priceMessage;
+
+  bool get _priceStage => const {BookingStatus.arrived, BookingStatus.inProgress, BookingStatus.completed}.contains(_r.status);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPrices());
+  }
+
+  Future<void> _loadPrices() async {
+    if (!mounted || !_priceStage) return;
+    try {
+      final l = await BookingScope.of(context).api.prices(_r.id);
+      if (mounted) setState(() => _prices = l);
+    } catch (_) {
+      // informational: the decision itself reports its own errors
+    }
+  }
+
+  Future<void> _decide(PriceProposal p, bool approve) async {
+    if (_deciding) return;
+    final s = Strings.of(context);
+    final api = BookingScope.of(context).api;
+    if (!approve) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s['priceRejectTitle']),
+          content: Text(s['priceRejectBody']),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s['priceBack'])),
+            TextButton(key: const Key('price-reject-confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(s['priceReject'])),
+          ],
+        ),
+      );
+      if (yes != true || !mounted) return;
+    }
+    setState(() {
+      _deciding = true;
+      _priceMessage = null;
+    });
+    try {
+      await api.decidePrice(_r.id, p.id, approve: approve);
+      await _loadPrices();
+      if (mounted) setState(() => _deciding = false);
+    } on BookingApiException catch (e) {
+      await _loadPrices();
+      if (!mounted) return;
+      setState(() {
+        _deciding = false;
+        _priceMessage = (e.status == 409 || e.status == 404) ? s['priceStale'] : s['priceFailed'];
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _deciding = false;
+        _priceMessage = s['priceFailed'];
+      });
+    }
+  }
 
   Future<void> _refresh() async {
     if (_refreshing) return;
@@ -37,6 +101,7 @@ class _StatusScreenState extends State<StatusScreen> {
         _r = r;
         _refreshing = false;
       });
+      _loadPrices();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -122,6 +187,46 @@ class _StatusScreenState extends State<StatusScreen> {
           if (_r.status != BookingStatus.declined && _r.status != BookingStatus.cancelled) ...[
             const SizedBox(height: ZSpace.lg),
             ..._timeline(s),
+          ],
+          if (_prices.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.lg),
+            Text(s['priceSection'], style: t.titleMedium),
+            if (_prices.any((p) => p.status == PriceStatus.proposed)) ...[
+              const SizedBox(height: ZSpace.sm),
+              Text(s['priceNeedsDecision'], key: const Key('price-needs-decision'), style: t.bodyMedium),
+            ],
+            for (final p in _prices)
+              Padding(
+                padding: const EdgeInsets.only(top: ZSpace.sm),
+                child: ZCard(
+                  key: Key('price-${p.id}'),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${p.kind == PriceKind.extra ? s['priceKindExtra'] : s['priceKindEstimate']}: ${p.title}', style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(formatPrice(p.amountTenge), style: t.titleMedium),
+                    if (p.note != null && p.note!.isNotEmpty) Text(p.note!, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
+                    const SizedBox(height: ZSpace.sm),
+                    if (p.status == PriceStatus.proposed)
+                      Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
+                        FilledButton(key: Key('price-approve-${p.id}'), onPressed: _deciding ? null : () => _decide(p, true), child: Text(s['priceApprove'])),
+                        OutlinedButton(key: Key('price-reject-${p.id}'), onPressed: _deciding ? null : () => _decide(p, false), child: Text(s['priceReject'])),
+                      ])
+                    else
+                      Text(
+                        switch (p.status) {
+                          PriceStatus.approved => s['priceApproved'],
+                          PriceStatus.rejected => s['priceRejected'],
+                          _ => s['priceWithdrawn'],
+                        },
+                        key: Key('price-state-${p.id}'),
+                        style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                  ]),
+                ),
+              ),
+            if (_priceMessage != null) ...[
+              const SizedBox(height: ZSpace.sm),
+              Text(_priceMessage!, key: const Key('price-message'), style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600)),
+            ],
           ],
           const SizedBox(height: ZSpace.lg),
           ZCard(

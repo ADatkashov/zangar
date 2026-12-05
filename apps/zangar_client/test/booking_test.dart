@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/app.dart';
+import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/booking/repository.dart';
+import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
 import 'support.dart';
 
@@ -56,6 +58,22 @@ class FakeBackend implements ServiceCatalog, BookingApi {
 
   @override
   Future<List<BookingRequest>> mine() async => last == null ? [] : [last!];
+
+  List<PriceProposal> priceList = [];
+  Object? decideError;
+  final decisions = <String>[];
+
+  @override
+  Future<List<PriceProposal>> prices(String id) async => List.of(priceList);
+
+  @override
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async {
+    decisions.add('${approve ? 'approve' : 'reject'}:$priceId');
+    if (decideError != null) throw decideError!;
+    final i = priceList.indexWhere((p) => p.id == priceId);
+    final o = priceList[i];
+    return priceList[i] = PriceProposal(id: o.id, kind: o.kind, title: o.title, amountTenge: o.amountTenge, status: approve ? PriceStatus.approved : PriceStatus.rejected);
+  }
 }
 
 const electrician = ServiceOffer(
@@ -296,6 +314,89 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('check-request')));
     await pause(t);
+    expect(t.takeException(), isNull);
+  });
+
+  /// Scrolls the status list so the price card is above the bottom bar.
+  Future<void> showPrice(WidgetTester t) async {
+    await t.drag(find.byType(ListView).first, const Offset(0, -400));
+    await t.pumpAndSettle();
+  }
+
+  Future<FakeBackend> arrivedWithPrice(WidgetTester t, {Size size = const Size(400, 800), double textScale = 1}) async {
+    final b = FakeBackend(services: [electrician]);
+    await signedIn(t, b, size: size, textScale: textScale);
+    Future<void> tapKey(String k) async {
+      await t.ensureVisible(find.byKey(Key(k)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(k)));
+    }
+
+    await tapKey('service-el');
+    await pause(t);
+    await tapKey('pick-date');
+    await pause(t);
+    await tapKey('slot-14:00');
+    await t.ensureVisible(find.byKey(const Key('street')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('street')), 'ул. Абая 1');
+    await t.pump();
+    await tapKey('check-request');
+    await pause(t);
+    await tapKey('send');
+    await pause(t);
+    b
+      ..serverStatus = BookingStatus.arrived
+      ..priceList = [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.proposed)];
+    await t.tap(find.byKey(const Key('check-status')));
+    await pause(t);
+    return b;
+  }
+
+  testWidgets('price: the proposed price is shown with Approve and Reject; approving sends the decision and shows the server answer', (t) async {
+    final b = await arrivedWithPrice(t);
+    expect(find.byKey(const Key('price-needs-decision')), findsOneWidget);
+    await showPrice(t);
+    expect(find.text(formatPrice(12500)), findsOneWidget);
+    await showPrice(t);
+    await t.tap(find.byKey(const Key('price-approve-p1')));
+    await pause(t);
+    expect(b.decisions, ['approve:p1']);
+    expect(find.text('Вы согласились'), findsOneWidget);
+    expect(find.byKey(const Key('price-approve-p1')), findsNothing);
+  });
+
+  testWidgets('price: reject asks for confirmation first; Back sends nothing', (t) async {
+    final b = await arrivedWithPrice(t);
+    await showPrice(t);
+    await t.tap(find.byKey(const Key('price-reject-p1')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Назад'));
+    await t.pumpAndSettle();
+    expect(b.decisions, isEmpty);
+    await t.tap(find.byKey(const Key('price-reject-p1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('price-reject-confirm')));
+    await pause(t);
+    expect(b.decisions, ['reject:p1']);
+    expect(find.text('Вы отклонили'), findsOneWidget);
+  });
+
+  testWidgets('price: a stale or failed decision shows a message and reloads the truth', (t) async {
+    final b = await arrivedWithPrice(t);
+    b.decideError = const BookingApiException(409, 'invalid_state');
+    b.priceList = [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.withdrawn)];
+    await showPrice(t);
+    // the screen still shows the old list until reload; the tap hits the server and the screen reloads the truth
+    await t.tap(find.byKey(const Key('price-approve-p1')));
+    await pause(t);
+    expect(find.text('Цена уже изменилась. Мы обновили данные.'), findsOneWidget);
+    expect(find.text('Мастер отозвал'), findsOneWidget);
+    expect(find.byKey(const Key('price-approve-p1')), findsNothing);
+  });
+
+  testWidgets('price: 320dp at 200% text does not overflow', (t) async {
+    await arrivedWithPrice(t, size: const Size(320, 568), textScale: 2);
     expect(t.takeException(), isNull);
   });
 }
