@@ -26,4 +26,4 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: HS-001 (C-A1 is the concept version), HS-004, HS-009, HS-011, HS-015, HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
+Not generated yet: HS-001 (C-A1 is the concept version), HS-009, HS-011, HS-015, HS-018, HS-023, HS-024, HS-026..028, future-scope screens, dark mode, design system board, Pro, Business, Control.
