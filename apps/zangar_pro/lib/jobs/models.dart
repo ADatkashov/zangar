@@ -54,9 +54,25 @@ class JobsApiException implements Exception {
   final String? correlationId;
 
   bool get notLinked => status == 403 && code == 'not_a_specialist';
-  bool get invalidState => status == 409;
+  bool get invalidState => status == 409 && code == 'invalid_state';
+  bool get estimatePending => status == 409 && code == 'estimate_pending';
   bool get notFound => status == 404;
 
   @override
   String toString() => 'JobsApiException($status, $code, $correlationId)';
+}
+
+enum EstimateKind { estimate, extra }
+
+enum EstimateStatus { proposed, approved, rejected, withdrawn }
+
+/// A price the specialist proposed on site. Only the customer can approve or reject it; the server holds the truth.
+class Estimate {
+  const Estimate({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status});
+  final String id;
+  final EstimateKind kind;
+  final String title;
+  final int amountTenge;
+  final String? note;
+  final EstimateStatus status;
 }
