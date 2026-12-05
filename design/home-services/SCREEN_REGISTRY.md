@@ -15,6 +15,7 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 | HS-024 | Выполненный заказ | A | covered by HS-018 (FUTURE) | merged into HS-018 | PNG | see HS-018 | client/future/HS-018-order-completed-FUTURE.png |
 | HS-026 | Сохранённые адреса — FUTURE / Backend Required | A | fffe1ac3844548fea975c167a6e3fc6c | generated | PNG | reviewed (minor defects open) | client/future/HS-026-saved-addresses-FUTURE.png |
 | HS-027 | Уведомления — FUTURE / Backend Required | A | 7d3904959f544cabbbfa07c1abefadc0 | generated | PNG | reviewed (minor defects open) | client/future/HS-027-notifications-FUTURE.png |
+| HS-028 | Поддержка — FUTURE / Backend Required | A | 6056ae1b26fa473fb6e689c026d239d2 (v1 b7a2200f… was all-serif) | generated + 1 fix | PNG | reviewed (minor defects open) | client/future/HS-028-support-FUTURE.png |
 | HS-012/013 | Дата и время | A | c6d53d4495c94047873bd9513f1d6cd4 | generated | PNG (primary button cut at bottom of Stitch screenshot) | reviewed | client/light/HS-012-013-date-time.png |
 | HS-008 | Описание задачи (шаг 1 из 4) | A | 0f356f78b67d42e0ac0c5c207bbdea45 | generated | PNG | reviewed | client/light/HS-008-describe-task.png |
 | HS-010 | Адрес (шаг 2 из 4; карта и сохранённые адреса помечены «Скоро») | A | c440ec85651f4d67967a012e0b6e6330 | generated | PNG | reviewed | client/light/HS-010-address.png |
@@ -34,4 +35,4 @@ Project ID for all rows: 1020489410004847614. Review: reviewed = PNG inspected v
 
 HS-020/021 v2 ids were mapped from the edit prompts (the 4821 prompt belongs to HS-020, the 4822 prompt to HS-021); the PNG titles (Заказ №4821 confirmed, №4822 declined) match.
 
-Not generated yet: HS-001 (C-A1 is the concept version), HS-028, future-scope screens, dark mode, design system board, Pro, Business, Control.
+Not generated yet: HS-001 (C-A1 is the concept version), future-scope screens, dark mode, design system board, Pro, Business, Control.

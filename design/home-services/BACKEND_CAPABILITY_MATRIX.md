@@ -25,3 +25,4 @@ Status: Supported = contract exists; Partial; Future/Backend Required = no contr
 | Submit failure states (network, 409 slot taken, 422 validation, 401) | Error schema with code/correlationId | Partial (client must map codes; draft persistence is a client duty) | HS-015 |
 | Photo attachments | none | Future/Backend Required | HS-009 (future) |
 | Push notifications, in-app inbox, notification preferences | none | Future/Backend Required | HS-027 (future) |
+| Support channel (chat, phone, e-mail) and FAQ content | none (no contact policy) | Future/Backend Required | HS-028 (future), "Связаться с поддержкой" button in HS-019/HS-025 |

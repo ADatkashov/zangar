@@ -85,3 +85,8 @@ Open:
 - No notification channel exists in the contract (no push, inbox or preferences): the screen is under `client/future/` with a "Скоро" pill, an info card and the heading "Примеры уведомлений" so the items are not read as real messages.
 - Good: sans-serif titles, icon + text for each state (confirmed, declined, reminder), unread dot, no promotions.
 - Open: the info card says "Мы работаем над улучшением сервиса" (generic marketing filler, shorten); the disabled switch looks off but not disabled (needs a clear disabled style); relative times ("2 мин назад") and the reminder item imply server-side scheduling that does not exist; item body text is grey on white and low contrast (not measured yet); the order-declined item text "выберите другое время" depends on HS-021's supported path (new request).
+
+## Round 17 (HS-028, FUTURE)
+- v1 rendered every text in a serif font despite the prompt (the prompt's Tailwind-style class hints were the likely trigger: avoid utility-class wording in prompts); fixed with one edit (v2 `6056ae1b…`).
+- No support channel or contact policy exists; channels are disabled with "Скоро" and no real phone/e-mail/WhatsApp values are shown (owner must supply real contacts later; never invent them).
+- Open: FAQ answers (e.g. "Когда я плачу за услугу?") are product/legal content the owner must approve before any copy is written; the info card filler "Мы работаем над расширением сервиса в Алматы" should be dropped; the pill "Скоро" appears both in the bar and on each channel (redundant).
