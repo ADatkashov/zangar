@@ -4,23 +4,39 @@ import 'package:zangar_design/zangar_design.dart';
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
 import 'partners/partners_api.dart';
-import 'ui/queue_screen.dart';
+import 'shell/app_settings.dart';
+import 'shell/control_shell.dart';
+import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
-class ControlApp extends StatelessWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners});
+class ControlApp extends StatefulWidget {
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, this.settings});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
 
+  /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
+  final AppSettings? settings;
+
+  @override
+  State<ControlApp> createState() => _ControlAppState();
+}
+
+class _ControlAppState extends State<ControlApp> {
+  late final AppSettings _settings = widget.settings ?? AppSettings();
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final auth = widget.auth;
+    return ListenableBuilder(
+      listenable: _settings,
+      builder: (context, _) => MaterialApp(
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
       theme: zangarLightTheme(),
       darkTheme: zangarDarkTheme(),
-      themeMode: ThemeMode.system,
+      themeMode: _settings.themeMode,
+      locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, supported) =>
@@ -28,10 +44,11 @@ class ControlApp extends StatelessWidget {
       home: ListenableBuilder(
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
-          ControlAuthPhase.restoring => const Scaffold(body: Center(child: CircularProgressIndicator())),
-          ControlAuthPhase.signedIn => QueueScreen(api: api, partners: partners, onSignOut: auth.signOut),
+          ControlAuthPhase.restoring => const SplashScreen(),
+          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, settings: _settings, onSignOut: auth.signOut),
           _ => SignInScreen(auth: auth),
         },
+      ),
       ),
     );
   }
