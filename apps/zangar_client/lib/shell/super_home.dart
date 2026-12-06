@@ -7,8 +7,11 @@ import '../ui/home_services_screen.dart';
 import '../ui/requests_tab.dart' show statusLabel;
 import '../ui/status_screen.dart';
 import '../ui/strings.dart';
+import '../ui/strings_booking.dart' show formatDay, formatTime;
 import '../ui/theme.dart';
+import 'addresses_screen.dart';
 import 'service_card.dart';
+import 'support_screen.dart';
 
 void openHomeServices(BuildContext context, {String query = ''}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(initialQuery: query)));
@@ -46,22 +49,20 @@ class _SuperHomeState extends State<SuperHome> {
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.lg),
       children: [
         Row(children: [
-          Icon(Icons.apps_rounded, color: z.primary),
-          const SizedBox(width: ZSpace.sm),
-          Text('ZANGAR', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.5), textScaler: TextScaler.noScaling),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              Icon(Icons.location_on_outlined, size: 18, color: z.primary),
-              const SizedBox(width: 4),
-              Flexible(child: Text(s['city'], overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-            ]),
+          Text('ZANGAR', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: z.primary, letterSpacing: 0.5), textScaler: TextScaler.noScaling),
+          const SizedBox(width: ZSpace.md),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
+              decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(999)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.location_on_outlined, size: 18, color: z.primary),
+                const SizedBox(width: 6),
+                Flexible(child: Text(s['city'], overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+              ]),
+            ),
           ),
         ]),
-        const SizedBox(height: ZSpace.lg),
-        Text(s['greeting'], style: t.headlineMedium),
-        const SizedBox(height: 2),
-        Text(s['superTagline'], style: t.bodyLarge?.copyWith(color: z.muted)),
         const SizedBox(height: ZSpace.md),
         TextField(
           key: const Key('home-search'),
@@ -70,17 +71,52 @@ class _SuperHomeState extends State<SuperHome> {
           decoration: InputDecoration(hintText: s['searchHome'], prefixIcon: const Icon(Icons.search)),
         ),
         const SizedBox(height: ZSpace.lg),
-        Text(s['catalogTitle'], style: t.titleLarge),
+        Text(s['tabCatalog'], style: t.titleLarge),
         const SizedBox(height: ZSpace.sm),
-        ServiceCard(
-          key: const Key('open-home-services'),
-          icon: Icons.home_repair_service,
-          title: s['homeServices'],
-          body: s['homeServicesBody'],
-          onTap: () => openHomeServices(context),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: ServiceTile(
+                key: const Key('open-home-services'),
+                icon: Icons.home_repair_service,
+                title: s['homeServices'],
+                onTap: () => openHomeServices(context),
+              ),
+            ),
+            const SizedBox(width: ZSpace.md),
+            Expanded(child: ServiceTile(icon: Icons.add_circle_outline, title: s['comingSoonTitle'])),
+          ]),
         ),
-        const SizedBox(height: 10),
-        ServiceCard(icon: Icons.add_circle_outline, title: s['comingSoonTitle'], body: s['comingSoonBody']),
+        const SizedBox(height: ZSpace.lg),
+        Text(s['quickActions'], style: t.titleLarge),
+        const SizedBox(height: ZSpace.sm),
+        Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
+          FutureBuilder<List<BookingRequest>>(
+            future: _orders,
+            builder: (context, snap) {
+              final last = (snap.data ?? const <BookingRequest>[]).firstOrNull;
+              if (last == null) return const SizedBox.shrink();
+              return ActionChip(
+                key: const Key('quick-repeat'),
+                avatar: const Icon(Icons.replay, size: 18),
+                label: Text(s['repeatOrder']),
+                onPressed: () => openHomeServices(context, query: last.draft.service.title),
+              );
+            },
+          ),
+          ActionChip(
+            key: const Key('quick-addresses'),
+            avatar: const Icon(Icons.location_on_outlined, size: 18),
+            label: Text(s['addresses']),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AddressesScreen())),
+          ),
+          ActionChip(
+            key: const Key('quick-support'),
+            avatar: const Icon(Icons.support_agent_outlined, size: 18),
+            label: Text(s['support']),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen())),
+          ),
+        ]),
         FutureBuilder<List<BookingRequest>>(
           future: _orders,
           builder: (context, snap) {
@@ -102,7 +138,17 @@ class _SuperHomeState extends State<SuperHome> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       StatusChip(status: r.status, label: statusLabel(s, r.status)),
                       const SizedBox(height: ZSpace.sm),
-                      Text(r.draft.service.title, style: t.titleMedium),
+                      Text(r.draft.service.title, style: t.titleLarge),
+                      const SizedBox(height: 2),
+                      Text('${formatDay(s.lang, r.draft.slot)}, ${formatTime(r.draft.slot)}', style: t.bodyMedium?.copyWith(color: z.muted)),
+                      const SizedBox(height: ZSpace.md),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatusScreen(request: r))),
+                          child: Text(s['openOrder']),
+                        ),
+                      ),
                     ]),
                   ),
                 ),

@@ -1,0 +1,51 @@
+import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'booking_test.dart' show FakeBackend, electrician, signedIn;
+
+/// Opt-in screenshot generator for the Stitch comparison (design/super-app). NOT part of the normal run:
+///   ZANGAR_SHOTS=OUT_DIR ZANGAR_FONTS=FLUTTER_SDK/bin/cache/artifacts/material_fonts ZANGAR_DESIGN_FONTS=REPO/packages/zangar_design/fonts flutter test test/stitch_compare_test.dart
+/// Renders the real Super App shell (REAL Inter/Manrope from the design package) with TEST data from FakeBackend, 390x844 @2x like Stitch.
+Future<void> _load(String family, String file) async {
+  final l = FontLoader(family)..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File(file).readAsBytesSync()))));
+  await l.load();
+}
+
+void main() {
+  final out = Platform.environment['ZANGAR_SHOTS'];
+  final fonts = Platform.environment['ZANGAR_FONTS'];
+  final design = Platform.environment['ZANGAR_DESIGN_FONTS'];
+  final skip = out == null || fonts == null || design == null;
+
+  testWidgets('super app shell screens', skip: skip, (t) async {
+    await _load('MaterialIcons', '$fonts/MaterialIcons-Regular.otf');
+    await _load('Inter', '$design/Inter-Variable.ttf');
+    await _load('Manrope', '$design/Manrope-Variable.ttf');
+    final key = GlobalKey();
+    Future<void> shot(String id) async {
+      await t.pumpAndSettle();
+      await t.runAsync(() async {
+        final boundary = key.currentContext!.findRenderObject()! as dynamic;
+        final image = await boundary.toImage(pixelRatio: 2.0);
+        final bytes = await image.toByteData(format: ImageByteFormat.png);
+        File('$out/flutter-$id.png')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    final b = FakeBackend(services: [electrician]);
+    await signedIn(t, b, size: const Size(390, 844), wrap: (c) => RepaintBoundary(key: key, child: c), openServices: false);
+    await shot('home');
+    await t.tap(find.text('Профиль'));
+    await t.pumpAndSettle();
+    await shot('profile');
+    await t.tap(find.byKey(const Key('menu-addresses')));
+    await t.pumpAndSettle();
+    await shot('addresses');
+  });
+}
