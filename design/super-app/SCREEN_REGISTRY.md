@@ -18,3 +18,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | PRO-S01 | ZANGAR Pro: «Сегодня» (сервис-независимый, чип «Домашние услуги» + «Подключить сервис») | Launch | 501606fc074040af8ac460eb216498d2 | generated, not yet reviewed |
 | CTRL-S01 | ZANGAR Control: «Обзор» всей экосистемы (desktop; не-MVP разделы «Скоро») | Launch | 7b82e6de590e4db0a9c79cbb43f67aa9 | generated, not yet reviewed |
 | BIZ-S01 | ZANGAR Business: «Обзор» (сервис-независимый, чип «Домашние услуги», «Подключить сервис») | Launch | 489d4c2e73764f96b49546472b6c5d86 | generated, not yet reviewed |
+| DS-001 | Лист компонентов (кнопки, поля, плитки, карточка заказа, статусы, состояния, bottom sheet, диалог), Light | Platform DS | 059204b0a6884e03a3d0dbe08dbcda15 | generated, not yet reviewed |
+
+## Not done (explicit)
+Dark mode for the Super App shell (only the Home Services project has dark screens); Қазақша/English variants; SMS-code, address/maps, notifications, search and support screens; Home Services inner flow inside this project (existing HS-001…HS-028 in project `1020489410004847614` remain the source for the module); Business/Pro/Control beyond one screen each; Future Vision services catalog and universal order detail; visual review of every generated screen (no PNG inspection yet); owner approval.
