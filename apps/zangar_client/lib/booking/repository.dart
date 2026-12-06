@@ -13,6 +13,12 @@ abstract interface class BookingApi {
   Future<List<BookingRequest>> mine();
   Future<List<PriceProposal>> prices(String id);
   Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve});
+
+  /// The customer's review of a completed order, or null while there is none.
+  Future<OrderReview?> review(String id);
+  Future<OrderReview> submitReview(String id, {required int rating, String? comment});
+  Future<List<Dispute>> disputes(String id);
+  Future<Dispute> openDispute(String id, {required DisputeReason reason, required String description});
 }
 
 /// Wired into the real app until the backend contract exists: every call reports the missing contract honestly
@@ -35,4 +41,12 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi {
   Future<List<PriceProposal>> prices(String id) async => throw _e;
   @override
   Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async => throw _e;
+  @override
+  Future<OrderReview?> review(String id) async => throw _e;
+  @override
+  Future<OrderReview> submitReview(String id, {required int rating, String? comment}) async => throw _e;
+  @override
+  Future<List<Dispute>> disputes(String id) async => throw _e;
+  @override
+  Future<Dispute> openDispute(String id, {required DisputeReason reason, required String description}) async => throw _e;
 }

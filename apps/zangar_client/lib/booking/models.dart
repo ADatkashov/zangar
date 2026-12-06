@@ -92,3 +92,24 @@ class PriceProposal {
   final String? note;
   final PriceStatus status;
 }
+
+/// The customer's single review of a completed order (the server allows one per order).
+class OrderReview {
+  const OrderReview({required this.rating, this.comment});
+  final int rating;
+  final String? comment;
+}
+
+enum DisputeReason { price, quality, noShow, damage, other }
+
+enum DisputeStatus { open, resolved, rejected }
+
+/// A complaint about a completed order. The status and resolution are whatever Control decided; the app never sets them.
+class Dispute {
+  const Dispute({required this.id, required this.reason, required this.description, required this.status, this.resolution});
+  final String id;
+  final DisputeReason reason;
+  final String description;
+  final DisputeStatus status;
+  final String? resolution;
+}

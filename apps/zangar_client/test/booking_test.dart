@@ -74,6 +74,40 @@ class FakeBackend implements ServiceCatalog, BookingApi {
     final o = priceList[i];
     return priceList[i] = PriceProposal(id: o.id, kind: o.kind, title: o.title, amountTenge: o.amountTenge, status: approve ? PriceStatus.approved : PriceStatus.rejected);
   }
+
+  OrderReview? reviewOnServer;
+  List<Dispute> disputeList = [];
+  Object? reviewError;
+  Object? disputeError;
+  final submittedReviews = <String>[];
+  final openedDisputes = <String>[];
+
+  Object? feedbackLoadError;
+
+  @override
+  Future<OrderReview?> review(String id) async {
+    if (feedbackLoadError != null) throw feedbackLoadError!;
+    return reviewOnServer;
+  }
+
+  @override
+  Future<OrderReview> submitReview(String id, {required int rating, String? comment}) async {
+    submittedReviews.add('$rating:${comment ?? ''}');
+    if (reviewError != null) throw reviewError!;
+    return reviewOnServer = OrderReview(rating: rating, comment: comment == null || comment.trim().isEmpty ? null : comment.trim());
+  }
+
+  @override
+  Future<List<Dispute>> disputes(String id) async => List.of(disputeList);
+
+  @override
+  Future<Dispute> openDispute(String id, {required DisputeReason reason, required String description}) async {
+    openedDisputes.add('${reason.name}:$description');
+    if (disputeError != null) throw disputeError!;
+    final d = Dispute(id: 'd${disputeList.length + 1}', reason: reason, description: description.trim(), status: DisputeStatus.open);
+    disputeList.add(d);
+    return d;
+  }
 }
 
 const electrician = ServiceOffer(
@@ -323,8 +357,9 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<FakeBackend> arrivedWithPrice(WidgetTester t, {Size size = const Size(400, 800), double textScale = 1}) async {
+  Future<FakeBackend> arrivedWithPrice(WidgetTester t, {Size size = const Size(400, 800), double textScale = 1, BookingStatus status = BookingStatus.arrived, bool withPrice = true, void Function(FakeBackend)? setup}) async {
     final b = FakeBackend(services: [electrician]);
+    setup?.call(b);
     await signedIn(t, b, size: size, textScale: textScale);
     Future<void> tapKey(String k) async {
       await t.ensureVisible(find.byKey(Key(k)));
@@ -346,8 +381,8 @@ void main() {
     await tapKey('send');
     await pause(t);
     b
-      ..serverStatus = BookingStatus.arrived
-      ..priceList = [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.proposed)];
+      ..serverStatus = status
+      ..priceList = withPrice ? [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.proposed)] : [];
     await t.tap(find.byKey(const Key('check-status')));
     await pause(t);
     return b;
@@ -398,6 +433,115 @@ void main() {
   testWidgets('price: 320dp at 200% text does not overflow', (t) async {
     await arrivedWithPrice(t, size: const Size(320, 568), textScale: 2);
     expect(t.takeException(), isNull);
+  });
+
+  Future<FakeBackend> completedOrder(WidgetTester t) => arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false);
+
+  Future<void> showFeedback(WidgetTester t) async {
+    await t.drag(find.byType(ListView).first, const Offset(0, -500));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('feedback: not shown before the order is completed', (t) async {
+    await arrivedWithPrice(t);
+    expect(find.byKey(const Key('feedback-section')), findsNothing);
+  });
+
+  testWidgets('feedback: a completed order can be rated once; the server answer is shown', (t) async {
+    final b = await completedOrder(t);
+    await showFeedback(t);
+    await t.tap(find.byKey(const Key('fb-rate')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fb-submit')));
+    await pause(t);
+    expect(find.byKey(const Key('fb-error')), findsOneWidget, reason: 'no rating picked yet');
+    expect(b.submittedReviews, isEmpty);
+    await t.tap(find.byKey(const Key('star-4')));
+    await t.enterText(find.byKey(const Key('fb-comment')), 'Хорошо');
+    await t.tap(find.byKey(const Key('fb-submit')));
+    await pause(t);
+    expect(b.submittedReviews, ['4:Хорошо']);
+    await showFeedback(t);
+    expect(find.byKey(const Key('fb-review')), findsOneWidget);
+    expect(find.text('★★★★☆'), findsOneWidget);
+    expect(find.byKey(const Key('fb-rate')), findsNothing);
+  });
+
+  testWidgets('feedback: an already-reviewed answer closes the form and shows the saved review', (t) async {
+    final b = await completedOrder(t);
+    await showFeedback(t);
+    await t.tap(find.byKey(const Key('fb-rate')));
+    await t.pumpAndSettle();
+    b
+      ..reviewError = const BookingApiException(409, 'already_reviewed')
+      ..reviewOnServer = const OrderReview(rating: 5);
+    await t.tap(find.byKey(const Key('star-5')));
+    await t.tap(find.byKey(const Key('fb-submit')));
+    await pause(t);
+    await showFeedback(t);
+    expect(find.byKey(const Key('fb-review')), findsOneWidget);
+  });
+
+  testWidgets('feedback: reporting a problem needs a description, sends one report, then shows it as under review', (t) async {
+    final b = await completedOrder(t);
+    await showFeedback(t);
+    await t.tap(find.byKey(const Key('fb-report')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fb-dispute-submit')));
+    await pause(t);
+    expect(find.byKey(const Key('fb-error')), findsOneWidget);
+    expect(b.openedDisputes, isEmpty);
+    await t.tap(find.byKey(const Key('reason-noShow')));
+    await t.enterText(find.byKey(const Key('fb-description')), 'Мастер не приехал');
+    await t.tap(find.byKey(const Key('fb-dispute-submit')));
+    await pause(t);
+    expect(b.openedDisputes, ['noShow:Мастер не приехал']);
+    await showFeedback(t);
+    expect(find.text('На рассмотрении'), findsOneWidget);
+    expect(find.byKey(const Key('fb-dispute-exists')), findsOneWidget);
+    expect(find.byKey(const Key('fb-report')), findsNothing);
+  });
+
+  testWidgets('feedback: a resolved report shows the decision and allows a new report', (t) async {
+    final b = FakeBackend(services: [electrician])..disputeList = [const Dispute(id: 'd9', reason: DisputeReason.price, description: 'Дорого', status: DisputeStatus.resolved, resolution: 'Скидка 10%')];
+    await signedIn(t, b);
+    Future<void> tapKey(String k) async {
+      await t.ensureVisible(find.byKey(Key(k)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(k)));
+    }
+
+    await tapKey('service-el');
+    await pause(t);
+    await tapKey('pick-date');
+    await pause(t);
+    await tapKey('slot-14:00');
+    await t.ensureVisible(find.byKey(const Key('street')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('street')), 'ул. Абая 1');
+    await t.pump();
+    await tapKey('check-request');
+    await pause(t);
+    await tapKey('send');
+    await pause(t);
+    b.serverStatus = BookingStatus.completed;
+    await t.tap(find.byKey(const Key('check-status')));
+    await pause(t);
+    await showFeedback(t);
+    expect(find.text('Решено'), findsOneWidget);
+    expect(find.textContaining('Скидка 10%'), findsOneWidget);
+    expect(find.byKey(const Key('fb-report')), findsOneWidget);
+  });
+
+  testWidgets('feedback: a load failure is shown with a retry, not as an empty section', (t) async {
+    final b = await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false, setup: (f) => f.feedbackLoadError = StateError('offline'));
+    await showFeedback(t);
+    expect(find.byKey(const Key('fb-load-failed')), findsOneWidget);
+    expect(find.byKey(const Key('fb-rate')), findsNothing);
+    b.feedbackLoadError = null;
+    await t.tap(find.byKey(const Key('fb-retry')));
+    await pause(t);
+    expect(find.byKey(const Key('fb-rate')), findsOneWidget);
   });
 }
 

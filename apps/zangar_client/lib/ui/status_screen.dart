@@ -4,6 +4,7 @@ import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/scope.dart';
 import 'components.dart';
+import 'feedback_section.dart';
 import 'requests_tab.dart' show statusLabel;
 import 'strings.dart';
 import 'strings_booking.dart';
@@ -227,6 +228,10 @@ class _StatusScreenState extends State<StatusScreen> {
               const SizedBox(height: ZSpace.sm),
               Text(_priceMessage!, key: const Key('price-message'), style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600)),
             ],
+          ],
+          if (_r.status == BookingStatus.completed) ...[
+            const SizedBox(height: ZSpace.lg),
+            FeedbackSection(key: const Key('feedback-section'), bookingId: _r.id),
           ],
           const SizedBox(height: ZSpace.lg),
           ZCard(
