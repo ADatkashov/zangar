@@ -38,6 +38,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-007 | Уведомления | Launch light | c7057a1c56d0479d9d796fca04131618 (png 23409c90ef344e638e15939d4e12a25f) | generated, awaiting inspection |
 | SH-008 | Мои адреса | Launch light | b8a9090683ce42b292aa78d740f04a44 (png 5c583fa88e4346de9b09bb005f1ecd14) | generated, awaiting inspection |
 | SH-009 | Настройки | Launch light | 38003dc7ba094e2ba10dd497c9d8574d (png 19790f525cb340328113f759eea4cf4f) | generated, awaiting inspection |
+| SH-010 | Поддержка | Launch light | e167a3c97a734917bf9d0f35ab8e138c (png 52f518a45dfd46a293210d6fc2741fc7) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Dark mode for the Super App shell (only the Home Services project has dark screens); Қазақша/English variants; SMS-code, address/maps, notifications, search and support screens; Home Services inner flow inside this project (existing HS-001…HS-028 in project `1020489410004847614` remain the source for the module); Business/Pro/Control beyond one screen each; Future Vision services catalog and universal order detail; visual review of every generated screen (no PNG inspection yet); owner approval.
