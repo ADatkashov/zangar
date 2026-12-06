@@ -66,3 +66,4 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - SH-012 v1: tile labels Ремонт/Уборка/Сантехника/Электрика were invented (real catalog comes from the API) -> regenerated as v2 with icons only; opened, OK. Note: edit_screens on this screen changed the HTML in place but the PNG stayed stale; always regenerate or verify the PNG file id changed.
 - SH-011 splash: PNG came back inline and could not be decoded, so only the HTML source was read. Needs a visual check.
 - Not made yet: onboarding 2 and 3, server-error / reconnect / loading states, dark variants of these.
+- SH-014 and SH-015 opened: copy matches real behaviour (statuses, confirm + review), no promises. Minor: illustration circle size/position not identical across onboarding steps 1-3 — make consistent in Flutter (fixed illustration box). Onboarding set (3 steps) complete in light mode; dark variants not made.

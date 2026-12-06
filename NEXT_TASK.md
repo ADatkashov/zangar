@@ -360,5 +360,5 @@ NEXT ACTION: reviews and disputes backend (V6) with tests and OpenAPI, then clie
 
 ## Design pass status (session update)
 - Verified by opening images: HS-C01 v2, HS-C02 v2, HS-C03, CTRL-S02 v2 (+ earlier fixes listed in design/super-app/REVIEW.md).
-- Dark done: CTRL-S01D, CTRL-S02D, HS-C01D..C03D. Splash (SH-011, PNG not viewed), onboarding 1 (SH-012 v2), offline (SH-013) made. Next action: onboarding 2-3, server-error/reconnect/loading states, their dark variants; then Pro and Business flows.
+- Dark done: CTRL-S01D, CTRL-S02D, HS-C01D..C03D. Splash (SH-011, PNG not viewed), onboarding 1 (SH-012 v2), offline (SH-013) made. Onboarding 1-3 done (light). Next action: server-error/reconnect/loading states, dark variants of splash/onboarding/offline; then Pro and Business flows.
 - Not done: dark HS-C01..C03/CTRL-S02, splash/onboarding/error/offline screens, Business/Pro full flows, KK/EN variants, instrumented contrast check, Flutter implementation, APKs. PR #120 stays Draft; merge/ready-for-review not performed from this session.

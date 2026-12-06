@@ -67,8 +67,8 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-011 | Splash | Launch light | 4fd9df02382c4dd3b6c5c4f980b55aea (png 3a680e71e4644830836a2ee160cf61aa) | generated; HTML source read (Z mark, wordmark, progress bar, no other text); PNG NOT viewed |
 | SH-012 | Онбординг 1 из 3 | Launch light | b28a31b3279b4bc287a15101a5d98300 (png 6ab4b1a06e274d1b8af7610f7a92bfb6) | v1 opened: invented service labels on tiles -> superseded by SH-012 v2 (in-place edit left a stale screenshot, so not trusted) |
 | SH-012 v2 | Онбординг 1 из 3, плитки только с иконками | Launch light | c55db47c8ffb4cdcbe1be80c635e3cc0 (png 26af0e6ad0d24bef86e231e14e26d137) | generated, VISUALLY CHECKED |
-| SH-014 | Онбординг 2 из 3 (статус заказа) | Launch light | 2dbfa42c37464b4293d7a0c38e971b84 (png 903628f83a6e4eaaa30c215482a58ebe) | generated, awaiting inspection |
-| SH-015 | Онбординг 3 из 3 (подтвердить и оценить) | Launch light | 8f47ad55011f4701acd1829ffa4f99cc (png ffa4e7c34dce4d1db8562ae2afc9e4c8) | generated, awaiting inspection |
+| SH-014 | Онбординг 2 из 3 (статус заказа) | Launch light | 2dbfa42c37464b4293d7a0c38e971b84 (png 903628f83a6e4eaaa30c215482a58ebe) | generated, VISUALLY CHECKED (illustration size/position differs slightly between steps 1-3) |
+| SH-015 | Онбординг 3 из 3 (подтвердить и оценить) | Launch light | 8f47ad55011f4701acd1829ffa4f99cc (png ffa4e7c34dce4d1db8562ae2afc9e4c8) | generated, VISUALLY CHECKED (illustration size/position differs slightly between steps 1-3) |
 | SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, VISUALLY CHECKED (title wraps to two lines, acceptable) |
 
 ## Not done (explicit)
