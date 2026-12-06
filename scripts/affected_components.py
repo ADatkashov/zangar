@@ -11,6 +11,7 @@ APPS = {"client", "business", "pro", "control"}
 # A change inside them selects only that component. Only the published contract directory
 # (platform/<name>/contract/) fans out to declared dependents and apps (consumer compatibility).
 PLATFORM = {"identity"}
+APP_PACKAGES = {"zangar_identity", "zangar_design"}
 
 def affected(paths, services):
     all_components = set(services) | {"app:" + a for a in APPS}
@@ -22,12 +23,12 @@ def affected(paths, services):
             selected.add(parts[1])
             if parts[2] != "contract":
                 isolated.add(parts[1])
-        elif len(parts) >= 3 and parts[0] == "packages" and parts[1] == "zangar_identity":
-            selected.update("app:" + a for a in APPS)   # shared SDK: its consumers are the four apps, not the backends
+        elif len(parts) >= 3 and parts[0] == "packages" and parts[1] in APP_PACKAGES:
+            selected.update("app:" + a for a in APPS)
         elif len(parts) >= 3 and parts[0] == "services" and parts[1] in services:
             selected.add(parts[1])
-        elif len(parts) >= 3 and parts[0] == "apps" and parts[1] in APPS:
-            selected.add("app:" + parts[1])
+        elif len(parts) >= 3 and parts[0] == "apps" and parts[1].removeprefix("zangar_") in APPS:
+            selected.add("app:" + parts[1].removeprefix("zangar_"))
         elif path.endswith(".md") and (len(parts) == 1 or parts[0] == "architecture"):
             continue
         else:

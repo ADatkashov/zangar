@@ -1,12 +1,13 @@
 name: Client app
 # Independent pipeline of the ZANGAR consumer app (apps/zangar_client). Runs for the app and for the shared identity SDK it
-# depends on. No deployment, no secrets: it analyzes, tests and builds a DEV-signed Android APK as a downloadable artifact.
+# depends on, the shared design and the backend contract. No deployment, no secrets: it analyzes, tests and builds a DEV-signed Android APK as a downloadable artifact.
 on:
   pull_request:
     paths:
       - 'apps/zangar_client/**'
       - 'packages/zangar_identity/**'
       - 'packages/zangar_design/**'
+      - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/client-app.yml'
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'apps/zangar_client/**'
       - 'packages/zangar_identity/**'
       - 'packages/zangar_design/**'
+      - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/client-app.yml'
   workflow_dispatch:
 permissions:
