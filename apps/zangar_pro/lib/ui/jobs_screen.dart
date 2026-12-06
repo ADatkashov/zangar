@@ -24,9 +24,14 @@ String statusLabel(Strings s, JobStatus st) => switch (st) {
 
 /// The specialist's jobs, read from the server. Sorted by time, not filtered: finished jobs stay visible below the active ones.
 class JobsScreen extends StatefulWidget {
-  const JobsScreen({super.key, required this.api, required this.onSignOut});
+  const JobsScreen({super.key, required this.api, this.onSignOut, this.history});
   final JobsApi api;
-  final VoidCallback onSignOut;
+
+  /// Shown as an app-bar action only when set (the shell keeps sign-out in the profile).
+  final VoidCallback? onSignOut;
+
+  /// `null`: every job; `false`: active jobs only; `true`: completed jobs only.
+  final bool? history;
 
   @override
   State<JobsScreen> createState() => _JobsScreenState();
@@ -74,10 +79,10 @@ class _JobsScreenState extends State<JobsScreen> {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(s['jobs']),
+        title: Text(widget.history == null ? s['jobs'] : widget.history! ? s['tabHistory'] : s['tabActive']),
         actions: [
           IconButton(key: const Key('refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
-          IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
+          if (widget.onSignOut != null) IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
         ],
       ),
       body: _body(s),
@@ -97,12 +102,13 @@ class _JobsScreenState extends State<JobsScreen> {
       }
       return ZErrorState(key: const Key('jobs-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
-    final jobs = [..._jobs!]..sort((a, b) {
+    final jobs = _jobs!.where((j) => widget.history == null || (j.status == JobStatus.completed) == widget.history).toList()
+      ..sort((a, b) {
         final ac = a.status == JobStatus.completed ? 1 : 0, bc = b.status == JobStatus.completed ? 1 : 0;
         return ac != bc ? ac - bc : a.slot.compareTo(b.slot);
       });
     if (jobs.isEmpty) {
-      return ZEmptyState(key: const Key('jobs-empty'), title: s['jobsEmptyTitle'], message: s['jobsEmptyBody'], actionLabel: s['refresh'], onAction: _load);
+      return ZEmptyState(key: const Key('jobs-empty'), title: widget.history == null ? s['jobsEmptyTitle'] : widget.history! ? s['historyEmptyTitle'] : s['activeEmptyTitle'], message: widget.history == null ? s['jobsEmptyBody'] : widget.history! ? s['historyEmptyBody'] : s['activeEmptyBody'], actionLabel: s['refresh'], onAction: _load);
     }
     return RefreshIndicator(
       onRefresh: _load,
