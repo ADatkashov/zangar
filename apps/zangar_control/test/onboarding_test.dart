@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/disputes/models.dart';
+import 'package:zangar_control/partners/partners_api.dart';
+import 'package:zangar_control/ui/onboarding_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+class FakePartners implements PartnersApi {
+  Object? partnerError;
+  final calls = <String>[];
+
+  @override
+  Future<Partner> createPartner({required String name, required String memberSubject}) async {
+    calls.add('partner:$name:$memberSubject');
+    if (partnerError != null) throw partnerError!;
+    return Partner(id: 'p1', name: name);
+  }
+
+  @override
+  Future<Specialist> createSpecialist(String partnerId, {required String name, String? memberSubject}) async {
+    calls.add('specialist:$partnerId:$name:${memberSubject ?? ''}');
+    return Specialist(id: 's${calls.length}', name: name, linked: (memberSubject ?? '').trim().isNotEmpty);
+  }
+}
+
+Future<void> pump(WidgetTester t, FakePartners api, {Size size = const Size(400, 800), double textScale = 1}) async {
+  t.view.physicalSize = size * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  t.platformDispatcher.localesTestValue = [const Locale('ru')];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(MaterialApp(
+    theme: zangarLightTheme(),
+    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: OnboardingScreen(api: api),
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('empty fields are not sent', (t) async {
+    final api = FakePartners();
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('create-partner')));
+    await t.pumpAndSettle();
+    expect(find.text('Заполните обязательные поля.'), findsOneWidget);
+    expect(api.calls, isEmpty);
+  });
+
+  testWidgets('partner is created, then specialists are added with and without an account', (t) async {
+    final api = FakePartners();
+    await pump(t, api);
+    await t.enterText(find.byKey(const Key('partner-name')), 'Мастер Плюс');
+    await t.enterText(find.byKey(const Key('partner-subject')), 'sub-1');
+    await t.tap(find.byKey(const Key('create-partner')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('partner-created')), findsOneWidget);
+
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Ерлан');
+    await t.tap(find.byKey(const Key('add-specialist')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Айдар');
+    await t.enterText(find.byKey(const Key('specialist-subject')), 'sub-2');
+    await t.tap(find.byKey(const Key('add-specialist')));
+    await t.pumpAndSettle();
+
+    expect(api.calls, ['partner:Мастер Плюс:sub-1', 'specialist:p1:Ерлан:', 'specialist:p1:Айдар:sub-2']);
+    expect(find.text('Без аккаунта: войти пока не может'), findsOneWidget);
+    expect(find.text('Может войти в приложение Pro'), findsOneWidget);
+  });
+
+  testWidgets('409 shows that the user already has a partner and creates nothing', (t) async {
+    final api = FakePartners()..partnerError = const ControlApiException(409, 'member_already_linked');
+    await pump(t, api);
+    await t.enterText(find.byKey(const Key('partner-name')), 'A');
+    await t.enterText(find.byKey(const Key('partner-subject')), 's');
+    await t.tap(find.byKey(const Key('create-partner')));
+    await t.pumpAndSettle();
+    expect(find.text('Этот пользователь уже привязан к партнёру.'), findsOneWidget);
+    expect(find.byKey(const Key('partner-created')), findsNothing);
+  });
+
+  testWidgets('fits 320 dp at 200 % text', (t) async {
+    await pump(t, FakePartners(), size: const Size(320, 640), textScale: 2);
+    expect(t.takeException(), isNull);
+  });
+}

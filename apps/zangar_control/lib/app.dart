@@ -3,13 +3,15 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
+import 'partners/partners_api.dart';
 import 'ui/queue_screen.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatelessWidget {
-  const ControlApp({super.key, required this.auth, required this.api});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners});
   final ControlAuth auth;
   final DisputesApi api;
+  final PartnersApi partners;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class ControlApp extends StatelessWidget {
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const Scaffold(body: Center(child: CircularProgressIndicator())),
-          ControlAuthPhase.signedIn => QueueScreen(api: api, onSignOut: auth.signOut),
+          ControlAuthPhase.signedIn => QueueScreen(api: api, partners: partners, onSignOut: auth.signOut),
           _ => SignInScreen(auth: auth),
         },
       ),
