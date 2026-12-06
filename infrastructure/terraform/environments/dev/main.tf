@@ -39,6 +39,6 @@ module "render" {
     OIDC_ISSUER          = var.oidc_issuer
     OIDC_AUDIENCE        = "zangar-api"
     OIDC_JWK_SET_URI     = "${var.oidc_issuer}/protocol/openid-connect/certs"
-    OIDC_ALLOWED_CLIENTS = "zangar-client,zangar-business,zangar-control"
+    OIDC_ALLOWED_CLIENTS = "zangar-client,zangar-business,zangar-pro,zangar-control"
   }
 }
