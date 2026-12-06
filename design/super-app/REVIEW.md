@@ -67,3 +67,4 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - SH-011 splash: PNG came back inline and could not be decoded, so only the HTML source was read. Needs a visual check.
 - Not made yet: onboarding 2 and 3, server-error / reconnect / loading states, dark variants of these.
 - SH-014 and SH-015 opened: copy matches real behaviour (statuses, confirm + review), no promises. Minor: illustration circle size/position not identical across onboarding steps 1-3 — make consistent in Flutter (fixed illustration box). Onboarding set (3 steps) complete in light mode; dark variants not made.
+- SH-016 server error and SH-017 Заказы loading skeleton opened: OK. Copy is neutral (no error codes, no promises), one action «Повторить»; skeleton has the unified top bar and bottom nav with «Заказы» active. Not made yet: reconnect state, dark variants of splash/onboarding/offline/error/loading.

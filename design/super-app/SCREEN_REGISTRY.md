@@ -69,8 +69,8 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-012 v2 | Онбординг 1 из 3, плитки только с иконками | Launch light | c55db47c8ffb4cdcbe1be80c635e3cc0 (png 26af0e6ad0d24bef86e231e14e26d137) | generated, VISUALLY CHECKED |
 | SH-014 | Онбординг 2 из 3 (статус заказа) | Launch light | 2dbfa42c37464b4293d7a0c38e971b84 (png 903628f83a6e4eaaa30c215482a58ebe) | generated, VISUALLY CHECKED (illustration size/position differs slightly between steps 1-3) |
 | SH-015 | Онбординг 3 из 3 (подтвердить и оценить) | Launch light | 8f47ad55011f4701acd1829ffa4f99cc (png ffa4e7c34dce4d1db8562ae2afc9e4c8) | generated, VISUALLY CHECKED (illustration size/position differs slightly between steps 1-3) |
-| SH-016 | Ошибка сервера | Launch light | 3e4f297d606747f3af5deebb64b49b66 (png 26a9fa81c6074e19b1418dc7478b19fa) | generated, awaiting inspection |
-| SH-017 | Заказы: загрузка (skeleton) | Launch light | de15d1de42c54c35a4ac627d65585dbc (png fb09376f45b74eef8576c1ea2664935a) | generated, awaiting inspection |
+| SH-016 | Ошибка сервера | Launch light | 3e4f297d606747f3af5deebb64b49b66 (png 26a9fa81c6074e19b1418dc7478b19fa) | generated, VISUALLY CHECKED |
+| SH-017 | Заказы: загрузка (skeleton) | Launch light | de15d1de42c54c35a4ac627d65585dbc (png fb09376f45b74eef8576c1ea2664935a) | generated, VISUALLY CHECKED |
 | SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, VISUALLY CHECKED (title wraps to two lines, acceptable) |
 
 ## Not done (explicit)
