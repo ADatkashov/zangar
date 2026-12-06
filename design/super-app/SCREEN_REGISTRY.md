@@ -78,6 +78,13 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-016D | Ошибка сервера (dark) | Launch dark | 0226468444434dbba2f0fedd483a999a (png 5abdc3cd597747f3a3f2a73bcefb8586) | generated, VISUALLY CHECKED |
 | SH-017D | Заказы: загрузка (dark) | Launch dark | 12b227a6fc024081afb32bbc48d2af3d (png 53381b8cef974bf387c670d5d56f4742) | generated, VISUALLY CHECKED |
 | SH-018D | Повторное подключение (dark) | Launch dark | 16c850acd6ce42aab4c32abb5aa90d01 (png e1c7a008bd5046b8bffbd115d45d8b48) | generated, VISUALLY CHECKED |
+| SH-001 v2 | Главная v2 — ОТКЛОНЕНА: «Гарантия на работы 30 дней» (выдумана), «Проверьте электрику перед зимой», поиск, быстрые действия без API | — | 2404bda508ab426f92aaa04ba491c5a2 (png 8cf601f44b65403498898def11399461) | opened, REJECTED (invented guarantee/promo) |
+| SH-001 v3 | Главная (Launch): сервис «Домашние услуги» + активный заказ, без поиска/промо | Launch light | 64ce14cef1984f60b838eea72c45c715 (png 2f6297f3d320429c98f485befcddf0c1) | generated, awaiting inspection |
+| SH-001D v3 | Главная (Launch) dark | Launch dark | 762d1a024e2441159abb69b27ee40ac3 (png b66478021207494783f525e529c5d86e) | generated, awaiting inspection |
+| PRO-J01 | Pro: Задания (список, статусы) | Launch light | d35920a23ff8457082fd93f330e0e3ce (png 4e9efe58d82f46f19d3a661034ea80f7) | generated, awaiting inspection |
+| PRO-J02 | Pro: Задание — новое (Принять / Отклонить) | Launch light | bb58ff4e06cd485cb41af3f25dda3d42 (png 3a9880130f7c4dfe95708cd71b629a76) | generated, awaiting inspection |
+| PRO-J03 | Pro: Задание — в работе (этапы, цена, фото, Завершить) | Launch light | b1ccf043667f47caaef420e20a19d0a5 (png 64c4e5a0045643fb921a16af28c3f8b3) | generated, awaiting inspection |
+| PRO-J04 | Pro: Предложить цену (estimate / extra) | Launch light | 0b80490b9404456db85a477898b3e05e (png 9bcd0270b20147b8af5f91c28f38ffff) | generated, awaiting inspection |
 | SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, VISUALLY CHECKED |
 | SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, PNG NOT viewed (came back inline); needs visual check |
 | SH-011D v2 | Заставка (dark), трек прогресса #262936 (v1 `20ef5f33…` superseded: трек #a8aabc сливался с полосой #b8c4ff) | Launch dark | 6264636d98d5448790ee04e4da54c341 (png af49c4a780544b639d65c76345e56db4) | HTML verified (track bg-[#262936]); PNG NOT viewed |
