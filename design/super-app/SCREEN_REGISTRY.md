@@ -24,12 +24,12 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-002D | Сервисы — DARK | Launch dark | b58b9c8497014e848e18395f31c4a363 | generated |
 | SH-003D | Заказы — DARK | Launch dark | edd1ac3fc06142eba310210c41a056e5 | generated |
 | SH-004D | Профиль — DARK | Launch dark | cd2f456c0c4445b68c1ac4e930d40db9 | generated |
-| SH-002 v2 | Сервисы, единая верхняя панель (v1 `86f24f20…` без панели) | Launch light | c65f4ffa49a048a2847626dc8c6e37e3 | edit, awaiting inspection |
-| SH-003 v2 | Заказы, единая верхняя панель (v1 `88cb26d5…`) | Launch light | 69944f986f9b46f195efef16f533dcda | edit, awaiting inspection |
-| SH-004 v2 | Профиль, единая верхняя панель (v1 `8ace1f08…`) | Launch light | fd4de4dea6554cd4bdff49201b558d57 | edit, awaiting inspection |
-| SH-002D v2 | Сервисы DARK, единая панель (v1 `b58b9c84…`) | Launch dark | 14a0ab9876854b3d9fab971608f1853f | edit, awaiting inspection |
-| SH-003D v2 | Заказы DARK, единая панель (v1 `edd1ac3f…`) | Launch dark | be234765efa6409fa98f20ea941611ec | edit, awaiting inspection |
-| SH-004D v2 | Профиль DARK, единая панель (v1 `cd2f456c…`) | Launch dark | d132d65b1ede4723aad2971e5c74de8a | edit, awaiting inspection |
+| SH-002 v2 | Сервисы, единая верхняя панель (v1 `86f24f20…` без панели) | Launch light | c65f4ffa49a048a2847626dc8c6e37e3 | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
+| SH-003 v2 | Заказы, единая верхняя панель (v1 `88cb26d5…`) | Launch light | 69944f986f9b46f195efef16f533dcda | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
+| SH-004 v2 | Профиль, единая верхняя панель (v1 `8ace1f08…`) | Launch light | fd4de4dea6554cd4bdff49201b558d57 | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
+| SH-002D v2 | Сервисы DARK, единая панель (v1 `b58b9c84…`) | Launch dark | 14a0ab9876854b3d9fab971608f1853f | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
+| SH-003D v2 | Заказы DARK, единая панель (v1 `edd1ac3f…`) | Launch dark | be234765efa6409fa98f20ea941611ec | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
+| SH-004D v2 | Профиль DARK, единая панель (v1 `cd2f456c…`) | Launch dark | d132d65b1ede4723aad2971e5c74de8a | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
 
 ## Not done (explicit)
 Dark mode for the Super App shell (only the Home Services project has dark screens); Қазақша/English variants; SMS-code, address/maps, notifications, search and support screens; Home Services inner flow inside this project (existing HS-001…HS-028 in project `1020489410004847614` remain the source for the module); Business/Pro/Control beyond one screen each; Future Vision services catalog and universal order detail; visual review of every generated screen (no PNG inspection yet); owner approval.

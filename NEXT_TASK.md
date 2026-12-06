@@ -355,3 +355,5 @@ Verified locally (PostgreSQL 16 on 5544): backend suite 65 tests, 0 failures (Ph
 Not done: photo screens in Pro/Client/Business (blocked in practice by no storage provider), reviews, disputes, Control app, maps/notifications interfaces behind flags, Business reschedule UI and services/prices editor, hardening, golden comparison with Stitch PNGs, multi-role E2E, signed DEV APK.
 Owner items: approve DEV DB/deploy workflows; registry credential or public GHCR; APK signing key; branch protection; SMS/payment/maps/object-storage provider approval; delete stray Stitch screens.
 NEXT ACTION: reviews and disputes backend (V6) with tests and OpenAPI, then client/business UI; then Control app.
+
+- Super App design (2026-12-06): second visual pass done on all generated Stitch screens (see design/super-app/REVIEW.md). Open: fix HS-M01/BIZ-S01 top bars, dark shell minor residuals; missing screens (SMS code, search, notifications, addresses, map pick, settings, support, states, KK/EN) NOT created; Flutter implementation, DEV APK and merge to main NOT started (need owner confirmation; work stays on branch ccr-26a02a5d-vxkbb7, PR #120).
