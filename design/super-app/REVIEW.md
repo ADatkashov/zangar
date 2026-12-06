@@ -24,3 +24,10 @@ Known tool quirks: Stitch generated ROUND_EIGHT although ROUND_TWELVE was set; g
 | DS-001 component sheet | OK: buttons, inputs, tile, order card, status pills (icon+text), skeleton/empty/error/offline, language sheet, confirm dialog. Stitch roundness is 8, TOKENS.md says 12 — Flutter `zangar_design` stays authoritative. |
 
 Not re-generated or edited in this pass: no defect above was fixed through Stitch yet; the screens remain as listed. Statuses VERIFIED apply only to screens opened as images.
+
+## Third pass (fixes and new screens, all opened as PNG)
+
+Fixes confirmed: HS-M01 v2 (top bar: back+ZANGAR, location chip, bell with dot, title row), BIZ-S01 v2 (wordmark and organization chip on one line), CTRL-S01 v2 («Скоро» on Заказы/Споры, «Журнал действий» fills the empty area). Residual on CTRL-S01 v2: KPI card «Открытые споры» and text «Открытых споров нет» still contradict the «Споры — скоро» title.
+
+New screens (light only): AUTH-002 SMS code, SH-006 search, SH-007 notifications, SH-008 addresses, SH-009 settings, SH-010 support.
+Defects, NOT fixed: SH-006 placeholder is truncated («…или зак»); SH-009 title is centred while the other sub-screens are left-aligned; SH-010 contains invented product claims («Отвечаем в течение пары минут», «Бесплатная отмена за 2 часа») — must be confirmed or removed before Flutter; SH-008/SH-009/SH-010 have no dark variant; AUTH-002 resend is a timer text only (no active resend state).
