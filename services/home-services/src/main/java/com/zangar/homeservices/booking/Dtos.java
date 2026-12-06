@@ -105,4 +105,7 @@ public final class Dtos {
 
     public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
                               String createdAt, String resolvedAt) {}
+
+    /** The customer's confirmation that the job was completed. */
+    public record CompletionView(UUID bookingId, String confirmedAt) {}
 }

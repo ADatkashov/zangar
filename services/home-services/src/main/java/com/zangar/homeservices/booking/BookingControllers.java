@@ -251,6 +251,14 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     ReviewView partnerReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerReview(jwt.getSubject(), id); }
 
+    @PostMapping("/booking-requests/{id}/confirm-completion")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    CompletionView confirmCompletion(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.confirmCompletion(jwt.getSubject(), id); }
+
+    @GetMapping("/booking-requests/{id}/completion")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    CompletionView consumerCompletion(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.consumerCompletion(jwt.getSubject(), id); }
+
     @PostMapping("/booking-requests/{id}/disputes")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<DisputeView> openDispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody OpenDispute body) {
