@@ -16,7 +16,9 @@
 - DEV APK from main `270786c`: Client app run 47676836652, artifact `zangar-client-dev-apk` (valid until 2027-01-05). It is debug-signed with a per-runner key: updating over an older build needs uninstall first. Owner action for stable updates: provide a DEV keystore as a GitHub secret (not in Git); then wire it in `android/app/build.gradle.kts`.
 - Not verified: Home Services end-to-end on a device against DEV, goldens, KK copy by a native speaker. Sign-in screen still shows the toolbox icon (Home Services branding): replace with the neutral ZANGAR mark.
 - Backend gaps stated honestly: no address, notification, organisation or support-chat API.
-- Next (in order): P1 Pro app shell on `zangar_design`, P2 Business, P3 Control, then cross-app E2E. Also: neutral logo on sign-in, stable DEV signing, in-app auth stays as is (native phone sign-in already exists).
+- **PR E MERGED (#124, `1ec0504`) Pro shell**: splash, tabs Active/History/Profile, theme + KK/RU/EN, help text; Pro run 47679795034, APK artifact 16000876567. **PR F MERGED (#125, `c4efaa7`) Business**: profile tab, splash; Business run 47681425838, APK 16001530445. **PR G MERGED (#126, `f345b7d`) Control**: Reports/Partners/Profile tabs, splash; Control run 47683389814, APK 16000999584. All four apps run the emulator smoke in CI (install, launch, light/dark screenshots, no crash); sign-in is not automated. A transient NDK download failure on a runner was re-run once and passed.
+- NOT verified for Pro/Business/Control: device run with real accounts against DEV, KK copy by a native speaker, goldens.
+- Next (in order): neutral ZANGAR mark on the Client sign-in (still a toolbox icon); stable DEV signing (owner provides a keystore secret); move the duplicated `AppSettings` into a shared package; end-to-end device pass across all four apps (owner phone or a keyed emulator flow); photo upload needs object storage (owner decision).
 
 
 ## Current checkpoint — 2026-12-05 (session after Codex limit), main `c70004c`
