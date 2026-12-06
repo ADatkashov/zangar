@@ -13,7 +13,7 @@ class Strings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
-      'phoneTitle': 'Вход по номеру телефона',
+      'phoneTitle': 'Вход в ZANGAR',
       'phoneBody': 'Мы отправим SMS с кодом. Пароль не нужен.',
       'phoneLabel': 'Номер телефона',
       'phoneHint': '+7 701 123 45 67',
@@ -23,7 +23,7 @@ class Strings {
       'phoneRateLimited': 'Слишком много попыток. Попробуйте позже.',
       'phoneDeliveryFailed': 'Не удалось отправить SMS. Попробуйте ещё раз чуть позже.',
       'phoneNetwork': 'Нет связи с сервером. Проверьте интернет и повторите.',
-      'codeTitle': 'Введите код из SMS',
+      'codeTitle': 'Введите код',
       'codeSentTo': 'Код отправлен на',
       'codeLabel': 'Код из SMS',
       'confirm': 'Подтвердить',
@@ -62,7 +62,7 @@ class Strings {
       'env': 'Окружение',
     },
     'kk': {
-      'phoneTitle': 'Телефон нөмірі арқылы кіру',
+      'phoneTitle': 'ZANGAR-ға кіру',
       'phoneBody': 'Біз кодпен SMS жібереміз. Құпиясөз қажет емес.',
       'phoneLabel': 'Телефон нөмірі',
       'phoneHint': '+7 701 123 45 67',
@@ -111,7 +111,7 @@ class Strings {
       'env': 'Орта',
     },
     'en': {
-      'phoneTitle': 'Sign in with your phone number',
+      'phoneTitle': 'Sign in to ZANGAR',
       'phoneBody': 'We will text you a code. No password needed.',
       'phoneLabel': 'Phone number',
       'phoneHint': '+7 701 123 45 67',

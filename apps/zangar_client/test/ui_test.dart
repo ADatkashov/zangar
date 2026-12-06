@@ -61,6 +61,33 @@ void main() {
     expect(h.browser.calls, 0);
   });
 
+  testWidgets('SMS is one editable field and stays usable at 320 dp with large text', (t) async {
+    t.view.devicePixelRatio = 2;
+    t.view.physicalSize = const Size(640, 1136);
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    final h = await boot(t, locale: const Locale('kk'));
+    await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.ensureVisible(find.byKey(const Key('sign-in')));
+    await t.tap(find.byKey(const Key('sign-in')));
+    await settle(t);
+    expect(t.takeException(), isNull);
+    expect(find.byType(EditableText), findsOneWidget);
+
+    await t.enterText(find.byKey(const Key('code-field')), '12 34-56');
+    final field = t.widget<TextField>(find.byKey(const Key('code-field')));
+    expect(field.controller!.text, '123456');
+    expect(field.autofillHints, contains(AutofillHints.oneTimeCode));
+    await t.ensureVisible(find.byKey(const Key('confirm')));
+    await t.tap(find.byKey(const Key('confirm')));
+    await settle(t);
+    expect(find.byKey(const Key('super-home')), findsOneWidget);
+    expect(h.browser.calls, 0);
+  });
+
   testWidgets('the number must look like a phone number: the field shows the reason and nothing is sent', (t) async {
     final h = await boot(t);
     await t.enterText(find.byKey(const Key('phone-field')), '12');

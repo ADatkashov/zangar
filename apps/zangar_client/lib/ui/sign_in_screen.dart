@@ -27,6 +27,7 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _phone = TextEditingController();
   final _code = TextEditingController();
+  final _codeFocus = FocusNode();
   Timer? _tick;
   bool _resent = false;
 
@@ -44,7 +45,9 @@ class _SignInScreenState extends State<SignInScreen> {
 
   void _onChange() {
     // a new code screen starts with an empty field; a dead or wrong code keeps what was typed so it can be corrected
-    if (c.phase != SignInPhase.codeEntry && c.phase != SignInPhase.verifying) _code.clear();
+    if (c.phase != SignInPhase.codeEntry && c.phase != SignInPhase.verifying) {
+      _code.clear();
+    }
     if (c.phase != SignInPhase.codeEntry) _resent = false;
   }
 
@@ -54,6 +57,7 @@ class _SignInScreenState extends State<SignInScreen> {
     _tick?.cancel();
     _phone.dispose();
     _code.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -62,7 +66,8 @@ class _SignInScreenState extends State<SignInScreen> {
     final s = Strings.of(context);
     final theme = Theme.of(context);
     final phase = c.phase;
-    final busyPhase = phase == SignInPhase.connecting ||
+    final busyPhase =
+        phase == SignInPhase.connecting ||
         phase == SignInPhase.inBrowser ||
         phase == SignInPhase.completing ||
         phase == SignInPhase.sendingCode ||
@@ -109,36 +114,102 @@ class _SignInScreenState extends State<SignInScreen> {
       body = _phoneForm(s, theme);
     }
 
-    final showHeader = !busyPhase;
+    final showCode = phase == SignInPhase.codeEntry;
     return Scaffold(
       body: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: ZSpace.xs,
-              children: [
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.home_repair_service, color: ZangarColors.of(context).primary),
-                  const SizedBox(width: ZSpace.sm),
-                  Text('ZANGAR', style: theme.textTheme.titleLarge, textScaler: TextScaler.noScaling),
-                ]),
-                if (showHeader && onLanguage != null) _LanguageSwitch(current: s.sdkLocale, onChanged: onLanguage!),
-              ],
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(ZSpace.lg),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * 0.6),
-                child: Center(child: body),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                ZSpace.md,
+                ZSpace.sm,
+                ZSpace.md,
+                0,
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: ZSpace.xs,
+                children: [
+                  if (showCode)
+                    BackButton(
+                      key: const Key('code-back'),
+                      onPressed: c.editPhone,
+                    )
+                  else
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.apps_rounded,
+                          color: ZangarColors.of(context).primary,
+                        ),
+                        const SizedBox(width: ZSpace.sm),
+                        Text(
+                          'ZANGAR',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: ZangarColors.of(context).primary,
+                          ),
+                          textScaler: TextScaler.noScaling,
+                        ),
+                      ],
+                    ),
+                  if (!busyPhase && onLanguage != null)
+                    _LanguageSwitch(
+                      current: s.sdkLocale,
+                      onChanged: onLanguage!,
+                    ),
+                ],
               ),
             ),
-          ),
-        ]),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, bounds) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(ZSpace.lg),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: 420,
+                        minHeight: (bounds.maxHeight - 2 * ZSpace.lg).clamp(
+                          0.0,
+                          double.infinity,
+                        ),
+                      ),
+                      child: showCode
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                body,
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: ZSpace.lg,
+                                  ),
+                                  child: FilledButton(
+                                    key: const Key('confirm'),
+                                    onPressed: c.codeDead
+                                        ? null
+                                        : () => c.submitCode(_code.text),
+                                    child: Text(s['confirm']),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Align(
+                              alignment: busyPhase
+                                  ? Alignment.center
+                                  : Alignment.topCenter,
+                              child: body,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -196,47 +267,221 @@ class _SignInScreenState extends State<SignInScreen> {
     final left = c.resendSeconds;
     final error = _codeErrorText(s);
     final length = ch?.codeLength ?? 6;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(s['codeTitle'], key: const Key('code-title'), style: theme.textTheme.headlineMedium),
-      const SizedBox(height: ZSpace.sm),
-      Text('${s['codeSentTo']} ${maskPhone(c.phone ?? '')}', key: const Key('code-sent-to'), style: theme.textTheme.bodyLarge?.copyWith(color: ZangarColors.of(context).muted)),
-      const SizedBox(height: ZSpace.lg),
-      TextField(
-        key: const Key('code-field'),
-        controller: _code,
-        enabled: !dead,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.done,
-        autofillHints: const [AutofillHints.oneTimeCode],
-        maxLength: length,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: theme.textTheme.headlineSmall?.copyWith(letterSpacing: 6),
-        decoration: InputDecoration(labelText: s['codeLabel'], errorText: error, counterText: ''),
-        onSubmitted: (v) => c.submitCode(v),
-      ),
-      if (_resent && error == null) ...[
-        const SizedBox(height: ZSpace.sm),
-        Text(s['resendSent'], key: const Key('resent-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-      ],
-      const SizedBox(height: ZSpace.lg),
-      FilledButton(key: const Key('confirm'), onPressed: dead ? null : () => c.submitCode(_code.text), child: Text(s['confirm'])),
-      const SizedBox(height: ZSpace.sm),
-      if (left > 0)
-        Text('${s['resendIn']} $left ${s['resendSecondsUnit']}', key: const Key('resend-wait'), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
-      else
-        OutlinedButton(
-          key: const Key('resend'),
-          onPressed: c.busy
-              ? null
-              : () async {
-                  await c.resendCode();
-                  if (mounted && c.codeError == null) setState(() => _resent = true);
-                },
-          child: Text(s['resend']),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          s['codeTitle'],
+          key: const Key('code-title'),
+          style: theme.textTheme.headlineMedium,
         ),
-      TextButton(key: const Key('change-phone'), onPressed: c.editPhone, child: Text(s['changePhone'])),
-    ]);
+        const SizedBox(height: ZSpace.sm),
+        Text(
+          '${s['codeSentTo']} ${maskPhone(c.phone ?? '')}',
+          key: const Key('code-sent-to'),
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: ZangarColors.of(context).muted,
+          ),
+        ),
+        const SizedBox(height: ZSpace.lg),
+        _SmsCodeField(
+          controller: _code,
+          focusNode: _codeFocus,
+          length: length,
+          label: s['codeLabel'],
+          error: error,
+          enabled: !dead,
+          onSubmitted: c.submitCode,
+        ),
+        if (_resent && error == null) ...[
+          const SizedBox(height: ZSpace.sm),
+          Text(
+            s['resendSent'],
+            key: const Key('resent-note'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: ZangarColors.of(context).muted,
+            ),
+          ),
+        ],
+        const SizedBox(height: ZSpace.md),
+        if (left > 0)
+          Text(
+            '${s['resendIn']} $left ${s['resendSecondsUnit']}',
+            key: const Key('resend-wait'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: ZangarColors.of(context).muted,
+            ),
+          )
+        else
+          OutlinedButton(
+            key: const Key('resend'),
+            onPressed: c.busy
+                ? null
+                : () async {
+                    await c.resendCode();
+                    if (mounted && c.codeError == null) {
+                      setState(() => _resent = true);
+                    }
+                  },
+            child: Text(s['resend']),
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const Key('change-phone'),
+            onPressed: c.editPhone,
+            child: Text(s['changePhone']),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The boxes are visual only. One editable field owns focus, paste, input
+/// formatting, SMS autofill and the accessible value.
+class _SmsCodeField extends StatelessWidget {
+  const _SmsCodeField({
+    required this.controller,
+    required this.focusNode,
+    required this.length,
+    required this.label,
+    required this.error,
+    required this.enabled,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final int length;
+  final String label;
+  final String? error;
+  final bool enabled;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final digitStyle = theme.textTheme.titleLarge!.copyWith(
+      fontFamily: 'Inter',
+    );
+    const gap = ZSpace.sm;
+
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final width = (bounds.maxWidth - gap * (length - 1)) / length;
+        final scaledSize = MediaQuery.textScalerOf(context)
+            .scale(digitStyle.fontSize!);
+        final showSlots = width >= 36 && scaledSize <= width - 8;
+        final input = TextField(
+          key: const Key('code-field'),
+          controller: controller,
+          focusNode: focusNode,
+          enabled: enabled,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          maxLength: length,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          showCursor: !showSlots,
+          style: showSlots
+              ? digitStyle.copyWith(
+                  color: Colors.transparent,
+                  letterSpacing: width + gap - scaledSize * 0.6,
+                )
+              : digitStyle,
+          decoration: showSlots
+              ? const InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  filled: false,
+                  counterText: '',
+                )
+              : InputDecoration(
+                  labelText: label,
+                  counterText: '',
+                  errorText: error,
+                ),
+          onSubmitted: onSubmitted,
+        );
+        if (!showSlots) return input;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ExcludeSemantics(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([controller, focusNode]),
+                    builder: (context, _) {
+                      final value = controller.value;
+                      final cursor = value.selection.isValid
+                          ? value.selection.extentOffset
+                          : value.text.length;
+                      return Row(
+                        children: [
+                          for (var i = 0; i < length; i++) ...[
+                            if (i > 0) const SizedBox(width: gap),
+                            Expanded(
+                              child: Container(
+                                height: 56,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: colors.card,
+                                  borderRadius: BorderRadius.circular(
+                                    ZSpace.radius,
+                                  ),
+                                  border: Border.all(
+                                    color: error != null
+                                        ? colors.danger
+                                        : enabled &&
+                                              focusNode.hasFocus &&
+                                              i == cursor.clamp(0, length - 1)
+                                        ? colors.primary
+                                        : colors.outline,
+                                  ),
+                                ),
+                                child: Text(
+                                  i < value.text.length ? value.text[i] : '',
+                                  style: digitStyle.copyWith(
+                                    color: enabled ? colors.ink : colors.muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                Positioned.fill(
+                  child: Semantics(label: label, child: input),
+                ),
+              ],
+            ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: ZSpace.xs),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.danger,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 

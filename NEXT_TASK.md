@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-06 (Stitch export, Client phone and SMS)
+
+- Resumed local `main` at `ef7776c`. GitHub main was still `9757f2f` with no open PRs and green [Client CI](https://github.com/ADatkashov/zangar/actions/runs/47693549091) on that baseline.
+- Aligned Client sign-in with AUTH-001, SMS with AUTH-002 v2 and AUTH-002D, using the bundled ZANGAR themes. Phone sign-in uses the neutral mark and retained language switcher. SMS uses visual digit boxes, one editable input for paste and one-time-code autofill, a plain field at large text scales or for longer challenges, a back action to the phone form, and confirmation at the bottom of the scrollable viewport. The masked number, server resend rules and announced browser fallback still use the existing Identity flow. Legal links pictured in Stitch have no configured destinations in Client.
+- The opt-in comparison test renders phone and SMS screens in both themes at 390×844 dp using the fake Identity provider. A new widget test covers entering a formatted code and confirming sign-in in the compact dark Kazakh layout at 320 dp and 200% text size. Flutter 3.50.1 analyzer and all 107 Client tests passed, both opt-in capture tests passed separately, and 24 architecture tests, registry validation and the Client workflow security checks passed.
+- Next: compare the Pro task list and task detail with PRO-J01, PRO-J02 v2 and PRO-J03 using real supported status actions. Fresh DEV APKs and real-device acceptance are still pending. Real SMS autofill needs an Android/iOS device check.
+
 ## Checkpoint 2026-12-06 (Stitch export, Client Services and Orders)
 
 - Resumed local `main` at `3c7eb7b`. GitHub main was still `9757f2f` with no open PRs and green [Client CI](https://github.com/ADatkashov/zangar/actions/runs/47693549091) at that baseline.

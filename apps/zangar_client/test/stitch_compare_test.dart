@@ -5,9 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:zangar_client/app.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
+import 'support.dart' show Harness;
+import 'ui_test.dart' show settle;
 
 /// Opt-in screenshot generator for the Stitch comparison (design/super-app). NOT part of the normal run:
 ///   ZANGAR_SHOTS=OUT_DIR ZANGAR_FONTS=FLUTTER_SDK/bin/cache/artifacts/material_fonts ZANGAR_DESIGN_FONTS=REPO/packages/zangar_design/fonts flutter test test/stitch_compare_test.dart
@@ -45,6 +48,25 @@ void main() {
             ..writeAsBytesSync(bytes!.buffer.asUint8List());
         });
       }
+
+      t.view.devicePixelRatio = 2;
+      t.view.physicalSize = const Size(780, 1688);
+      addTearDown(t.view.reset);
+      t.platformDispatcher.localesTestValue = [const Locale('ru')];
+      addTearDown(t.platformDispatcher.clearLocalesTestValue);
+      final auth = Harness();
+      await t.pumpWidget(RepaintBoundary(key: key, child: ZangarApp(controller: auth.controller)));
+      await auth.controller.bootstrap();
+      await shot('phone');
+      await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+      await t.tap(find.byKey(const Key('sign-in')));
+      await settle(t);
+      await t.enterText(find.byKey(const Key('code-field')), '4829');
+      await shot('sms');
+
+      // Unmount the signed-out app before using the independent shell harness.
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pumpAndSettle();
 
       final b = FakeBackend(services: [electrician]);
       final order = BookingRequest(
