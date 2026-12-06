@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:zangar_client/shell/notification_center.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/app.dart';
@@ -138,7 +139,7 @@ const electrician = ServiceOffer(
 final fixedNow = DateTime(2026, 12, 3, 8);
 
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -148,8 +149,8 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   final h = Harness();
   final app = b == null
-      ? ZangarApp(controller: h.controller, now: () => fixedNow)
-      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow);
+      ? ZangarApp(controller: h.controller, now: () => fixedNow, notifications: notifications)
+      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications);
   await t.pumpWidget(wrap == null ? app : wrap(app));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
