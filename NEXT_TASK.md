@@ -1,5 +1,16 @@
 # Next task
 
+## Checkpoint 2026-12-06 (owner priority change: stop designing, ship working APKs)
+
+- **PR #120 MERGED** (`aa2c93e`): Super App design docs are the baseline; missing dark/Control/Pro/Business mockups are NOT blockers. Stitch is now auxiliary.
+- **PR A MERGED (#121, `270786c`)**: ZANGAR Client Super App shell: splash, home (search, Home Services card, "coming soon" card, active orders), 4-tab navigation (Home/Services/Orders/Profile), profile hub with addresses (device-only, cleared on sign-out, shortcuts in the order form), settings (theme system/light/dark, KK/RU/EN, persisted), support (FAQ, honest "no chat yet"). No notification bell, no organisation chip. Verified locally with Flutter 3.50.1 (`/opt/fl/flutter`, downloaded this session): analyze `--fatal-infos` clean, 88 tests pass incl. 320 dp / 200 % / dark / KK layout test; CI green (Analyze and test, DEV APK).
+- **#122 MERGED**: CI job `Emulator smoke` (Android 34 emulator, KVM): installs the DEV APK, launches, light and dark screenshots, crash check. Result: installs, runs, no crash; screenshots show the sign-in screen only (sign-in is not automated: the DEV SMS code must not be in Git/CI). Signed-in screens are verified by widget tests, NOT on a device yet.
+- DEV APK from main `270786c`: Client app run 47676836652, artifact `zangar-client-dev-apk` (valid until 2027-01-05). It is debug-signed with a per-runner key: updating over an older build needs uninstall first. Owner action for stable updates: provide a DEV keystore as a GitHub secret (not in Git); then wire it in `android/app/build.gradle.kts`.
+- Not verified: Home Services end-to-end on a device against DEV, goldens, KK copy by a native speaker. Sign-in screen still shows the toolbox icon (Home Services branding): replace with the neutral ZANGAR mark.
+- Backend gaps stated honestly: no address, notification, organisation or support-chat API.
+- Next (in order): P1 Pro app shell on `zangar_design`, P2 Business, P3 Control, then cross-app E2E. Also: neutral logo on sign-in, stable DEV signing, in-app auth stays as is (native phone sign-in already exists).
+
+
 ## Current checkpoint — 2026-12-05 (session after Codex limit), main `c70004c`
 
 - Main `c70004c` = #99 (takeover audit), #100 (Terraform registry-credential guard), #101 (safe DEV `migrate` mode). All green: Home Services 47560419101, Home Services Image 47560419272, Architecture Gate 47560418976, Secret Scan 47560419017, Terraform 47560345714. Unmerged remote branch `codex/selective-app-ci` (selective CI path fix for Flutter apps) is picked up in its own PR.
