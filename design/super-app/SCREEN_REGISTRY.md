@@ -44,6 +44,9 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-010 v2 | Поддержка без неподтверждённых обещаний (v1 `e167a3c9…`) | Launch light | d1bd02eef99a4ce4b3c9087c4492360d (png deee3758fb0f4ad08d6cf2c3c196e661) | edit, awaiting inspection |
 | CTRL-S01 v3 | Control, противоречия споров устранены (v2 `0735ee00…`) | Launch light desktop | 099b39e3b2994f1cbb5fb8ea0664df55 (png 5e7e6bf30c3749d8ac77cd38ea1d1efb) | edit, awaiting inspection |
 | AUTH-002 v2 | Код из SMS, состояния повторной отправки (v1 `2ba67f6c…`) | Launch light | 1b3697d1239d4aebac0c73b52f3393c5 (png 47b390a2e6fb4859afa033c80486c72f) | edit, awaiting inspection |
+| AUTH-002D | Код из SMS DARK | Launch dark | 1cac1f040daf4c498f07e2cdfb72e2fb (png 4f0c8ace5fc74b12b4d2227131d54f8b) | generated, awaiting inspection |
+| SH-006D | Поиск DARK | Launch dark | ef7e6a3c1c084b7dac0a18b7cb01b6c1 (png 7c0abfe845d0423fb7b93a46cddc9de1) | generated, awaiting inspection |
+| SH-007D | Уведомления DARK | Launch dark | 27a0438e8b434b0e9839c04323b5795c (png 3534658fea524561b146bd0a07391fc9) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
