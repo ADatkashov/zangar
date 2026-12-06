@@ -2,11 +2,6 @@ name: Home Services DEV Device Fixtures
 # Explicitly dispatched DEV-only data for testing the four apps together.
 on:
   workflow_dispatch:
-    inputs:
-      delivery_certificate:
-        description: Base64 of the public PEM certificate used to encrypt operator credentials
-        required: true
-        type: string
 permissions:
   contents: read
 concurrency:
@@ -41,19 +36,4 @@ jobs:
             python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
           echo "identity=$kc home-services=$hs"
       - name: Seed device fixtures and verify role-scoped access
-        env:
-          DELIVERY_CERTIFICATE: ${{ inputs.delivery_certificate }}
-        run: |
-          set -euo pipefail
-          umask 077
-          printf '%s' "$DELIVERY_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/zangar-recipient.pem"
-          openssl x509 -in "$RUNNER_TEMP/zangar-recipient.pem" -noout
-          python -u services/home-services/ops/dev_device_fixtures.py
-      - name: Upload encrypted operator credentials
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: zangar-dev-operator-encrypted
-          path: ${{ runner.temp }}/zangar-dev-operator.cms
-          if-no-files-found: ignore
-          retention-days: 1
+        run: python -u services/home-services/ops/dev_device_fixtures.py

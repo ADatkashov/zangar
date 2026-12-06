@@ -220,7 +220,7 @@ def login(client, user, otp=None, opener=None, challenge_override=None, redirect
     s, page, h = http("GET", auth_url(client, challenge_override if challenge_override is not None else challenge, redirect, extra={"scope": scope}), opener=op)
     if s == 302:  # SSO: Keycloak answered directly
         return LoginResult(s, h, page, verifier, op, client)
-    if s == 200 and client != "zangar-control" and form_action(page, 'name="phone"'):
+    if s == 200 and form_action(page, 'name="phone"'):   # control shows it only in the DEV-only SMS exception flow
         s, body, h = phone_flow(op, page, user["phone"])
         return LoginResult(s, h, body, verifier, op, client)
     action = form_action(page, 'name="username"')

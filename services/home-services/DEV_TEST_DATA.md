@@ -4,8 +4,8 @@ Everything here is synthetic and exists only in the DEV environment (`zangar-ide
 No real people, phones or addresses. No secrets are stored in this file.
 
 ## How it is created
-Dispatch the workflow **Home Services DEV Device Fixtures** on `main` (input: base64 of a public PEM certificate;
-the Control operator password and authenticator key are returned only as an encrypted artifact for that certificate).
+1. Run **Identity Realm Apply** (mode `apply`) on `main` so DEV gets the Control SMS flow (DEV-only exception, ADR-007 amendment).
+2. Run **Home Services DEV Device Fixtures** on `main` (no inputs). It adds the test numbers, deploys Identity so they apply, creates accounts, services and orders.
 Script: `services/home-services/ops/dev_device_fixtures.py`. It refuses to run twice once the operator exists.
 
 ## Accounts
@@ -14,9 +14,9 @@ Script: `services/home-services/ops/dev_device_fixtures.py`. It refuses to run t
 | Client | `zangar-demo-client` | `+77019990001` | customer |
 | Business | `zangar-demo-business` | `+77019990002` | business (partner owner) |
 | Pro | `zangar-demo-pro` | `+77019990003` | pro (specialist Ерлан Омаров) |
-| Control | `zangar-demo-control` | n/a, password + authenticator | control (operator Дана Алимова) |
+| Control | `zangar-demo-control` | `+77019990004` | control (operator Дана Алимова), DEV-only SMS sign-in |
 
-Phone sign-in code: the fixed 6-digit `ZANGAR_OTP_TEST_CODE` stored in the Render env of `zangar-identity-dev`
+All four phones use the same code. Phone sign-in code: the fixed 6-digit `ZANGAR_OTP_TEST_CODE` stored in the Render env of `zangar-identity-dev`
 (not in Git). Enter the phone, then that code.
 
 ## Services and orders
@@ -36,3 +36,8 @@ Test address: «Учебный проезд, 12 (тестовый адрес)».
 - Business: queue shows 3 requests; confirm/decline the pending one; assignment sheet; service/price editor.
 - Pro: jobs for orders 2 and 3; run accept, depart, arrive, start, complete on order 2.
 - Control: Overview counters (1 dispute, 1 support question); review the dispute; reply to the support question.
+
+## Several apps on one phone
+All apps sign in through the phone's system browser, which keeps one Keycloak session per browser. If Business is signed in and you
+open Pro (or the other way round), the browser may reuse that session and the role gate refuses it. Sign out in the first app
+(this ends its session) before signing in to the next one, or open the sign-in page in a private tab.

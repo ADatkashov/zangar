@@ -50,6 +50,30 @@ class PolicyTest(unittest.TestCase):
         for role in ("consumer", "business", "pro"):
             self.assertIn("webauthn-authenticator-passwordless", flow(role), role)
 
+    def test_control_sms_exception_is_dev_only(self):
+        """ADR-007 amendment: control may sign in by phone OTP in DEV only; every other environment keeps password + TOTP."""
+        try:
+            kc_realm.desired_state("dev")
+            self.assertTrue(kc_realm.CONTROL_DEV_SMS)
+            alias, items = kc_realm.flow_spec({"x-zangar": {"requiredRole": "control"}})
+            self.assertEqual(alias, "zangar-browser-control-dev-sms")
+            text = repr(items)
+            self.assertIn("zangar-phone-otp", text)
+            self.assertIn("'otp.allow.registration': 'false'", text)
+            for forbidden in ("auth-cookie", "webauthn"):
+                self.assertNotIn(forbidden, text)
+            with self.assertRaises(SystemExit) as refused:
+                kc_realm.validate("prod", self.realm, self.clients)
+            self.assertIn("controlDevSmsException", str(refused.exception))
+            kc_realm.desired_state("local")
+            self.assertFalse(kc_realm.CONTROL_DEV_SMS)
+            alias, items = kc_realm.flow_spec({"x-zangar": {"requiredRole": "control"}})
+            self.assertEqual(alias, "zangar-browser-control")
+            self.assertIn("auth-username-password-form", repr(items))
+            self.assertNotIn("zangar-phone-otp", repr(items))
+        finally:
+            kc_realm.desired_state("dev")
+
     def test_pkce_mandatory(self):
         c = copy.deepcopy(self.clients)
         c[2]["attributes"]["pkce.code.challenge.method"] = "plain"

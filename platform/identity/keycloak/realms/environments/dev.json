@@ -38,6 +38,7 @@
       ]
     }
   },
+  "controlDevSmsException": true,
   "otp": {
     "otp.rate.ip.hour": "60"
   }

@@ -1,9 +1,7 @@
 """Seed one synthetic cross-app dataset through the DEV Identity and Home Services APIs."""
-import base64
 import datetime as dt
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
@@ -17,6 +15,7 @@ import dev_smoke as sm
 CLIENT_PHONE = "+77019990001"
 BUSINESS_PHONE = "+77019990002"
 PRO_PHONE = "+77019990003"
+CONTROL_PHONE = "+77019990004"
 OPERATOR = "zangar-demo-control"
 
 
@@ -33,48 +32,43 @@ def configure_test_phones():
     numbers = set(existing.split(","))
     assert re.fullmatch(r"\d{6}", code) and CLIENT_PHONE in numbers, "existing Client test login is required"
     assert all(re.fullmatch(r"\+7701999\d{4}", value) for value in numbers)
-    desired = numbers | {BUSINESS_PHONE, PRO_PHONE}
+    desired = numbers | {BUSINESS_PHONE, PRO_PHONE, CONTROL_PHONE}
     assert len(desired) <= 10
     if desired != numbers:
         subprocess.run(
             ["python", "platform/identity/scripts/render_env.py", "put", "ZANGAR_OTP_TEST_NUMBERS"],
             input=",".join(sorted(desired)), text=True, check=True,
         )
-        print("Added two synthetic numbers to the existing DEV allowlist")
-        restart_identity()
+        print("Added synthetic numbers to the existing DEV allowlist")
+        deploy_identity()
     return code
 
 
-def render(method, path):
+def render(method, path, body=None):
+    headers = {"Authorization": "Bearer " + os.environ["RENDER_API_KEY"]}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
     request = urllib.request.Request(
-        "https://api.render.com/v1" + path, method=method,
-        headers={"Authorization": "Bearer " + os.environ["RENDER_API_KEY"]},
+        "https://api.render.com/v1" + path, method=method, headers=headers,
+        data=None if body is None else json.dumps(body).encode(),
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         body = response.read()
         return json.loads(body) if body else None
 
 
-def restart_identity():
+def deploy_identity():
+    """A new deploy (not a restart): Render applies changed environment variables only to a new deploy."""
     service = "/services/" + os.environ["SID"]
-    def latest():
-        rows = render("GET", service + "/deploys?limit=1")
-        return rows[0]["deploy"] if rows else {}
-
-    previous = latest().get("id")
-    operation = render("POST", service + "/restart") or {}
-    deploy = operation.get("id") or operation.get("deploy", {}).get("id")
-    for _ in range(90):
-        current = render("GET", service + "/deploys/" + deploy) if deploy else latest()
-        if not current or current.get("id") == previous:
-            time.sleep(5)
-            continue
-        state = current["status"]
+    deploy = (render("POST", service + "/deploys", {}) or {}).get("id")
+    assert deploy, "Render returned no deploy id"
+    for _ in range(120):
+        state = render("GET", service + "/deploys/" + deploy)["status"]
         if state == "live":
             return
         assert state not in {"build_failed", "update_failed", "canceled", "deactivated", "pre_deploy_failed"}, state
         time.sleep(5)
-    raise RuntimeError("Identity restart did not finish")
+    raise RuntimeError("Identity deploy did not finish")
 
 
 def account_by_name(name):
@@ -107,34 +101,6 @@ def phone_account(name, phone, role, first, last):
     return account["id"]
 
 
-def operator_credentials():
-    existing = account_by_name(OPERATOR)
-    assert existing is None, "operator fixture already exists; use the original encrypted delivery"
-    password, otp = secrets.token_urlsafe(24), secrets.token_hex(10)
-    credentials = [
-        {"type": "password", "value": password, "temporary": False},
-        {"type": "otp", "secretData": json.dumps({"value": otp}),
-         "credentialData": json.dumps({"subType": "totp", "digits": 6, "period": 30, "algorithm": "HmacSHA1"})},
-    ]
-    status, _ = sm.kc.adm("POST", "/users", {
-        "username": OPERATOR, "firstName": "Дана", "lastName": "Алимова",
-        "enabled": True, "credentials": credentials,
-    })
-    assert status == 201, f"create operator: HTTP {status}"
-    user = account_by_name(OPERATOR)
-    bundle = json.dumps({
-        "username": OPERATOR, "password": password,
-        "authenticator_setup_key": base64.b32encode(otp.encode()).decode().rstrip("="),
-    }).encode()
-    temp = Path(os.environ["RUNNER_TEMP"])
-    subprocess.run([
-        "openssl", "cms", "-encrypt", "-aes-256-gcm", "-binary", "-outform", "DER",
-        "-out", str(temp / "zangar-dev-operator.cms"), str(temp / "zangar-recipient.pem"),
-    ], input=bundle, check=True)
-    set_role(user["id"], "control")
-    return {"username": OPERATOR, "password": password}, otp
-
-
 def api(method, path, token, data=None, *, statuses=(200,), key=None):
     status, response = sm.call(method, "/api/v1" + path, token, data, key)
     assert status in statuses, f"{method} {path}: HTTP {status}"
@@ -164,9 +130,11 @@ def seed():
     assert sm.kc.verify(business)["sub"] == business_id
     assert sm.kc.verify(pro)["sub"] == pro_id
     assert sm.kc.verify(client)["sub"] not in {business_id, pro_id}
-    operator, secret = operator_credentials()
-    control = access("zangar-control", operator, sm.kc.totp(secret))
-    assert "control" in sm.kc.verify(control, audience="zangar-control-api")["roles"]
+    # DEV-only owner-approved exception (ADR-007 amendment): the operator signs in to Control with a phone number and the fixed test code.
+    operator_id = phone_account(OPERATOR, CONTROL_PHONE, "control", "Дана", "Алимова")
+    control = access("zangar-control", {"username": OPERATOR, "phone": CONTROL_PHONE})
+    claims = sm.kc.verify(control, audience="zangar-control-api")
+    assert claims["sub"] == operator_id and "control" in claims["roles"]
 
     partner = api("POST", "/control/partners", control, {
         "name": "Мастерская «Дом в порядке» · DEV", "memberSubject": business_id,
