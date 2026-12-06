@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.6.0
+  version: 1.7.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -493,6 +493,18 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '204': {description: Deleted or already absent}
+  /api/v1/me/profile:
+    get:
+      operationId: getMyProfile
+      summary: The signed-in user's profile (display name; null until set)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
+    put:
+      operationId: putMyProfile
+      summary: Set the display name (idempotent, 1..60 characters)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -503,6 +515,14 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    ProfileView:
+      type: object
+      required: [displayName]
+      properties: {displayName: {type: string, nullable: true}}
+    ProfileInput:
+      type: object
+      required: [displayName]
+      properties: {displayName: {type: string, minLength: 1, maxLength: 60}}
     AddressView:
       type: object
       required: [id, label, street, apartment]

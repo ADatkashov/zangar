@@ -8,6 +8,7 @@ import 'addresses_screen.dart';
 import 'scope.dart';
 import 'settings_screen.dart';
 import 'support_screen.dart';
+import 'user_profile.dart';
 
 /// Account hub: addresses, settings, support, sign-out. Shows no tokens and no personal data.
 class ProfileTab extends StatelessWidget {
@@ -15,6 +16,13 @@ class ProfileTab extends StatelessWidget {
   final AuthController controller;
 
   void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  Future<void> _editName(BuildContext context, UserProfile profile) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _NameForm(profile: profile),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -31,17 +39,27 @@ class ProfileTab extends StatelessWidget {
         children: [
           Text(s['profile'], style: theme.textTheme.headlineSmall),
           const SizedBox(height: ZSpace.md),
-          ZCard(
-            child: Row(children: [
-              CircleAvatar(radius: 26, backgroundColor: z.primaryContainer, child: Icon(Icons.person, color: z.onPrimaryContainer)),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['signedInTitle'], key: const Key('signed-in'), style: theme.textTheme.titleLarge),
-                  Text(s['signedInBody'], style: theme.textTheme.bodyMedium?.copyWith(color: z.muted)),
+          ListenableBuilder(
+            listenable: ShellScope.of(context).profile,
+            builder: (context, _) {
+              final profile = ShellScope.of(context).profile;
+              final name = profile.displayName;
+              return ZCard(
+                key: const Key('profile-card'),
+                onTap: () => _editName(context, profile),
+                child: Row(children: [
+                  CircleAvatar(radius: 26, backgroundColor: z.primaryContainer, child: Icon(Icons.person, color: z.onPrimaryContainer)),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(name ?? s['profileNameAdd'], key: const Key('signed-in'), style: theme.textTheme.titleLarge),
+                      Text(name == null ? s['profileNamePrompt'] : s['signedInTitle'], style: theme.textTheme.bodyMedium?.copyWith(color: z.muted)),
+                    ]),
+                  ),
+                  Icon(Icons.edit_outlined, color: z.muted),
                 ]),
-              ),
-            ]),
+              );
+            },
           ),
           const SizedBox(height: ZSpace.md),
           _MenuTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['addresses'], onTap: () => _push(context, const AddressesScreen())),
@@ -60,8 +78,9 @@ class ProfileTab extends StatelessWidget {
           FilledButton(
             key: const Key('logout'),
             onPressed: () async {
-              final addresses = ShellScope.of(context).addresses;
-              await addresses.clear(); // the next person on a shared phone must not see these
+              final scope = ShellScope.of(context);
+              scope.profile.clear();
+              await scope.addresses.clear(); // the next person on a shared phone must not see these
               await c.logout();
             },
             child: Text(s['logout']),
@@ -92,6 +111,72 @@ class _MenuTile extends StatelessWidget {
           const SizedBox(width: ZSpace.md),
           Expanded(child: Text(label, style: Theme.of(context).textTheme.titleMedium)),
           Icon(Icons.chevron_right, color: z.muted),
+        ]),
+      ),
+    );
+  }
+}
+
+class _NameForm extends StatefulWidget {
+  const _NameForm({required this.profile});
+  final UserProfile profile;
+
+  @override
+  State<_NameForm> createState() => _NameFormState();
+}
+
+class _NameFormState extends State<_NameForm> {
+  late final _name = TextEditingController(text: widget.profile.displayName ?? '');
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final ok = await widget.profile.save(_name.text);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _busy = false;
+        _failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(s['profileNamePrompt'], style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: ZSpace.md),
+          TextField(
+            key: const Key('profile-name'),
+            controller: _name,
+            autofocus: true,
+            maxLength: UserProfile.maxLength,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _busy ? null : _save(),
+            decoration: InputDecoration(labelText: s['profileNameLabel']),
+          ),
+          if (_failed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: Text(s['profileNameFailed'], key: const Key('profile-name-failed'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          FilledButton(key: const Key('profile-name-save'), onPressed: _busy ? null : _save, child: Text(s['save'])),
         ]),
       ),
     );

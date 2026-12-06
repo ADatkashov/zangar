@@ -8,6 +8,7 @@ import 'shell/app_settings.dart';
 import 'shell/home_shell.dart';
 import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
+import 'shell/user_profile.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/theme.dart';
 
@@ -20,6 +21,7 @@ class ZangarApp extends StatefulWidget {
     this.now = DateTime.now,
     this.settings,
     this.addresses,
+    this.profile,
   });
 
   final AuthController controller;
@@ -32,6 +34,7 @@ class ZangarApp extends StatefulWidget {
   /// Theme/language and local address book. Default: in-memory (tests); the real app passes keystore-backed ones.
   final AppSettings? settings;
   final AddressBook? addresses;
+  final UserProfile? profile;
 
   @override
   State<ZangarApp> createState() => _ZangarAppState();
@@ -40,6 +43,7 @@ class ZangarApp extends StatefulWidget {
 class _ZangarAppState extends State<ZangarApp> {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
+  late final UserProfile _profile = widget.profile ?? UserProfile();
   SignInPhase? _phase;
 
   @override
@@ -58,7 +62,10 @@ class _ZangarAppState extends State<ZangarApp> {
   /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
   void _onAuth() {
     final phase = widget.controller.phase;
-    if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) _addresses.sync();
+    if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) {
+      _addresses.sync();
+      _profile.load();
+    }
     _phase = phase;
   }
 
@@ -80,6 +87,7 @@ class _ZangarAppState extends State<ZangarApp> {
         builder: (context, child) => ShellScope(
           settings: _settings,
           addresses: _addresses,
+          profile: _profile,
           child: BookingScope(catalog: widget.catalog, api: widget.api, now: widget.now, child: child!),
         ),
         home: ListenableBuilder(
