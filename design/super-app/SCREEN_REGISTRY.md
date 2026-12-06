@@ -61,8 +61,8 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | CTRL-S01 v5 | Control: Обзор, только реальные разделы (Обзор, Партнёры, Специалисты, События заказов, Споры); числа в KPI — демонстрационные | Launch light desktop | bac6214e424d461b9743e5c58ac35c6e (png 9541b71239ba47f88b0833b163c12050) | edit, VISUALLY CHECKED, fix confirmed |
 | CTRL-S02D | Control: Споры, dark | Launch dark desktop | 5fdd14bcad7d4e6eae8ccc4de79d2134 (png c0c58e093d66464bb46fa2abf8a66a2f) | generated, VISUALLY CHECKED (matches light; status pills tight to table edge) |
 | HS-C01D | Заказ, dark | Launch dark | 158cd0ae408d41abaf440dd1d3a9a6f5 (png d076966ecea84a00b02045d804d93eb1) | generated, VISUALLY CHECKED, matches light v2 |
-| HS-C02D | Завершение заказа, dark | Launch dark | cc660ac3439743f0881d8c9365b0fa71 (png bae8c56d7ed24fc5b79f1804b25d5151) | generated, awaiting inspection |
-| HS-C03D | Сообщить о проблеме, dark | Launch dark | bd2c478828774b54a083b2215d2669dc (png 98ae39f435a84bf980ca57aa300c97d4) | generated, awaiting inspection |
+| HS-C02D | Завершение заказа, dark | Launch dark | cc660ac3439743f0881d8c9365b0fa71 (png bae8c56d7ed24fc5b79f1804b25d5151) | generated, VISUALLY CHECKED |
+| HS-C03D | Сообщить о проблеме, dark | Launch dark | bd2c478828774b54a083b2215d2669dc (png 98ae39f435a84bf980ca57aa300c97d4) | generated, VISUALLY CHECKED |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
