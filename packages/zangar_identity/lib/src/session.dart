@@ -95,7 +95,7 @@ class IdentitySession {
     await _exchangeCode(code, p);
   }
 
-  // ---- Native phone sign-in (ADR-009): the consumer app only. Both screens live in the app; no browser is opened. ----
+  // ---- Native phone sign-in (ADR-009, amended 2026-12-06): the four ZANGAR apps; the server gates each client. Both screens live in the app; no browser is opened. ----
 
   Uri get _nativeBase => Uri.parse('${config.issuer}/zangar-native-auth/otp');
 
@@ -148,9 +148,10 @@ class IdentitySession {
     await _exchangeCode(authCode, challenge.pkce);
   }
 
+  /// Native sign-in is for the four ZANGAR apps only. The server decides per client (attribute, role gate, DEV-only control exception).
   void _requireNativeClient() {
-    if (config.clientId != IdentityApp.client.clientId) {
-      throw StateError('native phone sign-in is only available to ${IdentityApp.client.clientId}');
+    if (!IdentityApp.values.any((a) => a.clientId == config.clientId)) {
+      throw StateError('native phone sign-in is only available to the ZANGAR apps');
     }
   }
 
