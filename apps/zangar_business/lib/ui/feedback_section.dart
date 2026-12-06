@@ -1,0 +1,101 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../orders/models.dart';
+import '../orders/orders_api.dart';
+import 'strings.dart';
+
+String disputeReasonLabel(Strings s, String reason) => switch (reason) {
+      'price' => s['reasonPrice'],
+      'quality' => s['reasonQuality'],
+      'no_show' => s['reasonNoShow'],
+      'damage' => s['reasonDamage'],
+      _ => s['reasonOther'],
+    };
+
+/// What the customer said about a completed order: the rating and any reports with Control's decision. Read-only.
+class FeedbackSection extends StatefulWidget {
+  const FeedbackSection({super.key, required this.orderId, required this.api});
+  final String orderId;
+  final OrdersApi api;
+
+  @override
+  State<FeedbackSection> createState() => _FeedbackSectionState();
+}
+
+class _FeedbackSectionState extends State<FeedbackSection> {
+  OrderFeedback? _data;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    try {
+      final d = await widget.api.feedback(widget.orderId);
+      if (mounted) setState(() => _data = d);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    if (_failed) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s['feedbackFailed'], key: const Key('feedback-failed'), style: t.bodyMedium?.copyWith(color: z.danger)),
+        TextButton(key: const Key('feedback-retry'), onPressed: _load, child: Text(s['retry'])),
+      ]);
+    }
+    final d = _data;
+    if (d == null) return const ZSkeleton(key: Key('feedback-loading'), height: 72);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(s['feedbackTitle'], style: t.titleMedium),
+      const SizedBox(height: ZSpace.sm),
+      if (d.isEmpty) Text(s['feedbackNone'], key: const Key('feedback-none'), style: t.bodyMedium?.copyWith(color: z.muted)),
+      if (d.review != null)
+        ZCard(
+          key: const Key('feedback-review'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Semantics(
+              label: '${s['rating']}: ${d.review!.rating} / 5',
+              child: ExcludeSemantics(
+                child: Row(children: [for (var i = 1; i <= 5; i++) Icon(i <= d.review!.rating ? Icons.star : Icons.star_border, size: 20)]),
+              ),
+            ),
+            if (d.review!.comment.isNotEmpty) ...[const SizedBox(height: ZSpace.xs), Text(d.review!.comment)],
+            const SizedBox(height: ZSpace.xs),
+            Text(formatWhen(s.lang, d.review!.createdAt), style: t.bodyMedium?.copyWith(color: z.muted)),
+          ]),
+        ),
+      for (var i = 0; i < d.disputes.length; i++) ...[
+        const SizedBox(height: ZSpace.sm),
+        ZCard(
+          key: Key('feedback-dispute-$i'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(disputeReasonLabel(s, d.disputes[i].reason), style: t.titleSmall),
+            const SizedBox(height: ZSpace.xs),
+            Text(d.disputes[i].description),
+            const SizedBox(height: ZSpace.xs),
+            Text(
+              switch (d.disputes[i].status) {
+                DisputeStatus.open => s['disputeOpen'],
+                DisputeStatus.resolved => s['disputeResolved'],
+                DisputeStatus.rejected => s['disputeRejected'],
+              },
+              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            if ((d.disputes[i].resolution ?? '').isNotEmpty) Text(d.disputes[i].resolution!),
+          ]),
+        ),
+      ],
+    ]);
+  }
+}

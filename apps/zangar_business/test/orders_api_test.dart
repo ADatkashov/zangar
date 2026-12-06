@@ -91,4 +91,27 @@ void main() {
     expect(o(OrderStatus.enRoute).canCancel, isTrue);
     expect(o(OrderStatus.completed).isOpen, isFalse);
   });
+
+  test('feedback reads the partner review and disputes; a missing review is not an error', () async {
+    final log = <http.Request>[];
+    final f = await api((r) async {
+      if (r.url.path.endsWith('/review')) {
+        return json({'id': 'r1', 'bookingId': 'o1', 'rating': 5, 'comment': 'Отлично', 'createdAt': '2026-12-08T12:00:00+05:00'});
+      }
+      return json([
+        {'id': 'd1', 'bookingId': 'o1', 'reason': 'no_show', 'description': 'Не приехал', 'status': 'rejected', 'resolution': 'Приехал', 'createdAt': '2026-12-08T13:00:00+05:00', 'resolvedAt': null},
+      ]);
+    }, log).feedback('o1');
+    expect(log.map((r) => r.url.path), ['/api/v1/partner/booking-requests/o1/review', '/api/v1/partner/booking-requests/o1/disputes']);
+    expect((f.review!.rating, f.review!.comment), (5, 'Отлично'));
+    expect((f.disputes.single.reason, f.disputes.single.status, f.disputes.single.resolution), ('no_show', DisputeStatus.rejected, 'Приехал'));
+
+    final none = await api((r) async => r.url.path.endsWith('/review') ? json({'code': 'review_not_found'}, 404) : json([])).feedback('o1');
+    expect(none.review, isNull);
+    expect(none.isEmpty, true);
+  });
+
+  test('feedback surfaces other errors', () async {
+    await expectLater(api((r) async => json({'code': 'forbidden'}, 403)).feedback('o1'), throwsA(isA<OrdersApiException>()));
+  });
 }

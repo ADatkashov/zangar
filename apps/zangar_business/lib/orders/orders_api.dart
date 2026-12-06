@@ -14,6 +14,9 @@ abstract class OrdersApi {
 
   /// Assigns or replaces the specialist.
   Future<Order> assign(String id, String specialistId);
+
+  /// The customer's review and reports of a (completed) order. Read-only for the partner.
+  Future<OrderFeedback> feedback(String id);
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
@@ -75,6 +78,32 @@ class HttpOrdersApi implements OrdersApi {
       ..headers['Content-Type'] = 'application/json'
       ..body = jsonEncode({'specialistId': specialistId}));
     return _order(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OrderFeedback> feedback(String id) async {
+    OrderReview? review;
+    try {
+      final j = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/review')) as Map<String, dynamic>;
+      review = OrderReview(rating: (j['rating'] as num).toInt(), comment: (j['comment'] as String?) ?? '', createdAt: _wall(j['createdAt'] as String));
+    } on OrdersApiException catch (e) {
+      if (!(e.status == 404 && e.code == 'review_not_found')) rethrow; // no review yet is a normal state
+    }
+    final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/disputes'));
+    return OrderFeedback(review: review, disputes: [
+      for (final j in body as List<dynamic>)
+        OrderDispute(
+          reason: ((j as Map<String, dynamic>)['reason'] as String?) ?? 'other',
+          description: (j['description'] as String?) ?? '',
+          status: switch (j['status']) {
+            'resolved' => DisputeStatus.resolved,
+            'rejected' => DisputeStatus.rejected,
+            _ => DisputeStatus.open,
+          },
+          resolution: j['resolution'] as String?,
+          createdAt: _wall(j['createdAt'] as String),
+        ),
+    ]);
   }
 
   static Order _order(Map<String, dynamic> j) => Order(
