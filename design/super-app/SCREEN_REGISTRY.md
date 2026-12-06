@@ -47,7 +47,10 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | AUTH-002D | Код из SMS DARK | Launch dark | 1cac1f040daf4c498f07e2cdfb72e2fb (png 4f0c8ace5fc74b12b4d2227131d54f8b) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-006D | Поиск DARK | Launch dark | ef7e6a3c1c084b7dac0a18b7cb01b6c1 (png 7c0abfe845d0423fb7b93a46cddc9de1) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-007D | Уведомления DARK | Launch dark | 27a0438e8b434b0e9839c04323b5795c (png 3534658fea524561b146bd0a07391fc9) | generated, VISUALLY CHECKED (see REVIEW.md) |
+| SH-007 v2 | Уведомления (light), без обрезки, заголовок слева (v1 `c7057a1c…` superseded; in-place edit_screens не сохранил HTML) | Launch light (feed отсутствует в API → фактически Future Vision) | d63742dc8ac74808aca59fb64480d85f (png 2fb0779e22014652bb9a9ffcc9c6588b) | generated, awaiting inspection |
+| SH-007D v2 | Уведомления (dark), заголовок слева, без обрезки (v1 `27a0438e…` superseded) | Launch dark (feed отсутствует в API → Future Vision) | 6fff5f34bb554745bb6c2530c610ea4f (png a766106dd4d14f5598266462362c612c) | generated, awaiting inspection |
 | SH-008D | Мои адреса DARK | Launch dark | da8d426896764832a584da416a1db96e (png 8c354cc1f83747bb8cc6f1399d307500) | generated, VISUALLY CHECKED (see REVIEW.md) |
+| SH-008D v2 | Мои адреса (dark), адрес без обрезки (v1 `da8d4268…` superseded) | Launch dark (сохранённых адресов нет в API → Future Vision) | e5223af5f66c40d58774cf0d24324e5a (png 18220a7820d64265b116458766358803) | generated, awaiting inspection |
 | SH-009D | Настройки DARK | Launch dark | 69473e3a9dd34d78b53af373bfa1b086 (png f0a7e7f7b4ba4247b1d79a29a262da4c) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-010D | Поддержка DARK | Launch dark | 3196b82148fe4bdba64474f9b1bae016 (png cfc1a4f8d6544363ae7168922c3a13b7) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | HS-C01 | Заказ (деталь клиента: статусы, смета) | Launch light | e0363686bd8f46f2bb0f51393eeed3a9 (png 0195582888724247b19e12adaeb71ccc) | v1 superseded (header off-standard); see HS-C01 v2 |
