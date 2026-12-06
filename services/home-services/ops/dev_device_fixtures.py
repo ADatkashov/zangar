@@ -51,16 +51,25 @@ def render(method, path):
         headers={"Authorization": "Bearer " + os.environ["RENDER_API_KEY"]},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+        body = response.read()
+        return json.loads(body) if body else None
 
 
 def restart_identity():
     service = "/services/" + os.environ["SID"]
-    operation = render("POST", service + "/restart")
+    def latest():
+        rows = render("GET", service + "/deploys?limit=1")
+        return rows[0]["deploy"] if rows else {}
+
+    previous = latest().get("id")
+    operation = render("POST", service + "/restart") or {}
     deploy = operation.get("id") or operation.get("deploy", {}).get("id")
-    assert deploy, "missing Identity restart deployment ID"
     for _ in range(90):
-        state = render("GET", service + "/deploys/" + deploy)["status"]
+        current = render("GET", service + "/deploys/" + deploy) if deploy else latest()
+        if not current or current.get("id") == previous:
+            time.sleep(5)
+            continue
+        state = current["status"]
         if state == "live":
             return
         assert state not in {"build_failed", "update_failed", "canceled", "deactivated", "pre_deploy_failed"}, state
