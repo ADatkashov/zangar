@@ -156,7 +156,10 @@ class _JobScreenState extends State<JobScreen> {
 
   Future<void> _withdraw(Estimate e) async {
     final s = Strings.of(context);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
     try {
       await widget.api.withdraw(_job.id, e.id);
     } catch (_) {
@@ -172,94 +175,269 @@ class _JobScreenState extends State<JobScreen> {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final actions = _job.nextActions;
-    final primary = actions.where((a) => a != JobAction.decline).toList();
+    final next = actions
+        .where((action) => action != JobAction.decline)
+        .firstOrNull;
     final canDecline = actions.contains(JobAction.decline);
     return Scaffold(
-      appBar: AppBar(title: Text(_job.serviceTitle)),
-      body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        Align(alignment: Alignment.centerLeft, child: ZStatusBadge(key: const Key('job-status'), kind: kindOf(_job.status), label: statusLabel(s, _job.status))),
-        const SizedBox(height: ZSpace.md),
-        ZCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _Row(label: s['when'], value: formatWhen(s.lang, _job.slot)),
-            const Divider(height: ZSpace.lg),
-            _Row(label: s['address'], value: _job.address, valueKey: const Key('job-address')),
-            const Divider(height: ZSpace.lg),
-            _Row(label: s['note'], value: (_job.note == null || _job.note!.isEmpty) ? s['noNote'] : _job.note!),
-          ]),
-        ),
-        if (_priceStage || _estimates.isNotEmpty) ...[
-          const SizedBox(height: ZSpace.md),
-          Text(s['priceTitle'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          if (_estimates.isEmpty) Text(s['noEstimates'], style: t.bodyMedium?.copyWith(color: z.muted)),
-          for (final e in _estimates)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                key: Key('estimate-${e.id}'),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${e.kind == EstimateKind.extra ? s['kindExtra'] : s['kindEstimate']}: ${e.title}', style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-                  Text('${e.amountTenge} ₸', style: t.titleMedium),
-                  if (e.note != null && e.note!.isNotEmpty) Text(e.note!, style: t.bodyMedium?.copyWith(color: z.muted)),
+      appBar: AppBar(title: Text(s['jobDetails'])),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ZStatusBadge(
+                  key: const Key('job-status'),
+                  kind: kindOf(_job.status),
+                  label: statusLabel(s, _job.status),
+                ),
+                const SizedBox(height: ZSpace.sm),
+                Text(_job.serviceTitle, style: t.titleLarge),
+                const Divider(height: ZSpace.lg),
+                _JobFact(
+                  icon: Icons.schedule,
+                  value: formatWhen(s.lang, _job.slot),
+                ),
+                const SizedBox(height: ZSpace.sm),
+                _JobFact(
+                  icon: Icons.location_on_outlined,
+                  value: _job.address,
+                  valueKey: const Key('job-address'),
+                ),
+                if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: ZSpace.sm),
-                  ZStatusBadge(
-                    kind: switch (e.status) {
-                      EstimateStatus.proposed => ZStatusKind.pending,
-                      EstimateStatus.approved => ZStatusKind.success,
-                      EstimateStatus.rejected => ZStatusKind.declined,
-                      EstimateStatus.withdrawn => ZStatusKind.neutral,
-                    },
-                    label: s['pS${e.status.name}'],
-                  ),
-                  if (e.status == EstimateStatus.proposed)
-                    TextButton(key: Key('withdraw-${e.id}'), onPressed: _busy ? null : () => _withdraw(e), child: Text(s['withdraw'])),
-                ]),
-              ),
+                  _JobFact(icon: Icons.notes, value: _job.note!),
+                ],
+              ],
             ),
-          if (_priceStage && !_hasOpen)
-            OutlinedButton(key: const Key('propose-price'), onPressed: _busy ? null : _propose, child: Text(s['proposePrice'])),
+          ),
+          if (_job.status != JobStatus.assigned) ...[
+            const SizedBox(height: ZSpace.md),
+            _JobProgress(status: _job.status, strings: s),
+          ],
+          if (_priceStage || _estimates.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.md),
+            Text(s['priceTitle'], style: t.titleMedium),
+            const SizedBox(height: ZSpace.sm),
+            if (_estimates.isEmpty)
+              Text(
+                s['noEstimates'],
+                style: t.bodyMedium?.copyWith(color: z.muted),
+              ),
+            for (final e in _estimates)
+              Padding(
+                padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                child: ZCard(
+                  key: Key('estimate-${e.id}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${e.kind == EstimateKind.extra ? s['kindExtra'] : s['kindEstimate']}: ${e.title}',
+                        style: t.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text('${e.amountTenge} ₸', style: t.titleMedium),
+                      if (e.note != null && e.note!.isNotEmpty)
+                        Text(
+                          e.note!,
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      const SizedBox(height: ZSpace.sm),
+                      ZStatusBadge(
+                        kind: switch (e.status) {
+                          EstimateStatus.proposed => ZStatusKind.pending,
+                          EstimateStatus.approved => ZStatusKind.success,
+                          EstimateStatus.rejected => ZStatusKind.declined,
+                          EstimateStatus.withdrawn => ZStatusKind.neutral,
+                        },
+                        label: s['pS${e.status.name}'],
+                      ),
+                      if (e.status == EstimateStatus.proposed)
+                        TextButton(
+                          key: Key('withdraw-${e.id}'),
+                          onPressed: _busy ? null : () => _withdraw(e),
+                          child: Text(s['withdraw']),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            if (_priceStage && !_hasOpen)
+              OutlinedButton(
+                key: const Key('propose-price'),
+                onPressed: _busy ? null : _propose,
+                child: Text(s['proposePrice']),
+              ),
+          ],
         ],
-        if (_message != null) ...[
-          const SizedBox(height: ZSpace.md),
-          Text(_message!, key: const Key('job-message'), style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),
-        ],
-      ]),
-      bottomNavigationBar: actions.isEmpty
+      ),
+      bottomNavigationBar: actions.isEmpty && _message == null
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(ZSpace.md),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  for (final a in primary)
-                    FilledButton(key: Key('action-${a.name}'), onPressed: _busy ? null : () => _run(a), child: Text(_busy ? '…' : _label(s, a))),
-                  if (canDecline) ...[
-                    const SizedBox(height: ZSpace.sm),
-                    OutlinedButton(key: const Key('action-decline'), onPressed: _busy ? null : _confirmDecline, child: Text(s['decline'])),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_message != null)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: actions.isEmpty ? 0 : ZSpace.sm,
+                        ),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _message!,
+                            key: const Key('job-message'),
+                            style: t.bodyMedium?.copyWith(
+                              color: z.danger,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (actions.isNotEmpty)
+                      LayoutBuilder(
+                        builder: (context, bounds) {
+                          final primary = next == null
+                              ? null
+                              : FilledButton(
+                                  key: Key('action-${next.name}'),
+                                  onPressed: _busy ? null : () => _run(next),
+                                  child: Text(
+                                    _busy ? '…' : _label(s, next),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                );
+                          final decline = canDecline
+                              ? OutlinedButton(
+                                  key: const Key('action-decline'),
+                                  onPressed: _busy ? null : _confirmDecline,
+                                  child: Text(
+                                    s['decline'],
+                                    textAlign: TextAlign.center,
+                                  ),
+                                )
+                              : null;
+                          if (primary != null &&
+                              decline != null &&
+                              bounds.maxWidth >= 280 &&
+                              MediaQuery.textScalerOf(context).scale(16) <=
+                                  20) {
+                            return Row(
+                              children: [
+                                Expanded(child: decline),
+                                const SizedBox(width: ZSpace.sm),
+                                Expanded(child: primary),
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ?primary,
+                              if (primary != null && decline != null)
+                                const SizedBox(height: ZSpace.sm),
+                              ?decline,
+                            ],
+                          );
+                        },
+                      ),
                   ],
-                ]),
+                ),
               ),
             ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.valueKey});
-  final String label;
+class _JobFact extends StatelessWidget {
+  const _JobFact({required this.icon, required this.value, this.valueKey});
+  final IconData icon;
   final String value;
   final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
-      Text(value, key: valueKey, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-    ]);
+    final colors = ZangarColors.of(context);
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(ZSpace.sm),
+          ),
+          child: Icon(icon, size: 20, color: colors.onPrimaryContainer),
+        ),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: Text(value, key: valueKey)),
+      ],
+    );
   }
 }
 
+class _JobProgress extends StatelessWidget {
+  const _JobProgress({required this.status, required this.strings});
+
+  final JobStatus status;
+  final Strings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ZangarColors.of(context);
+    return ZCard(
+      key: const Key('job-progress'),
+      child: Column(
+        children: [
+          for (final step in JobStatus.values.skip(1))
+            Semantics(
+              key: Key('job-step-${step.name}'),
+              selected: step == status,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
+                child: Row(
+                  children: [
+                    Icon(
+                      step.index < status.index ||
+                              (step == status && step == JobStatus.completed)
+                          ? Icons.check_circle
+                          : step == status
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                      color: step.index <= status.index
+                          ? colors.primary
+                          : colors.muted,
+                    ),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Text(
+                        statusLabel(strings, step),
+                        style: TextStyle(
+                          color: step.index > status.index
+                              ? colors.muted
+                              : null,
+                          fontWeight: step == status ? FontWeight.w700 : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Draft {
   const _Draft(this.kind, this.title, this.amount, this.note);

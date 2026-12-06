@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-06 (Stitch export, Pro job list and detail)
+
+- Resumed local `main` at `ad32868`. GitHub main was still `9757f2f` with no open PRs and green [Pro CI](https://github.com/ADatkashov/zangar/actions/runs/47693549040) at that baseline.
+- Implemented PRO-J01 (`zangar_pro_2`), PRO-J02 v2 (`zangar_pro_light`) and PRO-J03 (`zangar_pro_4`) in the existing Pro shell. The job list shows the ZANGAR Pro wordmark and compact title/status, visit time and address. Detail shows the order summary, any server note, and a read-only progression based on the returned status. Accept and decline appear together where space allows. The action footer shows server refusals beside the action, including when an open estimate blocks completion.
+- Kept the existing Active/History/Profile navigation and server-controlled actions. The Pro contract supplies no customer identity/telephone. Photo upload still needs configured storage and a client integration.
+- Flutter 3.50.1 analyzer and all 26 Pro tests passed. Both opt-in capture tests passed and six 390×844 dp screenshots were reviewed with test jobs in light and dark themes. The 320 dp / 200% layout tests, 24 architecture tests, registry validation and Pro workflow security checks passed.
+- Next: compare the Business queue, request detail and specialist assignment with BIZ-R01, BIZ-R02 v2, BIZ-R03 v2. Fresh DEV APKs and physical-device verification remain pending.
+
 ## Checkpoint 2026-12-06 (Stitch export, Client phone and SMS)
 
 - Resumed local `main` at `ef7776c`. GitHub main was still `9757f2f` with no open PRs and green [Client CI](https://github.com/ADatkashov/zangar/actions/runs/47693549091) on that baseline.

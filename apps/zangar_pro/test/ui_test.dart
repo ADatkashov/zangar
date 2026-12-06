@@ -162,6 +162,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('job-address')), findsOneWidget);
     expect(find.text('Абая 10, 25'), findsOneWidget);
+    expect(find.byKey(const Key('job-progress')), findsNothing);
     for (final (key, label) in [
       ('action-accept', 'Принят'),
       ('action-depart', 'В пути'),
@@ -174,6 +175,8 @@ void main() {
       expect(t.widget<Text>(find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text))).data, label);
     }
     expect(api.calls, ['accept:j1', 'depart:j1', 'arrive:j1', 'start:j1', 'complete:j1']);
+    final step = t.widget<Semantics>(find.byKey(const Key('job-step-completed')));
+    expect(step.properties.selected, isTrue);
     expect(find.byKey(const Key('action-complete')), findsNothing); // nothing left to do on a finished job
   });
 
@@ -264,6 +267,9 @@ void main() {
     expect(find.text('Клиент ещё не ответил по цене. Завершить работу можно после его решения.'), findsOneWidget);
     expect(find.byKey(const Key('job-status')), findsOneWidget);
 
+    await t.scrollUntilVisible(find.byKey(const Key('withdraw-e1')), 100);
+    await t.ensureVisible(find.byKey(const Key('withdraw-e1')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('withdraw-e1')));
     await t.pumpAndSettle();
     expect(find.text('Отозвано'), findsOneWidget);
