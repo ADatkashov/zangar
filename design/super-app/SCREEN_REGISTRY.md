@@ -85,6 +85,9 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | PRO-J02 | Pro: Задание — новое (Принять / Отклонить) | Launch light | bb58ff4e06cd485cb41af3f25dda3d42 (png 3a9880130f7c4dfe95708cd71b629a76) | generated, awaiting inspection |
 | PRO-J03 | Pro: Задание — в работе (этапы, цена, фото, Завершить) | Launch light | b1ccf043667f47caaef420e20a19d0a5 (png 64c4e5a0045643fb921a16af28c3f8b3) | generated, awaiting inspection |
 | PRO-J04 | Pro: Предложить цену (estimate / extra) | Launch light | 0b80490b9404456db85a477898b3e05e (png 9bcd0270b20147b8af5f91c28f38ffff) | generated, awaiting inspection |
+| BIZ-R01 | Business: Заявки (список, Подтвердить/Отклонить/Назначить) | Launch light | 7f22bedbb06d46f2ac3eb087816bf8e7 (png 8fd04e8985b94c39b59350d5f72c64e3) | generated, awaiting inspection |
+| BIZ-R02 | Business: Заявка (назначить, перенести, отменить) | Launch light | 37ccabe64ae54f3a9c405a274effc337 (png 480fda730a6440359909a135848f3f92) | generated, awaiting inspection |
+| BIZ-R03 | Business: Назначить специалиста (sheet) | Launch light | d4ca17daaddd4a399959c5f316bf917b (png 02f8fffc2d8e430c98c61a1dc5c71cb7) | generated, awaiting inspection |
 | SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, VISUALLY CHECKED |
 | SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, PNG NOT viewed (came back inline); needs visual check |
 | SH-011D v2 | Заставка (dark), трек прогресса #262936 (v1 `20ef5f33…` superseded: трек #a8aabc сливался с полосой #b8c4ff) | Launch dark | 6264636d98d5448790ee04e4da54c341 (png af49c4a780544b639d65c76345e56db4) | HTML verified (track bg-[#262936]); PNG NOT viewed |
