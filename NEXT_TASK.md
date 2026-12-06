@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-06 (Stitch export, Control Overview and Disputes)
+
+- Resumed local `main` at `c59889c`. GitHub main was still `9757f2f` with no open PRs and green [Control CI](https://github.com/ADatkashov/zangar/actions/runs/47693549086) on that baseline.
+- Adapted CTRL-S01 v5 / CTRL-S01D and CTRL-S02 v2 / CTRL-S02D from the supplied Stitch export. Control starts on Overview with independent, refreshable cards for open disputes and support questions. Counts come from the authorized API lists. At the server caps (200 disputes and 100 questions), the cards show a lower bound. No demo counts or unsupported aggregate metrics were added.
+- Wide layouts show a navigation rail and a five-column disputes table. Compact layouts show bottom navigation and cards. The existing review/decision route still submits one decision and reloads the server queue. The mockup's global events and partner/specialist counts lack list or aggregate contracts for Control. Partner onboarding, support and profile remain available.
+- Flutter 3.50.1 analyzer and all 27 Control tests passed. Both opt-in capture tests passed, and six 1200×800 dp screenshots were reviewed in light and dark themes. Architecture tests (24), registry validation and the Control workflow security checks passed.
+- Next: build fresh DEV APKs for the four apps from the verified changes, then run device acceptance with real accounts. No new APK or real-account device check yet.
+
 ## Checkpoint 2026-12-06 (Stitch export, Business request queue and assignment)
 
 - Resumed local `main` at `ba1f008`. GitHub main was still `9757f2f` with no open PRs and green [Business CI](https://github.com/ADatkashov/zangar/actions/runs/47693549156) at that baseline.

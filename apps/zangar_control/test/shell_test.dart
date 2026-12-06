@@ -31,7 +31,7 @@ class _Host extends StatelessWidget {
       );
 }
 
-Future<FakeApi> shell(WidgetTester t, {Size size = const Size(400, 800), double textScale = 1, Brightness brightness = Brightness.light, VoidCallback? onSignOut}) async {
+Future<FakeApi> shell(WidgetTester t, {Size size = const Size(400, 800), double textScale = 1, Brightness brightness = Brightness.light, VoidCallback? onSignOut, FakeApi? disputes}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -41,7 +41,7 @@ Future<FakeApi> shell(WidgetTester t, {Size size = const Size(400, 800), double 
   addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
   t.platformDispatcher.localesTestValue = [const Locale('ru')];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  final api = FakeApi([dispute()]);
+  final api = disputes ?? FakeApi([dispute()]);
   await t.pumpWidget(_Host(api: api, partners: FakePartners(), settings: AppSettings(), onSignOut: onSignOut ?? () {}));
   await t.pumpAndSettle();
   return api;
@@ -53,9 +53,13 @@ Future<void> tab(WidgetTester t, String key) async {
 }
 
 void main() {
-  testWidgets('four tabs: reports, questions, partners (onboarding form), profile; sign-out only in the profile', (t) async {
+  testWidgets('overview links to disputes, partners remain reachable and sign-out is in profile', (t) async {
     var out = 0;
     await shell(t, onSignOut: () => out++);
+    final disputes = find.byKey(const Key('overview-disputes'));
+    expect(find.descendant(of: disputes, matching: find.text('1')), findsOneWidget);
+    await t.tap(disputes);
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('dispute-d1')), findsOneWidget);
     expect(find.byKey(const Key('sign-out')), findsNothing);
     await tab(t, 'tab-partners');
@@ -66,6 +70,31 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sign-out')));
     expect(out, 1);
+  });
+
+  testWidgets('overview uses a lower bound at the API limit and keeps queue failures independent', (t) async {
+    final api = FakeApi([for (var i = 0; i < 200; i++) dispute(id: 'dispute-$i')]);
+    await shell(t, disputes: api);
+    final disputes = find.byKey(const Key('overview-disputes'));
+    final support = find.byKey(const Key('overview-support'));
+    expect(find.descendant(of: disputes, matching: find.text('≥200')), findsOneWidget);
+    api.listError = StateError('offline');
+
+    await t.tap(find.byKey(const Key('overview-refresh')));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: disputes, matching: find.text('Не удалось загрузить')), findsOneWidget);
+    expect(find.descendant(of: support, matching: find.text('0')), findsOneWidget);
+  });
+
+  testWidgets('wide Control uses the rail and the disputes table', (t) async {
+    await shell(t, size: const Size(1200, 800));
+    expect(find.byType(NavigationRail), findsOneWidget);
+    await tab(t, 'tab-queue');
+    expect(find.byKey(const Key('disputes-table')), findsOneWidget);
+    expect(find.text('b-d1'), findsOneWidget);
+    await t.tap(find.byKey(const Key('dispute-d1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('decide')), findsOneWidget);
   });
 
   testWidgets('a report resolved elsewhere disappears after switching tabs (always reloaded)', (t) async {
@@ -92,7 +121,7 @@ void main() {
 
   testWidgets('320 dp, 200 % text, dark: all tabs lay out without overflow', (t) async {
     await shell(t, size: const Size(320, 640), textScale: 2, brightness: Brightness.dark);
-    for (final k in ['tab-support', 'tab-partners', 'tab-profile', 'tab-queue']) {
+    for (final k in ['tab-support', 'tab-partners', 'tab-profile', 'tab-queue', 'tab-overview']) {
       await tab(t, k);
       expect(t.takeException(), isNull, reason: k);
     }

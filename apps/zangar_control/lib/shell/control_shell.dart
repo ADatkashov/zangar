@@ -8,11 +8,21 @@ import '../ui/onboarding_screen.dart';
 import '../ui/queue_screen.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
+import 'overview_screen.dart';
 import 'profile_screen.dart';
 
-/// Signed-in shell: Обращения / Вопросы / Партнёры / Профиль. Only the selected tab is built, so each switch reloads from the server.
+/// Desktop rail and compact navigation share the same server-backed sections.
+enum _Section { overview, queue, support, partners, profile }
+
 class ControlShell extends StatefulWidget {
-  const ControlShell({super.key, required this.api, required this.partners, required this.support, required this.settings, required this.onSignOut});
+  const ControlShell({
+    super.key,
+    required this.api,
+    required this.partners,
+    required this.support,
+    required this.settings,
+    required this.onSignOut,
+  });
   final DisputesApi api;
   final PartnersApi partners;
   final SupportApi support;
@@ -24,28 +34,121 @@ class ControlShell extends StatefulWidget {
 }
 
 class _ControlShellState extends State<ControlShell> {
-  int _tab = 0;
+  _Section _section = _Section.overview;
+
+  void _select(_Section section) => setState(() => _section = section);
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      body: switch (_tab) {
-        0 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api),
-        1 => SupportQueueScreen(key: const Key('tab-body-support'), api: widget.support),
-        2 => OnboardingScreen(key: const Key('tab-body-partners'), api: widget.partners),
-        _ => ProfileScreen(settings: widget.settings, onSignOut: widget.onSignOut),
-      },
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.flag_outlined), selectedIcon: const Icon(Icons.flag), label: s['tabQueue']),
-          NavigationDestination(key: const Key('tab-support'), icon: const Icon(Icons.support_agent_outlined), selectedIcon: const Icon(Icons.support_agent), label: s['tabSupport']),
-          NavigationDestination(key: const Key('tab-partners'), icon: const Icon(Icons.business_outlined), selectedIcon: const Icon(Icons.business), label: s['tabPartners']),
-          NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
-        ],
+    final destinations = [
+      (
+        'tab-overview',
+        s['tabOverview'],
+        Icons.dashboard_outlined,
+        Icons.dashboard,
       ),
+      ('tab-queue', s['tabQueue'], Icons.flag_outlined, Icons.flag),
+      (
+        'tab-support',
+        s['tabSupport'],
+        Icons.support_agent_outlined,
+        Icons.support_agent,
+      ),
+      (
+        'tab-partners',
+        s['tabPartners'],
+        Icons.business_outlined,
+        Icons.business,
+      ),
+      ('tab-profile', s['tabProfile'], Icons.person_outline, Icons.person),
+    ];
+    final body = switch (_section) {
+      _Section.overview => OverviewScreen(
+        disputes: widget.api,
+        support: widget.support,
+        onDisputes: () => _select(_Section.queue),
+        onSupport: () => _select(_Section.support),
+      ),
+      _Section.queue => QueueScreen(
+        key: const Key('tab-body-queue'),
+        api: widget.api,
+      ),
+      _Section.support => SupportQueueScreen(
+        key: const Key('tab-body-support'),
+        api: widget.support,
+      ),
+      _Section.partners => OnboardingScreen(
+        key: const Key('tab-body-partners'),
+        api: widget.partners,
+      ),
+      _Section.profile => ProfileScreen(
+        settings: widget.settings,
+        onSignOut: widget.onSignOut,
+      ),
+    };
+
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth >= 960 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 20) {
+          return Scaffold(
+            body: SafeArea(
+              child: Row(
+                children: [
+                  NavigationRail(
+                    extended: true,
+                  scrollable: true,
+                    minExtendedWidth: 200,
+                    leading: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        s['appName'],
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    selectedIndex: _section.index,
+                    onDestinationSelected: (index) =>
+                        _select(_Section.values[index]),
+                    destinations: [
+                      for (final (key, label, icon, selectedIcon)
+                          in destinations)
+                        NavigationRailDestination(
+                          icon: Icon(icon, key: Key(key)),
+                          selectedIcon: Icon(selectedIcon, key: Key(key)),
+                          label: Text(label),
+                        ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: body),
+                ],
+              ),
+            ),
+          );
+        }
+        return Scaffold(
+          body: body,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _section.index,
+            labelBehavior:
+                bounds.maxWidth < 380 ||
+                    MediaQuery.textScalerOf(context).scale(16) > 20
+                ? NavigationDestinationLabelBehavior.onlyShowSelected
+                : NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (index) => _select(_Section.values[index]),
+            destinations: [
+              for (final (key, label, icon, selectedIcon) in destinations)
+                NavigationDestination(
+                  key: Key(key),
+                  icon: Icon(icon),
+                  selectedIcon: Icon(selectedIcon),
+                  label: label,
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -103,7 +103,7 @@ void main() {
   testWidgets('English and 200 % text on a narrow screen render without overflow', (t) async {
     await pump(t, FakeApi([dispute()]), lang: 'en', size: const Size(320, 640), textScale: 2);
     expect(find.text('No access'), findsNothing);
-    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Open disputes'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }
