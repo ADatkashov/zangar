@@ -23,7 +23,7 @@ public final class Dtos {
     public record Hours(String start, String end) {}
 
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
-                              Master master, List<String> included, Hours hours, int slotMinutes) {}
+                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active) {}
 
     public record SlotView(String start, boolean available) {}
 
@@ -47,6 +47,17 @@ public final class Dtos {
             @Pattern(regexp = "^https://\\S{1,492}$") String masterPhotoUrl,
             @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal rating,
             @Min(0) Integer reviews,
+            @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
+            LocalTime workStart,
+            LocalTime workEnd,
+            @Min(15) @Max(480) Integer slotMinutes) {}
+
+    /** Editable fields of an existing offer. The city, rating and review count are never edited by the partner. */
+    public record UpdateOffer(
+            @NotBlank @Size(max = 120) String title,
+            @NotBlank @Size(max = 500) String summary,
+            @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
+            @NotBlank @Size(max = 120) String masterName,
             @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
             LocalTime workStart,
             LocalTime workEnd,

@@ -1,0 +1,155 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../orders/orders_api.dart' show AuthorizedSend;
+
+/// One offer of the company as the server returns it (`Service` in the Home Services contract).
+class OfferService {
+  const OfferService({
+    required this.id,
+    required this.title,
+    required this.summary,
+    required this.priceFrom,
+    required this.masterName,
+    required this.included,
+    required this.workStart,
+    required this.workEnd,
+    required this.slotMinutes,
+    required this.active,
+  });
+  final String id;
+  final String title;
+  final String summary;
+  final int priceFrom;
+  final String masterName;
+  final List<String> included;
+
+  /// "HH:MM" as stored by the server.
+  final String workStart;
+  final String workEnd;
+  final int slotMinutes;
+  final bool active;
+}
+
+/// What the owner types in the form. Rating, reviews and city are never sent for an edit.
+class OfferInput {
+  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes});
+  final String title;
+  final String summary;
+  final int priceFrom;
+  final String masterName;
+  final List<String> included;
+  final String workStart;
+  final String workEnd;
+  final int slotMinutes;
+}
+
+class ServicesApiException implements Exception {
+  const ServicesApiException(this.status, this.code, [this.correlationId]);
+  final int status;
+  final String code;
+  final String? correlationId;
+
+  /// Working hours cannot change while future requests hold slots.
+  bool get scheduleLocked => status == 409 && code == 'schedule_locked';
+  bool get invalidHours => status == 422 && code == 'invalid_hours';
+  bool get notFound => status == 404;
+  @override
+  String toString() => 'ServicesApiException($status, $code, $correlationId)';
+}
+
+abstract class ServicesApi {
+  Future<List<OfferService>> list();
+  Future<OfferService> create(OfferInput input);
+  Future<OfferService> update(String id, OfferInput input);
+  Future<OfferService> setActive(String id, {required bool active});
+}
+
+/// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
+class HttpServicesApi implements ServicesApi {
+  HttpServicesApi({required this.baseUrl, required this.send, this.city = 'almaty', this.timeout = const Duration(seconds: 100)});
+
+  final String baseUrl;
+  final AuthorizedSend send;
+  final String city;
+  final Duration timeout;
+
+  http.Request _req(String method, String path, [Object? body]) {
+    final r = http.Request(method, Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json';
+    if (body != null) {
+      r.headers['Content-Type'] = 'application/json';
+      r.body = jsonEncode(body);
+    }
+    return r;
+  }
+
+  Future<Object?> _json(http.BaseRequest Function() build) async {
+    final res = await send(build).timeout(timeout);
+    if (res.statusCode == 200 || res.statusCode == 201) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    var code = 'http_${res.statusCode}';
+    String? cid;
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) {
+        code = (p['code'] as String?) ?? code;
+        cid = p['correlationId'] as String?;
+      }
+    } on FormatException {
+      // not a problem body (proxy page, cold start): keep the status-based code
+    }
+    throw ServicesApiException(res.statusCode, code, cid);
+  }
+
+  static Map<String, Object?> _body(OfferInput i) => {
+        'title': i.title.trim(),
+        'summary': i.summary.trim(),
+        'priceFrom': i.priceFrom,
+        'masterName': i.masterName.trim(),
+        'included': i.included,
+        'workStart': i.workStart,
+        'workEnd': i.workEnd,
+        'slotMinutes': i.slotMinutes,
+      };
+
+  static OfferService _service(Map<String, dynamic> j) {
+    final hours = (j['hours'] as Map<String, dynamic>?) ?? const {};
+    String hhmm(Object? v, String fallback) => v is String && v.length >= 5 ? v.substring(0, 5) : fallback;
+    return OfferService(
+      id: j['id'] as String,
+      title: j['title'] as String,
+      summary: j['summary'] as String,
+      priceFrom: (j['priceFrom'] as num).toInt(),
+      masterName: ((j['master'] as Map<String, dynamic>?)?['name'] as String?) ?? '',
+      included: [for (final x in (j['included'] as List<dynamic>? ?? const [])) x as String],
+      workStart: hhmm(hours['start'], '09:00'),
+      workEnd: hhmm(hours['end'], '20:00'),
+      slotMinutes: (j['slotMinutes'] as num?)?.toInt() ?? 60,
+      active: (j['active'] as bool?) ?? true,
+    );
+  }
+
+  @override
+  Future<List<OfferService>> list() async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/services'));
+    return [for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>()) _service(j)];
+  }
+
+  @override
+  Future<OfferService> create(OfferInput input) async {
+    final body = await _json(() => _req('POST', '/api/v1/partner/services', {..._body(input), 'city': city}));
+    return _service(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OfferService> update(String id, OfferInput input) async {
+    final body = await _json(() => _req('PUT', '/api/v1/partner/services/$id', _body(input)));
+    return _service(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OfferService> setActive(String id, {required bool active}) async {
+    final body = await _json(() => _req('POST', '/api/v1/partner/services/$id/${active ? 'activate' : 'deactivate'}'));
+    return _service(body as Map<String, dynamic>);
+  }
+}

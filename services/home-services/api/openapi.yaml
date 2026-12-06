@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.9.0
+  version: 1.10.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -118,6 +118,27 @@ paths:
       responses:
         '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
         '422': {description: invalid_hours}
+  /api/v1/partner/services/{id}:
+    put:
+      operationId: updatePartnerService
+      summary: Edit an own offer (texts, price, master, included, hours). Hours and slot length are locked (409 schedule_locked) while future requests hold slots; city, rating and reviews are never edited
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/UpdateService'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
+        '409': {description: schedule_locked}
+        '422': {description: invalid_hours}
+  /api/v1/partner/services/{id}/activate:
+    post:
+      operationId: activatePartnerService
+      summary: Puts a deactivated own offer back into the catalog (idempotent; otherwise 404)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
   /api/v1/partner/services/{id}/deactivate:
     post:
       operationId: deactivatePartnerService
@@ -640,6 +661,19 @@ components:
         included: {type: array, items: {type: string}}
         hours: {type: object, properties: {start: {type: string}, end: {type: string}}}
         slotMinutes: {type: integer}
+        active: {type: boolean, description: false once the partner removed the offer from the catalog (only the partner's own list shows such offers)}
+    UpdateService:
+      type: object
+      required: [title, summary, priceFrom, masterName]
+      properties:
+        title: {type: string, maxLength: 120}
+        summary: {type: string, maxLength: 500}
+        priceFrom: {type: integer, minimum: 0, maximum: 100000000}
+        masterName: {type: string, maxLength: 120}
+        included: {type: array, maxItems: 12, items: {type: string, maxLength: 120}}
+        workStart: {type: string, example: '09:00'}
+        workEnd: {type: string, example: '20:00'}
+        slotMinutes: {type: integer, minimum: 15, maximum: 480}
     Slot:
       type: object
       required: [start, available]

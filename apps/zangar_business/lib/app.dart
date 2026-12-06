@@ -3,15 +3,17 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'auth/biz_auth.dart';
 import 'orders/orders_api.dart';
+import 'services/services_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/splash.dart';
 import 'ui/home_shell.dart';
 import 'ui/sign_in_screen.dart';
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, this.settings});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings});
   final BizAuth auth;
   final OrdersApi api;
+  final ServicesApi services;
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
@@ -43,7 +45,7 @@ class _BusinessAppState extends State<BusinessApp> {
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
           BizAuthPhase.restoring => const SplashScreen(),
-          BizAuthPhase.signedIn => HomeShell(api: widget.api, onSignOut: auth.signOut, settings: _settings),
+          BizAuthPhase.signedIn => HomeShell(api: widget.api, services: widget.services, onSignOut: auth.signOut, settings: _settings),
           _ => SignInScreen(auth: auth),
         },
       ),

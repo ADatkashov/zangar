@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'services_test.dart' show FakeServices;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_business/ui/home_shell.dart';
@@ -23,7 +24,7 @@ class _Host extends StatelessWidget {
           locale: settings.locale,
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: HomeShell(api: api, settings: settings, onSignOut: onSignOut),
+          home: HomeShell(api: api, services: FakeServices(), settings: settings, onSignOut: onSignOut),
         ),
       );
 }
