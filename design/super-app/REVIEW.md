@@ -79,3 +79,8 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - Pro: PRO-J01 viewed OK (no customer data/prices). PRO-J02..J04 generated, not yet viewed.
 - Business: BIZ-R01 viewed OK; BIZ-R02..R05 generated, not yet viewed. Open: org-selector chip has no API basis.
 - Dark variants of Pro/Business not created. Flutter/tests/APK/PR-ready/merge not started.
+
+## Pass 13 (inspection of remaining screens)
+- Viewed: SH-001 v3 light OK; SH-001D v3 REJECTED (subtitle «Проверенные мастера рядом» + chevron) → v4 OK; PRO-J02 v1 REJECTED (comment «звоните по телефону») → v2 OK; PRO-J03, PRO-J04 OK; BIZ-R02 v1 REJECTED (same) → v2 OK; BIZ-R03 v1 REJECTED (unlinked specialist selectable) → v2 OK (disabled); BIZ-R04, BIZ-R05 OK.
+- All Pro-list/Business/Home screens now visually checked. SH-011D v2 PNG still unviewed.
+- Open: dark Pro/Business, Pro photo-upload screen, Business create-service form, Control partners/specialists/events, org chip and bell (owner decision), instrumented contrast.
