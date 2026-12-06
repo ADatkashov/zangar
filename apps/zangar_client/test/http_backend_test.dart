@@ -88,8 +88,31 @@ class FakeHomeServices {
       if (r.method == 'GET' && est[2] == null) return _ok([price('proposed')]);
       if (r.method == 'POST' && est[2] != null) return _ok(price(est[3] == 'approve' ? 'approved' : 'rejected'));
     }
+    final rev = RegExp(r'^/api/v1/booking-requests/([^/]+)/review$').firstMatch(path);
+    if (rev != null) {
+      if (r.method == 'GET') return review == null ? _problem(404, 'review_not_found') : _ok(review);
+      if (r.method == 'POST') {
+        if (review != null) return _problem(409, 'already_reviewed');
+        final body = jsonDecode(r.body) as Map<String, dynamic>;
+        return _ok(review = {'id': 'r1', 'bookingId': rev[1], 'rating': body['rating'], 'comment': body['comment'], 'createdAt': '2026-12-08T12:00:00+05:00'});
+      }
+    }
+    final dsp = RegExp(r'^/api/v1/booking-requests/([^/]+)/disputes$').firstMatch(path);
+    if (dsp != null) {
+      if (r.method == 'GET') return _ok(disputes);
+      if (r.method == 'POST') {
+        if (disputes.any((d) => d['status'] == 'open')) return _problem(409, 'dispute_open');
+        final body = jsonDecode(r.body) as Map<String, dynamic>;
+        final d = {'id': 'd1', 'bookingId': dsp[1], 'reason': body['reason'], 'description': body['description'], 'status': 'open', 'resolution': null, 'createdAt': '2026-12-08T12:00:00+05:00', 'resolvedAt': null};
+        disputes.add(d);
+        return _ok(d);
+      }
+    }
     return _problem(404, 'not_found');
   }
+
+  Map<String, dynamic>? review;
+  final disputes = <Map<String, dynamic>>[];
 
   Map<String, dynamic> price(String status) => {'id': 'e1', 'bookingId': 'b', 'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000, 'note': null, 'status': status, 'createdAt': '2026-12-08T10:00:00+05:00'};
 
@@ -261,5 +284,31 @@ void main() {
       'POST /api/v1/booking-requests/b/estimates/e1/approve',
       'POST /api/v1/booking-requests/b/estimates/e1/reject',
     ]);
+  });
+
+  test('review: 404 review_not_found means "no review yet"; one review is created; a second is refused with already_reviewed', () async {
+    expect(await backend.review('b'), isNull);
+    final r = await backend.submitReview('b', rating: 4, comment: '  Хорошо  ');
+    expect((r.rating, r.comment), (4, 'Хорошо'));
+    expect((await backend.review('b'))?.rating, 4);
+    await expectLater(backend.submitReview('b', rating: 5), throwsA(isA<BookingApiException>().having((e) => e.code, 'code', 'already_reviewed')));
+    final post = server.requests.firstWhere((q) => q.method == 'POST' && q.url.path.endsWith('/review'));
+    expect(jsonDecode(post.body), {'rating': 4, 'comment': 'Хорошо'});
+  });
+
+  test('review: other errors are not mistaken for "no review"', () async {
+    server.forceStatus = 500;
+    server.forceBody = '{"code":"internal_error","message":"x"}';
+    await expectLater(backend.review('b'), throwsA(isA<BookingApiException>()));
+  });
+
+  test('disputes: reasons use the wire names, a second open dispute is refused with dispute_open', () async {
+    expect(await backend.disputes('b'), isEmpty);
+    final d = await backend.openDispute('b', reason: DisputeReason.noShow, description: '  Не приехал ');
+    expect((d.reason, d.description, d.status), (DisputeReason.noShow, 'Не приехал', DisputeStatus.open));
+    final post = server.requests.firstWhere((q) => q.method == 'POST' && q.url.path.endsWith('/disputes'));
+    expect(jsonDecode(post.body), {'reason': 'no_show', 'description': 'Не приехал'});
+    expect((await backend.disputes('b')).single.id, 'd1');
+    await expectLater(backend.openDispute('b', reason: DisputeReason.other, description: 'x'), throwsA(isA<BookingApiException>().having((e) => e.code, 'code', 'dispute_open')));
   });
 }

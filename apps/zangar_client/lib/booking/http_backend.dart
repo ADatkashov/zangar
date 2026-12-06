@@ -169,6 +169,62 @@ class HttpBackend implements ServiceCatalog, BookingApi {
     return _price(json);
   }
 
+  @override
+  Future<OrderReview?> review(String id) async {
+    try {
+      return _review(await _json(() => _get(_u('/api/v1/booking-requests/$id/review'))) as Map<String, dynamic>);
+    } on BookingApiException catch (e) {
+      if (e.status == 404 && e.code == 'review_not_found') return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<OrderReview> submitReview(String id, {required int rating, String? comment}) async {
+    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/review'))
+      ..headers['Content-Type'] = 'application/json'
+      ..headers['Accept'] = 'application/json'
+      ..body = jsonEncode({'rating': rating, if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim()})) as Map<String, dynamic>;
+    return _review(json);
+  }
+
+  @override
+  Future<List<Dispute>> disputes(String id) async {
+    final list = await _json(() => _get(_u('/api/v1/booking-requests/$id/disputes'))) as List<dynamic>;
+    return [for (final j in list) _dispute(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<Dispute> openDispute(String id, {required DisputeReason reason, required String description}) async {
+    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/disputes'))
+      ..headers['Content-Type'] = 'application/json'
+      ..headers['Accept'] = 'application/json'
+      ..body = jsonEncode({'reason': _reasonWire(reason), 'description': description.trim()})) as Map<String, dynamic>;
+    return _dispute(json);
+  }
+
+  static OrderReview _review(Map<String, dynamic> j) => OrderReview(rating: (j['rating'] as num).toInt(), comment: j['comment'] as String?);
+
+  static String _reasonWire(DisputeReason r) => switch (r) {
+        DisputeReason.price => 'price',
+        DisputeReason.quality => 'quality',
+        DisputeReason.noShow => 'no_show',
+        DisputeReason.damage => 'damage',
+        DisputeReason.other => 'other',
+      };
+
+  static Dispute _dispute(Map<String, dynamic> j) => Dispute(
+        id: j['id'] as String,
+        reason: DisputeReason.values.firstWhere((r) => _reasonWire(r) == j['reason'], orElse: () => DisputeReason.other),
+        description: (j['description'] as String?) ?? '',
+        status: switch (j['status']) {
+          'resolved' => DisputeStatus.resolved,
+          'rejected' => DisputeStatus.rejected,
+          _ => DisputeStatus.open,
+        },
+        resolution: j['resolution'] as String?,
+      );
+
   static PriceProposal _price(Map<String, dynamic> j) => PriceProposal(
         id: j['id'] as String,
         kind: j['kind'] == 'extra' ? PriceKind.extra : PriceKind.estimate,
