@@ -22,6 +22,10 @@ def main(argv):
         name = argv[3]
         value = call("GET", key).get("value", "")
         delim = "ZG_" + secrets.token_hex(12)
+        if value:   # register the secret with the runner so it is masked in every later log line (stderr: stdout goes to GITHUB_ENV)
+            for part in value.splitlines():
+                if part:
+                    sys.stderr.write("::add-mask::%s\n" % part)
         sys.stdout.write("%s<<%s\n%s\n%s\n" % (name, delim, value, delim))
         return
     if not key.replace("_", "").isalnum():
