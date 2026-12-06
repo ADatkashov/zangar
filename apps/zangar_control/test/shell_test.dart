@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 import 'onboarding_test.dart' show FakePartners;
+import 'support_test.dart' show FakeSupport;
 import 'ui_test.dart' show FakeApi, dispute;
 
 class _Host extends StatelessWidget {
@@ -25,7 +26,7 @@ class _Host extends StatelessWidget {
           locale: settings.locale,
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: ControlShell(api: api, partners: partners, settings: settings, onSignOut: onSignOut),
+          home: ControlShell(api: api, partners: partners, support: FakeSupport(), settings: settings, onSignOut: onSignOut),
         ),
       );
 }
@@ -52,7 +53,7 @@ Future<void> tab(WidgetTester t, String key) async {
 }
 
 void main() {
-  testWidgets('three tabs: reports, partners (onboarding form), profile; sign-out only in the profile', (t) async {
+  testWidgets('four tabs: reports, questions, partners (onboarding form), profile; sign-out only in the profile', (t) async {
     var out = 0;
     await shell(t, onSignOut: () => out++);
     expect(find.byKey(const Key('dispute-d1')), findsOneWidget);
@@ -91,7 +92,7 @@ void main() {
 
   testWidgets('320 dp, 200 % text, dark: all tabs lay out without overflow', (t) async {
     await shell(t, size: const Size(320, 640), textScale: 2, brightness: Brightness.dark);
-    for (final k in ['tab-partners', 'tab-profile', 'tab-queue']) {
+    for (final k in ['tab-support', 'tab-partners', 'tab-profile', 'tab-queue']) {
       await tab(t, k);
       expect(t.takeException(), isNull, reason: k);
     }

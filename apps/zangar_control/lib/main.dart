@@ -9,6 +9,7 @@ import 'config.dart';
 import 'shell/app_settings.dart';
 import 'disputes/disputes_api.dart';
 import 'partners/partners_api.dart';
+import 'support/support_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,7 @@ Future<void> main() async {
   final auth = ControlAuth(session: session);
   final api = HttpDisputesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final partners = HttpPartnersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(ControlApp(auth: auth, api: api, partners: partners, settings: settings));
+  final support = HttpSupportApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  runApp(ControlApp(auth: auth, api: api, partners: partners, support: support, settings: settings));
   await auth.bootstrap();
 }

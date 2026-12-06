@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.8.0
+  version: 1.9.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -517,6 +517,40 @@ paths:
       summary: Mark everything seen so far as read (idempotent)
       responses:
         '204': {description: Marked}
+  /api/v1/me/support-requests:
+    get:
+      operationId: listMySupportRequests
+      summary: The customer's own support requests (newest first, at most 50) with Control's reply when answered
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupportRequest'}}}}}
+  /api/v1/me/support-requests/{id}:
+    put:
+      operationId: createMySupportRequest
+      summary: Create a support request by client-generated id (a retry returns the stored request); at most 5 open per customer
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequestInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support-requests:
+    get:
+      operationId: listSupportQueue
+      summary: Control - support requests by status (default open, oldest first, at most 100)
+      parameters: [{name: status, in: query, required: false, schema: {type: string, enum: [open, answered], default: open}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupportRequest'}}}}}
+  /api/v1/control/support-requests/{id}/reply:
+    post:
+      operationId: replySupportRequest
+      summary: Control - answer an open support request once
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SupportReplyInput'}}}}
+      responses:
+        '200': {description: Answered, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -545,6 +579,29 @@ components:
               status: {type: string}
               at: {type: string, format: date-time}
               read: {type: boolean}
+    SupportRequest:
+      type: object
+      required: [id, category, message, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [order, payment, app, other]}
+        bookingId: {type: [string, 'null'], format: uuid}
+        message: {type: string}
+        status: {type: string, enum: [open, answered]}
+        reply: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        repliedAt: {type: [string, 'null'], format: date-time}
+    SupportRequestInput:
+      type: object
+      required: [category, message]
+      properties:
+        category: {type: string, enum: [order, payment, app, other]}
+        bookingId: {type: [string, 'null'], format: uuid}
+        message: {type: string, minLength: 5, maxLength: 1000}
+    SupportReplyInput:
+      type: object
+      required: [reply]
+      properties: {reply: {type: string, minLength: 1, maxLength: 1000}}
     ProfileView:
       type: object
       required: [displayName]

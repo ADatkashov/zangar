@@ -10,6 +10,7 @@ import 'config.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
 import 'shell/notification_center.dart';
+import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
 
 Future<void> main() async {
@@ -21,8 +22,9 @@ Future<void> main() async {
   final addresses = AddressBook(store: store, remote: backend);
   final profile = UserProfile(remote: backend);
   final notifications = NotificationCenter(remote: backend);
+  final support = SupportCenter(remote: backend);
   final controller = AuthController(session: session, warmUp: IdentityWarmUp(probe: AppConfig.warmUpProbe()));
   await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network
-  runApp(ZangarApp(controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications));
+  runApp(ZangarApp(controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, support: support));
   await controller.bootstrap(); // restores the Keystore session without network
 }
