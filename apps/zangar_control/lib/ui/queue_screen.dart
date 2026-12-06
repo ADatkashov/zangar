@@ -18,10 +18,12 @@ String reasonLabel(Strings s, String reason) => switch (reason) {
 
 /// Open customer reports, read from the server. Control sees all tenants; the role and audience are enforced server-side.
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({super.key, required this.api, required this.onSignOut, this.partners});
+  const QueueScreen({super.key, required this.api, this.onSignOut, this.partners});
   final DisputesApi api;
   final PartnersApi? partners;
-  final VoidCallback onSignOut;
+
+  /// Shown as an app-bar action only when set (the shell keeps sign-out in the profile).
+  final VoidCallback? onSignOut;
 
   @override
   State<QueueScreen> createState() => _QueueScreenState();
@@ -79,7 +81,7 @@ class _QueueScreenState extends State<QueueScreen> {
               icon: const Icon(Icons.person_add_alt_1),
             ),
           IconButton(key: const Key('refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
-          IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
+          if (widget.onSignOut != null) IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
         ],
       ),
       body: _body(s),
