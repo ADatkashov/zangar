@@ -1,0 +1,69 @@
+package com.zangar.homeservices;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+/**
+ * Guard against an endpoint that ships open to every authenticated user: the chain only says "authenticated", the role check is the
+ * method annotation. Every /api/v1 handler must declare exactly one known role in @PreAuthorize.
+ */
+@SpringBootTest
+class EndpointAuthorizationGuardTest extends IntegrationBase {
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) { props(r); }
+
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mapping;
+
+    private static final Set<String> ROLES = Set.of("ROLE_consumer", "ROLE_business", "ROLE_pro", "ROLE_control");
+    private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
+
+    @Test void everyApiOperationDeclaresExactlyOneKnownRole() {
+        List<String> offenders = new ArrayList<>();
+        int checked = 0;
+        for (var e : mapping.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = e.getKey();
+            HandlerMethod h = e.getValue();
+            if (info.getPathPatternsCondition() == null) continue;
+            boolean api = info.getPathPatternsCondition().getPatternValues().stream().anyMatch(p -> p.startsWith("/api/v1/"));
+            if (!api) continue;
+            checked++;
+            String where = h.getBeanType().getSimpleName() + "#" + h.getMethod().getName() + " " + info.getPathPatternsCondition().getPatternValues();
+            PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(h.getMethod(), PreAuthorize.class);
+            if (pre == null) {
+                offenders.add(where + " has no @PreAuthorize");
+                continue;
+            }
+            Matcher m = AUTHORITY.matcher(pre.value().strip());
+            if (!m.matches() || !ROLES.contains(m.group(1))) offenders.add(where + " has an unexpected rule: " + pre.value());
+        }
+        assertThat(checked).as("operations checked").isGreaterThan(40);
+        assertThat(offenders).as("endpoints without an explicit single role").isEmpty();
+    }
+
+    @Test void controlPathsRequireTheControlRole() {
+        List<String> offenders = new ArrayList<>();
+        for (var e : mapping.getHandlerMethods().entrySet()) {
+            if (e.getKey().getPathPatternsCondition() == null) continue;
+            boolean control = e.getKey().getPathPatternsCondition().getPatternValues().stream().anyMatch(p -> p.startsWith("/api/v1/control/"));
+            if (!control) continue;
+            PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(e.getValue().getMethod(), PreAuthorize.class);
+            if (pre == null || !pre.value().contains("ROLE_control")) offenders.add(e.getValue().getMethod().getName());
+        }
+        assertThat(offenders).as("control endpoints not restricted to ROLE_control").isEmpty();
+    }
+}
