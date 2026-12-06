@@ -485,6 +485,27 @@ public class BookingService {
         return repo.review(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "No review yet"));
     }
 
+    /** The customer confirms a completed job. Idempotent; refused while a dispute is open (the report must be decided first). */
+    @Transactional
+    public CompletionView confirmCompletion(String consumer, UUID id) {
+        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        if (!"completed".equals(b.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only a completed job can be confirmed");
+        }
+        if (repo.hasOpenDispute(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "dispute_open", "Decide the open report first");
+        }
+        if (repo.insertCompletion(id, consumer)) {
+            repo.addEvent(id, "consumer", consumer, "completion_confirmed", b.status(), b.status(), null);
+        }
+        return repo.completion(id).orElseThrow();
+    }
+
+    public CompletionView consumerCompletion(String consumer, UUID id) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return repo.completion(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "completion_not_confirmed", "Not confirmed yet"));
+    }
+
     @Transactional
     public DisputeView openDispute(String consumer, UUID id, OpenDispute req) {
         BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);

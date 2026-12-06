@@ -20,7 +20,7 @@
 | Client, Pro, Business | Три Android-приложения Flutter. Независимые CI и APK. Каждый использует общий дизайн, Identity SDK и собственный HTTP-адаптер к Home Services. Клиентские приложения не присваивают себе роль или tenant. |
 | Control | Роль, OIDC-клиент и административная область backend существуют. Flutter- и web-приложения отсутствуют. |
 | Identity | Отдельный Keycloak 26.8.2 с realm-as-code, phone OTP SPI, тестовым SMS-адаптером, passkeys, recovery, сменой телефона, guard административного контура. Отдельные контейнер, pipeline, Realm/DB deploy и DR. SDK в `packages/zangar_identity` владеет PKCE S256, state/nonce, restore, refresh и logout. Native OTP для Client следует ADR-009. |
-| Home Services | Отдельный Java 21 / Spring Boot 4.2.0 / Gradle 8.14.3 сервис. Модули booking, security, web. OpenAPI 3.1, версия контракта 1.4.0, 49 операций. Spring Security проверяет issuer, JWKS/RS256, audience, timestamps, subject и при настройке azp. Springdoc 3.2.1 публикует runtime-описание. |
+| Home Services | Отдельный Java 21 / Spring Boot 4.2.0 / Gradle 8.14.3 сервис. Модули booking, security, web. OpenAPI 3.1, версия контракта 1.5.0, 51 операция (V7 влит, на DEV ещё не применён). Spring Security проверяет issuer, JWKS/RS256, audience, timestamps, subject и при настройке azp. Springdoc 3.2.1 публикует runtime-описание. |
 | Данные | Flyway V1–V6. Миграции и runtime используют отдельные роли. PostgreSQL 16 в CI и локальном Compose. DEV-проекты Neon описаны для PG17. Home Services и Keycloak имеют разные базы, проекты и Terraform state. |
 | Изоляция | Consumer привязывается к `sub` заказа, Business к `partner_member`, Pro к `specialist.subject` и назначению. Control имеет выделенные роль и audience, с операциями глобального управления. Требуемая для будущего Control детализация разрешений и областей доступа ещё не реализована. |
 | Shared packages | `zangar_design`: Material 3, токены Manrope/Inter, темы, карточки, badges, состояния, goldens. `zangar_identity`: общий Dart протокол и сессия. Android-сборки CI используют Flutter 3.50.1 / Dart 3.14.0 и Android Gradle wrapper 9.5.0. |
@@ -75,7 +75,7 @@ Home Services отвечает `200 {"status":"UP"}` на readiness, катал�
 | Проверка | Фактический результат |
 | --- | --- |
 | Local architecture/CI YAML | 23 Python-теста, registry validation, 32 YAML workflows/actions успешно. |
-| OpenAPI | YAML 3.x разбирается, версия 1.4.0, 49 операций. Backend contract-drift в Home Services CI зелёный. |
+| OpenAPI | YAML 3.x разбирается, версия 1.5.0, 51 операция. Backend contract-drift в Home Services CI зелёный. |
 | Backend/DB в CI | На точном baseline Gradle test + bootJar, Testcontainers PG16, отдельно container smoke, Flyway применил 6 миграций и повторно проверил schema v6, privilege suite 6/6, Trivy CRITICAL fixable 0. Отчёт #98 содержит 68 Gradle tests на свежей базе предыдущего агента. |
 | Flutter в CI | У всех трёх приложений успешны analyze, unit/widget, проверка client security и DEV APK на последних изменениях приложения. Это тесты с fake network/browser для UI. |
 | Secret scan | Gitleaks на baseline зелёный в CI. |

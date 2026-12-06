@@ -1,6 +1,6 @@
 # Home Services capability matrix
 
-Baseline `main d4b198a`, OpenAPI 1.4.0 (49 operations), Flyway V6. The API column describes merged code. See [audit](IMPLEMENTATION_AUDIT.md) for DEV, CI and acceptance evidence and [screen registry](SCREEN_REGISTRY.md) for the historical Stitch exports.
+Baseline `main d4b198a`, OpenAPI 1.5.0 (51 operations), Flyway V7 (V7 is merged but NOT yet applied on DEV). The API column describes merged code. See [audit](IMPLEMENTATION_AUDIT.md) for DEV, CI and acceptance evidence and [screen registry](SCREEN_REGISTRY.md) for the historical Stitch exports.
 
 | Capability | API | Applications and design |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Baseline `main d4b198a`, OpenAPI 1.4.0 (49 operations), Flyway V6. The API colum
 | Offers, prices and hours | Partner list, create, deactivate. Response contains inactive offers with no active flag. | Business editor pending. PRO-003/004 are partner-service design references. BIZ-001 active-service KPI requires an explicit status or filtered contract. |
 | Partner-declared catalog rating/count | Optional input fields `rating` and `reviews`; response `Service.master.reviews` is non-null and zero for an omitted count | Catalog data is partner-declared. It does not aggregate booking reviews or indicate verification. HS-007. |
 | Estimates and extra work | Pro proposes/withdraws, Client approves/rejects, Business reads. Open proposal blocks completion. | Client and Pro implemented, Business UI pending. FUT-05. |
-| Order completion confirmation | Pro completion exists; customer acceptance/refusal state pending | Client has completed history and reads completed status, HS-018/023. |
+| Order completion confirmation | Pro completion exists; customer confirms via `POST /booking-requests/{id}/confirm-completion` (idempotent, 409 `dispute_open`), reads `GET .../completion`; a refusal is a dispute (no separate refusal state, owner may change this) | Client has completed history and reads completed status, HS-018/023. |
 | Photo evidence | Pro reserve/confirm, Client and Business list uploaded metadata; default `503 storage_not_configured`. | Private download, actual object validation and lifecycle, S3 adapter, all photo UI and Control evidence pending. FUT-08. Photos attached at initial booking (HS-009) have no contract. |
 | Booking review | Consumer creates/reads one review per completed order; Business reads own booking review | Client form and saved review (FUT-03) pending at baseline. No Control review registry or moderation contract. |
 | Disputes | Consumer opens and lists; Business lists its own booking disputes; Control lists open and resolves/rejects. One open dispute per completed booking. | Client form and history (FUT-06), Business read UI and Control queue/decision UI pending. Evidence attachments pending. |

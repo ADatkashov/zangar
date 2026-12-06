@@ -417,6 +417,21 @@ class BookingRepository {
                         iso(rs.getObject(5, OffsetDateTime.class)))).optional();
     }
 
+    /** Inserts the confirmation; returns false when the booking was already confirmed (idempotent: nothing is overwritten). */
+    boolean insertCompletion(UUID booking, String consumer) {
+        return jdbc.sql("INSERT INTO completion_confirmation(booking_id, consumer_subject) VALUES (:b, :c) ON CONFLICT (booking_id) DO NOTHING")
+                .param("b", booking).param("c", consumer).update() == 1;
+    }
+
+    Optional<CompletionView> completion(UUID booking) {
+        return jdbc.sql("SELECT booking_id, confirmed_at FROM completion_confirmation WHERE booking_id = :b").param("b", booking)
+                .query((rs, n) -> new CompletionView(rs.getObject(1, UUID.class), iso(rs.getObject(2, OffsetDateTime.class)))).optional();
+    }
+
+    boolean hasOpenDispute(UUID booking) {
+        return jdbc.sql("SELECT count(*) FROM dispute WHERE booking_id = :b AND status = 'open'").param("b", booking).query(Integer.class).single() > 0;
+    }
+
     /** Throws DuplicateKeyException when the booking already has an open dispute. */
     void insertDispute(UUID id, UUID booking, String consumer, String reason, String description) {
         jdbc.sql("INSERT INTO dispute(id, booking_id, consumer_subject, reason, description) VALUES (:id, :b, :c, :r, :d)")

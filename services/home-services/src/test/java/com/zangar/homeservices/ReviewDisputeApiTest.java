@@ -50,6 +50,37 @@ class ReviewDisputeApiTest extends IntegrationBase {
         mvc.perform(post(path(j, "/review")).with(BookingApiTest.as(j.pro(), "pro")).contentType("application/json").content(REVIEW)).andExpect(status().isForbidden());
     }
 
+    @Test void customerConfirmsCompletionOnceAndOnlyAfterCompletion() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(40);
+        mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+        f.finish(j);
+        mvc.perform(get(path(j, "/completion")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("completion_not_confirmed"));
+        String first = mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bookingId").value(j.id().toString())).andReturn().getResponse().getContentAsString();
+        // idempotent: the same confirmation time comes back and nothing is duplicated
+        mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.confirmedAt").value(BookingApiTest.JSON.readTree(first).get("confirmedAt").asString()));
+        mvc.perform(get(path(j, "/completion")).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
+        // isolation and roles
+        JobFlow.Job other = f.jobAtArrived(41);
+        mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(other.client(), "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get(path(j, "/completion")).with(BookingApiTest.as(other.client(), "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isForbidden());
+        mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isForbidden());
+    }
+
+    @Test void confirmationIsRefusedWhileADisputeIsOpen() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(42);
+        f.finish(j);
+        mvc.perform(post(path(j, "/disputes")).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(DISPUTE)).andExpect(status().isCreated());
+        mvc.perform(post(path(j, "/confirm-completion")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("dispute_open"));
+    }
+
     @Test void disputeLifecycleControlResolvesOnceAndAuditsIt() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(28);

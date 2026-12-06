@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.4.0
+  version: 1.5.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -411,6 +411,23 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewView'}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found | review_not_found"}
+  /api/v1/booking-requests/{id}/confirm-completion:
+    post:
+      operationId: confirmCompletion
+      summary: The customer confirms a completed job (idempotent; a refusal is a dispute)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CompletionView'}}}}
+        '404': {description: "booking_not_found"}
+        '409': {description: "invalid_state | dispute_open"}
+  /api/v1/booking-requests/{id}/completion:
+    get:
+      operationId: getCompletion
+      summary: The customer's own confirmation of a completed job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CompletionView'}}}}
+        '404': {description: "booking_not_found | completion_not_confirmed"}
   /api/v1/booking-requests/{id}/disputes:
     get:
       operationId: listConsumerDisputes
@@ -666,6 +683,12 @@ components:
       properties:
         outcome: {type: string, enum: [resolved, rejected]}
         resolution: {type: string, minLength: 1, maxLength: 1000}
+    CompletionView:
+      type: object
+      required: [bookingId, confirmedAt]
+      properties:
+        bookingId: {type: string, format: uuid}
+        confirmedAt: {type: string, format: date-time}
     DisputeView:
       type: object
       required: [id, bookingId, reason, description, status, createdAt]
