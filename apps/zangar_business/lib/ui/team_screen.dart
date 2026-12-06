@@ -7,9 +7,8 @@ import 'strings.dart';
 
 /// The company's specialists as the server knows them (read-only: Control creates and links specialists).
 class TeamScreen extends StatefulWidget {
-  const TeamScreen({super.key, required this.api, required this.onSignOut});
+  const TeamScreen({super.key, required this.api});
   final OrdersApi api;
-  final VoidCallback onSignOut;
 
   @override
   State<TeamScreen> createState() => _TeamScreenState();
@@ -43,7 +42,6 @@ class _TeamScreenState extends State<TeamScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s['team']), actions: [
         IconButton(key: const Key('refresh-team'), tooltip: s['refresh'], onPressed: _load, icon: const Icon(Icons.refresh)),
-        IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
       ]),
       body: _body(s),
     );

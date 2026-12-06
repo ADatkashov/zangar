@@ -3,22 +3,38 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'auth/biz_auth.dart';
 import 'orders/orders_api.dart';
+import 'shell/app_settings.dart';
+import 'shell/splash.dart';
 import 'ui/home_shell.dart';
 import 'ui/sign_in_screen.dart';
 
-class BusinessApp extends StatelessWidget {
-  const BusinessApp({super.key, required this.auth, required this.api});
+class BusinessApp extends StatefulWidget {
+  const BusinessApp({super.key, required this.auth, required this.api, this.settings});
   final BizAuth auth;
   final OrdersApi api;
 
+  /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
+  final AppSettings? settings;
+
+  @override
+  State<BusinessApp> createState() => _BusinessAppState();
+}
+
+class _BusinessAppState extends State<BusinessApp> {
+  late final AppSettings _settings = widget.settings ?? AppSettings();
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final auth = widget.auth;
+    return ListenableBuilder(
+      listenable: _settings,
+      builder: (context, _) => MaterialApp(
       title: 'ZANGAR Business',
       debugShowCheckedModeBanner: false,
       theme: zangarLightTheme(),
       darkTheme: zangarDarkTheme(),
-      themeMode: ThemeMode.system,
+      themeMode: _settings.themeMode,
+      locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, supported) =>
@@ -26,10 +42,11 @@ class BusinessApp extends StatelessWidget {
       home: ListenableBuilder(
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
-          BizAuthPhase.restoring => const Scaffold(body: Center(child: CircularProgressIndicator())),
-          BizAuthPhase.signedIn => HomeShell(api: api, onSignOut: auth.signOut),
+          BizAuthPhase.restoring => const SplashScreen(),
+          BizAuthPhase.signedIn => HomeShell(api: widget.api, onSignOut: auth.signOut, settings: _settings),
           _ => SignInScreen(auth: auth),
         },
+      ),
       ),
     );
   }
