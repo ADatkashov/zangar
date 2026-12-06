@@ -49,3 +49,8 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - Built from the real API (/control/disputes list, resolve with outcome resolved|rejected + resolution ≤1000). No «скоро», no payments/refunds/SLA.
 - v1: «Статус» column clipped -> v2; opened, all five columns visible, pills tight but readable. OK.
 - Open: CTRL-S01 v3 (dashboard) still shows «Споры — скоро» — contradicts API; must be regenerated with the CTRL-S02 sidebar. Dark variant of CTRL-S02 not made.
+
+## Seventh pass (CTRL-S01 dashboard)
+- v4: «скоро» removed, but greyed nav items without API support remained (Финансы, Аналитика, Модерация, География…) = dead buttons -> v5.
+- v5 opened: sidebar has only Обзор, Партнёры, Специалисты, События заказов, Споры; KPI «Специалисты». KPI numbers 12/5/18/4 are DEMO figures, not data. OK.
+- CTRL-S01 v3 defect is closed (superseded by v5).
