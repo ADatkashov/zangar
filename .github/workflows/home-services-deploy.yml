@@ -58,6 +58,13 @@ jobs:
           v=$(python3 platform/identity/scripts/render_env.py get DB_PASSWORD); echo "::add-mask::$v"
           [ -n "$v" ] || { echo "::error::DB_PASSWORD is not set on the service: run Home Services DB with mode=rotate first"; exit 1; }
           u=$(python3 platform/identity/scripts/render_env.py get DB_URL); [ -n "$u" ] || { echo "::error::DB_URL is not set on the service"; exit 1; }
+      - name: Sync the non-secret OIDC client allowlist (Terraform ignores env_vars after creation; keep equal to environments/dev/main.tf)
+        run: |
+          export SID="$RENDER_SERVICE_ID"
+          want="zangar-client,zangar-business,zangar-pro,zangar-control"
+          have=$(python3 platform/identity/scripts/render_env.py get OIDC_ALLOWED_CLIENTS)
+          echo "OIDC_ALLOWED_CLIENTS before: ${have:-<unset>}"
+          if [ "$have" != "$want" ]; then printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put OIDC_ALLOWED_CLIENTS; echo "OIDC_ALLOWED_CLIENTS now: $want"; fi
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
