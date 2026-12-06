@@ -64,7 +64,8 @@ def main():
     p = kc.tokens("zangar-business", partner)["access_token"]
     claims = kc.verify(p)
     ctrl = kc.create_user("hs-control", roles=("control",), otp_secret=kc.OTP_SECRET, phone=False)
-    created_users = [partner, ctrl]
+    pro = kc.create_user("hs-pro", roles=("pro",))
+    created_users = [partner, ctrl, pro]
     my_offers = []   # IDs of the offers created by THIS run: the only ones deactivated at the end
     try:
         c = kc.tokens("zangar-control", ctrl, otp=kc.totp(kc.OTP_SECRET))["access_token"]
@@ -78,6 +79,7 @@ def main():
         rid = secrets.token_hex(3)
         s, body = call("POST", "/api/v1/control/partners", c, {"name": f"DEV smoke {rid}", "memberSubject": claims["sub"]})
         expect(s == 201, f"partner onboarding failed: {s} {body}")
+        partner_id = body["id"]
         s, body = call("GET", "/api/v1/partner/services", a); expect(s == 403, f"consumer on partner endpoint must be 403, got {s}")
         offer = {"city": "almaty", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
                  "masterName": "Smoke Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60}
@@ -114,6 +116,34 @@ def main():
         s, err = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/confirm", p); expect(s == 409 and err["code"] == "invalid_state", f"second decision {s} {err}")
         s, hidden = call("GET", f"/api/v1/booking-requests/{first['id']}", b); expect(s == 404, "another consumer must not see the booking")
         step("confirmation", booking=first["id"], pending_to="confirmed", consumer_sees="confirmed")
+
+        # --- V3-V6: Pro lifecycle, estimates, photos, review, dispute, Control resolution ------------------------------
+        pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
+        s, _e = call("GET", "/api/v1/pro/jobs", a); expect(s == 403, f"consumer on Pro API must be 403, got {s}")
+        s, _e = call("GET", "/api/v1/pro/jobs", p); expect(s == 403, f"business token on Pro API must be 403, got {s}")
+        s, sp = call("POST", f"/api/v1/control/partners/{partner_id}/specialists", c, {"name": f"Smoke Pro {rid}", "memberSubject": pc["sub"]})
+        expect(s in (200, 201), f"specialist {s} {sp}")
+        s, asg = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/assign", p, {"specialistId": sp["id"]}); expect(s == 200, f"assign {s} {asg}")
+        jid = first["id"]
+        s, jobs = call("GET", "/api/v1/pro/jobs", pt); expect(s == 200 and any(x["id"] == jid for x in jobs), "Pro must see the assigned job")
+        s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5}); expect(s == 409 and rv["code"] == "invalid_state", f"review before completion {s} {rv}")
+        for action in ("accept", "depart", "arrive"):
+            s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
+        s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s == 200, f"estimate {s} {est}")
+        s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
+        s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": 1000})
+        photo_status = s
+        expect(s in (200, 503), f"photo upload request must succeed or be honestly refused (no storage), got {s} {ph}")
+        s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/start", pt); expect(s == 200, f"start {s} {jb}")
+        s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 200, f"complete {s} {jb}")
+        step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)
+        s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5, "comment": "DEV smoke"}); expect(s == 200 and rv["rating"] == 5, f"review {s} {rv}")
+        s, rv2 = call("GET", f"/api/v1/partner/booking-requests/{jid}/review", p); expect(s == 200 and rv2["rating"] == 5, "partner must see the review")
+        s, dp = call("POST", f"/api/v1/booking-requests/{jid}/disputes", a, {"reason": "other", "description": "DEV smoke dispute"}); expect(s == 200, f"dispute {s} {dp}")
+        s, dl = call("GET", "/api/v1/control/disputes", c); expect(s == 200 and any(x["id"] == dp["id"] for x in dl), "Control must list the dispute")
+        s, rs = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "resolved", "resolution": "DEV smoke"}); expect(s == 200 and rs["status"] != dp["status"], f"resolve {s} {rs}")
+        s, err = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "rejected", "resolution": "again"}); expect(s == 409, f"second resolution {s} {err}")
+        step("review_dispute", review=5, dispute=rs["status"])
         result["ok"] = True
     finally:
         for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)
