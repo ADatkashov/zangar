@@ -138,7 +138,7 @@ const electrician = ServiceOffer(
 final fixedNow = DateTime(2026, 12, 3, 8);
 
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -155,7 +155,16 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   await t.pumpAndSettle();
   await beforeSignIn?.call();
   await nativeSignIn(t);
+  if (openServices) await openHomeServices(t);
   return h;
+}
+
+/// ZANGAR home -> Home Services (the catalog lives inside that service).
+Future<void> openHomeServices(WidgetTester t) async {
+  await t.scrollUntilVisible(find.byKey(const Key('open-home-services')), 120, scrollable: find.descendant(of: find.byKey(const Key('super-home')), matching: find.byType(Scrollable)).first);
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('open-home-services')));
+  await t.pumpAndSettle();
 }
 
 Future<void> pause(WidgetTester t) async {
@@ -319,6 +328,8 @@ void main() {
     await t.tap(find.byType(BackButton));
     await pause(t);
     await t.tap(find.byType(BackButton));
+    await pause(t);
+    await t.tap(find.byType(BackButton)); // Home Services -> ZANGAR home
     await pause(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);

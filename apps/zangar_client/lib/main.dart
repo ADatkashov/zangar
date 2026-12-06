@@ -7,12 +7,18 @@ import 'auth/auth_controller.dart';
 import 'auth/keystore_store.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
+import 'shell/address_book.dart';
+import 'shell/app_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final session = IdentitySession(config: AppConfig.identity(), store: KeystoreStore(), browser: WebAuthBrowser());
+  final store = KeystoreStore();
+  final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
+  final settings = AppSettings(store: store);
+  final addresses = AddressBook(store: store);
+  await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network
   final controller = AuthController(session: session, warmUp: IdentityWarmUp(probe: AppConfig.warmUpProbe()));
   final backend = HttpBackend(baseUrl: AppConfig.homeServicesUrl, send: session.send); // Bearer token from the shared SDK
-  runApp(ZangarApp(controller: controller, catalog: backend, api: backend));
+  runApp(ZangarApp(controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses));
   await controller.bootstrap(); // restores the Keystore session without network
 }

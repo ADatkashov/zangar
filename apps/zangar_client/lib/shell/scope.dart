@@ -1,0 +1,17 @@
+import 'package:flutter/widgets.dart';
+
+import 'address_book.dart';
+import 'app_settings.dart';
+
+/// Gives the shell screens the user's settings and local address book.
+class ShellScope extends InheritedWidget {
+  const ShellScope({super.key, required this.settings, required this.addresses, required super.child});
+
+  final AppSettings settings;
+  final AddressBook addresses;
+
+  static ShellScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellScope>()!;
+
+  @override
+  bool updateShouldNotify(ShellScope old) => settings != old.settings || addresses != old.addresses;
+}
