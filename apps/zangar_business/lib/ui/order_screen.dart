@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'feedback_section.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 
@@ -147,6 +148,10 @@ class _OrderScreenState extends State<OrderScreen> {
             _Row(label: s['specialist'], value: _order.specialistName ?? s['noSpecialist'], valueKey: const Key('order-specialist')),
           ]),
         ),
+        if (_order.status == OrderStatus.completed) ...[
+          const SizedBox(height: ZSpace.lg),
+          FeedbackSection(orderId: _order.id, api: widget.api),
+        ],
         if (_message != null) ...[
           const SizedBox(height: ZSpace.md),
           Text(_message!, key: const Key('order-message'), style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),

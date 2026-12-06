@@ -57,6 +57,33 @@ class Specialist {
   final bool active;
 }
 
+/// The customer's rating of a completed order. The wire carries no customer identity.
+class OrderReview {
+  const OrderReview({required this.rating, required this.comment, required this.createdAt});
+  final int rating;
+  final String comment;
+  final DateTime createdAt;
+}
+
+enum DisputeStatus { open, resolved, rejected }
+
+/// A customer report on a completed order and Control's decision, as the partner sees it (no customer identity).
+class OrderDispute {
+  const OrderDispute({required this.reason, required this.description, required this.status, this.resolution, required this.createdAt});
+  final String reason; // price | quality | no_show | damage | other
+  final String description;
+  final DisputeStatus status;
+  final String? resolution;
+  final DateTime createdAt;
+}
+
+class OrderFeedback {
+  const OrderFeedback({this.review, this.disputes = const []});
+  final OrderReview? review;
+  final List<OrderDispute> disputes;
+  bool get isEmpty => review == null && disputes.isEmpty;
+}
+
 class OrdersApiException implements Exception {
   const OrdersApiException(this.status, this.code, [this.correlationId]);
   final int status;

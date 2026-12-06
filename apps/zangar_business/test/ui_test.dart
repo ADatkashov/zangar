@@ -23,6 +23,8 @@ class FakeApi implements OrdersApi {
   Object? assignError;
   bool stale = false;
   Completer<void>? gate;
+  OrderFeedback feedbackData = const OrderFeedback();
+  Object? feedbackError;
   final calls = <String>[];
 
   @override
@@ -55,6 +57,13 @@ class FakeApi implements OrdersApi {
     final u = order(next, id: id, sp: o.specialistId);
     _put(u);
     return u;
+  }
+
+  @override
+  Future<OrderFeedback> feedback(String id) async {
+    calls.add('feedback:$id');
+    if (feedbackError != null) throw feedbackError!;
+    return feedbackData;
   }
 
   @override
@@ -93,6 +102,41 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
 }
 
 void main() {
+  testWidgets('completed order shows the customer review and the report with the decision', (t) async {
+    final api = FakeApi([order(OrderStatus.completed, sp: 'sp1')])
+      ..feedbackData = OrderFeedback(
+        review: OrderReview(rating: 4, comment: 'Быстро и аккуратно', createdAt: DateTime(2026, 12, 8, 12)),
+        disputes: [OrderDispute(reason: 'price', description: 'Цена выше', status: DisputeStatus.resolved, resolution: 'Возврат', createdAt: DateTime(2026, 12, 8, 13))],
+      );
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('feedback-review')), findsOneWidget);
+    expect(find.text('Быстро и аккуратно'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsNWidgets(4));
+    expect(find.text('Цена'), findsOneWidget);
+    expect(find.text('Решено в пользу клиента'), findsOneWidget);
+    expect(find.text('Возврат'), findsOneWidget);
+  });
+
+  testWidgets('completed order without feedback says so; failure offers a retry; open orders do not load feedback', (t) async {
+    final api = FakeApi([order(OrderStatus.completed)])..feedbackError = const OrdersApiException(502, 'http_502');
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('feedback-failed')), findsOneWidget);
+    api.feedbackError = null;
+    await t.tap(find.byKey(const Key('feedback-retry')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('feedback-none')), findsOneWidget);
+
+    final open = FakeApi([order(OrderStatus.confirmed)]);
+    await pump(t, open);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    expect(open.calls.where((c) => c.startsWith('feedback')), isEmpty);
+  });
+
   testWidgets('queue: open orders first, status in text, loaded from the server', (t) async {
     final api = FakeApi([order(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 7, 9)), order(OrderStatus.pending, id: 'new', slot: DateTime(2026, 12, 9, 9))]);
     await pump(t, api);
