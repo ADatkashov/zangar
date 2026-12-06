@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../booking/models.dart';
 import '../booking/scope.dart';
 import 'components.dart';
+import '../shell/scope.dart';
 import 'review_screen.dart';
 import 'strings.dart';
 import 'strings_booking.dart';
@@ -162,6 +163,29 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           const SizedBox(height: ZSpace.lg),
           Text(s['rowAddress'], style: t.titleMedium),
           const SizedBox(height: ZSpace.sm),
+          ListenableBuilder(
+            listenable: ShellScope.of(context).addresses,
+            builder: (context, _) {
+              final saved = ShellScope.of(context).addresses.items;
+              if (saved.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: ZSpace.md),
+                child: Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
+                  for (final a in saved)
+                    ActionChip(
+                      key: Key('use-address-${a.id}'),
+                      avatar: const Icon(Icons.location_on_outlined, size: 18),
+                      label: Text(a.label.isNotEmpty ? a.label : a.street),
+                      onPressed: () => setState(() {
+                        _street.text = a.street;
+                        _apt.text = a.apartment;
+                        _streetMissing = false;
+                      }),
+                    ),
+                ]),
+              );
+            },
+          ),
           TextField(
             key: const Key('street'),
             controller: _street,
