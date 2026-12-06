@@ -47,6 +47,9 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | AUTH-002D | Код из SMS DARK | Launch dark | 1cac1f040daf4c498f07e2cdfb72e2fb (png 4f0c8ace5fc74b12b4d2227131d54f8b) | generated, awaiting inspection |
 | SH-006D | Поиск DARK | Launch dark | ef7e6a3c1c084b7dac0a18b7cb01b6c1 (png 7c0abfe845d0423fb7b93a46cddc9de1) | generated, awaiting inspection |
 | SH-007D | Уведомления DARK | Launch dark | 27a0438e8b434b0e9839c04323b5795c (png 3534658fea524561b146bd0a07391fc9) | generated, awaiting inspection |
+| SH-008D | Мои адреса DARK | Launch dark | da8d426896764832a584da416a1db96e (png 8c354cc1f83747bb8cc6f1399d307500) | generated, awaiting inspection |
+| SH-009D | Настройки DARK | Launch dark | 69473e3a9dd34d78b53af373bfa1b086 (png f0a7e7f7b4ba4247b1d79a29a262da4c) | generated, awaiting inspection |
+| SH-010D | Поддержка DARK | Launch dark | 3196b82148fe4bdba64474f9b1bae016 (png cfc1a4f8d6544363ae7168922c3a13b7) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
