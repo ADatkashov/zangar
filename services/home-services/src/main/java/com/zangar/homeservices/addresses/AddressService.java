@@ -1,0 +1,60 @@
+package com.zangar.homeservices.addresses;
+
+import com.zangar.homeservices.addresses.AddressController.AddressInput;
+import com.zangar.homeservices.addresses.AddressController.AddressView;
+import com.zangar.homeservices.web.ApiException;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class AddressService {
+    static final int MAX_PER_USER = 10;
+
+    record Result(AddressView view, boolean created) {}
+
+    private final JdbcClient jdbc;
+
+    AddressService(JdbcClient jdbc) { this.jdbc = jdbc; }
+
+    List<AddressView> list(String owner) {
+        return jdbc.sql("SELECT id, label, street, apartment FROM user_address WHERE owner_subject = :o ORDER BY created_at, id")
+                .param("o", owner)
+                .query((rs, n) -> new AddressView(rs.getObject("id", UUID.class), rs.getString("label"), rs.getString("street"), rs.getString("apartment")))
+                .list();
+    }
+
+    @Transactional
+    Result put(String owner, UUID id, AddressInput in) {
+        String label = in.label() == null ? "" : in.label().strip();
+        String street = in.street().strip();
+        String apartment = in.apartment() == null ? "" : in.apartment().strip();
+        if (street.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_address", "Street is required");
+        // Serialize this user's writes so the limit cannot be exceeded by concurrent requests.
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(:o))").param("o", owner).query().singleRow();
+        var existing = jdbc.sql("SELECT owner_subject FROM user_address WHERE id = :id").param("id", id).query(String.class).optional();
+        if (existing.isPresent() && !existing.get().equals(owner)) throw notFound();
+        boolean created = existing.isEmpty();
+        if (created) {
+            long n = jdbc.sql("SELECT count(*) FROM user_address WHERE owner_subject = :o").param("o", owner).query(Long.class).single();
+            if (n >= MAX_PER_USER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "address_limit", "At most " + MAX_PER_USER + " addresses");
+            jdbc.sql("INSERT INTO user_address(id, owner_subject, label, street, apartment) VALUES (:id, :o, :l, :s, :a)")
+                    .param("id", id).param("o", owner).param("l", label).param("s", street).param("a", apartment).update();
+        } else {
+            jdbc.sql("UPDATE user_address SET label = :l, street = :s, apartment = :a, updated_at = current_timestamp WHERE id = :id AND owner_subject = :o")
+                    .param("id", id).param("o", owner).param("l", label).param("s", street).param("a", apartment).update();
+        }
+        return new Result(new AddressView(id, label, street, apartment), created);
+    }
+
+    /** Idempotent: deleting a missing address succeeds; another user's id changes nothing. */
+    @Transactional
+    void delete(String owner, UUID id) {
+        jdbc.sql("DELETE FROM user_address WHERE id = :id AND owner_subject = :o").param("id", id).param("o", owner).update();
+    }
+
+    private static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "address_not_found", "Address not found"); }
+}

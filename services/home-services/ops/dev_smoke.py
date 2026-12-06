@@ -4,6 +4,7 @@ Flow: consumer A (phone OTP, fake SMS) -> catalog + slots (Asia/Almaty) -> POST 
 -> consumer A sees `confirmed`. Also: 401 without a token, 403 for a consumer on partner endpoints, 409 on a repeated decision.
 Prints one DEV_HS_SMOKE_RESULT json line. Users created here are deleted at the end.
 Env: HS_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET (as in the Identity DEV smoke)."""
+import uuid
 import datetime as dt, json, os, secrets, sys, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
@@ -153,6 +154,14 @@ def main():
         s, rs = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "resolved", "resolution": "DEV smoke"}); expect(s == 200 and rs["status"] != dp["status"], f"resolve {s} {rs}")
         s, err = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "rejected", "resolution": "again"}); expect(s == 409, f"second resolution {s} {err}")
         step("review_dispute", review=5, dispute=rs["status"])
+        aid = str(uuid.uuid4())
+        s, ad = call("PUT", f"/api/v1/me/addresses/{aid}", a, {"label": "DEV smoke", "street": "DEV smoke street 1", "apartment": "1"}); expect(s in (200, 201) and ad["id"] == aid, f"address put {s} {ad}")
+        s, al = call("GET", "/api/v1/me/addresses", a); expect(s == 200 and any(x["id"] == aid for x in al), "address must be listed for its owner")
+        s, al2 = call("GET", "/api/v1/me/addresses", pt); expect(s == 200 and all(x["id"] != aid for x in al2), "another user must not see the address")
+        s, er = call("PUT", f"/api/v1/me/addresses/{aid}", pt, {"label": "x", "street": "takeover"}); expect(s == 404 and er["code"] == "address_not_found", f"foreign address id {s} {er}")
+        s, _ = call("DELETE", f"/api/v1/me/addresses/{aid}", a); expect(s == 204, f"address delete {s}")
+        s, al = call("GET", "/api/v1/me/addresses", a); expect(s == 200 and all(x["id"] != aid for x in al), "deleted address must be gone")
+        step("addresses", id=aid)
         result["ok"] = True
     finally:
         for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)

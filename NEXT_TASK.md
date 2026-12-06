@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-06 (session: vertical slices) - slice 1: server-side saved addresses
+
+- Owner direction: vertical slices (PostgreSQL -> Spring -> OpenAPI -> Flutter -> tests -> DEV -> APK); no screens without backend; Stitch comparison for each screen; Super App platform capabilities (addresses, profile, search, notifications) stay separate from Home Services domain logic.
+- **Slice 1 implemented on branch `ccr-4d346134-9hh4z2` (draft PR)**: Flyway `V8__user_addresses.sql` (table `user_address`, owner = token subject, limit 10, real DELETE granted to the runtime role only on this table), package `com.zangar.homeservices.addresses` (separate from booking; GET `/api/v1/me/addresses`, PUT/DELETE `/{id}` idempotent by client UUID, 404 for another user's id, 422 `address_limit`, advisory lock against concurrent over-limit), OpenAPI 1.6.0 (54 operations), runtime-grants + `check-runtime-grants.sql`, DEV smoke step `addresses`. Client: `AddressBook` now writes to the server first (no local-only save), local store is only a cache wiped on sign-out, sync on sign-in and on opening the screen, old local-only addresses are uploaded once, honest offline/error messages (RU/KK/EN).
+- **Verified here**: local PostgreSQL 16, `AddressApiTest` (4: create/replace/delete/new session, ownership, limit+validation+roles, 16 concurrent creates -> exactly 10), `ContractDriftTest`, `EndpointAuthorizationGuardTest` pass; Flutter 3.50.1 `analyze --fatal-infos` clean, 95 tests pass (7 new in `address_sync_test.dart`). The rest of the Java suite and `ops/tests/test_db_privileges.py` were NOT run locally (CI is the evidence).
+- **NOT done / not verified**: DEV migration V8 + deploy (owner-gated workflows `Home Services DB` mode migrate, then `Home Services Deploy`; then run the extended DEV smoke); device run; Stitch-vs-Flutter screenshot comparison (Stitch MCP tools were loaded but no comparison was done yet); stable DEV signing.
+- Backend audit (still missing APIs): user profile (name), notifications, global search, location, support requests, Business services/prices editor, object storage for photos. Next slices in this order: profile (name + phone read-only) -> notifications (outbox-backed list, bell) -> search; each fully vertical.
+
 ## Checkpoint 2026-12-06 (owner priority change: stop designing, ship working APKs)
 
 - **PR #120 MERGED** (`aa2c93e`): Super App design docs are the baseline; missing dark/Control/Pro/Business mockups are NOT blockers. Stitch is now auxiliary.

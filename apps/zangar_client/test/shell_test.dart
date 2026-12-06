@@ -200,16 +200,16 @@ void main() {
     test('address book: limit, validation, persistence, clear; corrupt data is ignored', () async {
       final store = InMemoryStore();
       final book = AddressBook(store: store);
-      expect(await book.save(label: 'x', street: '  '), isFalse);
+      expect(await book.save(label: 'x', street: '  '), AddressSave.invalid);
       for (var i = 0; i < AddressBook.maxAddresses; i++) {
-        expect(await book.save(label: 'a$i', street: 'ул. $i'), isTrue);
+        expect(await book.save(label: 'a$i', street: 'ул. $i'), AddressSave.saved);
       }
-      expect(await book.save(label: 'extra', street: 'ул. X'), isFalse);
+      expect(await book.save(label: 'extra', street: 'ул. X'), AddressSave.limit);
       final reloaded = AddressBook(store: store);
       await reloaded.load();
       expect(reloaded.items.length, AddressBook.maxAddresses);
       final id = reloaded.items.first.id;
-      expect(await reloaded.save(id: id, label: 'renamed', street: 'ул. Y'), isTrue); // edit keeps the count
+      expect(await reloaded.save(id: id, label: 'renamed', street: 'ул. Y'), AddressSave.saved); // edit keeps the count
       expect(reloaded.items.length, AddressBook.maxAddresses);
       await reloaded.clear();
       expect(reloaded.items, isEmpty);

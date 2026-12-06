@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.5.0
+  version: 1.6.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -470,6 +470,29 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DisputeView'}}}}
         '404': {description: "dispute_not_found"}
         '409': {description: "invalid_state"}
+  /api/v1/me/addresses:
+    get:
+      operationId: listMyAddresses
+      summary: The signed-in user's saved addresses (server-side, available on every device)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AddressView'}}}}}
+  /api/v1/me/addresses/{id}:
+    put:
+      operationId: putMyAddress
+      summary: Create or replace a saved address by client-generated id (idempotent); at most 10 per user
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AddressInput'}}}}
+      responses:
+        '200': {description: Replaced, content: {application/json: {schema: {$ref: '#/components/schemas/AddressView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/AddressView'}}}}
+        '404': {description: "address_not_found (the id belongs to someone else)"}
+        '422': {description: "address_limit"}
+    delete:
+      operationId: deleteMyAddress
+      summary: Delete a saved address (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Deleted or already absent}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -480,6 +503,14 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    AddressView:
+      type: object
+      required: [id, label, street, apartment]
+      properties: {id: {type: string, format: uuid}, label: {type: string}, street: {type: string}, apartment: {type: string}}
+    AddressInput:
+      type: object
+      required: [street]
+      properties: {label: {type: string, maxLength: 40}, street: {type: string, maxLength: 200}, apartment: {type: string, maxLength: 20}}
     Status: {type: string, enum: [pending, confirmed, declined, cancelled, assigned, accepted, en_route, arrived, in_progress, completed]}
     Error:
       type: object
