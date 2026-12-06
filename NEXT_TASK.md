@@ -357,3 +357,8 @@ Owner items: approve DEV DB/deploy workflows; registry credential or public GHCR
 NEXT ACTION: reviews and disputes backend (V6) with tests and OpenAPI, then client/business UI; then Control app.
 
 - Super App design (2026-12-06): second visual pass done on all generated Stitch screens (see design/super-app/REVIEW.md). Open: fix HS-M01/BIZ-S01 top bars, dark shell minor residuals; missing screens (SMS code, search, notifications, addresses, map pick, settings, support, states, KK/EN) NOT created; Flutter implementation, DEV APK and merge to main NOT started (need owner confirmation; work stays on branch ccr-26a02a5d-vxkbb7, PR #120).
+
+## Design pass status (session update)
+- Verified by opening images: HS-C01 v2, HS-C02 v2, HS-C03, CTRL-S02 v2 (+ earlier fixes listed in design/super-app/REVIEW.md).
+- Known defect: CTRL-S01 v3 labels Disputes «скоро» although the API implements them. Next action: regenerate CTRL-S01 with the CTRL-S02 sidebar and re-inspect.
+- Not done: dark HS-C01..C03/CTRL-S02, splash/onboarding/error/offline screens, Business/Pro full flows, KK/EN variants, instrumented contrast check, Flutter implementation, APKs. PR #120 stays Draft; merge/ready-for-review not performed from this session.

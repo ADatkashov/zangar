@@ -44,3 +44,8 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - HS-C02 v1: camera icons implied customer photo upload (API: photos are uploaded by the pro only) -> v2: neutral image icons, caption «Фото от мастера», empty text «Фото ещё не загружены». Opened, OK.
 - HS-C03: opened, OK.
 - Still open: dark variants of HS-C01..C03; Control «Споры» is marked «скоро» in CTRL-S01 v3 but disputes list/resolve exist in the API (/control/disputes).
+
+## Sixth pass (CTRL-S02 Споры)
+- Built from the real API (/control/disputes list, resolve with outcome resolved|rejected + resolution ≤1000). No «скоро», no payments/refunds/SLA.
+- v1: «Статус» column clipped -> v2; opened, all five columns visible, pills tight but readable. OK.
+- Open: CTRL-S01 v3 (dashboard) still shows «Споры — скоро» — contradicts API; must be regenerated with the CTRL-S02 sidebar. Dark variant of CTRL-S02 not made.
