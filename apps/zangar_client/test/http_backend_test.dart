@@ -97,6 +97,15 @@ class FakeHomeServices {
         return _ok(review = {'id': 'r1', 'bookingId': rev[1], 'rating': body['rating'], 'comment': body['comment'], 'createdAt': '2026-12-08T12:00:00+05:00'});
       }
     }
+    final cmp = RegExp(r'^/api/v1/booking-requests/([^/]+)/(completion|confirm-completion)$').firstMatch(path);
+    if (cmp != null) {
+      if (r.method == 'GET' && cmp[2] == 'completion') return confirmed ? _ok({'bookingId': cmp[1], 'confirmedAt': '2026-12-08T12:00:00+05:00'}) : _problem(404, 'completion_not_confirmed');
+      if (r.method == 'POST' && cmp[2] == 'confirm-completion') {
+        if (disputes.any((d) => d['status'] == 'open')) return _problem(409, 'dispute_open');
+        confirmed = true;
+        return _ok({'bookingId': cmp[1], 'confirmedAt': '2026-12-08T12:00:00+05:00'});
+      }
+    }
     final dsp = RegExp(r'^/api/v1/booking-requests/([^/]+)/disputes$').firstMatch(path);
     if (dsp != null) {
       if (r.method == 'GET') return _ok(disputes);
@@ -112,6 +121,7 @@ class FakeHomeServices {
   }
 
   Map<String, dynamic>? review;
+  bool confirmed = false;
   final disputes = <Map<String, dynamic>>[];
 
   Map<String, dynamic> price(String status) => {'id': 'e1', 'bookingId': 'b', 'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000, 'note': null, 'status': status, 'createdAt': '2026-12-08T10:00:00+05:00'};
@@ -294,6 +304,20 @@ void main() {
     await expectLater(backend.submitReview('b', rating: 5), throwsA(isA<BookingApiException>().having((e) => e.code, 'code', 'already_reviewed')));
     final post = server.requests.firstWhere((q) => q.method == 'POST' && q.url.path.endsWith('/review'));
     expect(jsonDecode(post.body), {'rating': 4, 'comment': 'Хорошо'});
+  });
+
+  test('completion: 404 completion_not_confirmed means "not yet"; confirming is a POST without a body and is then visible', () async {
+    expect(await backend.completionConfirmed('b'), isFalse);
+    await backend.confirmCompletion('b');
+    expect(await backend.completionConfirmed('b'), isTrue);
+    final post = server.requests.firstWhere((q) => q.method == 'POST' && q.url.path.endsWith('/confirm-completion'));
+    expect(post.url.path, '/api/v1/booking-requests/b/confirm-completion');
+    expect(post.body, isEmpty);
+  });
+
+  test('completion: an open report is refused with dispute_open', () async {
+    server.disputes.add({'id': 'd1', 'status': 'open'});
+    await expectLater(backend.confirmCompletion('b'), throwsA(isA<BookingApiException>().having((e) => e.code, 'code', 'dispute_open')));
   });
 
   test('review: other errors are not mistaken for "no review"', () async {
