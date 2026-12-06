@@ -57,6 +57,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | HS-C03 | Сообщить о проблеме (спор) | Launch light | 9545d804f4aa43f4970c0db035ea7fed (png 289522bb3e9345f795842fadee207926) | generated, VISUALLY CHECKED |
 | CTRL-S02 | Control: Споры (список открытых + закрытие resolved/rejected) | Launch light desktop | d9ee5cc17100435fa143919352e1fce6 (png 9269021299ca4ec29b71ed82b2afbdfd) | v1 opened: «Статус» column clipped -> v2 |
 | CTRL-S02 v2 | Control: Споры, колонка «Статус» добавлена | Launch light desktop | 2c0fedaf01964563b1858f17135c0e5c (png 3650c455c6f046d08cb998aaee399e77) | edit, VISUALLY CHECKED, fix confirmed (5 columns visible) |
+| CTRL-S01 v4 | Control: Обзор без «скоро», споры активны | Launch light desktop | 993b2ec412ca48478de98c6de31a62bb (png 1e3b7289545d4c90ac34bffab81bf397) | edit, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
