@@ -60,6 +60,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | CTRL-S01 v4 | Control: Обзор без «скоро», споры активны | Launch light desktop | 993b2ec412ca48478de98c6de31a62bb (png 1e3b7289545d4c90ac34bffab81bf397) | opened: «скоро» removed, but greyed unsupported nav items -> v5 |
 | CTRL-S01 v5 | Control: Обзор, только реальные разделы (Обзор, Партнёры, Специалисты, События заказов, Споры); числа в KPI — демонстрационные | Launch light desktop | bac6214e424d461b9743e5c58ac35c6e (png 9541b71239ba47f88b0833b163c12050) | edit, VISUALLY CHECKED, fix confirmed |
 | CTRL-S02D | Control: Споры, dark | Launch dark desktop | 5fdd14bcad7d4e6eae8ccc4de79d2134 (png c0c58e093d66464bb46fa2abf8a66a2f) | generated, VISUALLY CHECKED (matches light; status pills tight to table edge) |
+| HS-C01D | Заказ, dark | Launch dark | 158cd0ae408d41abaf440dd1d3a9a6f5 (png d076966ecea84a00b02045d804d93eb1) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
