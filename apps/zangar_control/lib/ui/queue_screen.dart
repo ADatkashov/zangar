@@ -3,7 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
+import '../partners/partners_api.dart';
 import 'dispute_screen.dart';
+import 'onboarding_screen.dart';
 import 'strings.dart';
 
 String reasonLabel(Strings s, String reason) => switch (reason) {
@@ -16,8 +18,9 @@ String reasonLabel(Strings s, String reason) => switch (reason) {
 
 /// Open customer reports, read from the server. Control sees all tenants; the role and audience are enforced server-side.
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({super.key, required this.api, required this.onSignOut});
+  const QueueScreen({super.key, required this.api, required this.onSignOut, this.partners});
   final DisputesApi api;
+  final PartnersApi? partners;
   final VoidCallback onSignOut;
 
   @override
@@ -68,6 +71,13 @@ class _QueueScreenState extends State<QueueScreen> {
       appBar: AppBar(
         title: Text(s['queue']),
         actions: [
+          if (widget.partners != null)
+            IconButton(
+              key: const Key('onboarding'),
+              tooltip: s['onboarding'],
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OnboardingScreen(api: widget.partners!))),
+              icon: const Icon(Icons.person_add_alt_1),
+            ),
           IconButton(key: const Key('refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
           IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
         ],

@@ -23,22 +23,7 @@ class HttpDisputesApi implements DisputesApi {
   final AuthorizedSend send;
   final Duration timeout; // Render Free may need about a minute to wake up
 
-  Future<Object?> _json(http.BaseRequest Function() build) async {
-    final res = await send(build).timeout(timeout);
-    if (res.statusCode == 200) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
-    var code = 'http_${res.statusCode}';
-    String? cid;
-    try {
-      final p = jsonDecode(utf8.decode(res.bodyBytes));
-      if (p is Map) {
-        code = (p['code'] as String?) ?? code;
-        cid = p['correlationId'] as String?;
-      }
-    } on FormatException {
-      // not a problem body (proxy page, cold start): keep the status-based code
-    }
-    throw ControlApiException(res.statusCode, code, cid);
-  }
+  Future<Object?> _json(http.BaseRequest Function() build) => controlJson(send, timeout, build);
 
   http.Request _req(String method, String path) => http.Request(method, Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json';
 
@@ -77,4 +62,23 @@ class HttpDisputesApi implements DisputesApi {
     if (m == null) throw const ControlApiException(200, 'bad_time');
     return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
   }
+}
+
+/// Sends a Control request and decodes the JSON body (200 or 201). Any other status becomes a [ControlApiException] carrying the
+/// server's problem code and correlation id when the body has them.
+Future<Object?> controlJson(AuthorizedSend send, Duration timeout, http.BaseRequest Function() build) async {
+  final res = await send(build).timeout(timeout);
+  if (res.statusCode == 200 || res.statusCode == 201) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+  var code = 'http_${res.statusCode}';
+  String? cid;
+  try {
+    final p = jsonDecode(utf8.decode(res.bodyBytes));
+    if (p is Map) {
+      code = (p['code'] as String?) ?? code;
+      cid = p['correlationId'] as String?;
+    }
+  } on FormatException {
+    // not a problem body (proxy page, cold start): keep the status-based code
+  }
+  throw ControlApiException(res.statusCode, code, cid);
 }
