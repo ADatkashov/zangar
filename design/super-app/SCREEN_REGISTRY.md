@@ -17,3 +17,4 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | AUTH-001 | Вход по номеру телефона (общий для платформы) | Launch | af3fa85c97174628a298018dab0cf803 | generated, not yet reviewed |
 | PRO-S01 | ZANGAR Pro: «Сегодня» (сервис-независимый, чип «Домашние услуги» + «Подключить сервис») | Launch | 501606fc074040af8ac460eb216498d2 | generated, not yet reviewed |
 | CTRL-S01 | ZANGAR Control: «Обзор» всей экосистемы (desktop; не-MVP разделы «Скоро») | Launch | 7b82e6de590e4db0a9c79cbb43f67aa9 | generated, not yet reviewed |
+| BIZ-S01 | ZANGAR Business: «Обзор» (сервис-независимый, чип «Домашние услуги», «Подключить сервис») | Launch | 489d4c2e73764f96b49546472b6c5d86 | generated, not yet reviewed |
