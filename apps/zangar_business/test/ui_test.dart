@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'services_test.dart' show FakeServices;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/orders_api.dart';
@@ -96,7 +97,7 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     localeResolutionCallback: (l, supported) => supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-    home: HomeShell(key: ObjectKey(api), api: api, onSignOut: () {}),
+    home: HomeShell(key: ObjectKey(api), api: api, services: FakeServices(), onSignOut: () {}),
   ));
   await t.pumpAndSettle();
 }

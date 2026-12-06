@@ -8,6 +8,7 @@ import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'shell/app_settings.dart';
 import 'orders/orders_api.dart';
+import 'services/services_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,7 @@ Future<void> main() async {
   await settings.load(); // local keystore read only
   final auth = BizAuth(session: session);
   final api = HttpOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(BusinessApp(auth: auth, api: api, settings: settings));
+  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings));
   await auth.bootstrap();
 }

@@ -58,11 +58,11 @@ class BookingRepository {
                 rs.getInt("price_from"), rs.getString("currency").trim(), rs.getString("city"),
                 new Master(rs.getString("master_name"), rs.getString("master_photo_url"), rating, rs.getInt("reviews")),
                 items, new Hours(rs.getObject("work_start", LocalTime.class).toString(), rs.getObject("work_end", LocalTime.class).toString()),
-                rs.getInt("slot_minutes"));
+                rs.getInt("slot_minutes"), rs.getBoolean("active"));
     }
 
     private static final String OFFER_COLUMNS = "id, title, summary, price_from, currency, city, master_name, master_photo_url, "
-            + "rating, reviews, included, work_start, work_end, slot_minutes";
+            + "rating, reviews, included, work_start, work_end, slot_minutes, active";
 
     UUID createOffer(UUID partnerId, CreateOffer o) {
         UUID id = UUID.randomUUID();
@@ -100,6 +100,30 @@ class BookingRepository {
     void deactivateOffer(UUID partnerId, UUID id) {
         jdbc.sql("UPDATE service_offer SET active = false WHERE id = :id AND partner_id = :p AND active")
                 .param("id", id).param("p", partnerId).update();
+    }
+
+    /** Scoped to the partner. Returns false when the offer is not theirs (or does not exist). */
+    boolean updateOffer(UUID partnerId, UUID id, UpdateOffer o, LocalTime ws, LocalTime we, int slot) {
+        return jdbc.sql("""
+                UPDATE service_offer SET title = :title, summary = :summary, price_from = :price, master_name = :master,
+                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot
+                WHERE id = :id AND partner_id = :p""")
+                .param("id", id).param("p", partnerId).param("title", o.title().strip()).param("summary", o.summary().strip())
+                .param("price", o.priceFrom()).param("master", o.masterName().strip())
+                .param("included", o.included() == null ? "" : String.join("\n", o.included()))
+                .param("ws", ws).param("we", we).param("slot", slot).update() > 0;
+    }
+
+    void activateOffer(UUID partnerId, UUID id) {
+        jdbc.sql("UPDATE service_offer SET active = true WHERE id = :id AND partner_id = :p AND NOT active")
+                .param("id", id).param("p", partnerId).update();
+    }
+
+    /** Future requests that still occupy a slot of this offer: the grid must not move under them. */
+    long openFutureBookings(UUID offerId) {
+        return jdbc.sql("SELECT count(*) FROM booking_request WHERE offer_id = :o AND slot_start > current_timestamp "
+                + "AND status IN ('pending','confirmed','assigned','accepted','en_route','arrived','in_progress')")
+                .param("o", offerId).query(Long.class).single();
     }
 
     Optional<ServiceView> offerOf(UUID partnerId, UUID id) {

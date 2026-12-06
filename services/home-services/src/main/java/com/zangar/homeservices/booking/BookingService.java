@@ -307,6 +307,33 @@ public class BookingService {
         return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
+    /** The partner edits its own offer. Price, texts and the master change freely; working hours and the slot length only while no future request holds a slot. */
+    @Transactional
+    public ServiceView updateOffer(String subject, UUID id, UpdateOffer req) {
+        UUID partner = partner(subject);
+        ServiceView current = repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+        LocalTime ws = req.workStart() == null ? LocalTime.of(9, 0) : req.workStart();
+        LocalTime we = req.workEnd() == null ? LocalTime.of(20, 0) : req.workEnd();
+        int slot = req.slotMinutes() == null ? 60 : req.slotMinutes();
+        if (!we.isAfter(ws) || Duration.between(ws, we).toMinutes() < slot) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_hours", "Working hours must fit at least one slot");
+        }
+        boolean scheduleChanged = !ws.equals(LocalTime.parse(current.hours().start())) || !we.equals(LocalTime.parse(current.hours().end())) || slot != current.slotMinutes();
+        if (scheduleChanged && repo.openFutureBookings(id) > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "schedule_locked", "Working hours cannot change while future requests hold slots");
+        }
+        repo.updateOffer(partner, id, req, ws, we, slot);
+        return repo.offerOf(partner, id).orElseThrow();
+    }
+
+    /** Idempotent counterpart of deactivate. */
+    @Transactional
+    public ServiceView activateOffer(String subject, UUID id) {
+        UUID partner = partner(subject);
+        repo.activateOffer(partner, id);
+        return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+    }
+
     public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(partner(subject)); }
 
     // ---- control ---------------------------------------------------------------------------------------------

@@ -121,6 +121,14 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     ServiceView deactivateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.deactivateOffer(jwt.getSubject(), id); }
 
+    @PutMapping("/partner/services/{id}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ServiceView updateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateOffer body) { return service.updateOffer(jwt.getSubject(), id, body); }
+
+    @PostMapping("/partner/services/{id}/activate")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ServiceView activateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.activateOffer(jwt.getSubject(), id); }
+
     // ---- control (onboarding of a partner; the only way a business user gets a tenant) -----------------------------
 
     @PostMapping("/control/partners")

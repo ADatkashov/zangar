@@ -181,6 +181,14 @@ def main():
         s, er = call("POST", f"/api/v1/control/support-requests/{sup}/reply", c, {"reply": "again"}); expect(s == 409, f"second reply {s} {er}")
         s, mine = call("GET", "/api/v1/me/support-requests", a); expect(s == 200 and any(x["id"] == sup and x["reply"] == "DEV smoke answer" for x in mine), "customer must see the reply")
         step("support", id=sup)
+        oid0 = my_offers[0] if my_offers else None
+        expect(oid0 is not None, "service edit step needs the offer created earlier in this run")
+        edit = {**{k: v for k, v in offer.items() if k != "city"}, "title": offer["title"] + " (edit)", "priceFrom": offer["priceFrom"] + 500}
+        s, ed = call("PUT", f"/api/v1/partner/services/{oid0}", p, edit); expect(s == 200 and ed["priceFrom"] == edit["priceFrom"] and ed["active"] is True, f"partner service edit {s} {ed}")
+        s, er = call("PUT", f"/api/v1/partner/services/{oid0}", a, edit); expect(s == 403, f"consumer must not edit a partner service, got {s}")
+        s, off = call("POST", f"/api/v1/partner/services/{oid0}/deactivate", p); expect(s == 200 and off["active"] is False, f"deactivate {s} {off}")
+        s, on = call("POST", f"/api/v1/partner/services/{oid0}/activate", p); expect(s == 200 and on["active"] is True, f"activate {s} {on}")
+        step("service-edit", id=oid0)
         result["ok"] = True
     finally:
         for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)
