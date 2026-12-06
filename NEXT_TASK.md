@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-06 (Stitch export, Business services)
+
+- Baseline `9757f2f`: PR #132 merged. [Business app CI](https://github.com/ADatkashov/zangar/actions/runs/47693549156) and [Home Services CI](https://github.com/ADatkashov/zangar/actions/runs/47693549182) passed on that baseline. No open PRs at session start. Public DEV OpenAPI exposed service update and activation routes when rechecked; this read does not verify authorized mutations.
+- BIZ-R05 (`zangar_business_7/code.html` and `screen.png` in the supplied Stitch export): implemented the Business wordmark, Services header, offer cards with server description, status and price, catalog visibility action and inline Add Service button. The current navigation and master/working hours remain available. The organization switcher requires its own backend capability.
+- Compared the light Stitch PNG with signed-in Business shell captures at 390×844 dp with Inter/Manrope and test offers. Inspected the equivalent dark Flutter capture using the shared theme. The 320 dp / 200% text dark test covers the list and form separately. Flutter 3.50.1 analyzer and all 32 Business tests passed, including catalog visibility success and server rejection. Architecture tests (24) and registry validation passed.
+- Next: compare Client Services and Orders in both themes against the latest Launch variants in the supplied export. For Business acceptance, build a fresh DEV APK via the Business app workflow and verify list, create/edit and catalog visibility with a real partner account. No new deployment or on-device check in this session.
+
 ## Checkpoint 2026-12-06 (session: vertical slices) - slice 1: server-side saved addresses
 
 - Owner direction: vertical slices (PostgreSQL -> Spring -> OpenAPI -> Flutter -> tests -> DEV -> APK); no screens without backend; Stitch comparison for each screen; Super App platform capabilities (addresses, profile, search, notifications) stay separate from Home Services domain logic.

@@ -26,6 +26,8 @@ class ServicesScreen extends StatefulWidget {
 class _ServicesScreenState extends State<ServicesScreen> {
   List<OfferService>? _list;
   bool _failed = false;
+  bool _loading = false;
+  String? _changingOffer;
 
   @override
   void initState() {
@@ -33,68 +35,232 @@ class _ServicesScreenState extends State<ServicesScreen> {
     _load();
   }
 
+  bool get _busy => _loading || _changingOffer != null;
+
   Future<void> _load() async {
-    setState(() => _failed = false);
+    if (_busy) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
-      final l = await widget.api.list();
+      final offers = await widget.api.list();
       if (!mounted) return;
-      setState(() => _list = l);
+      setState(() => _list = offers);
     } catch (_) {
       if (!mounted) return;
       setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _edit([OfferService? s]) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServiceFormScreen(api: widget.api, existing: s)));
-    if (mounted) _load(); // always show what the server holds
+  Future<void> _edit([OfferService? offer]) async {
+    if (_busy) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ServiceFormScreen(api: widget.api, existing: offer),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  Future<void> _changeVisibility(OfferService offer) async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    setState(() => _changingOffer = offer.id);
+    try {
+      final updated = await widget.api.setActive(
+        offer.id,
+        active: !offer.active,
+      );
+      if (!mounted) return;
+      setState(
+        () => _list = [
+          for (final item in _list!) item.id == updated.id ? updated : item,
+        ],
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s['svcSaveFailed'])));
+    } finally {
+      if (mounted) setState(() => _changingOffer = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s['svcTitle']), actions: [
-        IconButton(key: const Key('refresh-services'), tooltip: s['refresh'], onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
-      body: _body(s),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(ZSpace.md),
-          child: FilledButton.icon(key: const Key('add-service'), onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text(s['svcAdd'])),
+      appBar: AppBar(
+        leading: Icon(
+          Icons.business_outlined,
+          color: theme.colorScheme.primary,
         ),
+        leadingWidth: 48,
+        titleSpacing: 0,
+        title: Text(
+          'ZANGAR Business',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        actions: [
+          IconButton(
+            key: const Key('refresh-services'),
+            tooltip: s['refresh'],
+            onPressed: _busy ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
+      body: _body(s),
     );
   }
 
   Widget _body(Strings s) {
-    if (_failed && _list == null) {
-      return ZErrorState(key: const Key('services-error'), title: s['svcLoadFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
+    final offers = _list;
+    if (_failed && offers == null) {
+      return ZErrorState(
+        key: const Key('services-error'),
+        title: s['svcLoadFailed'],
+        message: s['loadFailedBody'],
+        retryLabel: s['retry'],
+        onRetry: _load,
+      );
     }
-    final l = _list;
-    if (l == null) return const Center(child: CircularProgressIndicator());
-    if (l.isEmpty) return ZEmptyState(key: const Key('services-empty'), title: s['svcEmptyTitle'], message: s['svcEmptyBody'], actionLabel: s['refresh'], onAction: _load);
+    if (offers == null) return const Center(child: CircularProgressIndicator());
+
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: l.length,
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
-        itemBuilder: (context, i) {
-          final o = l[i];
-          return ZCard(
-            key: Key('service-${o.id}'),
-            onTap: () => _edit(o),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: ZSpace.xs),
-              ZStatusBadge(kind: o.active ? ZStatusKind.success : ZStatusKind.neutral, label: o.active ? s['svcActive'] : s['svcInactive']),
-              const SizedBox(height: ZSpace.xs),
-              Text('${s['svcFrom']} ${formatPrice(o.priceFrom)}', style: Theme.of(context).textTheme.bodyLarge),
-              Text('${o.masterName} · ${o.workStart}–${o.workEnd}', style: TextStyle(color: ZangarColors.of(context).muted)),
-            ]),
-          );
-        },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.md,
+              ZSpace.md,
+              ZSpace.sm,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                s['svcTitle'],
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+          ),
+          if (_failed)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+                child: Text(
+                  s['svcLoadFailed'],
+                  style: TextStyle(color: ZangarColors.of(context).danger),
+                ),
+              ),
+            ),
+          if (offers.isEmpty)
+            SliverToBoxAdapter(
+              child: ZEmptyState(
+                key: const Key('services-empty'),
+                title: s['svcEmptyTitle'],
+                message: s['svcEmptyBody'],
+                actionLabel: s['refresh'],
+                onAction: _load,
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+              sliver: SliverList.separated(
+                itemCount: offers.length,
+                separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
+                itemBuilder: (_, i) => _offerCard(s, offers[i]),
+              ),
+            ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.lg,
+              ZSpace.md,
+              ZSpace.lg,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: FilledButton(
+                key: const Key('add-service'),
+                onPressed: _busy ? null : () => _edit(),
+                child: Text(s['svcAdd']),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _offerCard(Strings s, OfferService offer) {
+    final text = Theme.of(context).textTheme;
+    final colors = ZangarColors.of(context);
+    return ZCard(
+      key: Key('service-${offer.id}'),
+      onTap: _busy ? null : () => _edit(offer),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: ZSpace.sm,
+            runSpacing: ZSpace.xs,
+            children: [
+              Text(offer.title, style: text.titleMedium),
+              ZStatusBadge(
+                kind: offer.active
+                    ? ZStatusKind.confirmed
+                    : ZStatusKind.neutral,
+                label: offer.active ? s['svcActive'] : s['svcInactive'],
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.sm),
+          Text(offer.summary, style: text.bodyMedium),
+          const SizedBox(height: ZSpace.xs),
+          Text(
+            '${offer.masterName} · ${offer.workStart}–${offer.workEnd}',
+            style: text.bodySmall?.copyWith(color: colors.muted),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: ZSpace.xs,
+            children: [
+              Text(
+                '${s['svcFrom']} ${formatPrice(offer.priceFrom)}',
+                style: text.titleSmall,
+              ),
+              TextButton(
+                key: Key('service-visibility-${offer.id}'),
+                style: offer.active
+                    ? TextButton.styleFrom(foregroundColor: colors.danger)
+                    : null,
+                onPressed: _busy ? null : () => _changeVisibility(offer),
+                child: _changingOffer == offer.id
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        offer.active ? s['svcDeactivate'] : s['svcActivate'],
+                      ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

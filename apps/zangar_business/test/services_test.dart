@@ -47,6 +47,7 @@ class FakeServices implements ServicesApi {
   @override
   Future<OfferService> setActive(String id, {required bool active}) async {
     calls.add('active:$id:$active');
+    if (saveError != null) throw saveError!;
     final old = items.firstWhere((x) => x.id == id);
     final o = OfferService(id: id, title: old.title, summary: old.summary, priceFrom: old.priceFrom, masterName: old.masterName, included: old.included, workStart: old.workStart, workEnd: old.workEnd, slotMinutes: old.slotMinutes, active: active);
     items = [for (final x in items) x.id == id ? o : x];
@@ -130,6 +131,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-error')), findsOneWidget);
     expect(find.textContaining('Часы работы нельзя менять'), findsOneWidget);
+    api.saveError = null;
     await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
@@ -139,6 +141,29 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls.last, 'active:o1:true');
     expect(find.text('Убрать из каталога'), findsOneWidget);
+  });
+
+  testWidgets('catalog visibility changes from the card only after the server accepts it', (t) async {
+    final api = FakeServices([offer()]);
+    await pump(t, api);
+    final action = find.byKey(const Key('service-visibility-o1'));
+    expect(find.text('На дом'), findsOneWidget);
+
+    api.saveError = const ServicesApiException(503, 'unavailable');
+    await t.tap(action);
+    await t.pumpAndSettle();
+    expect(find.text('В каталоге'), findsOneWidget);
+    expect(find.textContaining('Не удалось сохранить'), findsOneWidget);
+    expect(find.byKey(const Key('svc-save')), findsNothing);
+
+    api.saveError = null;
+    await t.tap(action);
+    await t.pumpAndSettle();
+    expect(find.text('Отключена'), findsOneWidget);
+    await t.tap(action);
+    await t.pumpAndSettle();
+    expect(find.text('В каталоге'), findsOneWidget);
+    expect(api.calls, ['active:o1:false', 'active:o1:false', 'active:o1:true']);
   });
 
   testWidgets('320 dp at 200% text, dark: list and form lay out without overflow', (t) async {
