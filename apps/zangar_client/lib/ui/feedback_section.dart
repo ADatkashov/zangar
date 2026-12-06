@@ -18,6 +18,9 @@ class FeedbackSection extends StatefulWidget {
 class _FeedbackSectionState extends State<FeedbackSection> {
   OrderReview? _review;
   List<Dispute> _disputes = const [];
+  bool _confirmed = false;
+  bool _confirming = false;
+  String? _confirmError;
   bool _loading = true;
   bool _failed = false;
 
@@ -36,10 +39,12 @@ class _FeedbackSectionState extends State<FeedbackSection> {
     try {
       final r = await api.review(widget.bookingId);
       final d = await api.disputes(widget.bookingId);
+      final c = await api.completionConfirmed(widget.bookingId);
       if (!mounted) return;
       setState(() {
         _review = r;
         _disputes = d;
+        _confirmed = c;
         _loading = false;
       });
     } catch (_) {
@@ -47,6 +52,38 @@ class _FeedbackSectionState extends State<FeedbackSection> {
       setState(() {
         _loading = false;
         _failed = true;
+      });
+    }
+  }
+
+  /// One tap, one request (single-flight). A 409 means a report is open: the section reloads and shows the truth.
+  Future<void> _confirm() async {
+    if (_confirming) return;
+    final api = BookingScope.of(context).api;
+    final s = Strings.of(context);
+    setState(() {
+      _confirming = true;
+      _confirmError = null;
+    });
+    try {
+      await api.confirmCompletion(widget.bookingId);
+      if (!mounted) return;
+      setState(() {
+        _confirming = false;
+        _confirmed = true;
+      });
+    } on BookingApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _confirming = false;
+        _confirmError = e.status == 409 ? null : s['fbConfirmFailed'];
+      });
+      if (e.status == 409) await _load();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _confirming = false;
+        _confirmError = s['fbConfirmFailed'];
       });
     }
   }
@@ -82,6 +119,17 @@ class _FeedbackSectionState extends State<FeedbackSection> {
               if (_review!.comment != null && _review!.comment!.isNotEmpty) Text(_review!.comment!, style: t.bodyMedium),
             ]),
           ),
+        const SizedBox(height: ZSpace.sm),
+        if (_confirmed)
+          Row(key: const Key('fb-confirmed'), children: [
+            Icon(Icons.check_circle_outline, color: c.muted),
+            const SizedBox(width: ZSpace.sm),
+            Expanded(child: Text(s['fbConfirmed'], style: t.bodyMedium)),
+          ])
+        else if (!hasOpen) ...[
+          FilledButton(key: const Key('fb-confirm'), onPressed: _confirming ? null : _confirm, child: Text(_confirming ? '…' : s['fbConfirm'])),
+          if (_confirmError != null) Padding(padding: const EdgeInsets.only(top: ZSpace.xs), child: Text(_confirmError!, key: const Key('fb-confirm-error'), style: t.bodyMedium?.copyWith(color: c.danger))),
+        ],
         for (final d in _disputes)
           Padding(
             padding: const EdgeInsets.only(top: ZSpace.sm),

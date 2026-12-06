@@ -203,6 +203,22 @@ class HttpBackend implements ServiceCatalog, BookingApi {
     return _dispute(json);
   }
 
+  @override
+  Future<bool> completionConfirmed(String id) async {
+    try {
+      await _json(() => _get(_u('/api/v1/booking-requests/$id/completion')));
+      return true;
+    } on BookingApiException catch (e) {
+      if (e.status == 404 && e.code == 'completion_not_confirmed') return false;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> confirmCompletion(String id) async {
+    await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/confirm-completion'))..headers['Accept'] = 'application/json');
+  }
+
   static OrderReview _review(Map<String, dynamic> j) => OrderReview(rating: (j['rating'] as num).toInt(), comment: j['comment'] as String?);
 
   static String _reasonWire(DisputeReason r) => switch (r) {

@@ -83,6 +83,19 @@ class FakeBackend implements ServiceCatalog, BookingApi {
   final openedDisputes = <String>[];
 
   Object? feedbackLoadError;
+  bool confirmedOnServer = false;
+  Object? confirmError;
+  final confirmCalls = <String>[];
+
+  @override
+  Future<bool> completionConfirmed(String id) async => confirmedOnServer;
+
+  @override
+  Future<void> confirmCompletion(String id) async {
+    confirmCalls.add(id);
+    if (confirmError != null) throw confirmError!;
+    confirmedOnServer = true;
+  }
 
   @override
   Future<OrderReview?> review(String id) async {
@@ -531,6 +544,52 @@ void main() {
     expect(find.text('Решено'), findsOneWidget);
     expect(find.textContaining('Скидка 10%'), findsOneWidget);
     expect(find.byKey(const Key('fb-report')), findsOneWidget);
+  });
+
+  testWidgets('feedback: confirming the job once shows the confirmation and hides the button', (t) async {
+    final b = await completedOrder(t);
+    await showFeedback(t);
+    expect(find.byKey(const Key('fb-confirm')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('fb-confirm')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fb-confirm')));
+    await pause(t);
+    expect(b.confirmCalls, hasLength(1));
+    expect(find.byKey(const Key('fb-confirmed')), findsOneWidget);
+    expect(find.byKey(const Key('fb-confirm')), findsNothing);
+  });
+
+  testWidgets('feedback: an already confirmed order shows the confirmation without a button', (t) async {
+    await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false, setup: (f) => f.confirmedOnServer = true);
+    await showFeedback(t);
+    expect(find.byKey(const Key('fb-confirmed')), findsOneWidget);
+    expect(find.byKey(const Key('fb-confirm')), findsNothing);
+  });
+
+  testWidgets('feedback: an open report hides the confirmation button (the server would answer 409)', (t) async {
+    await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false,
+        setup: (f) => f.disputeList = [const Dispute(id: 'd9', reason: DisputeReason.price, description: 'Дорого', status: DisputeStatus.open)]);
+    await showFeedback(t);
+    expect(find.byKey(const Key('fb-confirm')), findsNothing);
+    expect(find.byKey(const Key('fb-confirmed')), findsNothing);
+    expect(find.byKey(const Key('fb-dispute-exists')), findsOneWidget);
+  });
+
+  testWidgets('feedback: a failed confirmation shows an error and can be retried', (t) async {
+    final b = await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false, setup: (f) => f.confirmError = StateError('offline'));
+    await showFeedback(t);
+    await t.ensureVisible(find.byKey(const Key('fb-confirm')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fb-confirm')));
+    await pause(t);
+    expect(find.byKey(const Key('fb-confirm-error')), findsOneWidget);
+    expect(find.byKey(const Key('fb-confirmed')), findsNothing);
+    b.confirmError = null;
+    await t.ensureVisible(find.byKey(const Key('fb-confirm')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fb-confirm')));
+    await pause(t);
+    expect(find.byKey(const Key('fb-confirmed')), findsOneWidget);
   });
 
   testWidgets('feedback: a load failure is shown with a retry, not as an empty section', (t) async {
