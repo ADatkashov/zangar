@@ -50,6 +50,9 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-008D | Мои адреса DARK | Launch dark | da8d426896764832a584da416a1db96e (png 8c354cc1f83747bb8cc6f1399d307500) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-009D | Настройки DARK | Launch dark | 69473e3a9dd34d78b53af373bfa1b086 (png f0a7e7f7b4ba4247b1d79a29a262da4c) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-010D | Поддержка DARK | Launch dark | 3196b82148fe4bdba64474f9b1bae016 (png cfc1a4f8d6544363ae7168922c3a13b7) | generated, VISUALLY CHECKED (see REVIEW.md) |
+| HS-C01 | Заказ (деталь клиента: статусы, смета) | Launch light | e0363686bd8f46f2bb0f51393eeed3a9 (png 0195582888724247b19e12adaeb71ccc) | generated, awaiting inspection |
+| HS-C02 | Завершение заказа (фото до/после, отзыв) | Launch light | e2dc0f8370f8483a90d996bf58c77894 (png 4eff8111340447aba10c1222dfde2646) | generated, awaiting inspection |
+| HS-C03 | Сообщить о проблеме (спор) | Launch light | 9545d804f4aa43f4970c0db035ea7fed (png 289522bb3e9345f795842fadee207926) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
