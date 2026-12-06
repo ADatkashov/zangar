@@ -60,3 +60,9 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - HS-C01D opened: same layout and copy as light HS-C01 v2, timeline/estimate/actions legible, no overflow. OK.
 - HS-C02D and HS-C03D opened: match light versions; no camera icons, no promises. OK. Remaining dark: CTRL-S01 v5.
 - CTRL-S01D opened: matches light CTRL-S01 v5 (5 real sections, demo KPI numbers). OK. All dark variants of this session are now done.
+
+## Ninth pass (splash, onboarding, offline)
+- SH-013 offline: opened, OK. No other buttons, no promises.
+- SH-012 v1: tile labels Ремонт/Уборка/Сантехника/Электрика were invented (real catalog comes from the API) -> regenerated as v2 with icons only; opened, OK. Note: edit_screens on this screen changed the HTML in place but the PNG stayed stale; always regenerate or verify the PNG file id changed.
+- SH-011 splash: PNG came back inline and could not be decoded, so only the HTML source was read. Needs a visual check.
+- Not made yet: onboarding 2 and 3, server-error / reconnect / loading states, dark variants of these.

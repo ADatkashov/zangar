@@ -64,9 +64,10 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | HS-C02D | Завершение заказа, dark | Launch dark | cc660ac3439743f0881d8c9365b0fa71 (png bae8c56d7ed24fc5b79f1804b25d5151) | generated, VISUALLY CHECKED |
 | HS-C03D | Сообщить о проблеме, dark | Launch dark | bd2c478828774b54a083b2215d2669dc (png 98ae39f435a84bf980ca57aa300c97d4) | generated, VISUALLY CHECKED |
 | CTRL-S01D | Control: Обзор v5, dark | Launch dark desktop | 43f3c5951aa840a5ad5054fa7803930e (png dab77c6afdb94074b00fc778550c8f9e) | generated, VISUALLY CHECKED, matches light v5 |
-| SH-011 | Splash | Launch light | 4fd9df02382c4dd3b6c5c4f980b55aea (png 3a680e71e4644830836a2ee160cf61aa) | generated, awaiting inspection |
-| SH-012 | Онбординг 1 из 3 | Launch light | b28a31b3279b4bc287a15101a5d98300 (png 6ab4b1a06e274d1b8af7610f7a92bfb6) | generated, awaiting inspection |
-| SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, awaiting inspection |
+| SH-011 | Splash | Launch light | 4fd9df02382c4dd3b6c5c4f980b55aea (png 3a680e71e4644830836a2ee160cf61aa) | generated; HTML source read (Z mark, wordmark, progress bar, no other text); PNG NOT viewed |
+| SH-012 | Онбординг 1 из 3 | Launch light | b28a31b3279b4bc287a15101a5d98300 (png 6ab4b1a06e274d1b8af7610f7a92bfb6) | v1 opened: invented service labels on tiles -> superseded by SH-012 v2 (in-place edit left a stale screenshot, so not trusted) |
+| SH-012 v2 | Онбординг 1 из 3, плитки только с иконками | Launch light | c55db47c8ffb4cdcbe1be80c635e3cc0 (png 26af0e6ad0d24bef86e231e14e26d137) | generated, VISUALLY CHECKED |
+| SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, VISUALLY CHECKED (title wraps to two lines, acceptable) |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
