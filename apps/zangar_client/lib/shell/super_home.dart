@@ -10,8 +10,7 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatTime;
 import '../ui/theme.dart';
 import 'addresses_screen.dart';
-import 'notifications_screen.dart';
-import 'scope.dart';
+import 'shell_header.dart';
 import 'service_card.dart';
 import 'support_screen.dart';
 
@@ -43,11 +42,6 @@ class _SuperHomeState extends State<SuperHome> {
     _orders = f;
   }
 
-  static bool _active(BookingStatus s) =>
-      s != BookingStatus.completed &&
-      s != BookingStatus.cancelled &&
-      s != BookingStatus.declined;
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -62,77 +56,7 @@ class _SuperHomeState extends State<SuperHome> {
         ZSpace.lg,
       ),
       children: [
-        Row(
-          children: [
-            Text(
-              'ZANGAR',
-              style: t.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: z.primary,
-                letterSpacing: 0.5,
-              ),
-              textScaler: TextScaler.noScaling,
-            ),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ZSpace.md,
-                    vertical: ZSpace.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: z.skeleton,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: z.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          s['city'],
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            ListenableBuilder(
-              listenable: ShellScope.of(context).notifications,
-              builder: (context, _) {
-                final unread = ShellScope.of(context).notifications.unread;
-                return IconButton(
-                  key: const Key('open-notifications'),
-                  tooltip: s['notifications'],
-                  constraints: const BoxConstraints(
-                    minWidth: ZSpace.minTarget,
-                    minHeight: ZSpace.minTarget,
-                  ),
-                  icon: Badge(
-                    isLabelVisible: unread > 0,
-                    label: Text('$unread'),
-                    child: const Icon(Icons.notifications_none),
-                  ),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NotificationsScreen(),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
+        const ShellHeader(),
         const SizedBox(height: ZSpace.md),
         TextField(
           key: const Key('home-search'),
@@ -217,7 +141,7 @@ class _SuperHomeState extends State<SuperHome> {
           builder: (context, snap) {
             // The orders tab shows loading and errors in full; here an unavailable list simply stays out of the way.
             final active = (snap.data ?? const <BookingRequest>[])
-                .where((r) => _active(r.status))
+                .where((r) => r.status.isActive)
                 .take(2)
                 .toList();
             if (active.isEmpty) return const SizedBox.shrink();

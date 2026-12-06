@@ -3,7 +3,14 @@
 /// There is NO booking API in this repository yet (ADR-008 is only proposed). These types describe what the screens need so the
 /// real contract can be mapped onto them; see `docs/booking-contract-gap.md`. Nothing here is persisted by the app.
 /// Mirrors the server state machine (api/openapi.yaml `Status`). The client never sets a status; it only shows what the server said.
-enum BookingStatus { pending, confirmed, declined, cancelled, assigned, accepted, enRoute, arrived, inProgress, completed }
+enum BookingStatus {
+  pending, confirmed, declined, cancelled, assigned, accepted, enRoute, arrived, inProgress, completed;
+
+  bool get isActive => switch (this) {
+    pending || confirmed || assigned || accepted || enRoute || arrived || inProgress => true,
+    completed || cancelled || declined => false,
+  };
+}
 
 class ServiceOffer {
   const ServiceOffer({

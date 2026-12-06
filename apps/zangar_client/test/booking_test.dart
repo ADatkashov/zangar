@@ -27,6 +27,7 @@ class FakeBackend implements ServiceCatalog, BookingApi {
   BookingStatus serverStatus = BookingStatus.pending;
   bool refreshFails = false;
   BookingRequest? last;
+  List<BookingRequest>? orders;
 
   @override
   Future<List<ServiceOffer>> listServices() {
@@ -59,7 +60,7 @@ class FakeBackend implements ServiceCatalog, BookingApi {
   }
 
   @override
-  Future<List<BookingRequest>> mine() async => last == null ? [] : [last!];
+  Future<List<BookingRequest>> mine() async => orders ?? (last == null ? [] : [last!]);
 
   List<PriceProposal> priceList = [];
   Object? decideError;

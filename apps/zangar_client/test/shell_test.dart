@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/auth/auth_controller.dart';
+import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/address_book.dart';
 import 'package:zangar_client/shell/app_settings.dart';
 import 'package:zangar_client/shell/profile_tab.dart';
@@ -52,6 +53,53 @@ void main() {
       await t.tap(find.byKey(const Key('catalog-home-services')));
       await pause(t);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
+    });
+
+    testWidgets('catalog search opens the real Home Services search', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+      await tapTab(t, 'tab-catalog');
+      expect(find.byKey(const Key('open-notifications')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('catalog-search')), 'no-match');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await pause(t);
+      expect(find.byKey(const Key('home-services')), findsOneWidget);
+      expect(find.byKey(const Key('service-el')), findsNothing);
+    });
+
+    testWidgets('orders use server statuses to show active and historical bookings', (t) async {
+      final draft = BookingDraft(service: electrician, slot: DateTime(2026, 12, 7, 14), street: 'Толе би');
+      final b = FakeBackend(services: [electrician])
+        ..orders = [
+          BookingRequest(id: 'current', draft: draft, status: BookingStatus.inProgress),
+          BookingRequest(id: 'done', draft: draft, status: BookingStatus.completed),
+          BookingRequest(id: 'cancelled', draft: draft, status: BookingStatus.cancelled),
+          BookingRequest(id: 'declined', draft: draft, status: BookingStatus.declined),
+        ];
+      await signedIn(t, b, openServices: false);
+      await tapTab(t, 'tab-requests');
+      expect(find.byKey(const Key('open-notifications')), findsOneWidget);
+      expect(find.byKey(const Key('request-current')), findsOneWidget);
+      expect(find.byKey(const Key('request-done')), findsNothing);
+
+      await t.tap(find.byKey(const Key('orders-history')));
+      await pause(t);
+      expect(find.byKey(const Key('request-current')), findsNothing);
+      for (final id in ['done', 'cancelled', 'declined']) {
+        expect(find.byKey(Key('request-$id')), findsOneWidget);
+      }
+      await t.tap(find.byKey(const Key('orders-active')));
+      await pause(t);
+      expect(find.byKey(const Key('request-current')), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('request-current')));
+      await pause(t);
+      b.orders = [BookingRequest(id: 'current', draft: draft, status: BookingStatus.completed)];
+      await t.tap(find.byType(BackButton));
+      await pause(t);
+      expect(find.byKey(const Key('orders-filter-empty')), findsOneWidget);
+      await t.tap(find.byKey(const Key('orders-history')));
+      await pause(t);
+      expect(find.byKey(const Key('request-current')), findsOneWidget);
     });
 
     testWidgets('no bell and no organisation chip in Launch Edition', (t) async {

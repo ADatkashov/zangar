@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
 
@@ -46,8 +47,18 @@ void main() {
       }
 
       final b = FakeBackend(services: [electrician]);
+      final order = BookingRequest(
+        id: 'stitch-active',
+        draft: BookingDraft(service: electrician, slot: DateTime(2026, 12, 7, 11), street: 'Толе би'),
+        status: BookingStatus.confirmed,
+      );
       await signedIn(t, b, size: const Size(390, 844), wrap: (c) => RepaintBoundary(key: key, child: c), openServices: false);
       await shot('home');
+      await t.tap(find.byKey(const Key('tab-catalog')));
+      await shot('services');
+      b.orders = [order];
+      await t.tap(find.byKey(const Key('tab-requests')));
+      await shot('orders');
       await t.tap(find.text('Профиль'));
       await t.pumpAndSettle();
       await shot('profile');

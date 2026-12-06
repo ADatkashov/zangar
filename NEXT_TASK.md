@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-06 (Stitch export, Client Services and Orders)
+
+- Resumed local `main` at `3c7eb7b`. GitHub main was still `9757f2f` with no open PRs and green [Client CI](https://github.com/ADatkashov/zangar/actions/runs/47693549091) at that baseline.
+- Compared SH-002 v2 / SH-002D v2 and SH-003 v2 / SH-003D v2 with the supplied Stitch PNGs and Flutter captures at 390×844 dp. Home, Services and Orders now reuse one ZANGAR header with the real notifications feed. Services search opens the existing Home Services catalog with its query. Orders separate active and historical bookings by server status and reload on returning from details. Cards show the product, service title, visit time and status. The list API has no booked price, catalog-wide searches across products or arrival subscriptions. Home Services is the only enabled module, so there are no redundant product filters.
+- The opt-in `test/stitch_compare_test.dart` now captures Services and Orders in both themes, using fixture orders and the bundled fonts. Local comparison passed both themes. Flutter 3.50.1 analyzer reported no issues, all 106 Client tests passed, and the two Stitch capture tests passed separately. Architecture tests (24), registry validation and the Client workflow security checks passed. Validation covers catalog search, the active/history split, status changes while details are open, and the compact dark shell in Kazakh.
+- Next: compare Client phone and SMS screens with AUTH-001/AUTH-002 and their dark references, preserving the native Identity contract and browser fallback. Fresh DEV APKs and device acceptance for Client and Business are still pending.
+
 ## Checkpoint 2026-12-06 (Stitch export, Business services)
 
 - Baseline `9757f2f`: PR #132 merged. [Business app CI](https://github.com/ADatkashov/zangar/actions/runs/47693549156) and [Home Services CI](https://github.com/ADatkashov/zangar/actions/runs/47693549182) passed on that baseline. No open PRs at session start. Public DEV OpenAPI exposed service update and activation routes when rechecked; this read does not verify authorized mutations.
