@@ -125,7 +125,7 @@ def main():
         expect(s in (200, 201), f"specialist {s} {sp}")
         s, asg = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/assign", p, {"specialistId": sp["id"]}); expect(s == 200, f"assign {s} {asg}")
         jid = first["id"]
-        s, jobs = call("GET", "/api/v1/pro/jobs", pt); expect(s == 200 and any(x["id"] == jid for x in jobs), "Pro must see the assigned job")
+        s, jobs = call("GET", "/api/v1/pro/jobs", pt); expect(s == 200 and any(x["id"] == jid for x in jobs), f"Pro must see the assigned job: {s} {str(jobs)[:300]} assign={asg.get('status') if isinstance(asg, dict) else asg}")
         s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5}); expect(s == 409 and rv["code"] == "invalid_state", f"review before completion {s} {rv}")
         for action in ("accept", "depart", "arrive"):
             s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
