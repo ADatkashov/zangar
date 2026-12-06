@@ -39,6 +39,9 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-008 | Мои адреса | Launch light | b8a9090683ce42b292aa78d740f04a44 (png 5c583fa88e4346de9b09bb005f1ecd14) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-009 | Настройки | Launch light | 38003dc7ba094e2ba10dd497c9d8574d (png 19790f525cb340328113f759eea4cf4f) | generated, VISUALLY CHECKED (see REVIEW.md) |
 | SH-010 | Поддержка | Launch light | e167a3c97a734917bf9d0f35ab8e138c (png 52f518a45dfd46a293210d6fc2741fc7) | generated, VISUALLY CHECKED (see REVIEW.md) |
+| SH-006 v2 | Поиск, плейсхолдер «Поиск по ZANGAR» (v1 `46b353bf…`) | Launch light | 24311a25b1ea414689fc2ae370e3799d (png 2694e3fd05c748259ea8fba8fc6b85a6) | edit, awaiting inspection |
+| SH-009 v2 | Настройки, заголовок слева (v1 `38003dc7…`) | Launch light | 3c1229639e1f423a90857dad3a10d426 (png 6baf1e5443184876aa24b57f87d3a7ca) | edit, awaiting inspection |
+| SH-010 v2 | Поддержка без неподтверждённых обещаний (v1 `e167a3c9…`) | Launch light | d1bd02eef99a4ce4b3c9087c4492360d (png deee3758fb0f4ad08d6cf2c3c196e661) | edit, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
