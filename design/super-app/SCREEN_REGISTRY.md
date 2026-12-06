@@ -79,17 +79,21 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-017D | Заказы: загрузка (dark) | Launch dark | 12b227a6fc024081afb32bbc48d2af3d (png 53381b8cef974bf387c670d5d56f4742) | generated, VISUALLY CHECKED |
 | SH-018D | Повторное подключение (dark) | Launch dark | 16c850acd6ce42aab4c32abb5aa90d01 (png e1c7a008bd5046b8bffbd115d45d8b48) | generated, VISUALLY CHECKED |
 | SH-001 v2 | Главная v2 — ОТКЛОНЕНА: «Гарантия на работы 30 дней» (выдумана), «Проверьте электрику перед зимой», поиск, быстрые действия без API | — | 2404bda508ab426f92aaa04ba491c5a2 (png 8cf601f44b65403498898def11399461) | opened, REJECTED (invented guarantee/promo) |
-| SH-001 v3 | Главная (Launch): сервис «Домашние услуги» + активный заказ, без поиска/промо | Launch light | 64ce14cef1984f60b838eea72c45c715 (png 2f6297f3d320429c98f485befcddf0c1) | generated, awaiting inspection |
-| SH-001D v3 | Главная (Launch) dark | Launch dark | 762d1a024e2441159abb69b27ee40ac3 (png b66478021207494783f525e529c5d86e) | generated, awaiting inspection |
+| SH-001 v3 | Главная (Launch): сервис «Домашние услуги» + активный заказ, без поиска/промо | Launch light | 64ce14cef1984f60b838eea72c45c715 (png 2f6297f3d320429c98f485befcddf0c1) | VISUALLY CHECKED |
+| SH-001D v3 | Главная (Launch) dark | Launch dark | 762d1a024e2441159abb69b27ee40ac3 (png b66478021207494783f525e529c5d86e) | superseded by v4 (marketing subtitle «Проверенные мастера рядом», chevron) |
+| SH-001D v4 | Главная (Launch) dark, без подзаголовка | Launch dark | e217faf6eed64e6cb2f6e3375ad15c47 (png 1a1d3ba443224e5a89388bd3fc6e3833) | generated, awaiting inspection |
 | PRO-J01 | Pro: Задания (список, статусы) | Launch light | d35920a23ff8457082fd93f330e0e3ce (png 4e9efe58d82f46f19d3a661034ea80f7) | generated, VISUALLY CHECKED |
-| PRO-J02 | Pro: Задание — новое (Принять / Отклонить) | Launch light | bb58ff4e06cd485cb41af3f25dda3d42 (png 3a9880130f7c4dfe95708cd71b629a76) | generated, awaiting inspection |
-| PRO-J03 | Pro: Задание — в работе (этапы, цена, фото, Завершить) | Launch light | b1ccf043667f47caaef420e20a19d0a5 (png 64c4e5a0045643fb921a16af28c3f8b3) | generated, awaiting inspection |
-| PRO-J04 | Pro: Предложить цену (estimate / extra) | Launch light | 0b80490b9404456db85a477898b3e05e (png 9bcd0270b20147b8af5f91c28f38ffff) | generated, awaiting inspection |
+| PRO-J02 | Pro: Задание — новое (Принять / Отклонить) | Launch light | bb58ff4e06cd485cb41af3f25dda3d42 (png 3a9880130f7c4dfe95708cd71b629a76) | superseded by v2 ("звоните по телефону" implies phone) |
+| PRO-J02 v2 | Pro: Задание — новое | Launch light | bb30d700d685476d8afe1ea1a0c48cdd (png b49c6b55c55f4141a50e64f72ef8ca50) | generated, awaiting inspection |
+| PRO-J03 | Pro: Задание — в работе (этапы, цена, фото, Завершить) | Launch light | b1ccf043667f47caaef420e20a19d0a5 (png 64c4e5a0045643fb921a16af28c3f8b3) | VISUALLY CHECKED |
+| PRO-J04 | Pro: Предложить цену (estimate / extra) | Launch light | 0b80490b9404456db85a477898b3e05e (png 9bcd0270b20147b8af5f91c28f38ffff) | VISUALLY CHECKED |
 | BIZ-R01 | Business: Заявки (список, Подтвердить/Отклонить/Назначить) | Launch light | 7f22bedbb06d46f2ac3eb087816bf8e7 (png 8fd04e8985b94c39b59350d5f72c64e3) | generated, VISUALLY CHECKED (chip «Организация» — выбор организации не подтверждён API) |
-| BIZ-R02 | Business: Заявка (назначить, перенести, отменить) | Launch light | 37ccabe64ae54f3a9c405a274effc337 (png 480fda730a6440359909a135848f3f92) | generated, awaiting inspection |
-| BIZ-R03 | Business: Назначить специалиста (sheet) | Launch light | d4ca17daaddd4a399959c5f316bf917b (png 02f8fffc2d8e430c98c61a1dc5c71cb7) | generated, awaiting inspection |
-| BIZ-R04 | Business: Специалисты (read-only) | Launch light | 552cf952dba6400fa0be3da754c88184 (png c0eb07a35f0b44e9b1d971e32c09c9c0) | generated, awaiting inspection |
-| BIZ-R05 | Business: Услуги (список, Отключить, Добавить) | Launch light | b870d033214c40acb5b53ed7142a9468 (png 1cc51972614d402fa569d4c39f6b50e3) | generated, awaiting inspection |
+| BIZ-R02 | Business: Заявка (назначить, перенести, отменить) | Launch light | 37ccabe64ae54f3a9c405a274effc337 (png 480fda730a6440359909a135848f3f92) | superseded by v2 ("звоните по телефону") |
+| BIZ-R02 v2 | Business: Заявка | Launch light | 61dffd08cc83434ca270a4e1955495d5 (png b703d6f3d7254508a72d2bb199de3ede) | generated, awaiting inspection |
+| BIZ-R03 | Business: Назначить специалиста (sheet) | Launch light | d4ca17daaddd4a399959c5f316bf917b (png 02f8fffc2d8e430c98c61a1dc5c71cb7) | superseded by v2 (unlinked specialist looked selectable) |
+| BIZ-R03 v2 | Business: Назначить специалиста (Данияр disabled) | Launch light | 238967776ffe4d33a1d7c48912bb2609 (png ec7780ca64844c43b177235f333e031c) | generated, awaiting inspection |
+| BIZ-R04 | Business: Специалисты (read-only) | Launch light | 552cf952dba6400fa0be3da754c88184 (png c0eb07a35f0b44e9b1d971e32c09c9c0) | VISUALLY CHECKED |
+| BIZ-R05 | Business: Услуги (список, Отключить, Добавить) | Launch light | b870d033214c40acb5b53ed7142a9468 (png 1cc51972614d402fa569d4c39f6b50e3) | VISUALLY CHECKED (экран создания услуги не спроектирован) |
 | SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, VISUALLY CHECKED |
 | SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, PNG NOT viewed (came back inline); needs visual check |
 | SH-011D v2 | Заставка (dark), трек прогресса #262936 (v1 `20ef5f33…` superseded: трек #a8aabc сливался с полосой #b8c4ff) | Launch dark | 6264636d98d5448790ee04e4da54c341 (png af49c4a780544b639d65c76345e56db4) | HTML verified (track bg-[#262936]); PNG NOT viewed |
