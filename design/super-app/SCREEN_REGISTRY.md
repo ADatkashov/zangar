@@ -1,7 +1,7 @@
 # ZANGAR Super App — Stitch screen registry
 
 Stitch project: `ZANGAR — Super App (Platform Design)`, id `10951278353243295762` (private). https://stitch.withgoogle.com/projects/10951278353243295762
-Design system: `assets/4374796440215869209` "ZANGAR Platform" (primary #3730A3, neutral #FAF7F2, secondary #2B2D33, Manrope/Inter, radius 12 requested; Stitch generates ROUND_EIGHT — known quirk, same as Home Services project).
+Design systems: light `assets/4374796440215869209`, dark `assets/7839798133375906054` ("ZANGAR Platform Dark", seed #3730A3, primary override #A5B4FC, neutral #14151A). Light: "ZANGAR Platform" (primary #3730A3, neutral #FAF7F2, secondary #2B2D33, Manrope/Inter, radius 12 requested; Stitch generates ROUND_EIGHT — known quirk, same as Home Services project).
 Existing Home Services projects (`1020489410004847614`, `16529255032409221974`) and all KUNDE projects are untouched.
 Rule: ids come from each generate response (`list_screens` is unreliable); record immediately.
 
@@ -19,6 +19,11 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | CTRL-S01 | ZANGAR Control: «Обзор» всей экосистемы (desktop; не-MVP разделы «Скоро») | Launch | 7b82e6de590e4db0a9c79cbb43f67aa9 | generated, not yet reviewed |
 | BIZ-S01 | ZANGAR Business: «Обзор» (сервис-независимый, чип «Домашние услуги», «Подключить сервис») | Launch | 489d4c2e73764f96b49546472b6c5d86 | generated, not yet reviewed |
 | DS-001 | Лист компонентов (кнопки, поля, плитки, карточка заказа, статусы, состояния, bottom sheet, диалог), Light | Platform DS | 059204b0a6884e03a3d0dbe08dbcda15 | generated, not yet reviewed |
+| SH-001 v2 | Главная, чипы «Быстрые действия» исправлены (v1 `176eda73…` superseded: чип «Поддержка» обрезан) | Launch | 2404bda508ab426f92aaa04ba491c5a2 | edit, not yet re-inspected |
+| SH-001D | Главная — DARK | Launch dark | 36946cfdc1a7419db06b1cf5b24312cb | generated |
+| SH-002D | Сервисы — DARK | Launch dark | b58b9c8497014e848e18395f31c4a363 | generated |
+| SH-003D | Заказы — DARK | Launch dark | edd1ac3fc06142eba310210c41a056e5 | generated |
+| SH-004D | Профиль — DARK | Launch dark | cd2f456c0c4445b68c1ac4e930d40db9 | generated |
 
 ## Not done (explicit)
 Dark mode for the Super App shell (only the Home Services project has dark screens); Қазақша/English variants; SMS-code, address/maps, notifications, search and support screens; Home Services inner flow inside this project (existing HS-001…HS-028 in project `1020489410004847614` remain the source for the module); Business/Pro/Control beyond one screen each; Future Vision services catalog and universal order detail; visual review of every generated screen (no PNG inspection yet); owner approval.
