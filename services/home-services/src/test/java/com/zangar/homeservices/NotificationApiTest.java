@@ -1,0 +1,88 @@
+package com.zangar.homeservices;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
+
+/** Notifications come only from other people's real status changes on the customer's own requests; read state is stored server-side. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class NotificationApiTest extends IntegrationBase {
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) { props(r); }
+
+    @Autowired MockMvc mvc;
+    static final ObjectMapper JSON = new ObjectMapper();
+
+    private String partner() throws Exception {
+        String sub = "biz-" + UUID.randomUUID().toString().substring(0, 12);
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"name\":\"Master " + sub + "\",\"memberSubject\":\"" + sub + "\"}")).andExpect(status().isCreated());
+        return sub;
+    }
+
+    private UUID offer(String business) throws Exception {
+        MvcResult r = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(business, "business")).contentType("application/json")
+                .content("""
+                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                         "included":["Выезд"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60,"rating":4.8,"reviews":12}"""))
+                .andExpect(status().isCreated()).andReturn();
+        return UUID.fromString(JSON.readTree(r.getResponse().getContentAsString()).get("id").asString());
+    }
+
+    private UUID book(String consumer, UUID offer, int day) throws Exception {
+        MvcResult r = mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(consumer, "consumer")).header("Idempotency-Key", "k-" + UUID.randomUUID())
+                .contentType("application/json").content("""
+                        {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25"}""".formatted(offer, BookingApiTest.slot(day, 10))))
+                .andExpect(status().isCreated()).andReturn();
+        return UUID.fromString(JSON.readTree(r.getResponse().getContentAsString()).get("id").asString());
+    }
+
+    @Test void ownActionsAreNotNotificationsPartnerDecisionsAre_readStateIsServerSide() throws Exception {
+        String biz = partner();
+        UUID offer = offer(biz);
+        String me = "c-" + UUID.randomUUID().toString().substring(0, 12), other = "c-" + UUID.randomUUID().toString().substring(0, 12);
+        UUID mine = book(me, offer, 3);
+        UUID theirs = book(other, offer, 4);
+        // Creating a request is the customer's own action: nothing to be told about.
+        mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(0)).andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(post("/api/v1/partner/booking-requests/" + mine + "/confirm").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + theirs + "/decline").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(1)).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].bookingId").value(mine.toString())).andExpect(jsonPath("$.items[0].status").value("confirmed"))
+                .andExpect(jsonPath("$.items[0].serviceTitle").value("Электрик")).andExpect(jsonPath("$.items[0].read").value(false))
+                .andExpect(jsonPath("$.items[0].actorSubject").doesNotExist());
+        // The other customer only sees their own request's decision.
+        mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(other, "consumer"))).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].bookingId").value(theirs.toString())).andExpect(jsonPath("$.items[0].status").value("declined"));
+        // Read state: idempotent, survives a new session, and a later change is unread again.
+        for (int i = 0; i < 2; i++) mvc.perform(post("/api/v1/me/notifications/read").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.unread").value(0)).andExpect(jsonPath("$.items[0].read").value(true));
+        mvc.perform(post("/api/v1/partner/booking-requests/" + mine + "/cancel").with(BookingApiTest.as(biz, "business")));
+        mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(other, "consumer"))).andExpect(jsonPath("$.unread").value(1));
+    }
+
+    @Test void rolesAndAuthentication() throws Exception {
+        for (String role : List.of("business", "pro", "control")) {
+            mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/v1/me/notifications/read").with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/v1/me/notifications")).andExpect(status().isUnauthorized());
+    }
+}

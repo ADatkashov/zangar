@@ -6,6 +6,7 @@ import 'booking/scope.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
 import 'shell/home_shell.dart';
+import 'shell/notification_center.dart';
 import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
 import 'shell/user_profile.dart';
@@ -22,6 +23,7 @@ class ZangarApp extends StatefulWidget {
     this.settings,
     this.addresses,
     this.profile,
+    this.notifications,
   });
 
   final AuthController controller;
@@ -35,6 +37,7 @@ class ZangarApp extends StatefulWidget {
   final AppSettings? settings;
   final AddressBook? addresses;
   final UserProfile? profile;
+  final NotificationCenter? notifications;
 
   @override
   State<ZangarApp> createState() => _ZangarAppState();
@@ -44,6 +47,7 @@ class _ZangarAppState extends State<ZangarApp> {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
   late final UserProfile _profile = widget.profile ?? UserProfile();
+  late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
   SignInPhase? _phase;
 
   @override
@@ -65,6 +69,7 @@ class _ZangarAppState extends State<ZangarApp> {
     if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) {
       _addresses.sync();
       _profile.load();
+      _notifications.load();
     }
     _phase = phase;
   }
@@ -88,6 +93,7 @@ class _ZangarAppState extends State<ZangarApp> {
           settings: _settings,
           addresses: _addresses,
           profile: _profile,
+          notifications: _notifications,
           child: BookingScope(catalog: widget.catalog, api: widget.api, now: widget.now, child: child!),
         ),
         home: ListenableBuilder(

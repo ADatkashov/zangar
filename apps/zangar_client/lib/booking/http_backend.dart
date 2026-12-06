@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../shell/address_book.dart';
+import '../shell/notification_center.dart';
 import '../shell/user_profile.dart';
 import 'models.dart';
 import 'repository.dart';
@@ -27,7 +28,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -72,6 +73,32 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi 
   }
 
   http.Request _get(Uri u) => http.Request('GET', u)..headers['Accept'] = 'application/json';
+
+  // ---- notifications ----------------------------------------------------------------------------------------------
+
+  @override
+  Future<NotificationFeed> notifications() async {
+    final j = await _json(() => _get(_u('/api/v1/me/notifications'))) as Map<String, dynamic>;
+    return NotificationFeed(
+      unread: (j['unread'] as num).toInt(),
+      items: [
+        for (final i in (j['items'] as List<dynamic>).cast<Map<String, dynamic>>())
+          AppNotification(
+            id: (i['id'] as num).toInt(),
+            bookingId: i['bookingId'] as String,
+            serviceTitle: i['serviceTitle'] as String,
+            status: AppNotification.parseStatus(i['status'] as String),
+            at: _wall(i['at'] as String),
+            read: i['read'] as bool,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> markNotificationsRead() async {
+    await _json(() => http.Request('POST', _u('/api/v1/me/notifications/read'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
 
   // ---- profile ----------------------------------------------------------------------------------------------------
 
