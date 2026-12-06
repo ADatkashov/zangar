@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:zangar_client/shell/scope.dart';
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
 
 /// Opt-in screenshot generator for the Stitch comparison (design/super-app). NOT part of the normal run:
@@ -21,31 +22,46 @@ void main() {
   final design = Platform.environment['ZANGAR_DESIGN_FONTS'];
   final skip = out == null || fonts == null || design == null;
 
-  testWidgets('super app shell screens', skip: skip, (t) async {
-    await _load('MaterialIcons', '$fonts/MaterialIcons-Regular.otf');
-    await _load('Inter', '$design/Inter-Variable.ttf');
-    await _load('Manrope', '$design/Manrope-Variable.ttf');
-    final key = GlobalKey();
-    Future<void> shot(String id) async {
-      await t.pumpAndSettle();
-      await t.runAsync(() async {
-        final boundary = key.currentContext!.findRenderObject()! as dynamic;
-        final image = await boundary.toImage(pixelRatio: 2.0);
-        final bytes = await image.toByteData(format: ImageByteFormat.png);
-        File('$out/flutter-$id.png')
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(bytes!.buffer.asUint8List());
-      });
-    }
+  for (final dark in [false, true]) {
+    testWidgets('super app shell screens ${dark ? 'dark' : 'light'}', skip: skip, (t) async {
+      await _load('MaterialIcons', '$fonts/MaterialIcons-Regular.otf');
+      await _load('Inter', '$design/Inter-Variable.ttf');
+      await _load('Manrope', '$design/Manrope-Variable.ttf');
+      if (dark) {
+        t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      }
+      final suffix = dark ? '-dark' : '';
+      final key = GlobalKey();
+      Future<void> shot(String id) async {
+        await t.pumpAndSettle();
+        await t.runAsync(() async {
+          final boundary = key.currentContext!.findRenderObject()! as dynamic;
+          final image = await boundary.toImage(pixelRatio: 2.0);
+          final bytes = await image.toByteData(format: ImageByteFormat.png);
+          File('$out/flutter-$id$suffix.png')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
 
-    final b = FakeBackend(services: [electrician]);
-    await signedIn(t, b, size: const Size(390, 844), wrap: (c) => RepaintBoundary(key: key, child: c), openServices: false);
-    await shot('home');
-    await t.tap(find.text('Профиль'));
-    await t.pumpAndSettle();
-    await shot('profile');
-    await t.tap(find.byKey(const Key('menu-addresses')));
-    await t.pumpAndSettle();
-    await shot('addresses');
-  });
+      final b = FakeBackend(services: [electrician]);
+      await signedIn(t, b, size: const Size(390, 844), wrap: (c) => RepaintBoundary(key: key, child: c), openServices: false);
+      await shot('home');
+      await t.tap(find.text('Профиль'));
+      await t.pumpAndSettle();
+      await shot('profile');
+      final book = ShellScope.of(t.element(find.byKey(const Key('profile-card')))).addresses;
+      await book.save(label: 'Дом', street: 'пр. Аль-Фараби, 77/8', apartment: '12');
+      await book.save(label: 'Работа', street: 'ул. Достык, 5', apartment: '');
+      await t.tap(find.byKey(const Key('menu-addresses')));
+      await t.pumpAndSettle();
+      await shot('addresses');
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('menu-support')));
+      await t.pumpAndSettle();
+      await shot('support');
+    });
+  }
 }

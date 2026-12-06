@@ -39,7 +39,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
     final z = ZangarColors.of(context);
     final book = ShellScope.of(context).addresses;
     return Scaffold(
-      appBar: AppBar(title: Text(s['addresses'])),
+      appBar: AppBar(title: Text(s['myAddresses'])),
       body: ListenableBuilder(
         listenable: book,
         builder: (context, _) => ListView(
@@ -60,7 +60,12 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   key: Key('address-${a.id}'),
                   onTap: () => _edit(context, a),
                   child: Row(children: [
-                    Icon(Icons.location_on_outlined, color: z.primary),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: z.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                      child: Icon(Icons.location_on_outlined, color: z.primary),
+                    ),
                     const SizedBox(width: ZSpace.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -86,11 +91,16 @@ class _AddressesScreenState extends State<AddressesScreen> {
           ],
         ),
       ),
-      floatingActionButton: ListenableBuilder(
+      bottomNavigationBar: ListenableBuilder(
         listenable: book,
         builder: (context, _) => book.items.length >= AddressBook.maxAddresses
             ? const SizedBox.shrink()
-            : FloatingActionButton.extended(key: const Key('add-address'), onPressed: () => _edit(context), icon: const Icon(Icons.add), label: Text(s['addAddress'])),
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(ZSpace.md),
+                  child: FilledButton.icon(key: const Key('add-address'), onPressed: () => _edit(context), icon: const Icon(Icons.add), label: Text(s['addAddress'])),
+                ),
+              ),
       ),
     );
   }

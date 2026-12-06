@@ -129,15 +129,16 @@ void main() {
       expect(find.text('Баптаулар'), findsWidgets);
     });
 
-    testWidgets('support: FAQ expands and says honestly that there is no chat', (t) async {
+    testWidgets('support: FAQ expands and says honestly that replies are not pushed', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
       await tapTab(t, 'tab-profile');
       await t.tap(find.byKey(const Key('menu-support')));
       await pause(t);
-      expect(find.byKey(const Key('support-no-chat')), findsOneWidget);
       await t.tap(find.byKey(const Key('faq-faqCancelQ')));
       await pause(t);
       expect(find.textContaining('Пока мастер не начал работу'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const Key('support-no-chat')), 100, scrollable: find.descendant(of: find.byKey(const Key('support')), matching: find.byType(Scrollable)).first);
+      expect(find.byKey(const Key('support-no-chat')), findsOneWidget);
     });
 
     testWidgets('320 dp at 200% text, dark theme and Kazakh: every shell screen lays out without overflow', (t) async {

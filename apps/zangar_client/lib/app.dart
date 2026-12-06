@@ -9,6 +9,7 @@ import 'shell/home_shell.dart';
 import 'shell/notification_center.dart';
 import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
+import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/theme.dart';
@@ -23,6 +24,7 @@ class ZangarApp extends StatefulWidget {
     this.settings,
     this.addresses,
     this.profile,
+    this.support,
     this.notifications,
   });
 
@@ -37,6 +39,7 @@ class ZangarApp extends StatefulWidget {
   final AppSettings? settings;
   final AddressBook? addresses;
   final UserProfile? profile;
+  final SupportCenter? support;
   final NotificationCenter? notifications;
 
   @override
@@ -47,6 +50,7 @@ class _ZangarAppState extends State<ZangarApp> {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
   late final UserProfile _profile = widget.profile ?? UserProfile();
+  late final SupportCenter _support = widget.support ?? SupportCenter();
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
   SignInPhase? _phase;
 
@@ -94,6 +98,7 @@ class _ZangarAppState extends State<ZangarApp> {
           addresses: _addresses,
           profile: _profile,
           notifications: _notifications,
+          support: _support,
           child: BookingScope(catalog: widget.catalog, api: widget.api, now: widget.now, child: child!),
         ),
         home: ListenableBuilder(

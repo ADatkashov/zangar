@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../shell/address_book.dart';
 import '../shell/notification_center.dart';
+import '../shell/support_center.dart';
 import '../shell/user_profile.dart';
 import 'models.dart';
 import 'repository.dart';
@@ -28,7 +29,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -115,6 +116,38 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       ..headers['Accept'] = 'application/json'
       ..body = jsonEncode({'displayName': name})) as Map<String, dynamic>;
     return j['displayName'] as String;
+  }
+
+  // ---- support requests -------------------------------------------------------------------------------------------
+
+  SupportRequest _support(Map<String, dynamic> j) => SupportRequest(
+        id: j['id'] as String,
+        category: SupportCategory.values.firstWhere((c) => c.name == j['category'], orElse: () => SupportCategory.other),
+        message: j['message'] as String,
+        answered: j['status'] == 'answered',
+        reply: j['reply'] as String?,
+        createdAt: _wall(j['createdAt'] as String),
+        repliedAt: j['repliedAt'] == null ? null : _wall(j['repliedAt'] as String),
+      );
+
+  @override
+  Future<List<SupportRequest>> listSupportRequests() async {
+    final list = await _json(() => _get(_u('/api/v1/me/support-requests'))) as List<dynamic>;
+    return [for (final j in list.cast<Map<String, dynamic>>()) _support(j)];
+  }
+
+  @override
+  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message) async {
+    try {
+      final j = await _json(() => http.Request('PUT', _u('/api/v1/me/support-requests/$id'))
+        ..headers['Content-Type'] = 'application/json'
+        ..headers['Accept'] = 'application/json'
+        ..body = jsonEncode({'category': category.name, 'message': message})) as Map<String, dynamic>;
+      return _support(j);
+    } on BookingApiException catch (e) {
+      if (e.status == 422 && e.code == 'support_limit') throw const SupportLimitReached();
+      rethrow;
+    }
   }
 
   // ---- saved addresses (account data, available on every device) ----------------------------------------------------

@@ -81,6 +81,7 @@ class ProfileTab extends StatelessWidget {
               final scope = ShellScope.of(context);
               scope.profile.clear();
               scope.notifications.clear();
+              scope.support.clear();
               await scope.addresses.clear(); // the next person on a shared phone must not see these
               await c.logout();
             },

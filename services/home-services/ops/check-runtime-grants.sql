@@ -50,6 +50,11 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_notification_state';
   END IF;
 
+  IF NOT has_table_privilege(app, 'support_request', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'support_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on support_request';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

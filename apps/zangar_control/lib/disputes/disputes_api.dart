@@ -57,6 +57,8 @@ class HttpDisputesApi implements DisputesApi {
 
   static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
 
+  static DateTime wall(String iso) => _wall(iso);
+
   static DateTime _wall(String iso) {
     final m = _wallRe.firstMatch(iso);
     if (m == null) throw const ControlApiException(200, 'bad_time');
