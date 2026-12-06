@@ -72,6 +72,8 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-016 | Ошибка сервера | Launch light | 3e4f297d606747f3af5deebb64b49b66 (png 26a9fa81c6074e19b1418dc7478b19fa) | generated, VISUALLY CHECKED |
 | SH-017 | Заказы: загрузка (skeleton) | Launch light | de15d1de42c54c35a4ac627d65585dbc (png fb09376f45b74eef8576c1ea2664935a) | generated, VISUALLY CHECKED |
 | SH-018 | Повторное подключение | Launch light | b02521c69a924fa0bdb94f32f016989f (png cc0de63030ce4fc9bdde7f5218c499dd) | generated, awaiting inspection |
+| SH-016D | Ошибка сервера (dark) | Launch dark | 0226468444434dbba2f0fedd483a999a (png 5abdc3cd597747f3a3f2a73bcefb8586) | generated, awaiting inspection |
+| SH-017D | Заказы: загрузка (dark) | Launch dark | 12b227a6fc024081afb32bbc48d2af3d (png 53381b8cef974bf387c670d5d56f4742) | generated, awaiting inspection |
 | SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, VISUALLY CHECKED (title wraps to two lines, acceptable) |
 
 ## Not done (explicit)
