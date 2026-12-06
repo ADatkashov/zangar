@@ -1,0 +1,16 @@
+# ZANGAR Super App — Stitch screen registry
+
+Stitch project: `ZANGAR — Super App (Platform Design)`, id `10951278353243295762` (private). https://stitch.withgoogle.com/projects/10951278353243295762
+Design system: `assets/4374796440215869209` "ZANGAR Platform" (primary #3730A3, neutral #FAF7F2, secondary #2B2D33, Manrope/Inter, radius 12 requested; Stitch generates ROUND_EIGHT — known quirk, same as Home Services project).
+Existing Home Services projects (`1020489410004847614`, `16529255032409221974`) and all KUNDE projects are untouched.
+Rule: ids come from each generate response (`list_screens` is unreliable); record immediately.
+
+| ID | Screen | Edition | Stitch screen id | Status |
+|---|---|---|---|---|
+| SH-001 | Главная (Super App home) | Launch | 176eda735830472b8f9e7efb806b3094 | generated, not yet reviewed |
+| SH-002 | Сервисы (catalog) | Launch | 86f24f204cd74073b23d288a93f5ca42 | generated, not yet reviewed |
+| SH-003 | Заказы (unified orders) | Launch | 88cb26d5d69a4945bdd758b3aa4c47ce | generated, not yet reviewed |
+| SH-004 | Профиль | Launch | 8ace1f08d86a4ab1bbbcafc71d7b84aa | generated, not yet reviewed |
+| SH-005 | Онбординг 1/3 | Launch | 243a6d6b03e849ce94b3df29fba98fb0 | generated, not yet reviewed |
+| FV-001 | Главная, несколько сервисов + Maps | Future Vision (concept) | 678f07193a3a4ff8b1c91ea0277e36ce | generated, not yet reviewed |
+| HS-M01 | Домашние услуги: главная модуля (с «Выйти в ZANGAR») | Launch | 3618eb49addf46c6ad59cdb33f65f18a | generated, not yet reviewed |
