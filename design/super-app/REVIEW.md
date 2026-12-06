@@ -59,3 +59,4 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - CTRL-S02D opened: matches light CTRL-S02 v2, five columns visible, pills amber with icon+text, button dark text on #b8c4ff-like fill. Minor: status pills nearly touch the table card edge.
 - HS-C01D opened: same layout and copy as light HS-C01 v2, timeline/estimate/actions legible, no overflow. OK.
 - HS-C02D and HS-C03D opened: match light versions; no camera icons, no promises. OK. Remaining dark: CTRL-S01 v5.
+- CTRL-S01D opened: matches light CTRL-S01 v5 (5 real sections, demo KPI numbers). OK. All dark variants of this session are now done.
