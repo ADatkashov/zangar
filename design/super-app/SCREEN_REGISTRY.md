@@ -14,3 +14,6 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-005 | Онбординг 1/3 | Launch | 243a6d6b03e849ce94b3df29fba98fb0 | generated, not yet reviewed |
 | FV-001 | Главная, несколько сервисов + Maps | Future Vision (concept) | 678f07193a3a4ff8b1c91ea0277e36ce | generated, not yet reviewed |
 | HS-M01 | Домашние услуги: главная модуля (с «Выйти в ZANGAR») | Launch | 3618eb49addf46c6ad59cdb33f65f18a | generated, not yet reviewed |
+| AUTH-001 | Вход по номеру телефона (общий для платформы) | Launch | af3fa85c97174628a298018dab0cf803 | generated, not yet reviewed |
+| PRO-S01 | ZANGAR Pro: «Сегодня» (сервис-независимый, чип «Домашние услуги» + «Подключить сервис») | Launch | 501606fc074040af8ac460eb216498d2 | generated, not yet reviewed |
+| CTRL-S01 | ZANGAR Control: «Обзор» всей экосистемы (desktop; не-MVP разделы «Скоро») | Launch | 7b82e6de590e4db0a9c79cbb43f67aa9 | generated, not yet reviewed |
