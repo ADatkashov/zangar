@@ -71,15 +71,15 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-015 | Онбординг 3 из 3 (подтвердить и оценить) | Launch light | 8f47ad55011f4701acd1829ffa4f99cc (png ffa4e7c34dce4d1db8562ae2afc9e4c8) | generated, VISUALLY CHECKED (illustration size/position differs slightly between steps 1-3) |
 | SH-016 | Ошибка сервера | Launch light | 3e4f297d606747f3af5deebb64b49b66 (png 26a9fa81c6074e19b1418dc7478b19fa) | generated, VISUALLY CHECKED |
 | SH-017 | Заказы: загрузка (skeleton) | Launch light | de15d1de42c54c35a4ac627d65585dbc (png fb09376f45b74eef8576c1ea2664935a) | generated, VISUALLY CHECKED |
-| SH-018 | Повторное подключение | Launch light | b02521c69a924fa0bdb94f32f016989f (png cc0de63030ce4fc9bdde7f5218c499dd) | generated, awaiting inspection |
-| SH-016D | Ошибка сервера (dark) | Launch dark | 0226468444434dbba2f0fedd483a999a (png 5abdc3cd597747f3a3f2a73bcefb8586) | generated, awaiting inspection |
-| SH-017D | Заказы: загрузка (dark) | Launch dark | 12b227a6fc024081afb32bbc48d2af3d (png 53381b8cef974bf387c670d5d56f4742) | generated, awaiting inspection |
-| SH-018D | Повторное подключение (dark) | Launch dark | 16c850acd6ce42aab4c32abb5aa90d01 (png e1c7a008bd5046b8bffbd115d45d8b48) | generated, awaiting inspection |
-| SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, awaiting inspection |
-| SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, awaiting inspection |
-| SH-012D | Онбординг 1 (dark) | Launch dark | f66e83f95e354c8aa04418cd71a4cbb4 (png e95109067d5540afbe767ae211f0dce1) | generated via edit, awaiting inspection |
-| SH-014D | Онбординг 2 (dark) | Launch dark | 343acd482f7743509ee3e4a309c1bec8 (png 4db4d4cd6d4f485ca8ef27a96ed4f768) | generated via edit, awaiting inspection |
-| SH-015D | Онбординг 3 (dark) | Launch dark | 477cdaaf0c8542d49405997fb79b4c24 (png b044e74e6c094acb85d0c4d985b9ad76) | generated via edit, awaiting inspection |
+| SH-018 | Повторное подключение | Launch light | b02521c69a924fa0bdb94f32f016989f (png cc0de63030ce4fc9bdde7f5218c499dd) | generated, VISUALLY CHECKED |
+| SH-016D | Ошибка сервера (dark) | Launch dark | 0226468444434dbba2f0fedd483a999a (png 5abdc3cd597747f3a3f2a73bcefb8586) | generated, VISUALLY CHECKED |
+| SH-017D | Заказы: загрузка (dark) | Launch dark | 12b227a6fc024081afb32bbc48d2af3d (png 53381b8cef974bf387c670d5d56f4742) | generated, VISUALLY CHECKED |
+| SH-018D | Повторное подключение (dark) | Launch dark | 16c850acd6ce42aab4c32abb5aa90d01 (png e1c7a008bd5046b8bffbd115d45d8b48) | generated, VISUALLY CHECKED |
+| SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, VISUALLY CHECKED |
+| SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, PNG NOT viewed (came back inline); needs visual check |
+| SH-012D | Онбординг 1 (dark) | Launch dark | f66e83f95e354c8aa04418cd71a4cbb4 (png e95109067d5540afbe767ae211f0dce1) | generated via edit, VISUALLY CHECKED |
+| SH-014D | Онбординг 2 (dark) | Launch dark | 343acd482f7743509ee3e4a309c1bec8 (png 4db4d4cd6d4f485ca8ef27a96ed4f768) | generated via edit, VISUALLY CHECKED |
+| SH-015D | Онбординг 3 (dark) | Launch dark | 477cdaaf0c8542d49405997fb79b4c24 (png b044e74e6c094acb85d0c4d985b9ad76) | generated via edit, VISUALLY CHECKED |
 | SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, VISUALLY CHECKED (title wraps to two lines, acceptable) |
 
 ## Not done (explicit)
