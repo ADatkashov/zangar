@@ -30,6 +30,12 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-002D v2 | Сервисы DARK, единая панель (v1 `b58b9c84…`) | Launch dark | 14a0ab9876854b3d9fab971608f1853f | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
 | SH-003D v2 | Заказы DARK, единая панель (v1 `edd1ac3f…`) | Launch dark | be234765efa6409fa98f20ea941611ec | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
 | SH-004D v2 | Профиль DARK, единая панель (v1 `cd2f456c…`) | Launch dark | d132d65b1ede4723aad2971e5c74de8a | edit, VISUALLY CHECKED (top bar unified; minor residuals in REVIEW.md) |
+| HS-M01 v2 | Модуль «Домашние услуги», панель по стандарту (v1 `3618eb49…`) | Launch light | 9b9755050fb840b78515bc4cecea4bb2 (png 33becf55c9ce4bfba75997a16d1e035a) | edit, awaiting inspection |
+| BIZ-S01 v2 | Business, заголовок и выбор организации в одну строку (v1 `489d4c2e…`) | Launch light | d06ea0d9e00b402db757a441db6ebe43 (png ca3778b4254341ffbb4bea9e96ef512b) | edit, awaiting inspection |
+| CTRL-S01 v2 | Control, «Скоро» у Споров/Заказов, журнал действий (v1 `7b82e6de…`) | Launch light desktop | 0735ee0046ad4dd6b31442576e6ab908 (png a4073c964b0a43798d5e8c08cdf9445d) | edit, awaiting inspection |
+| AUTH-002 | Код из SMS | Launch light | 2ba67f6cd60e4060a3036af1af0cd47a (png e1ca59af899749efb729c119cac80a72) | generated, awaiting inspection |
+| SH-006 | Поиск | Launch light | 46b353bfd28642c5a79f22883d90750a (png e4faddc4e1bf463e85819756be698557) | generated, awaiting inspection |
+| SH-007 | Уведомления | Launch light | c7057a1c56d0479d9d796fca04131618 (png 23409c90ef344e638e15939d4e12a25f) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Dark mode for the Super App shell (only the Home Services project has dark screens); Қазақша/English variants; SMS-code, address/maps, notifications, search and support screens; Home Services inner flow inside this project (existing HS-001…HS-028 in project `1020489410004847614` remain the source for the module); Business/Pro/Control beyond one screen each; Future Vision services catalog and universal order detail; visual review of every generated screen (no PNG inspection yet); owner approval.
