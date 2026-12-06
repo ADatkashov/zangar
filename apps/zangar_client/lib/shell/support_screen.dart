@@ -81,24 +81,25 @@ class _SupportScreenState extends State<SupportScreen> {
           key: const Key('support'),
           padding: const EdgeInsets.all(ZSpace.md),
           children: [
-            Text(s['supportIntro'], style: text.bodyLarge),
+            Text(s['supportFaqTitle'], style: text.titleLarge),
             const SizedBox(height: ZSpace.sm),
-            for (final (q, a) in _faq)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ZCard(
-                  padding: EdgeInsets.zero,
-                  child: ExpansionTile(
-                    key: Key('faq-$q'),
+            ZCard(
+              padding: EdgeInsets.zero,
+              child: Column(children: [
+                for (var i = 0; i < _faq.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  ExpansionTile(
+                    key: Key('faq-${_faq[i].$1}'),
                     shape: const Border(),
                     collapsedShape: const Border(),
-                    title: Text(s[q], style: text.titleMedium),
+                    title: Text(s[_faq[i].$1], style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                     childrenPadding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    children: [Text(s[a])],
+                    children: [Text(s[_faq[i].$2])],
                   ),
-                ),
-              ),
+                ],
+              ]),
+            ),
             const SizedBox(height: ZSpace.md),
             Text(s['supportWrite'], style: text.titleLarge),
             const SizedBox(height: ZSpace.sm),
