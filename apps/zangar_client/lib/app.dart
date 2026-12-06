@@ -40,6 +40,27 @@ class ZangarApp extends StatefulWidget {
 class _ZangarAppState extends State<ZangarApp> {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
+  SignInPhase? _phase;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onAuth);
+    _onAuth();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onAuth);
+    super.dispose();
+  }
+
+  /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
+  void _onAuth() {
+    final phase = widget.controller.phase;
+    if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) _addresses.sync();
+    _phase = phase;
+  }
 
   @override
   Widget build(BuildContext context) {

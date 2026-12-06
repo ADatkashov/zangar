@@ -15,10 +15,10 @@ Future<void> main() async {
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
-  final addresses = AddressBook(store: store);
-  await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network
-  final controller = AuthController(session: session, warmUp: IdentityWarmUp(probe: AppConfig.warmUpProbe()));
   final backend = HttpBackend(baseUrl: AppConfig.homeServicesUrl, send: session.send); // Bearer token from the shared SDK
+  final addresses = AddressBook(store: store, remote: backend);
+  final controller = AuthController(session: session, warmUp: IdentityWarmUp(probe: AppConfig.warmUpProbe()));
+  await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network
   runApp(ZangarApp(controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses));
   await controller.bootstrap(); // restores the Keystore session without network
 }

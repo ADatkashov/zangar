@@ -6,9 +6,22 @@ import '../ui/theme.dart';
 import 'address_book.dart';
 import 'scope.dart';
 
-/// Saved addresses (this phone only). Used as shortcuts when placing an order.
-class AddressesScreen extends StatelessWidget {
+/// Saved addresses of the account (stored on the server, cached on this phone). Used as shortcuts when placing an order.
+class AddressesScreen extends StatefulWidget {
   const AddressesScreen({super.key});
+
+  @override
+  State<AddressesScreen> createState() => _AddressesScreenState();
+}
+
+class _AddressesScreenState extends State<AddressesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ShellScope.of(context).addresses.sync();
+    });
+  }
 
   Future<void> _edit(BuildContext context, [SavedAddress? a]) async {
     final book = ShellScope.of(context).addresses;
@@ -33,7 +46,12 @@ class AddressesScreen extends StatelessWidget {
           key: const Key('addresses'),
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xl),
           children: [
-            if (book.items.isEmpty)
+            if (book.syncFailed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(s['addressSyncFailed'], key: const Key('addresses-sync-failed'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
+              ),
+            if (book.items.isEmpty && !book.syncing)
               StateMessage(key: const Key('addresses-empty'), icon: Icons.location_off_outlined, title: s['noAddressesTitle'], body: s['noAddressesBody']),
             for (final a in book.items)
               Padding(
@@ -55,7 +73,10 @@ class AddressesScreen extends StatelessWidget {
                       tooltip: s['delete'],
                       constraints: const BoxConstraints(minWidth: ZSpace.minTarget, minHeight: ZSpace.minTarget),
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => book.remove(a.id),
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        if (!await book.remove(a.id)) messenger.showSnackBar(SnackBar(content: Text(s['addressDeleteFailed'])));
+                      },
                     ),
                   ]),
                 ),
@@ -89,6 +110,7 @@ class _AddressFormState extends State<_AddressForm> {
   late final _street = TextEditingController(text: widget.existing?.street ?? '');
   late final _apt = TextEditingController(text: widget.existing?.apartment ?? '');
   bool _streetMissing = false;
+  bool _failed = false;
 
   @override
   void dispose() {
@@ -103,9 +125,14 @@ class _AddressFormState extends State<_AddressForm> {
       setState(() => _streetMissing = true);
       return;
     }
-    final ok = await widget.book.save(id: widget.existing?.id, label: _label.text, street: _street.text, apartment: _apt.text);
+    setState(() => _failed = false);
+    final r = await widget.book.save(id: widget.existing?.id, label: _label.text, street: _street.text, apartment: _apt.text);
     if (!mounted) return;
-    if (ok) Navigator.of(context).pop();
+    if (r == AddressSave.saved || r == AddressSave.limit) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _failed = true);
+    }
   }
 
   @override
@@ -129,6 +156,11 @@ class _AddressFormState extends State<_AddressForm> {
           const SizedBox(height: ZSpace.md),
           TextField(key: const Key('address-apartment'), controller: _apt, decoration: InputDecoration(labelText: s['apartment'])),
           const SizedBox(height: ZSpace.lg),
+          if (_failed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
           FilledButton(key: const Key('address-save'), onPressed: _save, child: Text(s['save'])),
         ]),
       ),

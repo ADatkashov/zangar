@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../shell/address_book.dart';
 import 'models.dart';
 import 'repository.dart';
 
@@ -25,7 +26,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -70,6 +71,32 @@ class HttpBackend implements ServiceCatalog, BookingApi {
   }
 
   http.Request _get(Uri u) => http.Request('GET', u)..headers['Accept'] = 'application/json';
+
+  // ---- saved addresses (account data, available on every device) ----------------------------------------------------
+
+  @override
+  Future<List<SavedAddress>> listAddresses() async {
+    final list = await _json(() => _get(_u('/api/v1/me/addresses'))) as List<dynamic>;
+    return [for (final j in list) ?SavedAddress.fromJson(j)];
+  }
+
+  @override
+  Future<void> putAddress(SavedAddress a) async {
+    try {
+      await _json(() => http.Request('PUT', _u('/api/v1/me/addresses/${a.id}'))
+        ..headers['Content-Type'] = 'application/json'
+        ..headers['Accept'] = 'application/json'
+        ..body = jsonEncode({'label': a.label, 'street': a.street, 'apartment': a.apartment}));
+    } on BookingApiException catch (e) {
+      if (e.status == 422 && e.code == 'address_limit') throw const AddressLimitReached();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteAddress(String id) async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/addresses/$id'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
 
   // ---- catalog -----------------------------------------------------------------------------------------------------
 

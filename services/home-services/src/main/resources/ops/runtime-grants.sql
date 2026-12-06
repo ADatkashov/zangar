@@ -8,5 +8,7 @@ GRANT SELECT, INSERT, UPDATE ON partner, partner_member, service_offer, booking_
 GRANT SELECT, INSERT ON booking_event TO :runtime_role;
 -- completion_confirmation is insert-only: a confirmation is never changed or removed.
 GRANT SELECT, INSERT ON completion_confirmation TO :runtime_role;
+-- user_address holds personal data: the owner may really delete it.
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_address TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;
