@@ -71,6 +71,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-015 | Онбординг 3 из 3 (подтвердить и оценить) | Launch light | 8f47ad55011f4701acd1829ffa4f99cc (png ffa4e7c34dce4d1db8562ae2afc9e4c8) | generated, VISUALLY CHECKED (illustration size/position differs slightly between steps 1-3) |
 | SH-016 | Ошибка сервера | Launch light | 3e4f297d606747f3af5deebb64b49b66 (png 26a9fa81c6074e19b1418dc7478b19fa) | generated, VISUALLY CHECKED |
 | SH-017 | Заказы: загрузка (skeleton) | Launch light | de15d1de42c54c35a4ac627d65585dbc (png fb09376f45b74eef8576c1ea2664935a) | generated, VISUALLY CHECKED |
+| SH-018 | Повторное подключение | Launch light | b02521c69a924fa0bdb94f32f016989f (png cc0de63030ce4fc9bdde7f5218c499dd) | generated, awaiting inspection |
 | SH-013 | Нет подключения к интернету | Launch light | 0ff355c960854046b816089fe7dec993 (png fb2b689011e14ee680a2c1a9768f5667) | generated, VISUALLY CHECKED (title wraps to two lines, acceptable) |
 
 ## Not done (explicit)
