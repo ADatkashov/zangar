@@ -146,6 +146,33 @@ void main() {
     expect(t.getTopLeft(find.byKey(const Key('order-new'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('order-done'))).dy));
   });
 
+  testWidgets('queue decisions and assignment use the current server order', (t) async {
+    final api = FakeApi([order(OrderStatus.pending)]);
+    await pump(t, api);
+
+    await t.tap(find.byKey(const Key('queue-decline-o1')));
+    await t.pumpAndSettle();
+    expect(api.calls, isEmpty);
+    await t.tap(find.text('Назад'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('queue-confirm-o1')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['confirm:o1']);
+    expect(find.text('Подтверждена'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('queue-assign-o1')));
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNull);
+    await t.tap(find.byKey(const Key('pick-sp2')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['confirm:o1']);
+    expect(find.text('Аккаунт не привязан'), findsOneWidget);
+    await t.tap(find.byKey(const Key('pick-confirm')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['confirm:o1', 'assign:o1:sp2']);
+    expect(find.text('Мастер назначен'), findsOneWidget);
+  });
+
   testWidgets('empty, error with retry and not-a-partner states are explicit', (t) async {
     final api = FakeApi([]);
     await pump(t, api);
@@ -179,6 +206,8 @@ void main() {
     expect(find.text('Аккаунт не привязан'), findsOneWidget); // unlinked specialist is visibly marked
     await t.tap(find.byKey(const Key('pick-sp1')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('pick-confirm')));
+    await t.pumpAndSettle();
     expect(api.calls, ['confirm:o1', 'assign:o1:sp1']);
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
@@ -193,6 +222,8 @@ void main() {
     await t.tap(find.byKey(const Key('action-assign')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-sp1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
     expect(find.text('Мастер занят в это время. Выберите другого.'), findsOneWidget);
     expect(find.text('Подтверждена'), findsOneWidget);
@@ -262,13 +293,24 @@ void main() {
   });
 
   for (final lang in ['ru', 'kk', 'en']) {
-    testWidgets('$lang, dark, 320dp at 200% text: no overflow on queue, order and team', (t) async {
+    testWidgets('$lang, dark, 320dp at 200% text: no overflow on queue, order, assignment and team', (t) async {
       final api = FakeApi([order(OrderStatus.confirmed, sp: 'sp1')]);
       await pump(t, api, size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
       expect(t.takeException(), isNull);
-      await t.tap(find.byKey(const Key('order-o1')));
+      await t.tap(find.text('Электрик'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
+      final assign = find.byKey(const Key('action-assign'));
+      expect(find.byType(BackButton), findsOneWidget);
+      await t.scrollUntilVisible(assign, 100);
+      await t.ensureVisible(assign);
+      await t.pumpAndSettle();
+      await t.tap(assign);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('pick-confirm')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.tap(find.byKey(const Key('pick-cancel')));
+      await t.pumpAndSettle();
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('tab-team')));

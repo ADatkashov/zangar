@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-06 (Stitch export, Business request queue and assignment)
+
+- Resumed local `main` at `ba1f008`. GitHub main was still `9757f2f` with no open PRs and green [Business CI](https://github.com/ADatkashov/zangar/actions/runs/47693549156) at that baseline.
+- Adapted BIZ-R01 (`zangar_business_3`), BIZ-R02 v2 (`zangar_business_light`) and BIZ-R03 v2 (`zangar_business_8`) in the existing Business shell. The queue shows service, status, visit time and address, with inline confirm/decline/assign on eligible requests. Details show the server note and specialist separately. The shared assignment sheet has a separate selection and confirmation, marks account linkage, and keeps the confirmation accessible on long lists. Buttons send the existing partner requests and the returned order determines the new UI state.
+- Actual assignment authorization accepts active specialists of the partner even without a linked Pro account. The picker preserves that capability and shows the missing linkage. Organization switching, reschedule and estimates were not added to these screens. The latter two have server endpoints but lack these client integrations.
+- Flutter 3.50.1 analyzer and all 33 Business tests passed. Both opt-in captures passed and six 390×844 dp screenshots were reviewed in light and dark themes. The 320 dp / 200% tests include the assignment sheet in RU, KK and EN. Architecture tests (24), registry validation and Business workflow security checks passed.
+- Next: compare Control Overview and Disputes against CTRL-S01 v5 and CTRL-S02 v2 in both themes, using only live supported sections and real API data. Fresh DEV APKs and physical-device verification remain pending.
+
 ## Checkpoint 2026-12-06 (Stitch export, Pro job list and detail)
 
 - Resumed local `main` at `ad32868`. GitHub main was still `9757f2f` with no open PRs and green [Pro CI](https://github.com/ADatkashov/zangar/actions/runs/47693549040) at that baseline.

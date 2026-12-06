@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'feedback_section.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
+import 'specialist_picker.dart';
 import 'strings.dart';
 
 /// One order. Every press goes to the server and the screen shows the server's answer; the business never edits a status locally.
@@ -47,7 +48,9 @@ class _OrderScreenState extends State<OrderScreen> {
       }
       if (e.invalidState || e.notFound) {
         try {
-          final fresh = (await widget.api.list()).where((o) => o.id == _order.id);
+          final fresh = (await widget.api.list()).where(
+            (o) => o.id == _order.id,
+          );
           if (!mounted) return;
           if (fresh.isEmpty) {
             Navigator.of(context).pop();
@@ -77,53 +80,31 @@ class _OrderScreenState extends State<OrderScreen> {
     }
   }
 
-  Future<bool> _ask(String title, String body, String confirm, Key confirmKey) async {
-    final s = Strings.of(context);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s['back'])),
-          TextButton(key: confirmKey, onPressed: () => Navigator.pop(ctx, true), child: Text(confirm)),
-        ],
-      ),
-    );
-    return yes == true;
-  }
-
   Future<void> _pick() async {
+    if (_busy) return;
     final s = Strings.of(context);
-    List<Specialist> list;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    Specialist? picked;
     try {
-      list = (await widget.api.specialists()).where((x) => x.active).toList();
-    } catch (_) {
+      final specialists = await widget.api.specialists();
       if (!mounted) return;
-      setState(() => _message = s['actionFailed']);
-      return;
+      picked = await pickSpecialist(
+        context,
+        specialists,
+        assignedId: _order.specialistId,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _message = s['actionFailed']);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    if (!mounted) return;
-    final picked = await showModalBottomSheet<Specialist>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(ZSpace.md), children: [
-          Text(s['pickSpecialist'], style: Theme.of(ctx).textTheme.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          if (list.isEmpty) Padding(padding: const EdgeInsets.all(ZSpace.md), child: Text(s['noSpecialists'], key: const Key('no-specialists'))),
-          for (final sp in list)
-            ListTile(
-              key: Key('pick-${sp.id}'),
-              minVerticalPadding: ZSpace.sm,
-              title: Text(sp.name),
-              subtitle: Text(sp.linked ? s['linked'] : s['notLinked']),
-              selected: sp.id == _order.specialistId,
-              onTap: () => Navigator.pop(ctx, sp),
-            ),
-        ]),
-      ),
-    );
-    if (picked != null) await _guard(() => widget.api.assign(_order.id, picked.id));
+    if (mounted && picked != null) {
+      final specialistId = picked.id;
+      await _guard(() => widget.api.assign(_order.id, specialistId));
+    }
   }
 
   @override
@@ -133,87 +114,212 @@ class _OrderScreenState extends State<OrderScreen> {
     final z = ZangarColors.of(context);
     final hasSpecialist = _order.specialistId != null;
     return Scaffold(
-      appBar: AppBar(title: Text(_order.serviceTitle)),
-      body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        Align(alignment: Alignment.centerLeft, child: ZStatusBadge(key: const Key('order-status'), kind: kindOf(_order.status), label: statusLabel(s, _order.status))),
-        const SizedBox(height: ZSpace.md),
-        ZCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _Row(label: s['when'], value: formatWhen(s.lang, _order.slot)),
-            const Divider(height: ZSpace.lg),
-            _Row(label: s['address'], value: _order.address),
-            const Divider(height: ZSpace.lg),
-            _Row(label: s['note'], value: (_order.note == null || _order.note!.isEmpty) ? s['noNote'] : _order.note!),
-            const Divider(height: ZSpace.lg),
-            _Row(label: s['specialist'], value: _order.specialistName ?? s['noSpecialist'], valueKey: const Key('order-specialist')),
-          ]),
-        ),
-        if (_order.status == OrderStatus.completed) ...[
-          const SizedBox(height: ZSpace.lg),
-          FeedbackSection(orderId: _order.id, api: widget.api),
-        ],
-        if (_message != null) ...[
+      appBar: AppBar(title: Text(s['orderDetails'])),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: ZSpace.sm,
+                  runSpacing: ZSpace.xs,
+                  children: [
+                    Text(_order.serviceTitle, style: t.titleMedium),
+                    ZStatusBadge(
+                      key: const Key('order-status'),
+                      kind: kindOf(_order.status),
+                      label: statusLabel(s, _order.status),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.md),
+                _OrderFact(
+                  icon: Icons.schedule,
+                  value: formatWhen(s.lang, _order.slot),
+                ),
+                const SizedBox(height: ZSpace.sm),
+                _OrderFact(
+                  icon: Icons.location_on_outlined,
+                  value: _order.address,
+                ),
+                if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _OrderFact(icon: Icons.notes, value: _order.note!),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: ZSpace.md),
-          Text(_message!, key: const Key('order-message'), style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),
+          ZCard(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: ZSpace.md,
+              runSpacing: ZSpace.sm,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      s['specialist'],
+                      style: t.bodySmall?.copyWith(color: z.muted),
+                    ),
+                    Text(
+                      _order.specialistName ?? s['noSpecialist'],
+                      key: const Key('order-specialist'),
+                      style: t.titleMedium,
+                    ),
+                  ],
+                ),
+                if (_order.canAssign)
+                  FilledButton(
+                    key: const Key('action-assign'),
+                    onPressed: _busy ? null : _pick,
+                    child: Text(hasSpecialist ? s['replace'] : s['assign']),
+                  ),
+              ],
+            ),
+          ),
+          if (_order.status == OrderStatus.completed) ...[
+            const SizedBox(height: ZSpace.lg),
+            FeedbackSection(orderId: _order.id, api: widget.api),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: ZSpace.md),
+            Text(
+              _message!,
+              key: const Key('order-message'),
+              style: t.bodyMedium?.copyWith(
+                color: z.danger,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ],
-      ]),
-      bottomNavigationBar: !(_order.canDecide || _order.canAssign || _order.canCancel)
+      ),
+      bottomNavigationBar: !(_order.canDecide || _order.canCancel)
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(ZSpace.md),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  if (_order.canDecide)
-                    FilledButton(key: const Key('action-confirm'), onPressed: _busy ? null : () => _guard(() => widget.api.act(_order.id, OrderAction.confirm)), child: Text(_busy ? '…' : s['confirm'])),
-                  if (_order.canAssign)
-                    FilledButton(key: const Key('action-assign'), onPressed: _busy ? null : _pick, child: Text(hasSpecialist ? s['replace'] : s['assign'])),
-                  if (_order.canDecide) ...[
-                    const SizedBox(height: ZSpace.sm),
-                    OutlinedButton(
-                      key: const Key('action-decline'),
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              if (await _ask(s['declineTitle'], s['declineBody'], s['declineConfirm'], const Key('decline-confirm'))) {
-                                await _guard(() => widget.api.act(_order.id, OrderAction.decline));
-                              }
-                            },
-                      child: Text(s['decline']),
-                    ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_order.canDecide)
+                      FilledButton(
+                        key: const Key('action-confirm'),
+                        onPressed: _busy
+                            ? null
+                            : () => _guard(
+                                () => widget.api.act(
+                                  _order.id,
+                                  OrderAction.confirm,
+                                ),
+                              ),
+                        child: Text(_busy ? '…' : s['confirm']),
+                      ),
+                    if (_order.canDecide) ...[
+                      const SizedBox(height: ZSpace.sm),
+                      OutlinedButton(
+                        key: const Key('action-decline'),
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                if (await confirmOrderAction(
+                                      context,
+                                      OrderAction.decline,
+                                    ) &&
+                                    mounted) {
+                                  await _guard(
+                                    () => widget.api.act(
+                                      _order.id,
+                                      OrderAction.decline,
+                                    ),
+                                  );
+                                }
+                              },
+                        child: Text(s['decline']),
+                      ),
+                    ],
+                    if (_order.canCancel && !_order.canDecide) ...[
+                      const SizedBox(height: ZSpace.sm),
+                      OutlinedButton(
+                        key: const Key('action-cancel'),
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                if (await confirmOrderAction(
+                                      context,
+                                      OrderAction.cancel,
+                                    ) &&
+                                    mounted) {
+                                  await _guard(
+                                    () => widget.api.act(
+                                      _order.id,
+                                      OrderAction.cancel,
+                                    ),
+                                  );
+                                }
+                              },
+                        child: Text(s['cancelOrder']),
+                      ),
+                    ],
                   ],
-                  if (_order.canCancel && !_order.canDecide) ...[
-                    const SizedBox(height: ZSpace.sm),
-                    OutlinedButton(
-                      key: const Key('action-cancel'),
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              if (await _ask(s['cancelTitle'], s['cancelBody'], s['cancelConfirm'], const Key('cancel-confirm'))) {
-                                await _guard(() => widget.api.act(_order.id, OrderAction.cancel));
-                              }
-                            },
-                      child: Text(s['cancelOrder']),
-                    ),
-                  ],
-                ]),
+                ),
               ),
             ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.valueKey});
-  final String label;
+/// Shared confirmation for request decisions from the queue and detail.
+Future<bool> confirmOrderAction(
+  BuildContext context,
+  OrderAction action,
+) async {
+  final s = Strings.of(context);
+  final key = action.name;
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(s['${key}Title']),
+      content: Text(s['${key}Body']),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(s['back']),
+        ),
+        TextButton(
+          key: Key('$key-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(s['${key}Confirm']),
+        ),
+      ],
+    ),
+  );
+  return yes == true;
+}
+
+class _OrderFact extends StatelessWidget {
+  const _OrderFact({required this.icon, required this.value});
+  final IconData icon;
   final String value;
-  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
-      Text(value, key: valueKey, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-    ]);
+    final colors = ZangarColors.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: colors.primary),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: Text(value)),
+      ],
+    );
   }
 }
