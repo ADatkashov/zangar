@@ -73,3 +73,9 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - SH-011D v1: HTML read. Defect: progress track #a8aabc nearly identical in luminance to the #b8c4ff bar, so progress was invisible. Fixed in v2 (track #262936), confirmed in HTML. PNG returns inline and cannot be decoded here, so the image itself is still not viewed.
 - Pass 11 (defect fixes): the in-place edit_screens fixes for SH-007/SH-007D/SH-008D did NOT persist (downloaded HTML still had `truncate`; PNG ids unchanged) — so those three were regenerated as v2 with explicit prompts and the PNGs were opened. SH-007 v2, SH-007D v2: titles left-aligned next to back arrow, descriptions wrap with no ellipsis, light and dark now consistent. SH-008D v2: full address visible. Minor: the address wraps as «кв.» / «12» — use a non-breaking space in Flutter. Note: the notifications feed and saved addresses are not in the real API, so SH-007/SH-008 are Future Vision for the Launch Edition until a backend exists.
 - Lesson: never trust edit_screens (in-place DOM ops) — verify by downloading the PNG/HTML; regenerate if unchanged.
+
+## Pass 12 (SH-001 v3, Pro, Business)
+- SH-001 v2 REJECTED (invented guarantee, promo, search, dead tile); v3 generated (light+dark), not yet viewed.
+- Pro: PRO-J01 viewed OK (no customer data/prices). PRO-J02..J04 generated, not yet viewed.
+- Business: BIZ-R01 viewed OK; BIZ-R02..R05 generated, not yet viewed. Open: org-selector chip has no API basis.
+- Dark variants of Pro/Business not created. Flutter/tests/APK/PR-ready/merge not started.
