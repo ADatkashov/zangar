@@ -3,9 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/scope.dart';
-import 'components.dart';
 import 'strings.dart';
-import 'strings_booking.dart';
 import 'theme.dart';
 
 /// Rating and reports for a COMPLETED order. Everything shown is what the server returned; nothing is stored locally.

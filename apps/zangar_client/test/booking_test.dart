@@ -82,7 +82,6 @@ class FakeBackend implements ServiceCatalog, BookingApi {
   final submittedReviews = <String>[];
   final openedDisputes = <String>[];
 
-  @override
   Object? feedbackLoadError;
 
   @override
