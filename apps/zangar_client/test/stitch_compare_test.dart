@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:zangar_client/shell/scope.dart';
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
 
 /// Opt-in screenshot generator for the Stitch comparison (design/super-app). NOT part of the normal run:
@@ -50,6 +51,9 @@ void main() {
       await t.tap(find.text('Профиль'));
       await t.pumpAndSettle();
       await shot('profile');
+      final book = ShellScope.of(t.element(find.byKey(const Key('profile-card')))).addresses;
+      await book.save(label: 'Дом', street: 'пр. Аль-Фараби, 77/8', apartment: '12');
+      await book.save(label: 'Работа', street: 'ул. Достык, 5', apartment: '');
       await t.tap(find.byKey(const Key('menu-addresses')));
       await t.pumpAndSettle();
       await shot('addresses');
