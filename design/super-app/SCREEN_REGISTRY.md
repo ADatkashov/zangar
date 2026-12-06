@@ -63,6 +63,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | HS-C01D | Заказ, dark | Launch dark | 158cd0ae408d41abaf440dd1d3a9a6f5 (png d076966ecea84a00b02045d804d93eb1) | generated, VISUALLY CHECKED, matches light v2 |
 | HS-C02D | Завершение заказа, dark | Launch dark | cc660ac3439743f0881d8c9365b0fa71 (png bae8c56d7ed24fc5b79f1804b25d5151) | generated, VISUALLY CHECKED |
 | HS-C03D | Сообщить о проблеме, dark | Launch dark | bd2c478828774b54a083b2215d2669dc (png 98ae39f435a84bf980ca57aa300c97d4) | generated, VISUALLY CHECKED |
+| CTRL-S01D | Control: Обзор v5, dark | Launch dark desktop | 43f3c5951aa840a5ad5054fa7803930e (png dab77c6afdb94074b00fc778550c8f9e) | generated, awaiting inspection |
 
 ## Not done (explicit)
 Still NOT created: map address picker, edit profile, order details, language and theme sheets as full screens (language sheet exists only in DS-001), account security, loading/error/offline screens per page, resend-active state, dark variants of all new screens, KK and EN variants, full Home Services journey (catalog → service → form → slot → confirm → tracking → review) and complete Business/Pro/Control scenarios. Flutter implementation, DEV APK and merge to main are NOT started.
