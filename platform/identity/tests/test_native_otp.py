@@ -149,9 +149,9 @@ class NativeOtp(unittest.TestCase):
 
     def test_09_other_clients_and_bad_input_are_refused(self):
         phone = new_phone()
-        for client, redir in (("zangar-business", "zangar-business://callback"), ("zangar-pro", "zangar-pro://callback"), ("zangar-control", "zangar-control://callback"), ("nope", REDIRECT)):
+        for client, redir in (("zangar-control", "zangar-control://callback"), ("nope", REDIRECT)):
             s, out, _, _ = request(phone, client=client, redirect=redir)
-            self.assertEqual(s, 404, f"{client}: the endpoint must not exist for it")
+            self.assertEqual(s, 404, f"{client}: the endpoint must not exist for it (control only in the DEV exception)")
         self.assertEqual(request(phone, redirect="https://evil.example/cb")[0], 400)
         self.assertEqual(request(phone, challenge="short")[0], 400)
         self.assertEqual(request("12ab")[0], 400)
@@ -204,6 +204,34 @@ class NativeOtp(unittest.TestCase):
         self.assertTrue(any((e.get("details") or {}).get("zangar_audit", "").startswith("native_otp_") for e in evs), "native audit events must exist")
         self.assertTrue(any((e.get("details") or {}).get("zangar_native") == "otp" for e in evs), "LOGIN event must be marked native")
 
+
+
+    def test_14_business_and_pro_native_sign_in_needs_the_role_and_never_creates_accounts(self):
+        for client, role in (("zangar-business", "business"), ("zangar-pro", "pro")):
+            redir = kc.REDIRECT[client]
+            holder = create_user("nat" + role, roles=(role,))
+            consumer = create_user("natcons", roles=("consumer",))
+            self.users += [holder, consumer]
+            # a holder of the role gets a standard code that exchanges for a token carrying the role
+            s, out, _, verifier = request(holder["phone"], client=client, redirect=redir)
+            self.assertEqual(s, 200, out)
+            s, res, h = post("verify", {"txn": out["txn"], "code": fresh_code(holder["phone"])})
+            self.assertEqual(s, 200, res)
+            self.assertNotIn("Set-Cookie", h)
+            s, b, _ = token(client, res["code"], verifier, redir)
+            self.assertEqual(s, 200, b)
+            self.assertIn(role, verify(json.loads(b)["access_token"])["roles"])
+            # an account without the role is refused exactly like a wrong code (no account oracle)
+            s, out, _, _ = request(consumer["phone"], client=client, redirect=redir)
+            self.assertEqual(s, 200, out)
+            s, res, _ = post("verify", {"txn": out["txn"], "code": fresh_code(consumer["phone"])})
+            self.assertEqual(s, 401, res)
+            self.assertNotIn("code", res)
+            # an unknown number never registers an account on these clients
+            stranger = new_phone()
+            s, out, _, _ = request(stranger, client=client, redirect=redir)
+            self.assertEqual(s, 200, out)
+            self.assertFalse(kc.users_by_phone(stranger), "no account may be created for an unknown number")
 
 if __name__ == "__main__":
     unittest.main()

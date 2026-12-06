@@ -46,6 +46,9 @@ def desired_state(env):
         sub = envcfg["clients"][c["clientId"]]
         c["redirectUris"] = list(sub["redirectUris"])
         c["attributes"]["post.logout.redirect.uris"] = "##".join(sub["postLogoutRedirectUris"])
+        if CONTROL_DEV_SMS and c["clientId"] == "zangar-control":   # same DEV-only exception as the browser flow (ADR-007 / ADR-009 amendments)
+            c["attributes"]["zangar.native.otp"] = "true"
+            c["attributes"]["zangar.required.role"] = "control"
         clients.append(c)
     validate(env, realm, clients)
     return realm, clients
@@ -70,8 +73,12 @@ def validate(env, realm, clients):
         if c.get("fullScopeAllowed"):
             errors.append(f"{cid}: fullScopeAllowed must be false")
         # Native in-app phone sign-in (ADR-009) exists only for the consumer app; the server also needs ZANGAR_NATIVE_OTP=1 (default off).
-        if c["attributes"].get("zangar.native.otp") == "true" and c.get("x-zangar", {}).get("requiredRole") != "consumer":
-            errors.append(f"{cid}: native phone sign-in (zangar.native.otp) is allowed only for the consumer client")
+        if c["attributes"].get("zangar.native.otp") == "true":
+            role = c.get("x-zangar", {}).get("requiredRole")
+            if role not in ("consumer", "business", "pro") and not (role == "control" and CONTROL_DEV_SMS and env == "dev"):
+                errors.append(f"{cid}: native phone sign-in (zangar.native.otp) is not allowed for role {role} (control only in the dev exception)")
+            if role != "consumer" and c["attributes"].get("zangar.required.role") != role:
+                errors.append(f"{cid}: native phone sign-in needs the role gate attribute zangar.required.role={role}")
     if CONTROL_DEV_SMS and env != "dev":
         errors.append("controlDevSmsException (control sign-in by SMS) is allowed only in the dev environment (ADR-007 amendment)")
     if realm.get("registrationAllowed"):
