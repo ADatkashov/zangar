@@ -54,3 +54,6 @@ Contrast was NOT measured by tool in this pass (visual check only) — still req
 - v4: «скоро» removed, but greyed nav items without API support remained (Финансы, Аналитика, Модерация, География…) = dead buttons -> v5.
 - v5 opened: sidebar has only Обзор, Партнёры, Специалисты, События заказов, Споры; KPI «Специалисты». KPI numbers 12/5/18/4 are DEMO figures, not data. OK.
 - CTRL-S01 v3 defect is closed (superseded by v5).
+
+## Eighth pass
+- CTRL-S02D opened: matches light CTRL-S02 v2, five columns visible, pills amber with icon+text, button dark text on #b8c4ff-like fill. Minor: status pills nearly touch the table card edge.
