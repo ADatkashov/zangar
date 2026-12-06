@@ -88,6 +88,8 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | BIZ-R01 | Business: Заявки (список, Подтвердить/Отклонить/Назначить) | Launch light | 7f22bedbb06d46f2ac3eb087816bf8e7 (png 8fd04e8985b94c39b59350d5f72c64e3) | generated, awaiting inspection |
 | BIZ-R02 | Business: Заявка (назначить, перенести, отменить) | Launch light | 37ccabe64ae54f3a9c405a274effc337 (png 480fda730a6440359909a135848f3f92) | generated, awaiting inspection |
 | BIZ-R03 | Business: Назначить специалиста (sheet) | Launch light | d4ca17daaddd4a399959c5f316bf917b (png 02f8fffc2d8e430c98c61a1dc5c71cb7) | generated, awaiting inspection |
+| BIZ-R04 | Business: Специалисты (read-only) | Launch light | 552cf952dba6400fa0be3da754c88184 (png c0eb07a35f0b44e9b1d971e32c09c9c0) | generated, awaiting inspection |
+| BIZ-R05 | Business: Услуги (список, Отключить, Добавить) | Launch light | b870d033214c40acb5b53ed7142a9468 (png 1cc51972614d402fa569d4c39f6b50e3) | generated, awaiting inspection |
 | SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, VISUALLY CHECKED |
 | SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, PNG NOT viewed (came back inline); needs visual check |
 | SH-011D v2 | Заставка (dark), трек прогресса #262936 (v1 `20ef5f33…` superseded: трек #a8aabc сливался с полосой #b8c4ff) | Launch dark | 6264636d98d5448790ee04e4da54c341 (png af49c4a780544b639d65c76345e56db4) | HTML verified (track bg-[#262936]); PNG NOT viewed |
