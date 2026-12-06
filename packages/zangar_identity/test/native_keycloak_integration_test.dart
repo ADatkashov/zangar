@@ -75,14 +75,10 @@ void main() {
   }, skip: skip, timeout: const Timeout(Duration(minutes: 2)));
 
   test(
-      'the real server refuses the native endpoints for every other app (client attribute is only on zangar-client)',
+      'the native endpoints exist for business and pro (role-gated on the server) and not for control outside the DEV exception',
       () async {
-    for (final app in [
-      IdentityApp.business,
-      IdentityApp.pro,
-      IdentityApp.control
-    ]) {
-      // The SDK refuses locally; prove the SERVER also refuses by calling the endpoint directly with that client id.
+    for (final app in IdentityApp.values.where((a) => a != IdentityApp.client)) {
+      // Calls the endpoint directly with that client id; the SDK would send exactly this request.
       final r = await http.post(
           Uri.parse('$kc/realms/$realm/zangar-native-auth/otp/request'),
           headers: {'Content-Type': 'application/json'},
@@ -95,7 +91,10 @@ void main() {
             'nonce': 'n',
             'scope': 'openid',
           }));
-      expect(r.statusCode, 404, reason: app.clientId);
+      // business / pro: the endpoint answers (an unknown number gets the same answer as any other, no account is created);
+      // control: native sign-in is declared only in the DEV environment, the local realm keeps password + TOTP in the browser.
+      expect(r.statusCode, app == IdentityApp.control ? 404 : 200,
+          reason: app.clientId);
     }
   }, skip: skip);
 }
