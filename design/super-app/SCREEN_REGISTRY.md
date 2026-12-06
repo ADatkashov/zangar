@@ -77,6 +77,7 @@ Rule: ids come from each generate response (`list_screens` is unreliable); recor
 | SH-018D | Повторное подключение (dark) | Launch dark | 16c850acd6ce42aab4c32abb5aa90d01 (png e1c7a008bd5046b8bffbd115d45d8b48) | generated, VISUALLY CHECKED |
 | SH-013D | Нет подключения (dark) | Launch dark | 60cc44fd548e49749a6eeb46c259eefc (png 7a3c33f3a0014e63bf62f41269baf50e) | generated, VISUALLY CHECKED |
 | SH-011D | Заставка (dark) | Launch dark | 20ef5f33addf417c8b553bf417d6e1ce (png cb6035b32bb9467da549b96041506372) | generated via edit, PNG NOT viewed (came back inline); needs visual check |
+| SH-011D v2 | Заставка (dark), трек прогресса #262936 (v1 `20ef5f33…` superseded: трек #a8aabc сливался с полосой #b8c4ff) | Launch dark | 6264636d98d5448790ee04e4da54c341 (png af49c4a780544b639d65c76345e56db4) | HTML verified (track bg-[#262936]); PNG NOT viewed |
 | SH-012D | Онбординг 1 (dark) | Launch dark | f66e83f95e354c8aa04418cd71a4cbb4 (png e95109067d5540afbe767ae211f0dce1) | generated via edit, VISUALLY CHECKED |
 | SH-014D | Онбординг 2 (dark) | Launch dark | 343acd482f7743509ee3e4a309c1bec8 (png 4db4d4cd6d4f485ca8ef27a96ed4f768) | generated via edit, VISUALLY CHECKED |
 | SH-015D | Онбординг 3 (dark) | Launch dark | 477cdaaf0c8542d49405997fb79b4c24 (png b044e74e6c094acb85d0c4d985b9ad76) | generated via edit, VISUALLY CHECKED |
