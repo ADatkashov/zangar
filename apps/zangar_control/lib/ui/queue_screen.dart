@@ -1,0 +1,119 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../disputes/disputes_api.dart';
+import '../disputes/models.dart';
+import 'dispute_screen.dart';
+import 'strings.dart';
+
+String reasonLabel(Strings s, String reason) => switch (reason) {
+      'price' => s['reasonPrice'],
+      'quality' => s['reasonQuality'],
+      'no_show' => s['reasonNoShow'],
+      'damage' => s['reasonDamage'],
+      _ => s['reasonOther'],
+    };
+
+/// Open customer reports, read from the server. Control sees all tenants; the role and audience are enforced server-side.
+class QueueScreen extends StatefulWidget {
+  const QueueScreen({super.key, required this.api, required this.onSignOut});
+  final DisputesApi api;
+  final VoidCallback onSignOut;
+
+  @override
+  State<QueueScreen> createState() => _QueueScreenState();
+}
+
+class _QueueScreenState extends State<QueueScreen> {
+  List<Dispute>? _items;
+  Object? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final items = await widget.api.open();
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _open(Dispute d) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DisputeScreen(dispute: d, api: widget.api)));
+    if (mounted) _load(); // the list always reflects the server
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s['queue']),
+        actions: [
+          IconButton(key: const Key('refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+          IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
+        ],
+      ),
+      body: _body(s),
+    );
+  }
+
+  Widget _body(Strings s) {
+    if (_loading && _items == null) {
+      return ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
+        for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 96)),
+      ]);
+    }
+    final e = _error;
+    if (e != null && _items == null) {
+      if (e is ControlApiException && e.forbidden) {
+        return ZStateView(key: const Key('forbidden'), icon: Icons.lock_outline, title: s['forbiddenTitle'], message: s['forbiddenBody']);
+      }
+      return ZErrorState(key: const Key('queue-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
+    }
+    final items = _items!;
+    if (items.isEmpty) {
+      return ZEmptyState(key: const Key('queue-empty'), title: s['emptyTitle'], message: s['emptyBody'], actionLabel: s['refresh'], onAction: _load);
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(ZSpace.md),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
+        itemBuilder: (context, i) {
+          final d = items[i];
+          return ZCard(
+            key: Key('dispute-${d.id}'),
+            onTap: () => _open(d),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(reasonLabel(s, d.reason), style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: ZSpace.xs),
+              Text(d.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: ZSpace.xs),
+              Text('${s['opened']}: ${formatWhen(s.lang, d.createdAt)}', style: TextStyle(color: ZangarColors.of(context).muted)),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
