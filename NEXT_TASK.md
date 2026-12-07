@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-07 (R2 configured by the owner, not yet effective)
+
+- Owner created Cloudflare R2 bucket `zangar-dev-photos` (endpoint host `0a49fc2f23bcad042d294207c2e2a23a.r2.cloudflarestorage.com`, region `auto`, path-style) and entered `ZANGAR_PHOTOS_*` variables in Render for `zangar-dev-home-services` (values never read by the agent).
+- **Not effective yet**: the live DEV image is still `sha256:a8e3552e...` (deployed 2026-12-06), built before the S3 adapter, so the variables are ignored and photo upload still answers 503. Needed: `Home Services Deploy` (mode deploy, digest of a signed image from main, e.g. Home Services Image run 47868504017 for `98b994b`; take the digest from its "Verify signature" step; no migration needed, V8-V11 are applied). Environment `dev` approval is the owner's.
+- Added (code only, not run): DEV smoke `photo_storage` step (unconfirmed hidden, confirm refused before upload, real PUT to the presigned URL, confirm, customer and partner lists, view URL bytes identical, a fake image refused) and workflow input `expect_photos` (fails if storage is not enabled).
+- **BLOCKED / decision**: DEV smoke and fixtures log in with `KC_BOOTSTRAP_ADMIN_PASSWORD` read from Render, the very credential that leaked in runs 47702919019 and 47703081546. The agent has not run any DEV workflow since. After the owner rotates it and deletes the bootstrap admin (owner-actions step 6), those workflows will stop working until a dedicated DEV automation admin (least privilege, own client/secret in the Render env) replaces them. Owner decision needed on that design.
+
 ## Checkpoint 2026-12-07 (Pro photo flow; #139 merged)
 
 - Backend photo evidence is complete on main (S3 adapter, confirmation with content check, view URLs, 24 h reservation expiry): LOCAL/CI VERIFIED with fakes only, no real bucket, not deployed.
