@@ -97,12 +97,12 @@ def main():
     partner = kc.create_user("hs-partner", roles=("business",))
     p = kc.tokens("zangar-business", partner)["access_token"]
     claims = kc.verify(p)
-    ctrl = kc.create_user("hs-control", roles=("control",), otp_secret=kc.OTP_SECRET, phone=False)
+    ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
     pro = kc.create_user("hs-pro", roles=("pro",))
     created_users = [partner, ctrl, pro]
     my_offers = []   # IDs of the offers created by THIS run: the only ones deactivated at the end
     try:
-        c = kc.tokens("zangar-control", ctrl, otp=kc.totp(kc.OTP_SECRET))["access_token"]
+        c = kc.tokens("zangar-control", ctrl)["access_token"]
         cclaims = kc.verify(c, audience="zangar-control-api")   # the Control token must carry the Control audience (ADR-008)
         expect("control" in (cclaims.get("roles") or []), "control token must hold the control role")
         s, _e = call("POST", "/api/v1/control/partners", a, {"name": "x", "memberSubject": "x"}); expect(s == 403, f"consumer token on control API must be 403, got {s}")
