@@ -1,5 +1,9 @@
 # Next task
 
+## Checkpoint 2026-12-07 (launch blockers list)
+
+- Added `services/home-services/LAUNCH_BLOCKERS.md`: what separates DEV from real customers, with evidence level per line (verified / repo search / owner). Open owner decision unchanged: may CI hand the DEV test code to the emulator job (masked secret) so real-flow screenshots and E2E can be recorded?
+
 ## Checkpoint 2026-12-07 (acceptance gap: real-flow screenshots and multi-role E2E)
 
 - Verified on main (`de69e8c`): R2 photo round trip on DEV (smoke 47888567514), Client/Business photo viewing (#144), idempotent DEV fixtures (3 consecutive DEV runs, last with the no-duplicates assertion).
