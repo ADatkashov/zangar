@@ -1,5 +1,11 @@
 # Next task
 
+## Checkpoint 2026-12-07 (idempotent DEV device fixtures; #144 merged)
+
+- #144 merged: photo viewing in Client and Business (CI green after one rerun of an Android NDK unzip failure on the runner, not the diff).
+- `dev_device_fixtures.py` can now run repeatedly: the "fixture already started" abort is gone; partner/specialist (409 already_linked then looked up), offers (by title), orders (by offer), state transitions (only the missing steps), dispute and the support request (deterministic uuid5) are all reused or completed. Offline unittest `ops/fixture_tests/test_dev_fixtures_idempotent.py` (3 tests, wired into the Home Services workflow) proves: second run writes nothing, a half-finished run is completed, a linked partner without specialist is reported. NOT yet run against real DEV (workflow `Home Services DEV Device Fixtures` is the next verification).
+- Next: run the fixtures workflow twice on DEV; four DEV APKs with real screenshots incl. a photo round trip; multi-role E2E; MVP gate.
+
 ## Checkpoint 2026-12-07 (photo viewing in Client and Business)
 
 - Shared `EvidencePhotos` widget in `zangar_design` (lists server-confirmed photos; every tap fetches a FRESH view URL, never cached/logged; empty/error+retry/outage states; texts localised by the app). Wired into Business (order screen, once a specialist is assigned) and Client (status screen from arrived/in progress/completed). RU/KK/EN strings added; KK still needs native review.

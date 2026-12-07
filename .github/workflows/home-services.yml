@@ -27,6 +27,10 @@ jobs:
         run: |
           python3 -m pip install --quiet PyYAML==6.0.2
           python3 -c "import yaml; d = yaml.safe_load(open('api/openapi.yaml')); assert d['openapi'].startswith('3.') and d['paths']"
+      - name: DEV device fixtures are idempotent (offline, no credentials)
+        run: |
+          python3 -m pip install --quiet "PyJWT[crypto]==2.10.1"
+          python3 -m unittest discover -s ops/fixture_tests -v
       - name: Unit, security and PostgreSQL integration tests
         run: ./gradlew --no-daemon test bootJar
       - name: Publish test summary
