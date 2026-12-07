@@ -103,6 +103,8 @@ public final class Dtos {
 
     public record PhotoView(UUID id, UUID bookingId, String kind, String contentType, int sizeBytes, String status, String createdAt) {}
 
+    public record PhotoViewUrl(String url, String expiresAt) {}
+
     public record PhotoUpload(PhotoView photo, String uploadUrl, String expiresAt) {}
 
     public record SubmitReview(@NotNull @Min(1) @Max(5) Integer rating, @Size(max = 1000) String comment) {}

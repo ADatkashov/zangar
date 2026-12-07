@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.10.0
+  version: 1.11.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -406,6 +406,33 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+  /api/v1/pro/jobs/{id}/photos/{photoId}/view:
+    get:
+      operationId: proPhotoViewUrl
+      summary: Short-lived read URL of an uploaded photo (specialist). The bucket is private; the URL expires and is never stored.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | photo_not_found (also for a photo not yet uploaded or of another booking)"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/booking-requests/{id}/photos/{photoId}/view:
+    get:
+      operationId: consumerPhotoViewUrl
+      summary: Short-lived read URL of an uploaded photo (consumer). The bucket is private; the URL expires and is never stored.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | photo_not_found (also for a photo not yet uploaded or of another booking)"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/partner/booking-requests/{id}/photos/{photoId}/view:
+    get:
+      operationId: partnerPhotoViewUrl
+      summary: Short-lived read URL of an uploaded photo (partner). The bucket is private; the URL expires and is never stored.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | photo_not_found (also for a photo not yet uploaded or of another booking)"}
+        '503': {description: "storage_not_configured"}
   /api/v1/booking-requests/{id}/review:
     get:
       operationId: getConsumerReview
@@ -810,6 +837,12 @@ components:
         kind: {type: string, enum: [before, after, evidence]}
         contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
         sizeBytes: {type: integer, minimum: 1, maximum: 10485760}
+    PhotoViewUrl:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url: {type: string}
+        expiresAt: {type: string, format: date-time}
     PhotoView:
       type: object
       required: [id, bookingId, kind, contentType, sizeBytes, status, createdAt]

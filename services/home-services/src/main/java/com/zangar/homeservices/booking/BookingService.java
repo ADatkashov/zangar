@@ -469,6 +469,27 @@ public class BookingService {
         return repo.photo(photoId);
     }
 
+    private PhotoViewUrl photoUrl(UUID id, UUID photoId) {
+        String key = repo.uploadedPhotoKey(id, photoId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
+        PhotoStorage.UploadTarget t = storage.viewUrl(key);
+        return new PhotoViewUrl(t.url(), t.expiresAt().toString());
+    }
+
+    public PhotoViewUrl proPhotoUrl(String subject, UUID id, UUID photoId) {
+        repo.proJob(specialist(subject), id).orElseThrow(BookingService::notFound);
+        return photoUrl(id, photoId);
+    }
+
+    public PhotoViewUrl consumerPhotoUrl(String consumer, UUID id, UUID photoId) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return photoUrl(id, photoId);
+    }
+
+    public PhotoViewUrl partnerPhotoUrl(String subject, UUID id, UUID photoId) {
+        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return photoUrl(id, photoId);
+    }
+
     public List<PhotoView> proPhotos(String subject, UUID id) {
         repo.proJob(specialist(subject), id).orElseThrow(BookingService::notFound);
         return repo.photos(id, false);

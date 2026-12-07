@@ -418,6 +418,12 @@ class BookingRepository {
                 .query((rs, n) -> new String[]{rs.getString(1), Integer.toString(rs.getInt(2)), rs.getString(3)}).optional();
     }
 
+    /** Storage key of an UPLOADED photo of this booking (ownership of the booking is checked by the caller). */
+    Optional<String> uploadedPhotoKey(UUID booking, UUID photo) {
+        return jdbc.sql("SELECT storage_key FROM booking_photo WHERE id = :p AND booking_id = :b AND status = 'uploaded'")
+                .param("p", photo).param("b", booking).query(String.class).optional();
+    }
+
     boolean markUploaded(UUID photo) {
         return jdbc.sql("UPDATE booking_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :p AND status = 'requested'")
                 .param("p", photo).update() == 1;

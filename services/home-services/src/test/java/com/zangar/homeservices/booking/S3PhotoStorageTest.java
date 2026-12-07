@@ -66,6 +66,13 @@ class S3PhotoStorageTest {
         assertThat(target.expiresAt()).isEqualTo(Instant.parse("2026-12-07T10:05:00Z"));
     }
 
+    @Test void viewUrlIsASignedShortLivedGet() {
+        var t = ((PhotoStorage) storage()).viewUrl("bookings/b1/p1");
+        assertThat(t.url()).contains("/zangar-photos/bookings/b1/p1?X-Amz-Algorithm=AWS4-HMAC-SHA256").contains("X-Amz-SignedHeaders=host&")
+                .doesNotContain("secret-value-123");
+        assertThat(t.expiresAt()).isEqualTo(Instant.parse("2026-12-07T10:05:00Z"));
+    }
+
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1};
 
     @Test void confirmAcceptsRealImageOfAnnouncedSizeAndRejectsEverythingElse() {
