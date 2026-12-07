@@ -388,7 +388,7 @@ paths:
       responses:
         '200': {description: "uploaded", content: {application/json: {schema: {$ref: '#/components/schemas/PhotoView'}}}}
         '404': {description: "booking_not_found | photo_not_found"}
-        '409': {description: "not_uploaded"}
+        '409': {description: "not_uploaded | photo_expired (reservation older than 24 h)"}
   /api/v1/booking-requests/{id}/photos:
     get:
       operationId: listConsumerPhotos

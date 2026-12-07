@@ -388,7 +388,7 @@ class BookingRepository {
     // ---- photo evidence metadata ----------------------------------------------------------------------------------
 
     int photoCount(UUID booking) {
-        return jdbc.sql("SELECT count(*) FROM booking_photo WHERE booking_id = :b").param("b", booking).query(Integer.class).single();
+        return jdbc.sql("SELECT count(*) FROM booking_photo WHERE booking_id = :b AND (status = 'uploaded' OR created_at > current_timestamp - interval '24 hours')").param("b", booking).query(Integer.class).single();
     }
 
     void insertPhoto(UUID id, UUID booking, String kind, String contentType, int size, String key, UUID specialist) {
@@ -407,7 +407,7 @@ class BookingRepository {
     }
 
     List<PhotoView> photos(UUID booking, boolean uploadedOnly) {
-        return jdbc.sql(PHOTO_SELECT + "WHERE booking_id = :b" + (uploadedOnly ? " AND status = 'uploaded'" : "") + " ORDER BY created_at, id")
+        return jdbc.sql(PHOTO_SELECT + "WHERE booking_id = :b" + (uploadedOnly ? " AND status = 'uploaded'" : " AND (status = 'uploaded' OR created_at > current_timestamp - interval '24 hours')") + " ORDER BY created_at, id")
                 .param("b", booking).query(BookingRepository::photoRow).list();
     }
 
@@ -422,6 +422,12 @@ class BookingRepository {
     Optional<String> uploadedPhotoKey(UUID booking, UUID photo) {
         return jdbc.sql("SELECT storage_key FROM booking_photo WHERE id = :p AND booking_id = :b AND status = 'uploaded'")
                 .param("p", photo).param("b", booking).query(String.class).optional();
+    }
+
+    /** A reservation that was never confirmed within 24 hours is expired: it no longer counts and cannot be confirmed. */
+    boolean photoReservationExpired(UUID photo) {
+        return jdbc.sql("SELECT count(*) FROM booking_photo WHERE id = :p AND status = 'requested' AND created_at <= current_timestamp - interval '24 hours'")
+                .param("p", photo).query(Integer.class).single() == 1;
     }
 
     boolean markUploaded(UUID photo) {

@@ -460,6 +460,9 @@ public class BookingService {
         UUID sp = specialist(subject);
         ProJobView job = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
         String[] meta = repo.photoKey(id, photoId, sp).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
+        if (repo.photoReservationExpired(photoId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "photo_expired", "The upload window has closed; request a new photo");
+        }
         if (!storage.confirmUpload(meta[0], meta[2], Long.parseLong(meta[1]))) {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
