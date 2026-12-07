@@ -413,9 +413,9 @@ class BookingRepository {
 
     /** The photo and its storage key, only if it belongs to this booking and was requested by this specialist. */
     Optional<String[]> photoKey(UUID booking, UUID photo, UUID specialist) {
-        return jdbc.sql("SELECT storage_key, size_bytes FROM booking_photo WHERE id = :p AND booking_id = :b AND uploaded_by = :s")
+        return jdbc.sql("SELECT storage_key, size_bytes, content_type FROM booking_photo WHERE id = :p AND booking_id = :b AND uploaded_by = :s")
                 .param("p", photo).param("b", booking).param("s", specialist)
-                .query((rs, n) -> new String[]{rs.getString(1), Integer.toString(rs.getInt(2))}).optional();
+                .query((rs, n) -> new String[]{rs.getString(1), Integer.toString(rs.getInt(2)), rs.getString(3)}).optional();
     }
 
     boolean markUploaded(UUID photo) {
