@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-07 (DEV rollout of in-app sign-in and Control SMS exception)
+
+- Main `5c0c731` (PR #133 `484734e`, PR #134). All main workflows at `5c0c731` are green, including Identity Image, Home Services Image and the three app builds.
+- Rolled out to DEV: Identity Deploy [47741100473](https://github.com/ADatkashov/zangar/actions/runs/47741100473) (digest `sha256:d0f8dd94ac3573cd8bea59ad07cf061a3db739f42e1bbb4632ad1b3e1718555f`), Identity Realm Apply [47741413136](https://github.com/ADatkashov/zangar/actions/runs/47741413136), Home Services DEV Device Fixtures [47741524451](https://github.com/ADatkashov/zangar/actions/runs/47741524451). Fixtures verified three offers, pending/assigned/completed orders, a dispute and a question, and created the Control operator `+77019990004`.
+- `KC_ADMIN_PASSWORD` appears as `***` in the fixtures log, so `::add-mask::` works on a real runner. The owner still has to rotate the DEV Keycloak bootstrap admin password, which leaked in run 47703081546.
+- Not verified: live login on a device in Business, Pro and Control. Reruns of the fixtures workflow stop once the operator exists.
+- Next: install the DEV APKs built at `5c0c731` for Business, Pro and Control and sign in with `+77019990002`, `+77019990003`, `+77019990004` (code in `services/home-services/DEV_TEST_DATA.md`). Sign out of one app before using another on the same phone. Then rotate the admin password and decide whether apps should force `prompt=login`.
+
 ## Checkpoint 2026-12-06 (Stitch export, Control Overview and Disputes)
 
 - Resumed local `main` at `c59889c`. GitHub main was still `9757f2f` with no open PRs and green [Control CI](https://github.com/ADatkashov/zangar/actions/runs/47693549086) on that baseline.
