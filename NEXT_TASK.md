@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-07 (Pro photo flow; #139 merged)
+
+- Backend photo evidence is complete on main (S3 adapter, confirmation with content check, view URLs, 24 h reservation expiry): LOCAL/CI VERIFIED with fakes only, no real bucket, not deployed.
+- This PR (Pro app): `PhotosSection` on the job screen from arrival to completion: kind selector (before/after/evidence), Camera and Gallery via `image_picker` (downscaled to 2048 px, quality 85), type from magic bytes (JPEG/PNG/WebP), 10 MB guard, preview with send/discard, reserve -> HTTP PUT to the presigned URL (no Authorization header) -> server confirm, progress bar, retry keeps the same reservation (a fresh one after `photo_expired`/`not_uploaded`/403), honest messages for offline, storage off (503), limit and stage errors, view of uploaded photos via the short-lived view URL. RU/KK/EN strings (KK needs native review). Photos shown only when the server says `uploaded`.
+- Verified here: Flutter 3.50.1 (installed to /opt/fl this session) `analyze --fatal-infos` clean; 38 tests pass (2 opt-in captures skipped), incl. 9 widget tests, uploader tests, HTTP contract tests, 320 dp / 200 % layout; registry validation and 24 architecture tests pass. Progress is the share of bytes handed to the HTTP client (approximate). NOT verified: real camera/gallery on a device, Android permissions behaviour of the picker, a real bucket, the DEV APK, Stitch comparison of this section.
+- Next: photo viewing in Client and Business (view URLs, never cached); idempotent DEV fixtures; owner decisions (bucket provider, Keycloak password rotation).
+
 ## Checkpoint 2026-12-07 (photo reservation expiry; #136, #137, #138 merged)
 
 - Main has the S3 adapter (#136), merge authorization (#137, AGENTS.md) and photo view URLs (#138, API 1.11.0; CI green incl. a one-time rerun of a cancelled Business emulator job).

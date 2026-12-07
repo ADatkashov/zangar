@@ -104,4 +104,40 @@ void main() {
     await expectLater(api((r) async => json({'code': 'estimate_pending'}, 409)).act('j1', JobAction.complete),
         throwsA(isA<JobsApiException>().having((e) => e.estimatePending, 'pending', true).having((e) => e.invalidState, 'invalid', false)));
   });
+
+  test('photos: reserve, confirm, list and view use the contract paths and wire fields', () async {
+    final log = <http.Request>[];
+    var n = 0;
+    final a = api((r) async {
+      n++;
+      return switch (n) {
+        1 => json({'photo': {'id': 'p1', 'bookingId': 'j1', 'kind': 'before', 'contentType': 'image/jpeg', 'sizeBytes': 1200, 'status': 'requested', 'createdAt': 'x'}, 'uploadUrl': 'https://s.test/u?sig=1', 'expiresAt': '2026-12-08T10:05:00Z'}, 201),
+        2 => json({'id': 'p1', 'bookingId': 'j1', 'kind': 'before', 'contentType': 'image/jpeg', 'sizeBytes': 1200, 'status': 'uploaded', 'createdAt': 'x'}),
+        3 => json([{'id': 'p1', 'bookingId': 'j1', 'kind': 'after', 'contentType': 'image/png', 'sizeBytes': 5, 'status': 'uploaded', 'createdAt': 'x'}]),
+        _ => json({'url': 'https://s.test/g?sig=2', 'expiresAt': '2026-12-08T10:05:00Z'}),
+      };
+    }, log);
+    final r = await a.reservePhoto('j1', kind: PhotoKind.before, contentType: 'image/jpeg', sizeBytes: 1200);
+    expect(r.uploadUrl, 'https://s.test/u?sig=1');
+    expect(r.photo.status, PhotoStatus.requested);
+    expect(jsonDecode(log.first.body), {'kind': 'before', 'contentType': 'image/jpeg', 'sizeBytes': 1200});
+    expect((await a.confirmPhoto('j1', 'p1')).status, PhotoStatus.uploaded);
+    expect((await a.photos('j1')).single.kind, PhotoKind.after);
+    expect(await a.photoViewUrl('j1', 'p1'), 'https://s.test/g?sig=2');
+    expect(log.map((r) => '${r.method} ${r.url.path}'), [
+      'POST /api/v1/pro/jobs/j1/photos',
+      'POST /api/v1/pro/jobs/j1/photos/p1/confirm',
+      'GET /api/v1/pro/jobs/j1/photos',
+      'GET /api/v1/pro/jobs/j1/photos/p1/view',
+    ]);
+  });
+
+  test('photo errors are distinguished', () async {
+    await expectLater(api((r) async => json({'code': 'storage_not_configured'}, 503)).reservePhoto('j1', kind: PhotoKind.before, contentType: 'image/png', sizeBytes: 1),
+        throwsA(isA<JobsApiException>().having((e) => e.storageUnavailable, 'storage', true)));
+    await expectLater(api((r) async => json({'code': 'photo_expired'}, 409)).confirmPhoto('j1', 'p1'),
+        throwsA(isA<JobsApiException>().having((e) => e.photoExpired, 'expired', true)));
+    await expectLater(api((r) async => json({'code': 'photo_limit'}, 409)).reservePhoto('j1', kind: PhotoKind.before, contentType: 'image/png', sizeBytes: 1),
+        throwsA(isA<JobsApiException>().having((e) => e.photoLimit, 'limit', true)));
+  });
 }

@@ -57,6 +57,10 @@ class JobsApiException implements Exception {
   bool get invalidState => status == 409 && code == 'invalid_state';
   bool get estimatePending => status == 409 && code == 'estimate_pending';
   bool get notFound => status == 404;
+  bool get storageUnavailable => status == 503;
+  bool get photoLimit => status == 409 && code == 'photo_limit';
+  bool get photoExpired => status == 409 && code == 'photo_expired';
+  bool get notUploaded => status == 409 && code == 'not_uploaded';
 
   @override
   String toString() => 'JobsApiException($status, $code, $correlationId)';
@@ -75,4 +79,25 @@ class Estimate {
   final int amountTenge;
   final String? note;
   final EstimateStatus status;
+}
+
+enum PhotoKind { before, after, evidence }
+
+enum PhotoStatus { requested, uploaded }
+
+/// Server-side record of a photo of the specialist's job. The bytes live in object storage; only the server marks `uploaded`.
+class JobPhoto {
+  const JobPhoto({required this.id, required this.kind, required this.status, required this.sizeBytes});
+  final String id;
+  final PhotoKind kind;
+  final PhotoStatus status;
+  final int sizeBytes;
+}
+
+/// A reserved slot with the short-lived URL the bytes are sent to with HTTP PUT. The URL is a credential: never log or persist it.
+class PhotoReservation {
+  const PhotoReservation({required this.photo, required this.uploadUrl, required this.expiresAt});
+  final JobPhoto photo;
+  final String uploadUrl;
+  final DateTime expiresAt;
 }

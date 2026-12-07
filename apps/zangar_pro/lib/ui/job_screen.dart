@@ -3,14 +3,18 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import '../jobs/photo_io.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'photos_section.dart';
 import 'strings.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
 class JobScreen extends StatefulWidget {
-  const JobScreen({super.key, required this.job, required this.api});
+  const JobScreen({super.key, required this.job, required this.api, this.picker, this.uploader});
   final Job job;
   final JobsApi api;
+  final PhotoPicker? picker;
+  final PhotoUploader? uploader;
 
   @override
   State<JobScreen> createState() => _JobScreenState();
@@ -18,6 +22,8 @@ class JobScreen extends StatefulWidget {
 
 class _JobScreenState extends State<JobScreen> {
   late Job _job = widget.job;
+  late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
+  late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   bool _busy = false;
   String? _message;
   List<Estimate> _estimates = const [];
@@ -272,6 +278,10 @@ class _JobScreenState extends State<JobScreen> {
                 onPressed: _busy ? null : _propose,
                 child: Text(s['proposePrice']),
               ),
+          ],
+          if (_job.status.index >= JobStatus.arrived.index) ...[
+            const SizedBox(height: ZSpace.md),
+            PhotosSection(jobId: _job.id, status: _job.status, api: widget.api, picker: _picker, uploader: _uploader),
           ],
         ],
       ),
