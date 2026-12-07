@@ -25,6 +25,12 @@ abstract interface class BookingApi {
 
   /// Confirms the completed order. Idempotent. The server refuses with 409 `dispute_open` while a report is open.
   Future<void> confirmCompletion(String id);
+
+  /// Photos of the customer's own order that the server confirmed (metadata only).
+  Future<List<BookingPhoto>> photos(String id);
+
+  /// A fresh short-lived read URL of one photo. A credential: ask on every view, never store or log it.
+  Future<String> photoViewUrl(String id, String photoId);
 }
 
 /// Wired into the real app until the backend contract exists: every call reports the missing contract honestly
@@ -59,4 +65,8 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi {
   Future<bool> completionConfirmed(String id) async => throw _e;
   @override
   Future<void> confirmCompletion(String id) async => throw _e;
+  @override
+  Future<List<BookingPhoto>> photos(String id) async => throw _e;
+  @override
+  Future<String> photoViewUrl(String id, String photoId) async => throw _e;
 }

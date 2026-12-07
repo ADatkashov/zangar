@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart' show EvidencePhoto, EvidencePhotos;
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
@@ -151,6 +152,23 @@ class _StatusScreenState extends State<StatusScreen> {
     ];
   }
 
+  Widget _photos(BuildContext context) {
+    final s = Strings.of(context);
+    final api = BookingScope.of(context).api;
+    String kind(String k) => s[switch (k) { 'before' => 'photoBefore', 'after' => 'photoAfter', _ => 'photoEvidence' }];
+    return EvidencePhotos(
+      key: ValueKey('photos-${_r.id}'),
+      load: () async => [for (final p in await api.photos(_r.id)) EvidencePhoto(id: p.id, kindLabel: kind(p.kind), sizeBytes: p.sizeBytes)],
+      viewUrl: (photoId) => api.photoViewUrl(_r.id, photoId),
+      title: s['photosTitle'],
+      emptyText: s['photosEmpty'],
+      errorText: s['photosError'],
+      retryLabel: s['retry'],
+      viewFailedText: s['photoViewFailed'],
+      closeLabel: s['photoClose'],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -228,6 +246,10 @@ class _StatusScreenState extends State<StatusScreen> {
               const SizedBox(height: ZSpace.sm),
               Text(_priceMessage!, key: const Key('price-message'), style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600)),
             ],
+          ],
+          if (_r.status == BookingStatus.arrived || _r.status == BookingStatus.inProgress || _r.status == BookingStatus.completed) ...[
+            const SizedBox(height: ZSpace.lg),
+            _photos(context),
           ],
           if (_r.status == BookingStatus.completed) ...[
             const SizedBox(height: ZSpace.lg),

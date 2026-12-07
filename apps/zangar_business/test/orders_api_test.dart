@@ -111,6 +111,21 @@ void main() {
     expect(none.isEmpty, true);
   });
 
+  test('photos lists only server-confirmed uploads; the view URL is requested per photo', () async {
+    final log = <http.Request>[];
+    final a = api((r) async => r.url.path.endsWith('/view')
+        ? json({'url': 'https://r2.test/x?sig=1', 'expiresAt': '2026-12-07T10:05:00Z'})
+        : json([
+            {'id': 'p1', 'bookingId': 'o1', 'kind': 'before', 'contentType': 'image/jpeg', 'sizeBytes': 2048, 'status': 'uploaded', 'createdAt': '2026-12-07T10:00:00Z'},
+            {'id': 'p2', 'bookingId': 'o1', 'kind': 'after', 'contentType': 'image/jpeg', 'sizeBytes': 10, 'status': 'requested', 'createdAt': '2026-12-07T10:00:00Z'},
+          ]), log);
+    final l = await a.photos('o1');
+    expect(l.map((p) => p.id), ['p1']);
+    expect(log.single.url.path, '/api/v1/partner/booking-requests/o1/photos');
+    expect(await a.photoViewUrl('o1', 'p1'), 'https://r2.test/x?sig=1');
+    expect(log.last.url.path, '/api/v1/partner/booking-requests/o1/photos/p1/view');
+  });
+
   test('feedback surfaces other errors', () async {
     await expectLater(api((r) async => json({'code': 'forbidden'}, 403)).feedback('o1'), throwsA(isA<OrdersApiException>()));
   });

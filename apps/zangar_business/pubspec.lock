@@ -648,6 +648,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  zangar_phone_signin:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_phone_signin"
+      relative: true
+    source: path
+    version: "0.1.0"
 sdks:
   dart: ">=3.14.0 <4.0.0"
   flutter: ">=3.47.0"

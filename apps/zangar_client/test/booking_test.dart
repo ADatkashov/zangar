@@ -113,6 +113,18 @@ class FakeBackend implements ServiceCatalog, BookingApi {
     return reviewOnServer = OrderReview(rating: rating, comment: comment == null || comment.trim().isEmpty ? null : comment.trim());
   }
 
+  List<BookingPhoto> photoList = const [];
+  final viewedPhotos = <String>[];
+
+  @override
+  Future<List<BookingPhoto>> photos(String id) async => photoList;
+
+  @override
+  Future<String> photoViewUrl(String id, String photoId) async {
+    viewedPhotos.add(photoId);
+    throw const BookingApiException(503, 'storage_not_configured', null);
+  }
+
   @override
   Future<List<Dispute>> disputes(String id) async => List.of(disputeList);
 
@@ -455,6 +467,24 @@ void main() {
     expect(find.text('Цена уже изменилась. Мы обновили данные.'), findsOneWidget);
     expect(find.text('Мастер отозвал'), findsOneWidget);
     expect(find.byKey(const Key('price-approve-p1')), findsNothing);
+  });
+
+  testWidgets('photos: an arrived order lists the uploaded photos; every tap asks for a fresh URL and a storage outage is said plainly', (t) async {
+    final b = await arrivedWithPrice(t, withPrice: false, setup: (f) => f.photoList = const [BookingPhoto(id: 'p1', kind: 'after', sizeBytes: 3072)]);
+    await t.ensureVisible(find.byKey(const Key('evidence-p1')));
+    await t.pumpAndSettle();
+    expect(find.text('Фото работ'), findsOneWidget);
+    await t.tap(find.byKey(const Key('evidence-p1')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('evidence-p1')));
+    await pause(t);
+    expect(b.viewedPhotos, ['p1', 'p1']);
+    expect(find.text('Не удалось открыть фото.'), findsOneWidget);
+  });
+
+  testWidgets('photos: not shown before the specialist arrived', (t) async {
+    await arrivedWithPrice(t, status: BookingStatus.confirmed, withPrice: false);
+    expect(find.byKey(const Key('evidence-photos')), findsNothing);
   });
 
   testWidgets('price: 320dp at 200% text does not overflow', (t) async {

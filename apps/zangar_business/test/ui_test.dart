@@ -60,6 +60,21 @@ class FakeApi implements OrdersApi {
     return u;
   }
 
+  List<OrderPhoto> photoList = const [];
+  final viewed = <String>[];
+
+  @override
+  Future<List<OrderPhoto>> photos(String id) async {
+    calls.add('photos:$id');
+    return photoList;
+  }
+
+  @override
+  Future<String> photoViewUrl(String id, String photoId) async {
+    viewed.add(photoId);
+    throw const OrdersApiException(503, 'storage_not_configured');
+  }
+
   @override
   Future<OrderFeedback> feedback(String id) async {
     calls.add('feedback:$id');
@@ -118,6 +133,21 @@ void main() {
     expect(find.text('Цена'), findsOneWidget);
     expect(find.text('Решено в пользу клиента'), findsOneWidget);
     expect(find.text('Возврат'), findsOneWidget);
+  });
+
+  testWidgets('assigned order lists the uploaded photos; opening one asks for a fresh URL each time and says when storage is off', (t) async {
+    final api = FakeApi([order(OrderStatus.assigned, sp: 'sp1')])..photoList = const [OrderPhoto(id: 'p1', kind: 'before', sizeBytes: 2048)];
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('evidence-p1')));
+    expect(find.text('Фото работ'), findsOneWidget);
+    await t.tap(find.byKey(const Key('evidence-p1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('evidence-p1')));
+    await t.pumpAndSettle();
+    expect(api.viewed, ['p1', 'p1']);
+    expect(find.text('Не удалось открыть фото.'), findsOneWidget);
   });
 
   testWidgets('completed order without feedback says so; failure offers a retry; open orders do not load feedback', (t) async {
@@ -208,7 +238,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1', 'assign:o1:sp1']);
+    expect(api.calls, ['confirm:o1', 'assign:o1:sp1', 'photos:o1']); // the photo list loads once a specialist is assigned
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
     expect(find.text('Заменить мастера'), findsOneWidget);
