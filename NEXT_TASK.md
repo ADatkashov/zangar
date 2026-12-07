@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-07 (acceptance gap: real-flow screenshots and multi-role E2E)
+
+- Verified on main (`de69e8c`): R2 photo round trip on DEV (smoke 47888567514), Client/Business photo viewing (#144), idempotent DEV fixtures (3 consecutive DEV runs, last with the no-duplicates assertion).
+- GAP (honest): the four DEV APKs build and install on a CI emulator, but the emulator smoke only screenshots the sign-in screen (launch light/dark; checked for Client and Pro). Existing richer screenshots come from widget tests with FAKE data (`screenshots_test.dart`), not from DEV. There is NO multi-role end-to-end run on real devices yet.
+- Plan: Flutter `integration_test` per app on the CI emulator against DEV: phone sign-in with the DEV test code read from the environment at run time (never committed or printed), fixture data, screenshots of key screens, and the photo loop Pro upload -> Client/Business view. Start with Pro and Client. The emulator cannot run in the agent container, so iteration happens through CI.
+- Needs an owner decision before it is built: allow CI (environment `dev`) to hand the DEV test code to the emulator job as a masked secret, or keep screenshots on fixture data via the API-token path only.
+
 ## Checkpoint 2026-12-07 (idempotent DEV fixtures VERIFIED on DEV)
 
 - #145 merged. `Home Services DEV Device Fixtures` ran successfully twice in a row on DEV (runs 47893642219 and 47894650713). One in-between run (47894513611) failed at Keycloak login with `expired_code` while the free-tier Identity service was restarting; a plain rerun passed, so that was a cold-start timing issue, not the fixtures.
