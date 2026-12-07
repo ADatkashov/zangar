@@ -16,6 +16,17 @@ abstract class JobsApi {
   Future<List<Estimate>> estimates(String jobId);
   Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note});
   Future<Estimate> withdraw(String jobId, String estimateId);
+
+  Future<List<JobPhoto>> photos(String jobId);
+
+  /// Reserves a slot (arrived or in_progress). 503 while the environment has no object storage; nothing is stored then.
+  Future<PhotoReservation> reservePhoto(String jobId, {required PhotoKind kind, required String contentType, required int sizeBytes});
+
+  /// Asks the server to verify the object in storage; only then is the photo `uploaded`.
+  Future<JobPhoto> confirmPhoto(String jobId, String photoId);
+
+  /// Short-lived read URL of an uploaded photo.
+  Future<String> photoViewUrl(String jobId, String photoId);
 }
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
@@ -88,6 +99,47 @@ class HttpJobsApi implements JobsApi {
       ..headers['Accept'] = 'application/json');
     return _estimate(body as Map<String, dynamic>);
   }
+
+  @override
+  Future<List<JobPhoto>> photos(String jobId) async {
+    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos'))..headers['Accept'] = 'application/json');
+    return [for (final j in body as List<dynamic>) _photo(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<PhotoReservation> reservePhoto(String jobId, {required PhotoKind kind, required String contentType, required int sizeBytes}) async {
+    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos'))
+      ..headers['Accept'] = 'application/json'
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'kind': kind.name, 'contentType': contentType, 'sizeBytes': sizeBytes}),
+        okStatus: 201) as Map<String, dynamic>;
+    return PhotoReservation(
+      photo: _photo(body['photo'] as Map<String, dynamic>),
+      uploadUrl: body['uploadUrl'] as String,
+      expiresAt: DateTime.parse(body['expiresAt'] as String),
+    );
+  }
+
+  @override
+  Future<JobPhoto> confirmPhoto(String jobId, String photoId) async {
+    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos/$photoId/confirm'))
+      ..headers['Accept'] = 'application/json');
+    return _photo(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<String> photoViewUrl(String jobId, String photoId) async {
+    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos/$photoId/view'))
+      ..headers['Accept'] = 'application/json');
+    return (body as Map<String, dynamic>)['url'] as String;
+  }
+
+  static JobPhoto _photo(Map<String, dynamic> j) => JobPhoto(
+        id: j['id'] as String,
+        kind: PhotoKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => PhotoKind.evidence),
+        status: j['status'] == 'uploaded' ? PhotoStatus.uploaded : PhotoStatus.requested,
+        sizeBytes: (j['sizeBytes'] as num).toInt(),
+      );
 
   static Estimate _estimate(Map<String, dynamic> j) => Estimate(
         id: j['id'] as String,

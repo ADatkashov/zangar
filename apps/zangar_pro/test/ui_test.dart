@@ -31,6 +31,36 @@ class FakeApi implements JobsApi {
   final estimates_ = <Estimate>[];
   bool proposeFails = false;
 
+  // photos: a tiny in-memory server
+  final photos_ = <JobPhoto>[];
+  Object? reserveError;
+  Object? confirmError;
+  int reserves = 0;
+
+  @override
+  Future<List<JobPhoto>> photos(String jobId) async => List.of(photos_);
+
+  @override
+  Future<PhotoReservation> reservePhoto(String jobId, {required PhotoKind kind, required String contentType, required int sizeBytes}) async {
+    calls.add('reserve:${kind.name}:$contentType:$sizeBytes');
+    reserves++;
+    if (reserveError != null) throw reserveError!;
+    final p = JobPhoto(id: 'p$reserves', kind: kind, status: PhotoStatus.requested, sizeBytes: sizeBytes);
+    return PhotoReservation(photo: p, uploadUrl: 'https://storage.test/put/p$reserves', expiresAt: DateTime.now().add(const Duration(minutes: 5)));
+  }
+
+  @override
+  Future<JobPhoto> confirmPhoto(String jobId, String photoId) async {
+    calls.add('confirm:$photoId');
+    if (confirmError != null) throw confirmError!;
+    final p = JobPhoto(id: photoId, kind: PhotoKind.before, status: PhotoStatus.uploaded, sizeBytes: 1000);
+    photos_.add(p);
+    return p;
+  }
+
+  @override
+  Future<String> photoViewUrl(String jobId, String photoId) async => 'https://storage.test/get/$photoId';
+
   @override
   Future<List<Estimate>> estimates(String jobId) async => List.of(estimates_);
 
