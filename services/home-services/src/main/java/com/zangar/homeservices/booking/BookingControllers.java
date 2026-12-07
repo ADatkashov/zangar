@@ -243,6 +243,24 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<PhotoView> partnerPhotos(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerPhotos(jwt.getSubject(), id); }
 
+    @GetMapping("/pro/jobs/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    PhotoViewUrl proPhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.proPhotoUrl(jwt.getSubject(), id, photoId);
+    }
+
+    @GetMapping("/booking-requests/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    PhotoViewUrl consumerPhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.consumerPhotoUrl(jwt.getSubject(), id, photoId);
+    }
+
+    @GetMapping("/partner/booking-requests/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PhotoViewUrl partnerPhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.partnerPhotoUrl(jwt.getSubject(), id, photoId);
+    }
+
     // ---- reviews and disputes -------------------------------------------------------------------------------------
 
     @PostMapping("/booking-requests/{id}/review")

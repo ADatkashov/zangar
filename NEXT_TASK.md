@@ -1,5 +1,11 @@
 # Next task
 
+## Checkpoint 2026-12-07 (photo view URLs, API 1.11.0)
+
+- #136 (S3 adapter) and #137 (merge authorization in AGENTS.md) merged. This slice: `GET /api/v1/pro/jobs/{id}/photos/{photoId}/view`, `GET /api/v1/booking-requests/{id}/photos/{photoId}/view` (consumer), `GET /api/v1/partner/booking-requests/{id}/photos/{photoId}/view` (business) return a short-lived signed read URL (`PhotoStorage.viewUrl`; S3 presigned GET, TTL = upload TTL). Only UPLOADED photos of the caller's own booking; otherwise 404 (no existence leak); no storage -> 503 `storage_not_configured`. OpenAPI 1.11.0, 67 operations. No migration.
+- Local: full Java suite on PostgreSQL 16 (no Docker): 0 failures, 6 skipped. New `PhotoApiTest.viewUrl...` (roles, other tenant, not-yet-uploaded, anonymous) and `S3PhotoStorageTest.viewUrl...`. Not verified against a real bucket; not deployed (owner-gated DEV, and DEV is paused until the Keycloak password incident is closed by the owner).
+- Next: cleanup of requested-but-never-confirmed photo rows; Flutter photo flow in Pro and photo viewing in Client/Business (use the view URL, never cache it); idempotent DEV fixtures; owner decision on the bucket provider.
+
 ## Checkpoint 2026-12-07 (agent session: bootstrap audit, security incident state, S3 photo storage adapter)
 
 - **Audit**: main `5c0c731` = origin/main; all main workflows at this SHA green (Identity, Home Services, Image, Client/Business/Pro/Control, Secret Scan). Open PR #135 (docs only, clean). Branch protection could not be read with the agent token (403). No CodeRabbit review evidence read.

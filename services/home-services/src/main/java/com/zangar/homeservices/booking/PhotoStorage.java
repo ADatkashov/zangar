@@ -14,6 +14,11 @@ public interface PhotoStorage {
     /** @throws com.zangar.homeservices.web.ApiException 503 when no provider is configured */
     UploadTarget prepareUpload(String key, String contentType, long sizeBytes);
 
+    /** A short-lived URL to read one object (HTTP GET). The bucket stays private; callers authorise before asking. */
+    default UploadTarget viewUrl(String key) {
+        throw new com.zangar.homeservices.web.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "storage_not_configured", "Photo storage is not enabled in this environment");
+    }
+
     /** True only when the object really exists in storage with the announced size. */
     boolean exists(String key, long sizeBytes);
 

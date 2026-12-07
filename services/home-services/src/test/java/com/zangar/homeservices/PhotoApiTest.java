@@ -41,6 +41,9 @@ class PhotoApiTest extends IntegrationBase {
                 @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
                     return new UploadTarget("https://storage.test/" + key, Instant.parse("2030-01-01T00:00:00Z"));
                 }
+                @Override public UploadTarget viewUrl(String key) {
+                    return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
+                }
                 @Override public boolean exists(String key, long sizeBytes) { return STORED.contains(key); }
             };
         }
@@ -78,6 +81,29 @@ class PhotoApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.length()").value(1));
         mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/events").with(BookingApiTest.control()))
                 .andExpect(jsonPath("$[?(@.action=='photo_requested')]").isNotEmpty()).andExpect(jsonPath("$[?(@.action=='photo_uploaded')]").isNotEmpty());
+    }
+
+    @Test void viewUrlOnlyForUploadedPhotosOfOwnBookingAndRole() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job a = flow.jobAtArrived(26), b = flow.jobAtArrived(27);
+        UUID pid = UUID.fromString(body(request(a, PHOTO, 201)).get("photo").get("id").asString());
+        String viewPro = "/api/v1/pro/jobs/" + a.id() + "/photos/" + pid + "/view";
+        String viewClient = "/api/v1/booking-requests/" + a.id() + "/photos/" + pid + "/view";
+        String viewPartner = "/api/v1/partner/booking-requests/" + a.id() + "/photos/" + pid + "/view";
+        mvc.perform(get(viewClient).with(BookingApiTest.as(a.client(), "consumer"))).andExpect(status().isNotFound()); // requested, not uploaded
+        STORED.add("bookings/" + a.id() + "/" + pid);
+        mvc.perform(post("/api/v1/pro/jobs/" + a.id() + "/photos/" + pid + "/confirm").with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isOk());
+        mvc.perform(get(viewClient).with(BookingApiTest.as(a.client(), "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://storage.test/view/bookings/" + a.id() + "/" + pid)).andExpect(jsonPath("$.expiresAt").exists());
+        mvc.perform(get(viewPartner).with(BookingApiTest.as(a.business(), "business"))).andExpect(status().isOk());
+        mvc.perform(get(viewPro).with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isOk());
+        // another customer, partner, specialist, wrong role, anonymous, photo id of a different booking
+        mvc.perform(get(viewClient).with(BookingApiTest.as(b.client(), "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get(viewPartner).with(BookingApiTest.as(b.business(), "business"))).andExpect(status().isNotFound());
+        mvc.perform(get(viewPro).with(BookingApiTest.as(b.pro(), "pro"))).andExpect(status().isNotFound());
+        mvc.perform(get(viewClient).with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isForbidden());
+        mvc.perform(get(viewClient)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/booking-requests/" + b.id() + "/photos/" + pid + "/view").with(BookingApiTest.as(b.client(), "consumer"))).andExpect(status().isNotFound());
     }
 
     @Test void validationLimitAndStateRules() throws Exception {

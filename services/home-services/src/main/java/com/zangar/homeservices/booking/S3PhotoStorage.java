@@ -58,6 +58,13 @@ final class S3PhotoStorage implements PhotoStorage {
         return new UploadTarget(endpoint.getScheme() + "://" + host() + path + "?" + query, now.plus(ttl));
     }
 
+    @Override public UploadTarget viewUrl(String key) {
+        Instant now = clock.instant();
+        String path = path(key);
+        String query = signer.presignQuery("GET", host(), path, Map.of(), (int) ttl.toSeconds(), now);
+        return new UploadTarget(endpoint.getScheme() + "://" + host() + path + "?" + query, now.plus(ttl));
+    }
+
     @Override public boolean exists(String key, long sizeBytes) { return head(key) == sizeBytes; }
 
     @Override public boolean confirmUpload(String key, String contentType, long sizeBytes) {
