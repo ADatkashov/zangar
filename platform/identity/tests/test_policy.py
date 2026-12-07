@@ -31,16 +31,31 @@ class PolicyTest(unittest.TestCase):
             c[1][key] = True
             self.bad("dev", clients=c)
 
-    def test_native_phone_sign_in_only_for_the_consumer_client(self):
+    def test_native_phone_sign_in_scope_and_role_gate(self):
+        """Native sign-in: consumer, and business/pro WITH the role gate attribute. Control only in the DEV exception; never anywhere else."""
         by = {c["clientId"]: c for c in self.clients}
         self.assertEqual(by["zangar-client"]["attributes"].get("zangar.native.otp"), "true")
-        for other in ("zangar-business", "zangar-pro", "zangar-control"):
-            self.assertNotEqual(by[other]["attributes"].get("zangar.native.otp"), "true", other)
+        for app, role in (("zangar-business", "business"), ("zangar-pro", "pro")):
+            self.assertEqual(by[app]["attributes"].get("zangar.native.otp"), "true", app)
+            self.assertEqual(by[app]["attributes"].get("zangar.required.role"), role, app)
             c = copy.deepcopy(self.clients)
             for x in c:
-                if x["clientId"] == other:
-                    x["attributes"]["zangar.native.otp"] = "true"
-            self.bad("dev", clients=c)
+                if x["clientId"] == app:
+                    del x["attributes"]["zangar.required.role"]
+            self.bad("dev", clients=c)   # native without the role gate would let any consumer account mint a code for this app
+        # control: native only through the DEV-only SMS exception (declared in dev.json), with its role gate
+        self.assertEqual(by["zangar-control"]["attributes"].get("zangar.native.otp"), "true")
+        self.assertEqual(by["zangar-control"]["attributes"].get("zangar.required.role"), "control")
+        kc_realm.desired_state("local")
+        try:
+            local = {c["clientId"]: c for c in kc_realm.desired_state("local")[1]}
+            self.assertNotEqual(local["zangar-control"]["attributes"].get("zangar.native.otp"), "true")
+            c = copy.deepcopy(self.clients)   # dev-shaped control (native on) must be refused when the exception is not declared
+            kc_realm.CONTROL_DEV_SMS = False
+            with self.assertRaises(SystemExit):
+                kc_realm.validate("dev", self.realm, c)
+        finally:
+            kc_realm.desired_state("dev")
 
     def test_control_flow_has_no_passkey_path_and_others_have_one(self):
         """Operators (control) sign in with password + TOTP or recovery code only; the passkey alternative exists for the other apps."""
@@ -49,6 +64,30 @@ class PolicyTest(unittest.TestCase):
         self.assertNotIn("webauthn", flow("control"))
         for role in ("consumer", "business", "pro"):
             self.assertIn("webauthn-authenticator-passwordless", flow(role), role)
+
+    def test_control_sms_exception_is_dev_only(self):
+        """ADR-007 amendment: control may sign in by phone OTP in DEV only; every other environment keeps password + TOTP."""
+        try:
+            kc_realm.desired_state("dev")
+            self.assertTrue(kc_realm.CONTROL_DEV_SMS)
+            alias, items = kc_realm.flow_spec({"x-zangar": {"requiredRole": "control"}})
+            self.assertEqual(alias, "zangar-browser-control-dev-sms")
+            text = repr(items)
+            self.assertIn("zangar-phone-otp", text)
+            self.assertIn("'otp.allow.registration': 'false'", text)
+            for forbidden in ("auth-cookie", "webauthn"):
+                self.assertNotIn(forbidden, text)
+            with self.assertRaises(SystemExit) as refused:
+                kc_realm.validate("prod", self.realm, self.clients)
+            self.assertIn("controlDevSmsException", str(refused.exception))
+            kc_realm.desired_state("local")
+            self.assertFalse(kc_realm.CONTROL_DEV_SMS)
+            alias, items = kc_realm.flow_spec({"x-zangar": {"requiredRole": "control"}})
+            self.assertEqual(alias, "zangar-browser-control")
+            self.assertIn("auth-username-password-form", repr(items))
+            self.assertNotIn("zangar-phone-otp", repr(items))
+        finally:
+            kc_realm.desired_state("dev")
 
     def test_pkce_mandatory(self):
         c = copy.deepcopy(self.clients)

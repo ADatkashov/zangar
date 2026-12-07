@@ -41,3 +41,9 @@ Gate: if the spike cannot be made green without unsafe workarounds, this ADR is 
 
 ## Rollout (each step needs the owner's separate permission where it touches DEV)
 1. ADR + spike (this PR). 2. Server scenario behind `ZANGAR_NATIVE_OTP` (default off) with unit and real-Keycloak tests; Identity Image. 3. SDK + screens. 4. DEV: deploy the Identity image, set the flag, build the APK, check on the Samsung (no browser launched; wrong code x5 blocked; resend cooldown; restart keeps the session; refresh; logout; booking scenario).
+
+## Amendment 2026-12-06 (owner request: in-app sign-in for Business, Pro and Control like the Client app)
+- Scope widened from `zangar-client` only to `zangar-business` and `zangar-pro`, and to `zangar-control` **only** under the DEV-only SMS exception of the ADR-007 amendment. Control with password + TOTP (every other environment) keeps its browser flow; `kc_realm.validate` refuses `zangar.native.otp` on control unless `controlDevSmsException` is declared in the `dev` environment.
+- The native path skips the browser flow's role gate, so it gets its own: a client attribute `zangar.required.role` (declared in `clients/*.json`, mandatory for every non-consumer native client, validator-enforced). `verify` answers `401 invalid` (same as a wrong code, no account oracle) when the resolved account lacks that role. Self-registration stays as the client's browser flow declares it: off for business, pro and control, so an unknown number never creates an account.
+- Everything else in this ADR (single-use transactions, PKCE-bound standard code, no cookie, `use_browser` fail-closed, limits read from the client's own flow) applies unchanged.
+- Tests: `test_policy` (scope and gate attribute), `test_native_otp::test_14` (holder gets a token with the role, account without the role is refused, unknown number creates nothing).

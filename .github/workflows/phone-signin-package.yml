@@ -1,0 +1,41 @@
+name: Phone sign-in package
+# Independent pipeline of the shared in-app phone sign-in (packages/zangar_phone_signin, ADR-009), used by the Business, Pro and Control apps;
+# app pipelines also run when it changes (they list the path). No deployment, no secrets.
+on:
+  pull_request:
+    paths:
+      - 'packages/zangar_phone_signin/**'
+      - '.github/workflows/phone-signin-package.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/zangar_phone_signin/**'
+      - '.github/workflows/phone-signin-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phone-signin-package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  FLUTTER_VERSION: '3.50.1'
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/zangar_phone_signin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Static analysis (infos are failures)
+        run: flutter analyze --fatal-infos
+      - name: Tests (controller rules, widgets, 320 dp / 200% text in RU, KK, EN)
+        run: flutter test --reporter expanded

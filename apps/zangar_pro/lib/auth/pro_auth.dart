@@ -42,6 +42,9 @@ class ProAuth extends ChangeNotifier {
     }
   }
 
+  /// The in-app phone + SMS sign-in finished: the session already holds the tokens.
+  Future<void> completeNative() async => _set(ProAuthPhase.signedIn);
+
   Future<void> signOut() async {
     await session.logout();
     _set(ProAuthPhase.signedOut);

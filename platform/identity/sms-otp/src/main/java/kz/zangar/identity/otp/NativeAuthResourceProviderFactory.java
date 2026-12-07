@@ -51,6 +51,8 @@ import org.keycloak.sessions.AuthenticationSessionModel;
  */
 public class NativeAuthResourceProviderFactory implements RealmResourceProviderFactory {
     public static final String CLIENT_ATTRIBUTE = "zangar.native.otp";
+    /** Platform role the account must hold for this client (the native counterpart of the browser flow's role gate). Absent = no gate (consumer). */
+    public static final String ROLE_ATTRIBUTE = "zangar.required.role";
 
     @Override public String getId() { return "zangar-native-auth"; }
 
@@ -145,7 +147,7 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
             }
             tx.end(id);   // single use: the attempt is over whatever happens next
             UserModel user = PhoneAccounts.resolveOrCreate(session, g.realm(), g.cfg(), t.phone(), base);
-            if (user == null || !user.isEnabled()) return err(401, "invalid");   // same answer as a wrong code: no account oracle
+            if (user == null || !user.isEnabled() || !holdsRequiredRole(g, user)) return err(401, "invalid");   // same answer as a wrong code: no account oracle
             return issueCode(g, t, user, base);
         }
 
@@ -204,6 +206,14 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
             }
             out.keySet().retainAll(Set.of("code", "state", "iss", "session_state"));
             return ok(out);
+        }
+
+        /** Mirrors the browser flow's "conditional-user-role + deny" gate, which the native path never runs. */
+        private static boolean holdsRequiredRole(Gate g, UserModel user) {
+            String name = g.client().getAttribute(ROLE_ATTRIBUTE);
+            if (name == null || name.isBlank()) return true;
+            var role = g.realm().getRole(name.strip());
+            return role != null && user.hasRole(role);
         }
 
         private NativeTransactions transactions() {

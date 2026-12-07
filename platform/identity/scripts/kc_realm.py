@@ -26,6 +26,7 @@ def load_json(path):
 
 
 OTP_CONFIG = {}  # per-environment overrides of the phone OTP authenticator (LOCAL shortens TTL/cooldown for tests)
+CONTROL_DEV_SMS = False  # ADR-007 amendment 2026-12-06: owner-approved DEV-only exception, control signs in by phone OTP; refused in every other env
 
 
 def desired_state(env):
@@ -34,6 +35,8 @@ def desired_state(env):
     envcfg = load_json(ROOT / "environments" / f"{env}.json")
     OTP_CONFIG.clear()
     OTP_CONFIG.update(envcfg.get("otp", {}))
+    global CONTROL_DEV_SMS
+    CONTROL_DEV_SMS = bool(envcfg.get("controlDevSmsException", False))
     realm["realm"] = envcfg["realm"]
     realm["displayName"] = envcfg.get("displayName", envcfg["realm"])
     realm["sslRequired"] = envcfg["sslRequired"]
@@ -43,6 +46,9 @@ def desired_state(env):
         sub = envcfg["clients"][c["clientId"]]
         c["redirectUris"] = list(sub["redirectUris"])
         c["attributes"]["post.logout.redirect.uris"] = "##".join(sub["postLogoutRedirectUris"])
+        if CONTROL_DEV_SMS and c["clientId"] == "zangar-control":   # same DEV-only exception as the browser flow (ADR-007 / ADR-009 amendments)
+            c["attributes"]["zangar.native.otp"] = "true"
+            c["attributes"]["zangar.required.role"] = "control"
         clients.append(c)
     validate(env, realm, clients)
     return realm, clients
@@ -67,8 +73,14 @@ def validate(env, realm, clients):
         if c.get("fullScopeAllowed"):
             errors.append(f"{cid}: fullScopeAllowed must be false")
         # Native in-app phone sign-in (ADR-009) exists only for the consumer app; the server also needs ZANGAR_NATIVE_OTP=1 (default off).
-        if c["attributes"].get("zangar.native.otp") == "true" and c.get("x-zangar", {}).get("requiredRole") != "consumer":
-            errors.append(f"{cid}: native phone sign-in (zangar.native.otp) is allowed only for the consumer client")
+        if c["attributes"].get("zangar.native.otp") == "true":
+            role = c.get("x-zangar", {}).get("requiredRole")
+            if role not in ("consumer", "business", "pro") and not (role == "control" and CONTROL_DEV_SMS and env == "dev"):
+                errors.append(f"{cid}: native phone sign-in (zangar.native.otp) is not allowed for role {role} (control only in the dev exception)")
+            if role != "consumer" and c["attributes"].get("zangar.required.role") != role:
+                errors.append(f"{cid}: native phone sign-in needs the role gate attribute zangar.required.role={role}")
+    if CONTROL_DEV_SMS and env != "dev":
+        errors.append("controlDevSmsException (control sign-in by SMS) is allowed only in the dev environment (ADR-007 amendment)")
     if realm.get("registrationAllowed"):
         errors.append("self-registration must stay disabled")
     if realm.get("revokeRefreshToken") is not True or realm.get("refreshTokenMaxReuse") != 0:
@@ -303,7 +315,12 @@ def flow_spec(client):
         cfg = {"otp.allow.registration": "true" if register else "false", **OTP_CONFIG}
         return ("ex", "zangar-phone-otp", "REQUIRED", {"alias": f"{alias}-phone", "config": cfg})
 
-    if role == "control":
+    if role == "control" and CONTROL_DEV_SMS:
+        # DEV-ONLY, owner-approved exception (ADR-007 amendment 2026-12-06): phone OTP for an EXISTING operator account, no self-registration,
+        # no SSO cookie, no passkey, role gate kept. Different alias, so the password + TOTP flow is never rebuilt or altered.
+        alias = "zangar-browser-control-dev-sms"
+        login = [("sub", f"{alias} login", "REQUIRED", [phone(register=False)])]
+    elif role == "control":
         # Second factor = authenticator-app OTP OR a single-use recovery authentication code (native Keycloak feature, supported since 26.3).
         # Both are SECOND factors after the password: a recovery code never replaces the password and never is an SMS-only path.
         login = [("sub", f"{alias} login", "REQUIRED", [("ex", "auth-username-password-form", "REQUIRED", None),

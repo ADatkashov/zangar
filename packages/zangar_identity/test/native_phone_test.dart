@@ -156,16 +156,14 @@ void main() {
     expect(ch.resendAt, t0.add(const Duration(seconds: 17)));
   });
 
-  test('every other app is refused before any request is made', () async {
-    for (final app in [
-      IdentityApp.business,
-      IdentityApp.pro,
-      IdentityApp.control
-    ]) {
+  test('every ZANGAR app sends its own client id and redirect; the server gates each client', () async {
+    for (final app in IdentityApp.values) {
       final n = FakeNative();
       final s = make(n, app: app);
-      await expectLater(s.requestPhoneCode('+77010000001'), throwsStateError);
-      expect(n.calls, isEmpty);
+      final ch = await s.requestPhoneCode('+77010000001');
+      expect(ch.txn, isNotEmpty);
+      expect(n.bodies.single['client_id'], app.clientId);
+      expect(n.bodies.single['redirect_uri'], startsWith('${app.redirectScheme}:'));
     }
   });
 
