@@ -1,5 +1,15 @@
 # Next task
 
+## Checkpoint 2026-12-07 (R2 photo storage VERIFIED on DEV)
+
+- DEV smoke run 47888567514 (`expect_photos=true`) passed on main: step `photo_storage` = {uploaded: 1, refused_non_image: true, readback: identical}. Real round trip against Cloudflare R2 bucket `zangar-dev-photos`: reserve, presigned PUT, confirm, partner/consumer list, view URL bytes identical, non-image refused (409 `not_uploaded`).
+- DEV runs signed image `sha256:035482b8...688cab` with `ZANGAR_PHOTOS_PROVIDER=s3` plus endpoint/region/bucket/path-style and the R2 access keys set in Render (keys entered by the owner; never read by an agent).
+- #142 merged: the smoke signs Control in by phone/SMS (DEV-only exception from #134) instead of password+TOTP. Earlier runs failed on this, then on missing Render variables (two failed deploys rolled back automatically, DEV stayed up).
+- Note: GitHub secrets are NOT synced to Render; service variables must be set in Render (Terraform-managed variables remain an open item).
+- Owner decision (2026-12-07): rotation of the leaked Keycloak bootstrap password (runs 47702919019, 47703081546) is deprioritised ("забей ротацию"). Recorded as an owner-accepted risk; DEV only; must be revisited before any PROD or real user data.
+- Open: bucket lifecycle cleanup of orphaned objects (owner/ops); dedicated DEV automation admin.
+- Next: photo viewing in Client and Business apps via view URLs (never cached); idempotent DEV fixtures; four DEV APKs with screenshots; multi-role E2E; MVP gate.
+
 ## Checkpoint 2026-12-07 (R2 configured by the owner, not yet effective)
 
 - Owner created Cloudflare R2 bucket `zangar-dev-photos` (endpoint host `0a49fc2f23bcad042d294207c2e2a23a.r2.cloudflarestorage.com`, region `auto`, path-style) and entered `ZANGAR_PHOTOS_*` variables in Render for `zangar-dev-home-services` (values never read by the agent).
