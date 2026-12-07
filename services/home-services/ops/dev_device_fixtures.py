@@ -205,6 +205,9 @@ def seed():
     specialist = ensure_specialist(call, control, business, business_id, pro_id)
     jobs = ensure_dataset(call, {"business": business, "pro": pro, "client": client}, specialist, new_slot)
 
+    demo_titles = [row["title"] for row in api("GET", "/partner/services", business) if row["title"].endswith(" · DEV")]
+    assert sorted(demo_titles) == sorted(title + " · DEV" for title, *_ in OFFERS), f"fixtures must not duplicate offers: {demo_titles}"
+    assert len(set(jobs)) == len(OFFERS) == len(jobs), "one order per demo offer"
     assert set(jobs) <= {order["id"] for order in api("GET", "/partner/booking-requests", business)}
     assert set(jobs[1:]) <= {job["id"] for job in api("GET", "/pro/jobs", pro)}
     assert jobs[2] in {dispute["bookingId"] for dispute in api("GET", "/control/disputes", control)}

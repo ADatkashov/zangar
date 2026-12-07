@@ -1,5 +1,11 @@
 # Next task
 
+## Checkpoint 2026-12-07 (idempotent DEV fixtures VERIFIED on DEV)
+
+- #145 merged. `Home Services DEV Device Fixtures` ran successfully twice in a row on DEV (runs 47893642219 and 47894650713). One in-between run (47894513611) failed at Keycloak login with `expired_code` while the free-tier Identity service was restarting; a plain rerun passed, so that was a cold-start timing issue, not the fixtures.
+- Honest limit: the runs prove the second run completes without error; they did not print counts. This PR adds an explicit assertion that exactly the three demo offers/orders exist, so the next run proves "no duplicates" too.
+- Next: run the fixtures workflow once more after this PR; four DEV APKs with real screenshots incl. a photo round trip; multi-role E2E; MVP gate.
+
 ## Checkpoint 2026-12-07 (idempotent DEV device fixtures; #144 merged)
 
 - #144 merged: photo viewing in Client and Business (CI green after one rerun of an Android NDK unzip failure on the runner, not the diff).
