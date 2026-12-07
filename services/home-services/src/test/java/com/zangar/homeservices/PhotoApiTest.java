@@ -106,6 +106,34 @@ class PhotoApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/booking-requests/" + b.id() + "/photos/" + pid + "/view").with(BookingApiTest.as(b.client(), "consumer"))).andExpect(status().isNotFound());
     }
 
+    @Test void unconfirmedReservationExpiresAfter24HoursAndNoLongerCountsOrConfirms() throws Exception {
+        JobFlow.Job j = new JobFlow(mvc).jobAtArrived(28);
+        for (int i = 0; i < 20; i++) request(j, PHOTO, 201);
+        request(j, PHOTO, 409);                                   // limit reached
+        try (var c = java.sql.DriverManager.getConnection(dbUrl(), dbUser(), dbPassword());
+             var st = c.prepareStatement("UPDATE booking_photo SET created_at = current_timestamp - interval '25 hours' WHERE booking_id = ?")) {
+            st.setObject(1, j.id());
+            assertThat(st.executeUpdate()).isEqualTo(20);
+        }
+        mvc.perform(get("/api/v1/pro/jobs/" + j.id() + "/photos").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.length()").value(0));
+        UUID fresh = UUID.fromString(body(request(j, PHOTO, 201)).get("photo").get("id").asString());   // slots are free again
+        STORED.add("bookings/" + j.id() + "/" + fresh);
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/photos/" + fresh + "/confirm").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+    }
+
+    @Test void expiredReservationCannotBeConfirmed() throws Exception {
+        JobFlow.Job j = new JobFlow(mvc).jobAtArrived(29);
+        UUID pid = UUID.fromString(body(request(j, PHOTO, 201)).get("photo").get("id").asString());
+        STORED.add("bookings/" + j.id() + "/" + pid);
+        try (var c = java.sql.DriverManager.getConnection(dbUrl(), dbUser(), dbPassword());
+             var st = c.prepareStatement("UPDATE booking_photo SET created_at = current_timestamp - interval '25 hours' WHERE id = ?")) {
+            st.setObject(1, pid);
+            st.executeUpdate();
+        }
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/photos/" + pid + "/confirm").with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("photo_expired"));
+    }
+
     @Test void validationLimitAndStateRules() throws Exception {
         JobFlow.Job j = new JobFlow(mvc).jobAtArrived(21);
         request(j, "{\"kind\":\"before\",\"contentType\":\"image/gif\",\"sizeBytes\":10}", 400);

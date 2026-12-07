@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-07 (photo reservation expiry; #136, #137, #138 merged)
+
+- Main has the S3 adapter (#136), merge authorization (#137, AGENTS.md) and photo view URLs (#138, API 1.11.0; CI green incl. a one-time rerun of a cancelled Business emulator job).
+- This slice: a photo reservation never confirmed within 24 h is EXPIRED lazily (no migration, no new grant, no scheduler, rows are never deleted): it stops counting toward the 20-photo limit, disappears from the specialist list and confirm returns 409 `photo_expired`. Orphaned objects in the bucket must be removed by a bucket lifecycle rule (set in Terraform when the provider is chosen: abort incomplete uploads and expire `bookings/*` objects without a confirmed row is NOT possible by prefix alone, so keep this as an owner/ops item).
+- Local: full Java suite on PostgreSQL 16: 0 failures, 6 skipped. NOT deployed, not run against a real bucket.
+- Next: Flutter photo flow in Pro (camera/gallery, preview, upload progress, retry, confirm) and photo viewing in Client/Business via view URLs; idempotent DEV fixtures; provider decision.
+
 ## Checkpoint 2026-12-07 (photo view URLs, API 1.11.0)
 
 - #136 (S3 adapter) and #137 (merge authorization in AGENTS.md) merged. This slice: `GET /api/v1/pro/jobs/{id}/photos/{photoId}/view`, `GET /api/v1/booking-requests/{id}/photos/{photoId}/view` (consumer), `GET /api/v1/partner/booking-requests/{id}/photos/{photoId}/view` (business) return a short-lived signed read URL (`PhotoStorage.viewUrl`; S3 presigned GET, TTL = upload TTL). Only UPLOADED photos of the caller's own booking; otherwise 404 (no existence leak); no storage -> 503 `storage_not_configured`. OpenAPI 1.11.0, 67 operations. No migration.
