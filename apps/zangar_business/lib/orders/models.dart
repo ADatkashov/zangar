@@ -98,3 +98,11 @@ class OrdersApiException implements Exception {
   @override
   String toString() => 'OrdersApiException($status, $code, $correlationId)';
 }
+
+/// An uploaded photo of an order. The bytes stay in private storage; they are read through a short-lived URL.
+class OrderPhoto {
+  const OrderPhoto({required this.id, required this.kind, required this.sizeBytes});
+  final String id;
+  final String kind; // before | after | evidence
+  final int sizeBytes;
+}

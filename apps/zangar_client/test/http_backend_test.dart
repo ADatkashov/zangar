@@ -97,6 +97,14 @@ class FakeHomeServices {
         return _ok(review = {'id': 'r1', 'bookingId': rev[1], 'rating': body['rating'], 'comment': body['comment'], 'createdAt': '2026-12-08T12:00:00+05:00'});
       }
     }
+    final ph = RegExp(r'^/api/v1/booking-requests/([^/]+)/photos(?:/([^/]+)/view)?$').firstMatch(path);
+    if (ph != null && r.method == 'GET') {
+      if (ph[2] != null) return _ok({'url': 'https://r2.test/${ph[2]}?sig=1', 'expiresAt': '2026-12-08T12:05:00Z'});
+      return _ok([
+        {'id': 'p1', 'bookingId': ph[1], 'kind': 'before', 'contentType': 'image/jpeg', 'sizeBytes': 2048, 'status': 'uploaded', 'createdAt': '2026-12-08T12:00:00Z'},
+        {'id': 'p2', 'bookingId': ph[1], 'kind': 'after', 'contentType': 'image/jpeg', 'sizeBytes': 9, 'status': 'requested', 'createdAt': '2026-12-08T12:00:00Z'},
+      ]);
+    }
     final cmp = RegExp(r'^/api/v1/booking-requests/([^/]+)/(completion|confirm-completion)$').firstMatch(path);
     if (cmp != null) {
       if (r.method == 'GET' && cmp[2] == 'completion') return confirmed ? _ok({'bookingId': cmp[1], 'confirmedAt': '2026-12-08T12:00:00+05:00'}) : _problem(404, 'completion_not_confirmed');
@@ -304,6 +312,13 @@ void main() {
     await expectLater(backend.submitReview('b', rating: 5), throwsA(isA<BookingApiException>().having((e) => e.code, 'code', 'already_reviewed')));
     final post = server.requests.firstWhere((q) => q.method == 'POST' && q.url.path.endsWith('/review'));
     expect(jsonDecode(post.body), {'rating': 4, 'comment': 'Хорошо'});
+  });
+
+  test('photos: only server-confirmed uploads are listed; the view URL is requested per photo from the consumer endpoint', () async {
+    final l = await backend.photos('b');
+    expect(l.map((p) => p.id), ['p1']);
+    expect(await backend.photoViewUrl('b', 'p1'), 'https://r2.test/p1?sig=1');
+    expect(server.requests.last.url.path, '/api/v1/booking-requests/b/photos/p1/view');
   });
 
   test('completion: 404 completion_not_confirmed means "not yet"; confirming is a POST without a body and is then visible', () async {

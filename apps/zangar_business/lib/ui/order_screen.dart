@@ -107,6 +107,22 @@ class _OrderScreenState extends State<OrderScreen> {
     }
   }
 
+  Widget _photos(BuildContext context) {
+    final s = Strings.of(context);
+    String kind(String k) => s[switch (k) { 'before' => 'photoBefore', 'after' => 'photoAfter', _ => 'photoEvidence' }];
+    return EvidencePhotos(
+      key: ValueKey('photos-${_order.id}'),
+      load: () async => [for (final p in await widget.api.photos(_order.id)) EvidencePhoto(id: p.id, kindLabel: kind(p.kind), sizeBytes: p.sizeBytes)],
+      viewUrl: (photoId) => widget.api.photoViewUrl(_order.id, photoId),
+      title: s['photosTitle'],
+      emptyText: s['photosEmpty'],
+      errorText: s['photosError'],
+      retryLabel: s['retry'],
+      viewFailedText: s['photoViewFailed'],
+      closeLabel: s['close'],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -185,6 +201,10 @@ class _OrderScreenState extends State<OrderScreen> {
               ],
             ),
           ),
+          if (_order.specialistId != null) ...[
+            const SizedBox(height: ZSpace.lg),
+            _photos(context),
+          ],
           if (_order.status == OrderStatus.completed) ...[
             const SizedBox(height: ZSpace.lg),
             FeedbackSection(orderId: _order.id, api: widget.api),

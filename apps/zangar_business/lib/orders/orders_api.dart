@@ -17,6 +17,12 @@ abstract class OrdersApi {
 
   /// The customer's review and reports of a (completed) order. Read-only for the partner.
   Future<OrderFeedback> feedback(String id);
+
+  /// Photos of the order that the specialist uploaded and the server confirmed (metadata only).
+  Future<List<OrderPhoto>> photos(String id);
+
+  /// A fresh short-lived read URL of one photo. A credential: ask on every view, never store or log it.
+  Future<String> photoViewUrl(String id, String photoId);
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
@@ -104,6 +110,22 @@ class HttpOrdersApi implements OrdersApi {
           createdAt: _wall(j['createdAt'] as String),
         ),
     ]);
+  }
+
+  @override
+  Future<List<OrderPhoto>> photos(String id) async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/photos'));
+    return [
+      for (final j in body as List<dynamic>)
+        if ((j as Map<String, dynamic>)['status'] == 'uploaded')
+          OrderPhoto(id: j['id'] as String, kind: (j['kind'] as String?) ?? 'evidence', sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt()),
+    ];
+  }
+
+  @override
+  Future<String> photoViewUrl(String id, String photoId) async {
+    final j = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/photos/$photoId/view')) as Map<String, dynamic>;
+    return j['url'] as String;
   }
 
   static Order _order(Map<String, dynamic> j) => Order(

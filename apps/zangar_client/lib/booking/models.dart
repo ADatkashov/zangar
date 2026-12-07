@@ -120,3 +120,11 @@ class Dispute {
   final DisputeStatus status;
   final String? resolution;
 }
+
+/// An uploaded photo of the order. The bytes stay in private storage; they are read through a short-lived URL.
+class BookingPhoto {
+  const BookingPhoto({required this.id, required this.kind, required this.sizeBytes});
+  final String id;
+  final String kind; // before | after | evidence
+  final int sizeBytes;
+}

@@ -1,5 +1,11 @@
 # Next task
 
+## Checkpoint 2026-12-07 (photo viewing in Client and Business)
+
+- Shared `EvidencePhotos` widget in `zangar_design` (lists server-confirmed photos; every tap fetches a FRESH view URL, never cached/logged; empty/error+retry/outage states; texts localised by the app). Wired into Business (order screen, once a specialist is assigned) and Client (status screen from arrived/in progress/completed). RU/KK/EN strings added; KK still needs native review.
+- Local verification (Flutter 3.50.1): zangar_design 47 tests, Business 35 (2 skipped), Client 110 (4 skipped); `analyze --fatal-infos` clean on all three. NOT checked on a real device or against real photos yet (needs DEV photos uploaded by the Pro app).
+- Next: idempotent DEV fixtures; four DEV APKs with screenshots (incl. a photo round trip); multi-role E2E; MVP gate.
+
 ## Checkpoint 2026-12-07 (R2 photo storage VERIFIED on DEV)
 
 - DEV smoke run 47888567514 (`expect_photos=true`) passed on main: step `photo_storage` = {uploaded: 1, refused_non_image: true, readback: identical}. Real round trip against Cloudflare R2 bucket `zangar-dev-photos`: reserve, presigned PUT, confirm, partner/consumer list, view URL bytes identical, non-image refused (409 `not_uploaded`).

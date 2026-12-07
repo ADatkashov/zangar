@@ -309,6 +309,22 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   }
 
   @override
+  Future<List<BookingPhoto>> photos(String id) async {
+    final list = await _json(() => _get(_u('/api/v1/booking-requests/$id/photos'))) as List<dynamic>;
+    return [
+      for (final j in list)
+        if ((j as Map<String, dynamic>)['status'] == 'uploaded')
+          BookingPhoto(id: j['id'] as String, kind: (j['kind'] as String?) ?? 'evidence', sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt()),
+    ];
+  }
+
+  @override
+  Future<String> photoViewUrl(String id, String photoId) async {
+    final j = await _json(() => _get(_u('/api/v1/booking-requests/$id/photos/$photoId/view'))) as Map<String, dynamic>;
+    return j['url'] as String;
+  }
+
+  @override
   Future<bool> completionConfirmed(String id) async {
     try {
       await _json(() => _get(_u('/api/v1/booking-requests/$id/completion')));
