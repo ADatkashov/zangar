@@ -37,6 +37,39 @@ def call(method, path, token=None, body=None, key=None, timeout=240):
         raw = e.read(); return e.code, (json.loads(raw) if raw[:1] in (b"{", b"[") else raw[:200].decode("utf-8", "replace"))
 
 
+def put_object(url, data, content_type):
+    """HTTP PUT to the presigned URL: no Authorization header, the URL is the credential (never printed)."""
+    req = urllib.request.Request(url, data=data, method="PUT", headers={"Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def photo_round_trip(jid, pro_token, consumer_token, partner_token, reservation, jpeg):
+    """Real object storage round trip: unconfirmed is hidden, wrong content is refused, right content is confirmed, then read back."""
+    pid = reservation["photo"]["id"]
+    s, r = call("POST", f"/api/v1/pro/jobs/{jid}/photos/{pid}/confirm", pro_token)
+    expect(s == 409 and r["code"] == "not_uploaded", f"confirm before upload must be refused {s} {r}")
+    expect(call("GET", f"/api/v1/booking-requests/{jid}/photos", consumer_token)[1] == [], "an unconfirmed photo must be hidden from the customer")
+    expect(put_object(reservation["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "PUT to the presigned URL failed")
+    s, r = call("POST", f"/api/v1/pro/jobs/{jid}/photos/{pid}/confirm", pro_token)
+    expect(s == 200 and r["status"] == "uploaded", f"confirm after upload {s} {r}")
+    s, lst = call("GET", f"/api/v1/booking-requests/{jid}/photos", consumer_token); expect(s == 200 and len(lst) == 1, f"customer list {s} {lst}")
+    s, lst = call("GET", f"/api/v1/partner/booking-requests/{jid}/photos", partner_token); expect(s == 200 and len(lst) == 1, f"partner list {s} {lst}")
+    s, v = call("GET", f"/api/v1/booking-requests/{jid}/photos/{pid}/view", consumer_token); expect(s == 200 and v["url"], f"view url {s}")
+    with urllib.request.urlopen(v["url"], timeout=120) as r:
+        expect(r.read() == jpeg, "bytes read back differ from the bytes uploaded")
+    # content that is not an image must never be confirmed, even when the declared type says so
+    html = b"<html>not an image</html>" + secrets.token_bytes(20)
+    s, bad = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pro_token, {"kind": "evidence", "contentType": "image/jpeg", "sizeBytes": len(html)}); expect(s == 201, f"second reservation {s} {bad}")
+    expect(put_object(bad["uploadUrl"], html, "image/jpeg") in (200, 201, 204), "PUT of the fake image failed")
+    s, r = call("POST", f"/api/v1/pro/jobs/{jid}/photos/{bad['photo']['id']}/confirm", pro_token)
+    expect(s == 409 and r["code"] == "not_uploaded", f"a non-image must be refused {s} {r}")
+    step("photo_storage", uploaded=1, refused_non_image=True, readback="identical")
+
+
 def expect(cond, msg):
     if not cond:
         raise AssertionError(msg)
@@ -132,9 +165,14 @@ def main():
             s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
         s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
         s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
-        s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": 1000})
+        jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)   # synthetic bytes with a real JPEG signature
+        s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": len(jpeg)})
         photo_status = s
         expect(s in (200, 201, 503), f"photo upload request must succeed or be honestly refused (no storage), got {s} {ph}")
+        if os.environ.get("HS_EXPECT_PHOTOS") == "1":
+            expect(s == 201, f"object storage is expected to be enabled, got {s} {ph}")
+        if s == 201:
+            photo_round_trip(jid, pt, a, p, ph, jpeg)
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/start", pt); expect(s == 200, f"start {s} {jb}")
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 200, f"complete {s} {jb}")
         step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)

@@ -4,6 +4,11 @@ name: Home Services DEV Smoke
 # service), consumer creates pending -> partner confirms through the API -> consumer sees confirmed. Test users are deleted afterwards.
 on:
   workflow_dispatch:
+    inputs:
+      expect_photos:
+        description: "Require real object storage: the photo round trip must pass (otherwise 503 storage_not_configured is accepted)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -42,5 +47,6 @@ jobs:
       - name: Real flow - create pending, retry, busy slot, partner confirms, consumer sees confirmed
         run: |
           set -o pipefail
+          if [ "${{ inputs.expect_photos }}" = "true" ]; then export HS_EXPECT_PHOTOS=1; fi
           python -u services/home-services/ops/dev_smoke.py 2>&1 | tee /tmp/hs-smoke.log
           { echo '### Home Services DEV smoke (Render Free)'; grep -E 'STEP|DEV_HS_SMOKE_RESULT' /tmp/hs-smoke.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
