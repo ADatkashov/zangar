@@ -16,4 +16,10 @@ public interface PhotoStorage {
 
     /** True only when the object really exists in storage with the announced size. */
     boolean exists(String key, long sizeBytes);
+
+    /**
+     * Confirms an upload: the object exists with the announced size AND its leading bytes really are an image of the announced
+     * type (the declared Content-Type alone is never trusted). Implementations without content access fall back to {@link #exists}.
+     */
+    default boolean confirmUpload(String key, String contentType, long sizeBytes) { return exists(key, sizeBytes); }
 }

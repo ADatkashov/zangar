@@ -1,0 +1,88 @@
+package com.zangar.homeservices.booking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** Unit tests of the SigV4 signer (published AWS vector) and the S3 adapter against an in-process fake S3 (no network). */
+class S3PhotoStorageTest {
+    // Same package as the adapter is required for the package-private classes; see the bridge below.
+    HttpServer server;
+    final Map<String, byte[]> objects = new ConcurrentHashMap<>();
+    volatile String lastAuth;
+    volatile int forcedStatus;
+
+    @BeforeEach void start() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            lastAuth = ex.getRequestHeaders().getFirst("Authorization");
+            byte[] body = objects.get(ex.getRequestURI().getPath());
+            if (forcedStatus != 0) { ex.sendResponseHeaders(forcedStatus, -1); ex.close(); return; }
+            if (body == null || lastAuth == null || !lastAuth.startsWith("AWS4-HMAC-SHA256 Credential=AKIATEST/")) {
+                ex.sendResponseHeaders(body == null ? 404 : 403, -1); ex.close(); return;
+            }
+            if (ex.getRequestMethod().equals("HEAD")) {
+                ex.getResponseHeaders().set("Content-Length", Integer.toString(body.length));
+                ex.sendResponseHeaders(200, -1);
+            } else {
+                byte[] part = java.util.Arrays.copyOf(body, Math.min(body.length, 32));
+                ex.sendResponseHeaders(206, part.length);
+                ex.getResponseBody().write(part);
+            }
+            ex.close();
+        });
+        server.start();
+    }
+
+    @AfterEach void stop() { server.stop(0); }
+
+    @Test void signerMatchesPublishedAwsPresignedGetVector() {
+        String q = S3TestBridge.presign("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1", "GET",
+                "examplebucket.s3.amazonaws.com", "/test.txt", Map.of(), 86400, Instant.parse("2013-05-24T00:00:00Z"));
+        assertThat(q).endsWith("X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404");
+        assertThat(q).contains("X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request");
+    }
+
+    private Object storage() {
+        return S3TestBridge.create("http://127.0.0.1:" + server.getAddress().getPort(), "AKIATEST", "secret-value-123",
+                Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC), Duration.ofMinutes(5));
+    }
+
+    @Test void presignedUploadIsShortLivedPrivateAndNeverContainsTheSecret() {
+        var target = S3TestBridge.prepare(storage(), "bookings/b1/p1", "image/jpeg", 1000);
+        assertThat(target.url()).startsWith("http://127.0.0.1:" + server.getAddress().getPort() + "/zangar-photos/bookings/b1/p1?X-Amz-Algorithm=AWS4-HMAC-SHA256");
+        assertThat(target.url()).contains("X-Amz-Expires=300").contains("X-Amz-SignedHeaders=content-type%3Bhost").doesNotContain("secret-value-123");
+        assertThat(target.expiresAt()).isEqualTo(Instant.parse("2026-12-07T10:05:00Z"));
+    }
+
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1};
+
+    @Test void confirmAcceptsRealImageOfAnnouncedSizeAndRejectsEverythingElse() {
+        objects.put("/zangar-photos/bookings/b1/ok", JPEG);
+        objects.put("/zangar-photos/bookings/b1/text", "<html>not an image at all</html>".getBytes());
+        var s = storage();
+        assertThat(S3TestBridge.confirm(s, "bookings/b1/ok", "image/jpeg", JPEG.length)).isTrue();
+        assertThat(S3TestBridge.confirm(s, "bookings/b1/ok", "image/jpeg", JPEG.length + 1)).as("size mismatch").isFalse();
+        assertThat(S3TestBridge.confirm(s, "bookings/b1/ok", "image/png", JPEG.length)).as("declared type differs from content").isFalse();
+        assertThat(S3TestBridge.confirm(s, "bookings/b1/text", "image/jpeg", 33)).as("declared jpeg is html").isFalse();
+        assertThat(S3TestBridge.confirm(s, "bookings/b1/missing", "image/jpeg", 10)).as("never uploaded").isFalse();
+        assertThat(lastAuth).startsWith("AWS4-HMAC-SHA256 Credential=AKIATEST/20261207/us-east-1/s3/aws4_request");
+    }
+
+    @Test void storageOutageIsReportedAs503NotAsUploaded() {
+        forcedStatus = 500;
+        assertThatThrownBy(() -> S3TestBridge.confirm(storage(), "bookings/b1/x", "image/jpeg", 10))
+                .hasMessageContaining("temporarily unavailable");
+    }
+}
