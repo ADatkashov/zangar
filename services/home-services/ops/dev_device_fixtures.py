@@ -107,6 +107,63 @@ def api(method, path, token, data=None, *, statuses=(200,), key=None):
     return response
 
 
+SPECIALIST_NAME = "Ерлан Омаров"
+NEXT_JOB_ACTION = {"assigned": "accept", "accepted": "depart", "en_route": "arrive", "arrived": "start", "in_progress": "complete"}
+OFFERS = [
+    ("Замена кухонного смесителя", "Демонтаж старого смесителя, установка нового и проверка соединений.", 8500, "Домофон не работает, позвоните по телефону."),
+    ("Замена розетки", "Проверка подключения и замена одной розетки. Розетка предоставляется клиентом.", 6500, "Охрана пропустит по имени."),
+    ("Прочистка сифона", "Разборка сифона, удаление засора и проверка слива.", 7500, "Вода медленно уходит в кухне."),
+]
+
+
+def ensure_specialist(call, control, business, business_id, pro_id):
+    """Creates the partner and specialist once. When they are already linked the existing specialist is found again."""
+    status, partner = call("POST", "/control/partners", control, {"name": "Мастерская «Дом в порядке» · DEV", "memberSubject": business_id}, statuses=(201, 409))
+    if status == 201:
+        return call("POST", f"/control/partners/{partner['id']}/specialists", control, {"name": SPECIALIST_NAME, "memberSubject": pro_id}, statuses=(201,))[1]["id"]
+    found = [row["id"] for row in call("GET", "/partner/specialists", business)[1] if row["name"] == SPECIALIST_NAME]
+    assert len(found) == 1, "partner is linked but its fixture specialist is missing: fix it in Control, then run again"
+    return found[0]
+
+
+def ensure_dataset(call, tokens, specialist, new_slot):
+    """Brings the three demo orders to their target state. Everything that already exists is reused and only the missing steps run."""
+    business, pro, client = tokens["business"], tokens["pro"], tokens["client"]
+    offers = {row["title"]: row for row in call("GET", "/partner/services", business)[1]}
+    orders = {row["serviceId"]: row for row in call("GET", "/booking-requests", client)[1]}
+    jobs = []
+    for index, (title, description, price, note) in enumerate(OFFERS):
+        offer = offers.get(title + " · DEV")
+        if offer is None:
+            offer = call("POST", "/partner/services", business, {
+                "city": "almaty", "title": title + " · DEV", "summary": description,
+                "priceFrom": price, "masterName": SPECIALIST_NAME,
+                "included": ["Выезд мастера", "Проверка после работы"],
+                "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60,
+            }, statuses=(201,))[1]
+        order = orders.get(offer["id"])
+        if order is None:
+            order = call("POST", "/booking-requests", client, {
+                "serviceId": offer["id"], "slot": new_slot(offer["id"], index),
+                "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(20 + index), "note": note,
+            }, statuses=(201,), key=f"device-fixture-{secrets.token_hex(8)}")[1]
+        jobs.append(order["id"])
+        status = order["status"]
+        if index > 0:
+            if status == "pending":
+                status = call("POST", f"/partner/booking-requests/{order['id']}/confirm", business)[1]["status"]
+            if status in ("pending", "confirmed"):
+                status = call("POST", f"/partner/booking-requests/{order['id']}/assign", business, {"specialistId": specialist})[1]["status"]
+        if index == 2:
+            while status in NEXT_JOB_ACTION:
+                status = call("POST", f"/pro/jobs/{order['id']}/{NEXT_JOB_ACTION[status]}", pro)[1]["status"]
+            if not call("GET", f"/booking-requests/{order['id']}/disputes", client)[1]:
+                call("POST", f"/booking-requests/{order['id']}/disputes", client, {
+                    "reason": "quality", "description": "Тестовый спор: после прочистки под мойкой появилась капля.",
+                }, statuses=(200, 201))
+    return jobs
+
+
 def seed():
     assert sm.kc.REALM == "zangar-dev"
     assert sm.kc.KC == "https://zangar-identity-dev.onrender.com"
@@ -114,7 +171,6 @@ def seed():
     sm.ds._install_header_and_tolerant_admin()
     status, _ = sm.call("GET", "/actuator/health/readiness", timeout=120)
     assert status == 200, f"Home Services DEV readiness: HTTP {status}"
-    assert account_by_name(OPERATOR) is None, "fixture already started; be explicit before changing accounts"
     code = configure_test_phones()
 
     # The validated DEV-only allowlist makes the existing fixed code available for these distinct phone accounts.
@@ -136,46 +192,23 @@ def seed():
     claims = sm.kc.verify(control, audience="zangar-control-api")
     assert claims["sub"] == operator_id and "control" in claims["roles"]
 
-    partner = api("POST", "/control/partners", control, {
-        "name": "Мастерская «Дом в порядке» · DEV", "memberSubject": business_id,
-    }, statuses=(201,))
-    specialist = api("POST", f"/control/partners/{partner['id']}/specialists", control, {
-        "name": "Ерлан Омаров", "memberSubject": pro_id,
-    }, statuses=(200, 201))["id"]
-    jobs = []
-    for index, (title, description, price, note) in enumerate([
-        ("Замена кухонного смесителя", "Демонтаж старого смесителя, установка нового и проверка соединений.", 8500, "Новый смеситель уже куплен."),
-        ("Замена розетки", "Проверка подключения и замена одной розетки. Розетка предоставляется клиентом.", 6500, "Одна розетка у рабочего стола."),
-        ("Прочистка сифона", "Разборка сифона, удаление засора и проверка слива.", 7500, "Вода медленно уходит в кухонной мойке."),
-    ]):
-        offer = api("POST", "/partner/services", business, {
-            "city": "almaty", "title": title + " · DEV", "summary": description,
-            "priceFrom": price, "masterName": "Ерлан Омаров",
-            "included": ["Выезд мастера", "Проверка после работы"],
-            "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60,
-        }, statuses=(201,))
+    def call(method, path, token, data=None, *, statuses=(200,), key=None):
+        status, response = sm.call(method, "/api/v1" + path, token, data, key)
+        assert status in statuses, f"{method} {path}: HTTP {status}"
+        return status, response
+
+    def new_slot(service_id, index):
         day = (dt.datetime.now(sm.ZONE) + dt.timedelta(days=index + 2)).date()
-        slots = api("GET", f"/services/{offer['id']}/slots?date={day}", client)
-        slot = next(row["start"] for row in slots if row["available"])
-        order = api("POST", "/booking-requests", client, {
-            "serviceId": offer["id"], "slot": slot,
-            "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(20 + index), "note": note,
-        }, statuses=(201,), key=f"device-fixture-{secrets.token_hex(8)}")
-        jobs.append(order["id"])
-        if index > 0:
-            api("POST", f"/partner/booking-requests/{order['id']}/confirm", business)
-            api("POST", f"/partner/booking-requests/{order['id']}/assign", business, {"specialistId": specialist})
-        if index == 2:
-            for action in ("accept", "depart", "arrive", "start", "complete"):
-                api("POST", f"/pro/jobs/{order['id']}/{action}", pro)
-            api("POST", f"/booking-requests/{order['id']}/disputes", client, {
-                "reason": "quality", "description": "Тестовый спор: после прочистки под мойкой появилась капля.",
-            }, statuses=(200, 201))
+        slots = call("GET", f"/services/{service_id}/slots?date={day}", client)[1]
+        return next(row["start"] for row in slots if row["available"])
+
+    specialist = ensure_specialist(call, control, business, business_id, pro_id)
+    jobs = ensure_dataset(call, {"business": business, "pro": pro, "client": client}, specialist, new_slot)
 
     assert set(jobs) <= {order["id"] for order in api("GET", "/partner/booking-requests", business)}
     assert set(jobs[1:]) <= {job["id"] for job in api("GET", "/pro/jobs", pro)}
     assert jobs[2] in {dispute["bookingId"] for dispute in api("GET", "/control/disputes", control)}
-    support_id = uuid.uuid4()
+    support_id = uuid.uuid5(uuid.NAMESPACE_URL, "zangar-dev-fixture-support/" + jobs[0])  # stable: a second run updates, never duplicates
     api("PUT", f"/me/support-requests/{support_id}", client, {
         "category": "order", "message": "Тестовый вопрос: где посмотреть, кто назначен на заявку?",
         "bookingId": jobs[0],
