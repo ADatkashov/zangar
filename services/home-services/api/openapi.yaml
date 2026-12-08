@@ -32,7 +32,7 @@ paths:
   /api/v1/categories:
     get:
       operationId: listCategories
-      summary: Active catalog categories, ordered (roles consumer, business, control)
+      summary: Active catalog categories, ordered (role consumer)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Category'}}}}}
   /api/v1/services/{id}:
@@ -327,6 +327,12 @@ paths:
         '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
         '404': {description: "partner_not_found"}
         '409': {description: "already_linked"}
+  /api/v1/partner/categories:
+    get:
+      operationId: partnerListCategories
+      summary: Active catalog categories, ordered (role business)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Category'}}}}}
   /api/v1/control/categories:
     get:
       operationId: controlListCategories

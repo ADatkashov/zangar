@@ -30,8 +30,12 @@ class BookingControllers {
     }
 
     @GetMapping("/categories")
-    @PreAuthorize("hasAnyAuthority('ROLE_consumer','ROLE_business','ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<CategoryView> categories() { return service.categories(); }
+
+    @GetMapping("/partner/categories")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<CategoryView> partnerCategories() { return service.categories(); }
 
     @GetMapping("/services/{id}")
     @PreAuthorize("hasAuthority('ROLE_consumer')")

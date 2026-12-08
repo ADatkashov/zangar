@@ -155,7 +155,7 @@ class HttpServicesApi implements ServicesApi {
 
   @override
   Future<List<ServiceCategory>> categories() async {
-    final body = await _json(() => _req('GET', '/api/v1/categories'));
+    final body = await _json(() => _req('GET', '/api/v1/partner/categories'));
     return [
       for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
         ServiceCategory(id: j['id'] as String, titleRu: j['titleRu'] as String, titleKk: j['titleKk'] as String, titleEn: j['titleEn'] as String),
