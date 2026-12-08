@@ -51,7 +51,7 @@ public class BookingService {
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
 
-    public List<ServiceView> services(String city) { return repo.activeOffers(city); }
+    public List<ServiceView> services(String city, UUID category) { return repo.activeOffers(city, category); }
 
     public ServiceView service(UUID id) {
         return repo.activeOffer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
@@ -343,8 +343,17 @@ public class BookingService {
         if (!we.isAfter(ws) || Duration.between(ws, we).toMinutes() < slot) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_hours", "Working hours must fit at least one slot");
         }
+        checkCategory(req.categoryId());
         return service(repo.createOffer(partner, req));
     }
+
+    private void checkCategory(UUID categoryId) {
+        if (categoryId != null && !repo.categoryActive(categoryId)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_category", "Unknown or inactive category");
+        }
+    }
+
+    public List<CategoryView> categories() { return repo.categories(true); }
 
     /** Idempotent. Only the owning partner can deactivate; another tenant's offer is indistinguishable from a missing one. */
     @Transactional
@@ -369,6 +378,7 @@ public class BookingService {
         if (scheduleChanged && repo.openFutureBookings(id) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "schedule_locked", "Working hours cannot change while future requests hold slots");
         }
+        checkCategory(req.categoryId());
         repo.updateOffer(partner, id, req, ws, we, slot);
         return repo.offerOf(partner, id).orElseThrow();
     }
@@ -412,6 +422,30 @@ public class BookingService {
         if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
         return repo.controlOrders(status, 200);
     }
+
+    public List<CategoryView> controlCategories() { return repo.categories(false); }
+
+    @Transactional
+    public CategoryView createCategory(CategoryInput in) {
+        UUID id = repo.createCategory(in);
+        return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Transactional
+    public CategoryView updateCategory(UUID id, CategoryInput in) {
+        if (!repo.updateCategory(id, in)) throw new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
+        return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    public List<ControlServiceView> controlServices() { return repo.controlServices(); }
+
+    @Transactional
+    public List<ControlServiceView> setServiceActive(UUID id, boolean active) {
+        if (!repo.setOfferActive(id, active)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        return repo.controlServices();
+    }
+
+    public List<ControlClientView> controlClients() { return repo.controlClients(); }
 
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw notFound();

@@ -23,7 +23,7 @@ public final class Dtos {
     public record Hours(String start, String end) {}
 
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
-                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active) {}
+                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId) {}
 
     public record SlotView(String start, boolean available) {}
 
@@ -50,7 +50,8 @@ public final class Dtos {
             @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
             LocalTime workStart,
             LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes) {}
+            @Min(15) @Max(480) Integer slotMinutes,
+            UUID categoryId) {}
 
     /** Editable fields of an existing offer. The city, rating and review count are never edited by the partner. */
     public record UpdateOffer(
@@ -61,7 +62,19 @@ public final class Dtos {
             @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
             LocalTime workStart,
             LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes) {}
+            @Min(15) @Max(480) Integer slotMinutes,
+            UUID categoryId) {}
+
+    public record CategoryView(UUID id, String titleRu, String titleKk, String titleEn, int sortOrder, boolean active) {}
+
+    public record CategoryInput(@NotBlank @Size(max = 60) String titleRu, @NotBlank @Size(max = 60) String titleKk,
+                                @NotBlank @Size(max = 60) String titleEn, @Min(0) @Max(10000) Integer sortOrder, Boolean active) {}
+
+    /** Control's catalog row: an offer with its partner. */
+    public record ControlServiceView(UUID id, String title, String partnerName, String city, int priceFrom, boolean active, UUID categoryId) {}
+
+    /** Control's client row: a customer who placed orders. The phone number stays in Identity; no order content is shown. */
+    public record ControlClientView(String subject, String displayName, int orders, String lastOrderAt) {}
 
     public record CreatePartner(@NotBlank @Size(max = 120) String name, @NotBlank @Size(max = 128) String memberSubject) {}
 

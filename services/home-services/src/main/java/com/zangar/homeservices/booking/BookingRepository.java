@@ -58,32 +58,80 @@ class BookingRepository {
                 rs.getInt("price_from"), rs.getString("currency").trim(), rs.getString("city"),
                 new Master(rs.getString("master_name"), rs.getString("master_photo_url"), rating, rs.getInt("reviews")),
                 items, new Hours(rs.getObject("work_start", LocalTime.class).toString(), rs.getObject("work_end", LocalTime.class).toString()),
-                rs.getInt("slot_minutes"), rs.getBoolean("active"));
+                rs.getInt("slot_minutes"), rs.getBoolean("active"), rs.getObject("category_id", UUID.class));
     }
 
     private static final String OFFER_COLUMNS = "id, title, summary, price_from, currency, city, master_name, master_photo_url, "
-            + "rating, reviews, included, work_start, work_end, slot_minutes, active";
+            + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id";
 
     UUID createOffer(UUID partnerId, CreateOffer o) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO service_offer(id, partner_id, city, title, summary, price_from, master_name, master_photo_url,
-                  rating, reviews, included, work_start, work_end, slot_minutes)
+                  rating, reviews, included, work_start, work_end, slot_minutes, category_id)
                 VALUES (:id, :partner, :city, :title, :summary, :price, :master, :photo, :rating, :reviews, :included,
-                  :ws, :we, :slot)""")
+                  :ws, :we, :slot, :cat)""")
                 .param("id", id).param("partner", partnerId).param("city", o.city()).param("title", o.title())
                 .param("summary", o.summary()).param("price", o.priceFrom()).param("master", o.masterName())
                 .param("photo", o.masterPhotoUrl()).param("rating", o.rating()).param("reviews", o.reviews() == null ? 0 : o.reviews())
                 .param("included", o.included() == null ? "" : String.join("\n", o.included()))
                 .param("ws", o.workStart() == null ? LocalTime.of(9, 0) : o.workStart())
                 .param("we", o.workEnd() == null ? LocalTime.of(20, 0) : o.workEnd())
-                .param("slot", o.slotMinutes() == null ? 60 : o.slotMinutes()).update();
+                .param("slot", o.slotMinutes() == null ? 60 : o.slotMinutes()).param("cat", o.categoryId()).update();
         return id;
     }
 
-    List<ServiceView> activeOffers(String city) {
-        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND city = :c ORDER BY created_at, id LIMIT 100")
-                .param("c", city).query(BookingRepository::offerRow).list();
+    List<CategoryView> categories(boolean onlyActive) {
+        return jdbc.sql("SELECT id, title_ru, title_kk, title_en, sort_order, active FROM service_category"
+                        + (onlyActive ? " WHERE active" : "") + " ORDER BY sort_order, title_en, id")
+                .query((rs, n) -> new CategoryView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getInt(5), rs.getBoolean(6))).list();
+    }
+
+    boolean categoryActive(UUID id) {
+        return jdbc.sql("SELECT count(*) FROM service_category WHERE id = :id AND active").param("id", id).query(Long.class).single() > 0;
+    }
+
+    UUID createCategory(CategoryInput c) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO service_category(id, title_ru, title_kk, title_en, sort_order, active) VALUES (:id, :ru, :kk, :en, :o, :a)")
+                .param("id", id).param("ru", c.titleRu().strip()).param("kk", c.titleKk().strip()).param("en", c.titleEn().strip())
+                .param("o", c.sortOrder() == null ? 100 : c.sortOrder()).param("a", c.active() == null || c.active()).update();
+        return id;
+    }
+
+    boolean updateCategory(UUID id, CategoryInput c) {
+        return jdbc.sql("UPDATE service_category SET title_ru = :ru, title_kk = :kk, title_en = :en, sort_order = :o, active = :a WHERE id = :id")
+                .param("id", id).param("ru", c.titleRu().strip()).param("kk", c.titleKk().strip()).param("en", c.titleEn().strip())
+                .param("o", c.sortOrder() == null ? 100 : c.sortOrder()).param("a", c.active() == null || c.active()).update() > 0;
+    }
+
+    /** Control's catalog: every offer with its partner, including inactive ones. */
+    List<ControlServiceView> controlServices() {
+        return jdbc.sql("SELECT o.id, o.title, p.name, o.city, o.price_from, o.active, o.category_id "
+                        + "FROM service_offer o JOIN partner p ON p.id = o.partner_id ORDER BY o.active DESC, p.name, o.title, o.id LIMIT 500")
+                .query((rs, n) -> new ControlServiceView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getInt(5), rs.getBoolean(6), rs.getObject(7, UUID.class))).list();
+    }
+
+    /** Control moderates the catalog: deactivating hides the offer from customers; existing orders are untouched. */
+    boolean setOfferActive(UUID id, boolean active) {
+        return jdbc.sql("UPDATE service_offer SET active = :a WHERE id = :id").param("id", id).param("a", active).update() > 0;
+    }
+
+    /** Customers who placed orders: profile name when set, order count and the latest order time. No phone, address or order content. */
+    List<ControlClientView> controlClients() {
+        return jdbc.sql("""
+                SELECT b.consumer_subject, up.display_name, count(*), max(b.created_at)
+                FROM booking_request b LEFT JOIN user_profile up ON up.subject = b.consumer_subject
+                GROUP BY b.consumer_subject, up.display_name ORDER BY max(b.created_at) DESC LIMIT 500""")
+                .query((rs, n) -> new ControlClientView(rs.getString(1), rs.getString(2), rs.getInt(3),
+                        iso(rs.getObject(4, OffsetDateTime.class)))).list();
+    }
+
+    List<ServiceView> activeOffers(String city, UUID category) {
+        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
+                .param("c", city).param("cat", category).query(BookingRepository::offerRow).list();
     }
 
     Optional<ServiceView> activeOffer(UUID id) {
@@ -106,12 +154,12 @@ class BookingRepository {
     boolean updateOffer(UUID partnerId, UUID id, UpdateOffer o, LocalTime ws, LocalTime we, int slot) {
         return jdbc.sql("""
                 UPDATE service_offer SET title = :title, summary = :summary, price_from = :price, master_name = :master,
-                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot
+                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot, category_id = :cat
                 WHERE id = :id AND partner_id = :p""")
                 .param("id", id).param("p", partnerId).param("title", o.title().strip()).param("summary", o.summary().strip())
                 .param("price", o.priceFrom()).param("master", o.masterName().strip())
                 .param("included", o.included() == null ? "" : String.join("\n", o.included()))
-                .param("ws", ws).param("we", we).param("slot", slot).update() > 0;
+                .param("ws", ws).param("we", we).param("slot", slot).param("cat", o.categoryId()).update() > 0;
     }
 
     void activateOffer(UUID partnerId, UUID id) {

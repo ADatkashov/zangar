@@ -25,9 +25,13 @@ class BookingControllers {
 
     @GetMapping("/services")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city) {
-        return service.services(city.strip().toLowerCase());
+    List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city, @RequestParam(required = false) UUID category) {
+        return service.services(city.strip().toLowerCase(), category);
     }
+
+    @GetMapping("/categories")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer','ROLE_business','ROLE_control')")
+    List<CategoryView> categories() { return service.categories(); }
 
     @GetMapping("/services/{id}")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
@@ -194,6 +198,36 @@ class BookingControllers {
     ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createSpecialist(id, body));
     }
+
+    @GetMapping("/control/categories")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<CategoryView> controlCategories() { return service.controlCategories(); }
+
+    @PostMapping("/control/categories")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ResponseEntity<CategoryView> createCategory(@Valid @RequestBody CategoryInput body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCategory(body));
+    }
+
+    @PutMapping("/control/categories/{id}")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return service.updateCategory(id, body); }
+
+    @GetMapping("/control/services")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlServiceView> controlServices() { return service.controlServices(); }
+
+    @PostMapping("/control/services/{id}/activate")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlServiceView> controlActivate(@PathVariable UUID id) { return service.setServiceActive(id, true); }
+
+    @PostMapping("/control/services/{id}/deactivate")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
+
+    @GetMapping("/control/clients")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlClientView> controlClients() { return service.controlClients(); }
 
     @GetMapping("/control/booking-requests")
     @PreAuthorize("hasAuthority('ROLE_control')")

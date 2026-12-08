@@ -21,7 +21,7 @@ BEGIN
 
   FOREACH target IN ARRAY ARRAY[
     'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate',
-    'booking_photo', 'review', 'dispute', 'booking_event'
+    'booking_photo', 'review', 'dispute', 'service_category', 'booking_event'
   ] LOOP
     FOREACH privilege IN ARRAY ARRAY['SELECT', 'INSERT'] LOOP
       IF NOT has_table_privilege(app, target, privilege) THEN
