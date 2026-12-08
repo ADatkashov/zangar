@@ -27,7 +27,7 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: SafeArea(
         child: IndexedStack(index: _tab, children: [
-          SuperHome(onOpenOrders: () => _go(2)),
+          SuperHome(active: _tab == 0, onOpenOrders: () => _go(2)),
           const CatalogTab(),
           RequestsTab(active: _tab == 2),
           ProfileTab(controller: widget.controller),

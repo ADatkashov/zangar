@@ -14,7 +14,7 @@ import 'shell_header.dart';
 import 'service_card.dart';
 import 'support_screen.dart';
 
-void openHomeServices(BuildContext context, {String query = ''}) =>
+Future<void> openHomeServices(BuildContext context, {String query = ''}) =>
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => HomeServicesScreen(initialQuery: query),
@@ -23,8 +23,9 @@ void openHomeServices(BuildContext context, {String query = ''}) =>
 
 /// ZANGAR home: the Super App entry. Home Services is the only live service; nothing else is offered as working.
 class SuperHome extends StatefulWidget {
-  const SuperHome({super.key, required this.onOpenOrders});
+  const SuperHome({super.key, required this.onOpenOrders, this.active = true});
   final VoidCallback onOpenOrders;
+  final bool active;
 
   @override
   State<SuperHome> createState() => _SuperHomeState();
@@ -37,9 +38,43 @@ class _SuperHomeState extends State<SuperHome> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_orders != null) return;
-    final f = BookingScope.of(context).api.mine();
-    f.then<void>((_) {}, onError: (Object _) {});
-    _orders = f;
+    _orders = _fetchOrders();
+  }
+
+  @override
+  void didUpdateWidget(SuperHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _orders = _fetchOrders();
+  }
+
+  Future<List<BookingRequest>> _fetchOrders() {
+    final request = BookingScope.of(context).api.mine();
+    request.then<void>((_) {}, onError: (Object _) {});
+    return request;
+  }
+
+  Future<void> _refreshOrders() async {
+    final request = _fetchOrders();
+    setState(() {
+      _orders = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // The orders tab shows the full error and retry action.
+    }
+  }
+
+  Future<void> _openCatalog({String query = ''}) async {
+    await openHomeServices(context, query: query);
+    if (mounted) await _refreshOrders();
+  }
+
+  Future<void> _openOrder(BookingRequest order) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => StatusScreen(request: order)),
+    );
+    if (mounted) await _refreshOrders();
   }
 
   @override
@@ -47,7 +82,8 @@ class _SuperHomeState extends State<SuperHome> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
-    return ListView(
+    final content = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       key: const Key('super-home'),
       padding: const EdgeInsets.fromLTRB(
         ZSpace.md,
@@ -61,7 +97,7 @@ class _SuperHomeState extends State<SuperHome> {
         TextField(
           key: const Key('home-search'),
           textInputAction: TextInputAction.search,
-          onSubmitted: (v) => openHomeServices(context, query: v),
+          onSubmitted: (value) => _openCatalog(query: value),
           decoration: InputDecoration(
             hintText: s['searchHome'],
             prefixIcon: const Icon(Icons.search),
@@ -70,27 +106,11 @@ class _SuperHomeState extends State<SuperHome> {
         const SizedBox(height: ZSpace.lg),
         Text(s['tabCatalog'], style: t.titleLarge),
         const SizedBox(height: ZSpace.sm),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: ServiceTile(
-                  key: const Key('open-home-services'),
-                  icon: Icons.home_repair_service,
-                  title: s['homeServices'],
-                  onTap: () => openHomeServices(context),
-                ),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: ServiceTile(
-                  icon: Icons.add_circle_outline,
-                  title: s['comingSoonTitle'],
-                ),
-              ),
-            ],
-          ),
+        ServiceTile(
+          key: const Key('open-home-services'),
+          icon: Icons.home_repair_service,
+          title: s['homeServices'],
+          onTap: _openCatalog,
         ),
         const SizedBox(height: ZSpace.lg),
         Text(s['quickActions'], style: t.titleLarge),
@@ -109,10 +129,7 @@ class _SuperHomeState extends State<SuperHome> {
                   key: const Key('quick-repeat'),
                   avatar: const Icon(Icons.replay, size: 18),
                   label: Text(s['repeatOrder']),
-                  onPressed: () => openHomeServices(
-                    context,
-                    query: last.draft.service.title,
-                  ),
+                  onPressed: () => _openCatalog(query: last.draft.service.title),
                 );
               },
             ),
@@ -166,11 +183,7 @@ class _SuperHomeState extends State<SuperHome> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: ZCard(
                       key: Key('home-order-${r.id}'),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => StatusScreen(request: r),
-                        ),
-                      ),
+                      onTap: () => _openOrder(r),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -189,11 +202,7 @@ class _SuperHomeState extends State<SuperHome> {
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => StatusScreen(request: r),
-                                ),
-                              ),
+                              onPressed: () => _openOrder(r),
                               child: Text(s['openOrder']),
                             ),
                           ),
@@ -207,5 +216,6 @@ class _SuperHomeState extends State<SuperHome> {
         ),
       ],
     );
+    return RefreshIndicator(onRefresh: _refreshOrders, child: content);
   }
 }
