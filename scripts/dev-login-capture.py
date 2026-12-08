@@ -88,7 +88,16 @@ def phone_is_entered(tree, expected):
 def code_field(tree):
     if labelled(tree, PHONE_ERRORS) is not None:
         raise RuntimeError("DEV sign-in reported a phone request error")
-    if labelled(tree, CODE_FIELD) is not None or form(tree, SIGN_IN) is not None:
+    sent_to = ("Code sent to ", "Код отправлен на ", "Код +7")
+    if (
+        labelled(tree, CODE_FIELD) is not None
+        or form(tree, SIGN_IN) is not None
+        or any(
+            any(label.startswith(sent_to) for label in node.get(attribute, "").splitlines())
+            for node in tree
+            for attribute in ("text", "content-desc")
+        )
+    ):
         return editable(tree)
     return None
 
@@ -120,6 +129,14 @@ def hide_keyboard():
         time.sleep(1)
 
 
+def capture_png(output):
+    screenshot = adb("exec-out", "screencap", "-p")
+    if not screenshot.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise RuntimeError("Emulator did not return a PNG")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(screenshot)
+
+
 def signed_in(tree, role):
     return (
         labelled(tree, HOME_LABELS[role]) is not None
@@ -145,14 +162,23 @@ def capture(role, apk, output):
         phone = FIXTURE_NUMBERS[role]
         enter(phone)
         wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
-        hide_keyboard()
-        _, submit = wait_for(package, lambda tree: form(tree, GET_CODE), "phone submit")
-        tap(submit)
+        # The phone field handles keyboard submission too. Prefer it while focused.
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        time.sleep(2)
+        if form(nodes(package), GET_CODE) is not None:
+            hide_keyboard()
+            _, submit = wait_for(package, lambda tree: form(tree, GET_CODE), "phone submit")
+            tap(submit)
         print("Phone request submitted", flush=True)
 
-        wait_for(package, code_field, "SMS field", 220)
-        hide_keyboard()
-        field, submit = wait_for(package, lambda tree: form(tree, SIGN_IN), "SMS submit")
+        try:
+            wait_for(package, code_field, "SMS field", 160)
+            hide_keyboard()
+            field, submit = wait_for(package, lambda tree: form(tree, SIGN_IN), "SMS submit")
+        except RuntimeError:
+            # No OTP has been entered at this point; capture the synthetic phone flow only.
+            capture_png(Path("dev-login-diagnostics") / f"{role}-before-code-entry.png")
+            raise
         tap(field)
         time.sleep(1)
         enter(otp)
@@ -161,11 +187,7 @@ def capture(role, apk, output):
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
 
-        screenshot = adb("exec-out", "screencap", "-p")
-        if not screenshot.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise RuntimeError("Emulator did not return a PNG")
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_bytes(screenshot)
+        capture_png(output)
     finally:
         adb("shell", "pm", "clear", package)
 

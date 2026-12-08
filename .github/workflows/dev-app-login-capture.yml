@@ -73,3 +73,10 @@ jobs:
           path: shots/*.png
           retention-days: 14
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: zangar-${{ inputs.role }}-before-code-entry-diagnostic
+          path: dev-login-diagnostics/*.png
+          retention-days: 3
+          if-no-files-found: ignore
