@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -159,6 +160,33 @@ class _Host extends StatelessWidget {
 }
 
 void main() {
+  testWidgets('directions open after acceptance with the street only', (t) async {
+    final api = FakeApi([job(JobStatus.assigned)]);
+    const channel = MethodChannel('kz.zangar.zangar_pro/directions');
+    final messenger = t.binding.defaultBinaryMessenger;
+    MethodCall? request;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      request = call;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    final directions = find.byKey(const Key('job-directions'));
+    expect(directions, findsNothing);
+
+    await t.tap(find.byKey(const Key('action-accept')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(directions);
+    await t.tap(directions);
+    await t.pumpAndSettle();
+    expect(request?.method, 'openDirections');
+    expect(request?.arguments, 'Абая 10');
+  });
+
+
   testWidgets('lists jobs from the server, active first, finished last, with status text', (t) async {
     final api = FakeApi([
       job(JobStatus.completed, id: 'done', title: 'Сантехник', slot: DateTime(2026, 12, 7, 9)),

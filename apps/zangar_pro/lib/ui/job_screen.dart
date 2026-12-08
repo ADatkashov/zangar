@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -48,6 +49,23 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   String _label(Strings s, JobAction a) => s[a.name];
+
+  Future<void> _openDirections() async {
+    const channel = MethodChannel('kz.zangar.zangar_pro/directions');
+    try {
+      await channel.invokeMethod<void>('openDirections', _job.street.trim());
+      return;
+    } on PlatformException {
+      // Android could not open a supported application.
+    } on MissingPluginException {
+      // Directions are available through Android intents.
+    }
+    if (!mounted) return;
+    final s = Strings.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(s['directionsFailed'])),
+    );
+  }
 
   Future<void> _run(JobAction action) async {
     if (_busy) return; // one request at a time: a double tap must not send the action twice
@@ -212,6 +230,14 @@ class _JobScreenState extends State<JobScreen> {
                   value: _job.address,
                   valueKey: const Key('job-address'),
                 ),
+                if ((_job.status == JobStatus.accepted || _job.status == JobStatus.enRoute) &&
+                    _job.street.trim().isNotEmpty)
+                  TextButton.icon(
+                    key: const Key('job-directions'),
+                    onPressed: _openDirections,
+                    icon: const Icon(Icons.directions_outlined),
+                    label: Text(s['openDirections']),
+                  ),
                 if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: ZSpace.sm),
                   _JobFact(icon: Icons.notes, value: _job.note!),
