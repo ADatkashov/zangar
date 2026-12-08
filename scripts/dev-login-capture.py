@@ -22,6 +22,13 @@ HOME_LABELS = {
 PROFILE = {"Profile", "Профиль"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
 SIGN_IN = {"Sign in", "Войти", "Кіру"}
+CODE_FIELD = {"SMS code", "Код из SMS", "SMS-тегі код"}
+PHONE_ERRORS = {
+    "Too many requests. Try again later.",
+    "No connection to the server. Check the internet and try again.",
+    "Не удалось отправить SMS. Повторите позже.",
+    "Нет связи с сервером. Проверьте интернет и повторите.",
+}
 
 
 def adb(*args, payload=None, timeout=30):
@@ -61,10 +68,29 @@ def labelled(tree, labels):
     )
 
 
+def editable(tree):
+    return next((node for node in tree if node.get("class") == "android.widget.EditText"), None)
+
+
 def form(tree, button_labels):
-    field = next((node for node in tree if node.get("class") == "android.widget.EditText"), None)
+    field = editable(tree)
     button = labelled(tree, button_labels)
     return (field, button) if field is not None and button is not None else None
+
+
+def phone_is_entered(tree, expected):
+    field = editable(tree)
+    if field is None:
+        return False
+    return re.sub(r"\D", "", field.get("text", "")) == expected.removeprefix("+")
+
+
+def code_field(tree):
+    if labelled(tree, PHONE_ERRORS) is not None:
+        raise RuntimeError("DEV sign-in reported a phone request error")
+    if labelled(tree, CODE_FIELD) is not None or form(tree, SIGN_IN) is not None:
+        return editable(tree)
+    return None
 
 
 def wait_for(package, match, description, seconds=100):
@@ -85,6 +111,13 @@ def tap(node):
 def enter(text):
     # Both callers pass only validated digits and an optional leading plus.
     adb("shell", "sh", "-s", payload=f"input text {text}\n".encode())
+
+
+def hide_keyboard():
+    ime = adb("shell", "dumpsys", "input_method")
+    if b"mInputShown=true" in ime or b"mIsInputViewShown=true" in ime:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
 
 
 def signed_in(tree, role):
@@ -108,15 +141,24 @@ def capture(role, apk, output):
     try:
         field, _ = wait_for(package, lambda tree: form(tree, GET_CODE), "phone form")
         tap(field)
-        enter(FIXTURE_NUMBERS[role])
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+        phone = FIXTURE_NUMBERS[role]
+        enter(phone)
+        wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
+        hide_keyboard()
         _, submit = wait_for(package, lambda tree: form(tree, GET_CODE), "phone submit")
         tap(submit)
+        print("Phone request submitted", flush=True)
 
-        field, submit = wait_for(package, lambda tree: form(tree, SIGN_IN), "SMS form", 220)
+        wait_for(package, code_field, "SMS field", 220)
+        hide_keyboard()
+        field, submit = wait_for(package, lambda tree: form(tree, SIGN_IN), "SMS submit")
         tap(field)
+        time.sleep(1)
         enter(otp)
+        hide_keyboard()
         tap(submit)
+        print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
 
         screenshot = adb("exec-out", "screencap", "-p")

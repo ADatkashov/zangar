@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-08 (app source `7008d130`)
+
+- Merged #155 (Business overview backed by partner APIs), #156 (Android directions in Pro), #157 (Client Home refresh and released services only), #158 (protected Android DEV sign-in capture). Client, Business and Pro PR CI passed analysis, tests, APK and emulator launch.
+- Shared APK source `7008d130`. Main workflows: Client 48114248989, Business 48114407567, Pro 48114407602, Control 48114407188. Check final CI status and artifacts before handing out updates.
+- DEV readiness is UP, OpenAPI exposes 87 operations. Migration/deploy and API smoke runs below were verified in Actions. Smoke verified JPEG R2 readback, estimate, review and dispute resolution; mobile lifecycle acceptance remains open.
+- Owner configured the protected `dev` secret `DEV_TEST_LOGIN_CODE` for all four synthetic accounts. First authenticated emulator runs did not reach the SMS form. The capture script now checks phone input and handles the SMS keyboard. Dispatch `DEV app login capture` per role with the corresponding successful main APK run, then validate the screenshots and full device order flow.
+- Next product gap: let Control link a Business-created specialist to the existing DEV Pro identity, then verify the specialist receives an assigned job in the running app.
+
 ## Checkpoint 2026-12-08 (Business overview from Stitch)
 
 - Business opens on a Home Services overview backed by the existing partner orders, services and team APIs. The request queue, schedule and notification flow keep their existing endpoints. Added widget coverage for the overview and opening a pending order.
