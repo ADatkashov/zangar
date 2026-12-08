@@ -47,7 +47,8 @@ class NotificationController {
     private Audience pro(Jwt jwt) {
         UUID sp = jdbc.sql("SELECT id FROM specialist WHERE subject = :s AND active").param("s", jwt.getSubject()).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
-        return new Audience("b.specialist_id = :v", sp, "e.actor_role <> 'pro'");
+        return new Audience("b.specialist_id = :v", sp, "e.actor_role <> 'pro' AND e.action IN ('assign','reschedule','cancel','estimate_approved','estimate_rejected',"
+                + "'completion_confirmed','review','dispute_opened','dispute_resolved','dispute_rejected')");
     }
 
     private Feed feed(String me, Audience a) {
