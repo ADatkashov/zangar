@@ -22,11 +22,32 @@ void main() {
       await signedIn(t, b, openServices: false);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
       expect(find.text('Домашние услуги'), findsWidgets);
-      expect(find.text('Скоро в ZANGAR'), findsOneWidget);
+      expect(find.text('Скоро в ZANGAR'), findsNothing);
       expect(find.byKey(const Key('service-el')), findsNothing); // the catalog is inside Home Services, not on the home page
       await openHomeServices(t);
       expect(find.byKey(const Key('home-services')), findsOneWidget);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
+    });
+
+    testWidgets('home refreshes orders after returning from Home Services', (t) async {
+      final b = FakeBackend(services: [electrician]);
+      await signedIn(t, b, openServices: false);
+      expect(find.byKey(const Key('home-order-r1')), findsNothing);
+      await openHomeServices(t);
+      await b.submit(BookingDraft(
+        service: electrician,
+        slot: DateTime(2026, 12, 8, 14),
+        street: 'Толе би',
+      ));
+      await t.pageBack();
+      await pause(t);
+      final order = find.byKey(const Key('home-order-r1'));
+      final scrollable = find.descendant(
+        of: find.byKey(const Key('super-home')),
+        matching: find.byType(Scrollable),
+      ).first;
+      await t.scrollUntilVisible(order, 100, scrollable: scrollable);
+      expect(order, findsOneWidget);
     });
 
     testWidgets('home search opens Home Services with the query applied', (t) async {
@@ -42,7 +63,7 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('global navigation: four tabs, the catalog tab opens Home Services, coming-soon is not a button', (t) async {
+    testWidgets('global navigation: four tabs, the catalog tab opens Home Services, only released services are visible', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       for (final k in ['tab-home', 'tab-catalog', 'tab-requests', 'tab-profile']) {
@@ -50,6 +71,7 @@ void main() {
       }
       await tapTab(t, 'tab-catalog');
       expect(find.byKey(const Key('catalog')), findsOneWidget);
+      expect(find.text('Скоро в ZANGAR'), findsNothing);
       await t.tap(find.byKey(const Key('catalog-home-services')));
       await pause(t);
       expect(find.byKey(const Key('service-el')), findsOneWidget);

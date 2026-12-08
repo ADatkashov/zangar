@@ -46,12 +46,6 @@ class CatalogTab extends StatelessWidget {
           body: s['homeServicesBody'],
           onTap: () => openHomeServices(context),
         ),
-        const SizedBox(height: ZSpace.lg),
-        ServiceCard(
-          icon: Icons.add_circle_outline,
-          title: s['comingSoonTitle'],
-          body: s['comingSoonBody'],
-        ),
       ],
     );
   }
