@@ -1,0 +1,34 @@
+import os
+import runpy
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from xml.etree import ElementTree
+
+capture_script = runpy.run_path(str(Path(__file__).with_name("dev-login-capture.py")))
+capture = capture_script["capture"]
+signed_in = capture_script["signed_in"]
+
+
+class DeviceCaptureTest(unittest.TestCase):
+    def test_landing_requires_navigation_and_hides_auth(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node content-desc="Home&#10;Tab 1 of 4"/>
+              <node text="Profile"/>
+            </hierarchy>"""
+        )
+        self.assertTrue(signed_in(list(tree), "client"))
+        self.assertFalse(signed_in(list(tree)[:1], "client"))
+        ElementTree.SubElement(tree, "node", {"text": "Sign in"})
+        self.assertFalse(signed_in(list(tree), "client"))
+
+    def test_missing_secret_stops_before_running_adb(self):
+        with patch.dict(os.environ, {}, clear=True), patch("subprocess.run") as adb:
+            with self.assertRaisesRegex(RuntimeError, "DEV_TEST_LOGIN_CODE"):
+                capture("client", Path("app.apk"), Path("shot.png"))
+            adb.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

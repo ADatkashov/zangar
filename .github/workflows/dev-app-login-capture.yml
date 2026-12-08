@@ -1,0 +1,75 @@
+name: DEV app login capture
+on:
+  workflow_dispatch:
+    inputs:
+      role:
+        description: App to verify with its synthetic DEV account
+        type: choice
+        required: true
+        options: [client, business, pro, control]
+      apk_run_id:
+        description: Successful main workflow run containing this app's DEV APK
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: dev-app-login-capture-${{ inputs.role }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test capture guards
+        run: python3 -m unittest discover -s scripts -p test_dev_login_capture.py
+      - name: Verify main APK provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_RUN: ${{ inputs.apk_run_id }}
+          APP_ROLE: ${{ inputs.role }}
+        run: |
+          set -euo pipefail
+          [[ "$APK_RUN" =~ ^[0-9]+$ ]]
+          expected="${APP_ROLE^} app"
+          gh run view "$APK_RUN" --json headBranch,headSha,conclusion,workflowName,event |
+            jq -e --arg expected "$expected" '
+              .headBranch == "main" and .conclusion == "success"
+              and .workflowName == $expected and (.event == "push" or .event == "workflow_dispatch")
+            ' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.apk_run_id }}
+          name: zangar-${{ inputs.role }}-dev-apk
+          path: apk
+      - name: Verify APK checksum and configure emulator
+        run: |
+          (cd apk && sha256sum -c app-release.apk.sha256)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture authenticated DEV navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
+          APP_ROLE: ${{ inputs.role }}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zangar-${{ inputs.role }}-signed-in-dev-${{ inputs.apk_run_id }}
+          path: shots/*.png
+          retention-days: 14
+          if-no-files-found: error
