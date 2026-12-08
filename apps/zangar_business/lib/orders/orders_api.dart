@@ -14,6 +14,14 @@ abstract class OrdersApi {
   Future<List<Specialist>> specialists();
   Future<Order> act(String id, OrderAction action);
 
+  /// Adds a specialist by name (the login account is linked by ZANGAR).
+  Future<Specialist> addSpecialist(String name);
+  Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available});
+
+  /// Working days; empty = no schedule (every day within each service's hours).
+  Future<List<WorkDay>> schedule();
+  Future<List<WorkDay>> saveSchedule(List<WorkDay> days);
+
   /// Assigns or replaces the specialist.
   Future<Order> assign(String id, String specialistId);
 
@@ -48,9 +56,9 @@ class HttpOrdersApi implements OrdersApi {
   final AuthorizedSend send;
   final Duration timeout; // Render Free may need about a minute to wake up
 
-  Future<Object?> _json(http.BaseRequest Function() build) async {
+  Future<Object?> _json(http.BaseRequest Function() build, {Set<int> ok = const {200}}) async {
     final res = await send(build).timeout(timeout);
-    if (res.statusCode == 200) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    if (ok.contains(res.statusCode)) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
     var code = 'http_${res.statusCode}';
     String? cid;
     try {
@@ -76,16 +84,45 @@ class HttpOrdersApi implements OrdersApi {
   @override
   Future<List<Specialist>> specialists() async {
     final body = await _json(() => _req('GET', '/api/v1/partner/specialists'));
-    return [
-      for (final j in body as List<dynamic>)
-        Specialist(
-          id: (j as Map<String, dynamic>)['id'] as String,
-          name: j['name'] as String,
-          linked: (j['linked'] as bool?) ?? false,
-          active: (j['active'] as bool?) ?? true,
-        ),
-    ];
+    return [for (final j in body as List<dynamic>) _specialist(j as Map<String, dynamic>)];
   }
+
+  static Specialist _specialist(Map<String, dynamic> j) => Specialist(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        linked: (j['linked'] as bool?) ?? false,
+        active: (j['active'] as bool?) ?? true,
+        available: (j['available'] as bool?) ?? true,
+      );
+
+  @override
+  Future<Specialist> addSpecialist(String name) async {
+    final body = await _json(() => _req('POST', '/api/v1/partner/specialists')
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'name': name.trim()}), ok: const {200, 201});
+    return _specialist(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available}) async {
+    final body = await _json(() => _req('PUT', '/api/v1/partner/specialists/$id')
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'name': name.trim(), 'active': active, 'available': available}));
+    return _specialist(body as Map<String, dynamic>);
+  }
+
+  static List<WorkDay> _days(Object? body) => [
+        for (final j in ((body as Map<String, dynamic>)['days'] as List<dynamic>).cast<Map<String, dynamic>>())
+          WorkDay(weekday: (j['weekday'] as num).toInt(), start: j['start'] as String, end: j['end'] as String),
+      ];
+
+  @override
+  Future<List<WorkDay>> schedule() async => _days(await _json(() => _req('GET', '/api/v1/partner/schedule')));
+
+  @override
+  Future<List<WorkDay>> saveSchedule(List<WorkDay> days) async => _days(await _json(() => _req('PUT', '/api/v1/partner/schedule')
+    ..headers['Content-Type'] = 'application/json'
+    ..body = jsonEncode({'days': [for (final d in days) {'weekday': d.weekday, 'start': d.start, 'end': d.end}]})));
 
   @override
   Future<Order> act(String id, OrderAction action) async {

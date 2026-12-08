@@ -288,9 +288,21 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   late final _end = TextEditingController(text: widget.existing?.workEnd ?? '20:00');
   late int _slot = widget.existing?.slotMinutes ?? 60;
   late bool _active = widget.existing?.active ?? true;
+  late String? _category = widget.existing?.categoryId;
+  List<ServiceCategory> _categories = const [];
   bool _sending = false;
   String? _error;
   Set<String> _invalid = {};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api.categories().then((c) {
+      if (mounted) setState(() => _categories = c);
+    }).catchError((_) {
+      // the category is optional: the form stays usable without the list
+    });
+  }
 
   @override
   void dispose() {
@@ -313,7 +325,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     if (lines.length > 12 || lines.any((l) => l.length > 120)) bad.add('included');
     setState(() => _invalid = bad);
     if (bad.isNotEmpty) return null;
-    return OfferInput(title: _title.text, summary: _summary.text, priceFrom: price!, masterName: _master.text, included: lines, workStart: _start.text.trim(), workEnd: _end.text.trim(), slotMinutes: _slot);
+    return OfferInput(title: _title.text, summary: _summary.text, priceFrom: price!, masterName: _master.text, included: lines, workStart: _start.text.trim(), workEnd: _end.text.trim(), slotMinutes: _slot, categoryId: _category);
   }
 
   Future<void> _save() async {
@@ -407,6 +419,20 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
           const SizedBox(width: ZSpace.md),
           Expanded(child: TextField(key: const Key('svc-end'), controller: _end, keyboardType: TextInputType.datetime, decoration: InputDecoration(labelText: s['svcToTime'], errorText: err('end', 'svcTimeInvalid')))),
         ]),
+        if (_categories.isNotEmpty) ...[
+          const SizedBox(height: ZSpace.md),
+          DropdownButtonFormField<String?>(
+            key: const Key('svc-category'),
+            initialValue: _categories.any((c) => c.id == _category) ? _category : null,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: s['svcCategory']),
+            items: [
+              DropdownMenuItem<String?>(value: null, child: Text(s['svcNoCategory'])),
+              for (final c in _categories) DropdownMenuItem<String?>(value: c.id, child: Text(c.title(s.lang))),
+            ],
+            onChanged: (v) => setState(() => _category = v),
+          ),
+        ],
         const SizedBox(height: ZSpace.md),
         DropdownButtonFormField<int>(
           key: const Key('svc-slot'),

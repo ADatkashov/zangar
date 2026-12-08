@@ -14,7 +14,9 @@ import 'support.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
 class FakeBackend implements ServiceCatalog, BookingApi {
-  FakeBackend({this.services = const [], this.listError, this.slotError});
+  FakeBackend({this.services = const [], this.listError, this.slotError, this.categories = const []});
+
+  List<OfferCategory> categories;
 
   List<ServiceOffer> services;
   Object? listError;
@@ -35,6 +37,9 @@ class FakeBackend implements ServiceCatalog, BookingApi {
     if (listError != null) return Future.error(listError!);
     return Future.value(services);
   }
+
+  @override
+  Future<List<OfferCategory>> listCategories() async => categories;
 
   @override
   Future<List<TimeSlot>> slots(String serviceId, DateTime day) async {
@@ -202,6 +207,30 @@ void main() {
     b.listGate!.complete([electrician]);
     await pause(t);
     expect(find.byKey(const Key('loading')), findsNothing);
+    expect(find.text('Электрик'), findsOneWidget);
+  });
+
+  testWidgets('category chips narrow the list; without categories the list is plain', (t) async {
+    const plumber = ServiceOffer(id: 's2', title: 'Сантехник', summary: 'Трубы', priceFromTenge: 6000, masterName: 'Нурлан', categoryId: 'c2');
+    final tagged = ServiceOffer(id: electrician.id, title: electrician.title, summary: electrician.summary, priceFromTenge: electrician.priceFromTenge, masterName: electrician.masterName, categoryId: 'c1');
+    final b = FakeBackend(services: [tagged, plumber], categories: const [
+      OfferCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical'),
+      OfferCategory(id: 'c2', titleRu: 'Сантехника', titleKk: 'Сантехника', titleEn: 'Plumbing'),
+    ]);
+    await signedIn(t, b);
+    await pause(t);
+    expect(find.text('Электрик'), findsOneWidget);
+    expect(find.text('Сантехник'), findsOneWidget);
+    await t.drag(find.byKey(const Key('category-chips')), const Offset(-200, 0));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('category-c2')));
+    await t.pumpAndSettle();
+    expect(find.text('Электрик'), findsNothing);
+    expect(find.text('Сантехник'), findsOneWidget);
+    await t.drag(find.byKey(const Key('category-chips')), const Offset(400, 0));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('category-all')));
+    await t.pumpAndSettle();
     expect(find.text('Электрик'), findsOneWidget);
   });
 

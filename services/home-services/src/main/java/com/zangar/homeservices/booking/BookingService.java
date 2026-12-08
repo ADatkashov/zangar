@@ -51,7 +51,7 @@ public class BookingService {
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
 
-    public List<ServiceView> services(String city) { return repo.activeOffers(city); }
+    public List<ServiceView> services(String city, UUID category) { return repo.activeOffers(city, category); }
 
     public ServiceView service(UUID id) {
         return repo.activeOffer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
@@ -65,7 +65,7 @@ public class BookingService {
         if (date.isBefore(today) || date.isAfter(today.plusDays(HORIZON_DAYS))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "date_out_of_range", "Date is outside the booking window");
         }
-        List<Instant> grid = grid(offer, date);
+        List<Instant> grid = gridFor(offer, date);
         if (grid.isEmpty()) return List.of();
         Set<Instant> busy = repo.liveSlots(offer.id(), grid.get(0), grid.get(grid.size() - 1).plusSeconds(1));
         Instant now = clock.instant();
@@ -74,6 +74,19 @@ public class BookingService {
             out.add(new SlotView(BookingRepository.iso(s), s.isAfter(now) && !busy.contains(s)));
         }
         return out;
+    }
+
+    /** The offer's grid narrowed by the partner's work schedule (no schedule rows = unchanged). */
+    private List<Instant> gridFor(Offer o, LocalDate date) {
+        List<ScheduleDay> schedule = repo.schedule(o.partnerId());
+        if (schedule.isEmpty()) return grid(o, date);
+        ScheduleDay day = schedule.stream().filter(d -> d.weekday() == date.getDayOfWeek().getValue()).findFirst().orElse(null);
+        if (day == null) return List.of();
+        LocalTime from = LocalTime.parse(day.start()), to = LocalTime.parse(day.end());
+        return grid(o, date).stream().filter(i -> {
+            LocalTime t = i.atZone(ZONE).toLocalTime();
+            return !t.isBefore(from) && !t.plusMinutes(o.slotMinutes()).isAfter(to);
+        }).toList();
     }
 
     static List<Instant> grid(Offer o, LocalDate date) {
@@ -103,7 +116,7 @@ public class BookingService {
         Instant slot = req.slot().toInstant();
         LocalDate day = slot.atZone(ZONE).toLocalDate();
         LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !grid(offer, day).contains(slot)) {
+        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
         try {
@@ -178,7 +191,7 @@ public class BookingService {
         Instant slot = requested.toInstant();
         LocalDate day = slot.atZone(ZONE).toLocalDate();
         LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !grid(offer, day).contains(slot)) {
+        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
@@ -251,6 +264,40 @@ public class BookingService {
 
     public List<SpecialistView> specialists(String subject) { return repo.specialistsOf(partner(subject)); }
 
+    @Transactional
+    public SpecialistView partnerCreateSpecialist(String subject, PartnerCreateSpecialist req) {
+        UUID partner = partner(subject);
+        UUID id = repo.createSpecialist(partner, req.name().strip(), null);
+        return new SpecialistView(id, req.name().strip(), false, true, true);
+    }
+
+    @Transactional
+    public SpecialistView updateSpecialist(String subject, UUID id, UpdateSpecialist req) {
+        UUID partner = partner(subject);
+        SpecialistView current = repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        if (current.active() && !req.active() && repo.liveJobsOf(id) > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "has_live_jobs", "Reassign the specialist's current jobs first");
+        }
+        repo.updateSpecialist(partner, id, req.name().strip(), req.active(), req.available());
+        return new SpecialistView(id, req.name().strip(), current.linked(), req.active(), req.available());
+    }
+
+    public Schedule schedule(String subject) { return new Schedule(repo.schedule(partner(subject))); }
+
+    @Transactional
+    public Schedule replaceSchedule(String subject, Schedule req) {
+        UUID partner = partner(subject);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (ScheduleDay d : req.days()) {
+            if (!seen.add(d.weekday())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_schedule", "A weekday may appear once");
+            if (!LocalTime.parse(d.end()).isAfter(LocalTime.parse(d.start()))) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_schedule", "The end must be after the start");
+            }
+        }
+        repo.replaceSchedule(partner, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
+        return new Schedule(repo.schedule(partner));
+    }
+
     // ---- pro (specialist; scope = the specialist row linked to the token subject) ----------------------------------
 
     private UUID specialist(String subject) {
@@ -296,8 +343,17 @@ public class BookingService {
         if (!we.isAfter(ws) || Duration.between(ws, we).toMinutes() < slot) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_hours", "Working hours must fit at least one slot");
         }
+        checkCategory(req.categoryId());
         return service(repo.createOffer(partner, req));
     }
+
+    private void checkCategory(UUID categoryId) {
+        if (categoryId != null && !repo.categoryActive(categoryId)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_category", "Unknown or inactive category");
+        }
+    }
+
+    public List<CategoryView> categories() { return repo.categories(true); }
 
     /** Idempotent. Only the owning partner can deactivate; another tenant's offer is indistinguishable from a missing one. */
     @Transactional
@@ -322,6 +378,7 @@ public class BookingService {
         if (scheduleChanged && repo.openFutureBookings(id) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "schedule_locked", "Working hours cannot change while future requests hold slots");
         }
+        checkCategory(req.categoryId());
         repo.updateOffer(partner, id, req, ws, we, slot);
         return repo.offerOf(partner, id).orElseThrow();
     }
@@ -353,11 +410,41 @@ public class BookingService {
         String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
         try {
             UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
-            return new SpecialistView(id, req.name().strip(), sub != null, true);
+            return new SpecialistView(id, req.name().strip(), sub != null, true, true);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
         }
     }
+
+
+    public List<ControlOrderView> controlOrders(String status) {
+        if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
+        return repo.controlOrders(status, 200);
+    }
+
+    public List<CategoryView> controlCategories() { return repo.categories(false); }
+
+    @Transactional
+    public CategoryView createCategory(CategoryInput in) {
+        UUID id = repo.createCategory(in);
+        return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Transactional
+    public CategoryView updateCategory(UUID id, CategoryInput in) {
+        if (!repo.updateCategory(id, in)) throw new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
+        return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    public List<ControlServiceView> controlServices() { return repo.controlServices(); }
+
+    @Transactional
+    public List<ControlServiceView> setServiceActive(UUID id, boolean active) {
+        if (!repo.setOfferActive(id, active)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        return repo.controlServices();
+    }
+
+    public List<ControlClientView> controlClients() { return repo.controlClients(); }
 
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw notFound();
@@ -490,6 +577,17 @@ public class BookingService {
 
     public PhotoViewUrl partnerPhotoUrl(String subject, UUID id, UUID photoId) {
         repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return photoUrl(id, photoId);
+    }
+
+    /** Control reviews evidence of any order (disputes). Same private bucket and short-lived URLs as everyone else. */
+    public List<PhotoView> controlPhotos(UUID id) {
+        repo.offerIdOf(id).orElseThrow(BookingService::notFound);
+        return repo.photos(id, true);
+    }
+
+    public PhotoViewUrl controlPhotoUrl(UUID id, UUID photoId) {
+        repo.offerIdOf(id).orElseThrow(BookingService::notFound);
         return photoUrl(id, photoId);
     }
 

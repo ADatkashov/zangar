@@ -25,9 +25,17 @@ class BookingControllers {
 
     @GetMapping("/services")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city) {
-        return service.services(city.strip().toLowerCase());
+    List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city, @RequestParam(required = false) UUID category) {
+        return service.services(city.strip().toLowerCase(), category);
     }
+
+    @GetMapping("/categories")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<CategoryView> categories() { return service.categories(); }
+
+    @GetMapping("/partner/categories")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<CategoryView> partnerCategories() { return service.categories(); }
 
     @GetMapping("/services/{id}")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
@@ -106,6 +114,26 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<SpecialistView> specialists(@AuthenticationPrincipal Jwt jwt) { return service.specialists(jwt.getSubject()); }
 
+    @PostMapping("/partner/specialists")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<SpecialistView> partnerCreateSpecialist(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PartnerCreateSpecialist body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.partnerCreateSpecialist(jwt.getSubject(), body));
+    }
+
+    @PutMapping("/partner/specialists/{id}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    SpecialistView updateSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateSpecialist body) {
+        return service.updateSpecialist(jwt.getSubject(), id, body);
+    }
+
+    @GetMapping("/partner/schedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Schedule schedule(@AuthenticationPrincipal Jwt jwt) { return service.schedule(jwt.getSubject()); }
+
+    @PutMapping("/partner/schedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Schedule replaceSchedule(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Schedule body) { return service.replaceSchedule(jwt.getSubject(), body); }
+
     @GetMapping("/partner/services")
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<ServiceView> partnerServices(@AuthenticationPrincipal Jwt jwt) { return service.partnerOffers(jwt.getSubject()); }
@@ -174,6 +202,40 @@ class BookingControllers {
     ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createSpecialist(id, body));
     }
+
+    @GetMapping("/control/categories")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<CategoryView> controlCategories() { return service.controlCategories(); }
+
+    @PostMapping("/control/categories")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ResponseEntity<CategoryView> createCategory(@Valid @RequestBody CategoryInput body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCategory(body));
+    }
+
+    @PutMapping("/control/categories/{id}")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return service.updateCategory(id, body); }
+
+    @GetMapping("/control/services")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlServiceView> controlServices() { return service.controlServices(); }
+
+    @PostMapping("/control/services/{id}/activate")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlServiceView> controlActivate(@PathVariable UUID id) { return service.setServiceActive(id, true); }
+
+    @PostMapping("/control/services/{id}/deactivate")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
+
+    @GetMapping("/control/clients")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlClientView> controlClients() { return service.controlClients(); }
+
+    @GetMapping("/control/booking-requests")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlOrderView> controlOrders(@RequestParam(required = false) String status) { return service.controlOrders(status); }
 
     @GetMapping("/control/booking-requests/{id}/events")
     @PreAuthorize("hasAuthority('ROLE_control')")
@@ -260,6 +322,14 @@ class BookingControllers {
     PhotoViewUrl partnerPhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
         return service.partnerPhotoUrl(jwt.getSubject(), id, photoId);
     }
+
+    @GetMapping("/control/booking-requests/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<PhotoView> controlPhotos(@PathVariable UUID id) { return service.controlPhotos(id); }
+
+    @GetMapping("/control/booking-requests/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) { return service.controlPhotoUrl(id, photoId); }
 
     // ---- reviews and disputes -------------------------------------------------------------------------------------
 

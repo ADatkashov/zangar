@@ -18,13 +18,16 @@ class FakeServices implements ServicesApi {
   final calls = <String>[];
 
   @override
+  Future<List<ServiceCategory>> categories() async => const [ServiceCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical')];
+
+  @override
   Future<List<OfferService>> list() async {
     if (listError != null) throw listError!;
     return List.of(items);
   }
 
   OfferService _from(String id, OfferInput i, bool active) =>
-      OfferService(id: id, title: i.title.trim(), summary: i.summary.trim(), priceFrom: i.priceFrom, masterName: i.masterName.trim(), included: i.included, workStart: i.workStart, workEnd: i.workEnd, slotMinutes: i.slotMinutes, active: active);
+      OfferService(id: id, title: i.title.trim(), summary: i.summary.trim(), priceFrom: i.priceFrom, masterName: i.masterName.trim(), included: i.included, workStart: i.workStart, workEnd: i.workEnd, slotMinutes: i.slotMinutes, active: active, categoryId: i.categoryId);
 
   @override
   Future<OfferService> create(OfferInput input) async {
@@ -37,7 +40,7 @@ class FakeServices implements ServicesApi {
 
   @override
   Future<OfferService> update(String id, OfferInput input) async {
-    calls.add('update:$id:${input.priceFrom}:${input.workStart}');
+    calls.add('update:$id:${input.priceFrom}:${input.workStart}:${input.categoryId}');
     if (saveError != null) throw saveError!;
     final o = _from(id, input, items.firstWhere((x) => x.id == id).active);
     items = [for (final x in items) x.id == id ? o : x];
@@ -84,9 +87,15 @@ void main() {
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('svc-price')), '9500');
+    await t.ensureVisible(find.byKey(const Key('svc-category')));
+    await t.tap(find.byKey(const Key('svc-category')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Электрика').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
-    expect(api.calls, ['update:o1:9500:09:00']);
+    expect(api.calls, ['update:o1:9500:09:00:c1']);
     expect(find.textContaining('9 500 ₸'), findsOneWidget);
   });
 
@@ -100,6 +109,7 @@ void main() {
     expect(find.byKey(const Key('services-empty')), findsOneWidget);
     await t.tap(find.byKey(const Key('add-service')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
     expect(api.calls, isEmpty); // nothing is sent while the form is invalid
@@ -109,11 +119,13 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-price')), '12000');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await t.enterText(find.byKey(const Key('svc-start')), '25:00');
+    await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
     expect(find.text('Формат ЧЧ:ММ'), findsOneWidget);
     expect(api.calls, isEmpty);
     await t.enterText(find.byKey(const Key('svc-start')), '09:30');
+    await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
     expect(api.calls, ['create:Сантехник:12000']);
@@ -127,16 +139,20 @@ void main() {
     await t.pumpAndSettle();
     api.saveError = const ServicesApiException(409, 'schedule_locked');
     await t.enterText(find.byKey(const Key('svc-end')), '14:00');
+    await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('svc-error')), 100, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('svc-error')), findsOneWidget);
     expect(find.textContaining('Часы работы нельзя менять'), findsOneWidget);
     api.saveError = null;
     await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.byKey(const Key('svc-toggle')));
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     expect(api.calls.last, 'active:o1:false');
     expect(find.text('Вернуть в каталог'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('svc-toggle')));
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     expect(api.calls.last, 'active:o1:true');

@@ -97,6 +97,12 @@ class PhotoApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.url").value("https://storage.test/view/bookings/" + a.id() + "/" + pid)).andExpect(jsonPath("$.expiresAt").exists());
         mvc.perform(get(viewPartner).with(BookingApiTest.as(a.business(), "business"))).andExpect(status().isOk());
         mvc.perform(get(viewPro).with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isOk());
+        // Control reviews evidence of any order (dispute handling); nobody else may use the control paths.
+        mvc.perform(get("/api/v1/control/booking-requests/" + a.id() + "/photos").with(BookingApiTest.control())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/control/booking-requests/" + a.id() + "/photos/" + pid + "/view").with(BookingApiTest.control())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://storage.test/view/bookings/" + a.id() + "/" + pid));
+        mvc.perform(get("/api/v1/control/booking-requests/" + b.id() + "/photos/" + pid + "/view").with(BookingApiTest.control())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/control/booking-requests/" + a.id() + "/photos").with(BookingApiTest.as(a.business(), "business"))).andExpect(status().isForbidden());
         // another customer, partner, specialist, wrong role, anonymous, photo id of a different booking
         mvc.perform(get(viewClient).with(BookingApiTest.as(b.client(), "consumer"))).andExpect(status().isNotFound());
         mvc.perform(get(viewPartner).with(BookingApiTest.as(b.business(), "business"))).andExpect(status().isNotFound());

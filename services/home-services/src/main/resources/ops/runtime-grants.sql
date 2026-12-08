@@ -3,7 +3,7 @@
 -- lower-case identifier). Flyway history and every other object are intentionally not granted; DELETE/TRUNCATE are not granted either
 -- (requests are cancelled/declined by status, never removed).
 GRANT USAGE ON SCHEMA public TO :runtime_role;
-GRANT SELECT, INSERT, UPDATE ON partner, partner_member, service_offer, booking_request, specialist, estimate, booking_photo, review, dispute TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON partner, partner_member, service_offer, booking_request, specialist, estimate, booking_photo, review, dispute, service_category TO :runtime_role;
 -- booking_event is an append-only audit trail: no UPDATE, no DELETE for the runtime role.
 GRANT SELECT, INSERT ON booking_event TO :runtime_role;
 -- completion_confirmation is insert-only: a confirmation is never changed or removed.
@@ -14,5 +14,7 @@ GRANT SELECT, INSERT, UPDATE ON user_profile TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON user_notification_state TO :runtime_role;
 -- support_request is never deleted: Control answers it, the customer reads the answer.
 GRANT SELECT, INSERT, UPDATE ON support_request TO :runtime_role;
+-- partner_schedule is configuration the partner replaces as a whole: DELETE is needed.
+GRANT SELECT, INSERT, UPDATE, DELETE ON partner_schedule TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;

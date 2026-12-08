@@ -23,7 +23,7 @@ public final class Dtos {
     public record Hours(String start, String end) {}
 
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
-                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active) {}
+                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId) {}
 
     public record SlotView(String start, boolean available) {}
 
@@ -50,7 +50,8 @@ public final class Dtos {
             @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
             LocalTime workStart,
             LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes) {}
+            @Min(15) @Max(480) Integer slotMinutes,
+            UUID categoryId) {}
 
     /** Editable fields of an existing offer. The city, rating and review count are never edited by the partner. */
     public record UpdateOffer(
@@ -61,7 +62,19 @@ public final class Dtos {
             @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
             LocalTime workStart,
             LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes) {}
+            @Min(15) @Max(480) Integer slotMinutes,
+            UUID categoryId) {}
+
+    public record CategoryView(UUID id, String titleRu, String titleKk, String titleEn, int sortOrder, boolean active) {}
+
+    public record CategoryInput(@NotBlank @Size(max = 60) String titleRu, @NotBlank @Size(max = 60) String titleKk,
+                                @NotBlank @Size(max = 60) String titleEn, @Min(0) @Max(10000) Integer sortOrder, Boolean active) {}
+
+    /** Control's catalog row: an offer with its partner. */
+    public record ControlServiceView(UUID id, String title, String partnerName, String city, int priceFrom, boolean active, UUID categoryId) {}
+
+    /** Control's client row: a customer who placed orders. The phone number stays in Identity; no order content is shown. */
+    public record ControlClientView(String subject, String displayName, int orders, String lastOrderAt) {}
 
     public record CreatePartner(@NotBlank @Size(max = 120) String name, @NotBlank @Size(max = 128) String memberSubject) {}
 
@@ -78,13 +91,32 @@ public final class Dtos {
 
     public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
 
-    public record SpecialistView(UUID id, String name, boolean linked, boolean active) {}
+    public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available) {}
+
+    /** The partner adds a specialist by name; linking a login account stays with Control. */
+    public record PartnerCreateSpecialist(@NotBlank @Size(max = 120) String name) {}
+
+    /** Full replacement of the editable fields. */
+    public record UpdateSpecialist(@NotBlank @Size(max = 120) String name, @NotNull Boolean active, @NotNull Boolean available) {}
+
+    /** One working day; times are HH:mm in Asia/Almaty. */
+    public record ScheduleDay(@NotNull @Min(1) @Max(7) Integer weekday,
+                              @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String start,
+                              @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String end) {}
+
+    /** An empty list means no schedule: every day within each offer's own hours. */
+    public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
+
 
     /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
                              String note, int version) {}
 
     /** Consumer-visible timeline entry: no actor identity. */
+    /** Control's order list: every tenant, no customer identity. */
+    public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
+                                   String slot, String street, String apartment, String createdAt) {}
+
     public record TimelineEntry(String action, String status, String at) {}
 
     /** Control audit entry. */

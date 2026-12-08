@@ -1,0 +1,108 @@
+import 'package:http/http.dart' as http;
+
+import '../disputes/disputes_api.dart';
+
+/// One order as Control sees it: every partner, no customer identity.
+class ControlOrder {
+  const ControlOrder({required this.id, required this.status, required this.serviceTitle, required this.partnerName, this.specialistName, required this.slot, required this.street, required this.apartment, required this.createdAt});
+  final String id;
+
+  /// Wire value: pending | confirmed | declined | cancelled | assigned | accepted | en_route | arrived | in_progress | completed.
+  final String status;
+  final String serviceTitle;
+  final String partnerName;
+  final String? specialistName;
+  final DateTime slot;
+  final String street;
+  final String apartment;
+  final DateTime createdAt;
+
+  String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
+  bool get isOpen => !const {'declined', 'cancelled', 'completed'}.contains(status);
+}
+
+/// One row of the order's audit trail. The actor's subject is never shown, only the role.
+class AuditEvent {
+  const AuditEvent({required this.action, required this.actorRole, this.fromStatus, required this.toStatus, this.detail, required this.at});
+  final String action;
+  final String actorRole;
+  final String? fromStatus;
+  final String toStatus;
+  final String? detail;
+  final DateTime at;
+}
+
+class ControlPhoto {
+  const ControlPhoto({required this.id, required this.kind, required this.sizeBytes});
+  final String id;
+  final String kind;
+  final int sizeBytes;
+}
+
+abstract class ControlOrdersApi {
+  /// Newest first; [status] narrows the list (server side).
+  Future<List<ControlOrder>> list({String? status});
+  Future<List<AuditEvent>> events(String id);
+  Future<List<ControlPhoto>> photos(String id);
+
+  /// A fresh short-lived read URL. A credential: ask on every view, never store or log it.
+  Future<String> photoViewUrl(String id, String photoId);
+}
+
+class HttpControlOrdersApi implements ControlOrdersApi {
+  HttpControlOrdersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  final String baseUrl;
+  final AuthorizedSend send;
+  final Duration timeout;
+
+  Future<Object?> _get(String path) => controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json');
+
+  static DateTime _w(String iso) => HttpDisputesApi.wall(iso);
+
+  @override
+  Future<List<ControlOrder>> list({String? status}) async {
+    final body = await _get('/api/v1/control/booking-requests${status == null ? '' : '?status=$status'}');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        ControlOrder(
+          id: j['id'] as String,
+          status: j['status'] as String,
+          serviceTitle: j['serviceTitle'] as String,
+          partnerName: j['partnerName'] as String,
+          specialistName: j['specialistName'] as String?,
+          slot: _w(j['slot'] as String),
+          street: (j['street'] as String?) ?? '',
+          apartment: (j['apartment'] as String?) ?? '',
+          createdAt: _w(j['createdAt'] as String),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<AuditEvent>> events(String id) async {
+    final body = await _get('/api/v1/control/booking-requests/$id/events');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        AuditEvent(
+          action: j['action'] as String,
+          actorRole: j['actorRole'] as String,
+          fromStatus: j['fromStatus'] as String?,
+          toStatus: j['toStatus'] as String,
+          detail: j['detail'] as String?,
+          at: _w(j['at'] as String),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<ControlPhoto>> photos(String id) async {
+    final body = await _get('/api/v1/control/booking-requests/$id/photos');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        if (j['status'] == 'uploaded') ControlPhoto(id: j['id'] as String, kind: (j['kind'] as String?) ?? 'evidence', sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt()),
+    ];
+  }
+
+  @override
+  Future<String> photoViewUrl(String id, String photoId) async => ((await _get('/api/v1/control/booking-requests/$id/photos/$photoId/view')) as Map<String, dynamic>)['url'] as String;
+}

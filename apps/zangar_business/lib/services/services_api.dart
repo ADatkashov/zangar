@@ -17,6 +17,7 @@ class OfferService {
     required this.workEnd,
     required this.slotMinutes,
     required this.active,
+    this.categoryId,
   });
   final String id;
   final String title;
@@ -30,11 +31,22 @@ class OfferService {
   final String workEnd;
   final int slotMinutes;
   final bool active;
+  final String? categoryId;
+}
+
+/// A catalog category the owner can file an offer under.
+class ServiceCategory {
+  const ServiceCategory({required this.id, required this.titleRu, required this.titleKk, required this.titleEn});
+  final String id;
+  final String titleRu;
+  final String titleKk;
+  final String titleEn;
+  String title(String lang) => switch (lang) { 'kk' => titleKk, 'en' => titleEn, _ => titleRu };
 }
 
 /// What the owner types in the form. Rating, reviews and city are never sent for an edit.
 class OfferInput {
-  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes});
+  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId});
   final String title;
   final String summary;
   final int priceFrom;
@@ -43,6 +55,7 @@ class OfferInput {
   final String workStart;
   final String workEnd;
   final int slotMinutes;
+  final String? categoryId;
 }
 
 class ServicesApiException implements Exception {
@@ -61,6 +74,9 @@ class ServicesApiException implements Exception {
 
 abstract class ServicesApi {
   Future<List<OfferService>> list();
+
+  /// Active catalog categories; empty when the server has none or cannot answer.
+  Future<List<ServiceCategory>> categories();
   Future<OfferService> create(OfferInput input);
   Future<OfferService> update(String id, OfferInput input);
   Future<OfferService> setActive(String id, {required bool active});
@@ -110,6 +126,7 @@ class HttpServicesApi implements ServicesApi {
         'workStart': i.workStart,
         'workEnd': i.workEnd,
         'slotMinutes': i.slotMinutes,
+        'categoryId': i.categoryId,
       };
 
   static OfferService _service(Map<String, dynamic> j) {
@@ -126,6 +143,7 @@ class HttpServicesApi implements ServicesApi {
       workEnd: hhmm(hours['end'], '20:00'),
       slotMinutes: (j['slotMinutes'] as num?)?.toInt() ?? 60,
       active: (j['active'] as bool?) ?? true,
+      categoryId: j['categoryId'] as String?,
     );
   }
 
@@ -133,6 +151,15 @@ class HttpServicesApi implements ServicesApi {
   Future<List<OfferService>> list() async {
     final body = await _json(() => _req('GET', '/api/v1/partner/services'));
     return [for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>()) _service(j)];
+  }
+
+  @override
+  Future<List<ServiceCategory>> categories() async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/categories'));
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        ServiceCategory(id: j['id'] as String, titleRu: j['titleRu'] as String, titleKk: j['titleKk'] as String, titleEn: j['titleEn'] as String),
+    ];
   }
 
   @override

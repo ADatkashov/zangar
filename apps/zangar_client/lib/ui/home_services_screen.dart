@@ -21,6 +21,9 @@ class HomeServicesScreen extends StatefulWidget {
 class _HomeServicesScreenState extends State<HomeServicesScreen> {
   late final TextEditingController _c = TextEditingController(text: widget.initialQuery);
   late String _q = widget.initialQuery.trim().toLowerCase();
+  String? _category;
+  List<OfferCategory> _categories = const [];
+  bool _categoriesAsked = false;
 
   @override
   void dispose() {
@@ -33,6 +36,13 @@ class _HomeServicesScreenState extends State<HomeServicesScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final scope = BookingScope.of(context);
+    if (!_categoriesAsked) {
+      _categoriesAsked = true;
+      // The chips are an optional refinement: a failure leaves the plain list.
+      scope.catalog.listCategories().then((c) {
+        if (mounted) setState(() => _categories = c);
+      }).catchError((_) {});
+    }
     return Scaffold(
       appBar: AppBar(title: Text(s['homeServices'])),
       body: ListView(
@@ -45,6 +55,27 @@ class _HomeServicesScreenState extends State<HomeServicesScreen> {
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
             decoration: InputDecoration(hintText: s['search'], prefixIcon: const Icon(Icons.search)),
           ),
+          if (_categories.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.sm),
+            SizedBox(
+              height: 44,
+              child: ListView(
+                key: const Key('category-chips'),
+                scrollDirection: Axis.horizontal,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: ZSpace.xs),
+                    child: ChoiceChip(key: const Key('category-all'), label: Text(s['categoryAll']), selected: _category == null, onSelected: (_) => setState(() => _category = null)),
+                  ),
+                  for (final c in _categories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: ZSpace.xs),
+                      child: ChoiceChip(key: Key('category-${c.id}'), label: Text(c.title(s.lang)), selected: _category == c.id, onSelected: (_) => setState(() => _category = c.id)),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: ZSpace.lg),
           Text(s['services'], style: t.headlineSmall),
           const SizedBox(height: ZSpace.sm),
@@ -53,7 +84,10 @@ class _HomeServicesScreenState extends State<HomeServicesScreen> {
             emptyTitle: s['emptyServicesTitle'],
             emptyBody: s['emptyServicesBody'],
             builder: (context, all) {
-              final list = _q.isEmpty ? all : all.where((e) => e.title.toLowerCase().contains(_q) || e.summary.toLowerCase().contains(_q)).toList();
+              final list = [
+                for (final e in all)
+                  if ((_category == null || e.categoryId == _category) && (_q.isEmpty || e.title.toLowerCase().contains(_q) || e.summary.toLowerCase().contains(_q))) e,
+              ];
               return Column(children: [
                 for (final o in list)
                   Padding(

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.12.0
+  version: 1.16.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -24,10 +24,17 @@ paths:
       summary: Active services of a city (role consumer)
       parameters:
         - {name: city, in: query, required: false, schema: {type: string, default: almaty}}
+        - {name: category, in: query, required: false, schema: {type: string, format: uuid}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Service'}}}}}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+  /api/v1/categories:
+    get:
+      operationId: listCategories
+      summary: Active catalog categories, ordered (role consumer)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Category'}}}}}
   /api/v1/services/{id}:
     get:
       operationId: getService
@@ -217,6 +224,36 @@ paths:
       responses:
         '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Specialist'}}}}}
         '403': {description: "not_a_partner"}
+    post:
+      operationId: createPartnerSpecialist
+      summary: Business - add a specialist by name (linking a login account stays with Control)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerCreateSpecialist'}}}}
+      responses:
+        '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '403': {description: "not_a_partner"}
+  /api/v1/partner/specialists/{id}:
+    put:
+      operationId: updatePartnerSpecialist
+      summary: Business - rename, deactivate (employment) or switch availability (shift). Deactivating is refused while the specialist has live jobs.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateSpecialist'}}}}
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '404': {description: "specialist_not_found (also another partner's)"}
+        '409': {description: "has_live_jobs"}
+  /api/v1/partner/schedule:
+    get:
+      operationId: getPartnerSchedule
+      summary: Business - working days. An empty list means no schedule (every day within each offer's hours).
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+    put:
+      operationId: replacePartnerSchedule
+      summary: Business - replace the working days (weekday 1 = Monday .. 7 = Sunday, HH:mm Asia/Almaty). Only listed days are bookable.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '422': {description: "invalid_schedule"}
   /api/v1/pro/jobs:
     get:
       operationId: listProJobs
@@ -290,6 +327,69 @@ paths:
         '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
         '404': {description: "partner_not_found"}
         '409': {description: "already_linked"}
+  /api/v1/partner/categories:
+    get:
+      operationId: partnerListCategories
+      summary: Active catalog categories, ordered (role business)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Category'}}}}}
+  /api/v1/control/categories:
+    get:
+      operationId: controlListCategories
+      summary: Control - every category including inactive ones (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Category'}}}}}
+    post:
+      operationId: controlCreateCategory
+      summary: Control - add a category
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CategoryInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Category'}}}}
+  /api/v1/control/categories/{id}:
+    put:
+      operationId: controlUpdateCategory
+      summary: Control - edit a category; active=false hides it from the catalog
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CategoryInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Category'}}}}
+        '404': {description: category_not_found}
+  /api/v1/control/services:
+    get:
+      operationId: controlListServices
+      summary: Control - every offer with its partner, including inactive ones
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
+  /api/v1/control/services/{id}/activate:
+    post:
+      operationId: controlActivateService
+      summary: Control - show an offer in the catalog again; returns the refreshed list
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
+        '404': {description: service_not_found}
+  /api/v1/control/services/{id}/deactivate:
+    post:
+      operationId: controlDeactivateService
+      summary: Control - hide an offer from the catalog (existing orders are untouched); returns the refreshed list
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
+        '404': {description: service_not_found}
+  /api/v1/control/clients:
+    get:
+      operationId: controlListClients
+      summary: Control - customers who placed orders (name when set, order count, last order); no phone or order content
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlClient'}}}}}
+  /api/v1/control/booking-requests:
+    get:
+      operationId: listControlBookingRequests
+      summary: Control - every order across partners, newest first, at most 200, optionally narrowed by status (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, required: false, schema: {$ref: '#/components/schemas/Status'}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlOrder'}}}}}
+        '422': {description: invalid_status}
   /api/v1/control/booking-requests/{id}/events:
     get:
       operationId: listBookingAudit
@@ -432,6 +532,23 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
         '404': {description: "booking_not_found | photo_not_found (also for a photo not yet uploaded or of another booking)"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/control/booking-requests/{id}/photos:
+    get:
+      operationId: listControlPhotos
+      summary: Control - uploaded photos of any request (metadata only; role control AND audience zangar-control-api)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/control/booking-requests/{id}/photos/{photoId}/view:
+    get:
+      operationId: controlPhotoViewUrl
+      summary: Control - short-lived read URL of an uploaded photo. The bucket is private; the URL expires and is never stored.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | photo_not_found"}
         '503': {description: "storage_not_configured"}
   /api/v1/booking-requests/{id}/review:
     get:
@@ -716,7 +833,46 @@ components:
         included: {type: array, items: {type: string}}
         hours: {type: object, properties: {start: {type: string}, end: {type: string}}}
         slotMinutes: {type: integer}
+        categoryId: {type: [string, 'null'], format: uuid}
         active: {type: boolean, description: false once the partner removed the offer from the catalog (only the partner's own list shows such offers)}
+    Category:
+      type: object
+      required: [id, titleRu, titleKk, titleEn, sortOrder, active]
+      properties:
+        id: {type: string, format: uuid}
+        titleRu: {type: string}
+        titleKk: {type: string}
+        titleEn: {type: string}
+        sortOrder: {type: integer}
+        active: {type: boolean}
+    CategoryInput:
+      type: object
+      required: [titleRu, titleKk, titleEn]
+      properties:
+        titleRu: {type: string, maxLength: 60}
+        titleKk: {type: string, maxLength: 60}
+        titleEn: {type: string, maxLength: 60}
+        sortOrder: {type: integer, minimum: 0, maximum: 10000}
+        active: {type: boolean}
+    ControlService:
+      type: object
+      required: [id, title, partnerName, city, priceFrom, active]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        partnerName: {type: string}
+        city: {type: string}
+        priceFrom: {type: integer}
+        active: {type: boolean}
+        categoryId: {type: [string, 'null'], format: uuid}
+    ControlClient:
+      type: object
+      required: [subject, orders]
+      properties:
+        subject: {type: string}
+        displayName: {type: [string, 'null']}
+        orders: {type: integer}
+        lastOrderAt: {type: [string, 'null'], format: date-time}
     UpdateService:
       type: object
       required: [title, summary, priceFrom, masterName]
@@ -729,6 +885,7 @@ components:
         workStart: {type: string, example: '09:00'}
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
+        categoryId: {type: [string, 'null'], format: uuid, description: Must be an active category (422 invalid_category)}
     Slot:
       type: object
       required: [start, available]
@@ -789,8 +946,24 @@ components:
       properties: {name: {type: string, maxLength: 120}, memberSubject: {type: [string, 'null'], description: Keycloak subject of the pro user}}
     Specialist:
       type: object
-      required: [id, name, linked, active]
-      properties: {id: {type: string, format: uuid}, name: {type: string}, linked: {type: boolean}, active: {type: boolean}}
+      required: [id, name, linked, active, available]
+      properties: {id: {type: string, format: uuid}, name: {type: string}, linked: {type: boolean}, active: {type: boolean}, available: {type: boolean}}
+    PartnerCreateSpecialist:
+      type: object
+      required: [name]
+      properties: {name: {type: string, maxLength: 120}}
+    UpdateSpecialist:
+      type: object
+      required: [name, active, available]
+      properties: {name: {type: string, maxLength: 120}, active: {type: boolean}, available: {type: boolean}}
+    ScheduleDay:
+      type: object
+      required: [weekday, start, end]
+      properties: {weekday: {type: integer, minimum: 1, maximum: 7}, start: {type: string, example: "09:00"}, end: {type: string, example: "18:00"}}
+    Schedule:
+      type: object
+      required: [days]
+      properties: {days: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/ScheduleDay'}}}
     ProJob:
       type: object
       description: A job as the specialist sees it. No consumer identity.
@@ -808,6 +981,19 @@ components:
       type: object
       required: [action, status, at]
       properties: {action: {type: string}, status: {$ref: '#/components/schemas/Status'}, at: {type: string, format: date-time}}
+    ControlOrder:
+      type: object
+      required: [id, status, serviceTitle, partnerName, slot, street, apartment, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/Status'}
+        serviceTitle: {type: string}
+        partnerName: {type: string}
+        specialistName: {type: [string, 'null']}
+        slot: {type: string, format: date-time}
+        street: {type: string}
+        apartment: {type: string}
+        createdAt: {type: string, format: date-time}
     AuditEntry:
       type: object
       required: [id, action, actorRole, actorSubject, toStatus, at]
@@ -836,6 +1022,7 @@ components:
         workStart: {type: string, example: '09:00'}
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
+        categoryId: {type: [string, 'null'], format: uuid, description: Must be an active category (422 invalid_category)}
     Estimate:
       type: object
       description: A price proposed by the specialist on site (kind estimate) or additional work (kind extra); the consumer decides.

@@ -24,6 +24,7 @@ class ServiceOffer {
     this.reviews,
     this.included = const [],
     this.hours,
+    this.categoryId,
   });
 
   final String id;
@@ -36,6 +37,17 @@ class ServiceOffer {
   final int? reviews;
   final List<String> included;
   final String? hours;
+  final String? categoryId;
+}
+
+/// A catalog category as the server returns it; the title is picked by language.
+class OfferCategory {
+  const OfferCategory({required this.id, required this.titleRu, required this.titleKk, required this.titleEn});
+  final String id;
+  final String titleRu;
+  final String titleKk;
+  final String titleEn;
+  String title(String lang) => switch (lang) { 'kk' => titleKk, 'en' => titleEn, _ => titleRu };
 }
 
 /// A bookable slot as reported by the server. `available == false` is rendered as "Занято", never hidden.

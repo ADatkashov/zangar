@@ -1,6 +1,7 @@
 /// RU/KK/EN copy for the booking flow (texts follow the Stitch screens). Kept apart from the auth strings.
 const bookingStrings = <String, Map<String, String>>{
   'ru': {
+    'categoryAll': 'Все',
     'welcomeTitle': 'Мастера для дома в Алматы',
     'welcomeBody': 'Проверенные специалисты для любых задач по дому',
     'smsHint': 'Вход по номеру телефона, код придёт по SMS',
@@ -138,6 +139,7 @@ const bookingStrings = <String, Map<String, String>>{
     'priceBack': 'Назад',
   },
   'kk': {
+    'categoryAll': 'Барлығы',
     'welcomeTitle': 'Алматыдағы үйге арналған шеберлер',
     'welcomeBody': 'Үйдегі кез келген іске сенімді мамандар',
     'smsHint': 'Телефон нөмірі арқылы кіру, код SMS-пен келеді',
@@ -275,6 +277,7 @@ const bookingStrings = <String, Map<String, String>>{
     'priceBack': 'Артқа',
   },
   'en': {
+    'categoryAll': 'All',
     'welcomeTitle': 'Home masters in Almaty',
     'welcomeBody': 'Trusted specialists for any job around the house',
     'smsHint': 'Sign in with your phone number, the code arrives by SMS',

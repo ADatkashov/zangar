@@ -21,7 +21,7 @@ BEGIN
 
   FOREACH target IN ARRAY ARRAY[
     'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate',
-    'booking_photo', 'review', 'dispute', 'booking_event'
+    'booking_photo', 'review', 'dispute', 'service_category', 'booking_event'
   ] LOOP
     FOREACH privilege IN ARRAY ARRAY['SELECT', 'INSERT'] LOOP
       IF NOT has_table_privilege(app, target, privilege) THEN
@@ -48,6 +48,11 @@ BEGIN
   IF NOT has_table_privilege(app, 'user_notification_state', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'user_notification_state', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on user_notification_state';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'partner_schedule', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'partner_schedule', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on partner_schedule';
   END IF;
 
   IF NOT has_table_privilege(app, 'support_request', 'SELECT,INSERT,UPDATE') OR

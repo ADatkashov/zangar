@@ -16,7 +16,7 @@ Future<Specialist?> pickSpecialist(
     useSafeArea: true,
     builder: (_) => _SpecialistPicker(
       specialists: specialists
-          .where((specialist) => specialist.active)
+          .where((specialist) => specialist.active && specialist.available)
           .toList(),
       assignedId: assignedId,
     ),
