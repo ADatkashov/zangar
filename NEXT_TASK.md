@@ -1,5 +1,10 @@
 # Next task
 
+## Checkpoint 2026-12-08 (owner manual check on a phone)
+
+- Owner installed the four DEV APKs (CI artifacts from main `3275891`, sha256 verified) on a phone and reported: "everything works". This is an owner statement, recorded as manual device acceptance of the DEV build; no screenshots, per-screen results or device model were supplied, so it is NOT a substitute for automated multi-role E2E and does not cover the photo loop in detail unless the owner confirms it.
+- Still open: automated real-flow screenshots/E2E (blocked on the owner decision about handing the DEV test code to the CI emulator job), release-signed APKs, and the items in `services/home-services/LAUNCH_BLOCKERS.md`.
+
 ## Checkpoint 2026-12-07 (launch blockers list)
 
 - Added `services/home-services/LAUNCH_BLOCKERS.md`: what separates DEV from real customers, with evidence level per line (verified / repo search / owner). Open owner decision unchanged: may CI hand the DEV test code to the emulator job (masked secret) so real-flow screenshots and E2E can be recorded?
