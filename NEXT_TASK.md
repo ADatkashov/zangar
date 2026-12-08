@@ -1,5 +1,13 @@
 # Next task
 
+## Checkpoint 2026-12-08 (steps 1-5, 9, 11 done; main `defa2d2`)
+
+- MERGED: #152 (Business/Pro notifications), #153 (Control orders + audit + photos; Business team + partner schedule; categories, Control services/clients, Client category chips). API 1.16.0, 87 operations, Flyway V12 (team/schedule) and V13 (service_category, seeded).
+- DEV: image digest `sha256:b98677ce148bbdc93c58cc8401bd1656ec74d181c565c988e644c54dd84aa154` (signed, Image run 48101998341); `Home Services DB` migrate run 48102795727 success; `Home Services Deploy` run 48103001091 success; DEV smoke run 48103427894 success.
+- Four DEV APKs, all from main `defa2d2` (artifacts, valid to 2027-01-07): client run 48101998505 artifact 16185619260; business run 48101998215 artifact 16185108894; pro run 48101998281 artifact 16185903639; control run 48101998236 artifact 16188070801. Emulator install/launch smoke green for all four. Debug-signed per runner (uninstall before updating).
+- NOT done: step 6 remainder, step 7 Stitch design pass for Business/Pro/Control (Stitch project already holds screens for all four; no new comparison this session), step 8 real post-login screenshots (needs the protected secret: proposed name `DEV_TEST_LOGIN_CODE` in GitHub environment `dev`; owner must create it; the integration_test E2E is not written), step 10 full four-app scenario run on devices. The DEV smoke covers the API flow only.
+- Local limits: backend tests run only in CI (Maven 429). KK strings need native review. Control catalog/clients sit under the "Directory" tab (renamed from Partners).
+
 ## Checkpoint 2026-12-08 (Business team management and work schedule)
 
 - Migration V12 (`specialist.available`, `partner_schedule`; runtime grant incl. DELETE on partner_schedule; grants check updated). API 1.15.0: `POST /partner/specialists`, `PUT /partner/specialists/{id}` (rename, employment `active`, shift `available`; deactivation refused 409 `has_live_jobs`; unavailable/inactive specialists cannot be assigned), `GET|PUT /partner/schedule` (weekday 1-7, HH:mm Almaty; empty list = no schedule). Slots and booking/reschedule validation now honour the schedule (closed day = no slots, hours trimmed).
