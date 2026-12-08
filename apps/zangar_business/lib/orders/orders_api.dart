@@ -18,6 +18,15 @@ abstract class OrdersApi {
   /// The customer's review and reports of a (completed) order. Read-only for the partner.
   Future<OrderFeedback> feedback(String id);
 
+  /// Price proposals of the specialist (read-only for the partner).
+  Future<List<OrderEstimate>> estimates(String id);
+
+  /// Every grid slot of a day for the service (busy and past ones are marked unavailable).
+  Future<List<OrderSlot>> slots(String serviceId, DateTime day);
+
+  /// Moves the order to another slot returned by [slots].
+  Future<Order> reschedule(String id, String slotStart);
+
   /// Photos of the order that the specialist uploaded and the server confirmed (metadata only).
   Future<List<OrderPhoto>> photos(String id);
 
@@ -113,6 +122,46 @@ class HttpOrdersApi implements OrdersApi {
   }
 
   @override
+  Future<List<OrderEstimate>> estimates(String id) async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/estimates'));
+    return [
+      for (final j in body as List<dynamic>)
+        OrderEstimate(
+          id: (j as Map<String, dynamic>)['id'] as String,
+          extra: j['kind'] == 'extra',
+          title: j['title'] as String,
+          amountTenge: (j['amountTenge'] as num).toInt(),
+          note: j['note'] as String?,
+          status: switch (j['status']) {
+            'approved' => EstimateStatus.approved,
+            'rejected' => EstimateStatus.rejected,
+            'withdrawn' => EstimateStatus.withdrawn,
+            _ => EstimateStatus.proposed,
+          },
+        ),
+    ];
+  }
+
+  @override
+  Future<List<OrderSlot>> slots(String serviceId, DateTime day) async {
+    String p(int n) => n.toString().padLeft(2, '0');
+    final d = '${day.year.toString().padLeft(4, '0')}-${p(day.month)}-${p(day.day)}';
+    final body = await _json(() => _req('GET', '/api/v1/services/$serviceId/slots?date=$d'));
+    return [
+      for (final j in body as List<dynamic>)
+        OrderSlot(start: (j as Map<String, dynamic>)['start'] as String, at: _wall(j['start'] as String), available: j['available'] as bool),
+    ];
+  }
+
+  @override
+  Future<Order> reschedule(String id, String slotStart) async {
+    final body = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$id/reschedule')
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'slot': slotStart}));
+    return _order(body as Map<String, dynamic>);
+  }
+
+  @override
   Future<List<OrderPhoto>> photos(String id) async {
     final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/photos'));
     return [
@@ -139,6 +188,7 @@ class HttpOrdersApi implements OrdersApi {
         version: (j['version'] as num?)?.toInt() ?? 0,
         specialistId: j['specialistId'] as String?,
         specialistName: j['specialistName'] as String?,
+        serviceId: (j['serviceId'] as String?) ?? '',
       );
 
   static OrderStatus _status(String s) => switch (s) {

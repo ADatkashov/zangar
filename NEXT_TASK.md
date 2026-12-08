@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-08 (Business: estimates view and reschedule)
+
+- Business order screen now shows the specialist's estimates read-only (`GET /partner/booking-requests/{id}/estimates`, approved total) and lets the partner reschedule (day chips + server slot grid, `POST /partner/booking-requests/{id}/reschedule`; slot conflicts reuse the existing message). `Order.serviceId` is now read from the wire. RU/KK/EN strings (KK needs native review).
+- Verified locally with Flutter 3.50.1: Business `analyze --fatal-infos` clean, 36 tests pass (2 skipped), including a new widget test for estimates and reschedule. NOT run on a device, not yet deployed (no backend change).
+- Known gap: the notification feed (`/me/notifications`) is customer-only; Business and Pro have no feed (the queue and job list are their live views). A partner/specialist feed needs a backend endpoint first.
+- Next: Control orders/history view needs a list endpoint; partner/specialist notification feed; real-flow screenshots (blocked on the owner decision above).
+
 ## Checkpoint 2026-12-08 (owner manual check on a phone)
 
 - Owner installed the four DEV APKs (CI artifacts from main `3275891`, sha256 verified) on a phone and reported: "everything works". This is an owner statement, recorded as manual device acceptance of the DEV build; no screenshots, per-screen results or device model were supplied, so it is NOT a substitute for automated multi-role E2E and does not cover the photo loop in detail unless the owner confirms it.

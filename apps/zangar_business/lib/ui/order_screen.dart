@@ -3,7 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'estimates_section.dart';
 import 'feedback_section.dart';
+import 'reschedule_sheet.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
 import 'specialist_picker.dart';
 import 'strings.dart';
@@ -107,6 +109,13 @@ class _OrderScreenState extends State<OrderScreen> {
     }
   }
 
+  Future<void> _reschedule() async {
+    if (_busy) return;
+    final slot = await pickSlot(context, widget.api, _order);
+    if (!mounted || slot == null) return;
+    await _guard(() => widget.api.reschedule(_order.id, slot));
+  }
+
   Widget _photos(BuildContext context) {
     final s = Strings.of(context);
     String kind(String k) => s[switch (k) { 'before' => 'photoBefore', 'after' => 'photoAfter', _ => 'photoEvidence' }];
@@ -201,7 +210,18 @@ class _OrderScreenState extends State<OrderScreen> {
               ],
             ),
           ),
+          if (_order.canReschedule) ...[
+            const SizedBox(height: ZSpace.md),
+            OutlinedButton.icon(
+              key: const Key('action-reschedule'),
+              onPressed: _busy ? null : _reschedule,
+              icon: const Icon(Icons.event_repeat),
+              label: Text(s['reschedule']),
+            ),
+          ],
           if (_order.specialistId != null) ...[
+            const SizedBox(height: ZSpace.lg),
+            EstimatesSection(key: ValueKey('estimates-${_order.id}-${_order.status.name}'), orderId: _order.id, api: widget.api),
             const SizedBox(height: ZSpace.lg),
             _photos(context),
           ],
