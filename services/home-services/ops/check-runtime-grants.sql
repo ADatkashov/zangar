@@ -50,6 +50,11 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_notification_state';
   END IF;
 
+  IF NOT has_table_privilege(app, 'partner_schedule', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'partner_schedule', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on partner_schedule';
+  END IF;
+
   IF NOT has_table_privilege(app, 'support_request', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'support_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on support_request';

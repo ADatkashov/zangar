@@ -19,6 +19,34 @@ const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true
 class FakeApi implements OrdersApi {
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
+  List<WorkDay> days = const [];
+  Object? updateError;
+
+  @override
+  Future<Specialist> addSpecialist(String name) async {
+    calls.add('addSpecialist:$name');
+    final sp = Specialist(id: 'sp-${team.length + 1}', name: name.trim(), linked: false, active: true);
+    team = [...team, sp];
+    return sp;
+  }
+
+  @override
+  Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available}) async {
+    calls.add('updateSpecialist:$id:$name:$active:$available');
+    if (updateError != null) throw updateError!;
+    final u = Specialist(id: id, name: name, linked: team.firstWhere((x) => x.id == id).linked, active: active, available: available);
+    team = [for (final x in team) x.id == id ? u : x];
+    return u;
+  }
+
+  @override
+  Future<List<WorkDay>> schedule() async => days;
+
+  @override
+  Future<List<WorkDay>> saveSchedule(List<WorkDay> d) async {
+    calls.add('saveSchedule:${d.map((x) => '${x.weekday}@${x.start}-${x.end}').join(',')}');
+    return days = d;
+  }
 
   @override
   Future<Feed> notifications() async => feedData;
@@ -148,6 +176,55 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
 }
 
 void main() {
+  testWidgets('team: add a specialist, switch the shift, a refusal because of live jobs is explained', (t) async {
+    final api = FakeApi([]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('add-specialist')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.pumpAndSettle();
+    expect(find.text('Укажите имя.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Новый мастер');
+    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('addSpecialist:Новый мастер'));
+    expect(find.text('Новый мастер'), findsOneWidget);
+    await t.tap(find.byKey(const Key('specialist-sp1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-available')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:false'));
+    expect(find.text('Не на смене'), findsOneWidget);
+    api.updateError = const OrdersApiException(409, 'has_live_jobs');
+    await t.tap(find.byKey(const Key('specialist-sp2')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-active')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('specialist-error')), findsOneWidget);
+    expect(find.textContaining('текущие заказы'), findsWidgets);
+  });
+
+  testWidgets('schedule: default Mon-Fri is only stored on save; a day off is dropped', (t) async {
+    final api = FakeApi([]);
+    await pump(t, api, size: const Size(400, 1400));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('open-schedule')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('day-on-5')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('schedule-save')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('saveSchedule:1@09:00-18:00,2@09:00-18:00,3@09:00-18:00,4@09:00-18:00'));
+    expect(find.text('График сохранён.'), findsOneWidget);
+  });
+
   testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
     final api = FakeApi([])
       ..feedData = Feed(unread: 1, items: [FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Электрик', action: 'create', status: 'pending', at: DateTime(2026, 12, 8, 10), read: false)]);

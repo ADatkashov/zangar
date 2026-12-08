@@ -14,5 +14,7 @@ GRANT SELECT, INSERT, UPDATE ON user_profile TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON user_notification_state TO :runtime_role;
 -- support_request is never deleted: Control answers it, the customer reads the answer.
 GRANT SELECT, INSERT, UPDATE ON support_request TO :runtime_role;
+-- partner_schedule is configuration the partner replaces as a whole: DELETE is needed.
+GRANT SELECT, INSERT, UPDATE, DELETE ON partner_schedule TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;

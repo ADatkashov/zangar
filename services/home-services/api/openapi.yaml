@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.14.0
+  version: 1.15.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -217,6 +217,36 @@ paths:
       responses:
         '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Specialist'}}}}}
         '403': {description: "not_a_partner"}
+    post:
+      operationId: createPartnerSpecialist
+      summary: Business - add a specialist by name (linking a login account stays with Control)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerCreateSpecialist'}}}}
+      responses:
+        '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '403': {description: "not_a_partner"}
+  /api/v1/partner/specialists/{id}:
+    put:
+      operationId: updatePartnerSpecialist
+      summary: Business - rename, deactivate (employment) or switch availability (shift). Deactivating is refused while the specialist has live jobs.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateSpecialist'}}}}
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '404': {description: "specialist_not_found (also another partner's)"}
+        '409': {description: "has_live_jobs"}
+  /api/v1/partner/schedule:
+    get:
+      operationId: getPartnerSchedule
+      summary: Business - working days. An empty list means no schedule (every day within each offer's hours).
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+    put:
+      operationId: replacePartnerSchedule
+      summary: Business - replace the working days (weekday 1 = Monday .. 7 = Sunday, HH:mm Asia/Almaty). Only listed days are bookable.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '422': {description: "invalid_schedule"}
   /api/v1/pro/jobs:
     get:
       operationId: listProJobs
@@ -814,8 +844,24 @@ components:
       properties: {name: {type: string, maxLength: 120}, memberSubject: {type: [string, 'null'], description: Keycloak subject of the pro user}}
     Specialist:
       type: object
-      required: [id, name, linked, active]
-      properties: {id: {type: string, format: uuid}, name: {type: string}, linked: {type: boolean}, active: {type: boolean}}
+      required: [id, name, linked, active, available]
+      properties: {id: {type: string, format: uuid}, name: {type: string}, linked: {type: boolean}, active: {type: boolean}, available: {type: boolean}}
+    PartnerCreateSpecialist:
+      type: object
+      required: [name]
+      properties: {name: {type: string, maxLength: 120}}
+    UpdateSpecialist:
+      type: object
+      required: [name, active, available]
+      properties: {name: {type: string, maxLength: 120}, active: {type: boolean}, available: {type: boolean}}
+    ScheduleDay:
+      type: object
+      required: [weekday, start, end]
+      properties: {weekday: {type: integer, minimum: 1, maximum: 7}, start: {type: string, example: "09:00"}, end: {type: string, example: "18:00"}}
+    Schedule:
+      type: object
+      required: [days]
+      properties: {days: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/ScheduleDay'}}}
     ProJob:
       type: object
       description: A job as the specialist sees it. No consumer identity.

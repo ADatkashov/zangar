@@ -313,17 +313,50 @@ class BookingRepository {
     }
 
     private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
-        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("subject") != null, rs.getBoolean("active"));
+        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("subject") != null, rs.getBoolean("active"), rs.getBoolean("available"));
     }
 
     List<SpecialistView> specialistsOf(UUID partnerId) {
-        return jdbc.sql("SELECT id, name, subject, active FROM specialist WHERE partner_id = :p ORDER BY created_at, id")
+        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE partner_id = :p ORDER BY created_at, id")
                 .param("p", partnerId).query(BookingRepository::specialistRow).list();
     }
 
     boolean activeSpecialistOf(UUID partnerId, UUID id) {
-        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND partner_id = :p AND active")
+        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND partner_id = :p AND active AND available")
                 .param("id", id).param("p", partnerId).query(Integer.class).single() > 0;
+    }
+
+    /** Updates a specialist of this partner; false when the specialist is not the partner's. */
+    boolean updateSpecialist(UUID partnerId, UUID id, String name, boolean active, boolean available) {
+        return jdbc.sql("UPDATE specialist SET name = :n, active = :a, available = :v WHERE id = :id AND partner_id = :p")
+                .param("n", name).param("a", active).param("v", available).param("id", id).param("p", partnerId).update() == 1;
+    }
+
+    Optional<SpecialistView> specialistOf(UUID partnerId, UUID id) {
+        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE id = :id AND partner_id = :p")
+                .param("id", id).param("p", partnerId).query(BookingRepository::specialistRow).optional();
+    }
+
+    /** Jobs of the specialist that are still on the books (assigned .. in progress). */
+    int liveJobsOf(UUID specialistId) {
+        return jdbc.sql("SELECT count(*) FROM booking_request WHERE specialist_id = :s AND status IN ('assigned','accepted','en_route','arrived','in_progress')")
+                .param("s", specialistId).query(Integer.class).single();
+    }
+
+    // ---- partner schedule ----------------------------------------------------------------------------------------
+
+    List<ScheduleDay> schedule(UUID partnerId) {
+        return jdbc.sql("SELECT weekday, start_time, end_time FROM partner_schedule WHERE partner_id = :p ORDER BY weekday")
+                .param("p", partnerId).query((rs, n) -> new ScheduleDay((int) rs.getShort(1), rs.getObject(2, LocalTime.class).toString().substring(0, 5),
+                        rs.getObject(3, LocalTime.class).toString().substring(0, 5))).list();
+    }
+
+    void replaceSchedule(UUID partnerId, List<ScheduleDay> days) {
+        jdbc.sql("DELETE FROM partner_schedule WHERE partner_id = :p").param("p", partnerId).update();
+        for (ScheduleDay d : days) {
+            jdbc.sql("INSERT INTO partner_schedule(partner_id, weekday, start_time, end_time) VALUES (:p, :w, :s, :e)")
+                    .param("p", partnerId).param("w", d.weekday().shortValue()).param("s", LocalTime.parse(d.start())).param("e", LocalTime.parse(d.end())).update();
+        }
     }
 
     Optional<UUID> specialistOfSubject(String subject) {

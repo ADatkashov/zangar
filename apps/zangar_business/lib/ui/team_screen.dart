@@ -3,9 +3,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'schedule_screen.dart';
 import 'strings.dart';
 
-/// The company's specialists as the server knows them (read-only: Control creates and links specialists).
+/// The company's specialists. The partner adds a specialist, renames, switches the shift and ends the employment; the server enforces the
+/// rules (e.g. no deactivation with live jobs). Linking a login account stays with ZANGAR.
 class TeamScreen extends StatefulWidget {
   const TeamScreen({super.key, required this.api});
   final OrdersApi api;
@@ -36,13 +38,31 @@ class _TeamScreenState extends State<TeamScreen> {
     }
   }
 
+  Future<void> _edit([Specialist? existing]) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => SpecialistForm(api: widget.api, existing: existing),
+    );
+    if (saved == true && mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s['team']), actions: [
+        IconButton(
+          key: const Key('open-schedule'),
+          tooltip: s['scheduleTitle'],
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScheduleScreen(api: widget.api))),
+          icon: const Icon(Icons.calendar_month_outlined),
+        ),
         IconButton(key: const Key('refresh-team'), tooltip: s['refresh'], onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
+      floatingActionButton: FloatingActionButton.extended(key: const Key('add-specialist'), onPressed: () => _edit(), icon: const Icon(Icons.person_add_alt), label: Text(s['addSpecialist'])),
       body: _body(s),
     );
   }
@@ -53,17 +73,108 @@ class _TeamScreenState extends State<TeamScreen> {
     }
     final l = _list;
     if (l == null) return const Center(child: CircularProgressIndicator());
-    if (l.isEmpty) return ZEmptyState(key: const Key('team-empty'), title: s['teamEmptyTitle'], message: s['teamEmptyBody'], actionLabel: s['refresh'], onAction: _load);
+    if (l.isEmpty) return ZEmptyState(key: const Key('team-empty'), title: s['teamEmptyTitle'], message: s['teamEmptyBody'], actionLabel: s['addSpecialist'], onAction: _edit);
     return ListView.separated(
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 96),
       itemCount: l.length,
       separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
       itemBuilder: (_, i) => ZCard(
         key: Key('specialist-${l[i].id}'),
+        onTap: () => _edit(l[i]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(l[i].name, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: ZSpace.sm),
-          ZStatusBadge(kind: l[i].linked ? ZStatusKind.success : ZStatusKind.neutral, label: l[i].linked ? s['linked'] : s['notLinked']),
+          Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
+            ZStatusBadge(kind: l[i].linked ? ZStatusKind.success : ZStatusKind.neutral, label: l[i].linked ? s['linked'] : s['notLinked']),
+            if (!l[i].active)
+              ZStatusBadge(kind: ZStatusKind.declined, label: s['inactive'])
+            else
+              ZStatusBadge(kind: l[i].available ? ZStatusKind.confirmed : ZStatusKind.pending, label: l[i].available ? s['onShift'] : s['offShift']),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Add (existing == null) or edit one specialist.
+class SpecialistForm extends StatefulWidget {
+  const SpecialistForm({super.key, required this.api, this.existing});
+  final OrdersApi api;
+  final Specialist? existing;
+
+  @override
+  State<SpecialistForm> createState() => _SpecialistFormState();
+}
+
+class _SpecialistFormState extends State<SpecialistForm> {
+  late final TextEditingController _name = TextEditingController(text: widget.existing?.name ?? '');
+  late bool _active = widget.existing?.active ?? true;
+  late bool _available = widget.existing?.available ?? true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = Strings.of(context);
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = s['nameRequired']);
+      return;
+    }
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final e = widget.existing;
+      if (e == null) {
+        await widget.api.addSpecialist(_name.text);
+      } else {
+        await widget.api.updateSpecialist(e.id, name: _name.text, active: _active, available: _available);
+      }
+      if (mounted) Navigator.pop(context, true);
+    } on OrdersApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.hasLiveJobs ? s['hasLiveJobs'] : s['actionFailed'];
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = s['actionFailed'];
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final editing = widget.existing != null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(editing ? s['editSpecialist'] : s['addSpecialist'], style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: ZSpace.md),
+          TextField(key: const Key('specialist-name'), controller: _name, maxLength: 120, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: s['specialistName'])),
+          if (editing) ...[
+            SwitchListTile(key: const Key('specialist-available'), contentPadding: EdgeInsets.zero, title: Text(s['onShift']), subtitle: Text(s['onShiftHint']), value: _available, onChanged: _active ? (v) => setState(() => _available = v) : null),
+            SwitchListTile(key: const Key('specialist-active'), contentPadding: EdgeInsets.zero, title: Text(s['employed']), subtitle: Text(s['employedHint']), value: _active, onChanged: (v) => setState(() => _active = v)),
+          ] else
+            Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(s['linkHint'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(_error!, key: const Key('specialist-error'), style: TextStyle(color: z.danger, fontWeight: FontWeight.w600))),
+          FilledButton(key: const Key('specialist-save'), onPressed: _busy ? null : _save, child: Text(_busy ? '…' : s['save'])),
         ]),
       ),
     );

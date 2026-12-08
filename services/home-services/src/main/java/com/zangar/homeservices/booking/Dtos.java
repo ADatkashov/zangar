@@ -78,7 +78,22 @@ public final class Dtos {
 
     public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
 
-    public record SpecialistView(UUID id, String name, boolean linked, boolean active) {}
+    public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available) {}
+
+    /** The partner adds a specialist by name; linking a login account stays with Control. */
+    public record PartnerCreateSpecialist(@NotBlank @Size(max = 120) String name) {}
+
+    /** Full replacement of the editable fields. */
+    public record UpdateSpecialist(@NotBlank @Size(max = 120) String name, @NotNull Boolean active, @NotNull Boolean available) {}
+
+    /** One working day; times are HH:mm in Asia/Almaty. */
+    public record ScheduleDay(@NotNull @Min(1) @Max(7) Integer weekday,
+                              @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String start,
+                              @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String end) {}
+
+    /** An empty list means no schedule: every day within each offer's own hours. */
+    public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
+
 
     /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,

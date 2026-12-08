@@ -52,13 +52,16 @@ class Order {
 }
 
 class Specialist {
-  const Specialist({required this.id, required this.name, required this.linked, required this.active});
+  const Specialist({required this.id, required this.name, required this.linked, required this.active, this.available = true});
   final String id;
   final String name;
 
   /// A Keycloak account is linked (only Control can link); an unlinked specialist cannot see jobs in the Pro app.
   final bool linked;
   final bool active;
+
+  /// On shift: only an active AND available specialist can be assigned new jobs.
+  final bool available;
 }
 
 /// The customer's rating of a completed order. The wire carries no customer identity.
@@ -98,6 +101,7 @@ class OrdersApiException implements Exception {
   bool get invalidState => status == 409 && code == 'invalid_state';
   bool get slotConflict => status == 409 && (code == 'slot_taken' || code == 'specialist_busy');
   bool get notFound => status == 404;
+  bool get hasLiveJobs => status == 409 && code == 'has_live_jobs';
 
   @override
   String toString() => 'OrdersApiException($status, $code, $correlationId)';
@@ -130,4 +134,12 @@ class OrderSlot {
   final String start;
   final DateTime at;
   final bool available;
+}
+
+/// One working day of the partner (1 = Monday .. 7 = Sunday); times are HH:mm in Asia/Almaty.
+class WorkDay {
+  const WorkDay({required this.weekday, required this.start, required this.end});
+  final int weekday;
+  final String start;
+  final String end;
 }

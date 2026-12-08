@@ -106,6 +106,26 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<SpecialistView> specialists(@AuthenticationPrincipal Jwt jwt) { return service.specialists(jwt.getSubject()); }
 
+    @PostMapping("/partner/specialists")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<SpecialistView> partnerCreateSpecialist(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PartnerCreateSpecialist body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.partnerCreateSpecialist(jwt.getSubject(), body));
+    }
+
+    @PutMapping("/partner/specialists/{id}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    SpecialistView updateSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateSpecialist body) {
+        return service.updateSpecialist(jwt.getSubject(), id, body);
+    }
+
+    @GetMapping("/partner/schedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Schedule schedule(@AuthenticationPrincipal Jwt jwt) { return service.schedule(jwt.getSubject()); }
+
+    @PutMapping("/partner/schedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Schedule replaceSchedule(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Schedule body) { return service.replaceSchedule(jwt.getSubject(), body); }
+
     @GetMapping("/partner/services")
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<ServiceView> partnerServices(@AuthenticationPrincipal Jwt jwt) { return service.partnerOffers(jwt.getSubject()); }

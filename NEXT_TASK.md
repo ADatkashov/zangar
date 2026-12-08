@@ -1,5 +1,11 @@
 # Next task
 
+## Checkpoint 2026-12-08 (Business team management and work schedule)
+
+- Migration V12 (`specialist.available`, `partner_schedule`; runtime grant incl. DELETE on partner_schedule; grants check updated). API 1.15.0: `POST /partner/specialists`, `PUT /partner/specialists/{id}` (rename, employment `active`, shift `available`; deactivation refused 409 `has_live_jobs`; unavailable/inactive specialists cannot be assigned), `GET|PUT /partner/schedule` (weekday 1-7, HH:mm Almaty; empty list = no schedule). Slots and booking/reschedule validation now honour the schedule (closed day = no slots, hours trimmed).
+- Business app: Team tab with add/edit sheet (name, shift, employment) and a schedule screen (7 days, time pickers). RU/KK/EN (KK unreviewed).
+- Verified locally: Business analyze clean, 39 tests pass. Backend (migration, API, slot logic) verified by CI only; needs a DEV migration on deploy (V12 is expand-only).
+
 ## Checkpoint 2026-12-08 (Control order list, history and evidence photos)
 
 - API 1.14.0: `GET /control/booking-requests[?status=]` (all partners, newest first, max 200, no customer identity), `GET /control/booking-requests/{id}/photos` and `/photos/{photoId}/view` (short-lived URL; same private bucket). Control app: new Orders tab (status filter chips, order detail with audit history by role, evidence photos via fresh view URLs); the tab appears only when the app provides the orders API.
