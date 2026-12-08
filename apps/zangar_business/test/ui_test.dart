@@ -10,7 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 Order order(OrderStatus s, {String id = 'o1', DateTime? slot, String? sp}) => Order(
     id: id, status: s, serviceTitle: 'Электрик', slot: slot ?? DateTime(2026, 12, 8, 10), street: 'Абая 10', apartment: '25', note: 'Домофон 25', version: 1,
-    specialistId: sp, specialistName: sp == null ? null : 'Ерлан');
+    specialistId: sp, specialistName: sp == null ? null : 'Ерлан', serviceId: 'svc1');
 
 const erlan = Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: true);
 const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true);
@@ -36,6 +36,27 @@ class FakeApi implements OrdersApi {
 
   @override
   Future<List<Specialist>> specialists() async => team;
+
+  List<OrderEstimate> estimateData = const [];
+  List<OrderSlot> slotData = const [];
+
+  @override
+  Future<List<OrderEstimate>> estimates(String id) async {
+    calls.add('estimates:$id');
+    return estimateData;
+  }
+
+  @override
+  Future<List<OrderSlot>> slots(String serviceId, DateTime day) async => slotData;
+
+  @override
+  Future<Order> reschedule(String id, String slotStart) async {
+    calls.add('reschedule:$id:$slotStart');
+    final o = orders.firstWhere((x) => x.id == id);
+    final moved = Order(id: o.id, status: o.status, serviceTitle: o.serviceTitle, slot: DateTime.parse(slotStart.substring(0, 19)), street: o.street, apartment: o.apartment, version: o.version + 1, specialistId: o.specialistId, specialistName: o.specialistName, serviceId: o.serviceId);
+    _put(moved);
+    return moved;
+  }
 
   void _put(Order o) => orders = [for (final x in orders) x.id == o.id ? o : x];
 
@@ -118,6 +139,27 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
 }
 
 void main() {
+  testWidgets('assigned order shows the specialist estimates read-only and reschedules through the server grid', (t) async {
+    final api = FakeApi([order(OrderStatus.assigned, sp: 'sp1')])
+      ..estimateData = const [OrderEstimate(id: 'e1', extra: false, title: 'Замена розетки', amountTenge: 5000, status: EstimateStatus.approved)]
+      ..slotData = [OrderSlot(start: '2026-12-09T11:00:00+05:00', at: DateTime(2026, 12, 9, 11), available: true), OrderSlot(start: '2026-12-09T12:00:00+05:00', at: DateTime(2026, 12, 9, 12), available: false)];
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('estimate-e1')));
+    expect(find.text('Замена розетки'), findsOneWidget);
+    expect(find.text('Согласовано на сумму: 5000 ₸'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('action-reschedule')));
+    await t.tap(find.byKey(const Key('action-reschedule')));
+    await t.pumpAndSettle();
+    expect(t.widget<ChoiceChip>(find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'))).onSelected, isNull);
+    await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('reschedule-confirm')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('reschedule:o1:2026-12-09T11:00:00+05:00'));
+  });
+
   testWidgets('completed order shows the customer review and the report with the decision', (t) async {
     final api = FakeApi([order(OrderStatus.completed, sp: 'sp1')])
       ..feedbackData = OrderFeedback(
@@ -238,7 +280,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1', 'assign:o1:sp1', 'photos:o1']); // the photo list loads once a specialist is assigned
+    expect(api.calls, ['confirm:o1', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // the photo list loads once a specialist is assigned
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
     expect(find.text('Заменить мастера'), findsOneWidget);

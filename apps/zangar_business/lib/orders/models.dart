@@ -16,6 +16,7 @@ class Order {
     required this.version,
     this.specialistId,
     this.specialistName,
+    this.serviceId = '',
   });
 
   final String id;
@@ -30,6 +31,7 @@ class Order {
   final int version;
   final String? specialistId;
   final String? specialistName;
+  final String serviceId;
 
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 
@@ -38,6 +40,8 @@ class Order {
   /// Mirrors the server table; the server stays the authority (409 invalid_state).
   bool get canDecide => status == OrderStatus.pending;
   bool get canAssign => const {OrderStatus.confirmed, OrderStatus.assigned, OrderStatus.accepted}.contains(status);
+  /// Mirrors the server table (RESCHEDULABLE); the server stays the authority.
+  bool get canReschedule => serviceId.isNotEmpty && const {OrderStatus.pending, OrderStatus.confirmed, OrderStatus.assigned, OrderStatus.accepted}.contains(status);
   bool get canCancel => const {
         OrderStatus.pending,
         OrderStatus.confirmed,
@@ -105,4 +109,25 @@ class OrderPhoto {
   final String id;
   final String kind; // before | after | evidence
   final int sizeBytes;
+}
+
+enum EstimateStatus { proposed, approved, rejected, withdrawn }
+
+/// A price the specialist proposed on site (`estimate`) or additional work (`extra`); the customer decides. Read-only for the partner.
+class OrderEstimate {
+  const OrderEstimate({required this.id, required this.extra, required this.title, required this.amountTenge, required this.status, this.note});
+  final String id;
+  final bool extra;
+  final String title;
+  final int amountTenge;
+  final EstimateStatus status;
+  final String? note;
+}
+
+/// One grid slot of a day. [start] is the wire value (with the Almaty offset) that must be sent back unchanged.
+class OrderSlot {
+  const OrderSlot({required this.start, required this.at, required this.available});
+  final String start;
+  final DateTime at;
+  final bool available;
 }
