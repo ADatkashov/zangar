@@ -3,6 +3,9 @@ import 'models.dart';
 /// Service catalog and slot availability (read-only for the consumer).
 abstract interface class ServiceCatalog {
   Future<List<ServiceOffer>> listServices();
+
+  /// Active categories for the filter chips.
+  Future<List<OfferCategory>> listCategories();
   Future<List<TimeSlot>> slots(String serviceId, DateTime day);
 }
 
@@ -41,6 +44,8 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi {
 
   @override
   Future<List<ServiceOffer>> listServices() async => throw _e;
+  @override
+  Future<List<OfferCategory>> listCategories() async => throw _e;
   @override
   Future<List<TimeSlot>> slots(String serviceId, DateTime day) async => throw _e;
   @override

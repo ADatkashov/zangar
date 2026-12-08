@@ -188,6 +188,15 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
     return offers;
   }
 
+  @override
+  Future<List<OfferCategory>> listCategories() async {
+    final body = await _json(() => _get(_u('/api/v1/categories'))) as List<dynamic>;
+    return [
+      for (final j in body.cast<Map<String, dynamic>>())
+        OfferCategory(id: j['id'] as String, titleRu: j['titleRu'] as String, titleKk: j['titleKk'] as String, titleEn: j['titleEn'] as String),
+    ];
+  }
+
   static ServiceOffer _offer(Map<String, dynamic> j) {
     final master = (j['master'] as Map<String, dynamic>?) ?? const {};
     final hours = j['hours'] as Map<String, dynamic>?;
@@ -203,6 +212,7 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       reviews: (master['reviews'] as num?)?.toInt(),
       included: [for (final i in (j['included'] as List<dynamic>? ?? const [])) i as String],
       hours: hours == null ? null : '${hm(hours['start'])}–${hm(hours['end'])}',
+      categoryId: j['categoryId'] as String?,
     );
   }
 
