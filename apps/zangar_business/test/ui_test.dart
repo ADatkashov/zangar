@@ -188,9 +188,13 @@ void main() {
       order(OrderStatus.cancelled, id: 'cancelled'),
     ]);
     await pump(t, api, openQueue: false);
-    expect(find.text('Завершённые заказы'), findsOneWidget);
-    expect(find.text('1'), findsNWidgets(3));
-    await t.tap(find.text('Электрик'));
+    for (final label in ['Новые заявки', 'Активные заказы', 'Завершённые заказы']) {
+      final metric = find.ancestor(of: find.text(label), matching: find.byType(Row));
+      expect(find.descendant(of: metric, matching: find.text('1')), findsOneWidget);
+    }
+    final pendingOrder = find.text('Электрик');
+    await t.ensureVisible(pendingOrder);
+    await t.tap(pendingOrder);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-confirm')), findsOneWidget);
   });
