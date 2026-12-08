@@ -14,6 +14,8 @@ class Strings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'svcCategory': 'Категория',
+      'svcNoCategory': 'Без категории',
       'tabNotifications': 'Уведомления',
       'notificationsTitle': 'Уведомления',
       'notificationsEmptyTitle': 'Пока нет уведомлений',
@@ -205,6 +207,8 @@ class Strings {
       'sAssigned': 'Мастер назначен',
     },
     'kk': {
+      'svcCategory': 'Санат',
+      'svcNoCategory': 'Санатсыз',
       'tabNotifications': 'Хабарламалар',
       'notificationsTitle': 'Хабарламалар',
       'notificationsEmptyTitle': 'Әзірге хабарлама жоқ',
@@ -396,6 +400,8 @@ class Strings {
       'sAssigned': 'Шебер тағайындалды',
     },
     'en': {
+      'svcCategory': 'Category',
+      'svcNoCategory': 'No category',
       'tabNotifications': 'Alerts',
       'notificationsTitle': 'Notifications',
       'notificationsEmptyTitle': 'No notifications yet',
