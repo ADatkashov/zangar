@@ -77,6 +77,17 @@ Future<void> tab(WidgetTester t, String key) async {
 }
 
 void main() {
+  testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
+    final api = FakeApi([])
+      ..feedData = Feed(unread: 1, items: [FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Электрик', action: 'assign', status: 'pending', at: DateTime(2026, 12, 8, 10), read: false)]);
+    await shell(t, api);
+
+    await tab(t, 'tab-notifications');
+    expect(find.byKey(const Key('notification-1')), findsOneWidget);
+    expect(find.text('Назначено задание'), findsOneWidget);
+    expect(api.feedRead, isTrue);
+  });
+
   testWidgets('splash shows while the session is restored', (t) async {
     await boot(t, FakeApi([]));
   });

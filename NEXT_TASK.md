@@ -1,5 +1,12 @@
 # Next task
 
+## Checkpoint 2026-12-08 (owner decisions; Business/Pro notifications)
+
+- Owner decision (2026-12-08): CI may hand the DEV test code to the emulator job through a protected GitHub Actions secret for E2E and real post-login screenshots (never in sources, APK, logs or artifacts; DEV only). Autonomous DEV deploy, migrations and APK builds are authorised within the existing infrastructure. The secret name and creation steps are not chosen yet.
+- Owner order of work: (1) Business/Pro notifications, (2) Control order list + status history, (3) Business specialist management, (4) partner work schedule, (5) Control clients/categories/services, (6) remaining gaps, (7) Stitch design pass, (8) real screenshots vs Stitch, (9) DEV deploy, (10) full four-app scenario, (11) four APKs from one main commit.
+- Step 1 code: API 1.12.0 adds `GET|POST /partner/notifications[/read]` (business, derived from booking_event of the partner's requests, actor <> business, photo noise excluded) and `GET|POST /pro/notifications[/read]` (specialist's jobs, actor <> pro). No migration (reuses `user_notification_state`). Shared `NotificationsView`/`Feed` in zangar_design; new Notifications tab in Business and Pro (RU/KK/EN, KK needs native review).
+- Verified locally: Flutter analyze clean, Pro 39 and Business 37 tests pass. Backend NOT run locally (Maven Central answered 429 for Gradle); new `NotificationApiTest` cases rely on CI.
+
 ## Checkpoint 2026-12-08 (Business: estimates view and reschedule)
 
 - Business order screen now shows the specialist's estimates read-only (`GET /partner/booking-requests/{id}/estimates`, approved total) and lets the partner reschedule (day chips + server slot grid, `POST /partner/booking-requests/{id}/reschedule`; slot conflicts reuse the existing message). `Order.serviceId` is now read from the wire. RU/KK/EN strings (KK needs native review).

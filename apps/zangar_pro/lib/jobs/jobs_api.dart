@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'package:zangar_design/zangar_design.dart' show Feed;
+
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
@@ -12,6 +14,10 @@ abstract class JobsApi {
 
   /// Returns the updated job, or [JobHandedBack] after `decline`.
   Future<Object> act(String id, JobAction action);
+
+  /// Assignments and changes made by others on the specialist's jobs.
+  Future<Feed> notifications();
+  Future<void> markNotificationsRead();
 
   Future<List<Estimate>> estimates(String jobId);
   Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note});
@@ -75,6 +81,18 @@ class HttpJobsApi implements JobsApi {
       ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
     if (body['status'] == 'declined') return JobHandedBack(id);
     return _job(body);
+  }
+
+  @override
+  Future<Feed> notifications() async {
+    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/notifications'))..headers['Accept'] = 'application/json');
+    return Feed.fromJson(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> markNotificationsRead() async {
+    final res = await send(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/notifications/read'))..headers['Accept'] = 'application/json').timeout(timeout);
+    if (res.statusCode != 204 && res.statusCode != 200) throw JobsApiException(res.statusCode, 'http_${res.statusCode}');
   }
 
   @override

@@ -85,4 +85,36 @@ class NotificationApiTest extends IntegrationBase {
         }
         mvc.perform(get("/api/v1/me/notifications")).andExpect(status().isUnauthorized());
     }
+
+    @Test void partnerAndProFeedsAreScopedToTheirOwnWork() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job j = flow.jobAtArrived(5);
+        JobFlow.Job other = flow.jobAtArrived(6);
+        // Business: the customer's new request is news; its own confirm/assign are not. The other partner sees only its own request.
+        mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.items[?(@.bookingId=='" + j.id() + "' && @.action=='create')]").isNotEmpty())
+                .andExpect(jsonPath("$.items[?(@.bookingId=='" + other.id() + "')]").isEmpty())
+                .andExpect(jsonPath("$.items[?(@.action=='confirm')]").isEmpty());
+        // Pro: the assignment by the business is news; its own accept/depart/arrive are not.
+        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(1)).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].bookingId").value(j.id().toString())).andExpect(jsonPath("$.items[0].status").value("assigned"));
+        for (int i = 0; i < 2; i++) mvc.perform(post("/api/v1/pro/notifications/read").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(0)).andExpect(jsonPath("$.items[0].read").value(true));
+        // The customer's later action reaches both working roles again.
+        mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/cancel").with(BookingApiTest.as(j.client(), "consumer")));
+        mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(jsonPath("$.items[?(@.bookingId=='" + j.id() + "' && @.action=='cancel')]").isNotEmpty());
+    }
+
+    @Test void workingRoleFeedsRequireTheirRoleAndALinkedAccount() throws Exception {
+        for (String path : List.of("/api/v1/partner/notifications", "/api/v1/pro/notifications")) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).with(BookingApiTest.as("x-consumer", "consumer"))).andExpect(status().isForbidden());
+            mvc.perform(post(path + "/read").with(BookingApiTest.as("x-control", "control"))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as("unlinked-biz", "business"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as("unlinked-pro", "pro"))).andExpect(status().isForbidden());
+    }
 }

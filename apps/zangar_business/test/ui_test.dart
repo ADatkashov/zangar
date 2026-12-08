@@ -17,6 +17,15 @@ const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true
 
 /// Server stand-in applying the real partner transitions; tests can force a race.
 class FakeApi implements OrdersApi {
+  Feed feedData = const Feed(unread: 0, items: []);
+  bool feedRead = false;
+
+  @override
+  Future<Feed> notifications() async => feedData;
+
+  @override
+  Future<void> markNotificationsRead() async => feedRead = true;
+
   FakeApi(this.orders, {this.team = const [erlan, aida]});
   List<Order> orders;
   List<Specialist> team;
@@ -139,6 +148,17 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
 }
 
 void main() {
+  testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
+    final api = FakeApi([])
+      ..feedData = Feed(unread: 1, items: [FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Электрик', action: 'create', status: 'pending', at: DateTime(2026, 12, 8, 10), read: false)]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('tab-notifications')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('notification-1')), findsOneWidget);
+    expect(find.text('Новая заявка'), findsOneWidget);
+    expect(api.feedRead, isTrue);
+  });
+
   testWidgets('assigned order shows the specialist estimates read-only and reschedules through the server grid', (t) async {
     final api = FakeApi([order(OrderStatus.assigned, sp: 'sp1')])
       ..estimateData = const [OrderEstimate(id: 'e1', extra: false, title: 'Замена розетки', amountTenge: 5000, status: EstimateStatus.approved)]
