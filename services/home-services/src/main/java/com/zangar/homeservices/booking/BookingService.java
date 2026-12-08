@@ -416,7 +416,6 @@ public class BookingService {
         }
     }
 
-    private static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted", "en_route", "arrived", "in_progress", "completed");
 
     public List<ControlOrderView> controlOrders(String status) {
         if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
