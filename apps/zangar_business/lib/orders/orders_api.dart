@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'package:zangar_design/zangar_design.dart' show Feed;
+
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
@@ -17,6 +19,10 @@ abstract class OrdersApi {
 
   /// The customer's review and reports of a (completed) order. Read-only for the partner.
   Future<OrderFeedback> feedback(String id);
+
+  /// New requests and changes made by others on the partner's requests.
+  Future<Feed> notifications();
+  Future<void> markNotificationsRead();
 
   /// Price proposals of the specialist (read-only for the partner).
   Future<List<OrderEstimate>> estimates(String id);
@@ -119,6 +125,15 @@ class HttpOrdersApi implements OrdersApi {
           createdAt: _wall(j['createdAt'] as String),
         ),
     ]);
+  }
+
+  @override
+  Future<Feed> notifications() async => Feed.fromJson(await _json(() => _req('GET', '/api/v1/partner/notifications')) as Map<String, dynamic>);
+
+  @override
+  Future<void> markNotificationsRead() async {
+    final res = await send(() => _req('POST', '/api/v1/partner/notifications/read')).timeout(timeout);
+    if (res.statusCode != 204 && res.statusCode != 200) throw OrdersApiException(res.statusCode, 'http_${res.statusCode}');
   }
 
   @override

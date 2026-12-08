@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.11.0
+  version: 1.12.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -565,6 +565,34 @@ paths:
       summary: Mark everything seen so far as read (idempotent)
       responses:
         '204': {description: Marked}
+  /api/v1/partner/notifications:
+    get:
+      operationId: listPartnerNotifications
+      summary: Business - new requests and changes made by the customer, specialist, Control or the system on the partner's requests (newest first, at most 50) with the unread count
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NotificationFeed'}}}}
+        '403': {description: not_a_partner}
+  /api/v1/partner/notifications/read:
+    post:
+      operationId: markPartnerNotificationsRead
+      summary: Business - mark everything seen so far as read (idempotent)
+      responses:
+        '204': {description: Marked}
+        '403': {description: not_a_partner}
+  /api/v1/pro/notifications:
+    get:
+      operationId: listProNotifications
+      summary: Pro - assignments and changes made by the partner, customer, Control or the system on the specialist's jobs (newest first, at most 50) with the unread count
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NotificationFeed'}}}}
+        '403': {description: not_a_specialist}
+  /api/v1/pro/notifications/read:
+    post:
+      operationId: markProNotificationsRead
+      summary: Pro - mark everything seen so far as read (idempotent)
+      responses:
+        '204': {description: Marked}
+        '403': {description: not_a_specialist}
   /api/v1/me/support-requests:
     get:
       operationId: listMySupportRequests

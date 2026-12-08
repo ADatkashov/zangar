@@ -12,6 +12,15 @@ Job job(JobStatus s, {String id = 'j1', DateTime? slot, String title = 'Элек
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
 class FakeApi implements JobsApi {
+  Feed feedData = const Feed(unread: 0, items: []);
+  bool feedRead = false;
+
+  @override
+  Future<Feed> notifications() async => feedData;
+
+  @override
+  Future<void> markNotificationsRead() async => feedRead = true;
+
   FakeApi(this.jobs);
   List<Job> jobs;
   Object? listError;

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
@@ -35,6 +36,18 @@ class _HomeShellState extends State<HomeShell> {
         0 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api),
         1 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
         2 => TeamScreen(key: const Key('tab-body-team'), api: widget.api),
+        3 => NotificationsView(
+            key: const Key('tab-body-notifications'),
+            load: widget.api.notifications,
+            markRead: widget.api.markNotificationsRead,
+            title: s['notificationsTitle'],
+            describe: (n) => describeFeedItem(n, (k) => s[k]),
+            formatWhen: (t) => formatWhen(s.lang, t),
+            emptyTitle: s['notificationsEmptyTitle'],
+            emptyBody: s['notificationsEmptyBody'],
+            failedText: s['notificationsFailed'],
+            retryLabel: s['retry'],
+          ),
         _ => ProfileScreen(settings: _settings, onSignOut: widget.onSignOut),
       },
       bottomNavigationBar: NavigationBar(
@@ -44,6 +57,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.inbox_outlined), label: s['queue']),
           NavigationDestination(key: const Key('tab-services'), icon: const Icon(Icons.home_repair_service_outlined), selectedIcon: const Icon(Icons.home_repair_service), label: s['svcTitle']),
           NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), label: s['team']),
+          NavigationDestination(key: const Key('tab-notifications'), icon: const Icon(Icons.notifications_none), selectedIcon: const Icon(Icons.notifications), label: s['tabNotifications']),
           NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
         ],
       ),
