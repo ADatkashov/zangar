@@ -39,7 +39,7 @@ void main() {
         slot: DateTime(2026, 12, 8, 14),
         street: 'Толе би',
       ));
-      await t.pageBack();
+      await t.tap(find.byType(BackButton));
       await pause(t);
       final order = find.byKey(const Key('home-order-r1'));
       final scrollable = find.descendant(

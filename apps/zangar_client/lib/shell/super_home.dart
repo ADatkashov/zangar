@@ -55,7 +55,9 @@ class _SuperHomeState extends State<SuperHome> {
 
   Future<void> _refreshOrders() async {
     final request = _fetchOrders();
-    setState(() => _orders = request);
+    setState(() {
+      _orders = request;
+    });
     try {
       await request;
     } catch (_) {
