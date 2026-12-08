@@ -28,6 +28,12 @@ jobs:
     environment: dev
     steps:
       - uses: actions/checkout@v4
+      - name: Install pre-OTP screen recognition dependencies
+        run: |
+          if ! command -v tesseract >/dev/null || ! python3 -c 'import PIL'; then
+            sudo apt-get update
+            sudo apt-get install -y tesseract-ocr python3-pil
+          fi
       - name: Test capture guards
         run: python3 -m unittest discover -s scripts -p test_dev_login_capture.py
       - name: Verify main APK provenance

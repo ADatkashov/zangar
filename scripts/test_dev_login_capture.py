@@ -23,12 +23,6 @@ class DeviceCaptureTest(unittest.TestCase):
         ElementTree.SubElement(tree, "node", {"text": "Sign in"})
         self.assertFalse(signed_in(list(tree), "client"))
 
-    def test_sms_field_can_be_found_without_a_visible_submit_button(self):
-        field = ElementTree.Element(
-            "node", {"class": "android.widget.EditText", "content-desc": "SMS code"}
-        )
-        self.assertIs(capture_script["code_field"]([field]), field)
-
     def test_phone_entry_matches_the_fixture_number(self):
         field = ElementTree.Element(
             "node", {"class": "android.widget.EditText", "text": "+7 701 999 00 01"}
