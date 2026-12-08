@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import time
+from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -22,13 +23,7 @@ HOME_LABELS = {
 PROFILE = {"Profile", "Профиль"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
 SIGN_IN = {"Sign in", "Войти", "Кіру"}
-CODE_FIELD = {"SMS code", "Код из SMS", "SMS-тегі код"}
-PHONE_ERRORS = {
-    "Too many requests. Try again later.",
-    "No connection to the server. Check the internet and try again.",
-    "Не удалось отправить SMS. Повторите позже.",
-    "Нет связи с сервером. Проверьте интернет и повторите.",
-}
+
 
 
 def adb(*args, payload=None, timeout=30):
@@ -85,23 +80,6 @@ def phone_is_entered(tree, expected):
     return re.sub(r"\D", "", field.get("text", "")) == expected.removeprefix("+")
 
 
-def code_field(tree):
-    if labelled(tree, PHONE_ERRORS) is not None:
-        raise RuntimeError("DEV sign-in reported a phone request error")
-    sent_to = ("Code sent to ", "Код отправлен на ", "Код +7")
-    if (
-        labelled(tree, CODE_FIELD) is not None
-        or form(tree, SIGN_IN) is not None
-        or any(
-            any(label.startswith(sent_to) for label in node.get(attribute, "").splitlines())
-            for node in tree
-            for attribute in ("text", "content-desc")
-        )
-    ):
-        return editable(tree)
-    return None
-
-
 def wait_for(package, match, description, seconds=100):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -135,6 +113,40 @@ def capture_png(output):
         raise RuntimeError("Emulator did not return a PNG")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(screenshot)
+
+
+def challenge_button(png):
+    """Find the primary CTA only on the verified pre-OTP screen."""
+    from PIL import Image
+
+    ocr = subprocess.run(
+        ["tesseract", "stdin", "stdout", "--psm", "11"],
+        input=png, capture_output=True, timeout=15, check=False,
+    )
+    if ocr.returncode or b"code sent to" not in ocr.stdout.lower():
+        return None
+    with Image.open(BytesIO(png)) as original:
+        screen = original.convert("RGB")
+        width, height = screen.size
+        # The shared light palette uses the indigo primary on the full-width submit button.
+        samples = [int(width * x / 10) for x in (2, 3, 4, 6, 7, 8)]
+        rows = [
+            y for y in range(height // 6, height * 4 // 5)
+            if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
+        ]
+        if len(rows) >= height // 40 and rows[-1] - rows[0] < height // 8:
+            return width // 2, (rows[0] + rows[-1]) // 2
+    return None
+
+
+def wait_for_challenge():
+    deadline = time.monotonic() + 160
+    while time.monotonic() < deadline:
+        point = challenge_button(adb("exec-out", "screencap", "-p"))
+        if point is not None:
+            return point
+        time.sleep(3)
+    raise RuntimeError("Timed out waiting for the visible SMS challenge")
 
 
 def signed_in(tree, role):
@@ -172,18 +184,14 @@ def capture(role, apk, output):
         print("Phone request submitted", flush=True)
 
         try:
-            wait_for(package, code_field, "SMS field", 160)
-            hide_keyboard()
-            field, submit = wait_for(package, lambda tree: form(tree, SIGN_IN), "SMS submit")
+            submit_x, submit_y = wait_for_challenge()
         except RuntimeError:
-            # No OTP has been entered at this point; capture the synthetic phone flow only.
+            # No OTP has been entered here.
             capture_png(Path("dev-login-diagnostics") / f"{role}-before-code-entry.png")
             raise
-        tap(field)
-        time.sleep(1)
+        # Both OTP implementations autofocus the field. Never capture screen pixels while the OTP is visible.
         enter(otp)
-        hide_keyboard()
-        tap(submit)
+        adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
 
