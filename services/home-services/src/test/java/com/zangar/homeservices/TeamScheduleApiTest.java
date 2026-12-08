@@ -64,7 +64,7 @@ class TeamScheduleApiTest extends IntegrationBase {
     @Test void controlLinksTheExistingBusinessSpecialistWithoutReplacingItsAccount() throws Exception {
         String business = "business-" + UUID.randomUUID();
         String pro = "pro-" + UUID.randomUUID();
-        var control = BookingApiTest.as("control-user", "control");
+        var control = BookingApiTest.control();
         String partners = "/api/v1/control/partners";
         String partnerId = json(mvc.perform(post(partners).with(control).contentType("application/json")
                 .content(JSON.writeValueAsString(java.util.Map.of("name", "Test partner", "memberSubject", business))))
