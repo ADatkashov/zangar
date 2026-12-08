@@ -1,5 +1,11 @@
 # Next task
 
+## Checkpoint 2026-12-08 (Business overview from Stitch)
+
+- Business opens on a Home Services overview backed by the existing partner orders, services and team APIs. The request queue, schedule and notification flow keep their existing endpoints. Added widget coverage for the overview and opening a pending order.
+- Verified independently in Actions: the four APKs from `defa2d2`, DEV migration/deploy and API smoke runs below succeeded. The new overview needs its own Business CI and a real post-login screenshot.
+- Next: verify the overview on the DEV emulator and capture it against `zangar_business_1`. Use the protected `dev` environment secret `DEV_TEST_LOGIN_CODE` for the pending device acceptance workflow. Then verify the four-app order lifecycle and close the specialist enrollment gap.
+
 ## Checkpoint 2026-12-08 (steps 1-5, 9, 11 done; main `defa2d2`)
 
 - MERGED: #152 (Business/Pro notifications), #153 (Control orders + audit + photos; Business team + partner schedule; categories, Control services/clients, Client category chips). API 1.16.0, 87 operations, Flyway V12 (team/schedule) and V13 (service_category, seeded).

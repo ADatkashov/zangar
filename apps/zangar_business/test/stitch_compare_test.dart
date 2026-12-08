@@ -108,6 +108,8 @@ void main() {
           });
         }
 
+        await capture('overview');
+        await t.tap(find.byKey(const Key('tab-queue')));
         await capture('queue');
         await t.tap(find.text('Установка розетки'));
         await capture('details');
