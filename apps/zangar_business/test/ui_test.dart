@@ -152,7 +152,7 @@ class FakeApi implements OrdersApi {
   }
 }
 
-Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800), double textScale = 1, String lang = 'ru', Brightness brightness = Brightness.light}) async {
+Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800), double textScale = 1, String lang = 'ru', Brightness brightness = Brightness.light, bool openQueue = true}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -173,9 +173,28 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
     home: HomeShell(key: ObjectKey(api), api: api, services: FakeServices(), onSignOut: () {}),
   ));
   await t.pumpAndSettle();
+  if (openQueue) {
+    await t.tap(find.byKey(const Key('tab-queue')));
+    await t.pumpAndSettle();
+  }
 }
 
 void main() {
+  testWidgets('overview shows real request totals and opens the existing order', (t) async {
+    final api = FakeApi([
+      order(OrderStatus.pending, id: 'new'),
+      order(OrderStatus.confirmed, id: 'active'),
+      order(OrderStatus.completed, id: 'done'),
+      order(OrderStatus.cancelled, id: 'cancelled'),
+    ]);
+    await pump(t, api, openQueue: false);
+    expect(find.text('Завершённые заказы'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(3));
+    await t.tap(find.text('Электрик'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('action-confirm')), findsOneWidget);
+  });
+
   testWidgets('team: add a specialist, switch the shift, a refusal because of live jobs is explained', (t) async {
     final api = FakeApi([]);
     await pump(t, api);
@@ -228,7 +247,7 @@ void main() {
   testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
     final api = FakeApi([])
       ..feedData = Feed(unread: 1, items: [FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Электрик', action: 'create', status: 'pending', at: DateTime(2026, 12, 8, 10), read: false)]);
-    await pump(t, api);
+    await pump(t, api, openQueue: false);
     await t.tap(find.byKey(const Key('tab-notifications')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notification-1')), findsOneWidget);

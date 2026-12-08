@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('320 dp, 200 % text, dark: all tabs lay out without overflow', (t) async {
     await shell(t, size: const Size(320, 640), textScale: 2, brightness: Brightness.dark);
-    for (final k in ['tab-team', 'tab-profile', 'tab-queue']) {
+    for (final k in ['tab-team', 'tab-profile', 'tab-queue', 'tab-overview']) {
       await tab(t, k);
       expect(t.takeException(), isNull, reason: k);
     }
