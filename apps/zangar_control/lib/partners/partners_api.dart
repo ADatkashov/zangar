@@ -20,6 +20,10 @@ class Specialist {
 }
 
 abstract class PartnersApi {
+  Future<List<Partner>> partners();
+  Future<List<Specialist>> specialists(String partnerId);
+  Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject);
+
   /// Creates a partner tenant and ties its first business user (a Keycloak subject) to it. 409 when the user already has one.
   Future<Partner> createPartner({required String name, required String memberSubject});
 
@@ -35,21 +39,49 @@ class HttpPartnersApi implements PartnersApi {
   final AuthorizedSend send;
   final Duration timeout;
 
-  http.Request _post(String path, Map<String, Object?> body) => http.Request('POST', Uri.parse('$baseUrl$path'))
+  http.Request _write(String path, Map<String, Object?> body, {String method = 'POST'}) => http.Request(method, Uri.parse('$baseUrl$path'))
     ..headers['Accept'] = 'application/json'
     ..headers['Content-Type'] = 'application/json'
     ..body = jsonEncode(body);
 
+  Future<List<dynamic>> _list(String path) async =>
+      await controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl$path'))
+        ..headers['Accept'] = 'application/json') as List<dynamic>;
+
+  @override
+  Future<List<Partner>> partners() async => [
+    for (final j in await _list('/api/v1/control/partners'))
+      Partner(id: j['id'] as String, name: j['name'] as String),
+  ];
+
+  @override
+  Future<List<Specialist>> specialists(String partnerId) async => [
+    for (final j in await _list('/api/v1/control/partners/$partnerId/specialists'))
+      _specialist(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject) async {
+    final j = await controlJson(send, timeout, () => _write(
+      '/api/v1/control/partners/$partnerId/specialists/$specialistId/account',
+      {'memberSubject': memberSubject.trim()},
+      method: 'PUT',
+    ));
+    return _specialist(j as Map<String, dynamic>);
+  }
+
   @override
   Future<Partner> createPartner({required String name, required String memberSubject}) async {
-    final j = await controlJson(send, timeout, () => _post('/api/v1/control/partners', {'name': name.trim(), 'memberSubject': memberSubject.trim()})) as Map<String, dynamic>;
+    final j = await controlJson(send, timeout, () => _write('/api/v1/control/partners', {'name': name.trim(), 'memberSubject': memberSubject.trim()})) as Map<String, dynamic>;
     return Partner(id: j['id'] as String, name: j['name'] as String);
   }
 
   @override
   Future<Specialist> createSpecialist(String partnerId, {required String name, String? memberSubject}) async {
     final subject = memberSubject?.trim() ?? '';
-    final j = await controlJson(send, timeout, () => _post('/api/v1/control/partners/$partnerId/specialists', {'name': name.trim(), if (subject.isNotEmpty) 'memberSubject': subject})) as Map<String, dynamic>;
-    return Specialist(id: j['id'] as String, name: j['name'] as String, linked: (j['linked'] as bool?) ?? false);
+    final j = await controlJson(send, timeout, () => _write('/api/v1/control/partners/$partnerId/specialists', {'name': name.trim(), if (subject.isNotEmpty) 'memberSubject': subject})) as Map<String, dynamic>;
+    return _specialist(j);
   }
+
+  static Specialist _specialist(Map<String, dynamic> j) => Specialist(id: j['id'] as String, name: j['name'] as String, linked: (j['linked'] as bool?) ?? false);
 }

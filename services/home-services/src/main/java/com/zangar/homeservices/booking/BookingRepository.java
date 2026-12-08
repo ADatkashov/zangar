@@ -474,6 +474,26 @@ class BookingRepository {
 
     // ---- specialists -------------------------------------------------------------------------------------------
 
+    List<PartnerView> partners() {
+        return jdbc.sql("SELECT id, name FROM partner ORDER BY lower(name), id")
+                .query((rs, n) -> new PartnerView(rs.getObject("id", UUID.class), rs.getString("name"))).list();
+    }
+
+    Optional<SpecialistView> linkSpecialist(UUID partnerId, UUID id, String subject) {
+        return jdbc.sql("""
+                UPDATE specialist SET subject = :s
+                WHERE id = :id AND partner_id = :p AND subject IS NULL
+                RETURNING id, name, subject, active, available
+                """).param("id", id).param("p", partnerId).param("s", subject)
+                .query(BookingRepository::specialistRow).optional();
+    }
+
+    Optional<SpecialistView> specialistLinkedTo(UUID partnerId, UUID id, String subject) {
+        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE id = :id AND partner_id = :p AND subject = :s")
+                .param("id", id).param("p", partnerId).param("s", subject)
+                .query(BookingRepository::specialistRow).optional();
+    }
+
     boolean partnerExists(UUID id) {
         return jdbc.sql("SELECT count(*) FROM partner WHERE id = :id").param("id", id).query(Integer.class).single() > 0;
     }

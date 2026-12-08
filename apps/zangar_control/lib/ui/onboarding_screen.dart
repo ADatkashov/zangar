@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
 import 'strings.dart';
+import 'specialist_accounts_screen.dart';
 
 /// Onboards a partner (the only way a business user gets a tenant) and then adds its specialists.
 class OnboardingScreen extends StatefulWidget {
@@ -98,6 +99,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       appBar: AppBar(title: Text(s['onboarding'])),
       body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
         if (partner == null) ...[
+          OutlinedButton.icon(
+            onPressed: _sending ? null : () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => SpecialistAccountsScreen(api: widget.api)),
+            ),
+            icon: const Icon(Icons.groups_outlined),
+            label: Text(s['specialistAccounts']),
+          ),
           Text(s['onbPartnerHint'], style: t.bodyMedium?.copyWith(color: z.muted)),
           const SizedBox(height: ZSpace.md),
           TextField(key: const Key('partner-name'), controller: _partnerName, maxLength: 120, decoration: InputDecoration(labelText: s['onbPartnerName'])),

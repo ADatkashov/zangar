@@ -107,6 +107,8 @@ public final class Dtos {
 
     public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
 
+    public record LinkSpecialist(@NotBlank @Size(max = 128) String memberSubject) {}
+
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available) {}
 
     /** The partner adds a specialist by name; linking a login account stays with Control. */
