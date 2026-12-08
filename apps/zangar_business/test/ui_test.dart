@@ -197,6 +197,11 @@ void main() {
     await t.tap(pendingOrder);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-confirm')), findsOneWidget);
+    api.orders = [order(OrderStatus.completed, id: 'new')];
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    expect(find.text('Новых заявок нет'), findsOneWidget);
+
   });
 
   testWidgets('team: add a specialist, switch the shift, a refusal because of live jobs is explained', (t) async {

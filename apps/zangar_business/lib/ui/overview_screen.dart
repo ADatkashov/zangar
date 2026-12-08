@@ -54,7 +54,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   Future<void> _refresh() async {
     final request = _fetch();
-    setState(() => _snapshot = request);
+    setState(() {
+      _snapshot = request;
+    });
     try {
       await request;
     } catch (_) {
