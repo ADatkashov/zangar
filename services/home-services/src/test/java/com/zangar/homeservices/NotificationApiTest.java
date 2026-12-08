@@ -103,9 +103,12 @@ class NotificationApiTest extends IntegrationBase {
         for (int i = 0; i < 2; i++) mvc.perform(post("/api/v1/pro/notifications/read").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(0)).andExpect(jsonPath("$.items[0].read").value(true));
         // The customer's later action reaches both working roles again.
-        mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/cancel").with(BookingApiTest.as(j.client(), "consumer")));
+        flow.finish(j);
+        mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/confirm-completion").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(j.business(), "business")))
-                .andExpect(jsonPath("$.items[?(@.bookingId=='" + j.id() + "' && @.action=='cancel')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.bookingId=='" + j.id() + "' && @.action=='completion_confirmed')]").isNotEmpty());
+        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(1))
+                .andExpect(jsonPath("$.items[0].action").value("completion_confirmed"));
     }
 
     @Test void workingRoleFeedsRequireTheirRoleAndALinkedAccount() throws Exception {
