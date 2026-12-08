@@ -134,8 +134,15 @@ def challenge_button(png):
             y for y in range(height // 6, height * 4 // 5)
             if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
         ]
-        if len(rows) >= height // 40 and rows[-1] - rows[0] < height // 8:
-            return width // 2, (rows[0] + rows[-1]) // 2
+        bands = []
+        for y in rows:
+            if bands and y - bands[-1][1] <= height // 100:
+                bands[-1] = (bands[-1][0], y)
+            else:
+                bands.append((y, y))
+        for top, bottom in bands:
+            if height // 40 <= bottom - top < height // 8:
+                return width // 2, (top + bottom) // 2
     return None
 
 
