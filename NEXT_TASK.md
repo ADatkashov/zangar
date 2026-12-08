@@ -1,5 +1,10 @@
 # Next task
 
+## Checkpoint 2026-12-08 (Control order list, history and evidence photos)
+
+- API 1.14.0: `GET /control/booking-requests[?status=]` (all partners, newest first, max 200, no customer identity), `GET /control/booking-requests/{id}/photos` and `/photos/{photoId}/view` (short-lived URL; same private bucket). Control app: new Orders tab (status filter chips, order detail with audit history by role, evidence photos via fresh view URLs); the tab appears only when the app provides the orders API.
+- Verified locally: Control analyze clean, all Control tests pass incl. new `orders_test`. Backend verified by CI only.
+
 ## Checkpoint 2026-12-08 (owner decisions; Business/Pro notifications)
 
 - Owner decision (2026-12-08): CI may hand the DEV test code to the emulator job through a protected GitHub Actions secret for E2E and real post-login screenshots (never in sources, APK, logs or artifacts; DEV only). Autonomous DEV deploy, migrations and APK builds are authorised within the existing infrastructure. The secret name and creation steps are not chosen yet.

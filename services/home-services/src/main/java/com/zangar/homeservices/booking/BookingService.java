@@ -359,6 +359,13 @@ public class BookingService {
         }
     }
 
+    private static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted", "en_route", "arrived", "in_progress", "completed");
+
+    public List<ControlOrderView> controlOrders(String status) {
+        if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
+        return repo.controlOrders(status, 200);
+    }
+
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw notFound();
         return repo.audit(bookingId);
@@ -490,6 +497,17 @@ public class BookingService {
 
     public PhotoViewUrl partnerPhotoUrl(String subject, UUID id, UUID photoId) {
         repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return photoUrl(id, photoId);
+    }
+
+    /** Control reviews evidence of any order (disputes). Same private bucket and short-lived URLs as everyone else. */
+    public List<PhotoView> controlPhotos(UUID id) {
+        repo.offerIdOf(id).orElseThrow(BookingService::notFound);
+        return repo.photos(id, true);
+    }
+
+    public PhotoViewUrl controlPhotoUrl(UUID id, UUID photoId) {
+        repo.offerIdOf(id).orElseThrow(BookingService::notFound);
         return photoUrl(id, photoId);
     }
 

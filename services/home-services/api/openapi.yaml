@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.12.0
+  version: 1.14.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -290,6 +290,14 @@ paths:
         '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
         '404': {description: "partner_not_found"}
         '409': {description: "already_linked"}
+  /api/v1/control/booking-requests:
+    get:
+      operationId: listControlBookingRequests
+      summary: Control - every order across partners, newest first, at most 200, optionally narrowed by status (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, required: false, schema: {$ref: '#/components/schemas/Status'}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlOrder'}}}}}
+        '422': {description: invalid_status}
   /api/v1/control/booking-requests/{id}/events:
     get:
       operationId: listBookingAudit
@@ -432,6 +440,23 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
         '404': {description: "booking_not_found | photo_not_found (also for a photo not yet uploaded or of another booking)"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/control/booking-requests/{id}/photos:
+    get:
+      operationId: listControlPhotos
+      summary: Control - uploaded photos of any request (metadata only; role control AND audience zangar-control-api)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoView'}}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/control/booking-requests/{id}/photos/{photoId}/view:
+    get:
+      operationId: controlPhotoViewUrl
+      summary: Control - short-lived read URL of an uploaded photo. The bucket is private; the URL expires and is never stored.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | photo_not_found"}
         '503': {description: "storage_not_configured"}
   /api/v1/booking-requests/{id}/review:
     get:
@@ -808,6 +833,19 @@ components:
       type: object
       required: [action, status, at]
       properties: {action: {type: string}, status: {$ref: '#/components/schemas/Status'}, at: {type: string, format: date-time}}
+    ControlOrder:
+      type: object
+      required: [id, status, serviceTitle, partnerName, slot, street, apartment, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/Status'}
+        serviceTitle: {type: string}
+        partnerName: {type: string}
+        specialistName: {type: [string, 'null']}
+        slot: {type: string, format: date-time}
+        street: {type: string}
+        apartment: {type: string}
+        createdAt: {type: string, format: date-time}
     AuditEntry:
       type: object
       required: [id, action, actorRole, actorSubject, toStatus, at]

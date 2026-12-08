@@ -175,6 +175,10 @@ class BookingControllers {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createSpecialist(id, body));
     }
 
+    @GetMapping("/control/booking-requests")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlOrderView> controlOrders(@RequestParam(required = false) String status) { return service.controlOrders(status); }
+
     @GetMapping("/control/booking-requests/{id}/events")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<AuditEntry> audit(@PathVariable UUID id) { return service.audit(id); }
@@ -260,6 +264,14 @@ class BookingControllers {
     PhotoViewUrl partnerPhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
         return service.partnerPhotoUrl(jwt.getSubject(), id, photoId);
     }
+
+    @GetMapping("/control/booking-requests/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<PhotoView> controlPhotos(@PathVariable UUID id) { return service.controlPhotos(id); }
+
+    @GetMapping("/control/booking-requests/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) { return service.controlPhotoUrl(id, photoId); }
 
     // ---- reviews and disputes -------------------------------------------------------------------------------------
 

@@ -85,6 +85,10 @@ public final class Dtos {
                              String note, int version) {}
 
     /** Consumer-visible timeline entry: no actor identity. */
+    /** Control's order list: every tenant, no customer identity. */
+    public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
+                                   String slot, String street, String apartment, String createdAt) {}
+
     public record TimelineEntry(String action, String status, String at) {}
 
     /** Control audit entry. */
