@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../support/support_api.dart';
 import '../ui/support_queue_screen.dart';
-import '../ui/onboarding_screen.dart';
+import '../ui/directory_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/queue_screen.dart';
 import '../ui/strings.dart';
@@ -23,6 +24,7 @@ class ControlShell extends StatefulWidget {
     required this.partners,
     required this.support,
     this.orders,
+    this.catalog,
     required this.settings,
     required this.onSignOut,
   });
@@ -32,6 +34,9 @@ class ControlShell extends StatefulWidget {
 
   /// Order list and history; the section is shown only when the app provides it.
   final ControlOrdersApi? orders;
+
+  /// Services, categories and clients; shown inside the directory when the app provides it.
+  final CatalogApi? catalog;
   final AppSettings settings;
   final VoidCallback onSignOut;
 
@@ -88,10 +93,7 @@ class _ControlShellState extends State<ControlShell> {
         key: const Key('tab-body-support'),
         api: widget.support,
       ),
-      _Section.partners => OnboardingScreen(
-        key: const Key('tab-body-partners'),
-        api: widget.partners,
-      ),
+      _Section.partners => DirectoryScreen(partners: widget.partners, catalog: widget.catalog),
       _Section.profile => ProfileScreen(
         settings: widget.settings,
         onSignOut: widget.onSignOut,

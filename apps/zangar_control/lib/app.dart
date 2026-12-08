@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
+import 'catalog/catalog_api.dart';
 import 'orders/orders_api.dart';
 import 'partners/partners_api.dart';
 import 'support/support_api.dart';
@@ -12,12 +13,13 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.settings});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
   final SupportApi support;
   final ControlOrdersApi? orders;
+  final CatalogApi? catalog;
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
@@ -49,7 +51,7 @@ class _ControlAppState extends State<ControlApp> {
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, settings: _settings, onSignOut: auth.signOut),
+          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, settings: _settings, onSignOut: auth.signOut),
           _ => SignInScreen(auth: auth),
         },
       ),

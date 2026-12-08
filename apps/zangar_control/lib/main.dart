@@ -8,6 +8,7 @@ import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'shell/app_settings.dart';
 import 'disputes/disputes_api.dart';
+import 'catalog/catalog_api.dart';
 import 'orders/orders_api.dart';
 import 'partners/partners_api.dart';
 import 'support/support_api.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   final partners = HttpPartnersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final support = HttpSupportApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final orders = HttpControlOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(ControlApp(auth: auth, api: api, partners: partners, support: support, orders: orders, settings: settings));
+  final catalog = HttpCatalogApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  runApp(ControlApp(auth: auth, api: api, partners: partners, support: support, orders: orders, catalog: catalog, settings: settings));
   await auth.bootstrap();
 }
