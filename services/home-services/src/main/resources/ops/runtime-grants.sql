@@ -18,7 +18,9 @@ GRANT SELECT, INSERT, UPDATE ON support_request TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON partner_schedule TO :runtime_role;
 -- Client Home: cities and banners are configuration (no runtime writes beyond banner image keys); favourites are really deleted by their owner.
 GRANT SELECT ON city TO :runtime_role;
-GRANT SELECT, UPDATE ON home_banner TO :runtime_role;
+REVOKE UPDATE ON home_banner FROM :runtime_role;
+GRANT SELECT ON home_banner TO :runtime_role;
+GRANT UPDATE (image_key) ON home_banner TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON user_favorite TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;

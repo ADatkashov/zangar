@@ -175,22 +175,37 @@ class HomeApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(client, "consumer"))).andExpect(jsonPath("$.unreadNotifications").value(0));
     }
 
+    private String withRevision(String spec, String revision) { return spec.substring(0, spec.length() - 1) + ",\"revision\":\"" + revision + "\"}"; }
+
     @Test void coverImagesNeedConfirmedUploadsAndAreServedAsViewUrls() throws Exception {
         String biz = partner();
         String city = isolatedCity();
         String offer = offer(biz, city, "Фото " + BookingApiTest.uid(), 7000);
         String spec = "{\"contentType\":\"image/jpeg\",\"sizeBytes\":1234}";
         String me = consumerIn(city);
-        mvc.perform(post("/api/v1/partner/services/" + offer + "/image").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.uploadUrl").value("https://storage.test/put/catalog/services/" + offer + "/cover"));
+        String base = "catalog/services/" + offer + "/";
+        JsonNode up = body(mvc.perform(post("/api/v1/partner/services/" + offer + "/image").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
+                .andExpect(status().isOk()).andReturn());
+        String rev = up.get("revision").asString();
+        assertThat(up.get("uploadUrl").asString()).isEqualTo("https://storage.test/put/" + base + rev);
         mvc.perform(post("/api/v1/partner/services/" + offer + "/image/confirm").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("revision_required"));
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/image/confirm").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(withRevision(spec, rev)))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("not_uploaded"));
-        jdbc.sql("UPDATE service_offer SET featured = true WHERE id = CAST(:id AS uuid)").param("id", offer).update();
+        mvc.perform(put("/api/v1/control/services/" + offer + "/featured").with(BookingApiTest.control()).contentType("application/json").content("{\"featured\":true}")).andExpect(status().isNoContent());
         assertThat(popular(me, offer).get("imageUrl").isNull()).as("no image before the upload is confirmed").isTrue();
-        STORED.add("catalog/services/" + offer + "/cover");
-        mvc.perform(post("/api/v1/partner/services/" + offer + "/image/confirm").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
+        STORED.add(base + rev);
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/image/confirm").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(withRevision(spec, rev)))
                 .andExpect(status().isNoContent());
-        assertThat(popular(me, offer).get("imageUrl").asString()).isEqualTo("https://storage.test/view/catalog/services/" + offer + "/cover");
+        assertThat(popular(me, offer).get("imageUrl").asString()).isEqualTo("https://storage.test/view/" + base + rev);
+        // a replacement is uploaded to its own object and does not change the published cover until it is confirmed
+        String rev2 = body(mvc.perform(post("/api/v1/partner/services/" + offer + "/image").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
+                .andExpect(status().isOk()).andReturn()).get("revision").asString();
+        assertThat(rev2).isNotEqualTo(rev);
+        assertThat(popular(me, offer).get("imageUrl").asString()).endsWith(base + rev);
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/image/confirm").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(withRevision(spec, rev2)))
+                .andExpect(status().isConflict());
+        assertThat(popular(me, offer).get("imageUrl").asString()).endsWith(base + rev);
         // another partner cannot touch it; unsupported types are refused
         String intruder = partner();
         mvc.perform(post("/api/v1/partner/services/" + offer + "/image").with(BookingApiTest.as(intruder, "business")).contentType("application/json").content(spec))
@@ -204,16 +219,17 @@ class HomeApiTest extends IntegrationBase {
             bannerImage(banner, spec, me);
         } finally {
             jdbc.sql("UPDATE home_banner SET image_key = NULL WHERE id = CAST(:id AS uuid)").param("id", banner).update(); // leave the seeded banner as found
-            STORED.remove("catalog/banners/" + banner + "/cover");
+            STORED.removeIf(k -> k.startsWith("catalog/banners/" + banner + "/"));
         }
     }
 
     private void bannerImage(String banner, String spec, String me) throws Exception {
-        mvc.perform(post("/api/v1/control/banners/" + banner + "/image").with(BookingApiTest.control()).contentType("application/json").content(spec)).andExpect(status().isOk());
-        STORED.add("catalog/banners/" + banner + "/cover");
-        mvc.perform(post("/api/v1/control/banners/" + banner + "/image/confirm").with(BookingApiTest.control()).contentType("application/json").content(spec)).andExpect(status().isNoContent());
+        String brev = body(mvc.perform(post("/api/v1/control/banners/" + banner + "/image").with(BookingApiTest.control()).contentType("application/json").content(spec)).andExpect(status().isOk()).andReturn())
+                .get("revision").asString();
+        STORED.add("catalog/banners/" + banner + "/" + brev);
+        mvc.perform(post("/api/v1/control/banners/" + banner + "/image/confirm").with(BookingApiTest.control()).contentType("application/json").content(withRevision(spec, brev))).andExpect(status().isNoContent());
         MvcResult home = mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn();
-        assertThat(body(home).get("banners").get(0).get("imageUrl").asString()).isEqualTo("https://storage.test/view/catalog/banners/" + banner + "/cover");
+        assertThat(body(home).get("banners").get(0).get("imageUrl").asString()).isEqualTo("https://storage.test/view/catalog/banners/" + banner + "/" + brev);
         mvc.perform(post("/api/v1/control/banners/00000000-0000-4000-8000-000000000999/image").with(BookingApiTest.control()).contentType("application/json").content(spec))
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/control/banners/" + banner + "/image").with(BookingApiTest.as("b", "business")).contentType("application/json").content(spec))

@@ -70,3 +70,6 @@ CREATE TABLE user_favorite (
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     PRIMARY KEY (subject, offer_id)
 );
+
+-- Home "popular" ranks by live demand: count a service's requests without the partial live-slot index (it skips completed rows).
+CREATE INDEX idx_booking_offer_status ON booking_request (offer_id, status);

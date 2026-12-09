@@ -373,6 +373,7 @@ class ZHomeNavBar extends StatelessWidget {
                     button: true,
                     selected: i == index,
                     label: items[i].label,
+                    onTap: () => onSelected(i),
                     excludeSemantics: true,
                     child: InkResponse(
                       key: items[i].key,

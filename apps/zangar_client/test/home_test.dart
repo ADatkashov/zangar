@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart' show BackButton, Icons, ThemeMode;
 import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/booking/models.dart';
+import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_controller.dart';
 import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/shell/scope.dart';
@@ -280,4 +282,109 @@ void main() {
     expect(b.homeLang, 'kk');
     expect(c.data, isNotNull);
   });
+
+  group('HomeController favourites', () {
+    test('quick opposite taps end with the last tap on the server (writes are serialized)', () async {
+      final api = _SlowApi(_data());
+      final c = HomeController(api);
+      await c.load('ru');
+      final id = c.data!.popular.first.id;
+      final first = c.toggleFavorite(id); // -> true
+      final second = c.toggleFavorite(id); // -> false, queued behind the first
+      await _tick();
+      api.finishAll();
+      await _tick();
+      api.finishAll();
+      await Future.wait([first, second]);
+      expect(api.calls.last, false);
+      expect(c.data!.popular.first.favorite, false);
+      expect(api.serverFavorite, false);
+    });
+
+    test('a refresh that started before a tap does not undo it', () async {
+      final api = _SlowApi(_data());
+      final c = HomeController(api);
+      await c.load('ru');
+      final id = c.data!.popular.first.id;
+      api.holdHome = true;
+      final reload = c.refresh(); // reads favorite=false
+      await _tick();
+      final tap = c.toggleFavorite(id);
+      await _tick();
+      api.finishAll();
+      await Future.wait([reload, tap]);
+      expect(c.data!.popular.first.favorite, true);
+    });
+
+    test('a failure restores the last confirmed value, not an older tap', () async {
+      final api = _SlowApi(_data())..failWrites = true;
+      final c = HomeController(api);
+      await c.load('ru');
+      final id = c.data!.popular.first.id;
+      final f = c.toggleFavorite(id);
+      await _tick();
+      api.finishAll();
+      await f;
+      expect(c.data!.popular.first.favorite, false);
+      expect(c.favoriteFailed, true);
+    });
+
+    test('a failure that completes after sign-out is ignored', () async {
+      final api = _SlowApi(_data())..failWrites = true;
+      final c = HomeController(api);
+      await c.load('ru');
+      final id = c.data!.popular.first.id;
+      final f = c.toggleFavorite(id);
+      await _tick();
+      c.clear(); // another account signs in
+      await c.load('ru');
+      api.finishAll();
+      await f;
+      expect(c.favoriteFailed, false);
+      expect(c.data!.popular.first.favorite, false);
+    });
+  });
+}
+
+Future<void> _tick() => Future<void>.delayed(const Duration(milliseconds: 5));
+
+class _SlowApi implements HomeApi {
+  _SlowApi(this._data);
+  final HomeData _data;
+  bool failWrites = false;
+  bool holdHome = false;
+  bool serverFavorite = false;
+  final calls = <bool>[];
+  final _pending = <Completer<void>>[];
+
+  void finishAll() {
+    for (final c in List.of(_pending)) {
+      c.complete();
+    }
+    _pending.clear();
+  }
+
+  @override
+  Future<HomeData> home(String lang) async {
+    final snapshot = _data.copyWith(popular: [for (final p in _data.popular) p.withFavorite(serverFavorite)]);
+    if (holdHome) {
+      final c = Completer<void>();
+      _pending.add(c);
+      await c.future;
+    }
+    return snapshot;
+  }
+
+  @override
+  Future<void> setFavorite(String serviceId, bool favorite) async {
+    calls.add(favorite);
+    final c = Completer<void>();
+    _pending.add(c);
+    await c.future;
+    if (failWrites) throw StateError('refused');
+    serverFavorite = favorite;
+  }
+
+  @override
+  Future<ServiceOffer> service(String id) => throw UnimplementedError();
 }

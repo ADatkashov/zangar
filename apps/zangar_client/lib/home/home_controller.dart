@@ -16,6 +16,12 @@ class HomeController extends ChangeNotifier {
   String? _lang;
   bool _favoriteFailed = false;
   int _generation = 0;
+  int _epoch = 0; // bumped on sign-out: late favourite completions of a previous account are ignored
+  final Map<String, bool> _confirmed = {}; // last value the server accepted
+  final Map<String, bool> _desired = {}; // latest tap not yet confirmed
+  final Map<String, bool> _latest = {}; // what the user sees after a tap (or after its rollback)
+  final Set<String> _touched = {}; // services toggled since the current load started
+  final Set<String> _inFlight = {};
 
   HomeData? get data => _data;
   bool get loading => _loading;
@@ -28,6 +34,7 @@ class HomeController extends ChangeNotifier {
   /// Loads (or reloads) in [lang]. A newer call wins over an older one still in flight.
   Future<void> load(String lang) async {
     final mine = ++_generation;
+    _touched.clear();
     _lang = lang;
     _loading = true;
     _error = null;
@@ -35,7 +42,9 @@ class HomeController extends ChangeNotifier {
     try {
       final d = await _api.home(lang);
       if (mine != _generation) return;
-      _data = d;
+      // A tap made after this read began is newer than the response: keep what the user chose.
+      _confirmed.removeWhere((k, _) => !_inFlight.contains(k)); // the server's fresh answer is the new baseline
+      _data = _touched.isEmpty ? d : d.copyWith(popular: [for (final p in d.popular) _touched.contains(p.id) ? p.withFavorite(_latest[p.id] ?? p.favorite) : p]);
     } on Object catch (e) {
       if (mine != _generation) return;
       _error = e;
@@ -52,19 +61,46 @@ class HomeController extends ChangeNotifier {
 
   Future<void> refresh() => load(_lang ?? 'ru');
 
+  /// Optimistic favourite toggle. Writes are serialized per service and coalesced to the latest tap, so the server always ends with
+  /// what the user last chose; a failure restores the last value the server confirmed (never an older tap's value).
   Future<void> toggleFavorite(String serviceId) async {
     final d = _data;
     if (d == null) return;
     final current = d.popular.where((p) => p.id == serviceId).firstOrNull;
     if (current == null) return;
     final wanted = !current.favorite;
+    _confirmed.putIfAbsent(serviceId, () => current.favorite);
+    _desired[serviceId] = wanted;
+    _touched.add(serviceId);
+    _latest[serviceId] = wanted;
     _set(serviceId, wanted);
+    if (_inFlight.add(serviceId)) await _drain(serviceId, _epoch);
+  }
+
+  Future<void> _drain(String id, int epoch) async {
     try {
-      await _api.setFavorite(serviceId, wanted);
-    } on Object {
-      _set(serviceId, !wanted);
-      _favoriteFailed = true;
-      notifyListeners();
+      while (true) {
+        final v = _desired[id];
+        if (v == null || v == _confirmed[id]) break;
+        try {
+          await _api.setFavorite(id, v);
+        } on Object {
+          if (epoch != _epoch) return; // another account is signed in now: this failure is not theirs
+          final back = _confirmed[id] ?? !v;
+          _desired.remove(id);
+          _latest[id] = back;
+          _set(id, back);
+          _favoriteFailed = true;
+          notifyListeners();
+          return;
+        }
+        if (epoch != _epoch) return;
+        _confirmed[id] = v;
+        if (_desired[id] == v) break;
+      }
+      _desired.remove(id);
+    } finally {
+      if (epoch == _epoch) _inFlight.remove(id);
     }
   }
 
@@ -77,6 +113,13 @@ class HomeController extends ChangeNotifier {
 
   void clear() {
     _generation++;
+    _epoch++;
+    _favoriteFailed = false;
+    _confirmed.clear();
+    _desired.clear();
+    _latest.clear();
+    _touched.clear();
+    _inFlight.clear();
     _data = null;
     _error = null;
     _loading = false;

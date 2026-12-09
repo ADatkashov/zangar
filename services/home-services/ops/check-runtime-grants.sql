@@ -65,12 +65,17 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on city';
   END IF;
 
-  IF NOT has_table_privilege(app, 'home_banner', 'SELECT,UPDATE') OR
+  IF NOT has_table_privilege(app, 'home_banner', 'SELECT') OR
+     NOT has_column_privilege(app, 'home_banner', 'image_key', 'UPDATE') OR
+     has_table_privilege(app, 'home_banner', 'UPDATE') OR
+     has_column_privilege(app, 'home_banner', 'active', 'UPDATE') OR
      has_table_privilege(app, 'home_banner', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on home_banner';
   END IF;
 
-  IF NOT has_table_privilege(app, 'user_favorite', 'SELECT,INSERT,DELETE') OR
+  IF NOT has_table_privilege(app, 'user_favorite', 'SELECT') OR
+     NOT has_table_privilege(app, 'user_favorite', 'INSERT') OR
+     NOT has_table_privilege(app, 'user_favorite', 'DELETE') OR
      has_table_privilege(app, 'user_favorite', 'UPDATE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on user_favorite';
   END IF;

@@ -64,9 +64,9 @@ def seed():
     p = partner_login(u)
     sub = kc.verify(p)["sub"]
     if created:
-        ctrl = kc.create_user("hs-control", roles=("control",), otp_secret=kc.OTP_SECRET, phone=False)
+        ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
         try:
-            c = kc.tokens("zangar-control", ctrl, otp=kc.totp(kc.OTP_SECRET))["access_token"]
+            c = kc.tokens("zangar-control", ctrl)["access_token"]
             kc.verify(c, audience="zangar-control-api")
             s, body = call("POST", "/api/v1/control/partners", c, {"name": "DEV demo partner", "memberSubject": sub})
             expect(s == 201, f"partner onboarding failed: {s} {body}")
@@ -93,8 +93,9 @@ def _upload(token, base, ident, jpeg):
     """Two-step cover upload: ask for a URL, PUT the bytes, confirm. Idempotent (re-uploading replaces the cover)."""
     spec = {"contentType": "image/jpeg", "sizeBytes": len(jpeg)}
     s, r = call("POST", f"{base}/{ident}/image", token, spec); expect(s == 200, f"image url {s} {r}")
+    rev = r["revision"]
     expect(sm.put_object(r["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "cover PUT failed")
-    s, r = call("POST", f"{base}/{ident}/image/confirm", token, spec); expect(s == 204 or s == 200, f"image confirm {s} {r}")
+    s, r = call("POST", f"{base}/{ident}/image/confirm", token, {**spec, "revision": rev}); expect(s == 204 or s == 200, f"image confirm {s} {r}")
 
 
 def home():
@@ -103,10 +104,10 @@ def home():
     u = find_partner(); expect(u, "no demo partner: run seed first")
     p = partner_login(u)
     s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
-    ctrl = kc.create_user("hs-control", roles=("control",), otp_secret=kc.OTP_SECRET, phone=False)
+    ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
     out = []
     try:
-        c = kc.tokens("zangar-control", ctrl, otp=kc.totp(kc.OTP_SECRET))["access_token"]
+        c = kc.tokens("zangar-control", ctrl)["access_token"]
         s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
         by_title = {x.get("titleRu"): x["id"] for x in categories}
         for title, price, asset, cat_title in HOME_OFFERS:

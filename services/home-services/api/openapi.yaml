@@ -830,11 +830,13 @@ components:
       properties:
         contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
         sizeBytes: {type: integer, minimum: 1, maximum: 2097152}
+        revision: {type: string, pattern: '^[a-f0-9]{12}$', description: Required on confirm - the revision returned by the upload request}
     ImageUpload:
       type: object
       properties:
         uploadUrl: {type: string, description: Short-lived URL for HTTP PUT. A credential; never log it.}
         expiresAt: {type: string, format: date-time}
+        revision: {type: string, description: Names the uploaded object; send it back on confirm}
     Home:
       type: object
       properties:
@@ -849,12 +851,12 @@ components:
               title: {type: string}
               subtitle: {type: string}
               cta: {type: string}
-              imageUrl: {type: string, nullable: true, description: Short-lived read URL; null when the image is not stored}
+              imageUrl: {type: [string, "null"], description: Short-lived read URL; null when the image is not stored}
               action:
                 type: object
                 properties:
                   type: {type: string, enum: [catalog, category, service]}
-                  target: {type: string, format: uuid, nullable: true}
+                  target: {type: [string, "null"], format: uuid}
         categories:
           type: array
           items:
@@ -862,7 +864,7 @@ components:
             properties:
               id: {type: string, format: uuid}
               title: {type: string}
-              icon: {type: string, nullable: true}
+              icon: {type: [string, "null"]}
         popular:
           type: array
           items:
@@ -872,7 +874,7 @@ components:
               title: {type: string}
               priceFrom: {type: integer}
               currency: {type: string}
-              imageUrl: {type: string, nullable: true}
+              imageUrl: {type: [string, "null"]}
               favorite: {type: boolean}
     NotificationFeed:
       type: object

@@ -58,7 +58,7 @@ class _HomeServicesScreenState extends State<HomeServicesScreen> {
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
             decoration: InputDecoration(hintText: s['search'], prefixIcon: const Icon(Icons.search)),
           ),
-          if (_categories.isNotEmpty) ...[
+          if (_categories.isNotEmpty || _category != null) ...[
             const SizedBox(height: ZSpace.sm),
             SizedBox(
               height: 44,

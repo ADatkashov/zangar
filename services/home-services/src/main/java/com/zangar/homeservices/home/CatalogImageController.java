@@ -32,9 +32,11 @@ class CatalogImageController {
     CatalogImageController(JdbcClient jdbc, PhotoStorage storage) { this.jdbc = jdbc; this.storage = storage; }
 
     record ImageSpec(@NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
-                     @NotNull @Min(1) @Max(2097152) Integer sizeBytes) {}
+                     @NotNull @Min(1) @Max(2097152) Integer sizeBytes,
+                     @Pattern(regexp = "^[a-f0-9]{12}$") String revision) {}
 
-    record ImageUpload(String uploadUrl, String expiresAt) {}
+    /** [revision] names the uploaded object: every upload gets its own key, so a replacement never overwrites the published cover. */
+    record ImageUpload(String uploadUrl, String expiresAt, String revision) {}
 
     private UUID partnerOf(Jwt jwt) {
         return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", jwt.getSubject()).query(UUID.class).optional()
@@ -46,22 +48,27 @@ class CatalogImageController {
         if (!own) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
     }
 
-    private ImageUpload prepare(String key, ImageSpec spec) {
-        PhotoStorage.UploadTarget t = storage.prepareUpload(key, spec.contentType(), spec.sizeBytes());
-        return new ImageUpload(t.url(), t.expiresAt().toString());
+    private ImageUpload prepare(String base, ImageSpec spec) {
+        String revision = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        PhotoStorage.UploadTarget t = storage.prepareUpload(base + "/" + revision, spec.contentType(), spec.sizeBytes());
+        return new ImageUpload(t.url(), t.expiresAt().toString(), revision);
     }
 
-    private void confirm(String key, ImageSpec spec) {
+    /** Returns the key of the uploaded object once storage holds it; the published image_key changes only after this succeeds. */
+    private String confirm(String base, ImageSpec spec) {
+        if (spec.revision() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "revision_required", "Confirm with the revision returned by the upload request");
+        String key = base + "/" + spec.revision();
         if (!storage.confirmUpload(key, spec.contentType(), spec.sizeBytes())) {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
+        return key;
     }
 
     @PostMapping("/partner/services/{id}/image")
     @PreAuthorize("hasAuthority('ROLE_business')")
     ImageUpload serviceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         ownOffer(partnerOf(jwt), id);
-        return prepare("catalog/services/" + id + "/cover", spec);
+        return prepare("catalog/services/" + id, spec);
     }
 
     @PostMapping("/partner/services/{id}/image/confirm")
@@ -69,8 +76,7 @@ class CatalogImageController {
     @Transactional
     ResponseEntity<Void> confirmServiceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         ownOffer(partnerOf(jwt), id);
-        String key = "catalog/services/" + id + "/cover";
-        confirm(key, spec);
+        String key = confirm("catalog/services/" + id, spec);
         jdbc.sql("UPDATE service_offer SET image_key = :k WHERE id = :id").param("k", key).param("id", id).update();
         return ResponseEntity.noContent().build();
     }
@@ -85,7 +91,7 @@ class CatalogImageController {
     @PreAuthorize("hasAuthority('ROLE_control')")
     ImageUpload bannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         bannerExists(id);
-        return prepare("catalog/banners/" + id + "/cover", spec);
+        return prepare("catalog/banners/" + id, spec);
     }
 
     @PostMapping("/control/banners/{id}/image/confirm")
@@ -93,8 +99,7 @@ class CatalogImageController {
     @Transactional
     ResponseEntity<Void> confirmBannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         bannerExists(id);
-        String key = "catalog/banners/" + id + "/cover";
-        confirm(key, spec);
+        String key = confirm("catalog/banners/" + id, spec);
         jdbc.sql("UPDATE home_banner SET image_key = :k WHERE id = :id").param("k", key).param("id", id).update();
         return ResponseEntity.noContent().build();
     }
