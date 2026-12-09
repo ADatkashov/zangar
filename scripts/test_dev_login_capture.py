@@ -37,6 +37,17 @@ class DeviceCaptureTest(unittest.TestCase):
                 capture("client", Path("app.apk"), Path("shot.png"))
             adb.assert_not_called()
 
+    def test_favorite_checks_the_first_visible_service(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node content-desc="Избранное" checkable="true" checked="false"/>
+              <node content-desc="Избранное" checkable="true" checked="true"/>
+            </hierarchy>"""
+        )
+        favorite_control = capture_script["favorite_control"]
+        self.assertEqual(favorite_control(list(tree), "false"), (tree[0],))
+        self.assertIsNone(favorite_control(list(tree), "true"))
+
 
 if __name__ == "__main__":
     unittest.main()

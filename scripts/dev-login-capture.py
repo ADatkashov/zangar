@@ -164,7 +164,48 @@ def signed_in(tree, role):
     )
 
 
-def capture(role, apk, output):
+def favorite_control(tree, checked=None):
+    control = next(
+        (
+            node for node in tree
+            if node.get("content-desc") == "Избранное"
+            and node.get("checkable") == "true"
+        ),
+        None,
+    )
+    if control is not None and (checked is None or control.get("checked") == checked):
+        return (control,)
+    return None
+
+
+def verify_client_favorites(package):
+    """Verify DEV writes by reloading Home in a fresh app process."""
+    def reload_home():
+        adb("shell", "am", "force-stop", package)
+        adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+        return wait_for(package, favorite_control, "Client Home favorite control", 90)[0]
+
+    original = reload_home()
+    initial = original.get("checked")
+    updated = "false" if initial == "true" else "true"
+    try:
+        tap(original)
+        wait_for(package, lambda tree: favorite_control(tree, updated), "favorite toggle")
+        time.sleep(3)
+        if reload_home().get("checked") != updated:
+            raise RuntimeError("DEV favorite state did not persist after restart")
+    finally:
+        current = reload_home()
+        if current.get("checked") != initial:
+            tap(current)
+            wait_for(package, lambda tree: favorite_control(tree, initial), "favorite restoration")
+            time.sleep(3)
+            if reload_home().get("checked") != initial:
+                raise RuntimeError("DEV favorite restoration did not persist after restart")
+    print("DEV Client favorite toggle and restoration persisted after restart", flush=True)
+
+
+def capture(role, apk, output, verify_favorites=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -216,6 +257,8 @@ def capture(role, apk, output):
         adb("shell", "cmd", "uimode", "night", "yes")
         time.sleep(5)
         capture_png(output.with_name(output.stem + "-dark" + output.suffix))
+        if role == "client" and verify_favorites:
+            verify_client_favorites(package)
     finally:
         adb("shell", "cmd", "uimode", "night", "auto")
         adb("shell", "pm", "clear", package)
@@ -226,9 +269,10 @@ if __name__ == "__main__":
     parser.add_argument("role", choices=FIXTURE_NUMBERS)
     parser.add_argument("apk", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--verify-favorites", action="store_true")
     args = parser.parse_args()
     try:
-        capture(args.role, args.apk, args.output)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
