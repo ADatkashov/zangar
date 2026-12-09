@@ -104,6 +104,30 @@ class CatalogImageController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/control/categories/{id}/image")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ImageUpload categoryImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM service_category WHERE id = :id)")
+                .param("id", id).query(Boolean.class).single()) throw categoryNotFound();
+        return prepare("catalog/categories/" + id, spec);
+    }
+
+    @PostMapping("/control/categories/{id}/image/confirm")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    @Transactional
+    ResponseEntity<Void> confirmCategoryImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM service_category WHERE id = :id)")
+                .param("id", id).query(Boolean.class).single()) throw categoryNotFound();
+        String key = confirm("catalog/categories/" + id, spec);
+        jdbc.sql("UPDATE service_category SET image_key = :key WHERE id = :id")
+                .param("key", key).param("id", id).update();
+        return ResponseEntity.noContent().build();
+    }
+
+    private ApiException categoryNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
+    }
+
     record Featured(@NotNull Boolean featured) {}
 
     /** Control curates which services lead the Home "popular" list. Idempotent. */

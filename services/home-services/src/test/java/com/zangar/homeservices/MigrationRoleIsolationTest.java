@@ -88,6 +88,23 @@ class MigrationRoleIsolationTest {
         }
     }
 
+    @Test void catalogMigrationExtendsExistingCategoriesForTheRuntimeRole() throws Exception {
+        try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
+             var rs = s.executeQuery("SELECT success FROM flyway_schema_history WHERE version = '15'")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getBoolean(1)).isTrue();
+        }
+        try (Connection c = as("svc_app", "app"); Statement s = c.createStatement();
+             var rs = s.executeQuery("SELECT slug, description_ru, show_on_home, image_key FROM service_category "
+                     + "WHERE id = '3f1c0001-0000-4000-8000-000000000002'")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getString("slug")).isEqualTo("plumbing");
+            assertThat(rs.getString("description_ru")).isEqualTo("Установка, замена и ремонт сантехники");
+            assertThat(rs.getBoolean("show_on_home")).isTrue();
+            assertThat(rs.getString("image_key")).isNull();
+        }
+    }
+
     @Test void newMigrationDoesNotWidenRuntimeAccess() throws Exception {
         try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement()) {
             s.execute("CREATE TABLE later_table(id int)"); // simulates a later migration without explicit grant

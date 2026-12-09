@@ -3,6 +3,7 @@ package com.zangar.homeservices.home;
 import com.zangar.homeservices.booking.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -45,14 +46,14 @@ class HomeController {
 
     record HomeView(City city, long unreadNotifications, List<Banner> banners, List<Category> categories, List<Popular> popular) {}
 
-    private static String lang(String raw) {
-        String l = raw == null ? "ru" : raw.strip().toLowerCase();
+    static String lang(String raw) {
+        String l = raw == null ? "ru" : raw.strip().toLowerCase(Locale.ROOT);
         if (!LANGS.contains(l)) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_language", "Language must be ru, kk or en");
         return l;
     }
 
     /** The image is optional: if storage is not enabled or the key is absent the field is null, never a made-up URL. */
-    private String imageUrl(String key) {
+    String imageUrl(String key) {
         if (key == null) return null;
         try {
             return storage.viewUrl(key).url();
@@ -62,13 +63,17 @@ class HomeController {
         }
     }
 
+    String citySlug(String subject) {
+        return jdbc.sql("SELECT c.slug FROM user_profile p JOIN city c ON c.slug = p.city AND c.active WHERE p.subject = :s")
+                .param("s", subject).query(String.class).optional().orElse(DEFAULT_CITY);
+    }
+
     @GetMapping("/me/home")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     HomeView home(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "ru") String lang) {
         String l = lang(lang);
         String me = jwt.getSubject();
-        String slug = jdbc.sql("SELECT c.slug FROM user_profile p JOIN city c ON c.slug = p.city AND c.active WHERE p.subject = :s")
-                .param("s", me).query(String.class).optional().orElse(DEFAULT_CITY);
+        String slug = citySlug(me);
         // The language is validated against a fixed set above, so the column suffix is never user text.
         City city = jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE slug = :c").param("c", slug)
                 .query((rs, i) -> new City(rs.getString(1), rs.getString(2))).optional()

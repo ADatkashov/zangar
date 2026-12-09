@@ -2,10 +2,12 @@
 modes (env DEMO_MODE):
   seed    create the demo partner user (kept) + onboard it through a temporary `control` user (deleted) + one Almaty offer (kept).
           Idempotent: an existing demo partner / an existing active demo offer is reused, nothing is duplicated.
+  catalog upload and verify category covers and exercise search and category filtering.
   confirm confirm every PENDING booking request of the demo partner (so the phone can show `confirmed`), by ID, nothing else.
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
-import json, os, re, sys, time, urllib.parse
+import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 import dev_smoke as sm  # noqa: E402
 
@@ -129,6 +131,57 @@ def home():
     print("DEMO_RESULT", json.dumps({"home_offers": out}))
 
 
+def catalog():
+    """Publish the DEV category covers through the same API used for other catalog images."""
+    ctrl = kc.create_user("hs-control", roles=("control",))
+    try:
+        consumer = kc.create_user("hs-catalog-client", roles=("consumer",))
+        try:
+            control = kc.tokens("zangar-control", ctrl)["access_token"]
+            client = kc.tokens("zangar-client", consumer)["access_token"]
+
+            def read_categories():
+                status, page = call("GET", "/api/v1/me/catalog/categories?city=almaty&size=100", client)
+                expect(status == 200 and not page["hasMore"], f"category seed catalog response {status}")
+                return {item["slug"]: item for item in page["items"]}
+
+            def image_matches(item, expected):
+                if not item.get("imageUrl"):
+                    return False
+                try:
+                    with urllib.request.urlopen(item["imageUrl"], timeout=30) as response:
+                        return response.read(len(expected) + 1) == expected
+                except urllib.error.HTTPError as error:
+                    if error.code in (403, 404):
+                        return False
+                    raise RuntimeError(f"Category cover read failed: HTTP {error.code}") from None
+                except urllib.error.URLError:
+                    raise RuntimeError("Category cover read failed") from None
+
+            current = read_categories()
+            assets = {asset.stem.removeprefix("category-"): asset.read_bytes()
+                      for asset in sorted((Path(HERE) / "seed").glob("category-*.jpg"))}
+            expect(len(assets) == 9 and assets.keys() <= current.keys(), "Missing DEV category or cover asset")
+            for slug, jpeg in assets.items():
+                item = current[slug]
+                if not image_matches(item, jpeg):
+                    _upload(control, "/api/v1/control/categories", item["id"], jpeg)
+
+            current = read_categories()
+            for slug, jpeg in assets.items():
+                expect(image_matches(current[slug], jpeg), f"Category cover verification failed for {slug}")
+            status, page = call("GET", "/api/v1/me/catalog/categories?city=almaty&lang=ru&query=plumb", client)
+            expect(status == 200 and [item["slug"] for item in page["items"]] == ["plumbing"], "Catalog search smoke failed")
+            plumbing_id = current["plumbing"]["id"]
+            status, page = call("GET", f"/api/v1/me/catalog/categories?city=almaty&categoryId={plumbing_id}", client)
+            expect(status == 200 and [item["slug"] for item in page["items"]] == ["plumbing"], "Catalog filter smoke failed")
+            print("DEMO_RESULT", json.dumps({"catalog_images_verified": len(assets), "search": "ok", "filter": "ok"}))
+        finally:
+            kc.delete_user(consumer)
+    finally:
+        kc.delete_user(ctrl)
+
+
 def confirm():
     u = find_partner(); expect(u, "no demo partner: run seed first")
     p = partner_login(u)
@@ -154,4 +207,4 @@ def retire():
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
