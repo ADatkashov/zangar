@@ -731,6 +731,15 @@ paths:
       responses:
         '204': {description: Published}
         '409': {description: not_uploaded}
+  /api/v1/control/services/{id}/featured:
+    put:
+      operationId: setServiceFeatured
+      summary: Control - feature a service so it leads the Home popular list (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [featured], properties: {featured: {type: boolean}}}}}}
+      responses:
+        '204': {description: Saved}
+        '404': {description: service_not_found}
   /api/v1/me/notifications:
     get:
       operationId: listMyNotifications

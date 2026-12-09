@@ -1,5 +1,14 @@
 # Next task
 
+## Checkpoint 2026-12-09 (Client Home screen, PR #164)
+
+- Scope: ONLY the Client Home screen and its backend. Flutter: `zangar_design` home components (tokens, logo, 8 contour category icons, banner art, header, search, promo banner, dots, category tile, popular card, nav bar) + `zangar_client` server-driven Home (skeleton/error/stale/empty, pull-to-refresh, optimistic favourites with rollback, RU/KK/EN, light/dark). Backend: Flyway V14 (city, user city, home banners, category home fields, offer image/featured, user_favorite), API 1.17.0 `GET /me/home`, `PUT|DELETE /me/favorites/{id}`, image upload/confirm for services and banners, `PUT /control/services/{id}/featured`; 95 operations.
+- Verified locally: `flutter analyze --fatal-infos` clean (design, client), design 47 and client 132 tests pass. Backend (HomeApiTest, ContractDriftTest) is verified by CI only (Maven 429 locally); HomeApiTest is isolated per test city. SQL checked by hand on local PostgreSQL.
+- DEV data: after merge run Home Services DB (V14), Deploy, then DEV Demo `seed` + `home` (two featured services with covers from `ops/seed/`).
+- Real emulator screenshots (light/dark) and comparison with the reference: pending (needs merged APK + `dev-app-login-capture`). The `home_screenshot_test` renders are layout comparisons, NOT app screenshots.
+- Dependencies on screens that do not exist yet (Home only links to what exists): city picker (bell/city tap, `user_profile.city` write), search + filters, notifications (bell), category/service detail from tiles/cards, favourites screen, banner action routing beyond catalog.
+- Next action: green CI -> CodeRabbit -> squash merge -> migrate/deploy DEV -> demo `home` -> APK -> real screenshots -> fix visual differences. Then wait for the next reference.
+
 ## Checkpoint 2026-12-08 (app source `7008d130`)
 
 - Merged #155 (Business overview backed by partner APIs), #156 (Android directions in Pro), #157 (Client Home refresh and released services only), #158 (protected Android DEV sign-in capture). Client, Business and Pro PR CI passed analysis, tests, APK and emulator launch.

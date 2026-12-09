@@ -98,4 +98,17 @@ class CatalogImageController {
         jdbc.sql("UPDATE home_banner SET image_key = :k WHERE id = :id").param("k", key).param("id", id).update();
         return ResponseEntity.noContent().build();
     }
+
+    record Featured(@NotNull Boolean featured) {}
+
+    /** Control curates which services lead the Home "popular" list. Idempotent. */
+    @PutMapping("/control/services/{id}/featured")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    @Transactional
+    ResponseEntity<Void> setFeatured(@PathVariable UUID id, @Valid @RequestBody Featured body) {
+        if (jdbc.sql("UPDATE service_offer SET featured = :f WHERE id = :id").param("f", body.featured()).param("id", id).update() == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        }
+        return ResponseEntity.noContent().build();
+    }
 }

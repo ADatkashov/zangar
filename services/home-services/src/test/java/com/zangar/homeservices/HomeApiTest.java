@@ -119,7 +119,12 @@ class HomeApiTest extends IntegrationBase {
         String featured = offer(biz, city, "Установка смесителя " + BookingApiTest.uid(), 6000);
         String hidden = offer(biz, city, "Скрытая " + BookingApiTest.uid(), 1000);
         String elsewhere = offer(biz, city + "-x", "Другой город " + BookingApiTest.uid(), 1000);
-        jdbc.sql("UPDATE service_offer SET featured = true WHERE id = CAST(:id AS uuid)").param("id", featured).update();
+        mvc.perform(put("/api/v1/control/services/" + featured + "/featured").with(BookingApiTest.control()).contentType("application/json").content("{\"featured\":true}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(put("/api/v1/control/services/" + featured + "/featured").with(BookingApiTest.as("c", "consumer")).contentType("application/json").content("{\"featured\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/control/services/00000000-0000-4000-8000-000000000999/featured").with(BookingApiTest.control()).contentType("application/json").content("{\"featured\":true}"))
+                .andExpect(status().isNotFound());
         jdbc.sql("UPDATE service_offer SET active = false WHERE id = CAST(:id AS uuid)").param("id", hidden).update();
         // live demand: one pending request on `demanded`
         String slot = BookingApiTest.slot(9, 10);

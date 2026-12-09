@@ -84,6 +84,45 @@ def seed():
     print("DEMO_RESULT", json.dumps({"partner_user": u["username"], "partner_created": bool(created), "offer": offer, "in_almaty_catalog": any(x["id"] == offer for x in cat)}))
 
 
+HOME_OFFERS = [("Установка смесителя", 6000, "faucet", "Сантехника"), ("Монтаж освещения", 5000, "lamp", "Электрика")]
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _upload(token, base, ident, jpeg):
+    """Two-step cover upload: ask for a URL, PUT the bytes, confirm. Idempotent (re-uploading replaces the cover)."""
+    spec = {"contentType": "image/jpeg", "sizeBytes": len(jpeg)}
+    s, r = call("POST", f"{base}/{ident}/image", token, spec); expect(s == 200, f"image url {s} {r}")
+    expect(sm.put_object(r["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "cover PUT failed")
+    s, r = call("POST", f"{base}/{ident}/image/confirm", token, spec); expect(s == 204 or s == 200, f"image confirm {s} {r}")
+
+
+def home():
+    """Seeds what the Client Home shows: two featured Almaty services with cover images. The banner art is drawn by the client; the banner image slot stays empty.
+    Idempotent: reuses offers by title, re-uploads the covers. Needs the demo partner (run seed first) and a Control user (temporary)."""
+    u = find_partner(); expect(u, "no demo partner: run seed first")
+    p = partner_login(u)
+    s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
+    ctrl = kc.create_user("hs-control", roles=("control",), otp_secret=kc.OTP_SECRET, phone=False)
+    out = []
+    try:
+        c = kc.tokens("zangar-control", ctrl, otp=kc.totp(kc.OTP_SECRET))["access_token"]
+        s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
+        by_title = {x.get("titleRu"): x["id"] for x in categories}
+        for title, price, asset, cat_title in HOME_OFFERS:
+            have = [x for x in mine if x.get("title") == title and x.get("active", True)]
+            if have: oid = have[0]["id"]
+            else:
+                s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": title, "summary": title, "priceFrom": price, "masterName": "DEV demo",
+                              "included": [], "categoryId": by_title.get(cat_title), "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
+                expect(s == 201, f"offer {s} {svc}"); oid = svc["id"]
+            s, r = call("PUT", f"/api/v1/control/services/{oid}/featured", c, {"featured": True}); expect(s == 204, f"featured {s} {r}")
+            with open(os.path.join(HERE, "seed", asset + ".jpg"), "rb") as f: _upload(p, "/api/v1/partner/services", oid, f.read())
+            out.append({"title": title, "id": oid})
+    finally:
+        kc.delete_user(ctrl)
+    print("DEMO_RESULT", json.dumps({"home_offers": out}))
+
+
 def confirm():
     u = find_partner(); expect(u, "no demo partner: run seed first")
     p = partner_login(u)
@@ -109,4 +148,4 @@ def retire():
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
