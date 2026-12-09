@@ -73,7 +73,7 @@ class _HomeShellState extends State<HomeShell> {
                       context,
                       category: category,
                       loadServices: api is HttpBackend && city != null
-                          ? () => api.servicesInCity(city, category: category)
+                          ? (selected) => api.servicesInCity(city, category: selected)
                           : null,
                     ),
                   ),

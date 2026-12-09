@@ -6,6 +6,7 @@ import 'package:zangar_client/shell/address_book.dart';
 import 'package:zangar_client/shell/app_settings.dart';
 import 'package:zangar_client/shell/profile_tab.dart';
 import 'package:zangar_client/shell/scope.dart';
+import 'package:zangar_client/ui/home_services_screen.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, openHomeServices, pause, signedIn;
@@ -66,6 +67,28 @@ void main() {
       await pause(t);
       expect(find.byKey(const Key('home-services')), findsOneWidget);
       expect(t.widget<ChoiceChip>(find.byKey(const Key('category-k2'))).selected, isTrue);
+    });
+
+    testWidgets('the existing services route reloads when a catalog category changes', (t) async {
+      final backend = FakeBackend(categories: const [
+        OfferCategory(id: 'k2', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical'),
+      ]);
+      await signedIn(t, backend, openServices: false);
+      final requested = <String?>[];
+      Navigator.of(t.element(find.byKey(const Key('super-home')))).push(
+        MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(
+          initialCategory: 'k2',
+          loadServices: (category) async {
+            requested.add(category);
+            return const [];
+          },
+        )),
+      );
+      await pause(t);
+      expect(requested, ['k2']);
+      await t.tap(find.byKey(const Key('category-all')));
+      await pause(t);
+      expect(requested, ['k2', null]);
     });
 
     testWidgets('catalog search and filters stay within the tab and survive a tab switch', (t) async {

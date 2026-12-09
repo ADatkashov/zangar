@@ -12,7 +12,7 @@ import '../ui/strings_booking.dart' show formatPrice;
 import 'notifications_screen.dart';
 import 'scope.dart';
 
-Future<void> openHomeServices(BuildContext context, {String query = '', String? category, Future<List<ServiceOffer>> Function()? loadServices}) => Navigator.of(context).push(
+Future<void> openHomeServices(BuildContext context, {String query = '', String? category, Future<List<ServiceOffer>> Function(String? category)? loadServices}) => Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(initialQuery: query, initialCategory: category, loadServices: loadServices)),
     );
 
