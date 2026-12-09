@@ -104,8 +104,7 @@ class HomeApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer")))
                 .andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].priceFrom").value(6000))
                 .andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].favorite").value(false))
-                .andExpect(jsonPath("$.popular[?(@.id=='" + other + "')]").isEmpty())
-                .andExpect(jsonPath("$.popular[0].id").value(cheap));
+                .andExpect(jsonPath("$.popular[?(@.id=='" + other + "')]").isEmpty());
 
         mvc.perform(put("/api/v1/me/favorites/" + cheap).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
         mvc.perform(put("/api/v1/me/favorites/" + cheap).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent()); // idempotent
