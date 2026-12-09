@@ -162,7 +162,9 @@ void main() {
     repository.pending[1].complete(_page([]));
     await tester.pumpAndSettle();
     expect(find.text('Услуги не найдены'), findsOneWidget);
-    final refresh = tester.state<RefreshIndicatorState>(find.byType(RefreshIndicator));
+    final refresh = tester.state<RefreshIndicatorState>(
+      find.byType(RefreshIndicator),
+    );
     final refreshing = refresh.show();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

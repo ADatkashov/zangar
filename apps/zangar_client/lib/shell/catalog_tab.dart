@@ -103,89 +103,95 @@ class _CatalogTabState extends State<CatalogTab> {
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(u(23), u(8), u(23), u(20)),
+            padding: EdgeInsets.only(top: u(8), bottom: u(20)),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      key: const Key('catalog-back'),
-                      tooltip: s['back'],
-                      onPressed: widget.onBack,
-                      icon: Icon(
-                        Icons.arrow_back_rounded,
-                        color: colors.accent,
-                        size: u(39),
-                      ),
-                    ),
-                    SizedBox(width: u(10)),
-                    Expanded(
-                      child: Text(
-                        s['tabCatalog'],
-                        style: zHomeText(
-                          size: u(32),
-                          weight: FontWeight.w800,
-                          color: colors.ink,
+                Padding(
+                  padding: EdgeInsets.only(left: u(6), right: u(9)),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        key: const Key('catalog-back'),
+                        tooltip: s['back'],
+                        onPressed: widget.onBack,
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: colors.accent,
+                          size: u(39),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: s['homeFavorite'],
-                      onPressed: () => ScaffoldMessenger.of(context)
-                          .showSnackBar(
-                            SnackBar(
-                              content: Text(s['catalogFavoritesPending']),
-                            ),
+                      SizedBox(width: u(4)),
+                      Expanded(
+                        child: Text(
+                          s['tabCatalog'],
+                          style: zHomeText(
+                            size: u(32),
+                            weight: FontWeight.w800,
+                            color: colors.ink,
                           ),
-                      icon: Icon(
-                        Icons.favorite_border_rounded,
-                        color: colors.accent,
-                        size: u(35),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: u(12)),
-                ValueListenableBuilder(
-                  valueListenable: _search,
-                  builder: (context, value, _) => TextField(
-                    key: const Key('catalog-search'),
-                    controller: _search,
-                    onChanged: _searchChanged,
-                    maxLength: 120,
-                    textInputAction: TextInputAction.search,
-                    style: zHomeText(size: u(22), color: colors.ink),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      isDense: true,
-                      prefixIconConstraints: const BoxConstraints(),
-                      contentPadding: EdgeInsets.symmetric(vertical: u(14)),
-                      hintText: s['searchHome'],
-                      hintStyle: zHomeText(size: u(22), color: colors.ink),
-                      prefixIcon: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: u(23)),
-                        child: Icon(
-                          Icons.search_rounded,
-                          size: u(31),
-                          color: colors.ink,
                         ),
                       ),
-                      suffixIcon: value.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: s['catalogClear'],
-                              onPressed: _clear,
-                              icon: Icon(
-                                Icons.close_rounded,
-                                color: colors.ink,
+                      IconButton(
+                        tooltip: s['homeFavorite'],
+                        onPressed: () => ScaffoldMessenger.of(context)
+                            .showSnackBar(
+                              SnackBar(
+                                content: Text(s['catalogFavoritesPending']),
                               ),
                             ),
-                      filled: true,
-                      fillColor: colors.field,
-                      border: _searchBorder,
-                      enabledBorder: _searchBorder,
-                      focusedBorder: _searchBorder.copyWith(
-                        borderSide: BorderSide(color: colors.accent),
+                        icon: Icon(
+                          Icons.favorite_border_rounded,
+                          color: colors.accent,
+                          size: u(35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: u(8)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: u(23)),
+                  child: ValueListenableBuilder(
+                    valueListenable: _search,
+                    builder: (context, value, _) => TextField(
+                      key: const Key('catalog-search'),
+                      controller: _search,
+                      onChanged: _searchChanged,
+                      maxLength: 120,
+                      textInputAction: TextInputAction.search,
+                      style: zHomeText(size: u(22), color: colors.ink),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        isDense: true,
+                        prefixIconConstraints: const BoxConstraints(),
+                        contentPadding: EdgeInsets.symmetric(vertical: u(12)),
+                        hintText: s['searchHome'],
+                        hintStyle: zHomeText(size: u(22), color: colors.ink),
+                        prefixIcon: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: u(20)),
+                          child: Icon(
+                            Icons.search_rounded,
+                            size: u(33),
+                            color: colors.ink,
+                          ),
+                        ),
+                        suffixIcon: value.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: s['catalogClear'],
+                                onPressed: _clear,
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  color: colors.ink,
+                                ),
+                              ),
+                        filled: true,
+                        fillColor: colors.field,
+                        border: _searchBorder,
+                        enabledBorder: _searchBorder,
+                        focusedBorder: _searchBorder.copyWith(
+                          borderSide: BorderSide(color: colors.accent),
+                        ),
                       ),
                     ),
                   ),
