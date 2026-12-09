@@ -41,3 +41,6 @@ Test address: «Учебный проезд, 12 (тестовый адрес)».
 All apps sign in through the phone's system browser, which keeps one Keycloak session per browser. If Business is signed in and you
 open Pro (or the other way round), the browser may reuse that session and the role gate refuses it. Sign out in the first app
 (this ends its session) before signing in to the next one, or open the sign-in page in a private tab.
+
+## Client Home demo data
+Run **Home Services DEV Demo** on `main` with mode `seed` and then `home`: it creates the featured Almaty services "Установка смесителя" (6 000 ₸, Сантехника) and "Монтаж освещения" (5 000 ₸, Электрика) with cover images from `ops/seed/` (crops of the approved reference; synthetic photos). Control marks them featured via `PUT /api/v1/control/services/{id}/featured`. Idempotent. The seeded Home banner (V14) and the 8 home categories come from the migration; the banner art is drawn by the Client app.

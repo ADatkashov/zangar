@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_controller.dart';
 import '../ui/requests_tab.dart';
@@ -25,6 +26,8 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
+      // Only the Home tab uses the Home design's page colour; the other tabs keep the shared theme background.
+      backgroundColor: _tab == 0 ? ZHomeColors.of(context).page : null,
       body: SafeArea(
         child: IndexedStack(index: _tab, children: [
           SuperHome(active: _tab == 0, onOpenOrders: () => _go(2)),
@@ -33,14 +36,14 @@ class _HomeShellState extends State<HomeShell> {
           ProfileTab(controller: widget.controller),
         ]),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _go,
-        destinations: [
-          NavigationDestination(key: const Key('tab-home'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: s['tabHome']),
-          NavigationDestination(key: const Key('tab-catalog'), icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view), label: s['tabCatalog']),
-          NavigationDestination(key: const Key('tab-requests'), icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: s['tabRequests']),
-          NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
+      bottomNavigationBar: ZHomeNavBar(
+        index: _tab,
+        onSelected: _go,
+        items: [
+          ZHomeNavItem(key: const Key('tab-home'), icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: s['tabHome']),
+          ZHomeNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_rounded, activeIcon: Icons.grid_view_rounded, label: s['tabCatalog']),
+          ZHomeNavItem(key: const Key('tab-requests'), icon: Icons.calendar_today_outlined, activeIcon: Icons.calendar_today_rounded, label: s['tabRequests']),
+          ZHomeNavItem(key: const Key('tab-profile'), icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: s['tabProfile']),
         ],
       ),
     );

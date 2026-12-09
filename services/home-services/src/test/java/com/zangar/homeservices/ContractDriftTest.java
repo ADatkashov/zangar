@@ -42,6 +42,6 @@ class ContractDriftTest extends IntegrationBase {
             else if (path != null && methodLine.reset(line).matches()) declared.add(methodLine.group(1) + " " + path);
         }
         assertThat(declared).as("contract vs implementation").isEqualTo(implemented);
-        assertThat(implemented).hasSize(87);
+        assertThat(implemented).hasSize(95);
     }
 }

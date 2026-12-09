@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth/auth_controller.dart';
 import 'booking/repository.dart';
+import 'home/home_api.dart';
+import 'home/home_controller.dart';
 import 'booking/scope.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
@@ -26,6 +28,7 @@ class ZangarApp extends StatefulWidget {
     this.profile,
     this.support,
     this.notifications,
+    this.home,
   });
 
   final AuthController controller;
@@ -42,6 +45,9 @@ class ZangarApp extends StatefulWidget {
   final SupportCenter? support;
   final NotificationCenter? notifications;
 
+  /// Home screen data. Defaults to [api] when it implements [HomeApi] (the real backend does), else the honest "not connected" state.
+  final HomeApi? home;
+
   @override
   State<ZangarApp> createState() => _ZangarAppState();
 }
@@ -52,6 +58,7 @@ class _ZangarAppState extends State<ZangarApp> {
   late final UserProfile _profile = widget.profile ?? UserProfile();
   late final SupportCenter _support = widget.support ?? SupportCenter();
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
+  late final HomeController _home = HomeController(widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()));
   SignInPhase? _phase;
 
   @override
@@ -74,6 +81,8 @@ class _ZangarAppState extends State<ZangarApp> {
       _addresses.sync();
       _profile.load();
       _notifications.load();
+    } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
+      _home.clear(); // the next account must never see this account's favourites
     }
     _phase = phase;
   }
@@ -99,6 +108,7 @@ class _ZangarAppState extends State<ZangarApp> {
           profile: _profile,
           notifications: _notifications,
           support: _support,
+          home: _home,
           child: BookingScope(catalog: widget.catalog, api: widget.api, now: widget.now, child: child!),
         ),
         home: ListenableBuilder(

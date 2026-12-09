@@ -74,8 +74,9 @@ void main() {
     final api = FakeSupport();
     final center = SupportCenter(remote: api);
     await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: center);
-    await t.scrollUntilVisible(find.byKey(const Key('quick-support')), 120, scrollable: find.descendant(of: find.byKey(const Key('super-home')), matching: find.byType(Scrollable)).first);
-    await t.tap(find.byKey(const Key('quick-support')));
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('menu-support')));
     await t.pumpAndSettle();
     Future<void> reveal(String key) => t.scrollUntilVisible(find.byKey(Key(key)), 100, scrollable: find.descendant(of: find.byKey(const Key('support')), matching: find.byType(Scrollable)).first);
     await reveal('support-cat-payment');

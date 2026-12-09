@@ -8,7 +8,7 @@ import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/notification_center.dart';
 
-import 'booking_test.dart' show FakeBackend, electrician, signedIn;
+import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 
 class FakeNotifications implements NotificationsApi {
   FakeNotifications(this.items);
@@ -86,9 +86,10 @@ void main() {
   testWidgets('home bell shows the unread count, the screen lists the server items and clears the badge', (t) async {
     final api = FakeNotifications([note(2), note(1, status: null, read: true)]);
     final center = NotificationCenter(remote: api);
-    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, notifications: center);
+    final backend = FakeBackend(services: [electrician])..unread = 1;
+    await signedIn(t, backend, openServices: false, notifications: center);
     await t.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const Key('open-notifications')), matching: find.text('1')), findsOneWidget);
+    expect(find.byKey(const Key('unread-dot')), findsOneWidget);
     await t.tap(find.byKey(const Key('open-notifications')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notification-2')), findsOneWidget);
@@ -96,9 +97,10 @@ void main() {
     expect(find.text('Статус заказа изменён'), findsOneWidget); // unknown status: generic text
     expect(api.markCalls, 1);
     expect(center.unread, 0);
+    backend.unread = 0; // the server's count after the read marker moved
     await t.tap(find.byIcon(Icons.arrow_back));
-    await t.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const Key('open-notifications')), matching: find.text('1')), findsNothing);
+    await pause(t);
+    expect(find.byKey(const Key('unread-dot')), findsNothing);
   });
 
   testWidgets('an empty feed and a failed load are shown honestly', (t) async {

@@ -1,0 +1,128 @@
+import 'package:flutter/foundation.dart';
+
+import '../booking/models.dart';
+import 'home_api.dart';
+import 'home_models.dart';
+
+/// State of the Home screen. All data comes from the server; nothing is persisted on the phone (favourites live in PostgreSQL, so they
+/// survive a restart and follow the account). A favourite tap is shown at once and rolled back when the server refuses it.
+class HomeController extends ChangeNotifier {
+  HomeController(this._api);
+
+  final HomeApi _api;
+  HomeData? _data;
+  bool _loading = false;
+  Object? _error;
+  String? _lang;
+  bool _favoriteFailed = false;
+  int _generation = 0;
+  int _epoch = 0; // bumped on sign-out: late favourite completions of a previous account are ignored
+  final Map<String, bool> _confirmed = {}; // last value the server accepted
+  final Map<String, bool> _desired = {}; // latest tap not yet confirmed
+  final Map<String, bool> _latest = {}; // what the user sees after a tap (or after its rollback)
+  final Set<String> _touched = {}; // services toggled since the current load started
+  final Set<String> _inFlight = {};
+
+  HomeData? get data => _data;
+  bool get loading => _loading;
+
+  /// The last load failed. Data from an earlier successful load stays visible (stale but real) next to the error.
+  Object? get error => _error;
+  bool get favoriteFailed => _favoriteFailed;
+  void ackFavoriteFailure() => _favoriteFailed = false;
+
+  /// Loads (or reloads) in [lang]. A newer call wins over an older one still in flight.
+  Future<void> load(String lang) async {
+    final mine = ++_generation;
+    _touched.clear();
+    _lang = lang;
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final d = await _api.home(lang);
+      if (mine != _generation) return;
+      // A tap made after this read began is newer than the response: keep what the user chose.
+      _confirmed.removeWhere((k, _) => !_inFlight.contains(k)); // the server's fresh answer is the new baseline
+      _data = _touched.isEmpty ? d : d.copyWith(popular: [for (final p in d.popular) _touched.contains(p.id) ? p.withFavorite(_latest[p.id] ?? p.favorite) : p]);
+    } on Object catch (e) {
+      if (mine != _generation) return;
+      _error = e;
+    } finally {
+      if (mine == _generation) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// One catalog service, for opening it from a card or a banner.
+  Future<ServiceOffer> service(String id) => _api.service(id);
+
+  Future<void> refresh() => load(_lang ?? 'ru');
+
+  /// Optimistic favourite toggle. Writes are serialized per service and coalesced to the latest tap, so the server always ends with
+  /// what the user last chose; a failure restores the last value the server confirmed (never an older tap's value).
+  Future<void> toggleFavorite(String serviceId) async {
+    final d = _data;
+    if (d == null) return;
+    final current = d.popular.where((p) => p.id == serviceId).firstOrNull;
+    if (current == null) return;
+    final wanted = !current.favorite;
+    _confirmed.putIfAbsent(serviceId, () => current.favorite);
+    _desired[serviceId] = wanted;
+    _touched.add(serviceId);
+    _latest[serviceId] = wanted;
+    _set(serviceId, wanted);
+    if (_inFlight.add(serviceId)) await _drain(serviceId, _epoch);
+  }
+
+  Future<void> _drain(String id, int epoch) async {
+    try {
+      while (true) {
+        final v = _desired[id];
+        if (v == null || v == _confirmed[id]) break;
+        try {
+          await _api.setFavorite(id, v);
+        } on Object {
+          if (epoch != _epoch) return; // another account is signed in now: this failure is not theirs
+          final back = _confirmed[id] ?? !v;
+          _desired.remove(id);
+          _latest[id] = back;
+          _set(id, back);
+          _favoriteFailed = true;
+          notifyListeners();
+          return;
+        }
+        if (epoch != _epoch) return;
+        _confirmed[id] = v;
+        if (_desired[id] == v) break;
+      }
+      _desired.remove(id);
+    } finally {
+      if (epoch == _epoch) _inFlight.remove(id);
+    }
+  }
+
+  void _set(String id, bool favorite) {
+    final d = _data;
+    if (d == null) return;
+    _data = d.copyWith(popular: [for (final p in d.popular) p.id == id ? p.withFavorite(favorite) : p]);
+    notifyListeners();
+  }
+
+  void clear() {
+    _generation++;
+    _epoch++;
+    _favoriteFailed = false;
+    _confirmed.clear();
+    _desired.clear();
+    _latest.clear();
+    _touched.clear();
+    _inFlight.clear();
+    _data = null;
+    _error = null;
+    _loading = false;
+    notifyListeners();
+  }
+}

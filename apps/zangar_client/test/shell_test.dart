@@ -21,7 +21,8 @@ void main() {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
-      expect(find.text('Домашние услуги'), findsWidgets);
+      expect(find.text('Домашние услуги для вашего дома'), findsOneWidget); // banner from the server
+      expect(find.text('Сантехника'), findsOneWidget); // category from the server
       expect(find.text('Скоро в ZANGAR'), findsNothing);
       expect(find.byKey(const Key('service-el')), findsNothing); // the catalog is inside Home Services, not on the home page
       await openHomeServices(t);
@@ -29,34 +30,23 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('home refreshes orders after returning from Home Services', (t) async {
-      final b = FakeBackend(services: [electrician]);
+    testWidgets('a category tile opens Home Services with that category selected', (t) async {
+      final b = FakeBackend(services: [electrician], categories: const [OfferCategory(id: 'k1', titleRu: 'Сантехника', titleKk: 'Сантехника', titleEn: 'Plumbing')]);
       await signedIn(t, b, openServices: false);
-      expect(find.byKey(const Key('home-order-r1')), findsNothing);
-      await openHomeServices(t);
-      await b.submit(BookingDraft(
-        service: electrician,
-        slot: DateTime(2026, 12, 8, 14),
-        street: 'Толе би',
-      ));
-      await t.tap(find.byType(BackButton));
-      await pause(t);
-      final order = find.byKey(const Key('home-order-r1'));
-      final scrollable = find.descendant(
-        of: find.byKey(const Key('super-home')),
-        matching: find.byType(Scrollable),
-      ).first;
-      await t.scrollUntilVisible(order, 100, scrollable: scrollable);
-      expect(order, findsOneWidget);
-    });
-
-    testWidgets('home search opens Home Services with the query applied', (t) async {
-      final b = FakeBackend(services: [electrician]);
-      await signedIn(t, b, openServices: false);
-      await t.enterText(find.byKey(const Key('home-search')), 'zzz-no-match');
-      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.tap(find.byKey(const Key('category-tile-k1')));
       await pause(t);
       expect(find.byKey(const Key('home-services')), findsOneWidget);
+      expect(t.widget<ChoiceChip>(find.byKey(const Key('category-k1'))).selected, isTrue);
+    });
+
+    testWidgets('the home search bar opens the Home Services search', (t) async {
+      final b = FakeBackend(services: [electrician]);
+      await signedIn(t, b, openServices: false);
+      await t.tap(find.byKey(const Key('home-search')));
+      await pause(t);
+      expect(find.byKey(const Key('home-services')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('search')), 'zzz-no-match');
+      await pause(t);
       expect(find.byKey(const Key('service-el')), findsNothing);
       await t.enterText(find.byKey(const Key('search')), 'электр');
       await pause(t);
