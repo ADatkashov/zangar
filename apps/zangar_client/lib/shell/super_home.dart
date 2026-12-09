@@ -1,29 +1,26 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
-import '../booking/scope.dart';
-import '../ui/components.dart';
+import '../home/home_controller.dart';
+import '../home/home_models.dart';
 import '../ui/home_services_screen.dart';
-import '../ui/requests_tab.dart' show statusLabel;
-import '../ui/status_screen.dart';
+import '../ui/service_screen.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatTime;
-import '../ui/theme.dart';
-import 'addresses_screen.dart';
-import 'shell_header.dart';
-import 'service_card.dart';
-import 'support_screen.dart';
+import '../ui/strings_booking.dart' show formatPrice;
+import 'notifications_screen.dart';
+import 'scope.dart';
 
-Future<void> openHomeServices(BuildContext context, {String query = ''}) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => HomeServicesScreen(initialQuery: query),
-      ),
+Future<void> openHomeServices(BuildContext context, {String query = '', String? category}) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(initialQuery: query, initialCategory: category)),
     );
 
-/// ZANGAR home: the Super App entry. Home Services is the only live service; nothing else is offered as working.
+/// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
 class SuperHome extends StatefulWidget {
   const SuperHome({super.key, required this.onOpenOrders, this.active = true});
+
+  /// Kept for the shell contract (the Orders tab); Home itself no longer lists orders.
   final VoidCallback onOpenOrders;
   final bool active;
 
@@ -32,190 +29,270 @@ class SuperHome extends StatefulWidget {
 }
 
 class _SuperHomeState extends State<SuperHome> {
-  Future<List<BookingRequest>>? _orders;
+  final _pages = PageController();
+  int _page = 0;
+  String? _loadedLang;
+  HomeController? _home;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_orders != null) return;
-    _orders = _fetchOrders();
-  }
-
-  @override
-  void didUpdateWidget(SuperHome oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.active && !oldWidget.active) _orders = _fetchOrders();
-  }
-
-  Future<List<BookingRequest>> _fetchOrders() {
-    final request = BookingScope.of(context).api.mine();
-    request.then<void>((_) {}, onError: (Object _) {});
-    return request;
-  }
-
-  Future<void> _refreshOrders() async {
-    final request = _fetchOrders();
-    setState(() {
-      _orders = request;
-    });
-    try {
-      await request;
-    } catch (_) {
-      // The orders tab shows the full error and retry action.
+    final home = ShellScope.of(context).home;
+    if (_home != home) {
+      _home?.removeListener(_onChange);
+      _home = home..addListener(_onChange);
+    }
+    final lang = Strings.of(context).lang;
+    // First build, and again when the language changes: the server localises titles, so the screen reloads.
+    if (_loadedLang != lang) {
+      _loadedLang = lang;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) home.load(lang);
+      });
     }
   }
 
-  Future<void> _openCatalog({String query = ''}) async {
-    await openHomeServices(context, query: query);
-    if (mounted) await _refreshOrders();
+  @override
+  void dispose() {
+    _home?.removeListener(_onChange);
+    _pages.dispose();
+    super.dispose();
   }
 
-  Future<void> _openOrder(BookingRequest order) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => StatusScreen(request: order)),
-    );
-    if (mounted) await _refreshOrders();
+  void _onChange() {
+    if (!mounted) return;
+    final c = _home!;
+    if (c.favoriteFailed) {
+      c.ackFavoriteFailure();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeFavoriteFailed'])));
+    }
+    setState(() {});
   }
+
+  Future<void> _openService(String id) async {
+    try {
+      final offer = await _home!.service(id);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServiceScreen(offer: offer)));
+    } on Object {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeLoadFailed'])));
+    }
+  }
+
+  void _banner(HomeBanner b) {
+    switch (b.action.type) {
+      case 'category':
+        openHomeServices(context, category: b.action.target);
+      case 'service':
+        final id = b.action.target;
+        if (id != null) _openService(id);
+      default:
+        openHomeServices(context);
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
+    if (mounted) await _home!.refresh(); // reading may have cleared the unread dot
+  }
+
+  Widget _image(String? url, String? cacheKey) => url == null
+      ? const SizedBox.shrink()
+      : CachedNetworkImage(imageUrl: url, cacheKey: cacheKey, fit: BoxFit.cover, fadeInDuration: const Duration(milliseconds: 120), placeholder: (_, _) => const SizedBox.shrink(), errorWidget: (_, _, _) => const SizedBox.shrink());
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
-    final content = ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      key: const Key('super-home'),
-      padding: const EdgeInsets.fromLTRB(
-        ZSpace.md,
-        ZSpace.sm,
-        ZSpace.md,
-        ZSpace.lg,
-      ),
-      children: [
-        const ShellHeader(),
-        const SizedBox(height: ZSpace.md),
-        TextField(
-          key: const Key('home-search'),
-          textInputAction: TextInputAction.search,
-          onSubmitted: (value) => _openCatalog(query: value),
-          decoration: InputDecoration(
-            hintText: s['searchHome'],
-            prefixIcon: const Icon(Icons.search),
-          ),
-        ),
-        const SizedBox(height: ZSpace.lg),
-        Text(s['tabCatalog'], style: t.titleLarge),
-        const SizedBox(height: ZSpace.sm),
-        ServiceTile(
-          key: const Key('open-home-services'),
-          icon: Icons.home_repair_service,
-          title: s['homeServices'],
-          onTap: _openCatalog,
-        ),
-        const SizedBox(height: ZSpace.lg),
-        Text(s['quickActions'], style: t.titleLarge),
-        const SizedBox(height: ZSpace.sm),
-        Wrap(
-          spacing: ZSpace.sm,
-          runSpacing: ZSpace.sm,
-          children: [
-            FutureBuilder<List<BookingRequest>>(
-              future: _orders,
-              builder: (context, snap) {
-                final last =
-                    (snap.data ?? const <BookingRequest>[]).firstOrNull;
-                if (last == null) return const SizedBox.shrink();
-                return ActionChip(
-                  key: const Key('quick-repeat'),
-                  avatar: const Icon(Icons.replay, size: 18),
-                  label: Text(s['repeatOrder']),
-                  onPressed: () => _openCatalog(query: last.draft.service.title),
-                );
-              },
-            ),
-            ActionChip(
-              key: const Key('quick-addresses'),
-              avatar: const Icon(Icons.location_on_outlined, size: 18),
-              label: Text(s['addresses']),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AddressesScreen(),
-                ),
-              ),
-            ),
-            ActionChip(
-              key: const Key('quick-support'),
-              avatar: const Icon(Icons.support_agent_outlined, size: 18),
-              label: Text(s['support']),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SupportScreen()),
-              ),
-            ),
-          ],
-        ),
-        FutureBuilder<List<BookingRequest>>(
-          future: _orders,
-          builder: (context, snap) {
-            // The orders tab shows loading and errors in full; here an unavailable list simply stays out of the way.
-            final active = (snap.data ?? const <BookingRequest>[])
-                .where((r) => r.status.isActive)
-                .take(2)
-                .toList();
-            if (active.isEmpty) return const SizedBox.shrink();
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: ZSpace.lg),
-                Row(
+    final c = ZHomeColors.of(context);
+    final home = _home!;
+    final data = home.data;
+    return LayoutBuilder(builder: (context, box) {
+      final scale = ZHomeScale.unitFor(box.maxWidth);
+      return ZHomeScale(
+        unit: scale,
+        child: Builder(builder: (context) {
+          final u = context.hpx;
+          // Text sizes follow the screen width; the system font scale is allowed up to 1.2 so that nothing can overflow.
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.2)),
+            child: ColoredBox(
+              color: c.page,
+              child: RefreshIndicator(
+                onRefresh: home.refresh,
+                child: ListView(
+                  key: const Key('super-home'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(u(32), u(14), u(32), u(30)),
                   children: [
-                    Expanded(
-                      child: Text(s['activeOrders'], style: t.titleLarge),
+                    ZHomeHeader(
+                      cityName: data?.city.name ?? '',
+                      unread: data?.unread ?? 0,
+                      bellLabel: s['notifications'],
+                      onBell: _openNotifications,
                     ),
-                    TextButton(
-                      key: const Key('all-orders'),
-                      onPressed: widget.onOpenOrders,
-                      child: Text(s['allOrders']),
-                    ),
+                    SizedBox(height: u(16)),
+                    ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => openHomeServices(context)),
+                    SizedBox(height: u(34)),
+                    ..._body(context, s, home, data, u),
                   ],
                 ),
-                for (final r in active)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ZCard(
-                      key: Key('home-order-${r.id}'),
-                      onTap: () => _openOrder(r),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          StatusChip(
-                            status: r.status,
-                            label: statusLabel(s, r.status),
-                          ),
-                          const SizedBox(height: ZSpace.sm),
-                          Text(r.draft.service.title, style: t.titleLarge),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatDay(s.lang, r.draft.slot)}, ${formatTime(r.draft.slot)}',
-                            style: t.bodyMedium?.copyWith(color: z.muted),
-                          ),
-                          const SizedBox(height: ZSpace.md),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton(
-                              onPressed: () => _openOrder(r),
-                              child: Text(s['openOrder']),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
+              ),
+            ),
+          );
+        }),
+      );
+    });
+  }
+
+  List<Widget> _body(BuildContext context, Strings s, HomeController home, HomeData? data, double Function(double) u) {
+    final c = ZHomeColors.of(context);
+    if (data == null) {
+      if (home.error != null) return [_ErrorBlock(failure: home.error!, onRetry: home.refresh)];
+      return [_Skeleton(u: u)];
+    }
+    final banners = data.banners;
+    final categories = data.categories;
+    final page = _page.clamp(0, banners.isEmpty ? 0 : banners.length - 1);
+    return [
+      if (home.error != null)
+        Padding(
+          padding: EdgeInsets.only(bottom: u(20)),
+          child: Row(key: const Key('home-stale'), children: [
+            Expanded(child: Text(s['homeStale'], style: zHomeText(size: u(26), color: c.hint))),
+            TextButton(onPressed: home.refresh, child: Text(s['retry'])),
+          ]),
         ),
+      if (banners.isNotEmpty) ...[
+        LayoutBuilder(builder: (context, box) {
+          return SizedBox(
+            height: box.maxWidth * 342 / 823,
+            child: PageView.builder(
+              key: const Key('home-banners'),
+              controller: _pages,
+              itemCount: banners.length,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (context, i) {
+                final b = banners[i];
+                return ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: b.imageUrl == null ? null : _image(b.imageUrl, Uri.tryParse(b.imageUrl!)?.path), onCta: () => _banner(b));
+              },
+            ),
+          );
+        }),
+        SizedBox(height: u(18)),
+        if (banners.length > 1) ZCarouselDots(count: banners.length, index: page),
+        SizedBox(height: u(banners.length > 1 ? 12 : 26)),
       ],
+      if (categories.isNotEmpty) ...[
+        ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => openHomeServices(context)),
+        SizedBox(height: u(18)),
+        for (var i = 0; i < categories.length; i += 4) ...[
+          if (i > 0) SizedBox(height: u(19)),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var j = i; j < i + 4; j++) ...[
+                if (j > i) SizedBox(width: u(17)),
+                Expanded(
+                  child: j < categories.length
+                      ? ZCategoryTile(
+                          key: Key('category-tile-${categories[j].id}'),
+                          iconKey: categories[j].icon,
+                          title: categories[j].title,
+                          onTap: () => openHomeServices(context, category: categories[j].id),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ]),
+          ),
+        ],
+        SizedBox(height: u(38)),
+      ],
+      ZSectionHeader(title: s['homePopular']),
+      SizedBox(height: u(22)),
+      if (data.popular.isEmpty)
+        Container(
+          key: const Key('popular-empty'),
+          padding: EdgeInsets.all(u(30)),
+          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
+          child: Text(s['homeEmptyPopular'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
+        )
+      else
+        for (var i = 0; i < data.popular.length; i += 2) ...[
+          if (i > 0) SizedBox(height: u(18)),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var j = i; j < i + 2; j++) ...[
+                if (j > i) SizedBox(width: u(18)),
+                Expanded(
+                  child: j < data.popular.length
+                      ? _card(context, s, home, data.popular[j])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ]),
+          ),
+        ],
+    ];
+  }
+
+  Widget _card(BuildContext context, Strings s, HomeController home, PopularService p) => ZPopularCard(
+        key: Key('popular-${p.id}'),
+        title: p.title,
+        price: '${s['priceFrom']} ${formatPrice(p.priceFromTenge)}',
+        favorite: p.favorite,
+        favoriteLabel: s['homeFavorite'],
+        image: p.imageUrl == null ? null : _image(p.imageUrl, p.imageCacheKey),
+        onFavorite: () => home.toggleFavorite(p.id),
+        onOpen: () => _openService(p.id),
+      );
+}
+
+class _ErrorBlock extends StatelessWidget {
+  const _ErrorBlock({required this.failure, required this.onRetry});
+  final Object failure;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    final notConnected = failure is ContractUnavailable;
+    return Container(
+      key: const Key('home-error'),
+      padding: EdgeInsets.all(u(40)),
+      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
+      child: Column(children: [
+        Icon(Icons.cloud_off_rounded, size: u(80), color: c.accent),
+        SizedBox(height: u(18)),
+        Text(notConnected ? s['homeNotConnected'] : s['homeLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
+        SizedBox(height: u(10)),
+        Text(s['homeLoadFailedBody'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
+        SizedBox(height: u(26)),
+        FilledButton(key: const Key('home-retry'), onPressed: onRetry, child: Text(s['retry'])),
+      ]),
     );
-    return RefreshIndicator(onRefresh: _refreshOrders, child: content);
+  }
+}
+
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.u});
+  final double Function(double) u;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ZHomeColors.of(context);
+    Widget block(double h, double r) => Container(height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(r))));
+    return Column(key: const Key('home-loading'), children: [
+      block(342, 40),
+      SizedBox(height: u(60)),
+      for (var r = 0; r < 2; r++) ...[
+        Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) SizedBox(width: u(17)), Expanded(child: block(160, 30))]]),
+        SizedBox(height: u(19)),
+      ],
+      SizedBox(height: u(30)),
+      Row(children: [Expanded(child: block(295, 36)), SizedBox(width: u(18)), Expanded(child: block(295, 36))]),
+    ]);
   }
 }

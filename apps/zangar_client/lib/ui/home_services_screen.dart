@@ -11,8 +11,11 @@ import 'theme.dart';
 
 /// Home Services as a separate service inside ZANGAR. Data comes from the catalog contract only; when it is not connected the screen says so.
 class HomeServicesScreen extends StatefulWidget {
-  const HomeServicesScreen({super.key, this.initialQuery = ''});
+  const HomeServicesScreen({super.key, this.initialQuery = '', this.initialCategory});
   final String initialQuery;
+
+  /// Category id preselected when the screen is opened from a Home tile or banner.
+  final String? initialCategory;
 
   @override
   State<HomeServicesScreen> createState() => _HomeServicesScreenState();
@@ -21,7 +24,7 @@ class HomeServicesScreen extends StatefulWidget {
 class _HomeServicesScreenState extends State<HomeServicesScreen> {
   late final TextEditingController _c = TextEditingController(text: widget.initialQuery);
   late String _q = widget.initialQuery.trim().toLowerCase();
-  String? _category;
+  late String? _category = widget.initialCategory;
   List<OfferCategory> _categories = const [];
   bool _categoriesAsked = false;
 

@@ -8,13 +8,50 @@ import 'package:zangar_client/app.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/booking/repository.dart';
+import 'package:zangar_client/home/home_api.dart';
+import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
 import 'support.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
-class FakeBackend implements ServiceCatalog, BookingApi {
+class FakeBackend implements ServiceCatalog, BookingApi, HomeApi {
   FakeBackend({this.services = const [], this.listError, this.slotError, this.categories = const []});
+
+  // ---- Home (test data only) ----
+  HomeData? homeData;
+  Object? homeError;
+  final favorites = <String>{};
+  Object? favoriteError;
+  int unread = 0;
+  int homeLoads = 0;
+  String? homeLang;
+
+  @override
+  Future<HomeData> home(String lang) async {
+    homeLoads++;
+    homeLang = lang;
+    if (homeError != null) throw homeError!;
+    return homeData ??
+        HomeData(
+          city: const HomeCity(slug: 'almaty', name: 'Алматы'),
+          unread: unread,
+          banners: const [
+            HomeBanner(id: 'b1', title: 'Домашние услуги для вашего дома', subtitle: 'Проверенные мастера, гарантия и безопасная оплата', cta: 'Заказать услугу', action: BannerAction(type: 'catalog')),
+          ],
+          categories: const [HomeCategory(id: 'k1', title: 'Сантехника', icon: 'plumbing'), HomeCategory(id: 'k2', title: 'Электрика', icon: 'electrical')],
+          popular: [for (final o in services) PopularService(id: o.id, title: o.title, priceFromTenge: o.priceFromTenge, favorite: favorites.contains(o.id))],
+        );
+  }
+
+  @override
+  Future<void> setFavorite(String serviceId, bool favorite) async {
+    if (favoriteError != null) throw favoriteError!;
+    favorite ? favorites.add(serviceId) : favorites.remove(serviceId);
+  }
+
+  @override
+  Future<ServiceOffer> service(String id) async => services.firstWhere((o) => o.id == id);
 
   List<OfferCategory> categories;
 
@@ -181,9 +218,7 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
 
 /// ZANGAR home -> Home Services (the catalog lives inside that service).
 Future<void> openHomeServices(WidgetTester t) async {
-  await t.scrollUntilVisible(find.byKey(const Key('open-home-services')), 120, scrollable: find.descendant(of: find.byKey(const Key('super-home')), matching: find.byType(Scrollable)).first);
-  await t.pumpAndSettle();
-  await t.tap(find.byKey(const Key('open-home-services')));
+  await t.tap(find.byKey(const Key('banner-cta')));
   await t.pumpAndSettle();
 }
 
@@ -194,7 +229,14 @@ Future<void> pause(WidgetTester t) async {
 
 void main() {
   testWidgets('real wiring: no booking API -> honest "not connected" state, no invented services', (t) async {
-    await signedIn(t, null);
+    await signedIn(t, null, openServices: false);
+    expect(find.byKey(const Key('home-error')), findsOneWidget);
+    expect(find.text('Сервис пока не подключён'), findsOneWidget);
+    expect(find.byKey(const Key('banner-cta')), findsNothing); // no invented banners, categories or prices
+    await t.tap(find.byKey(const Key('tab-catalog')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('catalog-home-services')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('not-connected')), findsOneWidget);
     expect(find.text('Каталог услуг пока не подключён'), findsOneWidget);
     expect(find.text('Электрик'), findsNothing);

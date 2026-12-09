@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../home/home_api.dart';
+import '../home/home_models.dart';
 import '../shell/address_book.dart';
 import '../shell/notification_center.dart';
 import '../shell/support_center.dart';
@@ -29,7 +31,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -74,6 +76,24 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   }
 
   http.Request _get(Uri u) => http.Request('GET', u)..headers['Accept'] = 'application/json';
+
+  // ---- home -------------------------------------------------------------------------------------------------------
+
+  @override
+  Future<HomeData> home(String lang) async =>
+      HomeData.fromJson(await _json(() => _get(_u('/api/v1/me/home', {'lang': lang}))) as Map<String, dynamic>);
+
+  @override
+  Future<void> setFavorite(String serviceId, bool favorite) async {
+    await _json(() => http.Request(favorite ? 'PUT' : 'DELETE', _u('/api/v1/me/favorites/$serviceId'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
+
+  @override
+  Future<ServiceOffer> service(String id) async {
+    final o = _offer(await _json(() => _get(_u('/api/v1/services/$id'))) as Map<String, dynamic>);
+    _offers[o.id] = o;
+    return o;
+  }
 
   // ---- notifications ----------------------------------------------------------------------------------------------
 

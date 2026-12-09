@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  cached_network_image: ^3.4.1
   zangar_design:
     path: ../../packages/zangar_design
 
