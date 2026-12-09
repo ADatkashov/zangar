@@ -123,7 +123,7 @@ class _SuperHomeState extends State<SuperHome> {
                 child: ListView(
                   key: const Key('super-home'),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(u(32), u(14), u(32), u(30)),
+                  padding: EdgeInsets.fromLTRB(u(32), 0, u(32), u(30)),
                   children: [
                     ZHomeHeader(
                       cityName: data?.city.name ?? '',

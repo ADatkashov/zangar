@@ -3,6 +3,31 @@ import 'package:material_ui/material_ui.dart';
 
 import 'home_tokens.dart';
 
+class ZHomeFilterIconPainter extends CustomPainter {
+  const ZHomeFilterIconPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 40, size.height / 40);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.3
+      ..strokeCap = StrokeCap.round;
+    for (final knob in [const Offset(15, 13), const Offset(25, 27)]) {
+      canvas.drawLine(Offset(6, knob.dy), Offset(knob.dx - 4, knob.dy), stroke);
+      canvas.drawLine(Offset(knob.dx + 4, knob.dy), Offset(34, knob.dy), stroke);
+      canvas.drawCircle(knob, 4, stroke);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(ZHomeFilterIconPainter old) => old.color != color;
+}
+
 /// Contour icons of the Home categories, drawn (no icon font): the server sends only a stable key such as `plumbing`.
 /// Unknown keys fall back to the generic "other" icon, never to an empty space.
 class ZCategoryIcon extends StatelessWidget {
@@ -32,7 +57,7 @@ class ZCategoryIconPainter extends CustomPainter {
     final line = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.2
+      ..strokeWidth = 3.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..isAntiAlias = true;
@@ -47,31 +72,35 @@ class ZCategoryIconPainter extends CustomPainter {
 
     switch (iconKey) {
       case 'plumbing': // tap with a drop
-        canvas.drawLine(const Offset(24, 8), const Offset(40, 8), line);
-        canvas.drawLine(const Offset(32, 8), const Offset(32, 18), line);
+        canvas.drawLine(const Offset(23, 8), const Offset(39, 8), line);
+        canvas.drawLine(const Offset(31, 8), const Offset(31, 20), line);
         canvas.drawPath(
           Path()
-            ..moveTo(14, 30)
-            ..lineTo(10, 30)
-            ..quadraticBezierTo(6, 30, 6, 26)
-            ..lineTo(6, 24)
-            ..quadraticBezierTo(6, 20, 10, 20)
-            ..lineTo(42, 20)
-            ..quadraticBezierTo(50, 20, 50, 28)
-            ..lineTo(50, 36)
-            ..lineTo(41, 36)
-            ..lineTo(41, 30)
-            ..lineTo(14, 30),
+            ..moveTo(13, 24)
+            ..lineTo(21, 24)
+            ..lineTo(23, 19)
+            ..lineTo(40, 19)
+            ..lineTo(43, 24)
+            ..quadraticBezierTo(54, 24, 55, 36)
+            ..lineTo(55, 43)
+            ..lineTo(45, 43)
+            ..lineTo(45, 37)
+            ..lineTo(13, 37)
+            ..lineTo(13, 40)
+            ..lineTo(6, 40)
+            ..lineTo(6, 22)
+            ..lineTo(13, 22)
+            ..close(),
           line,
         );
         canvas.drawPath(
           Path()
-            ..moveTo(45.5, 43)
-            ..cubicTo(41, 49, 40, 51, 40, 54)
-            ..cubicTo(40, 57.5, 42.5, 59.5, 45.5, 59.5)
-            ..cubicTo(48.5, 59.5, 51, 57.5, 51, 54)
-            ..cubicTo(51, 51, 50, 49, 45.5, 43),
-          fill,
+            ..moveTo(50, 49)
+            ..quadraticBezierTo(45, 55, 45, 58)
+            ..quadraticBezierTo(45, 62, 50, 62)
+            ..quadraticBezierTo(55, 62, 55, 58)
+            ..quadraticBezierTo(55, 55, 50, 49),
+          line,
         );
       case 'electrical': // bolt
         canvas.drawPath(
@@ -114,35 +143,53 @@ class ZCategoryIconPainter extends CustomPainter {
         canvas.drawPath(star(52, 22, 6), fill);
         canvas.drawPath(star(54, 40, 5), fill);
       case 'furniture': // sofa
-        canvas.drawRRect(rr(14, 12, 36, 22, 9), line);
-        canvas.drawRRect(rr(5, 26, 14, 22, 7), line);
-        canvas.drawRRect(rr(45, 26, 14, 22, 7), line);
-        canvas.drawRRect(rr(14, 34, 36, 14, 4), line);
-        canvas.drawLine(const Offset(14, 48), const Offset(14, 55), line);
-        canvas.drawLine(const Offset(50, 48), const Offset(50, 55), line);
-      case 'handyman': // drill
         canvas.drawPath(
           Path()
-            ..moveTo(6, 16)
-            ..lineTo(34, 16)
-            ..quadraticBezierTo(44, 16, 46, 24)
-            ..lineTo(58, 24)
-            ..lineTo(58, 34)
-            ..lineTo(46, 34)
-            ..quadraticBezierTo(44, 40, 36, 40)
-            ..lineTo(6, 40)
+            ..moveTo(13, 28)
+            ..lineTo(13, 17)
+            ..quadraticBezierTo(13, 12, 18, 12)
+            ..lineTo(46, 12)
+            ..quadraticBezierTo(51, 12, 51, 17)
+            ..lineTo(51, 28),
+          line,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 49)
+            ..lineTo(7, 32)
+            ..quadraticBezierTo(7, 26, 13, 26)
+            ..quadraticBezierTo(19, 26, 19, 32)
+            ..lineTo(19, 39)
+            ..lineTo(45, 39)
+            ..lineTo(45, 32)
+            ..quadraticBezierTo(45, 26, 51, 26)
+            ..quadraticBezierTo(57, 26, 57, 32)
+            ..lineTo(57, 49)
             ..close(),
           line,
         );
+        canvas.drawLine(const Offset(32, 12), const Offset(32, 39), line);
+        canvas.drawLine(const Offset(13, 49), const Offset(13, 55), line);
+        canvas.drawLine(const Offset(51, 49), const Offset(51, 55), line);
+      case 'handyman': // drill
         canvas.drawPath(
           Path()
-            ..moveTo(22, 40)
-            ..lineTo(18, 57)
-            ..lineTo(30, 57)
-            ..lineTo(34, 40),
+            ..moveTo(21, 13)
+            ..lineTo(45, 13)
+            ..quadraticBezierTo(55, 14, 60, 22)
+            ..lineTo(60, 26)
+            ..quadraticBezierTo(55, 34, 45, 35)
+            ..lineTo(39, 35)
+            ..lineTo(31, 57)
+            ..lineTo(20, 57)
+            ..lineTo(24, 34)
+            ..lineTo(21, 31)
+            ..close(),
           line,
         );
-        canvas.drawLine(const Offset(6, 24), const Offset(16, 24), line);
+        canvas.drawLine(const Offset(7, 19), const Offset(21, 19), line);
+        canvas.drawLine(const Offset(4, 28), const Offset(21, 28), line);
+        canvas.drawLine(const Offset(44, 20), const Offset(51, 20), line);
       case 'climate': // split air conditioner
         canvas.drawRRect(rr(5, 12, 54, 24, 7), line);
         canvas.drawLine(const Offset(13, 29), const Offset(51, 29), line);

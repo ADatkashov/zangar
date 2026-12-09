@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'home_tokens.dart';
 
-/// The ZANGAR mark (a slanted "Z" of two bars joined by a diagonal) with the wordmark. Drawn, not an image.
+/// The ZANGAR mark (two rounded, slanted strokes) with the wordmark. Drawn, not an image.
 class ZangarLogo extends StatelessWidget {
   const ZangarLogo({super.key, this.height = 48, this.showWordmark = true});
   final double height;
@@ -35,34 +35,36 @@ class ZangarMarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    Path poly(List<List<double>> pts) {
-      final path = Path()..moveTo(pts.first[0] * w, pts.first[1] * h);
-      for (final q in pts.skip(1)) {
-        path.lineTo(q[0] * w, q[1] * h);
-      }
-      return path..close();
-    }
-
-    // Upper bar and lower bar are skewed parallelograms; the diagonal joins the right end of the top bar to the left end of the bottom bar.
-    final top = poly([[0.22, 0.02], [0.99, 0.02], [0.88, 0.40], [0.34, 0.40]]);
-    final diagonal = poly([[0.78, 0.36], [0.98, 0.36], [0.30, 0.66], [0.10, 0.66]]);
-    final bottom = poly([[0.20, 0.60], [0.74, 0.60], [0.63, 0.98], [0.01, 0.98]]);
-    final shader = LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [color.withValues(alpha: 0.86), color, Color.lerp(color, const Color(0xFF1B1470), 0.35)!])
-        .createShader(Offset.zero & size);
+    canvas.save();
+    canvas.scale(size.width / 44, size.height / 38);
+    final upper = Path()
+      ..moveTo(9, 1)
+      ..lineTo(36, 1)
+      ..cubicTo(43, 1, 46, 5, 42, 11)
+      ..quadraticBezierTo(40, 17, 34, 17)
+      ..lineTo(8, 17)
+      ..cubicTo(-2, 17, -1, 1, 9, 1)
+      ..close();
+    final lower = Path()
+      ..moveTo(18, 19)
+      ..lineTo(33, 19)
+      ..quadraticBezierTo(36, 19, 33, 23)
+      ..lineTo(22, 35)
+      ..quadraticBezierTo(20, 38, 15, 38)
+      ..lineTo(8, 38)
+      ..quadraticBezierTo(0, 38, 5, 32)
+      ..lineTo(14, 22)
+      ..quadraticBezierTo(16, 19, 18, 19)
+      ..close();
     final paint = Paint()
-      ..shader = shader
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-    final round = Paint()
-      ..shader = shader
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = h * 0.07;
-    for (final path in [top, diagonal, bottom]) {
-      canvas.drawPath(path, paint);
-      canvas.drawPath(path, round);
-    }
+      ..shader = LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [color, Color.lerp(color, const Color(0xFF1B1470), 0.25)!],
+      ).createShader(const Rect.fromLTWH(0, 0, 44, 38));
+    canvas.drawPath(upper, paint);
+    canvas.drawPath(lower, paint);
+    canvas.restore();
   }
 
   @override

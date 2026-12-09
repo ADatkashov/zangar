@@ -20,51 +20,54 @@ class ZHomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        ZangarLogo(height: u(48)),
-        const Spacer(),
-        Semantics(
-          button: true,
-          label: bellLabel,
-          child: InkResponse(
-            key: const Key('open-notifications'),
-            onTap: onBell,
-            radius: u(40),
-            child: SizedBox(
-              width: u(56),
-              height: u(56),
-              child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                Icon(Icons.notifications_none_rounded, size: u(46), color: c.ink),
-                if (unread > 0)
-                  Positioned(
-                    key: const Key('unread-dot'),
-                    top: u(2),
-                    right: u(3),
-                    child: Container(width: u(19), height: u(19), decoration: BoxDecoration(color: c.badge, shape: BoxShape.circle, border: Border.all(color: c.page, width: u(2)))),
-                  ),
-              ]),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: u(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          ZangarLogo(height: u(46)),
+          const Spacer(),
+          Semantics(
+            button: true,
+            label: bellLabel,
+            child: InkResponse(
+              key: const Key('open-notifications'),
+              onTap: onBell,
+              radius: u(40),
+              child: SizedBox(
+                width: u(56),
+                height: u(56),
+                child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                  Icon(Icons.notifications_none_rounded, size: u(46), color: c.ink),
+                  if (unread > 0)
+                    Positioned(
+                      key: const Key('unread-dot'),
+                      top: u(2),
+                      right: u(3),
+                      child: Container(width: u(19), height: u(19), decoration: BoxDecoration(color: c.badge, shape: BoxShape.circle, border: Border.all(color: c.page, width: u(2)))),
+                    ),
+                ]),
+              ),
             ),
+          ),
+        ]),
+        SizedBox(height: u(20)),
+        InkWell(
+          key: const Key('home-city'),
+          onTap: onCity,
+          borderRadius: BorderRadius.circular(u(12)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: u(6)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.location_on_outlined, size: u(38), color: c.ink),
+              SizedBox(width: u(14)),
+              Flexible(child: Text(cityName, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(33), weight: FontWeight.w800, color: c.ink, height: 1.1))),
+              SizedBox(width: u(8)),
+              Icon(Icons.keyboard_arrow_down_rounded, size: u(34), color: c.ink),
+            ]),
           ),
         ),
       ]),
-      SizedBox(height: u(20)),
-      InkWell(
-        key: const Key('home-city'),
-        onTap: onCity,
-        borderRadius: BorderRadius.circular(u(12)),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: u(6)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.location_on_outlined, size: u(38), color: c.ink),
-            SizedBox(width: u(14)),
-            Flexible(child: Text(cityName, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(33), weight: FontWeight.w800, color: c.ink, height: 1.1))),
-            SizedBox(width: u(8)),
-            Icon(Icons.keyboard_arrow_down_rounded, size: u(34), color: c.ink),
-          ]),
-        ),
-      ),
-    ]);
+    );
   }
 }
 
@@ -95,7 +98,15 @@ class ZHomeSearchBar extends StatelessWidget {
             Icon(Icons.search_rounded, size: u(42), color: c.ink),
             SizedBox(width: u(24)),
             Expanded(child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28.5), color: c.hint, height: 1.2))),
-            Semantics(button: onFilters != null, label: filtersLabel, child: GestureDetector(onTap: onFilters, behavior: HitTestBehavior.opaque, child: Icon(Icons.tune_rounded, size: u(44), color: c.ink))),
+            Semantics(
+              button: onFilters != null,
+              label: filtersLabel,
+              child: GestureDetector(
+                onTap: onFilters,
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox.square(dimension: u(44), child: CustomPaint(painter: ZHomeFilterIconPainter(c.ink))),
+              ),
+            ),
           ]),
         ),
       ),
@@ -139,7 +150,7 @@ class ZPromoBanner extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(41), weight: FontWeight.w800, color: Colors.white, height: 1.18)),
                         SizedBox(height: u(8)),
-                        SizedBox(width: box.maxWidth * 0.46, child: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(25), color: const Color(0xFFEDE9FF), height: 1.3))),
+                        SizedBox(width: box.maxWidth * 0.52, child: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(25), color: const Color(0xFFEDE9FF), height: 1.3))),
                       ]),
                     ),
                   ),
@@ -153,10 +164,10 @@ class ZPromoBanner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(u(34)),
                     onTap: onCta,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: u(30), vertical: u(17)),
+                      padding: EdgeInsets.symmetric(horizontal: u(25), vertical: u(14)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Flexible(child: Text(cta, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w700, color: const Color(0xFF14123F)))),
-                        SizedBox(width: u(24)),
+                        Flexible(child: Text(cta, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(27), weight: FontWeight.w800, color: const Color(0xFF14123F)))),
+                        SizedBox(width: u(18)),
                         Icon(Icons.arrow_forward_rounded, size: u(34), color: const Color(0xFF14123F)),
                       ]),
                     ),
@@ -299,7 +310,10 @@ class ZPopularCard extends StatelessWidget {
           AspectRatio(
             aspectRatio: 405 / 187,
             child: Stack(fit: StackFit.expand, children: [
-              image ?? DecoratedBox(decoration: BoxDecoration(color: c.tile), child: Center(child: Icon(Icons.home_repair_service_outlined, size: u(70), color: c.accent.withValues(alpha: 0.5)))),
+              ClipRRect(
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(u(28))),
+                child: image ?? DecoratedBox(decoration: BoxDecoration(color: c.tile), child: Center(child: Icon(Icons.home_repair_service_outlined, size: u(70), color: c.accent.withValues(alpha: 0.5)))),
+              ),
               Positioned(
                 top: u(16),
                 right: u(16),
