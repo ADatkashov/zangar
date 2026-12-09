@@ -172,9 +172,9 @@ def capture(role, apk, output):
     package = f"kz.zangar.zangar_{role}"
     adb("wait-for-device")
     adb("install", "-r", str(apk), timeout=120)
+    adb("shell", "pm", "clear", package)
     # The product's primary language is Russian: show the app in it (per-app locale, Android 13+), as the design reference does.
     adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
-    adb("shell", "pm", "clear", package)
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
     try:
         field, _ = wait_for(package, lambda tree: form(tree, GET_CODE), "phone form")
