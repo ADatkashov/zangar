@@ -1,0 +1,101 @@
+package com.zangar.homeservices.home;
+
+import com.zangar.homeservices.booking.PhotoStorage;
+import com.zangar.homeservices.web.ApiException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Cover images of catalog services (the owning partner) and Home banners (Control), kept in the private object-storage bucket.
+ * Two steps like evidence photos: ask for an upload URL, PUT the bytes, then confirm; the image becomes visible only after the storage
+ * confirms the object. The server picks the key; the client never chooses a path.
+ */
+@RestController
+@RequestMapping("/api/v1")
+class CatalogImageController {
+    private final JdbcClient jdbc;
+    private final PhotoStorage storage;
+
+    CatalogImageController(JdbcClient jdbc, PhotoStorage storage) { this.jdbc = jdbc; this.storage = storage; }
+
+    record ImageSpec(@NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
+                     @NotNull @Min(1) @Max(2097152) Integer sizeBytes) {}
+
+    record ImageUpload(String uploadUrl, String expiresAt) {}
+
+    private UUID partnerOf(Jwt jwt) {
+        return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", jwt.getSubject()).query(UUID.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+    }
+
+    private void ownOffer(UUID partner, UUID offer) {
+        boolean own = jdbc.sql("SELECT count(*) FROM service_offer WHERE id = :o AND partner_id = :p").param("o", offer).param("p", partner).query(Long.class).single() > 0;
+        if (!own) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+    }
+
+    private ImageUpload prepare(String key, ImageSpec spec) {
+        PhotoStorage.UploadTarget t = storage.prepareUpload(key, spec.contentType(), spec.sizeBytes());
+        return new ImageUpload(t.url(), t.expiresAt().toString());
+    }
+
+    private void confirm(String key, ImageSpec spec) {
+        if (!storage.confirmUpload(key, spec.contentType(), spec.sizeBytes())) {
+            throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
+        }
+    }
+
+    @PostMapping("/partner/services/{id}/image")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ImageUpload serviceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        ownOffer(partnerOf(jwt), id);
+        return prepare("catalog/services/" + id + "/cover", spec);
+    }
+
+    @PostMapping("/partner/services/{id}/image/confirm")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @Transactional
+    ResponseEntity<Void> confirmServiceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        ownOffer(partnerOf(jwt), id);
+        String key = "catalog/services/" + id + "/cover";
+        confirm(key, spec);
+        jdbc.sql("UPDATE service_offer SET image_key = :k WHERE id = :id").param("k", key).param("id", id).update();
+        return ResponseEntity.noContent().build();
+    }
+
+    private void bannerExists(UUID id) {
+        if (jdbc.sql("SELECT count(*) FROM home_banner WHERE id = :id").param("id", id).query(Long.class).single() == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "banner_not_found", "Banner not found");
+        }
+    }
+
+    @PostMapping("/control/banners/{id}/image")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ImageUpload bannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        bannerExists(id);
+        return prepare("catalog/banners/" + id + "/cover", spec);
+    }
+
+    @PostMapping("/control/banners/{id}/image/confirm")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    @Transactional
+    ResponseEntity<Void> confirmBannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        bannerExists(id);
+        String key = "catalog/banners/" + id + "/cover";
+        confirm(key, spec);
+        jdbc.sql("UPDATE home_banner SET image_key = :k WHERE id = :id").param("k", key).param("id", id).update();
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -60,6 +60,21 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on support_request';
   END IF;
 
+  IF NOT has_table_privilege(app, 'city', 'SELECT') OR
+     has_table_privilege(app, 'city', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on city';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'home_banner', 'SELECT,UPDATE') OR
+     has_table_privilege(app, 'home_banner', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on home_banner';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'user_favorite', 'SELECT,INSERT,DELETE') OR
+     has_table_privilege(app, 'user_favorite', 'UPDATE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on user_favorite';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

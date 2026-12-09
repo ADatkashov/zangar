@@ -1,0 +1,129 @@
+package com.zangar.homeservices.home;
+
+import com.zangar.homeservices.booking.PhotoStorage;
+import com.zangar.homeservices.web.ApiException;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Client Home screen: one aggregated read plus the favourites toggle. Everything comes from PostgreSQL; image URLs are short-lived
+ * object-storage read URLs (private bucket). The subject always comes from the token, the city from the user's own profile.
+ */
+@RestController
+@RequestMapping("/api/v1")
+class HomeController {
+    private static final Logger log = LoggerFactory.getLogger(HomeController.class);
+    static final String DEFAULT_CITY = "almaty";
+    static final int POPULAR_LIMIT = 10;
+    private static final Set<String> LANGS = Set.of("ru", "kk", "en");
+
+    private final JdbcClient jdbc;
+    private final PhotoStorage storage;
+
+    HomeController(JdbcClient jdbc, PhotoStorage storage) { this.jdbc = jdbc; this.storage = storage; }
+
+    record City(String slug, String name) {}
+
+    record Action(String type, UUID target) {}
+
+    record Banner(UUID id, String title, String subtitle, String cta, String imageUrl, Action action) {}
+
+    record Category(UUID id, String title, String icon) {}
+
+    record Popular(UUID id, String title, int priceFrom, String currency, String imageUrl, boolean favorite) {}
+
+    record HomeView(City city, long unreadNotifications, List<Banner> banners, List<Category> categories, List<Popular> popular) {}
+
+    private static String lang(String raw) {
+        String l = raw == null ? "ru" : raw.strip().toLowerCase();
+        if (!LANGS.contains(l)) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_language", "Language must be ru, kk or en");
+        return l;
+    }
+
+    /** The image is optional: if storage is not enabled or the key is absent the field is null, never a made-up URL. */
+    private String imageUrl(String key) {
+        if (key == null) return null;
+        try {
+            return storage.viewUrl(key).url();
+        } catch (ApiException e) {
+            log.info("home image unavailable: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    @GetMapping("/me/home")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    HomeView home(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "ru") String lang) {
+        String l = lang(lang);
+        String me = jwt.getSubject();
+        String slug = jdbc.sql("SELECT c.slug FROM user_profile p JOIN city c ON c.slug = p.city AND c.active WHERE p.subject = :s")
+                .param("s", me).query(String.class).optional().orElse(DEFAULT_CITY);
+        // The language is validated against a fixed set above, so the column suffix is never user text.
+        City city = jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE slug = :c").param("c", slug)
+                .query((rs, i) -> new City(rs.getString(1), rs.getString(2))).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "city_not_configured", "The default city is not configured"));
+
+        long unread = jdbc.sql("""
+                SELECT count(*) FROM booking_event e JOIN booking_request b ON b.id = e.booking_id
+                WHERE b.consumer_subject = :s AND e.actor_role <> 'consumer'
+                  AND e.id > coalesce((SELECT last_read_event_id FROM user_notification_state WHERE subject = :s), 0)""")
+                .param("s", me).query(Long.class).single();
+
+        List<Banner> banners = jdbc.sql("SELECT id, title_" + l + ", subtitle_" + l + ", cta_" + l + ", image_key, action_type, action_target FROM home_banner"
+                + " WHERE active AND (cities IS NULL OR :c = ANY(cities)) ORDER BY sort_order, created_at, id LIMIT 10")
+                .param("c", city.slug())
+                .query((rs, i) -> new Banner(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), imageUrl(rs.getString(5)),
+                        new Action(rs.getString(6), rs.getObject(7, UUID.class)))).list();
+
+        List<Category> categories = jdbc.sql("SELECT id, title_" + l + ", icon_key FROM service_category"
+                + " WHERE active AND show_on_home AND (cities IS NULL OR :c = ANY(cities)) ORDER BY home_order, sort_order, id LIMIT 8")
+                .param("c", city.slug())
+                .query((rs, i) -> new Category(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).list();
+
+        // Popular = the city's active offers: featured first, then by live demand (orders not declined/cancelled), then oldest first.
+        List<Popular> popular = jdbc.sql("""
+                SELECT o.id, o.title, o.price_from, o.currency, o.image_key,
+                       EXISTS (SELECT 1 FROM user_favorite f WHERE f.subject = :s AND f.offer_id = o.id)
+                FROM service_offer o
+                WHERE o.active AND o.city = :c
+                ORDER BY o.featured DESC,
+                         (SELECT count(*) FROM booking_request b WHERE b.offer_id = o.id AND b.status NOT IN ('declined', 'cancelled')) DESC,
+                         o.created_at, o.id
+                LIMIT :n""")
+                .param("s", me).param("c", city.slug()).param("n", POPULAR_LIMIT)
+                .query((rs, i) -> new Popular(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getString(4).trim(), imageUrl(rs.getString(5)),
+                        rs.getBoolean(6))).list();
+        return new HomeView(city, unread, banners, categories, popular);
+    }
+
+    /** Idempotent: marking an already favourite service again is a no-op. Only active services can be added. */
+    @PutMapping("/me/favorites/{serviceId}")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @Transactional
+    ResponseEntity<Void> addFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID serviceId) {
+        boolean exists = jdbc.sql("SELECT count(*) FROM service_offer WHERE id = :id AND active").param("id", serviceId).query(Long.class).single() > 0;
+        if (!exists) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        jdbc.sql("INSERT INTO user_favorite(subject, offer_id) VALUES (:s, :o) ON CONFLICT DO NOTHING").param("s", jwt.getSubject()).param("o", serviceId).update();
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Idempotent: removing a service that is not a favourite is a no-op. */
+    @DeleteMapping("/me/favorites/{serviceId}")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @Transactional
+    ResponseEntity<Void> removeFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID serviceId) {
+        jdbc.sql("DELETE FROM user_favorite WHERE subject = :s AND offer_id = :o").param("s", jwt.getSubject()).param("o", serviceId).update();
+        return ResponseEntity.noContent().build();
+    }
+}

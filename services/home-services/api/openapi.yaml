@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.16.0
+  version: 1.17.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -670,6 +670,67 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileInput'}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
+  /api/v1/me/home:
+    get:
+      operationId: getMyHome
+      summary: Client Home in one call - the user's city, unread notifications, active banners, home categories and popular services of that city (role consumer)
+      parameters:
+        - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Home'}}}}
+        '400': {description: invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/favorites/{serviceId}:
+    put:
+      operationId: addFavoriteService
+      summary: Mark an active service as favourite (idempotent)
+      parameters: [{name: serviceId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Saved}
+        '404': {description: service_not_found}
+    delete:
+      operationId: removeFavoriteService
+      summary: Remove a service from favourites (idempotent)
+      parameters: [{name: serviceId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Removed}
+  /api/v1/partner/services/{id}/image:
+    post:
+      operationId: requestServiceImageUpload
+      summary: Business - upload URL for the cover image of the partner's own service (private object storage)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
+        '404': {description: service_not_found}
+        '503': {description: storage_not_configured}
+  /api/v1/partner/services/{id}/image/confirm:
+    post:
+      operationId: confirmServiceImage
+      summary: Business - publish the cover image once the storage holds the object
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '204': {description: Published}
+        '409': {description: not_uploaded}
+  /api/v1/control/banners/{id}/image:
+    post:
+      operationId: requestBannerImageUpload
+      summary: Control - upload URL for a Home banner image
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
+        '404': {description: banner_not_found}
+        '503': {description: storage_not_configured}
+  /api/v1/control/banners/{id}/image/confirm:
+    post:
+      operationId: confirmBannerImage
+      summary: Control - publish the banner image once the storage holds the object
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '204': {description: Published}
+        '409': {description: not_uploaded}
   /api/v1/me/notifications:
     get:
       operationId: listMyNotifications
@@ -754,6 +815,56 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    ImageSpec:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        sizeBytes: {type: integer, minimum: 1, maximum: 2097152}
+    ImageUpload:
+      type: object
+      properties:
+        uploadUrl: {type: string, description: Short-lived URL for HTTP PUT. A credential; never log it.}
+        expiresAt: {type: string, format: date-time}
+    Home:
+      type: object
+      properties:
+        city: {type: object, properties: {slug: {type: string}, name: {type: string}}}
+        unreadNotifications: {type: integer, format: int64}
+        banners:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              title: {type: string}
+              subtitle: {type: string}
+              cta: {type: string}
+              imageUrl: {type: string, nullable: true, description: Short-lived read URL; null when the image is not stored}
+              action:
+                type: object
+                properties:
+                  type: {type: string, enum: [catalog, category, service]}
+                  target: {type: string, format: uuid, nullable: true}
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              title: {type: string}
+              icon: {type: string, nullable: true}
+        popular:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              title: {type: string}
+              priceFrom: {type: integer}
+              currency: {type: string}
+              imageUrl: {type: string, nullable: true}
+              favorite: {type: boolean}
     NotificationFeed:
       type: object
       required: [unread, items]
