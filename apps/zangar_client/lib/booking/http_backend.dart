@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../catalog/catalog_repository.dart';
 import '../home/home_api.dart';
 import '../home/home_models.dart';
 import '../shell/address_book.dart';
@@ -31,7 +32,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, CatalogRepository {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -76,6 +77,24 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   }
 
   http.Request _get(Uri u) => http.Request('GET', u)..headers['Accept'] = 'application/json';
+
+  @override
+  Future<CatalogPage> categoryPage({
+    required String language,
+    String? city,
+    required String query,
+    String? category,
+    required int page,
+  }) async {
+    final uri = _u('/api/v1/me/catalog/categories', {
+      'lang': language,
+      'city': ?city,
+      if (query.isNotEmpty) 'query': query,
+      'categoryId': ?category,
+      'page': '$page',
+    });
+    return CatalogPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
+  }
 
   // ---- home -------------------------------------------------------------------------------------------------------
 
@@ -199,8 +218,11 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   // ---- catalog -----------------------------------------------------------------------------------------------------
 
   @override
-  Future<List<ServiceOffer>> listServices() async {
-    final body = await _json(() => _get(_u('/api/v1/services', {'city': city}))) as List<dynamic>;
+  Future<List<ServiceOffer>> listServices() => servicesInCity(city);
+
+  Future<List<ServiceOffer>> servicesInCity(String city, {String? category}) async {
+    final uri = _u('/api/v1/services', {'city': city, 'category': ?category});
+    final body = await _json(() => _get(uri)) as List<dynamic>;
     final offers = [for (final o in body) _offer(o as Map<String, dynamic>)];
     for (final o in offers) {
       _offers[o.id] = o;

@@ -96,7 +96,7 @@ def tap(node):
 
 
 def enter(text):
-    # Both callers pass only validated digits and an optional leading plus.
+    # Callers pass validated phone or OTP digits, or a fixed ASCII search word.
     adb("shell", "sh", "-s", payload=f"input text {text}\n".encode())
 
 
@@ -205,7 +205,48 @@ def verify_client_favorites(package):
     print("DEV Client favorite toggle and restoration persisted after restart", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False):
+def capture_client_catalog(package, output):
+    services = wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab")
+    tap(services)
+
+    def all_categories(tree):
+        return editable(tree) is not None and labelled(tree, {"Климат"}) is not None
+
+    wait_for(package, all_categories, "loaded Services catalog", 160)
+    all_tab = wait_for(package, lambda tree: labelled(tree, {"Все"}), "All filter")
+    field = wait_for(package, editable, "catalog search field")
+    tap(field)
+    enter("plumbing")
+    hide_keyboard()
+
+    def plumbing_only(tree):
+        return (labelled(tree, {"Установка, замена и ремонт сантехники"}) is not None
+                and labelled(tree, {"Климат"}) is None)
+
+    wait_for(package, plumbing_only, "catalog search result")
+    clear = wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear catalog search")
+    tap(clear)
+    wait_for(package, all_categories, "restored catalog after search")
+    electrical = wait_for(package, lambda tree: labelled(tree, {"Электрика"}), "Electrical filter")
+    tap(electrical)
+    wait_for(
+        package,
+        lambda tree: labelled(tree, {"Монтаж, ремонт и замена электрики"}) is not None
+        and labelled(tree, {"Климат"}) is None,
+        "filtered Electrical catalog",
+    )
+    tap(all_tab)
+    wait_for(package, all_categories, "all categories after filter")
+    time.sleep(5)
+    capture_png(output)
+    adb("shell", "cmd", "uimode", "night", "yes")
+    wait_for(package, all_categories, "dark Services catalog")
+    time.sleep(5)
+    capture_png(output.with_name(output.stem + "-dark" + output.suffix))
+    print("Services catalog search and filter passed", flush=True)
+
+
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -251,6 +292,11 @@ def capture(role, apk, output, verify_favorites=False):
                 "Russian Client navigation",
             )
 
+        if verify_catalog:
+            adb("shell", "cmd", "uimode", "night", "no")
+            capture_client_catalog(package, output.with_name(output.stem.replace("-home", "-catalog") + output.suffix))
+            return
+
         time.sleep(10)  # the Home content comes from the API and the cover images from storage: let them load before the picture
         capture_png(output)
         # Same screen in the dark system theme (the app follows the system setting by default).
@@ -270,9 +316,12 @@ if __name__ == "__main__":
     parser.add_argument("apk", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--verify-favorites", action="store_true")
+    parser.add_argument("--verify-catalog", action="store_true")
     args = parser.parse_args()
+    if args.verify_catalog and (args.role != "client" or args.verify_favorites):
+        parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

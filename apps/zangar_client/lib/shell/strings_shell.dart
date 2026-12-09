@@ -2,6 +2,12 @@
 /// KK texts are written by the team and are NOT yet reviewed by a native speaker.
 const shellStrings = <String, Map<String, String>>{
   'ru': {
+    'catalogFavoritesPending': 'Раздел «Избранное» пока недоступен',
+    'catalogNoReviews': 'Пока нет отзывов',
+    'catalogMore': 'Показать ещё',
+    'catalogError': 'Не удалось загрузить услуги',
+    'catalogEmpty': 'Услуги не найдены',
+    'catalogClear': 'Очистить поиск',
     'homeSearchHint': 'Найти услугу или мастера',
     'homeCategories': 'Категории услуг',
     'homeAll': 'Все',
@@ -97,6 +103,12 @@ const shellStrings = <String, Map<String, String>>{
     'version': 'Окружение',
   },
   'kk': {
+    'catalogFavoritesPending': 'Таңдаулы бөлімі әзірге қолжетімсіз',
+    'catalogNoReviews': 'Әзірге пікір жоқ',
+    'catalogMore': 'Тағы көрсету',
+    'catalogError': 'Қызметтерді жүктеу мүмкін болмады',
+    'catalogEmpty': 'Қызметтер табылмады',
+    'catalogClear': 'Іздеуді тазарту',
     'homeSearchHint': 'Қызметті немесе шебері іздеу',
     'homeCategories': 'Қызмет санаттары',
     'homeAll': 'Барлығы',
@@ -192,6 +204,12 @@ const shellStrings = <String, Map<String, String>>{
     'version': 'Орта',
   },
   'en': {
+    'catalogFavoritesPending': 'Favourites are currently unavailable',
+    'catalogNoReviews': 'No reviews yet',
+    'catalogMore': 'Show more',
+    'catalogError': 'Could not load services',
+    'catalogEmpty': 'No services found',
+    'catalogClear': 'Clear search',
     'homeSearchHint': 'Find a service or a master',
     'homeCategories': 'Service categories',
     'homeAll': 'All',

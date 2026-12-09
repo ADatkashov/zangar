@@ -2,13 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_controller.dart';
+import '../booking/http_backend.dart';
+import '../booking/scope.dart';
+import '../catalog/catalog_repository.dart';
 import '../ui/requests_tab.dart';
 import '../ui/strings.dart';
 import 'catalog_tab.dart';
 import 'profile_tab.dart';
+import 'scope.dart';
 import 'super_home.dart';
 
-/// Signed-in shell with global navigation: Главная / Сервисы / Заказы / Профиль.
+/// Signed-in shell with global navigation.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.controller});
   final AuthController controller;
@@ -20,31 +24,98 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
-  void _go(int i) => setState(() => _tab = i);
+  bool _catalogOpened = false;
+  int _beforeCatalog = 0;
+
+  void _go(int i) {
+    if (_tab == i) return;
+    if (_tab == 1) FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      if (i == 1) {
+        _beforeCatalog = _tab;
+        _catalogOpened = true;
+      }
+      _tab = i;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      // Only the Home tab uses the Home design's page colour; the other tabs keep the shared theme background.
-      backgroundColor: _tab == 0 ? ZHomeColors.of(context).page : null,
-      body: SafeArea(
-        child: IndexedStack(index: _tab, children: [
-          SuperHome(active: _tab == 0, onOpenOrders: () => _go(2)),
-          const CatalogTab(),
-          RequestsTab(active: _tab == 2),
-          ProfileTab(controller: widget.controller),
-        ]),
-      ),
-      bottomNavigationBar: ZHomeNavBar(
-        index: _tab,
-        onSelected: _go,
-        items: [
-          ZHomeNavItem(key: const Key('tab-home'), icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: s['tabHome']),
-          ZHomeNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_rounded, activeIcon: Icons.grid_view_rounded, label: s['tabCatalog']),
-          ZHomeNavItem(key: const Key('tab-requests'), icon: Icons.calendar_today_outlined, activeIcon: Icons.calendar_today_rounded, label: s['tabRequests']),
-          ZHomeNavItem(key: const Key('tab-profile'), icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: s['tabProfile']),
-        ],
+    final home = ShellScope.of(context).home;
+    final api = BookingScope.of(context).api;
+    return PopScope(
+      canPop: _tab != 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _tab == 1) _go(_beforeCatalog);
+      },
+      child: Scaffold(
+        backgroundColor: _tab <= 1 ? ZHomeColors.of(context).page : null,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              SuperHome(
+                active: _tab == 0,
+                onOpenOrders: () => _go(2),
+                onOpenCatalog: () => _go(1),
+              ),
+              if (_catalogOpened)
+                ListenableBuilder(
+                  listenable: home,
+                  builder: (context, _) => CatalogTab(
+                    repository: api is CatalogRepository
+                        ? api as CatalogRepository
+                        : null,
+                    city: home.data?.city.slug,
+                    onBack: () => _go(_beforeCatalog),
+                    onCategory: (category, city) => openHomeServices(
+                      context,
+                      category: category,
+                      loadServices: api is HttpBackend && city != null
+                          ? () => api.servicesInCity(city, category: category)
+                          : null,
+                    ),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              RequestsTab(active: _tab == 2),
+              ProfileTab(controller: widget.controller),
+            ],
+          ),
+        ),
+        bottomNavigationBar: ZHomeNavBar(
+          wrapLabels: _tab == 1,
+          index: _tab,
+          onSelected: _go,
+          items: [
+            ZHomeNavItem(
+              key: const Key('tab-home'),
+              icon: Icons.home_outlined,
+              activeIcon: Icons.home_rounded,
+              label: s['tabHome'],
+            ),
+            ZHomeNavItem(
+              key: const Key('tab-catalog'),
+              icon: Icons.grid_view_rounded,
+              activeIcon: Icons.grid_view_rounded,
+              label: s['tabCatalog'],
+            ),
+            ZHomeNavItem(
+              key: const Key('tab-requests'),
+              icon: Icons.calendar_today_outlined,
+              activeIcon: Icons.calendar_today_rounded,
+              label: s['tabRequests'],
+            ),
+            ZHomeNavItem(
+              key: const Key('tab-profile'),
+              icon: Icons.person_outline_rounded,
+              activeIcon: Icons.person_rounded,
+              label: s['tabProfile'],
+            ),
+          ],
+        ),
       ),
     );
   }

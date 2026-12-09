@@ -53,8 +53,8 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('global navigation: four tabs, the catalog tab opens Home Services, only released services are visible', (t) async {
-      final b = FakeBackend(services: [electrician]);
+    testWidgets('global navigation: four tabs, the catalog opens the existing category route', (t) async {
+      final b = FakeBackend(services: [electrician], categories: const [OfferCategory(id: 'k2', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical')]);
       await signedIn(t, b, openServices: false);
       for (final k in ['tab-home', 'tab-catalog', 'tab-requests', 'tab-profile']) {
         expect(find.byKey(Key(k)), findsOneWidget);
@@ -62,20 +62,34 @@ void main() {
       await tapTab(t, 'tab-catalog');
       expect(find.byKey(const Key('catalog')), findsOneWidget);
       expect(find.text('Скоро в ZANGAR'), findsNothing);
-      await t.tap(find.byKey(const Key('catalog-home-services')));
-      await pause(t);
-      expect(find.byKey(const Key('service-el')), findsOneWidget);
-    });
-
-    testWidgets('catalog search opens the real Home Services search', (t) async {
-      await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
-      await tapTab(t, 'tab-catalog');
-      expect(find.byKey(const Key('open-notifications')), findsOneWidget);
-      await t.enterText(find.byKey(const Key('catalog-search')), 'no-match');
-      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.tap(find.byKey(const Key('catalog-category-k2')));
       await pause(t);
       expect(find.byKey(const Key('home-services')), findsOneWidget);
-      expect(find.byKey(const Key('service-el')), findsNothing);
+      expect(t.widget<ChoiceChip>(find.byKey(const Key('category-k2'))).selected, isTrue);
+    });
+
+    testWidgets('catalog search and filters stay within the tab and survive a tab switch', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+      await tapTab(t, 'tab-catalog');
+      await t.tap(find.byKey(const Key('catalog-filter-k2')));
+      await pause(t);
+      expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
+      expect(find.byKey(const Key('catalog-category-k2')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('catalog-search')), 'no-match');
+      await t.pump(const Duration(milliseconds: 350));
+      await pause(t);
+      expect(find.byKey(const Key('catalog-empty')), findsOneWidget);
+      await tapTab(t, 'tab-home');
+      await tapTab(t, 'tab-catalog');
+      expect(find.text('no-match'), findsOneWidget);
+      await t.tap(find.byTooltip('Очистить поиск'));
+      await pause(t);
+      expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
+      expect(find.byKey(const Key('catalog-category-k2')), findsOneWidget);
+      await t.tap(find.byKey(const Key('catalog-filter-all')));
+      await pause(t);
+      expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
+      expect(find.byKey(const Key('home-services')), findsNothing);
     });
 
     testWidgets('orders use server statuses to show active and historical bookings', (t) async {

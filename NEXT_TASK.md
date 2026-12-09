@@ -1,5 +1,11 @@
 # Next task
 
+## Client screen 2 — Services catalog
+
+- Scope: Client Services tab and Home Services backend. Home’s “Все” opens the catalog. Category cards reuse the existing filtered Home Services route. The favourites screen is a dependency for a later reference. The header heart currently shows localised availability feedback.
+- Flyway V15 extends the existing categories and adds explicit review publication. Private reviews stay private. Catalog ratings use published reviews on completed local orders and show a localised empty state when the category has zero public reviews.
+- DEV acceptance: after the catalog PR passes current-head CI and review, deploy Home Services using its existing image, DB and deploy workflows. Run Home Services DEV Demo with mode `catalog` to upload and verify all nine category images and smoke-test search/filter. Build the Client APK from main, then run DEV app login capture with the Client role and `verify_catalog`. Compare the real Russian light/dark captures with the supplied reference.
+
 ## Checkpoint 2026-12-09 (Client Home DEV acceptance)
 
 - Scope: ZANGAR Client Home and Home Services only. #164 landed at `1d11d069af1ddad10da8f214ad4c5d8e48b42662`. #167 switches to Russian after the existing English OTP guard completes and requires Russian navigation before capture. #168 and #169 add an optional persistence check on the synthetic Client and run it with the emulator action's POSIX shell. The applicable PR checks passed; CodeRabbit skipped automatic review on these capture PRs and there were no open review threads.
