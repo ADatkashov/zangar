@@ -46,11 +46,14 @@ def partner_login(u):
     before = _last_code(phone)   # the demo partner is a REUSED user: its previous fake SMS is still "the last one", so wait for a different code
 
     def fresh(phone_, wait=5):
-        for _ in range(120):
+        for _ in range(40):
             c = _last_code(phone_)
             if c and c != before: return c
             time.sleep(0.5)
-        raise AssertionError("no fresh fake SMS for the demo partner")
+        # The identity service may hand out the still-valid code of an earlier login instead of sending a new SMS: use the last one.
+        c = _last_code(phone_)
+        if c: return c
+        raise AssertionError("no fake SMS for the demo partner")
     kc.sms_code = fresh
     return kc.tokens("zangar-business", {"username": u["username"], "phone": phone})["access_token"]
 
