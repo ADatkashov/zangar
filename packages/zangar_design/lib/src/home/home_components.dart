@@ -135,11 +135,11 @@ class ZPromoBanner extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.topLeft,
                     child: SizedBox(
-                      width: box.maxWidth * 0.5,
+                      width: box.maxWidth * 0.55,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(44), weight: FontWeight.w800, color: Colors.white, height: 1.18)),
+                        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(41), weight: FontWeight.w800, color: Colors.white, height: 1.18)),
                         SizedBox(height: u(8)),
-                        Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(27), color: const Color(0xFFEDE9FF), height: 1.3)),
+                        SizedBox(width: box.maxWidth * 0.46, child: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(25), color: const Color(0xFFEDE9FF), height: 1.3))),
                       ]),
                     ),
                   ),
