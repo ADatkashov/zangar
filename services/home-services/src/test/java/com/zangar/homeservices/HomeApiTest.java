@@ -59,6 +59,22 @@ class HomeApiTest extends IntegrationBase {
         return sub;
     }
 
+    /** A city that exists only for this test (slugs are letters and dashes), so the ranked popular list holds nothing but this test's own offers. */
+    private String isolatedCity() {
+        StringBuilder sb = new StringBuilder("t-");
+        for (char c : BookingApiTest.uid().replace("-", "").toCharArray()) sb.append((char) ('a' + Character.digit(c, 16)));
+        String slug = sb.toString();
+        jdbc.sql("INSERT INTO city(slug, name_ru, name_kk, name_en) VALUES (:s, :s, :s, :s)").param("s", slug).update();
+        return slug;
+    }
+
+    /** A consumer whose selected city is the given one. */
+    private String consumerIn(String city) {
+        String me = "c-" + BookingApiTest.uid();
+        jdbc.sql("INSERT INTO user_profile(subject, city) VALUES (:s, :c)").param("s", me).param("c", city).update();
+        return me;
+    }
+
     private JsonNode popular(String me, String id) throws Exception {
         for (JsonNode n : body(mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn()).get("popular")) {
             if (n.get("id").asString().equals(id)) return n;
@@ -93,27 +109,44 @@ class HomeApiTest extends IntegrationBase {
         for (String role : new String[] {"business", "pro"}) mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
     }
 
-    @Test void popularServicesAreTheUsersCityWithRealPriceAndPersistentFavourites() throws Exception {
+    @Test void popularServicesAreRankedAndFilteredByCityWithRealPriceAndPersistentFavourites() throws Exception {
         String biz = partner();
-        String city = "almaty";
-        String cheap = offer(biz, city, "Установка смесителя " + BookingApiTest.uid(), 6000);
-        String other = offer(biz, "karaganda", "Другой город " + BookingApiTest.uid(), 1000);
-        jdbc.sql("UPDATE service_offer SET featured = true WHERE id = CAST(:id AS uuid)").param("id", cheap).update();
-        String me = "fav-" + BookingApiTest.uid();
+        String city = isolatedCity();
+        String me = consumerIn(city);
+        String older = offer(biz, city, "Старая услуга " + BookingApiTest.uid(), 3000);
+        String newer = offer(biz, city, "Новая услуга " + BookingApiTest.uid(), 4000);
+        String demanded = offer(biz, city, "Востребованная " + BookingApiTest.uid(), 5000);
+        String featured = offer(biz, city, "Установка смесителя " + BookingApiTest.uid(), 6000);
+        String hidden = offer(biz, city, "Скрытая " + BookingApiTest.uid(), 1000);
+        String elsewhere = offer(biz, city + "-x", "Другой город " + BookingApiTest.uid(), 1000);
+        jdbc.sql("UPDATE service_offer SET featured = true WHERE id = CAST(:id AS uuid)").param("id", featured).update();
+        jdbc.sql("UPDATE service_offer SET active = false WHERE id = CAST(:id AS uuid)").param("id", hidden).update();
+        // live demand: one pending request on `demanded`
+        String slot = BookingApiTest.slot(9, 10);
+        mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as("d-" + BookingApiTest.uid(), "consumer")).header("Idempotency-Key", "k-" + BookingApiTest.uid())
+                .contentType("application/json").content("{\"serviceId\":\"" + demanded + "\",\"slot\":\"" + slot + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"1\"}"))
+                .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer")))
-                .andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].priceFrom").value(6000))
-                .andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].favorite").value(false))
-                .andExpect(jsonPath("$.popular[?(@.id=='" + other + "')]").isEmpty());
+        // exactly this city's active offers, featured first, then live demand, then oldest first; the other city and the inactive offer are absent
+        mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.popular.length()").value(4))
+                .andExpect(jsonPath("$.popular[0].id").value(featured)).andExpect(jsonPath("$.popular[0].priceFrom").value(6000))
+                .andExpect(jsonPath("$.popular[1].id").value(demanded)).andExpect(jsonPath("$.popular[1].priceFrom").value(5000))
+                .andExpect(jsonPath("$.popular[2].id").value(older)).andExpect(jsonPath("$.popular[2].priceFrom").value(3000))
+                .andExpect(jsonPath("$.popular[3].id").value(newer))
+                .andExpect(jsonPath("$.popular[?(@.id=='" + hidden + "')]").isEmpty())
+                .andExpect(jsonPath("$.popular[?(@.id=='" + elsewhere + "')]").isEmpty())
+                .andExpect(jsonPath("$.popular[0].favorite").value(false));
 
-        mvc.perform(put("/api/v1/me/favorites/" + cheap).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
-        mvc.perform(put("/api/v1/me/favorites/" + cheap).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent()); // idempotent
-        mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].favorite").value(true));
-        // another user does not see my favourite
-        mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as("fav-other", "consumer"))).andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].favorite").value(false));
-        mvc.perform(delete("/api/v1/me/favorites/" + cheap).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
-        mvc.perform(delete("/api/v1/me/favorites/" + cheap).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.popular[?(@.id=='" + cheap + "')].favorite").value(false));
+        mvc.perform(put("/api/v1/me/favorites/" + featured).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        mvc.perform(put("/api/v1/me/favorites/" + featured).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent()); // idempotent
+        assertThat(popular(me, featured).get("favorite").asBoolean()).isTrue();
+        // another user (same city) does not see my favourite
+        assertThat(popular(consumerIn(city), featured).get("favorite").asBoolean()).isFalse();
+        mvc.perform(delete("/api/v1/me/favorites/" + featured).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/me/favorites/" + featured).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        assertThat(popular(me, featured).get("favorite").asBoolean()).isFalse();
+        mvc.perform(put("/api/v1/me/favorites/" + hidden).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
         mvc.perform(put("/api/v1/me/favorites/00000000-0000-4000-8000-000000000999").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
     }
 
@@ -139,9 +172,10 @@ class HomeApiTest extends IntegrationBase {
 
     @Test void coverImagesNeedConfirmedUploadsAndAreServedAsViewUrls() throws Exception {
         String biz = partner();
-        String offer = offer(biz, "almaty", "Фото " + BookingApiTest.uid(), 7000);
+        String city = isolatedCity();
+        String offer = offer(biz, city, "Фото " + BookingApiTest.uid(), 7000);
         String spec = "{\"contentType\":\"image/jpeg\",\"sizeBytes\":1234}";
-        String me = "img-" + BookingApiTest.uid();
+        String me = consumerIn(city);
         mvc.perform(post("/api/v1/partner/services/" + offer + "/image").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.uploadUrl").value("https://storage.test/put/catalog/services/" + offer + "/cover"));
         mvc.perform(post("/api/v1/partner/services/" + offer + "/image/confirm").with(BookingApiTest.as(biz, "business")).contentType("application/json").content(spec))
@@ -161,6 +195,15 @@ class HomeApiTest extends IntegrationBase {
 
         // banner images are Control-only
         String banner = "3f1c0002-0000-4000-8000-000000000001";
+        try {
+            bannerImage(banner, spec, me);
+        } finally {
+            jdbc.sql("UPDATE home_banner SET image_key = NULL WHERE id = CAST(:id AS uuid)").param("id", banner).update(); // leave the seeded banner as found
+            STORED.remove("catalog/banners/" + banner + "/cover");
+        }
+    }
+
+    private void bannerImage(String banner, String spec, String me) throws Exception {
         mvc.perform(post("/api/v1/control/banners/" + banner + "/image").with(BookingApiTest.control()).contentType("application/json").content(spec)).andExpect(status().isOk());
         STORED.add("catalog/banners/" + banner + "/cover");
         mvc.perform(post("/api/v1/control/banners/" + banner + "/image/confirm").with(BookingApiTest.control()).contentType("application/json").content(spec)).andExpect(status().isNoContent());
