@@ -85,6 +85,7 @@ def seed():
 
 
 HOME_OFFERS = [("Установка смесителя", 6000, "faucet", "Сантехника"), ("Монтаж освещения", 5000, "lamp", "Электрика")]
+BANNER = "3f1c0002-0000-4000-8000-000000000001"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -97,7 +98,7 @@ def _upload(token, base, ident, jpeg):
 
 
 def home():
-    """Seeds what the Client Home shows: two featured Almaty services with cover images. The banner art is drawn by the client; the banner image slot stays empty.
+    """Seeds what the Client Home shows: two featured Almaty services with cover images. The Control banner image (illustration only; the text and button stay live widgets) is uploaded too.
     Idempotent: reuses offers by title, re-uploads the covers. Needs the demo partner (run seed first) and a Control user (temporary)."""
     u = find_partner(); expect(u, "no demo partner: run seed first")
     p = partner_login(u)
@@ -118,6 +119,7 @@ def home():
             s, r = call("PUT", f"/api/v1/control/services/{oid}/featured", c, {"featured": True}); expect(s == 204, f"featured {s} {r}")
             with open(os.path.join(HERE, "seed", asset + ".jpg"), "rb") as f: _upload(p, "/api/v1/partner/services", oid, f.read())
             out.append({"title": title, "id": oid})
+        with open(os.path.join(HERE, "seed", "banner.jpg"), "rb") as f: _upload(c, "/api/v1/control/banners", BANNER, f.read())
     finally:
         kc.delete_user(ctrl)
     print("DEMO_RESULT", json.dumps({"home_offers": out}))
