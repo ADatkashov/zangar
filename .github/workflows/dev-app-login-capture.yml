@@ -71,17 +71,14 @@ jobs:
         env:
           DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
           APP_ROLE: ${{ inputs.role }}
-          VERIFY_FAVORITES: ${{ inputs.verify_favorites }}
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            args=()
-            if [[ "$VERIFY_FAVORITES" == true ]]; then args+=(--verify-favorites); fi
-            python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" "${args[@]}"
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }}
       - uses: actions/upload-artifact@v4
+        if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
           name: zangar-${{ inputs.role }}-signed-in-dev-${{ inputs.apk_run_id }}
           path: shots/*.png
