@@ -173,8 +173,6 @@ def capture(role, apk, output):
     adb("wait-for-device")
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
-    # The product's primary language is Russian: show the app in it (per-app locale, Android 13+), as the design reference does.
-    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
     try:
         field, _ = wait_for(package, lambda tree: form(tree, GET_CODE), "phone form")
@@ -203,6 +201,14 @@ def capture(role, apk, output):
         adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+        if role == "client":
+            # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
+            adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
+            wait_for(
+                package,
+                lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
+                "Russian Client navigation",
+            )
 
         time.sleep(10)  # the Home content comes from the API and the cover images from storage: let them load before the picture
         capture_png(output)
