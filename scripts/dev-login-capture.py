@@ -202,8 +202,14 @@ def capture(role, apk, output):
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
 
+        time.sleep(10)  # the Home content comes from the API and the cover images from storage: let them load before the picture
         capture_png(output)
+        # Same screen in the dark system theme (the app follows the system setting by default).
+        adb("shell", "cmd", "uimode", "night", "yes")
+        time.sleep(5)
+        capture_png(output.with_name(output.stem + "-dark" + output.suffix))
     finally:
+        adb("shell", "cmd", "uimode", "night", "auto")
         adb("shell", "pm", "clear", package)
 
 
