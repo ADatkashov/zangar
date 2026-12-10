@@ -1,5 +1,13 @@
 # Next task
 
+## Business onboarding checkpoint (2026-12-10)
+
+- Parallel scope: Business registration, Identity enrollment, Home Services onboarding and Control moderation. Branch `codex/business-onboarding`, based on `5704e95cd9ad4cdc5d6fb9f159d91cd6c0793340`. The GitHub open-PR search returned no open PRs at bootstrap. The Home Services check associated with the baseline failed, and the Business check passed.
+- This checkpoint adds the localized Business welcome screen on the existing session-restoration path, its briefcase asset and widget coverage for three languages and both themes. `git diff --check` passed. Flutter widget execution, CI, deployment and Android capture are pending.
+- The supplied reference set includes a separate company activation confirmation, for ten distinct screens. The representative screen uses separate name fields.
+- Next implementation: add an enrollment path through Keycloak with no partner permissions before moderation. Keep existing Business sessions and verify the legacy membership route alongside the new one. Approve and activate through Control and service-owned membership. Keep the legal consent gate closed until approved document versions are configured.
+- Production dependencies: approved terms and privacy policy, configured Kazakhstan SMS provider and production infrastructure. DEV sign-in uses the configured synthetic SMS mechanism. See `services/home-services/LAUNCH_BLOCKERS.md` for the existing DEV credential rotation requirement before any real personal data is introduced.
+
 ## Client screen 3 — Service details
 
 - Scope: Client service details ("Детали услуги") and the Home Services backend it needs. #174 (backend V16, 10 operations, API 1.19.0, details screen, design components), #175 (fit to the supplied reference) and #176 (DEV capture input `verify_details`) are squash-merged with green CI; main at the time of writing includes `f5fcb1d`. #174 had 10 CodeRabbit findings, all fixed and resolved before merging.
