@@ -64,7 +64,7 @@ void main() {
     expect(find.text('Установка, замена и подключение смесителей'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
     expect(find.text('4,9'), findsOneWidget);
-    expect(find.text('(328 отзывов)'), findsOneWidget);
+    expect(find.text('(${reviewCountLabel('ru', 328)})'), findsOneWidget);
     expect(find.text('Гарантия до 12 мес'), findsOneWidget);
     expect(find.text('В удобное время'), findsOneWidget);
     expect(find.text('Прозрачная цена'), findsOneWidget);
@@ -76,7 +76,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('4,9')), findsOneWidget, reason: 'the master has their own rating figure');
     expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
-    expect(find.text('Сантехник • 5 лет опыта'), findsOneWidget);
+    expect(find.text('Сантехник • ${experienceLabel('ru', 5, '')}'), findsOneWidget);
     expect(find.byKey(const Key('master-verified')), findsOneWidget);
     expect(find.text('Заказать услугу'), findsOneWidget);
     expect(b.detailsLang, 'ru');
