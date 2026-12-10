@@ -1322,14 +1322,16 @@ components:
         whatsapp: {"type": ["string", "null"]}
     BusinessApplication:
       type: object
-      required: ["id", "status", "representative", "company", "profile", "hasLogo", "submittedAt", "rejectionReason", "corrections", "partnerId"]
+      required: ["id", "status", "representative", "company", "profile", "hasLogo", "submittedAt", "submissionId", "rejectionReason", "corrections", "partnerId"]
       properties:
+        correctionStage: {"type": ["string", "null"], "enum": ["representative", "company", "profile", null]}
         id: {"type": ["string", "null"], "format": "uuid"}
         status: {"type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "ACTIVE"]}
         representative: {"anyOf": [{"$ref": "#/components/schemas/BusinessRepresentative"}, {"type": "null"}]}
         company: {"anyOf": [{"$ref": "#/components/schemas/BusinessCompany"}, {"type": "null"}]}
         profile: {"anyOf": [{"$ref": "#/components/schemas/BusinessProfile"}, {"type": "null"}]}
         hasLogo: {"type": "boolean"}
+        submissionId: {"type": ["string", "null"], "format": "uuid"}
         submittedAt: {"type": ["string", "null"], "format": "date-time"}
         rejectionReason: {"type": ["string", "null"]}
         corrections: {"type": "array", "items": {"type": "string"}}
@@ -1361,6 +1363,7 @@ components:
       type: object
       required: ["status", "occurredAt", "actorSubject", "reason", "corrections"]
       properties:
+        correctionStage: {"type": ["string", "null"], "enum": ["representative", "company", "profile", null]}
         status: {"type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "ACTIVE"]}
         occurredAt: {"type": "string", "format": "date-time"}
         actorSubject: {"type": "string"}
@@ -1374,10 +1377,11 @@ components:
         expiresAt: {"type": "string", "format": "date-time"}
     BusinessDecision:
       type: object
-      required: ["action", "submittedAt"]
+      required: ["action", "submissionId"]
       properties:
+        correctionStage: {"type": ["string", "null"], "enum": ["representative", "company", "profile", null]}
         action: {"type": "string", "enum": ["START", "APPROVE", "REJECT"]}
-        submittedAt: {"type": "string", "format": "date-time"}
+        submissionId: {"type": "string", "format": "uuid"}
         authorityVerified: {"type": "boolean", "default": false}
         reason: {"type": ["string", "null"], "maxLength": 500}
         corrections: {"type": ["array", "null"], "maxItems": 10, "items": {"type": "string", "maxLength": 240}}

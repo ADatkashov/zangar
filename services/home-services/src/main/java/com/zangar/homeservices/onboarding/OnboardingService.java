@@ -14,9 +14,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class OnboardingService {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(OnboardingService.class);
     private static final Option HOME_SERVICES = new Option("home-services", "Домашние услуги", "Үй қызметтері", "Home services");
     private static final String APPLICATIONS = "SELECT * FROM business_application";
     private final JdbcClient jdbc;
@@ -123,13 +126,13 @@ public class OnboardingService {
         requireCity(row.city());
         try {
             jdbc.sql("""
-                    UPDATE business_application SET status = 'SUBMITTED', submitted_at = clock_timestamp(),
-                        rejection_reason = NULL, corrections = NULL WHERE id = :id
-                    """).param("id", row.id()).update();
+                    UPDATE business_application SET status = 'SUBMITTED', submitted_at = clock_timestamp(), submission_id = :submission,
+                        rejection_reason = NULL, corrections = NULL, correction_stage = NULL WHERE id = :id
+                    """).param("id", row.id()).param("submission", UUID.randomUUID()).update();
         } catch (DuplicateKeyException e) {
             throw conflict("registration_in_use", "This identifier already has a pending or active application");
         }
-        event(row.id(), subject, "SUBMITTED", null, null, key);
+        event(row.id(), subject, "SUBMITTED", null, null, null, key);
         return byId(row.id(), false).view();
     }
 
@@ -145,7 +148,7 @@ public class OnboardingService {
     public List<Event> history(UUID id) {
         byId(id, false);
         return jdbc.sql("""
-                SELECT status, occurred_at, actor_subject, reason, corrections
+                SELECT status, occurred_at, actor_subject, reason, corrections, correction_stage
                 FROM business_application_event WHERE application_id = :id ORDER BY occurred_at, id
                 """).param("id", id).query(Event.class).list();
     }
@@ -153,7 +156,7 @@ public class OnboardingService {
     @Transactional
     public Application moderate(UUID id, String operator, Decision input) {
         Row row = byId(id, true);
-        if (row.submittedAt() == null || !input.submittedAt().isEqual(row.submittedAt())) {
+        if (!input.submissionId().equals(row.submissionId())) {
             throw conflict("stale_application", "Reload the application before making a decision");
         }
         if (operator.equals(row.subject())) throw new ApiException(HttpStatus.FORBIDDEN, "self_review", "Self-review is forbidden");
@@ -170,11 +173,12 @@ public class OnboardingService {
                     throw invalid("rejection_details_required", "Provide a reason and a list of corrections");
                 }
                 String corrections = String.join("\n", input.corrections());
+                String stage = input.correctionStage() == null ? "profile" : input.correctionStage();
                 jdbc.sql("""
                         UPDATE business_application SET status = 'REJECTED', rejection_reason = :reason,
-                            corrections = :corrections WHERE id = :id
-                        """).param("reason", reason).param("corrections", corrections).param("id", id).update();
-                event(id, operator, "REJECTED", reason, corrections, null);
+                            corrections = :corrections, correction_stage = :stage WHERE id = :id
+                        """).param("reason", reason).param("corrections", corrections).param("stage", stage).param("id", id).update();
+                event(id, operator, "REJECTED", reason, corrections, stage, null);
             }
             case "APPROVE" -> {
                 requireStatus(row, "UNDER_REVIEW");
@@ -193,6 +197,7 @@ public class OnboardingService {
         String type = LogoImage.contentType(bytes);
         Row row = editable(subject);
         String key = "business-logos/" + row.id() + "/" + UUID.randomUUID();
+        cleanupLogoAfterCompletion(row.logoKey(), key);
         storage.putImage(key, type, bytes);
         jdbc.sql("UPDATE business_application SET logo_key = :key WHERE id = :id")
                 .param("key", key).param("id", row.id()).update();
@@ -202,8 +207,29 @@ public class OnboardingService {
     @Transactional
     public Application removeLogo(String subject) {
         Row row = editable(subject);
+        cleanupLogoAfterCompletion(row.logoKey(), null);
         jdbc.sql("UPDATE business_application SET logo_key = NULL WHERE id = :id").param("id", row.id()).update();
         return byId(row.id(), false).view();
+    }
+
+    private void cleanupLogoAfterCompletion(String previous, String uploaded) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                String discard = switch (status) {
+                    case STATUS_COMMITTED -> previous;
+                    case STATUS_ROLLED_BACK -> uploaded;
+                    default -> null;
+                };
+                if (discard == null) return;
+                try {
+                    storage.deleteImage(discard);
+                } catch (RuntimeException e) {
+                    // The object remains private; no raw storage identifiers or signed URLs are logged.
+                    LOG.warn("Business logo cleanup could not complete");
+                }
+            }
+        });
     }
 
     public PhotoStorage.UploadTarget logo(String subject) {
@@ -230,24 +256,24 @@ public class OnboardingService {
                 ON CONFLICT (subject) DO NOTHING
                 """).param("subject", row.subject()).param("partner", partner).update();
         if (inserted != 1) throw conflict("already_linked", "An organization is already linked");
-        event(row.id(), operator, "APPROVED", null, null, null);
+        event(row.id(), operator, "APPROVED", null, null, null, null);
         jdbc.sql("UPDATE business_application SET status = 'ACTIVE', partner_id = :partner WHERE id = :id")
                 .param("partner", partner).param("id", row.id()).update();
-        event(row.id(), operator, "ACTIVE", null, null, null);
+        event(row.id(), operator, "ACTIVE", null, null, null, null);
     }
 
     private void transition(Row row, String actor, String status) {
         jdbc.sql("UPDATE business_application SET status = :status WHERE id = :id")
                 .param("status", status).param("id", row.id()).update();
-        event(row.id(), actor, status, null, null, null);
+        event(row.id(), actor, status, null, null, null, null);
     }
 
-    private void event(UUID id, String actor, String status, String reason, String corrections, UUID key) {
+    private void event(UUID id, String actor, String status, String reason, String corrections, String stage, UUID key) {
         jdbc.sql("""
-                INSERT INTO business_application_event(id, application_id, actor_subject, status, reason, corrections, idempotency_key)
-                VALUES (:event, :id, :actor, :status, :reason, :corrections, :key)
+                INSERT INTO business_application_event(id, application_id, actor_subject, status, reason, corrections, correction_stage, idempotency_key)
+                VALUES (:event, :id, :actor, :status, :reason, :corrections, :stage, :key)
                 """).param("event", UUID.randomUUID()).param("id", id).param("actor", actor).param("status", status)
-                .param("reason", reason).param("corrections", corrections).param("key", key).update();
+                .param("reason", reason).param("corrections", corrections).param("stage", stage).param("key", key).update();
     }
 
     private UUID partnerOf(String subject) {
@@ -313,7 +339,7 @@ public class OnboardingService {
     }
 
     private static Application empty(String status, UUID partner) {
-        return new Application(null, status, null, null, null, false, null, null, List.of(), partner);
+        return new Application(null, status, null, null, null, false, null, null, null, List.of(), null, partner);
     }
 
     private static ApiException notFound() {
@@ -331,8 +357,8 @@ public class OnboardingService {
     record Row(UUID id, String subject, String status, String firstName, String lastName, String patronymic,
             String email, String position, String acceptedPolicy, String legalForm, String registrationNumber,
             String officialName, String sector, String tradeName, String description, String city, String address,
-            String phone, String whatsapp, String logoKey, OffsetDateTime submittedAt, String rejectionReason,
-            String corrections, UUID partnerId) {
+            String phone, String whatsapp, String logoKey, OffsetDateTime submittedAt, UUID submissionId, String rejectionReason,
+            String corrections, String correctionStage, UUID partnerId) {
         Representative representative() {
             return firstName == null ? null : new Representative(firstName, lastName, patronymic, email, position, acceptedPolicy);
         }
@@ -347,7 +373,7 @@ public class OnboardingService {
 
         Application view() {
             return new Application(id, status, representative(), company(), profile(), logoKey != null,
-                    submittedAt, rejectionReason, corrections == null ? List.of() : corrections.lines().toList(), partnerId);
+                    submittedAt, submissionId, rejectionReason, corrections == null ? List.of() : corrections.lines().toList(), correctionStage, partnerId);
         }
     }
 }

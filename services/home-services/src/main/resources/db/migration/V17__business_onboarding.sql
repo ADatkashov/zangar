@@ -22,8 +22,10 @@ CREATE TABLE business_application (
     whatsapp text,
     logo_key text,
     submitted_at timestamptz,
+    submission_id uuid,
     rejection_reason text,
     corrections text,
+    correction_stage text CHECK (correction_stage IN ('representative', 'company', 'profile')),
     partner_id uuid UNIQUE REFERENCES partner (id),
     CHECK ((status = 'ACTIVE') = (partner_id IS NOT NULL))
 );
@@ -41,6 +43,7 @@ CREATE TABLE business_application_event (
     occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     reason text,
     corrections text,
+    correction_stage text CHECK (correction_stage IN ('representative', 'company', 'profile')),
     idempotency_key uuid,
     UNIQUE (application_id, idempotency_key)
 );

@@ -63,7 +63,10 @@ class OnboardingFrame extends StatelessWidget {
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 3,
+                            ),
                             child: Text(
                               'BUSINESS',
                               style: theme.textTheme.labelSmall?.copyWith(
@@ -82,12 +85,18 @@ class OnboardingFrame extends StatelessWidget {
                     child: Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 8),
-                    Text(subtitle!, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                    Text(
+                      subtitle!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge,
+                    ),
                   ],
                   const SizedBox(height: 26),
                   ...children,
@@ -117,14 +126,18 @@ class OnboardingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = secondary ? Theme.of(context).colorScheme.onSecondaryContainer : Colors.white;
+    final color = secondary
+        ? Theme.of(context).colorScheme.onSecondaryContainer
+        : Colors.white;
     final enabled = onPressed != null;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32),
-          color: secondary ? Theme.of(context).colorScheme.secondaryContainer : null,
+          color: secondary
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : null,
           gradient: secondary
               ? null
               : LinearGradient(
@@ -146,7 +159,10 @@ class OnboardingButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+              if (icon != null) ...[
+                Icon(icon, size: 20),
+                const SizedBox(width: 8),
+              ],
               Flexible(child: Text(label, textAlign: TextAlign.center)),
             ],
           ),

@@ -30,7 +30,8 @@ class OnboardingApi {
       _request('PUT', '/logo', bytes: bytes);
   Future<OnboardingData> deleteLogo() => _request('DELETE', '/logo');
 
-  Future<String> logoUrl() async => (await _request('GET', '/logo'))['url'] as String;
+  Future<String> logoUrl() async =>
+      (await _request('GET', '/logo'))['url'] as String;
 
   Future<void> contactSupport(String id, String message) async {
     await _request(
@@ -64,7 +65,9 @@ class OnboardingApi {
     }).timeout(const Duration(seconds: 100));
     final data = jsonDecode(utf8.decode(result.bodyBytes));
     if (result.statusCode < 200 || result.statusCode >= 300) {
-      throw OnboardingException(data is Map ? data['code']?.toString() ?? '' : '');
+      throw OnboardingException(
+        data is Map ? data['code']?.toString() ?? '' : '',
+      );
     }
     return data as OnboardingData;
   }

@@ -7,7 +7,15 @@ import 'onboarding_api.dart';
 import 'onboarding_frame.dart';
 import 'onboarding_text.dart';
 
-enum OnboardingStep { representative, company, profile, review, pending, rejected, active }
+enum OnboardingStep {
+  representative,
+  company,
+  profile,
+  review,
+  pending,
+  rejected,
+  active,
+}
 
 OnboardingStep onboardingStep(OnboardingData data, {String? policyVersion}) {
   switch (data['status']) {
@@ -22,7 +30,8 @@ OnboardingStep onboardingStep(OnboardingData data, {String? policyVersion}) {
   }
   final representative = data['representative'] as Map?;
   if (representative == null ||
-      (policyVersion != null && representative['policyVersion'] != policyVersion)) {
+      (policyVersion != null &&
+          representative['policyVersion'] != policyVersion)) {
     return OnboardingStep.representative;
   }
   if (data['company'] == null) return OnboardingStep.company;
@@ -46,7 +55,8 @@ class OnboardingFlow extends StatefulWidget {
   State<OnboardingFlow> createState() => _OnboardingFlowState();
 }
 
-class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObserver {
+class _OnboardingFlowState extends State<OnboardingFlow>
+    with WidgetsBindingObserver {
   final _form = GlobalKey<FormState>();
   final _fields = <String, TextEditingController>{};
   OnboardingData? _application;
@@ -94,7 +104,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await action();
     } on OnboardingException catch (e) {
@@ -109,12 +122,15 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   Future<void> _refresh() => _run(() async {
     final data = await api.load();
     final step = onboardingStep(data);
-    if (step.index <= OnboardingStep.review.index || step == OnboardingStep.active) {
-      if (step != OnboardingStep.active || data['id'] != null) _setup = await api.setup();
+    if (step.index <= OnboardingStep.review.index ||
+        step == OnboardingStep.active) {
+      if (step != OnboardingStep.active || data['id'] != null)
+        _setup = await api.setup();
     }
     if (!mounted) return;
     _apply(data);
-    if (data['status'] == 'ACTIVE' && data['id'] == null) setState(() => _inCabinet = true);
+    if (data['status'] == 'ACTIVE' && data['id'] == null)
+      setState(() => _inCabinet = true);
     await _loadLogo();
   });
 
@@ -130,7 +146,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
 
   void _apply(OnboardingData data, [OnboardingStep? next]) {
     if (!mounted) return;
-    final step = next ?? onboardingStep(data, policyVersion: policy?['version'] as String?);
+    final step =
+        next ??
+        onboardingStep(data, policyVersion: policy?['version'] as String?);
     if (step != _step) _fill(data, step);
     setState(() {
       _application = data;
@@ -149,7 +167,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
       }
     }
     if (step == OnboardingStep.representative) {
-      _accepted = section != null && section['policyVersion'] == policy?['version'];
+      _accepted =
+          section != null && section['policyVersion'] == policy?['version'];
     }
     if (step == OnboardingStep.company) {
       _legalForm = section?['legalForm'] as String? ?? 'LLP';
@@ -173,7 +192,13 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     final step = _step!;
     final body = switch (step) {
       OnboardingStep.representative => {
-        ..._values(['firstName', 'lastName', 'patronymic', 'email', 'position']),
+        ..._values([
+          'firstName',
+          'lastName',
+          'patronymic',
+          'email',
+          'position',
+        ]),
         'policyVersion': policy?['version'] as String?,
       },
       OnboardingStep.company => {
@@ -182,7 +207,13 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         'sector': _sector,
       },
       OnboardingStep.profile => {
-        ..._values(['tradeName', 'description', 'address', 'phone', 'whatsapp']),
+        ..._values([
+          'tradeName',
+          'description',
+          'address',
+          'phone',
+          'whatsapp',
+        ]),
         'city': _city,
       },
       _ => <String, String?>{},
@@ -213,7 +244,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   void _editRejected() => _run(() async {
     _setup ??= await api.setup();
     final data = await api.edit();
-    _apply(data, OnboardingStep.profile);
+    final stage = switch (data['correctionStage']) {
+      'representative' => OnboardingStep.representative,
+      'company' => OnboardingStep.company,
+      _ => OnboardingStep.profile,
+    };
+    _apply(data, stage);
     await _loadLogo();
   });
 
@@ -256,22 +292,39 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
           onChanged: (value) => message = value.trim(),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(text('close'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(text('send'))),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(text('close')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(text('send')),
+          ),
         ],
       ),
     );
     if (send != true || message.length < 5 || !mounted) return;
     await _run(() async {
-      await api.contactSupport(_supportKey ??= OnboardingApi.requestId(), message);
+      await api.contactSupport(
+        _supportKey ??= OnboardingApi.requestId(),
+        message,
+      );
       _supportKey = null;
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text('supportSent'))));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(text('supportSent'))));
     });
   }
 
-  Widget _field(String key, IconData icon, {
-    String? label, bool optional = false, int? limit, int lines = 1,
-    TextInputType? keyboard, List<TextInputFormatter>? formatters,
+  Widget _field(
+    String key,
+    IconData icon, {
+    String? label,
+    bool optional = false,
+    int? limit,
+    int lines = 1,
+    TextInputType? keyboard,
+    List<TextInputFormatter>? formatters,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
@@ -283,10 +336,13 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
       keyboardType: keyboard,
       inputFormatters: formatters,
       decoration: InputDecoration(
-        labelText: '${label ?? text(key)}${optional ? ' (${text('optional')})' : ''}',
+        labelText:
+            '${label ?? text(key)}${optional ? ' (${text('optional')})' : ''}',
         prefixIcon: Icon(icon),
       ),
-      validator: (value) => !optional && (value?.trim().isEmpty ?? true) ? text('required') : null,
+      validator: (value) => !optional && (value?.trim().isEmpty ?? true)
+          ? text('required')
+          : null,
     ),
   );
 
@@ -295,10 +351,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
 
   String _optionName(OnboardingData option) {
     return option[switch (Localizations.localeOf(context).languageCode) {
-      'kk' => 'nameKk',
-      'en' => 'nameEn',
-      _ => 'nameRu',
-    }] as String;
+          'kk' => 'nameKk',
+          'en' => 'nameEn',
+          _ => 'nameRu',
+        }]
+        as String;
   }
 
   String? _optionLabel(String name, String? slug) {
@@ -308,17 +365,27 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     return slug;
   }
 
-  Widget _select(String key, String options, String? value, ValueChanged<String?> change) {
+  Widget _select(
+    String key,
+    String options,
+    String? value,
+    ValueChanged<String?> change,
+  ) {
     final entries = _options(options);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
-        initialValue: entries.any((item) => item['slug'] == value) ? value : null,
+        initialValue: entries.any((item) => item['slug'] == value)
+            ? value
+            : null,
         decoration: InputDecoration(labelText: text(key)),
         isExpanded: true,
         items: [
           for (final entry in entries)
-            DropdownMenuItem(value: entry['slug'] as String, child: Text(_optionName(entry))),
+            DropdownMenuItem(
+              value: entry['slug'] as String,
+              child: Text(_optionName(entry)),
+            ),
         ],
         onChanged: _busy ? null : change,
         validator: (value) => value == null ? text('required') : null,
@@ -330,25 +397,43 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     _field('firstName', Icons.person_outline),
     _field('lastName', Icons.person_outline),
     _field('patronymic', Icons.person_outline, optional: true),
-    _field('email', Icons.mail_outline, optional: true, keyboard: TextInputType.emailAddress),
+    _field(
+      'email',
+      Icons.mail_outline,
+      optional: true,
+      keyboard: TextInputType.emailAddress,
+    ),
     _field('position', Icons.business_center_outlined, optional: true),
     if (policy != null) ...[
       if (policy!['testOnly'] == true)
         Text(text('testPolicy'))
       else
-        Wrap(children: [
-          TextButton(onPressed: () => _openDocument(policy!['termsUrl'] as String), child: Text(text('terms'))),
-          TextButton(onPressed: () => _openDocument(policy!['privacyUrl'] as String), child: Text(text('privacy'))),
-        ]),
+        Wrap(
+          children: [
+            TextButton(
+              onPressed: () => _openDocument(policy!['termsUrl'] as String),
+              child: Text(text('terms')),
+            ),
+            TextButton(
+              onPressed: () => _openDocument(policy!['privacyUrl'] as String),
+              child: Text(text('privacy')),
+            ),
+          ],
+        ),
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         value: _accepted,
-        onChanged: _busy ? null : (value) => setState(() => _accepted = value == true),
+        onChanged: _busy
+            ? null
+            : (value) => setState(() => _accepted = value == true),
         title: Text(text('accept')),
       ),
     ] else ...[
       Text(text('policy_required')),
-      TextButton(onPressed: _busy ? null : _refresh, child: Text(text('retry'))),
+      TextButton(
+        onPressed: _busy ? null : _refresh,
+        child: Text(text('retry')),
+      ),
     ],
   ];
 
@@ -362,16 +447,27 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
           for (final form in ['LLP', 'SOLE_TRADER'])
             ChoiceChip(
               label: Text(text(form)),
-              avatar: Icon(form == 'LLP' ? Icons.storefront_outlined : Icons.business_center_outlined),
+              avatar: Icon(
+                form == 'LLP'
+                    ? Icons.storefront_outlined
+                    : Icons.business_center_outlined,
+              ),
               selected: _legalForm == form,
-              onSelected: _busy ? null : (_) => setState(() => _legalForm = form),
+              onSelected: _busy
+                  ? null
+                  : (_) => setState(() => _legalForm = form),
             ),
         ],
       ),
     ),
-    _field('registrationNumber', Icons.badge_outlined,
+    _field(
+      'registrationNumber',
+      Icons.badge_outlined,
       label: text(_legalForm == 'LLP' ? 'bin' : 'iinBin'),
-      keyboard: TextInputType.number, limit: 12, formatters: [FilteringTextInputFormatter.digitsOnly]),
+      keyboard: TextInputType.number,
+      limit: 12,
+      formatters: [FilteringTextInputFormatter.digitsOnly],
+    ),
     _field('officialName', Icons.storefront_outlined),
     _select('sector', 'sectors', _sector, (value) => _sector = value),
   ];
@@ -381,24 +477,35 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     const SizedBox(height: 6),
     Text(text('logoHint')),
     if (_logoUrl != null) _logo(),
-    Wrap(children: [
-      TextButton.icon(
-        onPressed: _busy ? null : _chooseLogo,
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: Text(text('upload')),
-      ),
-      if (application['hasLogo'] == true)
-        TextButton(
-          onPressed: _busy ? null : () => _run(() async { _apply(await api.deleteLogo(), _step); }),
-          child: Text(text('remove')),
+    Wrap(
+      children: [
+        TextButton.icon(
+          onPressed: _busy ? null : _chooseLogo,
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: Text(text('upload')),
         ),
-    ]),
+        if (application['hasLogo'] == true)
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    _apply(await api.deleteLogo(), _step);
+                  }),
+            child: Text(text('remove')),
+          ),
+      ],
+    ),
     _field('tradeName', Icons.storefront_outlined),
     _field('description', Icons.description_outlined, lines: 3, limit: 300),
     _select('city', 'cities', _city, (value) => _city = value),
     _field('address', Icons.map_outlined),
     _field('phone', Icons.phone_outlined, keyboard: TextInputType.phone),
-    _field('whatsapp', Icons.chat_outlined, optional: true, keyboard: TextInputType.phone),
+    _field(
+      'whatsapp',
+      Icons.chat_outlined,
+      optional: true,
+      keyboard: TextInputType.phone,
+    ),
   ];
 
   Widget _logo() => Padding(
@@ -430,7 +537,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         ('address', profile['address']),
         ('phone', profile['phone']),
         ('whatsapp', profile['whatsapp']),
-        for (final key in ['firstName', 'lastName', 'patronymic', 'email', 'position']) (key, rep[key]),
+        for (final key in [
+          'firstName',
+          'lastName',
+          'patronymic',
+          'email',
+          'position',
+        ])
+          (key, rep[key]),
       ],
     ].where((entry) => entry.$2 != null);
     return Card(
@@ -439,16 +553,24 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_logoUrl != null) Align(alignment: Alignment.centerLeft, child: _logo()),
+            if (_logoUrl != null)
+              Align(alignment: Alignment.centerLeft, child: _logo()),
             for (final (key, value) in rows)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: Text(text(key), style: const TextStyle(fontWeight: FontWeight.w600))),
+                    Expanded(
+                      child: Text(
+                        text(key),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(value.toString(), textAlign: TextAlign.end)),
+                    Expanded(
+                      child: Text(value.toString(), textAlign: TextAlign.end),
+                    ),
                   ],
                 ),
               ),
@@ -460,7 +582,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
 
   List<Widget> _pending() {
     final status = application['status'];
-    final submitted = DateTime.tryParse(application['submittedAt']?.toString() ?? '')?.toLocal();
+    final submitted = DateTime.tryParse(
+      application['submittedAt']?.toString() ?? '',
+    )?.toLocal();
     final l10n = MaterialLocalizations.of(context);
     final date = submitted == null
         ? null
@@ -468,22 +592,38 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     return [
       const OnboardingArt('pending'),
       Card(
-        child: Column(children: [
-          for (final (index, key) in ['submitted', 'underReview', 'decision', 'activation'].indexed)
-            ListTile(
-              leading: Icon(switch (index) {
-                0 => Icons.check_circle,
-                1 when status != 'SUBMITTED' => Icons.radio_button_checked,
-                2 when status == 'APPROVED' => Icons.check_circle,
-                _ => Icons.radio_button_unchecked,
-              }),
-              title: Text(text(key)),
-              subtitle: index == 0 && date != null ? Text(date) : null,
-            ),
-        ]),
+        child: Column(
+          children: [
+            for (final (index, key) in [
+              'submitted',
+              'underReview',
+              'decision',
+              'activation',
+            ].indexed)
+              ListTile(
+                leading: Icon(switch (index) {
+                  0 => Icons.check_circle,
+                  1 when status != 'SUBMITTED' => Icons.radio_button_checked,
+                  2 when status == 'APPROVED' => Icons.check_circle,
+                  _ => Icons.radio_button_unchecked,
+                }),
+                title: Text(text(key)),
+                subtitle: index == 0 && date != null ? Text(date) : null,
+              ),
+          ],
+        ),
       ),
-      OnboardingButton(label: text('refresh'), onPressed: _busy ? null : _refresh, icon: Icons.refresh, secondary: true),
-      OnboardingButton(label: text('logout'), onPressed: _busy ? null : widget.onSignOut, secondary: true),
+      OnboardingButton(
+        label: text('refresh'),
+        onPressed: _busy ? null : _refresh,
+        icon: Icons.refresh,
+        secondary: true,
+      ),
+      OnboardingButton(
+        label: text('logout'),
+        onPressed: _busy ? null : widget.onSignOut,
+        secondary: true,
+      ),
     ];
   }
 
@@ -492,25 +632,51 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(text('reason'), style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(application['rejectionReason']?.toString() ?? '', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          const Divider(),
-          Text(text('corrections'), style: Theme.of(context).textTheme.titleMedium),
-          for (final correction in application['corrections'] as List? ?? const [])
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: const Icon(Icons.check_box_outlined),
-              title: Text(correction.toString()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              text('reason'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-        ]),
+            const SizedBox(height: 8),
+            Text(
+              application['rejectionReason']?.toString() ?? '',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            const Divider(),
+            Text(
+              text('corrections'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            for (final correction
+                in application['corrections'] as List? ?? const [])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.check_box_outlined),
+                title: Text(correction.toString()),
+              ),
+          ],
+        ),
       ),
     ),
-    OnboardingButton(label: text('fix'), onPressed: _busy ? null : _editRejected, icon: Icons.edit_outlined),
-    OnboardingButton(label: text('support'), onPressed: _busy ? null : _support, icon: Icons.chat_outlined, secondary: true),
-    OnboardingButton(label: text('logout'), onPressed: _busy ? null : widget.onSignOut, secondary: true),
+    OnboardingButton(
+      label: text('fix'),
+      onPressed: _busy ? null : _editRejected,
+      icon: Icons.edit_outlined,
+    ),
+    OnboardingButton(
+      label: text('support'),
+      onPressed: _busy ? null : _support,
+      icon: Icons.chat_outlined,
+      secondary: true,
+    ),
+    OnboardingButton(
+      label: text('logout'),
+      onPressed: _busy ? null : widget.onSignOut,
+      secondary: true,
+    ),
   ];
 
   @override
@@ -518,15 +684,22 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     if (_inCabinet) return widget.cabinet(context);
     final step = _step;
     if (step == null) {
-      return OnboardingFrame(title: text('pending'), children: [
-        if (_busy)
-          const Center(child: CircularProgressIndicator())
-        else ...[
-          Text(text(_error ?? 'offline')),
-          OnboardingButton(label: text('retry'), onPressed: _refresh),
-          OnboardingButton(label: text('logout'), onPressed: widget.onSignOut, secondary: true),
+      return OnboardingFrame(
+        title: text('pending'),
+        children: [
+          if (_busy)
+            const Center(child: CircularProgressIndicator())
+          else ...[
+            Text(text(_error ?? 'offline')),
+            OnboardingButton(label: text('retry'), onPressed: _refresh),
+            OnboardingButton(
+              label: text('logout'),
+              onPressed: widget.onSignOut,
+              secondary: true,
+            ),
+          ],
         ],
-      ]);
+      );
     }
     final isForm = step.index < OnboardingStep.review.index;
     final children = switch (step) {
@@ -535,28 +708,49 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
       OnboardingStep.profile => _profile(),
       OnboardingStep.review => [
         _details(),
-        OnboardingButton(label: text('submit'), onPressed: _busy ? null : _submit, icon: Icons.send_outlined),
-        OnboardingButton(label: text('edit'), onPressed: _busy ? null : _editSections, secondary: true),
+        OnboardingButton(
+          label: text('submit'),
+          onPressed: _busy ? null : _submit,
+          icon: Icons.send_outlined,
+        ),
+        OnboardingButton(
+          label: text('edit'),
+          onPressed: _busy ? null : _editSections,
+          secondary: true,
+        ),
       ],
       OnboardingStep.pending => _pending(),
       OnboardingStep.rejected => _rejected(),
       OnboardingStep.active => [
         const OnboardingArt('active'),
         _details(summary: true),
-        OnboardingButton(label: text('cabinet'), onPressed: () => setState(() => _inCabinet = true), icon: Icons.arrow_forward),
+        OnboardingButton(
+          label: text('cabinet'),
+          onPressed: () => setState(() => _inCabinet = true),
+          icon: Icons.arrow_forward,
+        ),
       ],
     };
     return OnboardingFrame(
       key: ValueKey(step),
       title: text(step.name),
-      subtitle: step == OnboardingStep.rejected ? null : text('${step.name}Hint'),
-      onBack: !_busy && step.index > 0 && step.index <= OnboardingStep.review.index
+      subtitle: step == OnboardingStep.rejected
+          ? null
+          : text('${step.name}Hint'),
+      onBack:
+          !_busy && step.index > 0 && step.index <= OnboardingStep.review.index
           ? () => _apply(application, OnboardingStep.values[step.index - 1])
           : null,
       children: [
         if (_busy) const LinearProgressIndicator(),
         if (_error != null)
-          Semantics(liveRegion: true, child: Text(text(_error!), style: TextStyle(color: Theme.of(context).colorScheme.error))),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              text(_error!),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         if (isForm)
           Form(
             key: _form,
@@ -566,12 +760,22 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
                 ...children,
                 OnboardingButton(
                   label: text('continue'),
-                  onPressed: _busy || (step == OnboardingStep.representative && (!_accepted || policy == null)) ? null : _save,
+                  onPressed:
+                      _busy ||
+                          (step == OnboardingStep.representative &&
+                              (!_accepted || policy == null))
+                      ? null
+                      : _save,
                   icon: Icons.arrow_forward,
                 ),
-                if (step == OnboardingStep.company) const OnboardingArt('active'),
+                if (step == OnboardingStep.company)
+                  const OnboardingArt('active'),
                 if (step == OnboardingStep.representative)
-                  OnboardingButton(label: text('logout'), onPressed: _busy ? null : widget.onSignOut, secondary: true),
+                  OnboardingButton(
+                    label: text('logout'),
+                    onPressed: _busy ? null : widget.onSignOut,
+                    secondary: true,
+                  ),
               ],
             ),
           )

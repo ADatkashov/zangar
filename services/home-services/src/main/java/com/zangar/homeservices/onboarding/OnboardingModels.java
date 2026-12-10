@@ -36,18 +36,19 @@ public final class OnboardingModels {
 
     public record Application(
             UUID id, String status, Representative representative, Company company, Profile profile,
-            boolean hasLogo, @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime submittedAt, String rejectionReason, List<String> corrections,
+            boolean hasLogo, @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime submittedAt, UUID submissionId, String rejectionReason, List<String> corrections, String correctionStage,
             UUID partnerId) {}
 
     public record Policy(String version, String termsUrl, String privacyUrl, boolean testOnly) {}
     public record Option(String slug, String nameRu, String nameKk, String nameEn) {}
     public record Setup(List<Option> sectors, List<Option> cities, Policy policy) {}
-    public record Event(String status, @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime occurredAt, String actorSubject, String reason, String corrections) {}
+    public record Event(String status, @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime occurredAt, String actorSubject, String reason, String corrections, String correctionStage) {}
 
     public record Decision(
             @NotBlank @Pattern(regexp = "START|APPROVE|REJECT") String action,
             boolean authorityVerified,
             @Size(max = 500) String reason,
             @Size(max = 10) List<@NotBlank @Size(max = 240) String> corrections,
-            @jakarta.validation.constraints.NotNull OffsetDateTime submittedAt) {}
+            @Pattern(regexp = "representative|company|profile") String correctionStage,
+            @jakarta.validation.constraints.NotNull UUID submissionId) {}
 }

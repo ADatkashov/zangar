@@ -11,21 +11,18 @@ class ApplicationsApi {
   final String baseUrl;
   final AuthorizedSend send;
 
-  Future<Object?> _request(String path, {ApplicationData? body}) => controlJson(
-    send,
-    const Duration(seconds: 100),
-    () {
-      final request = http.Request(
-        body == null ? 'GET' : 'POST',
-        Uri.parse('$baseUrl/api/v1/control/business-applications$path'),
-      )..headers['Accept'] = 'application/json';
-      if (body != null) {
-        request.headers['Content-Type'] = 'application/json';
-        request.body = jsonEncode(body);
-      }
-      return request;
-    },
-  );
+  Future<Object?> _request(String path, {ApplicationData? body}) =>
+      controlJson(send, const Duration(seconds: 100), () {
+        final request = http.Request(
+          body == null ? 'GET' : 'POST',
+          Uri.parse('$baseUrl/api/v1/control/business-applications$path'),
+        )..headers['Accept'] = 'application/json';
+        if (body != null) {
+          request.headers['Content-Type'] = 'application/json';
+          request.body = jsonEncode(body);
+        }
+        return request;
+      });
 
   Future<List<ApplicationData>> list() async =>
       (await _request('') as List).cast<ApplicationData>();
@@ -42,15 +39,20 @@ class ApplicationsApi {
   Future<ApplicationData> decide(
     String id, {
     required String action,
-    required String submittedAt,
+    required String submissionId,
     bool authorityVerified = false,
     String? reason,
     List<String>? corrections,
-  }) async => await _request('/$id/decision', body: {
-    'action': action,
-    'submittedAt': submittedAt,
-    'authorityVerified': authorityVerified,
-    'reason': reason,
-    'corrections': corrections,
-  }) as ApplicationData;
+    String? correctionStage,
+  }) async => await _request(
+    '/$id/decision',
+    body: {
+      'action': action,
+      'submissionId': submissionId,
+      'authorityVerified': authorityVerified,
+      'reason': reason,
+      'corrections': corrections,
+      'correctionStage': correctionStage,
+    },
+  ) as ApplicationData;
 }

@@ -101,11 +101,11 @@ def main():
         assert submitted["status"] == "SUBMITTED"
         assert call("POST", APP + "/submit", applicant, key=key)["submittedAt"] == submitted["submittedAt"]
         path = CONTROL + "/" + submitted["id"] + "/decision"
-        stamp = submitted["submittedAt"]
-        call("POST", path, applicant, {"action": "APPROVE", "submittedAt": stamp}, expected=403)
-        call("POST", path, control, {"action": "START", "submittedAt": stamp})
+        stamp = submitted["submissionId"]
+        call("POST", path, applicant, {"action": "APPROVE", "submissionId": stamp}, expected=403)
+        call("POST", path, control, {"action": "START", "submissionId": stamp})
         call("POST", path, control, {
-            "action": "REJECT", "submittedAt": stamp, "reason": "Verify the address",
+            "action": "REJECT", "submissionId": stamp, "reason": "Verify the address",
             "corrections": ["Provide the corrected fixture address"],
         })
         assert call("GET", APP, applicant)["status"] == "REJECTED"
@@ -113,11 +113,11 @@ def main():
         profile["address"] = "Corrected DEV fixture address"
         call("PUT", APP + "/profile", applicant, profile)
         second = call("POST", APP + "/submit", applicant, key=str(uuid4()))
-        second_stamp = second["submittedAt"]
-        call("POST", path, control, {"action": "START", "submittedAt": second_stamp})
-        call("POST", path, control, {"action": "APPROVE", "submittedAt": second_stamp}, expected=400)
+        second_stamp = second["submissionId"]
+        call("POST", path, control, {"action": "START", "submissionId": second_stamp})
+        call("POST", path, control, {"action": "APPROVE", "submissionId": second_stamp}, expected=400)
         active = call("POST", path, control, {
-            "action": "APPROVE", "submittedAt": second_stamp, "authorityVerified": True,
+            "action": "APPROVE", "submissionId": second_stamp, "authorityVerified": True,
         })
         assert active["status"] == "ACTIVE" and active["partnerId"]
         status, body, _ = kc.refresh(CLIENT, tokens["refresh_token"])

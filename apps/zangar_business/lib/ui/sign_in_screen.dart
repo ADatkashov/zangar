@@ -59,9 +59,11 @@ class _SignInScreenState extends State<SignInScreen> {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     final prefix = _prefixes[_country]!;
     _code.clear();
-    _flow.submitPhone(raw.startsWith('+') || (prefix == '+7' && digits.length == 11)
-        ? raw
-        : '$prefix$digits');
+    _flow.submitPhone(
+      raw.startsWith('+') || (prefix == '+7' && digits.length == 11)
+          ? raw
+          : '$prefix$digits',
+    );
   }
 
   void _editPhone() {
@@ -79,8 +81,19 @@ class _SignInScreenState extends State<SignInScreen> {
   });
 
   Widget _language() => PopupMenuButton<String>(
-    icon: const Icon(Icons.language),
-    tooltip: Localizations.localeOf(context).languageCode.toUpperCase(),
+    tooltip: onboardingText(context, 'language'),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.language, size: 20),
+          const SizedBox(width: 6),
+          Text(Localizations.localeOf(context).languageCode.toUpperCase()),
+          const Icon(Icons.arrow_drop_down),
+        ],
+      ),
+    ),
     onSelected: (language) => widget.settings?.setLanguage(language),
     itemBuilder: (context) => [
       for (final language in AppSettings.languages)
@@ -93,12 +106,17 @@ class _SignInScreenState extends State<SignInScreen> {
     children: [
       DropdownButton<String>(
         value: _country,
-        onChanged: busy ? null : (value) {
-          if (value != null) setState(() => _country = value);
-        },
+        onChanged: busy
+            ? null
+            : (value) {
+                if (value != null) setState(() => _country = value);
+              },
         items: [
           for (final entry in _prefixes.entries)
-            DropdownMenuItem(value: entry.key, child: Text('${entry.key} ${entry.value}')),
+            DropdownMenuItem(
+              value: entry.key,
+              child: Text('${entry.key} ${entry.value}'),
+            ),
         ],
       ),
       const SizedBox(width: 8),
@@ -109,13 +127,45 @@ class _SignInScreenState extends State<SignInScreen> {
           enabled: !busy,
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()\-]'))],
-          decoration: InputDecoration(labelText: text('loginPhone'), hintText: '700 123 45 67'),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()\-]')),
+            if (_prefixes[_country] == '+7')
+              TextInputFormatter.withFunction(_formatNationalNumber),
+          ],
+          decoration: InputDecoration(
+            labelText: text('loginPhone'),
+            hintText: '700 123 45 67',
+          ),
           onSubmitted: (_) => _submitPhone(),
         ),
       ),
     ],
   );
+
+  TextEditingValue _formatNationalNumber(
+    TextEditingValue oldValue,
+    TextEditingValue value,
+  ) {
+    if (value.text.startsWith('+') ||
+        !value.selection.isCollapsed ||
+        value.selection.end != value.text.length)
+      return value;
+    final digits = value.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > 10) return value;
+    if (digits.length == oldValue.text.replaceAll(RegExp(r'\D'), '').length &&
+        value.text.length < oldValue.text.length)
+      return value;
+    final grouped = [
+      digits.substring(0, math.min(3, digits.length)),
+      if (digits.length > 3) digits.substring(3, math.min(6, digits.length)),
+      if (digits.length > 6) digits.substring(6, math.min(8, digits.length)),
+      if (digits.length > 8) digits.substring(8),
+    ].join(' ');
+    return TextEditingValue(
+      text: grouped,
+      selection: TextSelection.collapsed(offset: grouped.length),
+    );
+  }
 
   Widget _otpInput(int length, bool busy) => AutofillGroup(
     child: Stack(
@@ -141,7 +191,13 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ),
                       child: slot < input.text.length
-                          ? FittedBox(fit: BoxFit.scaleDown, child: Text(input.text[slot], style: Theme.of(context).textTheme.titleLarge))
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                input.text[slot],
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            )
                           : null,
                     ),
                   ),
@@ -184,7 +240,9 @@ class _SignInScreenState extends State<SignInScreen> {
       final auth = widget.auth;
       final strings = Strings.of(context);
       final busy = _flow.busy || auth.phase == BizAuthPhase.signingIn;
-      final otp = _flow.phase == PhoneSignInPhase.codeEntry || _flow.phase == PhoneSignInPhase.verifying;
+      final otp =
+          _flow.phase == PhoneSignInPhase.codeEntry ||
+          _flow.phase == PhoneSignInPhase.verifying;
       final err = otp ? _flow.codeError : _flow.phoneError;
       final status = switch (auth.phase) {
         BizAuthPhase.cancelled => strings['signInCancelled'],
@@ -195,7 +253,9 @@ class _SignInScreenState extends State<SignInScreen> {
       return OnboardingFrame(
         key: ValueKey(otp),
         title: text(otp ? 'otp' : 'signIn'),
-        subtitle: otp ? '${text('otpHint')}\n${_flow.phone ?? ''}' : text('signInHint'),
+        subtitle: otp
+            ? '${text('otpHint')}\n${_flow.phone ?? ''}'
+            : text('signInHint'),
         onBack: otp && !busy ? _editPhone : null,
         trailing: otp || widget.settings == null ? null : _language(),
         children: [
@@ -203,40 +263,75 @@ class _SignInScreenState extends State<SignInScreen> {
           if (status != null) Text(status, key: const Key('sign-in-note')),
           if (otp) ...[
             if (!_flow.codeDead && _flow.challenge != null)
-              Semantics(label: text('otpCode'), child: _otpInput(_flow.challenge!.codeLength, busy)),
+              Semantics(
+                label: text('otpCode'),
+                child: _otpInput(_flow.challenge!.codeLength, busy),
+              ),
             TextButton(
               key: const Key('resend'),
-              onPressed: busy || _flow.resendSeconds > 0 ? null : () {
-                _code.clear();
-                _flow.resendCode();
-              },
-              child: Text(_flow.resendSeconds > 0
-                  ? '${text('resend')} · ${_flow.resendSeconds} s'
-                  : text('resend')),
+              onPressed: busy || _flow.resendSeconds > 0
+                  ? null
+                  : () {
+                      _code.clear();
+                      _flow.resendCode();
+                    },
+              child: Text(
+                _flow.resendSeconds > 0
+                    ? '${text('resend')} · ${_flow.resendSeconds} s'
+                    : text('resend'),
+              ),
             ),
           ] else
             _phoneInput(busy),
           if (err != null)
-            Semantics(liveRegion: true, child: Text(_error(err), style: TextStyle(color: Theme.of(context).colorScheme.error))),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error(err),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           if (otp) ...[
             OnboardingButton(
               key: const Key('code-submit'),
               label: text('verifyCode'),
-              onPressed: busy || _flow.codeDead ? null : () => _flow.submitCode(_code.text),
+              onPressed: busy || _flow.codeDead
+                  ? null
+                  : () => _flow.submitCode(_code.text),
             ),
-            OnboardingButton(key: const Key('edit-phone'), label: text('changePhone'), onPressed: busy ? null : _editPhone, secondary: true),
+            OnboardingButton(
+              key: const Key('edit-phone'),
+              label: text('changePhone'),
+              onPressed: busy ? null : _editPhone,
+              secondary: true,
+            ),
             const OnboardingArt('otp'),
           ] else ...[
-            OnboardingButton(key: const Key('phone-submit'), label: text('getCode'), onPressed: busy ? null : _submitPhone, icon: Icons.arrow_forward),
+            OnboardingButton(
+              key: const Key('phone-submit'),
+              label: text('getCode'),
+              onPressed: busy ? null : _submitPhone,
+              icon: Icons.arrow_forward,
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(children: [
-                const Expanded(child: Divider()),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(text('or'))),
-                const Expanded(child: Divider()),
-              ]),
+              child: Row(
+                children: [
+                  const Expanded(child: Divider()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(text('or')),
+                  ),
+                  const Expanded(child: Divider()),
+                ],
+              ),
             ),
-            OnboardingButton(label: text('passkey'), onPressed: busy ? null : auth.signIn, icon: Icons.key_outlined, secondary: true),
+            OnboardingButton(
+              label: text('passkey'),
+              onPressed: busy ? null : auth.signIn,
+              icon: Icons.key_outlined,
+              secondary: true,
+            ),
             const OnboardingArt('storefront'),
           ],
         ],

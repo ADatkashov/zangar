@@ -82,6 +82,18 @@ final class S3PhotoStorage implements PhotoStorage {
         }
     }
 
+    @Override public void deleteImage(String key) {
+        try {
+            int status = http.send(request("DELETE", key, Map.of()).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+            if (status != 404 && status / 100 != 2) throw unavailable(status);
+        } catch (IOException e) {
+            throw unavailable(-1);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unavailable(-1);
+        }
+    }
+
     @Override public boolean exists(String key, long sizeBytes) { return head(key) == sizeBytes; }
 
     @Override public boolean confirmUpload(String key, String contentType, long sizeBytes) {

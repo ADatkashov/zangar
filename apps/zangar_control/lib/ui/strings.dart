@@ -14,6 +14,9 @@ class Strings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'applicationStage_representative': 'Данные представителя',
+      'applicationStage_company': 'Регистрация компании',
+      'applicationStage_profile': 'Профиль компании',
       'applicationTitle': "Заявки компаний",
       'applicationEmpty': "Заявок пока нет",
       'applicationDRAFT': "Черновик",
@@ -211,6 +214,9 @@ class Strings {
       'onbFailed': 'Не удалось сохранить. Повторите попытку.',
     },
     'kk': {
+      'applicationStage_representative': 'Өкіл деректері',
+      'applicationStage_company': 'Компанияны тіркеу',
+      'applicationStage_profile': 'Компания профилі',
       'applicationTitle': "Компания өтінімдері",
       'applicationEmpty': "Өтінімдер әлі жоқ",
       'applicationDRAFT': "Жоба",
@@ -408,6 +414,9 @@ class Strings {
       'onbFailed': 'Сақтау мүмкін болмады. Қайталап көріңіз.',
     },
     'en': {
+      'applicationStage_representative': 'Representative details',
+      'applicationStage_company': 'Company registration',
+      'applicationStage_profile': 'Company profile',
       'applicationTitle': "Company applications",
       'applicationEmpty': "No applications yet",
       'applicationDRAFT': "Draft",

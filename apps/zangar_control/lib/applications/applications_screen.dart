@@ -31,10 +31,13 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
       future: _list,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: TextButton(onPressed: _reload, child: Text(s['retry'])));
+          return Center(
+            child: TextButton(onPressed: _reload, child: Text(s['retry'])),
+          );
         }
         final items = snapshot.data;
-        if (items == null) return const Center(child: CircularProgressIndicator());
+        if (items == null)
+          return const Center(child: CircularProgressIndicator());
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
@@ -43,13 +46,21 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
               if (items.isEmpty) ListTile(title: Text(s['applicationEmpty'])),
               for (final item in items)
                 ListTile(
-                  title: Text((item['company'] as Map?)?['officialName']?.toString() ?? ''),
+                  title: Text(
+                    (item['company'] as Map?)?['officialName']?.toString() ??
+                        '',
+                  ),
                   subtitle: Text(s['application${item['status']}']),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () async {
-                    await Navigator.of(context).push<void>(MaterialPageRoute(
-                      builder: (context) => _ApplicationDetails(api: widget.api, id: item['id'] as String),
-                    ));
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (context) => _ApplicationDetails(
+                          api: widget.api,
+                          id: item['id'] as String,
+                        ),
+                      ),
+                    );
                     if (mounted) await _reload();
                   },
                 ),
@@ -87,24 +98,64 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
   Future<void> _decide(ApplicationData data, String action) async {
     String reason = '';
     String corrections = '';
+    String stage = 'profile';
     if (action == 'REJECT') {
       final accepted = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(_text('applicationReject')),
           content: SingleChildScrollView(
-            child: Column(children: [
-              TextField(maxLength: 500, onChanged: (v) => reason = v.trim(), decoration: InputDecoration(labelText: _text('applicationReason'))),
-              TextField(maxLines: 4, onChanged: (v) => corrections = v.trim(), decoration: InputDecoration(labelText: _text('applicationCorrections'))),
-            ]),
+            child: Column(
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: stage,
+                  isExpanded: true,
+                  items: [
+                    for (final value in [
+                      'representative',
+                      'company',
+                      'profile',
+                    ])
+                      DropdownMenuItem(
+                        value: value,
+                        child: Text(_text('applicationStage_$value')),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) stage = value;
+                  },
+                ),
+                TextField(
+                  maxLength: 500,
+                  onChanged: (v) => reason = v.trim(),
+                  decoration: InputDecoration(
+                    labelText: _text('applicationReason'),
+                  ),
+                ),
+                TextField(
+                  maxLines: 4,
+                  onChanged: (v) => corrections = v.trim(),
+                  decoration: InputDecoration(
+                    labelText: _text('applicationCorrections'),
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: Text(_text('cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(_text('applicationReject'))),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(_text('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(_text('applicationReject')),
+            ),
           ],
         ),
       );
-      if (accepted != true || !mounted || reason.isEmpty || corrections.isEmpty) return;
+      if (accepted != true || !mounted || reason.isEmpty || corrections.isEmpty)
+        return;
     }
     if (!mounted || _busy) return;
     setState(() => _busy = true);
@@ -112,15 +163,29 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
       await widget.api.decide(
         widget.id,
         action: action,
-        submittedAt: data['submittedAt'] as String,
+        submissionId: data['submissionId'] as String,
         authorityVerified: _authority,
         reason: reason.isEmpty ? null : reason,
-        corrections: corrections.isEmpty ? null : corrections.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList(),
+        correctionStage: action == 'REJECT' ? stage : null,
+        corrections: corrections.isEmpty
+            ? null
+            : corrections
+                  .split('\n')
+                  .map((v) => v.trim())
+                  .where((v) => v.isNotEmpty)
+                  .toList(),
       );
     } on Exception {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_text('applicationFailed'))));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_text('applicationFailed'))));
     } finally {
-      if (mounted) setState(() { _details = _load(); _busy = false; _authority = false; });
+      if (mounted)
+        setState(() {
+          _details = _load();
+          _busy = false;
+          _authority = false;
+        });
     }
   }
 
@@ -129,7 +194,9 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
       final url = await widget.api.logo(widget.id);
       if (mounted) setState(() => _logoUrl = url);
     } on Exception {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_text('applicationFailed'))));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_text('applicationFailed'))));
     }
   }
 
@@ -156,45 +223,99 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
       future: _details,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: TextButton(
-            onPressed: () => setState(() => _details = _load()),
-            child: Text(_text('retry')),
-          ));
+          return Center(
+            child: TextButton(
+              onPressed: () => setState(() => _details = _load()),
+              child: Text(_text('retry')),
+            ),
+          );
         }
         final result = snapshot.data;
-        if (result == null) return const Center(child: CircularProgressIndicator());
+        if (result == null)
+          return const Center(child: CircularProgressIndicator());
         final (application, history) = result;
         final status = application['status'];
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(_text('application$status'), style: Theme.of(context).textTheme.titleLarge),
-            ..._fields(application['company'] as Map? ?? const {}, ['legalForm', 'registrationNumber', 'officialName', 'sector']),
-            ..._fields(application['profile'] as Map? ?? const {}, ['tradeName', 'description', 'city', 'address', 'phone', 'whatsapp']),
-            ..._fields(application['representative'] as Map? ?? const {}, ['firstName', 'lastName', 'patronymic', 'email', 'position']),
+            Text(
+              _text('application$status'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            ..._fields(application['company'] as Map? ?? const {}, [
+              'legalForm',
+              'registrationNumber',
+              'officialName',
+              'sector',
+            ]),
+            ..._fields(application['profile'] as Map? ?? const {}, [
+              'tradeName',
+              'description',
+              'city',
+              'address',
+              'phone',
+              'whatsapp',
+            ]),
+            ..._fields(application['representative'] as Map? ?? const {}, [
+              'firstName',
+              'lastName',
+              'patronymic',
+              'email',
+              'position',
+            ]),
             if (application['hasLogo'] == true)
               if (_logoUrl case final url?)
-                Image.network(url, height: 110, fit: BoxFit.contain, errorBuilder: (_, _, _) => Text(_text('applicationFailed')))
+                Image.network(
+                  url,
+                  height: 110,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Text(_text('applicationFailed')),
+                )
               else
-                TextButton(onPressed: _showLogo, child: Text(_text('applicationLogo'))),
+                TextButton(
+                  onPressed: _showLogo,
+                  child: Text(_text('applicationLogo')),
+                ),
             if (status == 'SUBMITTED')
-              FilledButton(onPressed: _busy ? null : () => _decide(application, 'START'), child: Text(_text('applicationStart'))),
+              FilledButton(
+                onPressed: _busy ? null : () => _decide(application, 'START'),
+                child: Text(_text('applicationStart')),
+              ),
             if (status == 'UNDER_REVIEW') ...[
               CheckboxListTile(
                 value: _authority,
-                onChanged: _busy ? null : (value) => setState(() => _authority = value == true),
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _authority = value == true),
                 title: Text(_text('applicationAuthority')),
               ),
-              FilledButton(onPressed: _busy || !_authority ? null : () => _decide(application, 'APPROVE'), child: Text(_text('applicationApprove'))),
-              OutlinedButton(onPressed: _busy ? null : () => _decide(application, 'REJECT'), child: Text(_text('applicationReject'))),
+              FilledButton(
+                onPressed: _busy || !_authority
+                    ? null
+                    : () => _decide(application, 'APPROVE'),
+                child: Text(_text('applicationApprove')),
+              ),
+              OutlinedButton(
+                onPressed: _busy ? null : () => _decide(application, 'REJECT'),
+                child: Text(_text('applicationReject')),
+              ),
             ],
             const Divider(),
-            Text(_text('applicationHistory'), style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              _text('applicationHistory'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             for (final entry in history)
               ListTile(
                 title: Text(_text('application${entry['status']}')),
-                subtitle: Text([entry['occurredAt'], entry['actorSubject'], entry['reason'], entry['corrections']]
-                    .whereType<String>().join('\n')),
+                subtitle: Text(
+                  [
+                    entry['occurredAt'],
+                    entry['actorSubject'],
+                    entry['reason'],
+                    entry['corrections'],
+                  ].whereType<String>().join('\n'),
+                ),
               ),
           ],
         );

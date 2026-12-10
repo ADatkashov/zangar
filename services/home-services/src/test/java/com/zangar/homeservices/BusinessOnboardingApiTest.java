@@ -56,6 +56,7 @@ class BusinessOnboardingApiTest extends IntegrationBase {
                     assertThat(key).startsWith("business-logos/");
                     assertThat(contentType).isEqualTo("image/png");
                 }
+                @Override public void deleteImage(String key) { assertThat(key).startsWith("business-logos/"); }
                 @Override public UploadTarget viewUrl(String key) {
                     return new UploadTarget("https://storage.test/" + key, Instant.now().plusSeconds(50));
                 }
@@ -95,25 +96,25 @@ class BusinessOnboardingApiTest extends IntegrationBase {
         JsonNode first = submit(applicant, key);
         assertThat(submit(applicant, key).get("submittedAt")).isEqualTo(first.get("submittedAt"));
         String id = first.get("id").asString();
-        String submittedAt = first.get("submittedAt").asString();
+        String submissionId = first.get("submissionId").asString();
         mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", applicant)
-                .contentType(JSON).content(decision("APPROVE", submittedAt, true))).andExpect(status().isForbidden());
-        decide(control, id, decision("START", submittedAt, false), "UNDER_REVIEW");
+                .contentType(JSON).content(decision("APPROVE", submissionId, true))).andExpect(status().isForbidden());
+        decide(control, id, decision("START", submissionId, false), "UNDER_REVIEW");
         decide(control, id, """
-                {"action":"REJECT","submittedAt":"%s","reason":"Address missing verification",
+                {"action":"REJECT","submissionId":"%s","reason":"Address missing verification",
                  "corrections":["Confirm the actual address"]}
-                """.formatted(submittedAt), "REJECTED");
+                """.formatted(submissionId), "REJECTED");
         mvc.perform(get(APP).header("Authorization", applicant))
                 .andExpect(jsonPath("$.corrections[0]").value("Confirm the actual address"));
         mvc.perform(post(APP + "/edit").header("Authorization", applicant))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.profile.address").value("Fixture street"));
         mvc.perform(delete(APP + "/logo").header("Authorization", applicant))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasLogo").value(false));
-        String resubmittedAt = submit(applicant, UUID.randomUUID().toString()).get("submittedAt").asString();
-        decide(control, id, decision("START", resubmittedAt, false), "UNDER_REVIEW");
+        String newSubmissionId = submit(applicant, UUID.randomUUID().toString()).get("submissionId").asString();
+        decide(control, id, decision("START", newSubmissionId, false), "UNDER_REVIEW");
         mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", control)
-                .contentType(JSON).content(decision("APPROVE", resubmittedAt, false))).andExpect(status().isBadRequest());
-        decide(control, id, decision("APPROVE", resubmittedAt, true), "ACTIVE");
+                .contentType(JSON).content(decision("APPROVE", newSubmissionId, false))).andExpect(status().isBadRequest());
+        decide(control, id, decision("APPROVE", newSubmissionId, true), "ACTIVE");
         mvc.perform(get("/api/v1/partner/services").header("Authorization", applicant)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/partner/services").header("Authorization", second)).andExpect(status().isForbidden());
         mvc.perform(get(CONTROL + "/" + id + "/history").header("Authorization", control))
@@ -171,7 +172,7 @@ class BusinessOnboardingApiTest extends IntegrationBase {
 
     private static String decision(String action, String at, boolean verified) {
         return """
-                {"action":"%s","submittedAt":"%s","authorityVerified":%b}
+                {"action":"%s","submissionId":"%s","authorityVerified":%b}
                 """.formatted(action, at, verified);
     }
 
