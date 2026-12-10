@@ -5,6 +5,11 @@ import 'booking/repository.dart';
 import 'home/home_api.dart';
 import 'home/home_controller.dart';
 import 'booking/scope.dart';
+import 'checkout/address_map.dart';
+import 'checkout/checkout_api.dart';
+import 'checkout/location.dart';
+import 'checkout/photo_io.dart';
+import 'checkout/scope.dart';
 import 'service_details/details_api.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
@@ -31,6 +36,11 @@ class ZangarApp extends StatefulWidget {
     this.notifications,
     this.home,
     this.details,
+    this.checkout,
+    this.picker,
+    this.uploader,
+    this.location,
+    this.mapBuilder,
   });
 
   final AuthController controller;
@@ -53,6 +63,15 @@ class ZangarApp extends StatefulWidget {
   /// Service details data. Defaults to [api] when it implements [ServiceDetailsApi] (the real backend does).
   final ServiceDetailsApi? details;
 
+  /// Checkout server side (photos, address search, drafts). Defaults to [api] when it implements [CheckoutApi] (the real backend does).
+  final CheckoutApi? checkout;
+
+  /// Platform adapters of the checkout; tests replace them, the real app uses the system ones.
+  final PhotoPicker? picker;
+  final PhotoUploader? uploader;
+  final LocationSource? location;
+  final AddressMapBuilder? mapBuilder;
+
   @override
   State<ZangarApp> createState() => _ZangarAppState();
 }
@@ -64,6 +83,8 @@ class _ZangarAppState extends State<ZangarApp> {
   late final SupportCenter _support = widget.support ?? SupportCenter();
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
   late final HomeController _home = HomeController(widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()));
+  late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
+  late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   SignInPhase? _phase;
 
   @override
@@ -115,7 +136,19 @@ class _ZangarAppState extends State<ZangarApp> {
           support: _support,
           home: _home,
           details: widget.details ?? (widget.api is ServiceDetailsApi ? widget.api as ServiceDetailsApi : const NotConnectedBackend()),
-          child: BookingScope(catalog: widget.catalog, api: widget.api, now: widget.now, child: child!),
+          child: BookingScope(
+            catalog: widget.catalog,
+            api: widget.api,
+            now: widget.now,
+            child: CheckoutScope(
+              api: widget.checkout ?? (widget.api is CheckoutApi ? widget.api as CheckoutApi : const NotConnectedBackend()),
+              picker: _picker,
+              uploader: _uploader,
+              location: widget.location ?? const SystemLocationSource(),
+              mapBuilder: widget.mapBuilder ?? osmAddressMap,
+              child: child!,
+            ),
+          ),
         ),
         home: ListenableBuilder(
           listenable: widget.controller,

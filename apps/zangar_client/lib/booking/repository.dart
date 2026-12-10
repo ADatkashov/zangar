@@ -1,3 +1,4 @@
+import '../checkout/checkout_api.dart';
 import '../home/home_api.dart';
 import '../home/home_models.dart';
 import '../service_details/details_api.dart';
@@ -42,7 +43,7 @@ abstract interface class BookingApi {
 
 /// Wired into the real app until the backend contract exists: every call reports the missing contract honestly
 /// (the UI shows the "service not connected" state), and no sample data is invented.
-class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi {
+class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CheckoutApi {
   const NotConnectedBackend();
   static const _e = ContractUnavailable('no booking API in this environment');
 
@@ -86,4 +87,24 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, Servic
   Future<List<BookingPhoto>> photos(String id) async => throw _e;
   @override
   Future<String> photoViewUrl(String id, String photoId) async => throw _e;
+  @override
+  Future<PhotoTicket> reservePhoto(String contentType, int sizeBytes) async => throw _e;
+  @override
+  Future<void> confirmPhoto(String id) async => throw _e;
+  @override
+  Future<void> deletePhoto(String id) async => throw _e;
+  @override
+  Future<String> photoUrl(String id) async => throw _e;
+  @override
+  Future<GeoCity> cityBounds(String city) async => throw _e;
+  @override
+  Future<List<GeoPlace>> searchAddress(String query, {required String city, required String lang}) async => throw _e;
+  @override
+  Future<GeoPlace?> reverse(double latitude, double longitude, {required String city, required String lang}) async => throw _e;
+  @override
+  Future<Map<String, Object?>?> loadDraft(String serviceId) async => throw _e;
+  @override
+  Future<void> saveDraft(String serviceId, Map<String, Object?> draft) async => throw _e;
+  @override
+  Future<void> deleteDraft(String serviceId) async => throw _e;
 }

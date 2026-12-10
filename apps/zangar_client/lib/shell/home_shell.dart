@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../auth/auth_controller.dart';
 import '../booking/scope.dart';
 import '../catalog/catalog_repository.dart';
+import '../checkout/scope.dart' show HomeNavigation;
 import '../ui/requests_tab.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
@@ -23,6 +24,23 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    HomeNavigation.goHome.addListener(_toHome);
+  }
+
+  @override
+  void dispose() {
+    HomeNavigation.goHome.removeListener(_toHome);
+    super.dispose();
+  }
+
+  /// "На главную" from the order-placed screen.
+  void _toHome() {
+    if (mounted) _go(0);
+  }
 
   bool _catalogOpened = false;
   int _beforeCatalog = 0;

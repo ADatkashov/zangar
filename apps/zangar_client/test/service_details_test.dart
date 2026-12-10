@@ -107,7 +107,7 @@ void main() {
     expect(t.getTopLeft(find.byKey(const Key('order-button'))), before);
     await t.tap(find.byKey(const Key('order-button')));
     await pause(t);
-    expect(find.byKey(const Key('slot-14:00')), findsOneWidget, reason: 'opens the existing schedule step; no order is created yet');
+    expect(find.byKey(const Key('checkout-details')), findsOneWidget, reason: 'opens the order checkout; no order is created yet');
   });
 
   testWidgets('an unavailable service cannot be ordered', (t) async {
@@ -115,7 +115,7 @@ void main() {
     expect(find.byKey(const Key('details-unavailable')), findsOneWidget);
     await t.tap(find.byKey(const Key('order-button')), warnIfMissed: false);
     await pause(t);
-    expect(find.byKey(const Key('slot-14:00')), findsNothing);
+    expect(find.byKey(const Key('checkout-details')), findsNothing);
   });
 
   testWidgets('favourite: optimistic, saved on the server and in step with Home; rollback on failure', (t) async {
@@ -178,7 +178,7 @@ void main() {
     expect(find.text('Услуга не найдена или больше не доступна.'), findsOneWidget);
     await t.tap(find.byKey(const Key('order-button')), warnIfMissed: false);
     await pause(t);
-    expect(find.byKey(const Key('slot-14:00')), findsNothing);
+    expect(find.byKey(const Key('checkout-details')), findsNothing);
   });
 
   testWidgets('every width and a 200% system font render without layout errors in light and dark', (t) async {

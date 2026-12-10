@@ -9,16 +9,21 @@ import 'package:zangar_client/app.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/booking/repository.dart';
+import 'package:zangar_client/checkout/address_map.dart';
+import 'package:zangar_client/checkout/checkout_api.dart';
+import 'package:zangar_client/checkout/location.dart';
+import 'package:zangar_client/checkout/photo_io.dart';
 import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/service_details/details_api.dart';
 import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
+import 'checkout_fakes.dart';
 import 'support.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
-class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CatalogRepository {
+class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi {
   FakeBackend({this.services = const [], this.listError, this.slotError, this.categories = const []});
 
   // ---- Home (test data only) ----
@@ -190,7 +195,81 @@ class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetails
     submits++;
     if (submitGate != null) return submitGate!.future;
     if (submitError != null) throw submitError!;
-    return last = BookingRequest(id: 'r1', draft: d, status: BookingStatus.pending);
+    submitted.add(d);
+    return last = BookingRequest(id: 'r1', draft: d, status: BookingStatus.pending, orderNumber: 'Z-100001', priceType: d.service.priceType, priceFromTenge: d.service.priceFromTenge, photoCount: d.photoIds.length);
+  }
+
+  final submitted = <BookingDraft>[];
+
+  // ---- Checkout (test data only) ----
+  final reserved = <String>[];
+  final confirmedPhotos = <String>[];
+  final deletedPhotos = <String>[];
+  Object? reserveError;
+  Object? confirmPhotoError;
+  Object? draftLoadError;
+  Object? searchError;
+  Object? reverseError;
+  Map<String, Object?>? draft;
+  int draftSaves = 0;
+  int draftDeletes = 0;
+  GeoPlace? reverseResult = const GeoPlace(label: 'ул. Абая 150, Алматы', street: 'ул. Абая 150', latitude: 43.2389, longitude: 76.8897);
+  List<GeoPlace> searchResults = const [GeoPlace(label: 'ул. Абая 1, Алматы', street: 'ул. Абая 1', latitude: 43.24, longitude: 76.9)];
+  String? lastSearch;
+  GeoCity almaty = const GeoCity(slug: 'almaty', centerLatitude: 43.2389, centerLongitude: 76.8897, south: 43.12, west: 76.72, north: 43.42, east: 77.17);
+
+  @override
+  Future<PhotoTicket> reservePhoto(String contentType, int sizeBytes) async {
+    if (reserveError != null) throw reserveError!;
+    final id = 'ph${reserved.length + 1}';
+    reserved.add(id);
+    return PhotoTicket(id: id, uploadUrl: 'https://storage.test/$id');
+  }
+
+  @override
+  Future<void> confirmPhoto(String id) async {
+    if (confirmPhotoError != null) throw confirmPhotoError!;
+    confirmedPhotos.add(id);
+  }
+
+  @override
+  Future<void> deletePhoto(String id) async => deletedPhotos.add(id);
+
+  @override
+  Future<String> photoUrl(String id) async => 'https://storage.test/view/$id';
+
+  @override
+  Future<GeoCity> cityBounds(String city) async => almaty;
+
+  @override
+  Future<List<GeoPlace>> searchAddress(String query, {required String city, required String lang}) async {
+    lastSearch = query;
+    if (searchError != null) throw searchError!;
+    return searchResults;
+  }
+
+  @override
+  Future<GeoPlace?> reverse(double latitude, double longitude, {required String city, required String lang}) async {
+    if (reverseError != null) throw reverseError!;
+    return reverseResult;
+  }
+
+  @override
+  Future<Map<String, Object?>?> loadDraft(String serviceId) async {
+    if (draftLoadError != null) throw draftLoadError!;
+    return draft;
+  }
+
+  @override
+  Future<void> saveDraft(String serviceId, Map<String, Object?> d) async {
+    draftSaves++;
+    draft = d;
+  }
+
+  @override
+  Future<void> deleteDraft(String serviceId) async {
+    draftDeletes++;
+    draft = null;
   }
 
   @override
@@ -288,12 +367,14 @@ const electrician = ServiceOffer(
   reviews: 128,
   included: ['Замена розеток', 'Установка светильников'],
   hours: 'Пн–Сб 09:00–20:00',
+  city: 'almaty',
 );
 
-final fixedNow = DateTime(2026, 12, 3, 8);
+/// 08:00 in Almaty (UTC+5), whatever the zone of the machine that runs the tests.
+final fixedNow = DateTime.utc(2026, 12, 3, 3);
 
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -304,7 +385,7 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   final h = Harness();
   final app = b == null
       ? ZangarApp(controller: h.controller, now: () => fixedNow, notifications: notifications, support: support)
-      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support);
+      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder);
   await t.pumpWidget(wrap == null ? app : wrap(app));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
@@ -323,6 +404,29 @@ Future<void> openHomeServices(WidgetTester t) async {
 Future<void> pause(WidgetTester t) async {
   await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
   await t.pumpAndSettle();
+}
+
+/// Drives the checkout from the service list to the status screen: time, address typed by hand, confirm, "Отслеживать заказ".
+Future<void> placeOrder(WidgetTester t, {String street = 'ул. Абая 1', String slot = '14:00'}) async {
+  Future<void> tapKey(String k) async {
+    await t.ensureVisible(find.byKey(Key(k)));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(Key(k)));
+    await pause(t);
+  }
+
+  await tapKey('service-el');
+  await tapKey('order-button');
+  await tapKey('checkout-time');
+  await tapKey('slot-$slot');
+  await tapKey('checkout-next'); // -> address
+  await tapKey('checkout-address-field');
+  await t.enterText(find.byKey(const Key('address-search')), street);
+  await t.pump(const Duration(milliseconds: 600));
+  await tapKey('use-manual');
+  await tapKey('checkout-next'); // -> confirmation
+  await tapKey('checkout-next'); // create the order
+  await tapKey('checkout-next'); // "Отслеживать заказ"
 }
 
 void main() {
@@ -383,50 +487,12 @@ void main() {
     expect(find.text('Электрик'), findsOneWidget);
   });
 
-  testWidgets('full booking: service -> busy slot cannot be chosen -> address required -> review -> pending, never confirmed locally', (t) async {
+  testWidgets('checkout: service -> time -> address -> confirm -> order placed -> status; the order stays pending, never confirmed locally', (t) async {
     final b = FakeBackend(services: [electrician]);
     await signedIn(t, b);
-
-    await t.tap(find.byKey(const Key('service-el')));
-    await pause(t);
-    expect(find.byKey(const Key('details-title')), findsOneWidget);
-    expect(find.textContaining('8'), findsWidgets);
-    await t.tap(find.byKey(const Key('order-button')));
-    await pause(t);
-
-    // unavailable slots are visible, marked "Занято", and not selectable
-    expect(find.text('Занято'), findsNWidgets(2));
-    expect(tester(t, const Key('check-request')).onPressed, isNull);
-    await t.tap(find.byKey(const Key('slot-11:00')));
-    await t.pump();
-    expect(tester(t, const Key('check-request')).onPressed, isNull);
-
-    await t.tap(find.byKey(const Key('slot-14:00')));
-    await t.pump();
-    expect(tester(t, const Key('check-request')).onPressed, isNotNull);
-
-    // street is required
-    await t.tap(find.byKey(const Key('check-request')));
-    await t.pump();
-    expect(find.text('Укажите улицу и дом'), findsOneWidget);
-
-    await t.enterText(find.byKey(const Key('street')), 'ул. Достык 89');
-    await t.enterText(find.byKey(const Key('apartment')), '12');
-    await t.enterText(find.byKey(const Key('note')), 'Не работает розетка');
-    await t.tap(find.byKey(const Key('check-request')));
-    await pause(t);
-
-    expect(find.text('Проверьте заявку'), findsOneWidget);
-    expect(find.text('ул. Достык 89, кв. 12, Алматы'), findsOneWidget);
-    expect(find.text('14:00'), findsOneWidget);
-    expect(find.text('Мастер должен подтвердить заявку. Оплата не требуется.'), findsOneWidget);
-    expect(b.submits, 0);
-
-    await t.tap(find.byKey(const Key('send')));
-    await pause(t);
+    await placeOrder(t);
     expect(b.submits, 1);
     expect(find.byKey(const Key('status-title')), findsOneWidget);
-    expect(find.text('Заявка отправлена'), findsOneWidget);
     expect(find.text('Ожидает подтверждения'), findsWidgets);
     expect(find.text('Подтверждена'), findsOneWidget); // only the greyed upcoming step, not a status chip
     expect(find.text('Заявка подтверждена'), findsNothing);
@@ -454,44 +520,6 @@ void main() {
     expect(find.text('Мастер не смог принять заявку'), findsOneWidget);
   });
 
-  testWidgets('submit: double tap sends once; slot taken and network failure show messages and allow retry', (t) async {
-    final b = FakeBackend(services: [electrician]);
-    await signedIn(t, b);
-    await t.tap(find.byKey(const Key('service-el')));
-    await pause(t);
-    await t.tap(find.byKey(const Key('order-button')));
-    await pause(t);
-    await t.tap(find.byKey(const Key('slot-15:00')));
-    await t.enterText(find.byKey(const Key('street')), 'ул. Абая 1');
-    await t.pump();
-    await t.tap(find.byKey(const Key('check-request')));
-    await pause(t);
-
-    b.submitGate = Completer();
-    await t.tap(find.byKey(const Key('send')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('send')), warnIfMissed: false);
-    await t.pump();
-    expect(b.submits, 1);
-    b.submitGate!.completeError(const SlotTaken());
-    await pause(t);
-    expect(find.text('Это время только что заняли. Выберите другое.'), findsOneWidget);
-
-    b
-      ..submitGate = null
-      ..submitError = StateError('offline');
-    await t.tap(find.byKey(const Key('send')));
-    await pause(t);
-    expect(find.byKey(const Key('send-error')), findsOneWidget);
-    expect(b.submits, 2);
-
-    b.submitError = null;
-    await t.tap(find.byKey(const Key('send')));
-    await pause(t);
-    expect(find.text('Заявка отправлена'), findsOneWidget);
-    expect(b.submits, 3);
-  });
-
   testWidgets('slots error and requests tab states', (t) async {
     final b = FakeBackend(services: [electrician])..slotError = StateError('offline');
     await signedIn(t, b);
@@ -499,8 +527,12 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('order-button')));
     await pause(t);
+    await t.tap(find.byKey(const Key('checkout-time')));
+    await pause(t);
     expect(find.byKey(const Key('slots-error')), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tapAt(const Offset(200, 40)); // close the sheet
+    await pause(t);
+    await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
     await t.tap(find.byKey(const Key('details-back')));
     await pause(t);
@@ -527,30 +559,6 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('compact screen with 200% text: schedule and review do not overflow', (t) async {
-    final b = FakeBackend(services: [electrician]);
-    await signedIn(t, b, size: const Size(320, 568), textScale: 2.0);
-    await t.ensureVisible(find.byKey(const Key('service-el')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-el')));
-    await pause(t);
-    await t.tap(find.byKey(const Key('order-button')));
-    await pause(t);
-    expect(t.takeException(), isNull);
-    for (final k in ['slot-14:00']) {
-      await t.ensureVisible(find.byKey(Key(k)));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(Key(k)));
-    }
-    await t.ensureVisible(find.byKey(const Key('street')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('street')), 'ул. Достык 89');
-    await t.pump();
-    await t.tap(find.byKey(const Key('check-request')));
-    await pause(t);
-    expect(t.takeException(), isNull);
-  });
-
   /// Scrolls the status list so the price card is above the bottom bar.
   Future<void> showPrice(WidgetTester t) async {
     await t.drag(find.byType(ListView).first, const Offset(0, -400));
@@ -561,25 +569,7 @@ void main() {
     final b = FakeBackend(services: [electrician]);
     setup?.call(b);
     await signedIn(t, b, size: size, textScale: textScale);
-    Future<void> tapKey(String k) async {
-      await t.ensureVisible(find.byKey(Key(k)));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(Key(k)));
-    }
-
-    await tapKey('service-el');
-    await pause(t);
-    await tapKey('order-button');
-    await pause(t);
-    await tapKey('slot-14:00');
-    await t.ensureVisible(find.byKey(const Key('street')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('street')), 'ул. Абая 1');
-    await t.pump();
-    await tapKey('check-request');
-    await pause(t);
-    await tapKey('send');
-    await pause(t);
+    await placeOrder(t);
     b
       ..serverStatus = status
       ..priceList = withPrice ? [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.proposed)] : [];
@@ -723,25 +713,7 @@ void main() {
   testWidgets('feedback: a resolved report shows the decision and allows a new report', (t) async {
     final b = FakeBackend(services: [electrician])..disputeList = [const Dispute(id: 'd9', reason: DisputeReason.price, description: 'Дорого', status: DisputeStatus.resolved, resolution: 'Скидка 10%')];
     await signedIn(t, b);
-    Future<void> tapKey(String k) async {
-      await t.ensureVisible(find.byKey(Key(k)));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(Key(k)));
-    }
-
-    await tapKey('service-el');
-    await pause(t);
-    await tapKey('order-button');
-    await pause(t);
-    await tapKey('slot-14:00');
-    await t.ensureVisible(find.byKey(const Key('street')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('street')), 'ул. Абая 1');
-    await t.pump();
-    await tapKey('check-request');
-    await pause(t);
-    await tapKey('send');
-    await pause(t);
+    await placeOrder(t);
     b.serverStatus = BookingStatus.completed;
     await t.tap(find.byKey(const Key('check-status')));
     await pause(t);

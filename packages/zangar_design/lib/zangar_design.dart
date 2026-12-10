@@ -1,6 +1,7 @@
 /// Shared ZANGAR design system. See README.md and design/home-services/design-system/TOKENS.md.
 library;
 
+export 'src/checkout/checkout_components.dart';
 export 'src/components.dart';
 export 'src/evidence_photos.dart';
 export 'src/home/banner_art.dart';
