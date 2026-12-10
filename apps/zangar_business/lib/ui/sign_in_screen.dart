@@ -148,13 +148,15 @@ class _SignInScreenState extends State<SignInScreen> {
   ) {
     if (value.text.startsWith('+') ||
         !value.selection.isCollapsed ||
-        value.selection.end != value.text.length)
+        value.selection.end != value.text.length) {
       return value;
+    }
     final digits = value.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length > 10) return value;
     if (digits.length == oldValue.text.replaceAll(RegExp(r'\D'), '').length &&
-        value.text.length < oldValue.text.length)
+        value.text.length < oldValue.text.length) {
       return value;
+    }
     final grouped = [
       digits.substring(0, math.min(3, digits.length)),
       if (digits.length > 3) digits.substring(3, math.min(6, digits.length)),

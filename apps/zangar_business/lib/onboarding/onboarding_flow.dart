@@ -28,6 +28,14 @@ OnboardingStep onboardingStep(OnboardingData data, {String? policyVersion}) {
     case 'ACTIVE':
       return OnboardingStep.active;
   }
+  switch (data['correctionStage']) {
+    case 'representative':
+      return OnboardingStep.representative;
+    case 'company':
+      return OnboardingStep.company;
+    case 'profile':
+      return OnboardingStep.profile;
+  }
   final representative = data['representative'] as Map?;
   if (representative == null ||
       (policyVersion != null &&
@@ -124,13 +132,15 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     final step = onboardingStep(data);
     if (step.index <= OnboardingStep.review.index ||
         step == OnboardingStep.active) {
-      if (step != OnboardingStep.active || data['id'] != null)
+      if (step != OnboardingStep.active || data['id'] != null) {
         _setup = await api.setup();
+      }
     }
     if (!mounted) return;
     _apply(data);
-    if (data['status'] == 'ACTIVE' && data['id'] == null)
+    if (data['status'] == 'ACTIVE' && data['id'] == null) {
       setState(() => _inCabinet = true);
+    }
     await _loadLogo();
   });
 
@@ -310,9 +320,10 @@ class _OnboardingFlowState extends State<OnboardingFlow>
         message,
       );
       _supportKey = null;
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(text('supportSent'))));
+      }
     });
   }
 

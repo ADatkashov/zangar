@@ -46,7 +46,7 @@ public final class OnboardingModels {
 
     public record Decision(
             @NotBlank @Pattern(regexp = "START|APPROVE|REJECT") String action,
-            boolean authorityVerified,
+            Boolean authorityVerified,
             @Size(max = 500) String reason,
             @Size(max = 10) List<@NotBlank @Size(max = 240) String> corrections,
             @Pattern(regexp = "representative|company|profile") String correctionStage,

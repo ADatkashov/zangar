@@ -1,0 +1,98 @@
+name: DEV Business Onboarding Capture
+on:
+  workflow_dispatch:
+    inputs:
+      business_run:
+        description: Successful main Business app APK run
+        required: true
+        type: string
+      control_run:
+        description: Successful main Control app APK run
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: home-services-dev-smoke
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1" "Pillow==12.1.1"
+      - name: Check APK provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUSINESS_RUN: ${{ inputs.business_run }}
+          CONTROL_RUN: ${{ inputs.control_run }}
+        run: |
+          set -euo pipefail
+          verify() {
+            [[ "$1" =~ ^[0-9]+$ ]]
+            gh run view "$1" --json headBranch,conclusion,workflowName,headSha |
+              jq -e --arg name "$2" --arg sha "$GITHUB_SHA" '
+                .headBranch == "main" and .conclusion == "success" and .workflowName == $name and .headSha == $sha' >/dev/null
+          }
+          verify "$BUSINESS_RUN" 'Business app'
+          verify "$CONTROL_RUN" 'Control app'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.business_run }}
+          name: zangar-business-dev-apk
+          path: apk/business
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.control_run }}
+          name: zangar-control-dev-apk
+          path: apk/control
+      - name: Verify APK checksums and configure emulator
+        run: |
+          (cd apk/business && sha256sum -c app-release.apk.sha256)
+          (cd apk/control && sha256sum -c app-release.apk.sha256)
+          command -v ffmpeg
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Resolve origins and credentials (masked)
+        run: |
+          set -euo pipefail
+          idsvc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          kc=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); kc=${kc%/}
+          hs=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+               | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty'); hs=${hs%/}
+          [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$hs" ] || { echo "::error::Identity or Home Services (free) service not found"; exit 1; }
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
+          { echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "HS_URL=$hs"; echo "DEV_EDGE_SECRET=$edge"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+          echo "identity=$kc home-services=$hs"
+      - name: Wake Identity (Render Free may be asleep)
+        run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Capture registration and Control moderation on real DEV
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: python -u scripts/dev-business-onboarding-capture.py apk/business/app-release.apk apk/control/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('business-onboarding-shots/*.png') != '' }}
+        with:
+          name: business-onboarding-android-ru
+          path: business-onboarding-shots/*.png
+          retention-days: 14
+          if-no-files-found: error

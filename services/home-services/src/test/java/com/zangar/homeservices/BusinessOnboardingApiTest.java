@@ -154,7 +154,8 @@ class BusinessOnboardingApiTest extends IntegrationBase {
         var response = result.andReturn().getResponse();
         if (response.getStatus() != 200) {
             var problem = BookingApiTest.JSON.readTree(response.getContentAsString());
-            throw new AssertionError("Expected " + state + " but got " + response.getStatus() + " " + problem.path("code").asString());
+            throw new AssertionError("Expected " + state + " but got " + response.getStatus() + " " + problem.path("code").asString(),
+                    result.andReturn().getResolvedException());
         }
         result.andExpect(jsonPath("$.status").value(state));
     }

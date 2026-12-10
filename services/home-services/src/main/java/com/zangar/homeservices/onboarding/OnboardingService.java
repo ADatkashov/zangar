@@ -68,7 +68,8 @@ public class OnboardingService {
                 UPDATE business_application SET first_name = :firstName, last_name = :lastName,
                     patronymic = :patronymic, email = :email, position = :position,
                     accepted_at = CASE WHEN accepted_policy IS DISTINCT FROM :version THEN clock_timestamp() ELSE accepted_at END,
-                    accepted_policy = :version WHERE id = :id
+                    accepted_policy = :version,
+                    correction_stage = NULLIF(correction_stage, 'representative') WHERE id = :id
                 """)
                 .param("firstName", body.firstName().strip()).param("lastName", body.lastName().strip())
                 .param("patronymic", optional(body.patronymic())).param("email", optional(body.email()))
@@ -82,7 +83,8 @@ public class OnboardingService {
         validateCompany(body);
         jdbc.sql("""
                 UPDATE business_application SET legal_form = :legalForm, registration_number = :registrationNumber,
-                    official_name = :officialName, sector = :sector WHERE id = :id
+                    official_name = :officialName, sector = :sector,
+                    correction_stage = NULLIF(correction_stage, 'company') WHERE id = :id
                 """).param("legalForm", body.legalForm()).param("registrationNumber", body.registrationNumber())
                 .param("officialName", body.officialName().strip()).param("sector", body.sector())
                 .param("id", row.id()).update();
@@ -96,7 +98,8 @@ public class OnboardingService {
         requireCity(body.city());
         jdbc.sql("""
                 UPDATE business_application SET trade_name = :tradeName, description = :description,
-                    city = :city, address = :address, phone = :phone, whatsapp = :whatsapp WHERE id = :id
+                    city = :city, address = :address, phone = :phone, whatsapp = :whatsapp,
+                    correction_stage = NULLIF(correction_stage, 'profile') WHERE id = :id
                 """).param("tradeName", body.tradeName().strip()).param("description", body.description().strip())
                 .param("city", body.city()).param("address", body.address().strip()).param("phone", body.phone())
                 .param("whatsapp", body.whatsapp()).param("id", row.id()).update();
@@ -182,7 +185,7 @@ public class OnboardingService {
             }
             case "APPROVE" -> {
                 requireStatus(row, "UNDER_REVIEW");
-                if (!input.authorityVerified()) {
+                if (!Boolean.TRUE.equals(input.authorityVerified())) {
                     throw invalid("authority_required", "Verify authority to represent the company");
                 }
                 activate(row, operator);
