@@ -18,7 +18,7 @@ void main() {
   testWidgets('gallery: the counter follows the swipe, and is hidden for one photo; no photos draw a placeholder', (tester) async {
     await tester.pumpWidget(_host(_gallery(6)));
     expect(find.text('1/6'), findsOneWidget);
-    await tester.fling(find.byKey(const Key('gallery-pages')), const Offset(-400, 0), 1500);
+    await tester.drag(find.byKey(const Key('gallery-pages')), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(find.text('2/6'), findsOneWidget);
 
