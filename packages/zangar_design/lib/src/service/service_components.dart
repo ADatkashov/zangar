@@ -186,22 +186,25 @@ class ZServiceInfoCard extends StatelessWidget {
     final priceText = price == null
         ? null
         : Text(price!, key: const Key('details-price'), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.price, height: 1.15));
-    final left = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+    final titleBlock = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, key: const Key('details-title'), style: zHomeText(size: u(44), weight: FontWeight.w800, color: c.ink, height: 1.15)),
       if (description.isNotEmpty) ...[
         SizedBox(height: u(10)),
         Text(description, style: zHomeText(size: u(28), color: c.ink.withValues(alpha: 0.85), height: 1.3)),
       ],
       SizedBox(height: u(18)),
-      rating,
     ]);
-    final head = zLargeText(context) || priceText == null
-        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [left, if (priceText != null) ...[SizedBox(height: u(16)), priceText]])
-        : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: left),
-            SizedBox(width: u(20)),
-            Flexible(child: Align(alignment: Alignment.bottomRight, child: priceText)),
-          ]);
+    // As in the reference the title and the description use the whole card width; the rating and the price share the last line.
+    final head = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      titleBlock,
+      if (zLargeText(context) || priceText == null) ...[rating, if (priceText != null) ...[SizedBox(height: u(16)), priceText]]
+      else
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: rating),
+          SizedBox(width: u(20)),
+          Flexible(child: Align(alignment: Alignment.centerRight, child: priceText)),
+        ]),
+    ]);
     return _CardShell(
       padding: EdgeInsets.all(u(32)),
       child: footer == null ? head : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, SizedBox(height: u(26)), footer!]),
@@ -381,7 +384,7 @@ class ZServiceOrderBar extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     final enabled = onPressed != null && !busy;
-    final colors = enabled ? [c.bannerGradient[1], c.accent] : [c.dotIdle, c.dotIdle];
+    final colors = enabled ? const [Color(0xFF4100DF), Color(0xFF692BFF)] : [c.dotIdle, c.dotIdle]; // the brand violet of the selected catalog chip
     return Container(
       decoration: BoxDecoration(color: c.page, border: Border(top: BorderSide(color: c.cardBorder, width: 1))),
       child: SafeArea(
