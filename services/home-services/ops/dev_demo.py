@@ -232,27 +232,31 @@ def details():
     s, r = call("PUT", f"/api/v1/partner/services/{oid}/specialists/{sid}", p); expect(s == 204, f"link {s} {r}")
 
     consumer = kc.create_user("hs-details-client", roles=("consumer",))
-    ctrl = kc.create_user("hs-control", roles=("control",))
     try:
-        client = kc.tokens("zangar-client", consumer)["access_token"]
-        control = kc.tokens("zangar-control", ctrl)["access_token"]
-        s, r = call("PUT", f"/api/v1/control/specialists/{sid}/verification", control, {"verified": True}); expect(s == 204, f"verify {s} {r}")
-        s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
-        wanted = sorted((Path(HERE) / "seed").glob("faucet-gallery-*.jpg"))
-        expect(len(wanted) == 3, "missing gallery assets")
-        for img in wanted[len([g for g in d["gallery"] if g["available"]]):]:
-            _upload_to(p, f"/api/v1/partner/services/{oid}/gallery", img.read_bytes())
-        s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
-        expect(len([g for g in d["gallery"] if g["available"]]) == 3, "gallery not complete")
-        for g in d["gallery"]:
-            with urllib.request.urlopen(g["url"], timeout=30) as response:
-                expect(response.read(2) == b"\xff\xd8", "gallery image is not a JPEG")
-        expect(d["specialist"] and d["specialist"]["name"] == "Алмат С.", "master missing")
-        expect(len(d["included"]) == 4 and d["price"]["amount"] == 6000, "content mismatch")
-        s, k = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=kk", client); expect(s == 200 and k["title"] == "Араластырғышты орнату", "kk title")
-        print("DEMO_RESULT", json.dumps({"details_offer": oid, "gallery": len(d["gallery"]), "included": len(d["included"]), "specialist": d["specialist"]["name"], "kk": "ok"}))
+        ctrl = kc.create_user("hs-control", roles=("control",))
+        try:
+            client = kc.tokens("zangar-client", consumer)["access_token"]
+            control = kc.tokens("zangar-control", ctrl)["access_token"]
+            s, r = call("PUT", f"/api/v1/control/specialists/{sid}/verification", control, {"verified": True}); expect(s == 204, f"verify {s} {r}")
+            s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
+            wanted = sorted((Path(HERE) / "seed").glob("faucet-gallery-*.jpg"))
+            expect(len(wanted) == 3, "missing gallery assets")
+            # Count only real gallery uploads: before the first one the details response shows the legacy cover as a single stand-in image.
+            stored = len([g for g in d["gallery"] if g["available"] and "/gallery/" in g["url"].split("?")[0]])
+            for img in wanted[stored:]:
+                _upload_to(p, f"/api/v1/partner/services/{oid}/gallery", img.read_bytes())
+            s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
+            expect(len([g for g in d["gallery"] if g["available"]]) == 3, "gallery not complete")
+            for g in d["gallery"]:
+                with urllib.request.urlopen(g["url"], timeout=30) as response:
+                    expect(response.read(2) == b"\xff\xd8", "gallery image is not a JPEG")
+            expect(d["specialist"] and d["specialist"]["name"] == "Алмат С.", "master missing")
+            expect(len(d["included"]) == 4 and d["price"]["amount"] == 6000, "content mismatch")
+            s, k = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=kk", client); expect(s == 200 and k["title"] == "Араластырғышты орнату", "kk title")
+            print("DEMO_RESULT", json.dumps({"details_offer": oid, "gallery": len(d["gallery"]), "included": len(d["included"]), "specialist": d["specialist"]["name"], "kk": "ok"}))
+        finally:
+            kc.delete_user(ctrl)
     finally:
-        kc.delete_user(ctrl)
         kc.delete_user(consumer)
 
 

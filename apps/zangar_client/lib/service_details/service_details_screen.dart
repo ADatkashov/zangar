@@ -112,8 +112,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     setState(() => _ordering = true);
     try {
       final offer = await ShellScope.of(context).home.service(d.id);
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScheduleScreen(offer: offer)));
+      // A session that expired meanwhile already scheduled this screen's pop; pushing booking now would get that pop instead.
+      if (!mounted || _c!.expired) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScheduleScreen(offer: offer.withPriceType(d.price.type.wire))));
     } on Object {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['detailsOrderFailed'])));
     } finally {

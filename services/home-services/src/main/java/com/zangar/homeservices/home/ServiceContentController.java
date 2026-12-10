@@ -63,7 +63,7 @@ class ServiceContentController {
                    @Size(max = 500) String summaryKk, @Size(max = 500) String summaryEn,
                    @NotNull @Pattern(regexp = "fixed|from|negotiable|after_diagnostics") String priceType,
                    @Min(1) @Max(120) Integer warrantyMonths,
-                   @NotNull @Size(max = 30) List<@Valid WorkItem> works) {}
+                   @NotNull @Size(max = 30) List<@NotNull @Valid WorkItem> works) {}
 
     private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.strip(); }
 
@@ -73,7 +73,7 @@ class ServiceContentController {
     @Transactional
     ResponseEntity<Void> content(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Content body) {
         images.ownOffer(images.partnerOf(jwt), id);
-        jdbc.sql("UPDATE service_offer SET title_kk = :tk, title_en = :te, summary_kk = :sk, summary_en = :se, price_type = :pt, warranty_months = :w WHERE id = :id")
+        jdbc.sql("UPDATE service_offer SET title_kk = :tk, title_en = :te, summary_kk = :sk, summary_en = :se, price_type = :pt, warranty_months = :w, content_managed = true WHERE id = :id")
                 .param("tk", blankToNull(body.titleKk())).param("te", blankToNull(body.titleEn()))
                 .param("sk", blankToNull(body.summaryKk())).param("se", blankToNull(body.summaryEn()))
                 .param("pt", body.priceType()).param("w", body.warrantyMonths()).param("id", id).update();

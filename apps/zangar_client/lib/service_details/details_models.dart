@@ -13,6 +13,14 @@ enum PriceType {
         'after_diagnostics' => afterDiagnostics,
         _ => from,
       };
+
+  /// The server's wire value, also carried into the booking flow so its review shows the same price wording.
+  String get wire => switch (this) {
+        fixed => 'fixed',
+        from => 'from',
+        negotiable => 'negotiable',
+        afterDiagnostics => 'after_diagnostics',
+      };
 }
 
 enum BenefitType { warranty, flexibleTime, transparentPrice }

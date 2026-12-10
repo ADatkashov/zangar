@@ -96,7 +96,9 @@ class ServiceDetailsController {
         List<Work> included = jdbc.sql("SELECT id, " + (l.equals("ru") ? "title_ru" : "coalesce(title_" + l + ", title_ru)")
                         + ", sort_order FROM offer_work WHERE offer_id = :o AND active ORDER BY sort_order, id")
                 .param("o", id).query((rs, i) -> new Work(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3))).list();
-        if (included.isEmpty() && o.included() != null && !o.included().isBlank()) {
+        // The legacy free-text list stands in only for offers whose works were never managed: an explicit empty replacement stays empty.
+        if (included.isEmpty() && o.included() != null && !o.included().isBlank()
+                && !jdbc.sql("SELECT content_managed FROM service_offer WHERE id = :o").param("o", id).query(Boolean.class).single()) {
             String[] lines = o.included().split("\\R");
             java.util.ArrayList<Work> legacy = new java.util.ArrayList<>();
             for (String line : lines) {

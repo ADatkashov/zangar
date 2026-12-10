@@ -188,6 +188,12 @@ class ServiceDetailsApiTest extends IntegrationBase {
                 .content("{\"city\":\"" + city + "\",\"title\":\"L\",\"summary\":\"S\",\"priceFrom\":1,\"masterName\":\"M\",\"included\":[\"Первое\",\"Второе\"]}"))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
         assertThat(details(me, legacy, "").get("included").size()).isEqualTo(2);
+        // a null work item is a validation error, not a server error
+        mvc.perform(put("/api/v1/partner/services/" + legacy + "/content").with(BookingApiTest.as(biz, "business")).contentType(JSON).content("{\"priceType\":\"from\",\"works\":[null]}"))
+                .andExpect(status().isBadRequest());
+        // once the partner explicitly replaces the works with none, the legacy text no longer comes back
+        content(biz, legacy, "{\"priceType\":\"from\",\"works\":[]}");
+        assertThat(details(me, legacy, "").get("included").size()).isZero();
     }
 
     @Test void ratingsCountOnlyPublishedReviewsAndServiceAndMasterAreSeparate() throws Exception {

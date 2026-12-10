@@ -82,7 +82,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
           const SizedBox(height: ZSpace.md),
           Text(s['needsConfirm'], style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
           const SizedBox(height: ZSpace.sm),
-          Text('${s['priceFrom']} ${formatPrice(d.service.priceFromTenge)}', style: t.titleLarge?.copyWith(color: ZangarColors.of(context).primary)),
+          Text(
+            switch (d.service.priceType) {
+              'fixed' => formatPrice(d.service.priceFromTenge),
+              'negotiable' => s['detailsPriceNegotiable'],
+              'after_diagnostics' => s['detailsPriceDiagnostics'],
+              _ => '${s['priceFrom']} ${formatPrice(d.service.priceFromTenge)}',
+            },
+            style: t.titleLarge?.copyWith(color: ZangarColors.of(context).primary)),
           if (_error != null) ...[
             const SizedBox(height: ZSpace.md),
             Text(_error!, key: const Key('send-error'), style: TextStyle(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600)),

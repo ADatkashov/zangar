@@ -9,7 +9,9 @@ ALTER TABLE service_offer
     -- How price_from is to be read. Existing offers keep their meaning: "from".
     ADD COLUMN price_type     text NOT NULL DEFAULT 'from' CHECK (price_type IN ('fixed', 'from', 'negotiable', 'after_diagnostics')),
     -- NULL = the service has no warranty. The client never shows a warranty that is not stored here.
-    ADD COLUMN warranty_months integer CHECK (warranty_months BETWEEN 1 AND 120);
+    ADD COLUMN warranty_months integer CHECK (warranty_months BETWEEN 1 AND 120),
+    -- true once the partner replaced the localised content, so an explicitly emptied works list does not fall back to the legacy text.
+    ADD COLUMN content_managed boolean NOT NULL DEFAULT false;
 
 -- Gallery. A revision is part of the object key, so a new upload never overwrites a published object. available=false hides an image
 -- without deleting it. The lowest sort_order of the available images is the main photo.

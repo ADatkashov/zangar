@@ -82,9 +82,11 @@ class _ZServiceGalleryState extends State<ZServiceGallery> {
   @override
   void didUpdateWidget(ZServiceGallery old) {
     super.didUpdateWidget(old);
-    if (_page >= widget.count && widget.count > 0) {
+    if (widget.count == 0) {
+      _page = 0; // the PageView is gone while empty; a refill starts on the first photo
+    } else if (_page >= widget.count) {
       _page = widget.count - 1;
-      _controller.jumpToPage(_page);
+      if (_controller.hasClients) _controller.jumpToPage(_page);
     }
   }
 

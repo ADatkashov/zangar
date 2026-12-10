@@ -1050,14 +1050,14 @@ components:
             type: object
             required: [titleRu]
             properties:
-              titleRu: {type: string, maxLength: 160}
+              titleRu: {type: string, minLength: 1, maxLength: 160, pattern: '\S'}
               titleKk: {type: string, maxLength: 160}
               titleEn: {type: string, maxLength: 160}
     SpecialistProfile:
       type: object
       required: [specialtyRu, experienceYears]
       properties:
-        specialtyRu: {type: string, maxLength: 80}
+        specialtyRu: {type: string, minLength: 1, maxLength: 80, pattern: '\S'}
         specialtyKk: {type: string, maxLength: 80}
         specialtyEn: {type: string, maxLength: 80}
         experienceYears: {type: integer, minimum: 0, maximum: 60}
@@ -1128,7 +1128,7 @@ components:
           required: [available]
           properties:
             available: {type: boolean}
-            reason: {type: [string, "null"], enum: [other_city]}
+            reason: {type: [string, "null"], enum: [other_city, null]}
     ClientCatalogPage:
       type: object
       required: [city, filters, items, hasMore]

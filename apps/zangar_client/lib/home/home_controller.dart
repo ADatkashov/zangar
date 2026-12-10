@@ -66,10 +66,17 @@ class HomeController extends ChangeNotifier {
   Future<void> toggleFavorite(String serviceId, {bool? current}) async {
     final d = _data;
     // A service that is not in the popular list (opened from the catalog or a banner) passes the value its screen shows.
-    final shown = d?.popular.where((p) => p.id == serviceId).firstOrNull?.favorite ?? current;
+    // The screen that passes [current] shows the freshest server value, so it wins over Home's possibly older cached copy.
+    final shown = current ?? d?.popular.where((p) => p.id == serviceId).firstOrNull?.favorite;
     if (shown == null) return;
     final wanted = !shown;
-    _confirmed.putIfAbsent(serviceId, () => shown);
+    // With no write in flight, what the screen shows is the best known server state: rebase on it (a stale baseline would make the
+    // drain think nothing changed and send nothing). While a write is in flight the existing confirmation is kept.
+    if (current != null && !_inFlight.contains(serviceId)) {
+      _confirmed[serviceId] = shown;
+    } else {
+      _confirmed.putIfAbsent(serviceId, () => shown);
+    }
     _desired[serviceId] = wanted;
     _touched.add(serviceId);
     _latest[serviceId] = wanted;
