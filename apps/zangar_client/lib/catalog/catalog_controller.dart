@@ -19,9 +19,14 @@ class CatalogController extends ChangeNotifier {
   bool _disposed = false;
 
   String? get category => _category;
+
+  /// A chosen category or a search shows concrete services; with neither, the list of categories is shown.
+  bool get servicesMode => _category != null || _query.isNotEmpty;
   String? resolvedCity;
   List<CatalogFilter> filters = const [];
   List<CatalogCategory> items = const [];
+  List<CatalogService> services = const [];
+  int? total;
   bool loading = true;
   bool hasMore = false;
   Object? error;
@@ -48,6 +53,24 @@ class CatalogController extends ChangeNotifier {
     unawaited(_reset());
   }
 
+  /// Sets the category and the search text together (one reload), e.g. when Home sends the user to a category.
+  void apply({String? category, String query = ''}) {
+    final text = query.trim();
+    if (_category == category && _query == text) return;
+    _category = category;
+    _query = text;
+    unawaited(_reset());
+  }
+
+  /// Keeps a favourite tap visible in the loaded list without another request.
+  void markFavorite(String id, bool favorite) {
+    if (!services.any((s) => s.id == id)) return;
+    services = List.unmodifiable([
+      for (final s in services) s.id == id ? s.withFavorite(favorite) : s,
+    ]);
+    notifyListeners();
+  }
+
   Future<void> refresh() => _reset();
 
   Future<void> retry() => _nextPage == 0 ? refresh() : _load(_revision);
@@ -61,6 +84,8 @@ class CatalogController extends ChangeNotifier {
     final revision = ++_revision;
     _nextPage = 0;
     items = const [];
+    services = const [];
+    total = null;
     error = null;
     hasMore = false;
     loading = true;
@@ -82,27 +107,55 @@ class CatalogController extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
-      final data =
-          await (_repository ?? (throw const ContractUnavailable('catalog')))
-              .categoryPage(
-                language: language,
-                city: _city,
-                query: _query,
-                category: _category,
-                page: _nextPage,
-              );
-      if (_disposed || revision != _revision) return;
-      resolvedCity = data.city;
-      filters = data.filters;
-      if (_category != null &&
-          !filters.any((filter) => filter.id == _category)) {
-        _category = null;
-        await _reset();
-        return;
+      final repository =
+          _repository ?? (throw const ContractUnavailable('catalog'));
+      if (servicesMode) {
+        if (filters.isEmpty) {
+          // The category chips come with the category list; a screen opened on a category or a search needs them too.
+          final base = await repository.categoryPage(
+            language: language,
+            city: _city,
+            query: '',
+            page: 0,
+          );
+          if (_disposed || revision != _revision) return;
+          resolvedCity = base.city;
+          filters = base.filters;
+        }
+        if (_category != null &&
+            !filters.any((filter) => filter.id == _category)) {
+          _category = null;
+          await _reset();
+          return;
+        }
+        final data = await repository.servicePage(
+          language: language,
+          city: _city,
+          query: _query,
+          category: _category,
+          page: _nextPage,
+        );
+        if (_disposed || revision != _revision) return;
+        resolvedCity = data.city;
+        total = data.total;
+        services = List.unmodifiable([...services, ...data.items]);
+        hasMore = data.hasMore;
+        _nextPage++;
+      } else {
+        final data = await repository.categoryPage(
+          language: language,
+          city: _city,
+          query: _query,
+          category: _category,
+          page: _nextPage,
+        );
+        if (_disposed || revision != _revision) return;
+        resolvedCity = data.city;
+        filters = data.filters;
+        items = List.unmodifiable([...items, ...data.items]);
+        hasMore = data.hasMore;
+        _nextPage++;
       }
-      items = List.unmodifiable([...items, ...data.items]);
-      hasMore = data.hasMore;
-      _nextPage++;
     } on Object catch (failure) {
       if (_disposed || revision != _revision) return;
       error = failure;

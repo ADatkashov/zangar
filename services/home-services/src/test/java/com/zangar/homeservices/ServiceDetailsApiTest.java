@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.zangar.homeservices.booking.PhotoStorage;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -302,5 +303,71 @@ class ServiceDetailsApiTest extends IntegrationBase {
             mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
         }
         mvc.perform(put("/api/v1/partner/services/" + offer + "/content").with(BookingApiTest.as(me, "consumer")).contentType(JSON).content(FULL)).andExpect(status().isForbidden());
+    }
+
+    private JsonNode list(String me, String query) throws Exception {
+        return body(mvc.perform(get("/api/v1/me/catalog/services" + query).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn());
+    }
+
+    private static List<String> ids(JsonNode page) {
+        List<String> out = new java.util.ArrayList<>();
+        page.get("items").forEach(i -> out.add(i.get("id").asString()));
+        return out;
+    }
+
+    private JsonNode search(String me, String text, String lang) throws Exception {
+        return body(mvc.perform(get("/api/v1/me/catalog/services").param("query", text).param("lang", lang).with(BookingApiTest.as(me, "consumer")))
+                .andExpect(status().isOk()).andReturn());
+    }
+
+    private String offerIn(String biz, String city, String title, int price, String categoryId) throws Exception {
+        return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание " + title + "\",\"priceFrom\":" + price
+                        + ",\"masterName\":\"M\",\"categoryId\":\"" + categoryId + "\"}")).andExpect(status().isCreated()).andReturn()).get("id").asString();
+    }
+
+    @Test void categoryServicesListFiltersByCategoryCitySearchAndSort() throws Exception {
+        String biz = partner(), city = isolatedCity(), other = isolatedCity(), me = consumerIn(city);
+        List<String> categories = jdbc.sql("SELECT id::text FROM service_category WHERE active AND cities IS NULL ORDER BY id LIMIT 2").query(String.class).list();
+        assertThat(categories).hasSize(2);
+        String plumbing = categories.get(0), electrical = categories.get(1);
+        String faucet = offerIn(biz, city, "Установка смесителя", 6000, plumbing);
+        String toilet = offerIn(biz, city, "Установка унитаза", 15000, plumbing);
+        String lamp = offerIn(biz, city, "Монтаж освещения", 5000, electrical);
+        offerIn(biz, other, "Установка бойлера", 20000, plumbing);
+        String retired = offerIn(biz, city, "Устранение засоров", 4000, plumbing);
+        mvc.perform(post("/api/v1/partner/services/" + retired + "/deactivate").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        content(biz, faucet, FULL);
+        mvc.perform(put("/api/v1/me/favorites/" + toilet).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+
+        JsonNode inCategory = list(me, "?categoryId=" + plumbing + "&sort=price_asc");
+        assertThat(inCategory.get("items").size()).as("same city, same category, active only").isEqualTo(2);
+        assertThat(inCategory.get("total").asInt()).isEqualTo(2);
+        assertThat(inCategory.get("items").get(0).get("id").asString()).isEqualTo(faucet);
+        assertThat(inCategory.get("items").get(1).get("id").asString()).isEqualTo(toilet);
+        assertThat(inCategory.get("items").get(0).get("priceType").asString()).isEqualTo("fixed");
+        assertThat(inCategory.get("items").get(0).get("rating").isNull()).isTrue();
+        assertThat(inCategory.get("items").get(0).get("favorite").asBoolean()).isFalse();
+        assertThat(inCategory.get("items").get(1).get("favorite").asBoolean()).isTrue();
+        assertThat(ids(list(me, "?categoryId=" + plumbing + "&sort=price_desc"))).containsExactly(toilet, faucet);
+        assertThat(ids(list(me, "?categoryId=" + electrical))).containsExactly(lamp);
+
+        assertThat(list(me, "").get("items").size()).as("no category: every active service of the city").isEqualTo(3);
+        JsonNode found = search(me, "унитаз", "ru");
+        assertThat(ids(found)).containsExactly(toilet);
+        assertThat(search(me, "faucet", "en").get("items").get(0).get("title").asString())
+                .as("English title from the stored content").isEqualTo("Faucet installation");
+
+        JsonNode firstPage = list(me, "?categoryId=" + plumbing + "&size=1");
+        assertThat(firstPage.get("items").size()).isEqualTo(1);
+        assertThat(firstPage.get("hasMore").asBoolean()).isTrue();
+        assertThat(firstPage.get("total").asInt()).as("total ignores paging").isEqualTo(2);
+        assertThat(list(me, "?categoryId=" + plumbing + "&size=1&page=1").get("hasMore").asBoolean()).isFalse();
+
+        mvc.perform(get("/api/v1/me/catalog/services?sort=nope").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/catalog/services?size=101").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/catalog/services?city=nowhere-city").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/me/catalog/services").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/catalog/services")).andExpect(status().isUnauthorized());
     }
 }

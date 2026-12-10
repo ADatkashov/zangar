@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_controller.dart';
-import '../booking/http_backend.dart';
 import '../booking/scope.dart';
 import '../catalog/catalog_repository.dart';
 import '../ui/requests_tab.dart';
+import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
 import 'catalog_tab.dart';
 import 'profile_tab.dart';
@@ -26,6 +26,15 @@ class _HomeShellState extends State<HomeShell> {
 
   bool _catalogOpened = false;
   int _beforeCatalog = 0;
+  CatalogRequest? _request;
+
+  /// The one catalog: a category tile or the search bar on Home opens it with that category or the focused search field.
+  void _openCatalog({String? category, bool focusSearch = false}) {
+    // Every entry from Home is explicit and starts from what Home asked for ("Все" resets to the category list);
+    // switching to the tab with the bottom bar keeps the tab's own state.
+    setState(() => _request = CatalogRequest(category: category, focusSearch: focusSearch));
+    _go(1);
+  }
 
   void _go(int i) {
     if (_tab == i) return;
@@ -58,7 +67,7 @@ class _HomeShellState extends State<HomeShell> {
               SuperHome(
                 active: _tab == 0,
                 onOpenOrders: () => _go(2),
-                onOpenCatalog: () => _go(1),
+                onOpenCatalog: _openCatalog,
               ),
               if (_catalogOpened)
                 ListenableBuilder(
@@ -69,13 +78,10 @@ class _HomeShellState extends State<HomeShell> {
                         : null,
                     city: home.data?.city.slug,
                     onBack: () => _go(_beforeCatalog),
-                    onCategory: (category, city) => openHomeServices(
-                      context,
-                      category: category,
-                      loadServices: api is HttpBackend && city != null
-                          ? (selected) => api.servicesInCity(city, category: selected)
-                          : null,
-                    ),
+                    home: home,
+                    request: _request,
+                    onOpenService: (id, city) =>
+                        openServiceDetails(context, id, city: city),
                   ),
                 )
               else

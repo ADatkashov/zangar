@@ -100,6 +100,77 @@ class ServiceCatalogController {
                 categories.size() > size);
     }
 
+    record ServiceItem(UUID id, String title, String description, UUID categoryId, int priceFrom, String priceType, String currency,
+                       String imageUrl, BigDecimal rating, long reviewCount, boolean favorite) {}
+    record ServicePage(String city, long total, List<ServiceItem> items, boolean hasMore) {}
+
+    /**
+     * Concrete services of a category (or matching a search) in a city: only active offers, with the main photo, price, published
+     * rating and the caller's favourite flag. The category list above stays the entry point; this answers "what is inside a category".
+     */
+    @GetMapping("/api/v1/me/catalog/services")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @Transactional(readOnly = true)
+    ServicePage services(@AuthenticationPrincipal Jwt jwt,
+                         @RequestParam(required = false) String city,
+                         @RequestParam(defaultValue = "ru") String lang,
+                         @RequestParam(defaultValue = "") String query,
+                         @RequestParam(required = false) UUID categoryId,
+                         @RequestParam(defaultValue = "popular") String sort,
+                         @RequestParam(defaultValue = "0") int page,
+                         @RequestParam(defaultValue = "20") int size) {
+        String language = HomeController.lang(lang);
+        if (query.length() > 120 || page < 0 || size < 1 || size > 100
+                || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
+        }
+        String order = switch (sort) {
+            case "popular" -> "o.featured DESC, demand DESC, o.created_at, o.id";
+            case "price_asc" -> "o.price_from, o.created_at, o.id";
+            case "price_desc" -> "o.price_from DESC, o.created_at, o.id";
+            case "rating" -> "rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, o.created_at, o.id";
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid sort");
+        };
+        String me = jwt.getSubject();
+        String citySlug = city == null ? home.citySlug(me) : city;
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
+                .param("city", citySlug).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
+        }
+        String title = language.equals("ru") ? "o.title" : "coalesce(o.title_" + language + ", o.title)";
+        String summary = language.equals("ru") ? "o.summary" : "coalesce(o.summary_" + language + ", o.summary)";
+        String where = """
+                o.active AND o.city = :city
+                  AND (CAST(:category AS uuid) IS NULL OR o.category_id = :category)
+                  AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities))))
+                  AND (:query = '' OR strpos(lower(concat_ws(' ', o.title, o.title_kk, o.title_en, o.summary, o.summary_kk, o.summary_en)), lower(:query)) > 0)
+                """;
+        long total = jdbc.sql("SELECT count(*) FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id WHERE " + where)
+                .param("city", citySlug).param("category", categoryId).param("query", query.strip()).query(Long.class).single();
+        List<ServiceItem> rows = jdbc.sql("""
+                SELECT o.id, %s AS title, %s AS summary, o.category_id, o.price_from, o.price_type, o.currency,
+                       coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
+                                 ORDER BY g.sort_order, g.id LIMIT 1), o.image_key) AS image_key,
+                       rt.rating, coalesce(rt.n, 0) AS reviews,
+                       EXISTS (SELECT 1 FROM user_favorite f WHERE f.subject = :s AND f.offer_id = o.id) AS favorite,
+                       (SELECT count(*) FROM booking_request b WHERE b.offer_id = o.id AND b.status NOT IN ('declined', 'cancelled')) AS demand
+                FROM service_offer o
+                LEFT JOIN service_category c ON c.id = o.category_id
+                LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b
+                    JOIN review r ON r.booking_id = b.id AND r.consumer_subject = b.consumer_subject AND r.published
+                    WHERE b.offer_id = o.id AND b.status = 'completed') rt ON true
+                WHERE %s
+                ORDER BY %s LIMIT :limit OFFSET :offset
+                """.formatted(title, summary, where, order))
+                .param("s", me).param("city", citySlug).param("category", categoryId).param("query", query.strip())
+                .param("limit", size + 1).param("offset", (long) page * size)
+                .query((rs, i) -> new ServiceItem(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("summary"),
+                        rs.getObject("category_id", UUID.class), rs.getInt("price_from"), rs.getString("price_type"),
+                        rs.getString("currency").trim(), i < size ? home.imageUrl(rs.getString("image_key")) : null,
+                        rs.getBigDecimal("rating"), rs.getLong("reviews"), rs.getBoolean("favorite"))).list();
+        return new ServicePage(citySlug, total, List.copyOf(rows.subList(0, Math.min(size, rows.size()))), rows.size() > size);
+    }
+
     record Publication(@NotNull Boolean published) {}
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")

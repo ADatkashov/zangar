@@ -6,6 +6,9 @@ modes (env DEMO_MODE):
   confirm confirm every PENDING booking request of the demo partner (so the phone can show `confirmed`), by ID, nothing else.
   details fill the service details of the demo "Установка смесителя" (run `home` first): localised texts, price type, warranty, included works,
           gallery, one linked demo specialist. Idempotent; creates no reviews (the screen shows its no-reviews state until real ones exist).
+  services    the catalog content: several concrete services in every main category (each with a photo, texts in three languages and a price).
+              Idempotent: an existing active service of the same title is reused and its content and cover are re-applied.
+  faucet_reset deactivate the demo "Установка смесителя" so that `home` + `details` build it again with a fresh gallery (DEV cannot delete gallery images).
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
 import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -240,13 +243,17 @@ def details():
             s, r = call("PUT", f"/api/v1/control/specialists/{sid}/verification", control, {"verified": True}); expect(s == 204, f"verify {s} {r}")
             s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
             wanted = sorted((Path(HERE) / "seed").glob("faucet-gallery-*.jpg"))
-            expect(len(wanted) == 3, "missing gallery assets")
+            expect(len(wanted) >= 3, "missing gallery assets")
             # Count only real gallery uploads: before the first one the details response shows the legacy cover as a single stand-in image.
             stored = len([g for g in d["gallery"] if g["available"] and "/gallery/" in g["url"].split("?")[0]])
             for img in wanted[stored:]:
                 _upload_to(p, f"/api/v1/partner/services/{oid}/gallery", img.read_bytes())
             s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
-            expect(len([g for g in d["gallery"] if g["available"]]) == 3, "gallery not complete")
+            expect(len([g for g in d["gallery"] if g["available"]]) == len(wanted), "gallery not complete")
+            portrait = Path(HERE) / "seed" / "master-almat.jpg"
+            if portrait.exists() and not (d["specialist"] or {}).get("photoUrl"):
+                _upload_to(p, f"/api/v1/partner/specialists/{sid}/photo", portrait.read_bytes())
+                s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
             for g in d["gallery"]:
                 with urllib.request.urlopen(g["url"], timeout=30) as response:
                     expect(response.read(2) == b"\xff\xd8", "gallery image is not a JPEG")
@@ -258,6 +265,88 @@ def details():
             kc.delete_user(ctrl)
     finally:
         kc.delete_user(consumer)
+
+
+# (category title prefix, title RU, summary RU, price, price type, asset, title EN, title KK, summary EN, summary KK)
+SERVICES = [
+    ("Сантехника", "Установка унитаза", "Монтаж и подключение унитаза", 15000, "from", "toilet", "Toilet installation", "Унитазды орнату", "Mounting and connecting a toilet", "Унитазды орнату және қосу"),
+    ("Сантехника", "Ремонт смесителя", "Устранение протечек, замена деталей", 3000, "from", "faucet-repair", "Faucet repair", "Араластырғышты жөндеу", "Fixing leaks, replacing parts", "Ағып кетуді жою, бөлшектерді ауыстыру"),
+    ("Сантехника", "Установка бойлера", "Монтаж и подключение водонагревателя", 20000, "from", "boiler", "Water heater installation", "Бойлерді орнату", "Mounting and connecting a water heater", "Су жылытқышты орнату және қосу"),
+    ("Электрика", "Установка розеток", "Монтаж новых розеток и подключение", 3000, "from", "socket", "Socket installation", "Розеткаларды орнату", "Mounting and connecting new sockets", "Жаңа розеткаларды орнату және қосу"),
+    ("Электрика", "Замена выключателей", "Демонтаж старых и установка новых выключателей", 2500, "from", "switch", "Switch replacement", "Ажыратқыштарды ауыстыру", "Removing old and fitting new switches", "Ескі ажыратқыштарды алып, жаңасын орнату"),
+    ("Электрика", "Диагностика электропроводки", "Проверка, поиск неисправностей и рекомендации", 7000, "after_diagnostics", "wiring", "Wiring diagnostics", "Электр сымын диагностикалау", "Checks, fault search and advice", "Тексеру, ақауды іздеу және кеңес"),
+    ("Ремонт", "Покраска стен", "Подготовка, покраска и финишная отделка стен", 4000, "from", "paint", "Wall painting", "Қабырғаларды сырлау", "Preparation, painting and finishing of walls", "Қабырғаларды дайындау, сырлау және әрлеу"),
+    ("Ремонт", "Укладка плитки", "Укладка керамической плитки на стены и пол", 7500, "from", "tiles", "Tile laying", "Плитка төсеу", "Ceramic tiles on walls and floors", "Қабырға мен еденге плитка төсеу"),
+    ("Ремонт", "Поклейка обоев", "Подготовка стен и поклейка обоев любого типа", 3000, "from", "wallpaper", "Wallpapering", "Тұсқағаз жапсыру", "Wall preparation and wallpapering of any type", "Қабырғаны дайындап, кез келген тұсқағазды жапсыру"),
+    ("Уборка", "Генеральная уборка", "Комплексная уборка квартиры или дома", 15000, "from", "cleaning", "Deep cleaning", "Жалпы жинау", "Complete cleaning of a flat or house", "Пәтерді немесе үйді жан-жақты жинау"),
+    ("Уборка", "Мытьё окон", "Мытьё окон, витражей и балконов", 5000, "from", "window", "Window cleaning", "Терезе жуу", "Windows, glass panels and balconies", "Терезе, витраж және балкондарды жуу"),
+    ("Уборка", "Химчистка мебели", "Глубокая очистка диванов, кресел и матрасов", 12000, "from", "vacuum", "Furniture dry cleaning", "Жиһазды химиялық тазалау", "Deep cleaning of sofas, chairs and mattresses", "Диван, кресло және матрасты терең тазалау"),
+    ("Климат", "Установка кондиционера", "Монтаж и подключение кондиционера", 25000, "from", "aircon", "Air conditioner installation", "Кондиционерді орнату", "Mounting and connecting an air conditioner", "Кондиционерді орнату және қосу"),
+    ("Климат", "Обслуживание кондиционера", "Чистка, диагностика и профилактика", 8000, "from", "aircon-service", "Air conditioner service", "Кондиционерге қызмет көрсету", "Cleaning, diagnostics and maintenance", "Тазалау, диагностика және профилактика"),
+    ("Климат", "Демонтаж кондиционера", "Аккуратный демонтаж с сохранением оборудования", 7000, "from", "aircon-outdoor", "Air conditioner removal", "Кондиционерді бөлшектеу", "Careful removal that keeps the equipment intact", "Жабдықты сақтай отырып мұқият бөлшектеу"),
+    ("Сборка мебели", "Сборка шкафа", "Сборка и установка распашных и купе шкафов", 15000, "from", "wardrobe", "Wardrobe assembly", "Шкафты жинау", "Assembly and fitting of wardrobes", "Ашылмалы және купе шкафтарын жинау"),
+    ("Сборка мебели", "Сборка кровати", "Сборка кроватей с подъёмным механизмом и без", 12000, "from", "bed", "Bed assembly", "Төсекті жинау", "Beds with and without a lifting mechanism", "Көтергіш механизмі бар және жоқ төсектерді жинау"),
+    ("Сборка мебели", "Монтаж полок", "Сборка и установка настенных полок и стеллажей", 5000, "from", "shelf", "Shelf mounting", "Сөрелерді орнату", "Wall shelves and racks", "Қабырға сөрелері мен стеллаждарды орнату"),
+]
+
+
+def services():
+    """Several concrete services per main category with photos. Needs the demo partner (run seed first) and a temporary Control user."""
+    u = find_partner(); expect(u, "no demo partner: run seed first")
+    p = partner_login(u)
+    s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
+    ctrl = kc.create_user("hs-control", roles=("control",))
+    done = []
+    try:
+        c = kc.tokens("zangar-control", ctrl)["access_token"]
+        s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
+        for prefix, title, summary, price, ptype, asset, ten, tkk, sen, skk in SERVICES:
+            cat = [x["id"] for x in categories if (x.get("titleRu") or "").startswith(prefix)]
+            expect(len(cat) == 1, f"category {prefix!r}: expected exactly one, found {len(cat)}")
+            have = [x for x in mine if x.get("title") == title and x.get("active", True)]
+            if have: oid = have[0]["id"]
+            else:
+                s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": title, "summary": summary, "priceFrom": price, "masterName": "DEV demo",
+                              "included": [], "categoryId": cat[0], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
+                expect(s == 201, f"offer {title} {s} {svc}"); oid = svc["id"]
+            s, r = call("PUT", f"/api/v1/partner/services/{oid}/content", p, {"titleKk": tkk, "titleEn": ten, "summaryKk": skk, "summaryEn": sen,
+                        "priceType": ptype, "warrantyMonths": None, "works": []}); expect(s == 204, f"content {title} {s} {r}")
+            photo = Path(HERE) / "seed" / f"svc-{asset}.jpg"
+            expect(photo.exists(), f"missing photo asset {photo.name}")
+            _upload(p, "/api/v1/partner/services", oid, photo.read_bytes())
+            done.append({"title": title, "id": oid})
+    finally:
+        kc.delete_user(ctrl)
+    consumer = kc.create_user("hs-catalog-client", roles=("consumer",))
+    try:
+        client = kc.tokens("zangar-client", consumer)["access_token"]
+        s, cats = call("GET", "/api/v1/me/catalog/categories?city=almaty&size=100", client); expect(s == 200, f"categories {s}")
+        counts = {}
+        for cat in cats["items"]:
+            s, page = call("GET", f"/api/v1/me/catalog/services?city=almaty&categoryId={cat['id']}&size=100", client); expect(s == 200, f"services {s}")
+            for it in page["items"]:
+                if it["imageUrl"]:
+                    with urllib.request.urlopen(it["imageUrl"], timeout=30) as response:
+                        expect(response.read(2) == b"\xff\xd8", f"{it['title']}: photo is not a JPEG")
+            counts[cat["title"]] = {"total": page["total"], "with_photo": len([i for i in page["items"] if i["imageUrl"]])}
+        s, found = call("GET", "/api/v1/me/catalog/services?city=almaty&query=" + urllib.parse.quote("кондиционер"), client)
+        expect(s == 200 and found["total"] >= 3, "search smoke failed")
+        print("DEMO_RESULT", json.dumps({"services": len(done), "per_category": counts, "search_kondicioner": found["total"]}, ensure_ascii=False))
+    finally:
+        kc.delete_user(consumer)
+
+
+def faucet_reset():
+    u = find_partner(); expect(u, "no demo partner")
+    p = partner_login(u)
+    s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
+    out = []
+    for x in mine:
+        if x.get("title") == DETAILS_TITLE and x.get("active", True):
+            st, _b = call("POST", f"/api/v1/partner/services/{x['id']}/deactivate", p)
+            expect(st == 200, f"deactivate {x['id']} failed: {st} (deactivations already done stay; run the mode again)")
+            out.append({"id": x["id"], "status": st})
+    print("DEMO_RESULT", json.dumps({"deactivated": out}))
 
 
 def confirm():
@@ -285,4 +374,4 @@ def retire():
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "catalog": catalog, "details": details, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()

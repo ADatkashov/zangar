@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:material_ui/material_ui.dart' show BackButton, Icons, ThemeMode;
+import 'package:material_ui/material_ui.dart' show Icons, ThemeMode;
 import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/home/home_api.dart';
@@ -118,12 +118,12 @@ void main() {
     expect(find.text('Не удалось обновить избранное. Попробуйте ещё раз.'), findsOneWidget);
   });
 
-  testWidgets('the banner button, "Все" and a tile open the existing catalog', (t) async {
+  testWidgets('the banner button, "Все" and a tile open the one catalog', (t) async {
     await _open(t);
     await t.tap(find.byKey(const Key('banner-cta')));
     await pause(t);
-    expect(find.byKey(const Key('home-services')), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    expect(find.byKey(const Key('catalog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('catalog-back')));
     await pause(t);
     await t.tap(find.byKey(const Key('all-categories')));
     await pause(t);
