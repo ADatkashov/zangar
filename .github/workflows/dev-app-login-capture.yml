@@ -15,6 +15,10 @@ on:
         description: Verify persisted favorites on the synthetic Client account
         type: boolean
         default: false
+      verify_details:
+        description: Open the seeded faucet service from Client Home and capture the Russian service details screen
+        type: boolean
+        default: false
       verify_catalog:
         description: Verify search and filters and capture the Russian Client Services catalog
         type: boolean
@@ -80,7 +84,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }}
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
