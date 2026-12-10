@@ -139,7 +139,7 @@ class ZPromoBanner extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(41), weight: FontWeight.w800, color: Colors.white, height: 1.18)),
                         SizedBox(height: u(8)),
-                        SizedBox(width: box.maxWidth * 0.46, child: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(25), color: const Color(0xFFEDE9FF), height: 1.3))),
+                        SizedBox(width: box.maxWidth * 0.55, child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(25), color: const Color(0xFFEDE9FF), height: 1.3))),
                       ]),
                     ),
                   ),
@@ -254,7 +254,7 @@ class ZCategoryTile extends StatelessWidget {
             ZCategoryIcon(iconKey: iconKey, size: u(72)),
             SizedBox(height: u(6)),
             Text(main, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(27), weight: FontWeight.w700, color: c.ink, height: 1.12)),
-            if (note != null) Text(note, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(21), weight: FontWeight.w600, color: c.ink, height: 1.2)),
+            if (note != null) FittedBox(fit: BoxFit.scaleDown, child: Text(note, textAlign: TextAlign.center, maxLines: 1, style: zHomeText(size: u(21), weight: FontWeight.w600, color: c.ink, height: 1.2))),
           ]),
         ),
         ),
