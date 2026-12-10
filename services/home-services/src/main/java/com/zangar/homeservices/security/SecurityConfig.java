@@ -97,12 +97,11 @@ public class SecurityConfig {
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
         c.setJwtGrantedAuthoritiesConverter(jwt -> {
             Collection<GrantedAuthority> authorities = roles(jwt);
-            var business = new SimpleGrantedAuthority("ROLE_business");
-            if (authorities.contains(business)
-                    || !BusinessEntitlements.BUSINESS_CLIENT.equals(jwt.getClaimAsString("azp"))
-                    || !entitlements.active(jwt.getSubject())) return authorities;
+            if (!BusinessEntitlements.BUSINESS_CLIENT.equals(jwt.getClaimAsString("azp"))) return authorities;
             var granted = new java.util.ArrayList<>(authorities);
-            granted.add(business);
+            granted.add(new SimpleGrantedAuthority("ROLE_business_applicant"));
+            var business = new SimpleGrantedAuthority("ROLE_business");
+            if (!authorities.contains(business) && entitlements.active(jwt.getSubject())) granted.add(business);
             return granted;
         });
         return c;
@@ -112,7 +111,7 @@ public class SecurityConfig {
     private static Collection<GrantedAuthority> roles(Jwt jwt) {
         List<String> roles = jwt.getClaimAsStringList("roles");
         if (roles == null) return List.of();
-        return roles.stream().<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList();
+        return roles.stream().filter(role -> !"business_applicant".equals(role)).<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList();
     }
 
     private static void write(ObjectMapper mapper, HttpServletResponse res, int status, String code, String msg)

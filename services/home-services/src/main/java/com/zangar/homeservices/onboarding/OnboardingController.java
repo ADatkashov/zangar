@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 public class OnboardingController {
-    private static final String BUSINESS_CLIENT = "principal.claims['azp'] == 'zangar-business'";
+    private static final String BUSINESS_CLIENT = "hasAuthority('ROLE_business_applicant')";
     private static final String CONTROL = "hasAuthority('ROLE_control')";
     private final OnboardingService service;
 

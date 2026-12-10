@@ -149,8 +149,13 @@ class BusinessOnboardingApiTest extends IntegrationBase {
     }
 
     private void decide(String token, String id, String json, String state) throws Exception {
-        mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", token).contentType(JSON).content(json))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value(state));
+        var result = mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", token).contentType(JSON).content(json));
+        var response = result.andReturn().getResponse();
+        if (response.getStatus() != 200) {
+            var problem = BookingApiTest.JSON.readTree(response.getContentAsString());
+            throw new AssertionError("Expected " + state + " but got " + response.getStatus() + " " + problem.path("code").asString());
+        }
+        result.andExpect(jsonPath("$.status").value(state));
     }
 
     private static String registrationNumber() {

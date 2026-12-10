@@ -1,5 +1,6 @@
 package com.zangar.homeservices.onboarding;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -35,13 +36,13 @@ public final class OnboardingModels {
 
     public record Application(
             UUID id, String status, Representative representative, Company company, Profile profile,
-            boolean hasLogo, OffsetDateTime submittedAt, String rejectionReason, List<String> corrections,
+            boolean hasLogo, @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime submittedAt, String rejectionReason, List<String> corrections,
             UUID partnerId) {}
 
     public record Policy(String version, String termsUrl, String privacyUrl, boolean testOnly) {}
     public record Option(String slug, String nameRu, String nameKk, String nameEn) {}
     public record Setup(List<Option> sectors, List<Option> cities, Policy policy) {}
-    public record Event(String status, OffsetDateTime occurredAt, String actorSubject, String reason, String corrections) {}
+    public record Event(String status, @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime occurredAt, String actorSubject, String reason, String corrections) {}
 
     public record Decision(
             @NotBlank @Pattern(regexp = "START|APPROVE|REJECT") String action,

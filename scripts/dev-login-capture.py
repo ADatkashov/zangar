@@ -290,8 +290,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+    code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role == "business" else GET_CODE
     try:
-        field, _ = wait_for(package, lambda tree: form(tree, GET_CODE), "phone form")
+        field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
         tap(field)
         time.sleep(1)
         phone = FIXTURE_NUMBERS[role]
@@ -300,9 +301,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         # The phone field handles keyboard submission too. Prefer it while focused.
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
         time.sleep(2)
-        if form(nodes(package), GET_CODE) is not None:
+        if form(nodes(package), code_labels) is not None:
             hide_keyboard()
-            _, submit = wait_for(package, lambda tree: form(tree, GET_CODE), "phone submit")
+            _, submit = wait_for(package, lambda tree: form(tree, code_labels), "phone submit")
             tap(submit)
         print("Phone request submitted", flush=True)
 
