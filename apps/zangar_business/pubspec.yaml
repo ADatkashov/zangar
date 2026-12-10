@@ -38,6 +38,8 @@ dependencies:
   flutter_web_auth_2: ^6.1.0
   flutter_secure_storage: ^11.2.0
   http: ^1.6.0
+  image_picker: ^1.2.2
+  url_launcher: ^6.3.2
   zangar_design:
     path: ../../packages/zangar_design
   zangar_identity:
@@ -68,6 +70,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/welcome_briefcase.png
+    - assets/onboarding/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

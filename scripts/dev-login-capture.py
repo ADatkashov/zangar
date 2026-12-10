@@ -339,8 +339,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+    code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role == "business" else GET_CODE
     try:
-        field, _ = wait_for(package, lambda tree: form(tree, GET_CODE), "phone form")
+        field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
         tap(field)
         time.sleep(1)
         phone = FIXTURE_NUMBERS[role]
@@ -349,21 +350,30 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         # The phone field handles keyboard submission too. Prefer it while focused.
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
         time.sleep(2)
-        if form(nodes(package), GET_CODE) is not None:
+        if form(nodes(package), code_labels) is not None:
             hide_keyboard()
-            _, submit = wait_for(package, lambda tree: form(tree, GET_CODE), "phone submit")
+            _, submit = wait_for(package, lambda tree: form(tree, code_labels), "phone submit")
             tap(submit)
         print("Phone request submitted", flush=True)
 
         try:
-            submit_x, submit_y = wait_for_challenge()
+            if role == "business":
+                titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
+                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, titles) is not None else None,
+                                 "Business OTP form")
+                tap(field)
+            else:
+                submit_x, submit_y = wait_for_challenge()
         except RuntimeError:
             # No OTP has been entered here.
             capture_png(Path("dev-login-diagnostics") / f"{role}-before-code-entry.png")
             raise
         # Both OTP implementations autofocus the field. Never capture screen pixels while the OTP is visible.
         enter(otp)
-        adb("shell", "input", "tap", str(submit_x), str(submit_y))
+        if role == "business":
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        else:
+            adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
         if role == "client":

@@ -24,3 +24,5 @@ GRANT UPDATE (image_key) ON home_banner TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON user_favorite TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON business_application TO :runtime_role;
+GRANT SELECT, INSERT ON business_application_event TO :runtime_role;

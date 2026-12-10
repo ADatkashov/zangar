@@ -58,16 +58,25 @@ final class SigV4 {
 
     /** Authorization headers for a request with an empty body (HEAD, ranged GET). {@code extra} are signed too. */
     Map<String, String> signHeaders(String method, String host, String path, Map<String, String> extra, Instant now) {
+        return signHeaders(method, host, path, extra, now, EMPTY_SHA256);
+    }
+
+    Map<String, String> signBody(String method, String host, String path, Map<String, String> extra, Instant now, byte[] body) {
+        return signHeaders(method, host, path, extra, now, hex(sha256(body)));
+    }
+
+    private Map<String, String> signHeaders(String method, String host, String path, Map<String, String> extra, Instant now,
+            String digest) {
         String stamp = STAMP.format(now);
         String date = stamp.substring(0, 8);
         String scope = date + "/" + region + "/s3/aws4_request";
         Map<String, String> headers = new TreeMap<>();
         headers.put("host", host);
-        headers.put("x-amz-content-sha256", EMPTY_SHA256);
+        headers.put("x-amz-content-sha256", digest);
         headers.put("x-amz-date", stamp);
         extra.forEach((k, v) -> headers.put(k.toLowerCase(), v.trim()));
         String signedNames = String.join(";", headers.keySet());
-        String canonical = method + "\n" + path + "\n\n" + canonicalHeaders(headers) + "\n" + signedNames + "\n" + EMPTY_SHA256;
+        String canonical = method + "\n" + path + "\n\n" + canonicalHeaders(headers) + "\n" + signedNames + "\n" + digest;
         String signature = sign(stamp, date, scope, canonical);
         Map<String, String> out = new TreeMap<>(headers);
         out.remove("host"); // set by the HTTP client from the URL

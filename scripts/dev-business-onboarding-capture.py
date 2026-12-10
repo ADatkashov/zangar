@@ -1,0 +1,284 @@
+"""Drive the release APKs against DEV on a disposable Android emulator."""
+import importlib.util
+import re
+import secrets
+import subprocess
+import sys
+import time
+from pathlib import Path
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "services/home-services/ops"))
+import dev_business_onboarding as scenario  # noqa: E402
+import dev_smoke as smoke  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("login_capture", ROOT / "scripts/dev-login-capture.py")
+ui = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ui)
+BUSINESS = "kz.zangar.zangar_business"
+CONTROL = "kz.zangar.zangar_control"
+OUT = Path("business-onboarding-shots")
+COMPANY = "DEV Emulator " + secrets.token_hex(3)
+
+
+def launch(package):
+    ui.adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+
+
+def text_node(tree, text, *, partial=False, editable=False):
+    for node in tree:
+        if editable and node.get("class") != "android.widget.EditText":
+            continue
+        for label in (node.get("text", ""), node.get("content-desc", ""), node.get("hint", "")):
+            if text in label if partial else text in label.splitlines():
+                return node
+    return None
+
+
+def wait_text(package, text, seconds=75):
+    return ui.wait_for(package, lambda tree: text_node(tree, text, partial=True), "expected screen", seconds)
+
+
+def seek(package, text, *, editable=False, scroll=True):
+    for _ in range(12 if scroll else 3):
+        node = text_node(ui.nodes(package), text, partial=True, editable=editable)
+        if node is not None and node.get("enabled") != "false":
+            return node
+        if scroll:
+            ui.adb("shell", "input", "swipe", "600", "1650", "600", "800", "350")
+        time.sleep(.6)
+    raise RuntimeError(f"Could not find a required field or action ({text})")
+
+
+def tap_text(package, text, *, scroll=True):
+    ui.tap(seek(package, text, scroll=scroll))
+
+
+def type_field(package, label, value, *, replace=False):
+    if not re.fullmatch(r"[A-Za-z0-9 +.-]+", value):
+        raise ValueError("Only ASCII synthetic fixture values may be entered")
+    ui.tap(seek(package, label, editable=True))
+    if replace:
+        ui.adb("shell", "input", "keycombination", "113", "29")
+    ui.adb("shell", "input", "text", value.replace(" ", "%s"))
+    ui.hide_keyboard()
+
+
+def shot(number, name):
+    ui.hide_keyboard()
+    ui.adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(1)
+    ui.capture_png(OUT / f"{number:02}-{name}-light.png")
+    ui.adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(2)
+    ui.capture_png(OUT / f"{number:02}-{name}-dark.png")
+    ui.adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(1)
+
+
+def login(package, phone, *, capture=False):
+    button_labels = {"Продолжить", "Continue", "Получить код", "Get code"}
+    field, _ = ui.wait_for(package, lambda tree: ui.form(tree, button_labels), "phone form")
+    if capture:
+        shot(2, "sign-in")
+    ui.tap(field)
+    ui.enter(phone)
+    ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    time.sleep(2)
+    if ui.form(ui.nodes(package), button_labels):
+        ui.hide_keyboard()
+        tap_text(package, "Продолжить" if package == BUSINESS else "Получить код")
+    code = smoke.kc.sms_code(phone)
+    if capture:
+        wait_text(package, "Подтвердите номер")
+        shot(3, "otp")
+    field = ui.wait_for(package, ui.editable, "OTP input")
+    ui.tap(field)
+    ui.enter(code)
+    ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    time.sleep(2)
+    if ui.editable(ui.nodes(package)) is not None:
+        title = "Подтвердите номер" if package == BUSINESS else "Confirm"
+        if text_node(ui.nodes(package), title, partial=True) is not None:
+            ui.hide_keyboard()
+            tap_text(package, "Подтвердить" if package == BUSINESS else "Confirm")
+
+
+def record_launch():
+    remote = "/data/local/tmp/zangar-business-launch.mp4"
+    process = subprocess.Popen(
+        ["adb", "shell", "screenrecord", "--time-limit", "5", remote],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    time.sleep(.5)
+    launch(BUSINESS)
+    process.wait(timeout=12)
+    source = OUT / "launch.mp4"
+    ui.adb("pull", remote, str(source))
+    ui.adb("shell", "rm", "-f", remote)
+    return source
+
+
+def splash_frames():
+    from PIL import Image
+
+    for mode, night in (("light", "no"), ("dark", "yes")):
+        ui.adb("shell", "am", "force-stop", BUSINESS)
+        ui.adb("shell", "cmd", "uimode", "night", night)
+        source = record_launch()
+        frames = OUT / "frames"
+        frames.mkdir(exist_ok=True)
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), str(frames / "%04d.png")],
+            check=True,
+            capture_output=True,
+        )
+        for frame in sorted(frames.glob("*.png")):
+            with Image.open(frame) as image:
+                r, g, b = image.convert("RGB").getpixel((image.width // 6, image.height // 2))
+                if b > g + 35 and r > g + 15:
+                    image.save(OUT / f"01-welcome-{mode}.png")
+                    break
+        for frame in frames.glob("*.png"):
+            frame.unlink()
+        source.unlink()
+    ui.adb("shell", "cmd", "uimode", "night", "no")
+    if len(list(OUT.glob("01-welcome-*.png"))) != 2:
+        raise RuntimeError("The transient splash was not detected in both recordings")
+
+
+def add_logo():
+    result = ui.adb("shell", "content", "insert", "--uri", "content://media/external/images/media",
+                    "--bind", "_display_name:s:zangar-dev-company.png", "--bind", "mime_type:s:image/png")
+    match = re.search(rb"content://media/[^\s]+", result)
+    if match is None:
+        raise RuntimeError("Could not create the synthetic photo-picker fixture")
+    uri = match.group().decode()
+    source = ROOT / "apps/zangar_business/assets/welcome_briefcase.png"
+    ui.adb("shell", "content", "write", "--uri", uri, payload=source.read_bytes())
+    tap_text(BUSINESS, "Добавить логотип")
+
+    def picker_entry():
+        ui.adb("shell", "uiautomator", "dump", "/data/local/tmp/zangar-photo-picker.xml")
+        data = ui.adb("exec-out", "cat", "/data/local/tmp/zangar-photo-picker.xml")
+        return next((node for node in ElementTree.fromstring(data).iter("node")
+                     if "zangar-dev-company" in str(node.attrib) or
+                     ("photo" in node.get("content-desc", "").lower() and node.get("clickable") == "true")), None)
+
+    for _ in range(12):
+        node = picker_entry()
+        if node is not None:
+            ui.tap(node)
+            break
+        time.sleep(.7)
+    if node is None:
+        raise RuntimeError("Synthetic logo not found in the Android photo picker")
+    wait_text(BUSINESS, "Удалить")
+
+
+def list_select(label, value):
+    tap_text(BUSINESS, label)
+    tap_text(BUSINESS, value, scroll=False)
+
+
+def registration(phone):
+    wait_text(BUSINESS, "Регистрация представителя")
+    shot(4, "representative")
+    type_field(BUSINESS, "Имя", "DEV")
+    type_field(BUSINESS, "Фамилия", "Applicant")
+    tap_text(BUSINESS, "Принимаю условия")
+    tap_text(BUSINESS, "Продолжить")
+
+    wait_text(BUSINESS, "Регистрация компании")
+    shot(5, "company")
+    type_field(BUSINESS, "БИН", scenario.fixture_identifier())
+    type_field(BUSINESS, "Официальное название", COMPANY)
+    list_select("Сфера деятельности", "Домашние услуги")
+    tap_text(BUSINESS, "Продолжить")
+
+    wait_text(BUSINESS, "Информация о компании")
+    shot(6, "company-profile")
+    add_logo()
+    type_field(BUSINESS, "Коммерческое название", COMPANY)
+    type_field(BUSINESS, "Описание компании", "Household services for DEV testing")
+    list_select("Город", "Алматы")
+    type_field(BUSINESS, "Адрес", "Synthetic address")
+    type_field(BUSINESS, "Контактный телефон", phone)
+    tap_text(BUSINESS, "Продолжить")
+    wait_text(BUSINESS, "Проверка данных")
+    shot(7, "review")
+    tap_text(BUSINESS, "Отправить заявку")
+    wait_text(BUSINESS, "Заявка на подключение")
+    shot(8, "submitted")
+
+
+def select_application():
+    tap_text(CONTROL, "Справочник", scroll=False)
+    tap_text(CONTROL, "Заявки компаний", scroll=False)
+    tap_text(CONTROL, COMPANY)
+    tap_text(CONTROL, "Начать проверку")
+
+
+def moderate(operator, name):
+    if name == "reject":
+        launch(CONTROL)
+        login(CONTROL, operator["phone"])
+        select_application()
+        tap_text(CONTROL, "Отклонить")
+        type_field(CONTROL, "Причина отклонения", "DEV address verification")
+        type_field(CONTROL, "Исправления", "Update the fixture address")
+        tap_text(CONTROL, "Отклонить", scroll=False)
+    else:
+        launch(CONTROL)
+        ui.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        tap_text(CONTROL, COMPANY)
+        tap_text(CONTROL, "Начать проверку")
+        tap_text(CONTROL, "Я проверил полномочия")
+        tap_text(CONTROL, "Одобрить и подключить")
+    launch(BUSINESS)
+
+
+def main():
+    kc = smoke.kc
+    assert kc.REALM == "zangar-dev"
+    smoke.ds._install_header_and_tolerant_admin()
+    phone = kc.new_phone()
+    assert not kc.users_by_phone(phone)
+    operator = kc.create_user("hs-device-business-control", roles=("control",))
+    OUT.mkdir(exist_ok=True)
+    try:
+        for package, apk in ((BUSINESS, sys.argv[1]), (CONTROL, sys.argv[2])):
+            ui.adb("install", "-r", apk, timeout=120)
+            ui.adb("shell", "pm", "clear", package)
+            ui.adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
+        splash_frames()
+        login(BUSINESS, phone, capture=True)
+        registration(phone)
+        moderate(operator, "reject")
+
+        wait_text(BUSINESS, "Заявка отклонена")
+        shot(9, "rejected")
+        tap_text(BUSINESS, "Исправить данные")
+        type_field(BUSINESS, "Адрес", "Corrected synthetic address", replace=True)
+        tap_text(BUSINESS, "Продолжить")
+        tap_text(BUSINESS, "Отправить заявку")
+        wait_text(BUSINESS, "Заявка на подключение")
+        moderate(operator, "approve")
+        wait_text(BUSINESS, "Компания подключена!")
+        shot(10, "active")
+        tap_text(BUSINESS, "Перейти в кабинет")
+        ui.wait_for(BUSINESS, lambda tree: ui.signed_in(tree, "business"), "existing Business cabinet")
+        ui.adb("shell", "am", "force-stop", BUSINESS)
+        launch(BUSINESS)
+        wait_text(BUSINESS, "Компания подключена!")
+        print("DEV emulator completed the Business onboarding and Control moderation flow", flush=True)
+    finally:
+        for package in (BUSINESS, CONTROL):
+            ui.adb("shell", "pm", "clear", package)
+        scenario.cleanup(operator)
+
+
+if __name__ == "__main__":
+    main()

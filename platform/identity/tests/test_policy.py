@@ -57,6 +57,22 @@ class PolicyTest(unittest.TestCase):
         finally:
             kc_realm.desired_state("dev")
 
+    def test_business_enrollment_is_dev_only_and_uses_an_isolated_flow(self):
+        _, clients = kc_realm.desired_state("dev")
+        business = next(c for c in clients if c["clientId"] == "zangar-business")
+        alias, spec = kc_realm.flow_spec(business)
+        self.assertEqual("zangar-browser-business-enrollment", alias)
+        self.assertIn("'otp.allow.registration': 'true'", repr(spec))
+        self.assertNotIn("deny-access-authenticator", repr(spec))
+        self.assertIn("webauthn-authenticator-passwordless", repr(spec))
+        try:
+            _, local = kc_realm.desired_state("local")
+            old = next(c for c in local if c["clientId"] == "zangar-business")
+            self.assertNotEqual(alias, kc_realm.flow_spec(old)[0])
+            self.assertEqual("false", old["attributes"]["zangar.business.enrollment"])
+        finally:
+            kc_realm.desired_state("dev")
+
     def test_control_flow_has_no_passkey_path_and_others_have_one(self):
         """Operators (control) sign in with password + TOTP or recovery code only; the passkey alternative exists for the other apps."""
         def flow(role):

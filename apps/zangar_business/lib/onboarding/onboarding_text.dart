@@ -1,0 +1,255 @@
+import 'package:material_ui/material_ui.dart';
+
+String onboardingText(BuildContext context, String key) {
+  final language = Localizations.localeOf(context).languageCode;
+  final index = switch (language) {
+    'kk' => 1,
+    'en' => 2,
+    _ => 0,
+  };
+  return (_translations[key] ?? _translations['offline']!)[index];
+}
+
+const _translations = <String, List<String>>{
+  'language': ['Язык', 'Тіл', 'Language'],
+  "representative": [
+    "Регистрация представителя бизнеса",
+    "Бизнес өкілін тіркеу",
+    "Register your business representative",
+  ],
+  "company": [
+    "Регистрация компании",
+    "Компанияны тіркеу",
+    "Register your company",
+  ],
+  "profile": [
+    "Информация о компании",
+    "Компания туралы ақпарат",
+    "Company information",
+  ],
+  "review": [
+    "Проверка данных",
+    "Деректерді тексеру",
+    "Review your information",
+  ],
+  "pending": ["Заявка на подключение", "Қосылу өтінімі", "Company application"],
+  "rejected": [
+    "Заявка отклонена",
+    "Өтінім қабылданбады",
+    "Application rejected",
+  ],
+  "active": [
+    "Компания подключена!",
+    "Компания қосылды!",
+    "Your company is connected!",
+  ],
+  "representativeHint": [
+    "Укажите данные для управления компанией.",
+    "Компанияны басқаруға арналған деректерді көрсетіңіз.",
+    "Enter the details used to manage your company.",
+  ],
+  "companyHint": [
+    "Укажите официальные сведения о компании.",
+    "Компанияның ресми деректерін көрсетіңіз.",
+    "Enter your official company details.",
+  ],
+  "profileHint": [
+    "Заполните профиль, чтобы клиенты могли вас найти.",
+    "Клиенттер сізді табуы үшін профильді толтырыңыз.",
+    "Complete your profile so customers can find you.",
+  ],
+  "reviewHint": [
+    "Проверьте информацию и отправьте заявку на подключение.",
+    "Деректерді тексеріп, қосылуға өтінім беріңіз.",
+    "Check your information and submit your application.",
+  ],
+  "pendingHint": [
+    "Заявка передана модераторам ZANGAR.",
+    "Өтінім ZANGAR модераторларына жіберілді.",
+    "Your application was sent to ZANGAR moderators.",
+  ],
+  "activeHint": [
+    "Компания прошла проверку и доступна в ZANGAR.",
+    "Компания тексеруден өтті және ZANGAR жүйесінде қолжетімді.",
+    "Your company passed review and is available in ZANGAR.",
+  ],
+  "firstName": ["Имя", "Аты", "First name"],
+  "lastName": ["Фамилия", "Тегі", "Last name"],
+  "patronymic": ["Отчество", "Әкесінің аты", "Patronymic"],
+  "email": ["Электронная почта", "Электрондық пошта", "Email"],
+  "position": [
+    "Должность в компании",
+    "Компаниядағы лауазымы",
+    "Company position",
+  ],
+  "optional": ["необязательно", "міндетті емес", "optional"],
+  "legalForm": ["Форма бизнеса", "Кәсіпкерлік нысаны", "Business type"],
+  "LLP": ["ТОО", "ЖШС", "LLP"],
+  "SOLE_TRADER": ["ИП", "ЖК", "Sole trader"],
+  "iinBin": ["ИИН / БИН", "ЖСН / БСН", "IIN / BIN"],
+  "bin": ["БИН", "БСН", "BIN"],
+  "officialName": ["Официальное название", "Ресми атауы", "Official name"],
+  "sector": ["Сфера деятельности", "Қызмет саласы", "Industry"],
+  "tradeName": ["Коммерческое название", "Коммерциялық атауы", "Trading name"],
+  "description": [
+    "Описание компании",
+    "Компания сипаттамасы",
+    "Company description",
+  ],
+  "city": ["Город", "Қала", "City"],
+  "address": ["Адрес", "Мекенжай", "Address"],
+  "phone": ["Контактный телефон", "Байланыс телефоны", "Contact phone"],
+  "whatsapp": ["WhatsApp", "WhatsApp", "WhatsApp"],
+  "logo": ["Логотип компании", "Компания логотипі", "Company logo"],
+  "logoHint": [
+    "PNG или JPG, до 5 МБ. Рекомендуем 512 × 512 и больше.",
+    "PNG немесе JPG, 5 МБ-қа дейін. Ұсыныс 512 × 512 немесе үлкенірек.",
+    "PNG or JPG, up to 5 MB. Recommended size is 512 × 512 or larger.",
+  ],
+  "upload": ["Добавить логотип", "Логотип қосу", "Add logo"],
+  "remove": ["Удалить", "Жою", "Remove"],
+  "continue": ["Продолжить", "Жалғастыру", "Continue"],
+  "required": ["Заполните поле", "Өрісті толтырыңыз", "Required field"],
+  "accept": [
+    "Принимаю условия и политику конфиденциальности",
+    "Шарттар мен құпиялылық саясатын қабылдаймын",
+    "I accept the terms and privacy policy",
+  ],
+  "terms": ["Условия использования", "Пайдалану шарттары", "Terms of use"],
+  "privacy": [
+    "Политика конфиденциальности",
+    "Құпиялылық саясаты",
+    "Privacy policy",
+  ],
+  "testPolicy": [
+    "Тестовое согласие DEV для синтетических данных.",
+    "Синтетикалық деректерге арналған DEV сынақ келісімі.",
+    "DEV test consent for synthetic data.",
+  ],
+  "policy_required": [
+    "Актуальная версия документов недоступна или изменилась.",
+    "Құжаттардың ағымдағы нұсқасы қолжетімсіз немесе өзгерген.",
+    "Current documents are unavailable or have changed.",
+  ],
+  "submit": ["Отправить заявку", "Өтінім жіберу", "Submit application"],
+  "edit": ["Редактировать данные", "Деректерді өзгерту", "Edit information"],
+  "submitted": [
+    "Заявка отправлена",
+    "Өтінім жіберілді",
+    "Application submitted",
+  ],
+  "underReview": ["Проверка данных", "Деректерді тексеру", "Under review"],
+  "decision": ["Решение по заявке", "Өтінім бойынша шешім", "Decision"],
+  "activation": [
+    "Подключение компании",
+    "Компанияны қосу",
+    "Company activation",
+  ],
+  "refresh": ["Обновить статус", "Күйін жаңарту", "Refresh status"],
+  "logout": ["Выйти", "Шығу", "Sign out"],
+  "reason": ["Причина отклонения", "Қабылдамау себебі", "Reason for rejection"],
+  "corrections": [
+    "Что нужно исправить",
+    "Түзету қажет",
+    "What needs correcting",
+  ],
+  "fix": ["Исправить данные", "Деректерді түзету", "Correct information"],
+  "support": [
+    "Связаться с поддержкой",
+    "Қолдау қызметіне жазу",
+    "Contact support",
+  ],
+  "supportMessage": ["Ваше сообщение", "Хабарламаңыз", "Your message"],
+  "supportSent": [
+    "Сообщение отправлено в поддержку.",
+    "Хабарлама қолдау қызметіне жіберілді.",
+    "Message sent to support.",
+  ],
+  "supportReply": [
+    "Ответ поддержки",
+    "Қолдау қызметінің жауабы",
+    "Support reply",
+  ],
+  "send": ["Отправить", "Жіберу", "Send"],
+  "cabinet": ["Перейти в кабинет", "Кабинетке өту", "Go to dashboard"],
+  "offline": [
+    "Не удалось выполнить запрос. Проверьте подключение и повторите.",
+    "Сұрау орындалмады. Қосылымды тексеріп, қайталаңыз.",
+    "Request failed. Check your connection and try again.",
+  ],
+  "retry": ["Повторить", "Қайталау", "Retry"],
+  "invalid_registration_number": [
+    "Проверьте 12 цифр и контрольную цифру.",
+    "12 цифрды және бақылау цифрын тексеріңіз.",
+    "Check the 12 digits and checksum.",
+  ],
+  "registration_in_use": [
+    "По этому идентификатору уже есть заявка или подключённая компания.",
+    "Бұл идентификатор бойынша өтінім немесе қосылған компания бар.",
+    "An application or connected company already uses this identifier.",
+  ],
+  "invalid_logo": [
+    "Загрузите изображение PNG или JPG.",
+    "PNG немесе JPG кескінін жүктеңіз.",
+    "Upload a PNG or JPEG image.",
+  ],
+  "logo_too_large": [
+    "Размер файла больше 5 МБ.",
+    "Файл көлемі 5 МБ-тан артық.",
+    "The file exceeds 5 MB.",
+  ],
+  "signIn": [
+    "Вход в бизнес-аккаунт",
+    "Бизнес аккаунтқа кіру",
+    "Sign in to Business",
+  ],
+  "signInHint": [
+    "Введите номер телефона, чтобы войти или зарегистрировать компанию.",
+    "Кіру немесе компанияны тіркеу үшін телефон нөмірін енгізіңіз.",
+    "Enter your phone number to sign in or register a company.",
+  ],
+  "otp": ["Подтвердите номер", "Нөмірді растаңыз", "Confirm your number"],
+  "otpHint": [
+    "Мы отправили SMS-код на номер",
+    "SMS коды мына нөмірге жіберілді",
+    "We sent a code to",
+  ],
+  "passkey": [
+    "Войти с Passkey",
+    "Passkey арқылы кіру",
+    "Sign in with a passkey",
+  ],
+  "or": ["или", "немесе", "or"],
+  "getCode": ["Продолжить", "Жалғастыру", "Continue"],
+  "verifyCode": ["Подтвердить", "Растау", "Confirm"],
+  "changePhone": ["Изменить номер", "Нөмірді өзгерту", "Change phone number"],
+  "resend": ["Отправить код ещё раз", "Кодты қайта жіберу", "Send code again"],
+  "otpCode": ["SMS-код", "SMS коды", "SMS code"],
+  "loginPhone": ["Номер телефона", "Телефон нөмірі", "Phone number"],
+  "invalid_phone": [
+    "Укажите номер в международном формате.",
+    "Нөмірді халықаралық форматта енгізіңіз.",
+    "Enter an international phone number.",
+  ],
+  "invalid": [
+    "Проверьте код и повторите попытку.",
+    "Кодты тексеріп, қайталаңыз.",
+    "Check your code and try again.",
+  ],
+  "expired": [
+    "Срок действия кода истёк.",
+    "Кодтың жарамдылық мерзімі аяқталды.",
+    "The code has expired.",
+  ],
+  "too_many_attempts": [
+    "Запросите новый код после паузы.",
+    "Үзілістен кейін жаңа код сұраңыз.",
+    "Request a new code after the cooldown.",
+  ],
+  "rate_limited": [
+    "Слишком много запросов. Повторите позже.",
+    "Сұраулар тым көп. Кейінірек қайталаңыз.",
+    "Too many requests. Try again later.",
+  ],
+  "close": ["Закрыть", "Жабу", "Close"],
+};

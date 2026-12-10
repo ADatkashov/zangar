@@ -49,7 +49,11 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
                 continue;
             }
             Matcher m = AUTHORITY.matcher(pre.value().strip());
-            if (!m.matches() || !ROLES.contains(m.group(1))) offenders.add(where + " has an unexpected rule: " + pre.value());
+            boolean applicantPath = info.getPathPatternsCondition().getPatternValues().stream()
+                    .allMatch(p -> p.equals("/api/v1/business-onboarding") || p.startsWith("/api/v1/business-onboarding/"));
+            if (!m.matches() || (applicantPath ? !"ROLE_business_applicant".equals(m.group(1)) : !ROLES.contains(m.group(1)))) {
+                offenders.add(where + " has an unexpected rule: " + pre.value());
+            }
         }
         assertThat(checked).as("operations checked").isGreaterThan(40);
         assertThat(offenders).as("endpoints without an explicit single role").isEmpty();

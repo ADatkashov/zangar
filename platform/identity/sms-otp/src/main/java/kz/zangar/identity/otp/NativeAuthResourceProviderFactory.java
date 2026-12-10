@@ -210,6 +210,10 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
 
         /** Mirrors the browser flow's "conditional-user-role + deny" gate, which the native path never runs. */
         private static boolean holdsRequiredRole(Gate g, UserModel user) {
+            // A verified applicant may receive a Business-client token without the business role.
+            // Home Services still checks its own activated membership before granting partner access.
+            if ("zangar-business".equals(g.client().getClientId()) && g.cfg().allowRegistration()
+                    && "true".equals(g.client().getAttribute("zangar.business.enrollment"))) return true;
             String name = g.client().getAttribute(ROLE_ATTRIBUTE);
             if (name == null || name.isBlank()) return true;
             var role = g.realm().getRole(name.strip());

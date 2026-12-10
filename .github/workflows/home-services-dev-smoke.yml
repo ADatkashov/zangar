@@ -5,6 +5,10 @@ name: Home Services DEV Smoke
 on:
   workflow_dispatch:
     inputs:
+      business_onboarding:
+        description: Run the synthetic Business registration and moderation scenario
+        type: boolean
+        default: false
       expect_photos:
         description: "Require real object storage: the photo round trip must pass (otherwise 503 storage_not_configured is accepted)"
         type: boolean
@@ -45,8 +49,12 @@ jobs:
       - name: Wake Identity (Render Free may be asleep)
         run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
       - name: Real flow - create pending, retry, busy slot, partner confirms, consumer sees confirmed
+        if: ${{ !inputs.business_onboarding }}
         run: |
           set -o pipefail
           if [ "${{ inputs.expect_photos }}" = "true" ]; then export HS_EXPECT_PHOTOS=1; fi
           python -u services/home-services/ops/dev_smoke.py 2>&1 | tee /tmp/hs-smoke.log
           { echo '### Home Services DEV smoke (Render Free)'; grep -E 'STEP|DEV_HS_SMOKE_RESULT' /tmp/hs-smoke.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Real Business enrollment, storage, rejection, resubmission and activation
+        if: ${{ inputs.business_onboarding }}
+        run: python -u services/home-services/ops/dev_business_onboarding.py

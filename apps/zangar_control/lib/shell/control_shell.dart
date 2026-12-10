@@ -1,3 +1,4 @@
+import '../applications/applications_api.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../catalog/catalog_api.dart';
@@ -25,6 +26,7 @@ class ControlShell extends StatefulWidget {
     required this.support,
     this.orders,
     this.catalog,
+    this.applications,
     required this.settings,
     required this.onSignOut,
   });
@@ -37,6 +39,7 @@ class ControlShell extends StatefulWidget {
 
   /// Services, categories and clients; shown inside the directory when the app provides it.
   final CatalogApi? catalog;
+  final ApplicationsApi? applications;
   final AppSettings settings;
   final VoidCallback onSignOut;
 
@@ -93,7 +96,7 @@ class _ControlShellState extends State<ControlShell> {
         key: const Key('tab-body-support'),
         api: widget.support,
       ),
-      _Section.partners => DirectoryScreen(partners: widget.partners, catalog: widget.catalog),
+      _Section.partners => DirectoryScreen(partners: widget.partners, catalog: widget.catalog, applications: widget.applications),
       _Section.profile => ProfileScreen(
         settings: widget.settings,
         onSignOut: widget.onSignOut,

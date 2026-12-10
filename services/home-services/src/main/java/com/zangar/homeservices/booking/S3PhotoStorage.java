@@ -10,6 +10,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -63,6 +66,36 @@ final class S3PhotoStorage implements PhotoStorage {
         String path = path(key);
         String query = signer.presignQuery("GET", host(), path, Map.of(), (int) ttl.toSeconds(), now);
         return new UploadTarget(endpoint.getScheme() + "://" + host() + path + "?" + query, now.plus(ttl));
+    }
+
+    @Override public void putImage(String key, String contentType, byte[] bytes) {
+        String path = path(key);
+        var headers = signer.signBody("PUT", host(), path, Map.of("content-type", contentType), clock.instant(), bytes);
+        var request = HttpRequest.newBuilder(URI.create(endpoint.getScheme() + "://" + host() + path))
+                .timeout(Duration.ofSeconds(10)).PUT(HttpRequest.BodyPublishers.ofByteArray(bytes));
+        headers.forEach(request::header);
+        int status = exchangeStatus(request.build(), 10);
+        if (status / 100 != 2) throw unavailable(status);
+    }
+
+    @Override public void deleteImage(String key) {
+        int status = exchangeStatus(request("DELETE", key, Map.of()).build(), 5);
+        if (status != 404 && status / 100 != 2) throw unavailable(status);
+    }
+
+    private int exchangeStatus(HttpRequest request, int timeoutSeconds) {
+        // Java 21's request timeout may end at the response headers.
+        var exchange = http.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+        try {
+            return exchange.get(timeoutSeconds, TimeUnit.SECONDS).statusCode();
+        } catch (ExecutionException | TimeoutException e) {
+            exchange.cancel(true);
+            throw unavailable(-1);
+        } catch (InterruptedException e) {
+            exchange.cancel(true);
+            Thread.currentThread().interrupt();
+            throw unavailable(-1);
+        }
     }
 
     @Override public boolean exists(String key, long sizeBytes) { return head(key) == sizeBytes; }

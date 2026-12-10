@@ -14,6 +14,7 @@ class Strings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'welcomeTagline': 'Развивайте свой бизнес вместе с ZANGAR',
       'overview': 'Обзор',
       'organizationServices': 'Сервисы организации',
       'homeServices': 'Домашние услуги',
@@ -217,6 +218,7 @@ class Strings {
       'sAssigned': 'Мастер назначен',
     },
     'kk': {
+      'welcomeTagline': 'Бизнесіңізді ZANGAR-мен бірге дамытыңыз',
       'overview': 'Шолу',
       'organizationServices': 'Ұйым сервистері',
       'homeServices': 'Үй қызметтері',
@@ -420,6 +422,7 @@ class Strings {
       'sAssigned': 'Шебер тағайындалды',
     },
     'en': {
+      'welcomeTagline': 'Grow your business with ZANGAR',
       'overview': 'Overview',
       'organizationServices': 'Organization services',
       'homeServices': 'Home Services',

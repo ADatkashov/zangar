@@ -49,6 +49,9 @@ def desired_state(env):
         if CONTROL_DEV_SMS and c["clientId"] == "zangar-control":   # same DEV-only exception as the browser flow (ADR-007 / ADR-009 amendments)
             c["attributes"]["zangar.native.otp"] = "true"
             c["attributes"]["zangar.required.role"] = "control"
+        if c["clientId"] == "zangar-business":
+            enrollment = env == "dev" or (env == "local" and os.getenv("ZANGAR_LOCAL_ENROLLMENT_TEST") == "1")
+            c["attributes"]["zangar.business.enrollment"] = str(enrollment).lower()
         clients.append(c)
     validate(env, realm, clients)
     return realm, clients
@@ -59,6 +62,10 @@ def validate(env, realm, clients):
     errors = []
     for c in clients:
         cid = c["clientId"]
+        if c["attributes"].get("zangar.business.enrollment") == "true" and (
+            cid != "zangar-business" or env not in ("dev", "local")
+        ):
+            errors.append("Business enrollment is enabled only on the Business client in DEV/local")
         if "{{" in json.dumps(c):
             errors.append(f"{cid}: unresolved placeholder")
         if not c.get("publicClient") or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled") or c.get("serviceAccountsEnabled"):
@@ -309,7 +316,8 @@ def flow_spec(client):
     business/pro: SSO + phone OTP WITHOUT self-registration (accounts must exist and hold the role) + role gate.
     control: NO SSO, password + TOTP (MFA) every time, role gate; accounts are provisioned by an identity admin."""
     role = client["x-zangar"]["requiredRole"]
-    alias = f"zangar-browser-{role}"
+    enrollment = role == "business" and client.get("attributes", {}).get("zangar.business.enrollment") == "true"
+    alias = "zangar-browser-business-enrollment" if enrollment else f"zangar-browser-{role}"
 
     def phone(register):
         cfg = {"otp.allow.registration": "true" if register else "false", **OTP_CONFIG}
@@ -330,11 +338,11 @@ def flow_spec(client):
     else:
         login = [("sub", f"{alias} login", "REQUIRED", [
             ("ex", "auth-cookie", "ALTERNATIVE", None),
-            ("sub", f"{alias} credentials", "ALTERNATIVE", [phone(register=(role == "consumer"))]),
+            ("sub", f"{alias} credentials", "ALTERNATIVE", [phone(register=(role == "consumer" or enrollment))]),
             # Passkey (usernameless WebAuthn, user verification required): signs in an EXISTING account only, never creates one.
             # The role gate below still applies to it. Operators (control) keep password + TOTP only.
             ("sub", f"{alias} passkey", "ALTERNATIVE", [("ex", "webauthn-authenticator-passwordless", "REQUIRED", None)])])]
-    if role == "consumer":
+    if role == "consumer" or enrollment:
         return alias, login
     gate = ("sub", f"{alias} gate", "CONDITIONAL", [
         ("ex", "conditional-user-role", "REQUIRED", {"alias": f"{alias}-needs-{role}", "config": {"condUserRole": role, "negate": "true"}}),

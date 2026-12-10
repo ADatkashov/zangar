@@ -1,3 +1,4 @@
+import 'applications/applications_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
@@ -25,6 +26,7 @@ Future<void> main() async {
   final support = HttpSupportApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final orders = HttpControlOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final catalog = HttpCatalogApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(ControlApp(auth: auth, api: api, partners: partners, support: support, orders: orders, catalog: catalog, settings: settings));
+  final applications = ApplicationsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  runApp(ControlApp(applications: applications, auth: auth, api: api, partners: partners, support: support, orders: orders, catalog: catalog, settings: settings));
   await auth.bootstrap();
 }

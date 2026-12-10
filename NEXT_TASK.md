@@ -1,5 +1,13 @@
 # Next task
 
+## Business onboarding checkpoint (2026-12-10)
+
+- Work is in PR #179, branch `codex/business-onboarding`, separate from the Client/catalog branch. Scope covers the ten supplied Business screens including activation confirmation, Home Services onboarding and Control moderation.
+- DEV Business Keycloak adds a separate browser flow with phone enrollment and the existing Passkey alternative. Verified applicants get ordinary scoped tokens with no new elevated Keycloak role. The Home Services resource server authorizes partner access for Business-client tokens only after transactional activation and linked tenant membership. Existing Keycloak Business roles and linked partners retain their route.
+- Flyway V17 adds a subject-owned application, an identifier claim for live submissions, and append-only moderation history. Rejection allows editing the saved draft, and approval atomically creates a partner and member after Control confirms representative authority. Contract 1.21.0 documents the applicant and Control endpoints. Logos use validated server uploads to the existing private storage and short-lived read URLs.
+- DEV consent is explicitly a synthetic fixture. Approved production documents may be supplied as `zangar.business.policy.version`, `zangar.business.policy.terms-url` and `zangar.business.policy.privacy-url`. Production still needs its real SMS provider, legal approval, credential rotation and environment readiness. Do not enter personal data into DEV.
+- Verified on PR #179: Home Services integration tests, V17 runtime grants checks and real PostgreSQL passed on source `94d7288` (48605189962). Real Keycloak verified new native and browser Business sign-in without the elevated role (48605190074). The Android lint issue in the image picker was addressed by building Business with JDK 21. CodeRabbit follow-up added policy reload, bounded storage, paginated Control review and stricter grants checks. No merge, DEV migration or device acceptance is recorded at this checkpoint. Next action: verify the checks on the final head, merge under AGENTS.md, deploy Home Services before enabling the DEV Keycloak flow, then run the two real DEV onboarding scenarios and deliver the APK and screenshots.
+
 ## Client screen 3 — Service details
 
 - Scope: Client service details ("Детали услуги") and the Home Services backend it needs. #174 (backend V16, 10 operations, API 1.19.0, details screen, design components), #175 (fit to the supplied reference) and #176 (DEV capture input `verify_details`) are squash-merged with green CI; main at the time of writing includes `f5fcb1d`. #174 had 10 CodeRabbit findings, all fixed and resolved before merging.
