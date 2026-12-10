@@ -329,7 +329,152 @@ def capture_client_details(package, output):
     print("Service details screen opened and captured", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False):
+def label_dump(package):
+    """Visible labels for the log when a step times out. Only used after sign-in: the OTP field is never on screen then."""
+    seen = []
+    for node in nodes(package):
+        for attribute in ("text", "content-desc"):
+            for line in node.get(attribute, "").splitlines():
+                line = line.strip()
+                if line and line not in seen:
+                    seen.append(line)
+    print("Visible labels: " + " | ".join(seen[:60]), flush=True)
+
+
+def toggle_variants(package, output, name, ready):
+    """Light Russian, dark Russian, Kazakh and English captures of the current checkout screen, then back to light Russian."""
+    capture_png(output.with_name(f"{output.stem}-{name}{output.suffix}"))
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(4)
+    capture_png(output.with_name(f"{output.stem}-{name}-dark{output.suffix}"))
+    adb("shell", "cmd", "uimode", "night", "no")
+    for code, locale in (("kk", "kk-KZ"), ("en", "en-US")):
+        adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", locale)
+        time.sleep(4)
+        capture_png(output.with_name(f"{output.stem}-{name}-{code}{output.suffix}"))
+    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
+    wait_for(package, ready, f"Russian {name} screen", 60)
+
+
+def free_slot(tree):
+    """First bookable time chip of the open time sheet ("14:00"; a busy one carries the "Занято" mark in its label)."""
+    for node in tree:
+        label = node.get("text", "") or node.get("content-desc", "")
+        if node.get("clickable") == "true" and re.fullmatch(r"\d{2}:\d{2}", label.strip()):
+            return node
+    return None
+
+
+def day_chips(tree):
+    """Day chips of the time sheet: weekday and number in one node."""
+    chips = []
+    for node in tree:
+        label = node.get("content-desc", "") or node.get("text", "")
+        if node.get("clickable") == "true" and re.fullmatch(r"[^\n]{1,4}\n\d{1,2}", label.strip()):
+            chips.append(node)
+    return chips
+
+
+ORDER_NUMBER = re.compile(r"Z-\d{6,}")
+
+
+def restart(package):
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+
+
+def capture_client_checkout(package, output):
+    """Real checkout E2E on DEV: service -> time -> description -> urgent -> address -> confirm -> order placed -> track -> Home ->
+    restart -> the order is listed once. The address is typed by hand so the run does not depend on the public geocoder."""
+    try:
+        _checkout_flow(package, output)
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
+
+
+def _checkout_flow(package, output):
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(10)  # Home loads its featured cards from the API
+    tap(wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120))
+    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details", 120)
+    tap(labelled(nodes(package), {"Заказать услугу"}))
+    on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None
+    wait_for(package, on_details, "checkout details", 60)
+    time.sleep(3)
+    toggle_variants(package, output, "1-details", on_details)
+
+    # time: tomorrow's first free slot (today may have none left), then the description and urgency
+    tap(wait_for(package, lambda tree: containing(tree, "Выберите дату"), "date and time field"))
+    sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
+    wait_for(package, sheet, "time sheet", 30)
+    chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
+    tap(chips[1])
+    tap(wait_for(package, free_slot, "free time slot", 60))
+    wait_for(package, lambda tree: containing(tree, " – ") if labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
+    tap(wait_for(package, editable, "description field"))
+    enter("E2E_checkout_check")
+    hide_keyboard()
+    urgent = wait_for(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch", 30)
+    tap(urgent)
+    time.sleep(2)
+    capture_png(output.with_name(output.stem + "-1-details-filled" + output.suffix))
+    tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
+
+    # address: typed by hand
+    on_address = lambda tree: labelled(tree, {"Адрес выполнения"}) is not None
+    wait_for(package, on_address, "address step", 60)
+    time.sleep(6)  # tiles come from the public OSM server
+    toggle_variants(package, output, "2-address", on_address)
+    tap(wait_for(package, lambda tree: containing(tree, "Укажите адрес"), "address field", 30))
+    tap(wait_for(package, editable, "address search field", 30))
+    enter("Abaya_1")
+    time.sleep(3)
+    hide_keyboard()
+    tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
+    wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
+    capture_png(output.with_name(output.stem + "-2-address-filled" + output.suffix))
+    tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
+
+    # confirmation
+    on_confirm = lambda tree: labelled(tree, {"Подтвердить заказ"}) is not None
+    wait_for(package, on_confirm, "confirmation step", 60)
+    toggle_variants(package, output, "3-confirm", on_confirm)
+    tap(labelled(nodes(package), {"Подтвердить заказ"}))
+
+    # order placed: the number comes from the server
+    placed = lambda tree: labelled(tree, {"Заказ оформлен!"}) is not None
+    wait_for(package, placed, "order placed", 120)
+    number = wait_for(package, lambda tree: next((m.group(0) for n in tree for a in ("text", "content-desc") if (m := ORDER_NUMBER.search(n.get(a, "")))), None), "order number", 30)
+    print(f"Order placed with number {number}", flush=True)
+    time.sleep(3)
+    toggle_variants(package, output, "4-placed", placed)
+
+    # track: the existing order screen, then back to the placed screen; the device back key goes Home, never to a resubmission
+    tap(labelled(nodes(package), {"Отслеживать заказ"}))
+    wait_for(package, lambda tree: containing(tree, "Ожидает подтверждения"), "existing order screen", 60)
+    time.sleep(2)
+    capture_png(output.with_name(output.stem + "-5-order" + output.suffix))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    wait_for(package, placed, "placed screen after back", 30)
+    tap(labelled(nodes(package), {"На главную"}))
+    wait_for(package, lambda tree: labelled(tree, HOME_LABELS["client"]) is not None and labelled(tree, {"Заказать услугу"}) is None, "Client Home", 60)
+
+    # restart: the order is still there exactly once
+    restart(package)
+    wait_for(package, lambda tree: labelled(tree, {"Заказы"}), "navigation after restart", 90)
+    tap(labelled(nodes(package), {"Заказы"}))
+    wait_for(package, lambda tree: containing(tree, number), "the new order in the list after restart", 90)
+    time.sleep(2)
+    capture_png(output.with_name(output.stem + "-6-orders-after-restart" + output.suffix))
+    count = sum(1 for n in nodes(package) if number in (n.get("text", "") + n.get("content-desc", "")))
+    if count != 1:
+        raise RuntimeError(f"Order {number} is listed {count} times")
+    print("DEV checkout: order created once, shown after restart", flush=True)
+
+
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -390,6 +535,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_catalog(package, output.with_name(output.stem.replace("-home", "-catalog") + output.suffix))
             return
 
+        if verify_checkout:
+            capture_client_checkout(package, output.with_name(output.stem.replace("-home", "-checkout") + output.suffix))
+            return
+
         if verify_details:
             adb("shell", "cmd", "uimode", "night", "no")
             time.sleep(10)  # Home loads its featured cards from the API
@@ -417,13 +566,16 @@ if __name__ == "__main__":
     parser.add_argument("--verify-favorites", action="store_true")
     parser.add_argument("--verify-catalog", action="store_true")
     parser.add_argument("--verify-details", action="store_true")
+    parser.add_argument("--verify-checkout", action="store_true")
     args = parser.parse_args()
+    if args.verify_checkout and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details):
+        parser.error("--verify-checkout requires the Client role and a separate capture")
     if args.verify_details and (args.role != "client" or args.verify_favorites or args.verify_catalog):
         parser.error("--verify-details requires the Client role and a separate capture")
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
