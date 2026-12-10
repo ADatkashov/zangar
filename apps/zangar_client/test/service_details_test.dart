@@ -63,8 +63,8 @@ void main() {
     expect(find.byKey(const Key('details-title')), findsOneWidget);
     expect(find.text('Установка, замена и подключение смесителей'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
-    expect(find.text('4,9'), findsNWidgets(2)); // the service and the master are separate figures
-    expect(find.text('328 отзывов'), findsNWidgets(2));
+    expect(find.text('4,9'), findsOneWidget);
+    expect(find.text('328 отзывов'), findsOneWidget);
     expect(find.text('Гарантия до 12 мес'), findsOneWidget);
     expect(find.text('В удобное время'), findsOneWidget);
     expect(find.text('Прозрачная цена'), findsOneWidget);
