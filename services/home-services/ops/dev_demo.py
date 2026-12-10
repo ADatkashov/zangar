@@ -343,7 +343,9 @@ def faucet_reset():
     out = []
     for x in mine:
         if x.get("title") == DETAILS_TITLE and x.get("active", True):
-            st, _b = call("POST", f"/api/v1/partner/services/{x['id']}/deactivate", p); out.append({"id": x["id"], "status": st})
+            st, _b = call("POST", f"/api/v1/partner/services/{x['id']}/deactivate", p)
+            expect(st == 200, f"deactivate {x['id']} failed: {st} (deactivations already done stay; run the mode again)")
+            out.append({"id": x["id"], "status": st})
     print("DEMO_RESULT", json.dumps({"deactivated": out}))
 
 

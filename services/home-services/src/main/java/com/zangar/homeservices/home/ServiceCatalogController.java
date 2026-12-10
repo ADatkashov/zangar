@@ -142,7 +142,7 @@ class ServiceCatalogController {
         String where = """
                 o.active AND o.city = :city
                   AND (CAST(:category AS uuid) IS NULL OR o.category_id = :category)
-                  AND (o.category_id IS NULL OR c.active)
+                  AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities))))
                   AND (:query = '' OR strpos(lower(concat_ws(' ', o.title, o.title_kk, o.title_en, o.summary, o.summary_kk, o.summary_en)), lower(:query)) > 0)
                 """;
         long total = jdbc.sql("SELECT count(*) FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id WHERE " + where)

@@ -30,9 +30,9 @@ class _HomeShellState extends State<HomeShell> {
 
   /// The one catalog: a category tile or the search bar on Home opens it with that category or the focused search field.
   void _openCatalog({String? category, bool focusSearch = false}) {
-    if (category != null || focusSearch) {
-      setState(() => _request = CatalogRequest(category: category, focusSearch: focusSearch));
-    }
+    // Every entry from Home is explicit and starts from what Home asked for ("Все" resets to the category list);
+    // switching to the tab with the bottom bar keeps the tab's own state.
+    setState(() => _request = CatalogRequest(category: category, focusSearch: focusSearch));
     _go(1);
   }
 

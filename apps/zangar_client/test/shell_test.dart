@@ -41,6 +41,19 @@ void main() {
       expect(find.byKey(const Key('catalog-results-title')), findsOneWidget);
     });
 
+    testWidgets('"Все" on Home starts from the category list even after a category was opened before', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+      await t.tap(find.byKey(const Key('category-tile-k1')));
+      await pause(t);
+      expect(find.byKey(const Key('service-el')), findsOneWidget);
+      await t.tap(find.byKey(const Key('catalog-back')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('all-categories')));
+      await pause(t);
+      expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
+      expect(find.byKey(const Key('service-el')), findsNothing);
+    });
+
     testWidgets('the home search bar opens the catalog search, and a query lists matching services', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);

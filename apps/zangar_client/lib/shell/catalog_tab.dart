@@ -414,7 +414,14 @@ class _CatalogTabState extends State<CatalogTab> {
         }
         if (services) {
           final item = _catalog.services[index];
-          final shown = widget.home?.favoriteOverride(item.id) ?? item.favorite;
+          final override = widget.home?.favoriteOverride(item.id);
+          final shown = override ?? item.favorite;
+          if (override != null && override != item.favorite) {
+            // The tap was made elsewhere (details, Home): fold it into the loaded list so it outlives Home's reload.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _catalog.markFavorite(item.id, override);
+            });
+          }
           return Padding(
             padding: EdgeInsets.only(bottom: u(12)),
             child: _ServiceCard(
