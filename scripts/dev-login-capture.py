@@ -31,7 +31,9 @@ def adb(*args, payload=None, timeout=30):
         ["adb", *args], input=payload, capture_output=True, timeout=timeout, check=False
     )
     if result.returncode:
-        raise RuntimeError("Android emulator command failed")
+        # Name the failing command (never stdin payloads: phone and code digits travel there) and the tool's own message.
+        err = result.stderr.decode("utf-8", "replace").strip().replace("\n", " ")[:160]
+        raise RuntimeError(f"Android emulator command failed: adb {' '.join(args[:5])} -> {result.returncode} {err}")
     return result.stdout
 
 
