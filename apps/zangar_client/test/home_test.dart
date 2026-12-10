@@ -127,7 +127,11 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('all-categories')));
     await pause(t);
-    expect(find.byKey(const Key('home-services')), findsOneWidget);
+    expect(find.byKey(const Key('catalog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('catalog-back')));
+    await pause(t);
+    expect(find.byKey(const Key('super-home')), findsOneWidget);
+    expect(find.byKey(const Key('all-categories')), findsOneWidget);
   });
 
   testWidgets('a popular card opens its service', (t) async {

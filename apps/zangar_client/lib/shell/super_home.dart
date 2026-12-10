@@ -12,17 +12,18 @@ import '../ui/strings_booking.dart' show formatPrice;
 import 'notifications_screen.dart';
 import 'scope.dart';
 
-Future<void> openHomeServices(BuildContext context, {String query = '', String? category}) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(initialQuery: query, initialCategory: category)),
+Future<void> openHomeServices(BuildContext context, {String query = '', String? category, Future<List<ServiceOffer>> Function(String? category)? loadServices}) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(initialQuery: query, initialCategory: category, loadServices: loadServices)),
     );
 
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
 class SuperHome extends StatefulWidget {
-  const SuperHome({super.key, required this.onOpenOrders, this.active = true});
+  const SuperHome({super.key, required this.onOpenOrders, this.onOpenCatalog, this.active = true});
 
   /// Kept for the shell contract (the Orders tab); Home itself no longer lists orders.
   final VoidCallback onOpenOrders;
   final bool active;
+  final VoidCallback? onOpenCatalog;
 
   @override
   State<SuperHome> createState() => _SuperHomeState();
@@ -184,7 +185,7 @@ class _SuperHomeState extends State<SuperHome> {
         SizedBox(height: u(banners.length > 1 ? 12 : 26)),
       ],
       if (categories.isNotEmpty) ...[
-        ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => openHomeServices(context)),
+        ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: widget.onOpenCatalog ?? () => openHomeServices(context)),
         SizedBox(height: u(18)),
         for (var i = 0; i < categories.length; i += 4) ...[
           if (i > 0) SizedBox(height: u(19)),

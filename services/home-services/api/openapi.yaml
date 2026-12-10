@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.17.0
+  version: 1.18.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -18,6 +18,44 @@ servers:
 security:
   - bearer: []
 paths:
+  /api/v1/me/catalog/categories:
+    get:
+      operationId: listClientCatalogCategories
+      summary: Localized category catalog, filters and public review aggregates (consumer)
+      description: Category names and descriptions in all supported languages and active local service titles are searched as literal case-insensitive substrings.
+      parameters:
+        - {name: city, in: query, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: query, in: query, schema: {type: string, maxLength: 120}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ClientCatalogPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/reviews/{id}/publication:
+    put:
+      operationId: setReviewPublication
+      summary: Allow or revoke inclusion of an existing review in public catalog aggregates (Control)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [published]
+              properties:
+                published: {type: boolean}
+      responses:
+        '204': {description: Publication updated}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
   /api/v1/services:
     get:
       operationId: listServices
@@ -731,6 +769,25 @@ paths:
       responses:
         '204': {description: Published}
         '409': {description: not_uploaded}
+  /api/v1/control/categories/{id}/image:
+    post:
+      operationId: requestCategoryImageUpload
+      summary: Control - upload URL for a Home category image
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
+        '404': {description: category_not_found}
+        '503': {description: storage_not_configured}
+  /api/v1/control/categories/{id}/image/confirm:
+    post:
+      operationId: confirmCategoryImage
+      summary: Control - publish the category image once the storage holds the object
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '204': {description: Published}
+        '409': {description: not_uploaded}
   /api/v1/control/services/{id}/featured:
     put:
       operationId: setServiceFeatured
@@ -824,6 +881,38 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    ClientCatalogPage:
+      type: object
+      required: [city, filters, items, hasMore]
+      properties:
+        city: {type: string}
+        filters:
+          type: array
+          description: All available category filters for the city, independent of the search and page.
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: {type: string, format: uuid}
+              title: {type: string}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ClientCatalogCategory'}
+        hasMore: {type: boolean}
+    ClientCatalogCategory:
+      type: object
+      required: [id, slug, title, description, icon, imageUrl, rating, reviewCount, sortOrder, available]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        title: {type: string}
+        description: {type: string}
+        icon: {type: [string, 'null']}
+        imageUrl: {type: [string, 'null'], format: uri}
+        rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
+        reviewCount: {type: integer, format: int64, minimum: 0}
+        sortOrder: {type: integer}
+        available: {type: boolean}
     ImageSpec:
       type: object
       required: [contentType, sizeBytes]

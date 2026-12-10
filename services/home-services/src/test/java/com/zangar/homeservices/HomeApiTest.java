@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.zangar.homeservices.booking.PhotoStorage;
 import java.time.Instant;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -234,5 +235,131 @@ class HomeApiTest extends IntegrationBase {
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/control/banners/" + banner + "/image").with(BookingApiTest.as("b", "business")).contentType("application/json").content(spec))
                 .andExpect(status().isForbidden());
+    }
+
+    private static final String CATALOG = "/api/v1/me/catalog/categories";
+    private static final String PLUMBING = "3f1c0001-0000-4000-8000-000000000002";
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void catalogSearchUsesCityLocaleAndCategoryWithoutChangingHome() throws Exception {
+        String city = isolatedCity();
+        String me = consumerIn(city);
+        String otherCity = isolatedCity();
+        String biz = partner();
+        String local = offer(biz, city, "Замена сифона", 3000);
+        String remote = offer(biz, otherCity, "Монтаж сифончика", 3000);
+        jdbc.sql("UPDATE service_offer SET category_id = CAST(:category AS uuid) WHERE id IN (CAST(:local AS uuid), CAST(:remote AS uuid))")
+                .param("category", PLUMBING).param("local", local).param("remote", remote).update();
+        jdbc.sql("INSERT INTO service_category(id, title_ru, title_kk, title_en, cities, active) VALUES "
+                + "(gen_random_uuid(), 'СИФОН', 'СИФОН', 'Private', ARRAY[:city], false),"
+                + "(gen_random_uuid(), 'СИФОН', 'СИФОН', 'Remote', ARRAY[:other], true)")
+                .param("city", city).param("other", otherCity).update();
+
+        mvc.perform(get(CATALOG).param("query", "СиФоН").param("lang", "en")
+                        .with(BookingApiTest.as(me, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.city").value(city))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].slug").value("plumbing"))
+                .andExpect(jsonPath("$.items[0].title").value("Plumbing"))
+                .andExpect(jsonPath("$.items[0].rating").doesNotExist())
+                .andExpect(jsonPath("$.items[0].reviewCount").value(0))
+                .andExpect(jsonPath("$.filters[?(@.title==\"Private\" || @.title==\"Remote\")]").isEmpty());
+        mvc.perform(get(CATALOG).param("query", "ТАЗАЛАУ").param("lang", "kk")
+                        .with(BookingApiTest.as(me, "consumer")))
+                .andExpect(jsonPath("$.items[0].title").value("Тазалау"));
+        mvc.perform(get(CATALOG).param("query", "сифон").param("categoryId", "3f1c0001-0000-4000-8000-000000000001")
+                        .with(BookingApiTest.as(me, "consumer")))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get(CATALOG).param("query", "сифончик").with(BookingApiTest.as(me, "consumer")))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get(CATALOG).param("query", "%").with(BookingApiTest.as(me, "consumer")))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get(CATALOG).param("page", "1").param("size", "1").with(BookingApiTest.as(me, "consumer")))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].slug").value("electrical"))
+                .andExpect(jsonPath("$.hasMore").value(true));
+        mvc.perform(get(CATALOG).param("page", "10000").param("size", "1").with(BookingApiTest.as(me, "consumer")))
+                .andExpect(jsonPath("$.hasMore").value(false));
+    }
+
+    @Test
+    void catalogEnforcesRolesAndValidatedParameters() throws Exception {
+        mvc.perform(get(CATALOG)).andExpect(status().isUnauthorized());
+        mvc.perform(get(CATALOG).with(BookingApiTest.as("catalog-business", "business"))).andExpect(status().isForbidden());
+        var consumer = BookingApiTest.as("catalog-consumer", "consumer");
+        mvc.perform(get(CATALOG).param("size", "0").with(consumer)).andExpect(status().isBadRequest());
+        mvc.perform(get(CATALOG).param("categoryId", "bad").with(consumer)).andExpect(status().isBadRequest());
+        mvc.perform(get(CATALOG).param("lang", "bad").with(consumer)).andExpect(status().isBadRequest());
+        mvc.perform(get(CATALOG).param("query", "a".repeat(121)).with(consumer)).andExpect(status().isBadRequest());
+        mvc.perform(get(CATALOG).param("city", "catalog-missing-city").with(consumer)).andExpect(status().isNotFound());
+    }
+
+    private String reviewFixture(String offerId, int rating, boolean published) {
+        String reviewId = UUID.randomUUID().toString();
+        String bookingId = UUID.randomUUID().toString();
+        jdbc.sql("""
+                INSERT INTO booking_request(id, offer_id, partner_id, consumer_subject, slot_start, street,
+                                            apartment, status, idempotency_key)
+                SELECT CAST(:booking AS uuid), id, partner_id, :booking, current_timestamp, 'Test street',
+                       '1', 'completed', :booking
+                FROM service_offer WHERE id = CAST(:offer AS uuid)
+                """).param("booking", bookingId).param("offer", offerId).update();
+        jdbc.sql("""
+                INSERT INTO review(id, booking_id, consumer_subject, rating, published)
+                VALUES (CAST(:review AS uuid), CAST(:booking AS uuid), :booking, :rating, :published)
+                """).param("review", reviewId).param("booking", bookingId)
+                .param("rating", rating).param("published", published).update();
+        return reviewId;
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void catalogCountsOnlyPublishedReviewsInTheSelectedCity() throws Exception {
+        String biz = partner();
+        String localCity = isolatedCity();
+        String me = consumerIn(localCity);
+        String local = offer(biz, localCity, "Fixture A", 3000);
+        String remote = offer(biz, isolatedCity(), "Fixture B", 3000);
+        jdbc.sql("UPDATE service_offer SET category_id = CAST(:category AS uuid) WHERE id IN (CAST(:local AS uuid), CAST(:remote AS uuid))")
+                .param("category", PLUMBING).param("local", local).param("remote", remote).update();
+        reviewFixture(remote, 1, true);
+        reviewFixture(local, 5, true);
+        String second = reviewFixture(local, 2, false);
+        var request = get(CATALOG).param("categoryId", PLUMBING).with(BookingApiTest.as(me, "consumer"));
+        mvc.perform(request).andExpect(jsonPath("$.items[0].rating").value(5.0))
+                .andExpect(jsonPath("$.items[0].reviewCount").value(1));
+        String path = "/api/v1/control/reviews/" + second + "/publication";
+        String publication = "{\"published\":true}";
+        mvc.perform(put(path).with(BookingApiTest.as(me, "consumer")).contentType("application/json").content(publication))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(path).with(BookingApiTest.control()).contentType("application/json").content(publication))
+                .andExpect(status().isNoContent());
+        mvc.perform(request).andExpect(jsonPath("$.items[0].rating").value(3.5))
+                .andExpect(jsonPath("$.items[0].reviewCount").value(2));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void categoryCoverPublishesOnlyAfterConfirmedUpload() throws Exception {
+        String path = "/api/v1/control/categories/" + PLUMBING + "/image";
+        String spec = "{\"contentType\":\"image/jpeg\",\"sizeBytes\":1234}";
+        JsonNode response = body(mvc.perform(post(path).with(BookingApiTest.control())
+                        .contentType("application/json").content(spec))
+                .andExpect(status().isOk()).andReturn());
+        String revision = response.get("revision").asString();
+        String object = "catalog/categories/" + PLUMBING + "/" + revision;
+        assertThat(response.get("uploadUrl").asString()).isEqualTo("https://storage.test/put/" + object);
+        mvc.perform(post(path + "/confirm").with(BookingApiTest.control()).contentType("application/json")
+                .content(withRevision(spec, revision))).andExpect(status().isConflict());
+        STORED.add(object);
+        try {
+            mvc.perform(post(path + "/confirm").with(BookingApiTest.control()).contentType("application/json")
+                    .content(withRevision(spec, revision))).andExpect(status().isNoContent());
+            mvc.perform(get(CATALOG).param("categoryId", PLUMBING).with(BookingApiTest.as("img-catalog", "consumer")))
+                    .andExpect(jsonPath("$.items[0].imageUrl").value("https://storage.test/view/" + object));
+        } finally {
+            STORED.remove(object);
+        }
     }
 }

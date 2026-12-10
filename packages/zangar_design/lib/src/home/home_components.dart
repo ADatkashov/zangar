@@ -349,7 +349,8 @@ class ZPopularCard extends StatelessWidget {
 
 /// Bottom navigation in the Home design: filled indigo icon and bold label for the active tab, outlined dark icons for the others.
 class ZHomeNavBar extends StatelessWidget {
-  const ZHomeNavBar({super.key, required this.items, required this.index, required this.onSelected});
+  const ZHomeNavBar({super.key, required this.items, required this.index, required this.onSelected, this.wrapLabels = false});
+  final bool wrapLabels;
   final List<ZHomeNavItem> items;
   final int index;
   final ValueChanged<int> onSelected;
@@ -383,7 +384,7 @@ class ZHomeNavBar extends StatelessWidget {
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(52), color: i == index ? c.accent : c.navIdle),
                           SizedBox(height: u(2)),
-                          Text(items[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: i == index ? FontWeight.w800 : FontWeight.w400, color: i == index ? c.accent : c.navIdle, height: 1.2)),
+                          Text(items[i].label, textAlign: TextAlign.center, maxLines: wrapLabels ? null : 1, overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: i == index ? FontWeight.w800 : FontWeight.w400, color: i == index ? c.accent : c.navIdle, height: 1.2)),
                         ]),
                       ),
                     ),

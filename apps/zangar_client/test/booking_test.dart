@@ -1,3 +1,4 @@
+import 'package:zangar_client/catalog/catalog_repository.dart';
 import 'dart:async';
 
 import 'package:zangar_client/shell/notification_center.dart';
@@ -15,7 +16,7 @@ import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 import 'support.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
-class FakeBackend implements ServiceCatalog, BookingApi, HomeApi {
+class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, CatalogRepository {
   FakeBackend({this.services = const [], this.listError, this.slotError, this.categories = const []});
 
   // ---- Home (test data only) ----
@@ -26,6 +27,39 @@ class FakeBackend implements ServiceCatalog, BookingApi, HomeApi {
   int unread = 0;
   int homeLoads = 0;
   String? homeLang;
+
+  @override
+  Future<CatalogPage> categoryPage({
+    required String language,
+    String? city,
+    required String query,
+    String? category,
+    required int page,
+  }) async {
+    final plumbing = switch (language) {
+      'en' => 'Plumbing',
+      _ => 'Сантехника',
+    };
+    final electrical = switch (language) {
+      'en' => 'Electrical',
+      _ => 'Электрика',
+    };
+    final rows = [
+      CatalogCategory(id: 'k1', title: plumbing, description: 'Test plumbing', reviewCount: 0),
+      CatalogCategory(id: 'k2', title: electrical, description: 'Test electrical', rating: 4.8, reviewCount: 2),
+    ];
+    return CatalogPage(
+      city: city ?? 'almaty',
+      filters: [for (final row in rows) CatalogFilter(row.id, row.title)],
+      items: [
+        for (final row in rows)
+          if ((category == null || category == row.id) &&
+              '${row.title} ${row.description}'.toLowerCase().contains(query.toLowerCase()))
+            row,
+      ],
+      hasMore: false,
+    );
+  }
 
   @override
   Future<HomeData> home(String lang) async {
@@ -235,10 +269,8 @@ void main() {
     expect(find.byKey(const Key('banner-cta')), findsNothing); // no invented banners, categories or prices
     await t.tap(find.byKey(const Key('tab-catalog')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('catalog-home-services')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('not-connected')), findsOneWidget);
-    expect(find.text('Каталог услуг пока не подключён'), findsOneWidget);
+    expect(find.byKey(const Key('catalog-error')), findsOneWidget);
+    expect(find.text('Не удалось загрузить услуги'), findsOneWidget);
     expect(find.text('Электрик'), findsNothing);
   });
 

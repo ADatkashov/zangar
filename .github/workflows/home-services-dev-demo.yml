@@ -6,7 +6,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [seed, home, confirm, retire]
+        options: [seed, home, catalog, confirm, retire]
         required: true
 permissions:
   contents: read
