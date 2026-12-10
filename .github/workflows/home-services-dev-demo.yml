@@ -6,7 +6,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [seed, home, catalog, details, confirm, retire]
+        options: [seed, home, catalog, details, services, faucet_reset, confirm, retire]
         required: true
 permissions:
   contents: read
