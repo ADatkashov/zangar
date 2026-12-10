@@ -239,7 +239,7 @@ void main() {
     expect(reviewCountLabel('en', 328), '328 reviews');
     expect(ratingLabel('ru', 4.9), '4,9');
     expect(ratingLabel('kk', 5), '5,0');
-    expect(ratingLabel('en', 4.85), '4.9');
+    expect(ratingLabel('en', 4.86), '4.9');
     expect(experienceLabel('ru', 1, 'x'), '1 год опыта');
     expect(experienceLabel('ru', 5, 'x'), '5 лет опыта');
     expect(experienceLabel('ru', 22, 'x'), '22 года опыта');

@@ -479,7 +479,7 @@ void main() {
     expect(find.byKey(const Key('slots-error')), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await pause(t);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byKey(const Key('details-back')));
     await pause(t);
     await t.tap(find.byType(BackButton)); // Home Services -> ZANGAR home
     await pause(t);
