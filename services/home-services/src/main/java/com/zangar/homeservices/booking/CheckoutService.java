@@ -88,14 +88,30 @@ public class CheckoutService {
         if (own.get().bookingId() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The photo already belongs to an order");
         }
-        if (repo.deleteOpenProblemPhoto(owner, id)) removeObject(own.get());
+        if (repo.deleteOpenProblemPhoto(owner, id)) {
+            removeObject(own.get());
+        } else if (repo.problemPhoto(id).map(x -> x.bookingId() != null).orElse(false)) {
+            // attached by an order created in the meantime
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The photo already belongs to an order");
+        }
     }
 
+    /** The object is removed only after the row deletion committed, so a rolled-back deletion never loses a stored object. */
     private void removeObject(ProblemPhoto p) {
-        try {
-            storage.deleteImage(p.storageKey());
-        } catch (RuntimeException e) {
-            log.warn("could not remove abandoned photo object {}", p.id()); // the row is gone; a leftover object is never served
+        Runnable remove = () -> {
+            try {
+                storage.deleteImage(p.storageKey());
+            } catch (RuntimeException e) {
+                log.warn("could not remove abandoned photo object {}", p.id()); // the row is gone; a leftover object is never served
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() { remove.run(); }
+                    });
+        } else {
+            remove.run();
         }
     }
 

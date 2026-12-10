@@ -317,7 +317,7 @@ class CheckoutController extends ChangeNotifier {
       slots = [for (final s in list) TimeSlot(s.start, available: s.available && s.start.isAfter(n))];
       slotsState = LoadState.ready;
       final picked = slot;
-      if (picked != null && slots.any((s) => s.start == picked && !s.available)) slot = null;
+      if (picked != null && !slots.any((s) => s.start == picked && s.available)) slot = null; // gone or taken since it was saved
     } on Object {
       if (_disposed || token != _slotToken) return;
       slotsState = LoadState.failed;
@@ -546,6 +546,7 @@ class CheckoutController extends ChangeNotifier {
       final g = await api.reverse(lat, lon, city: c, lang: lang);
       if (_disposed || token != _geoToken) return;
       if (g == null) {
+        street = ''; // never keep the old street next to a new point
         place = PlaceState.notFound;
       } else {
         street = g.street.isEmpty ? g.label : g.street;
@@ -553,9 +554,11 @@ class CheckoutController extends ChangeNotifier {
       }
     } on BookingApiException catch (e) {
       if (_disposed || token != _geoToken) return;
+      street = '';
       place = e.code == 'address_not_found' ? PlaceState.notFound : PlaceState.failed;
     } on Object {
       if (_disposed || token != _geoToken) return;
+      street = '';
       place = PlaceState.failed;
     }
     _touch();

@@ -370,7 +370,7 @@ def day_chips(tree):
     chips = []
     for node in tree:
         label = node.get("content-desc", "") or node.get("text", "")
-        if node.get("clickable") == "true" and re.fullmatch(r"[^\n]{1,4}\n\d{1,2}", label.strip()):
+        if node.get("clickable") == "true" and re.fullmatch(r"[^\s]{1,4}\s\d{1,2}", label.strip()):
             chips.append(node)
     return chips
 

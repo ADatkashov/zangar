@@ -46,7 +46,7 @@ CREATE INDEX idx_order_photo_booking ON order_photo (booking_id, created_at) WHE
 CREATE TABLE order_draft (
     owner_subject text        NOT NULL CHECK (length(owner_subject) BETWEEN 1 AND 128),
     offer_id      uuid        NOT NULL REFERENCES service_offer (id),
-    payload       jsonb       NOT NULL CHECK (jsonb_typeof(payload) = 'object' AND pg_column_size(payload) <= 16384),
+    payload       jsonb       NOT NULL CHECK (jsonb_typeof(payload) = 'object' AND pg_column_size(payload) <= 40000),
     updated_at    timestamptz NOT NULL DEFAULT current_timestamp,
     PRIMARY KEY (owner_subject, offer_id)
 );

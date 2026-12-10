@@ -226,6 +226,7 @@ class _AddressSheetState extends State<_AddressSheet> {
       });
       return;
     }
+    _token++; // an answer still in flight belongs to the old query
     setState(() => _state = LoadState.loading);
     _debounce = Timer(const Duration(milliseconds: 450), () => _run(q));
   }

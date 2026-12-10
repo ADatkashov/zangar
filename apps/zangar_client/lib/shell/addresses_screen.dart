@@ -136,7 +136,20 @@ class _AddressFormState extends State<_AddressForm> {
       return;
     }
     setState(() => _failed = false);
-    final r = await widget.book.save(id: widget.existing?.id, label: _label.text, street: _street.text, apartment: _apt.text);
+    final old = widget.existing;
+    // A label-only edit keeps the point and details; a changed street invalidates the point (it would no longer match).
+    final sameStreet = old != null && old.street.trim() == _street.text.trim();
+    final r = await widget.book.save(
+      id: old?.id,
+      label: _label.text,
+      street: _street.text,
+      apartment: _apt.text,
+      latitude: sameStreet ? old.latitude : null,
+      longitude: sameStreet ? old.longitude : null,
+      entrance: old?.entrance ?? '',
+      floor: old?.floor ?? '',
+      comment: old?.comment ?? '',
+    );
     if (!mounted) return;
     if (r == AddressSave.saved || r == AddressSave.limit) {
       Navigator.of(context).pop();

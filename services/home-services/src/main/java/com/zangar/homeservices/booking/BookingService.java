@@ -191,7 +191,9 @@ public class BookingService {
                 && java.util.Objects.equals(v.entrance(), BookingRepository.blankToNull(req.entrance()))
                 && java.util.Objects.equals(v.floor(), BookingRepository.blankToNull(req.floor()))
                 && java.util.Objects.equals(v.addressComment(), BookingRepository.blankToNull(req.addressComment()))
-                && v.photoCount() == (req.photoIds() == null ? 0 : req.photoIds().size());
+                && v.photoCount() == (req.photoIds() == null ? 0 : req.photoIds().size())
+                && repo.problemPhotosOf(v.id()).stream().map(BookingRepository.ProblemPhoto::id).collect(java.util.stream.Collectors.toSet())
+                        .equals(req.photoIds() == null ? java.util.Set.<UUID>of() : new java.util.HashSet<>(req.photoIds()));
         if (!same) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "idempotency_key_reused", "The Idempotency-Key was used for a different request");
         }
