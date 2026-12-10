@@ -227,13 +227,13 @@ def swipe_chips(tree, direction):
 
 
 def chip(package, name):
-    """The category chip [name], scrolling the chip row until it is on screen."""
-    for attempt in range(6):
+    """The category chip [name]: scroll the chip row back to its start first, then forward until the chip is on screen."""
+    for attempt in range(10):
         tree = nodes(package)
         node = labelled(tree, {name})
         if node is not None:
             return node
-        swipe_chips(tree, "left" if attempt % 2 == 0 else "right")
+        swipe_chips(tree, "right" if attempt < 3 else "left")
     raise RuntimeError(f"Timed out waiting for the {name} chip")
 
 
