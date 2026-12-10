@@ -92,6 +92,15 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_favorite';
   END IF;
 
+  IF NOT has_table_privilege(app, 'order_photo', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'order_photo', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'order_draft', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'order_draft', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_sequence_privilege(app, 'order_number_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'order_number_seq', 'SELECT,UPDATE') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on checkout tables';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

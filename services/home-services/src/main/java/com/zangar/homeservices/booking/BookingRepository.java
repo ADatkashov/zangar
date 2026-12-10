@@ -32,7 +32,13 @@ class BookingRepository {
 
     static String iso(Instant t) { return iso(t.atOffset(java.time.ZoneOffset.UTC)); }
 
-    record Offer(UUID id, UUID partnerId, String title, int slotMinutes, LocalTime workStart, LocalTime workEnd) {}
+    record Offer(UUID id, UUID partnerId, String title, int slotMinutes, LocalTime workStart, LocalTime workEnd,
+                 String city, String priceType, int priceFrom, String currency, String imageKey) {}
+
+    /** The bounding box of a city: south, west, north, east. Empty when the city has none configured. */
+    record CityBox(double south, double west, double north, double east) {
+        boolean contains(double lat, double lon) { return lat >= south && lat <= north && lon >= west && lon <= east; }
+    }
 
     // ---- partners ----------------------------------------------------------------------------------------------
 
@@ -180,10 +186,21 @@ class BookingRepository {
     }
 
     Optional<Offer> offerForBooking(UUID id) {
-        return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end FROM service_offer WHERE active AND id = :id")
+        return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, price_from, currency, image_key "
+                        + "FROM service_offer WHERE active AND id = :id")
                 .param("id", id).query((rs, n) -> new Offer(rs.getObject("id", UUID.class), rs.getObject("partner_id", UUID.class),
                         rs.getString("title"), rs.getInt("slot_minutes"), rs.getObject("work_start", LocalTime.class),
-                        rs.getObject("work_end", LocalTime.class))).optional();
+                        rs.getObject("work_end", LocalTime.class), rs.getString("city"), rs.getString("price_type"),
+                        rs.getInt("price_from"), rs.getString("currency"), rs.getString("image_key"))).optional();
+    }
+
+    Optional<CityBox> cityBox(String slug) {
+        return jdbc.sql("SELECT south, west, north, east FROM city WHERE slug = :s AND south IS NOT NULL").param("s", slug)
+                .query((rs, n) -> new CityBox(rs.getDouble("south"), rs.getDouble("west"), rs.getDouble("north"), rs.getDouble("east"))).optional();
+    }
+
+    Optional<String> offerImageKey(UUID offerId) {
+        return jdbc.sql("SELECT image_key FROM service_offer WHERE id = :id AND image_key IS NOT NULL").param("id", offerId).query(String.class).optional();
     }
 
     Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {
@@ -198,7 +215,10 @@ class BookingRepository {
 
     private static final String BOOKING_SELECT = """
             SELECT b.id, b.status, b.offer_id, o.title, b.slot_start, b.street, b.apartment, b.note, b.created_at, b.updated_at,
-                   b.partner_id, b.consumer_subject, b.idempotency_key, b.version, b.specialist_id, sp.name AS specialist_name
+                   b.partner_id, b.consumer_subject, b.idempotency_key, b.version, b.specialist_id, sp.name AS specialist_name,
+                   b.order_number, b.urgent, b.materials_needed, b.price_type, b.price_from, b.currency, b.latitude, b.longitude,
+                   b.entrance, b.floor, b.address_comment,
+                   (SELECT count(*) FROM order_photo ph WHERE ph.booking_id = b.id AND ph.status = 'uploaded') AS photo_count
             FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
             LEFT JOIN specialist sp ON sp.id = b.specialist_id""";
 
@@ -209,7 +229,11 @@ class BookingRepository {
         BookingView v = new BookingView(rs.getObject("id", UUID.class), rs.getString("status"),
                 rs.getObject("offer_id", UUID.class), rs.getString("title"), iso(slot), rs.getString("street"),
                 rs.getString("apartment"), rs.getString("note"), iso(rs.getObject("created_at", OffsetDateTime.class)),
-                iso(rs.getObject("updated_at", OffsetDateTime.class)), rs.getInt("version"), rs.getString("specialist_name"));
+                iso(rs.getObject("updated_at", OffsetDateTime.class)), rs.getInt("version"), rs.getString("specialist_name"),
+                rs.getString("order_number"), rs.getBoolean("urgent"), rs.getBoolean("materials_needed"), rs.getString("price_type"),
+                (Integer) rs.getObject("price_from"), rs.getString("currency"), (Double) rs.getObject("latitude"),
+                (Double) rs.getObject("longitude"), rs.getString("entrance"), rs.getString("floor"), rs.getString("address_comment"),
+                rs.getInt("photo_count"), null);
         return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"),
                 rs.getObject("specialist_id", UUID.class));
     }
@@ -218,12 +242,108 @@ class BookingRepository {
     UUID insertBooking(Offer offer, String consumer, Instant slot, CreateBooking b, String key) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO booking_request(id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, note, status, idempotency_key)
-                VALUES (:id, :offer, :partner, :c, :slot, :street, :apt, :note, 'pending', :key)""")
+                INSERT INTO booking_request(id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, note, status, idempotency_key,
+                    urgent, materials_needed, price_type, price_from, currency, latitude, longitude, entrance, floor, address_comment)
+                VALUES (:id, :offer, :partner, :c, :slot, :street, :apt, :note, 'pending', :key,
+                    :urgent, :materials, :ptype, :pfrom, :cur, :lat, :lon, :ent, :floor, :acomment)""")
                 .param("id", id).param("offer", offer.id()).param("partner", offer.partnerId()).param("c", consumer)
                 .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("street", b.street().strip()).param("apt", b.apartment().strip())
-                .param("note", b.note() == null || b.note().isBlank() ? null : b.note().strip()).param("key", key).update();
+                .param("note", blankToNull(b.note())).param("key", key)
+                .param("urgent", Boolean.TRUE.equals(b.urgent())).param("materials", Boolean.TRUE.equals(b.materialsNeeded()))
+                .param("ptype", offer.priceType()).param("pfrom", offer.priceFrom()).param("cur", offer.currency())
+                .param("lat", b.latitude()).param("lon", b.longitude()).param("ent", blankToNull(b.entrance()))
+                .param("floor", blankToNull(b.floor())).param("acomment", blankToNull(b.addressComment())).update();
         return id;
+    }
+
+    static String blankToNull(String v) { return v == null || v.isBlank() ? null : v.strip(); }
+
+    // ---- problem photos (the customer's own, before and after the order exists) ----------------------------------
+
+    record ProblemPhoto(UUID id, String ownerSubject, UUID bookingId, String contentType, int sizeBytes, String storageKey, String status,
+                        OffsetDateTime createdAt) {}
+
+    private static ProblemPhoto problemPhoto(ResultSet rs, int n) throws SQLException {
+        return new ProblemPhoto(rs.getObject("id", UUID.class), rs.getString("owner_subject"), rs.getObject("booking_id", UUID.class),
+                rs.getString("content_type"), rs.getInt("size_bytes"), rs.getString("storage_key"), rs.getString("status"),
+                rs.getObject("created_at", OffsetDateTime.class));
+    }
+
+    private static final String PHOTO_COLUMNS = "id, owner_subject, booking_id, content_type, size_bytes, storage_key, status, created_at";
+
+    /** Serialises one customer's photo writes so the per-checkout limit cannot be exceeded by concurrent requests. */
+    void lockOwner(String owner) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(:o))").param("o", "order-photo:" + owner).query().singleRow();
+    }
+
+    long openProblemPhotos(String owner) {
+        return jdbc.sql("SELECT count(*) FROM order_photo WHERE owner_subject = :o AND booking_id IS NULL").param("o", owner).query(Long.class).single();
+    }
+
+    /** Unattached photos older than the cutoff: reserved but never used. */
+    List<ProblemPhoto> staleProblemPhotos(String owner, Instant cutoff) {
+        return jdbc.sql("SELECT " + PHOTO_COLUMNS + " FROM order_photo WHERE owner_subject = :o AND booking_id IS NULL AND created_at < :c")
+                .param("o", owner).param("c", cutoff.atOffset(java.time.ZoneOffset.UTC)).query(BookingRepository::problemPhoto).list();
+    }
+
+    void insertProblemPhoto(UUID id, String owner, String contentType, int size, String key) {
+        jdbc.sql("INSERT INTO order_photo(id, owner_subject, content_type, size_bytes, storage_key) VALUES (:id, :o, :ct, :sz, :k)")
+                .param("id", id).param("o", owner).param("ct", contentType).param("sz", size).param("k", key).update();
+    }
+
+    Optional<ProblemPhoto> problemPhoto(UUID id) {
+        return jdbc.sql("SELECT " + PHOTO_COLUMNS + " FROM order_photo WHERE id = :id").param("id", id).query(BookingRepository::problemPhoto).optional();
+    }
+
+    /** The owner's photo, whether still unattached or attached to one of their orders. Another user's id reads as missing. */
+    Optional<ProblemPhoto> ownProblemPhoto(String owner, UUID id) {
+        return jdbc.sql("SELECT " + PHOTO_COLUMNS + " FROM order_photo WHERE id = :id AND owner_subject = :o").param("id", id).param("o", owner)
+                .query(BookingRepository::problemPhoto).optional();
+    }
+
+    boolean markProblemPhotoUploaded(UUID id) {
+        return jdbc.sql("UPDATE order_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
+                .param("id", id).update() > 0;
+    }
+
+    /** Only an unattached photo can be removed; one that belongs to an order stays with the order. */
+    boolean deleteOpenProblemPhoto(String owner, UUID id) {
+        return jdbc.sql("DELETE FROM order_photo WHERE id = :id AND owner_subject = :o AND booking_id IS NULL").param("id", id).param("o", owner).update() > 0;
+    }
+
+    /** Attaches exactly these uploaded, unattached photos of the owner to the order; false if any of them does not qualify. */
+    boolean attachProblemPhotos(String owner, UUID bookingId, List<UUID> ids) {
+        if (ids.isEmpty()) return true;
+        int n = jdbc.sql("UPDATE order_photo SET booking_id = :b WHERE owner_subject = :o AND booking_id IS NULL AND status = 'uploaded' AND id IN (:ids)")
+                .param("b", bookingId).param("o", owner).param("ids", ids).update();
+        return n == ids.size();
+    }
+
+    List<ProblemPhoto> problemPhotosOf(UUID bookingId) {
+        return jdbc.sql("SELECT " + PHOTO_COLUMNS + " FROM order_photo WHERE booking_id = :b AND status = 'uploaded' ORDER BY created_at, id")
+                .param("b", bookingId).query(BookingRepository::problemPhoto).list();
+    }
+
+    // ---- unfinished checkout ---------------------------------------------------------------------------------------
+
+    Optional<String> draft(String owner, UUID offerId) {
+        return jdbc.sql("SELECT payload::text FROM order_draft WHERE owner_subject = :o AND offer_id = :f").param("o", owner).param("f", offerId)
+                .query(String.class).optional();
+    }
+
+    void putDraft(String owner, UUID offerId, String json) {
+        jdbc.sql("""
+                INSERT INTO order_draft(owner_subject, offer_id, payload) VALUES (:o, :f, CAST(:p AS jsonb))
+                ON CONFLICT (owner_subject, offer_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = current_timestamp""")
+                .param("o", owner).param("f", offerId).param("p", json).update();
+    }
+
+    void deleteDraft(String owner, UUID offerId) {
+        jdbc.sql("DELETE FROM order_draft WHERE owner_subject = :o AND offer_id = :f").param("o", owner).param("f", offerId).update();
+    }
+
+    void deleteOldDrafts(String owner, Instant cutoff) {
+        jdbc.sql("DELETE FROM order_draft WHERE owner_subject = :o AND updated_at < :c").param("o", owner).param("c", cutoff.atOffset(java.time.ZoneOffset.UTC)).update();
     }
 
     Optional<Row> byIdempotency(String consumer, String key) {
@@ -244,12 +364,13 @@ class BookingRepository {
     private static PartnerBookingView partnerView(Row r) {
         BookingView v = r.view();
         return new PartnerBookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(),
-                v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName());
+                v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName(),
+                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount());
     }
 
     List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
-                        + "ORDER BY b.slot_start, b.id LIMIT 200")
+                        + "ORDER BY b.urgent DESC, b.slot_start, b.id LIMIT 200")
                 .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list().stream()
                 .map(BookingRepository::partnerView).toList();
     }
@@ -424,7 +545,8 @@ class BookingRepository {
 
     private static ProJobView proView(Row r) {
         BookingView v = r.view();
-        return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version());
+        return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
+                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount());
     }
 
     // ---- estimates and extra work -------------------------------------------------------------------------------
