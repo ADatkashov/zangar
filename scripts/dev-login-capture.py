@@ -205,45 +205,87 @@ def verify_client_favorites(package):
     print("DEV Client favorite toggle and restoration persisted after restart", flush=True)
 
 
+CATALOG_CATEGORIES = ("Сантехника", "Электрика", "Ремонт", "Уборка", "Климат", "Сборка мебели")
+CATALOG_SLUGS = ("plumbing", "electrical", "repair", "cleaning", "climate", "furniture")
+
+
+def swipe_chips(tree, direction):
+    """Scroll the horizontal category chip row (it sits at the height of the "Все" chip)."""
+    anchor = labelled(tree, {"Все"})
+    if anchor is None:
+        return
+    _x1, y1, _x2, y2 = map(int, re.findall(r"\d+", anchor.get("bounds", "")))
+    y = (y1 + y2) // 2
+    start, end = (950, 150) if direction == "left" else (150, 950)
+    adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "300")
+    time.sleep(1)
+
+
+def chip(package, name):
+    """The category chip [name], scrolling the chip row until it is on screen."""
+    for attempt in range(6):
+        tree = nodes(package)
+        node = labelled(tree, {name})
+        if node is not None:
+            return node
+        swipe_chips(tree, "left" if attempt % 2 == 0 else "right")
+    raise RuntimeError(f"Timed out waiting for the {name} chip")
+
+
+def category_services_shown(package, name):
+    def shown(tree):
+        title = containing(tree, f"Услуги в категории «{name}»")
+        return title if title is not None and editable(tree) is not None else None
+
+    return wait_for(package, shown, f"{name} service list", 120)
+
+
 def capture_client_catalog(package, output):
-    services = wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab")
-    tap(services)
-
-    def all_categories(tree):
-        return editable(tree) is not None and labelled(tree, {"Климат"}) is not None
-
-    wait_for(package, all_categories, "loaded Services catalog", 160)
-    all_tab = wait_for(package, lambda tree: labelled(tree, {"Все"}), "All filter")
-    field = wait_for(package, editable, "catalog search field")
-    tap(field)
-    enter("plumbing")
+    """The universal catalog: chips -> concrete services per category, search results, details and back with the state kept."""
+    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab"))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    time.sleep(4)
+    capture_png(output.with_name(output.stem + "-all" + output.suffix))
+    for index, (name, slug) in enumerate(zip(CATALOG_CATEGORIES, CATALOG_SLUGS), start=1):
+        tap(chip(package, name))
+        category_services_shown(package, name)
+        time.sleep(6)  # the cover photos come from storage
+        capture_png(output.with_name(f"{output.stem}-{index}-{slug}{output.suffix}"))
+    # Search over services: the same universal catalog in its results mode.
+    tap(chip(package, "Все"))
+    time.sleep(2)
+    tap(wait_for(package, editable, "catalog search field"))
+    enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     hide_keyboard()
-
-    def plumbing_only(tree):
-        return (labelled(tree, {"Установка, замена и ремонт сантехники"}) is not None
-                and labelled(tree, {"Климат"}) is None)
-
-    wait_for(package, plumbing_only, "catalog search result")
+    wait_for(package, lambda tree: containing(tree, "Найдено"), "search results", 60)
+    time.sleep(4)
+    capture_png(output.with_name(output.stem + "-search" + output.suffix))
     clear = wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear catalog search")
     tap(clear)
-    wait_for(package, all_categories, "restored catalog after search")
-    electrical = wait_for(package, lambda tree: labelled(tree, {"Электрика"}), "Electrical filter")
-    tap(electrical)
-    wait_for(
-        package,
-        lambda tree: labelled(tree, {"Монтаж, ремонт и замена электрики"}) is not None
-        and labelled(tree, {"Климат"}) is None,
-        "filtered Electrical catalog",
-    )
-    tap(all_tab)
-    wait_for(package, all_categories, "all categories after filter")
-    time.sleep(5)
-    capture_png(output)
+    # Plumbing -> faucet service -> details -> back keeps the category.
+    tap(chip(package, "Сантехника"))
+    category_services_shown(package, "Сантехника")
+    card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 60)
+    tap(card)
+    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details from the catalog", 120)
+    time.sleep(8)
+    capture_png(output.with_name(output.stem + "-details" + output.suffix))
+    adb("shell", "input", "swipe", "900", "500", "200", "500", "300")  # next gallery photo
+    time.sleep(3)
+    capture_png(output.with_name(output.stem + "-details-photo2" + output.suffix))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    category_services_shown(package, "Сантехника")
+    time.sleep(3)
+    capture_png(output.with_name(output.stem + "-back-kept-category" + output.suffix))
     adb("shell", "cmd", "uimode", "night", "yes")
-    wait_for(package, all_categories, "dark Services catalog")
+    category_services_shown(package, "Сантехника")
     time.sleep(5)
-    capture_png(output.with_name(output.stem + "-dark" + output.suffix))
-    print("Services catalog search and filter passed", flush=True)
+    capture_png(output.with_name(output.stem + "-dark-1-plumbing" + output.suffix))
+    tap(chip(package, "Электрика"))
+    category_services_shown(package, "Электрика")
+    time.sleep(5)
+    capture_png(output.with_name(output.stem + "-dark-2-electrical" + output.suffix))
+    print("Services catalog: categories, search, details and back passed", flush=True)
 
 
 def containing(tree, fragment):
