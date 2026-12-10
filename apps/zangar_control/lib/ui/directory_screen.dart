@@ -1,3 +1,5 @@
+import '../applications/applications_api.dart';
+import '../applications/applications_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -6,13 +8,14 @@ import '../partners/partners_api.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
 
-enum _Part { partners, services, categories, clients }
+enum _Part { partners, applications, services, categories, clients }
 
 /// Control's directory: partners (onboarding), the catalog of offers, categories and the clients who ordered.
 class DirectoryScreen extends StatefulWidget {
-  const DirectoryScreen({super.key, required this.partners, this.catalog});
+  const DirectoryScreen({super.key, required this.partners, this.catalog, this.applications});
   final PartnersApi partners;
   final CatalogApi? catalog;
+  final ApplicationsApi? applications;
 
   @override
   State<DirectoryScreen> createState() => _DirectoryScreenState();
@@ -25,9 +28,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final api = widget.catalog;
-    if (api == null) return OnboardingScreen(key: const Key('tab-body-partners'), api: widget.partners);
+    if (api == null && widget.applications == null) return OnboardingScreen(key: const Key('tab-body-partners'), api: widget.partners);
     final label = {
       _Part.partners: s['tabPartners'],
+      _Part.applications: s['applicationTitle'],
       _Part.services: s['dirServices'],
       _Part.categories: s['dirCategories'],
       _Part.clients: s['dirClients'],
@@ -41,7 +45,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
             children: [
-              for (final p in _Part.values)
+              for (final p in _Part.values.where((item) => switch (item) {
+                _Part.partners => true,
+                _Part.applications => widget.applications != null,
+                _ => api != null,
+              }))
                 Padding(
                   padding: const EdgeInsets.only(right: ZSpace.xs),
                   child: ChoiceChip(key: Key('dir-${p.name}'), label: Text(label[p]!), selected: _part == p, onSelected: (_) => setState(() => _part = p)),
@@ -53,9 +61,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       Expanded(
         child: switch (_part) {
           _Part.partners => OnboardingScreen(api: widget.partners),
-          _Part.services => _ServicesView(api: api),
-          _Part.categories => _CategoriesView(api: api),
-          _Part.clients => _ClientsView(api: api),
+          _Part.applications => ApplicationsScreen(api: widget.applications!),
+          _Part.services => _ServicesView(api: api!),
+          _Part.categories => _CategoriesView(api: api!),
+          _Part.clients => _ClientsView(api: api!),
         },
       ),
     ]);

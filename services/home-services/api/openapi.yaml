@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.20.0
+  version: 1.21.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -18,6 +18,246 @@ servers:
 security:
   - bearer: []
 paths:
+  /api/v1/business-onboarding:
+    get:
+      operationId: getBusinessApplication
+      summary: Get the signed-in Business subject’s application or legacy membership
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/setup:
+    get:
+      operationId: getBusinessOnboardingSetup
+      summary: Get industries, active cities and current consent document version
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessSetup"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/representative:
+    put:
+      operationId: saveBusinessRepresentative
+      summary: Save a validated application section
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {"$ref": "#/components/schemas/BusinessRepresentative"}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/company:
+    put:
+      operationId: saveBusinessCompany
+      summary: Save a validated application section
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {"$ref": "#/components/schemas/BusinessCompany"}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/profile:
+    put:
+      operationId: saveBusinessProfile
+      summary: Save a validated application section
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {"$ref": "#/components/schemas/BusinessProfile"}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/edit:
+    post:
+      operationId: editRejectedBusinessApplication
+      summary: Resume an editable draft and retain the previous moderation decision in history
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/submit:
+    post:
+      operationId: submitBusinessApplication
+      summary: Submit all saved sections for moderation with an idempotency key
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/business-onboarding/logo:
+    put:
+      operationId: uploadBusinessLogo
+      summary: Store a validated PNG or JPEG up to 5 MiB in private Object Storage
+      requestBody:
+        required: true
+        content:
+          image/png: {schema: {type: string, format: binary}}
+          image/jpeg: {schema: {type: string, format: binary}}
+          application/octet-stream: {schema: {type: string, format: binary}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    get:
+      operationId: viewBusinessLogo
+      summary: Get a short-lived private URL for the applicant’s logo
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessLogo"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: removeBusinessLogo
+      summary: Remove the logo association from the draft
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/control/business-applications:
+    get:
+      operationId: listBusinessApplications
+      summary: List submitted applications for Control operators
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"type": "array", "items": {"$ref": "#/components/schemas/BusinessApplication"}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/control/business-applications/{id}:
+    get:
+      operationId: getControlBusinessApplication
+      summary: Read an application as a Control operator
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/control/business-applications/{id}/history:
+    get:
+      operationId: getBusinessApplicationHistory
+      summary: Read the append-only moderation history
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"type": "array", "items": {"$ref": "#/components/schemas/BusinessEvent"}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/control/business-applications/{id}/logo:
+    get:
+      operationId: getControlBusinessLogo
+      summary: Get the submitted logo’s short-lived URL
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessLogo"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/control/business-applications/{id}/decision:
+    post:
+      operationId: moderateBusinessApplication
+      summary: Start review, reject with corrections or verify authority and activate atomically
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {"$ref": "#/components/schemas/BusinessDecision"}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {"$ref": "#/components/schemas/BusinessApplication"}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
   /api/v1/me/catalog/categories:
     get:
       operationId: listClientCatalogCategories
@@ -1052,6 +1292,95 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    BusinessRepresentative:
+      type: object
+      required: ["firstName", "lastName", "policyVersion"]
+      properties:
+        firstName: {"type": "string", "maxLength": 80}
+        lastName: {"type": "string", "maxLength": 80}
+        patronymic: {"type": ["string", "null"], "maxLength": 80}
+        email: {"type": ["string", "null"], "format": "email", "maxLength": 254}
+        position: {"type": ["string", "null"], "maxLength": 120}
+        policyVersion: {"type": "string", "maxLength": 100}
+    BusinessCompany:
+      type: object
+      required: ["legalForm", "registrationNumber", "officialName", "sector"]
+      properties:
+        legalForm: {"type": "string", "enum": ["LLP", "SOLE_TRADER"]}
+        registrationNumber: {"type": "string", "pattern": "^[0-9]{12}$"}
+        officialName: {"type": "string", "maxLength": 120}
+        sector: {"type": "string", "maxLength": 64}
+    BusinessProfile:
+      type: object
+      required: ["tradeName", "description", "city", "address", "phone"]
+      properties:
+        tradeName: {"type": "string", "maxLength": 120}
+        description: {"type": "string", "maxLength": 300}
+        city: {"type": "string", "maxLength": 40}
+        address: {"type": "string", "maxLength": 240}
+        phone: {"type": "string"}
+        whatsapp: {"type": ["string", "null"]}
+    BusinessApplication:
+      type: object
+      required: ["id", "status", "representative", "company", "profile", "hasLogo", "submittedAt", "rejectionReason", "corrections", "partnerId"]
+      properties:
+        id: {"type": ["string", "null"], "format": "uuid"}
+        status: {"type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "ACTIVE"]}
+        representative: {"anyOf": [{"$ref": "#/components/schemas/BusinessRepresentative"}, {"type": "null"}]}
+        company: {"anyOf": [{"$ref": "#/components/schemas/BusinessCompany"}, {"type": "null"}]}
+        profile: {"anyOf": [{"$ref": "#/components/schemas/BusinessProfile"}, {"type": "null"}]}
+        hasLogo: {"type": "boolean"}
+        submittedAt: {"type": ["string", "null"], "format": "date-time"}
+        rejectionReason: {"type": ["string", "null"]}
+        corrections: {"type": "array", "items": {"type": "string"}}
+        partnerId: {"type": ["string", "null"], "format": "uuid"}
+    BusinessSetup:
+      type: object
+      required: ["sectors", "cities", "policy"]
+      properties:
+        sectors: {"type": "array", "items": {"$ref": "#/components/schemas/BusinessOption"}}
+        cities: {"type": "array", "items": {"$ref": "#/components/schemas/BusinessOption"}}
+        policy: {"anyOf": [{"$ref": "#/components/schemas/BusinessPolicy"}, {"type": "null"}]}
+    BusinessPolicy:
+      type: object
+      required: ["version", "termsUrl", "privacyUrl", "testOnly"]
+      properties:
+        version: {"type": "string"}
+        termsUrl: {"type": ["string", "null"], "format": "uri"}
+        privacyUrl: {"type": ["string", "null"], "format": "uri"}
+        testOnly: {"type": "boolean"}
+    BusinessOption:
+      type: object
+      required: ["slug", "nameRu", "nameKk", "nameEn"]
+      properties:
+        slug: {"type": "string"}
+        nameRu: {"type": "string"}
+        nameKk: {"type": "string"}
+        nameEn: {"type": "string"}
+    BusinessEvent:
+      type: object
+      required: ["status", "occurredAt", "actorSubject", "reason", "corrections"]
+      properties:
+        status: {"type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "ACTIVE"]}
+        occurredAt: {"type": "string", "format": "date-time"}
+        actorSubject: {"type": "string"}
+        reason: {"type": ["string", "null"]}
+        corrections: {"type": ["string", "null"]}
+    BusinessLogo:
+      type: object
+      required: ["url", "expiresAt"]
+      properties:
+        url: {"type": "string", "format": "uri"}
+        expiresAt: {"type": "string", "format": "date-time"}
+    BusinessDecision:
+      type: object
+      required: ["action", "submittedAt"]
+      properties:
+        action: {"type": "string", "enum": ["START", "APPROVE", "REJECT"]}
+        submittedAt: {"type": "string", "format": "date-time"}
+        authorityVerified: {"type": "boolean", "default": false}
+        reason: {"type": ["string", "null"], "maxLength": 500}
+        corrections: {"type": ["array", "null"], "maxItems": 10, "items": {"type": "string", "maxLength": 240}}
     ServiceContent:
       type: object
       required: [priceType, works]

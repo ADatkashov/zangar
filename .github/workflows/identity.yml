@@ -136,6 +136,11 @@ jobs:
           dart pub get
           dart analyze --fatal-infos
           KC_URL=http://localhost:8180 dart test
+      - name: Business applicants authenticate without the business role (real Keycloak)
+        run: |
+          set -a; . platform/identity/local/.env; set +a
+          ZANGAR_LOCAL_ENROLLMENT_TEST=1 python platform/identity/scripts/kc_realm.py apply --env local
+          cd platform/identity/tests && python -m unittest test_business_enrollment -v
       - name: Trivy database cache (DB downloads are rate limited at mirror.gcr.io, 429 seen 2026-12-02)
         uses: actions/cache@v4
         with:

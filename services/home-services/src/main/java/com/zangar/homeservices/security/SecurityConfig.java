@@ -1,6 +1,7 @@
 package com.zangar.homeservices.security;
 
 import tools.jackson.databind.ObjectMapper;
+import com.zangar.homeservices.onboarding.BusinessEntitlements;
 import com.zangar.homeservices.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collection;
@@ -38,7 +39,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper) throws Exception {
+    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper, BusinessEntitlements entitlements) throws Exception {
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
@@ -48,7 +49,7 @@ public class SecurityConfig {
                 // (@PreAuthorize on each endpoint). A token that only carries `zangar-api` never reaches a control endpoint.
                 .requestMatchers("/api/v1/control/**").access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
                 .anyRequest().authenticated())
-            .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter()))
+            .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter(entitlements)))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))
             .exceptionHandling(e -> e
@@ -92,9 +93,18 @@ public class SecurityConfig {
         return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", message, null));
     }
 
-    private static JwtAuthenticationConverter converter() {
+    private static JwtAuthenticationConverter converter(BusinessEntitlements entitlements) {
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
-        c.setJwtGrantedAuthoritiesConverter(SecurityConfig::roles);
+        c.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Collection<GrantedAuthority> authorities = roles(jwt);
+            var business = new SimpleGrantedAuthority("ROLE_business");
+            if (authorities.contains(business)
+                    || !BusinessEntitlements.BUSINESS_CLIENT.equals(jwt.getClaimAsString("azp"))
+                    || !entitlements.active(jwt.getSubject())) return authorities;
+            var granted = new java.util.ArrayList<>(authorities);
+            granted.add(business);
+            return granted;
+        });
         return c;
     }
 

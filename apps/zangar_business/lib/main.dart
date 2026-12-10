@@ -6,6 +6,7 @@ import 'auth/keystore_store.dart';
 import 'auth/biz_auth.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
+import 'onboarding/onboarding_api.dart';
 import 'shell/app_settings.dart';
 import 'orders/orders_api.dart';
 import 'services/services_api.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   final auth = BizAuth(session: session);
   final api = HttpOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings));
+  final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding));
   await auth.bootstrap();
 }

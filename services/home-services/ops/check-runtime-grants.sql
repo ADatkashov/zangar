@@ -36,6 +36,13 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF NOT has_table_privilege(app, 'business_application', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'business_application', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'business_application_event', 'SELECT,INSERT') OR
+     has_table_privilege(app, 'business_application_event', 'UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on Business onboarding tables';
+  END IF;
+
   IF NOT has_table_privilege(app, 'user_address', 'SELECT,INSERT,UPDATE,DELETE') OR
      has_table_privilege(app, 'user_address', 'TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on user_address';

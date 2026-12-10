@@ -65,6 +65,23 @@ final class S3PhotoStorage implements PhotoStorage {
         return new UploadTarget(endpoint.getScheme() + "://" + host() + path + "?" + query, now.plus(ttl));
     }
 
+    @Override public void putImage(String key, String contentType, byte[] bytes) {
+        String path = path(key);
+        var headers = signer.signBody("PUT", host(), path, Map.of("content-type", contentType), clock.instant(), bytes);
+        var request = HttpRequest.newBuilder(URI.create(endpoint.getScheme() + "://" + host() + path))
+                .timeout(Duration.ofSeconds(10)).PUT(HttpRequest.BodyPublishers.ofByteArray(bytes));
+        headers.forEach(request::header);
+        try {
+            int status = http.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+            if (status / 100 != 2) throw unavailable(status);
+        } catch (IOException e) {
+            throw unavailable(-1);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unavailable(-1);
+        }
+    }
+
     @Override public boolean exists(String key, long sizeBytes) { return head(key) == sizeBytes; }
 
     @Override public boolean confirmUpload(String key, String contentType, long sizeBytes) {
