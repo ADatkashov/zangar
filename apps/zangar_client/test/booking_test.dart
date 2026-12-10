@@ -517,7 +517,8 @@ void main() {
     final b = FakeBackend(services: [electrician]);
     await signedIn(t, b);
     final scaffold = t.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0D0E13));
+    // The first Scaffold is the signed-in shell, which paints the dark Home page colour.
+    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0D0C17));
     expect(Theme.of(t.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
     await t.ensureVisible(find.byKey(const Key('service-el')));
     await t.pumpAndSettle();
