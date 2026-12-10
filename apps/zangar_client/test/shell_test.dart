@@ -6,7 +6,6 @@ import 'package:zangar_client/shell/address_book.dart';
 import 'package:zangar_client/shell/app_settings.dart';
 import 'package:zangar_client/shell/profile_tab.dart';
 import 'package:zangar_client/shell/scope.dart';
-import 'package:zangar_client/ui/home_services_screen.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, openHomeServices, pause, signedIn;
@@ -18,44 +17,48 @@ Future<void> tapTab(WidgetTester t, String key) async {
 
 void main() {
   group('Super App shell', () {
-    testWidgets('home is a Super App entry; Home Services opens as a separate service with the catalog', (t) async {
+    testWidgets('home is a Super App entry; the catalog is a tab and lists services of a chosen category', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
       expect(find.text('Домашние услуги для вашего дома'), findsOneWidget); // banner from the server
       expect(find.text('Сантехника'), findsOneWidget); // category from the server
       expect(find.text('Скоро в ZANGAR'), findsNothing);
-      expect(find.byKey(const Key('service-el')), findsNothing); // the catalog is inside Home Services, not on the home page
+      expect(find.byKey(const Key('service-el')), findsNothing); // the catalog is a separate tab, not the home page
       await openHomeServices(t);
-      expect(find.byKey(const Key('home-services')), findsOneWidget);
+      expect(find.byKey(const Key('catalog')), findsOneWidget);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('a category tile opens Home Services with that category selected', (t) async {
-      final b = FakeBackend(services: [electrician], categories: const [OfferCategory(id: 'k1', titleRu: 'Сантехника', titleKk: 'Сантехника', titleEn: 'Plumbing')]);
+    testWidgets('a category tile opens the catalog on that category, not on the category list', (t) async {
+      final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       await t.tap(find.byKey(const Key('category-tile-k1')));
       await pause(t);
-      expect(find.byKey(const Key('home-services')), findsOneWidget);
-      expect(t.widget<ChoiceChip>(find.byKey(const Key('category-k1'))).selected, isTrue);
+      expect(find.byKey(const Key('catalog')), findsOneWidget);
+      expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
+      expect(find.byKey(const Key('service-el')), findsOneWidget);
+      expect(find.byKey(const Key('catalog-results-title')), findsOneWidget);
     });
 
-    testWidgets('the home search bar opens the Home Services search', (t) async {
+    testWidgets('the home search bar opens the catalog search, and a query lists matching services', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       await t.tap(find.byKey(const Key('home-search')));
       await pause(t);
-      expect(find.byKey(const Key('home-services')), findsOneWidget);
-      await t.enterText(find.byKey(const Key('search')), 'zzz-no-match');
+      expect(find.byKey(const Key('catalog')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('catalog-search')), 'zzz-no-match');
+      await t.pump(const Duration(milliseconds: 350));
       await pause(t);
       expect(find.byKey(const Key('service-el')), findsNothing);
-      await t.enterText(find.byKey(const Key('search')), 'электр');
+      await t.enterText(find.byKey(const Key('catalog-search')), 'электр');
+      await t.pump(const Duration(milliseconds: 350));
       await pause(t);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('global navigation: four tabs, the catalog opens the existing category route', (t) async {
-      final b = FakeBackend(services: [electrician], categories: const [OfferCategory(id: 'k2', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical')]);
+    testWidgets('global navigation: four tabs; a category card in the catalog lists that category services', (t) async {
+      final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       for (final k in ['tab-home', 'tab-catalog', 'tab-requests', 'tab-profile']) {
         expect(find.byKey(Key(k)), findsOneWidget);
@@ -65,30 +68,8 @@ void main() {
       expect(find.text('Скоро в ZANGAR'), findsNothing);
       await t.tap(find.byKey(const Key('catalog-category-k2')));
       await pause(t);
-      expect(find.byKey(const Key('home-services')), findsOneWidget);
-      expect(t.widget<ChoiceChip>(find.byKey(const Key('category-k2'))).selected, isTrue);
-    });
-
-    testWidgets('the existing services route reloads when a catalog category changes', (t) async {
-      final backend = FakeBackend(categories: const [
-        OfferCategory(id: 'k2', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical'),
-      ]);
-      await signedIn(t, backend, openServices: false);
-      final requested = <String?>[];
-      Navigator.of(t.element(find.byKey(const Key('super-home')))).push(
-        MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(
-          initialCategory: 'k2',
-          loadServices: (category) async {
-            requested.add(category);
-            return const [];
-          },
-        )),
-      );
-      await pause(t);
-      expect(requested, ['k2']);
-      await t.tap(find.byKey(const Key('category-all')));
-      await pause(t);
-      expect(requested, ['k2', null]);
+      expect(find.byKey(const Key('catalog-category-k2')), findsNothing); // the category is chosen once, its services are listed
+      expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
     testWidgets('catalog search and filters stay within the tab and survive a tab switch', (t) async {
@@ -97,7 +78,7 @@ void main() {
       await t.tap(find.byKey(const Key('catalog-filter-k2')));
       await pause(t);
       expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
-      expect(find.byKey(const Key('catalog-category-k2')), findsOneWidget);
+      expect(find.byKey(const Key('service-el')), findsOneWidget);
       await t.enterText(find.byKey(const Key('catalog-search')), 'no-match');
       await t.pump(const Duration(milliseconds: 350));
       await pause(t);
@@ -107,12 +88,24 @@ void main() {
       expect(find.text('no-match'), findsOneWidget);
       await t.tap(find.byTooltip('Очистить поиск'));
       await pause(t);
-      expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
-      expect(find.byKey(const Key('catalog-category-k2')), findsOneWidget);
+      expect(find.byKey(const Key('service-el')), findsOneWidget); // category k2 is still chosen
       await t.tap(find.byKey(const Key('catalog-filter-all')));
       await pause(t);
       expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
-      expect(find.byKey(const Key('home-services')), findsNothing);
+      expect(find.byKey(const Key('service-el')), findsNothing);
+    });
+
+    testWidgets('returning from the service details keeps the chosen category in the catalog', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+      await tapTab(t, 'tab-catalog');
+      await t.tap(find.byKey(const Key('catalog-filter-k2')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('service-el')));
+      await pause(t);
+      expect(find.byKey(const Key('service-details')), findsOneWidget);
+      await t.tap(find.byKey(const Key('details-back')));
+      await pause(t);
+      expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
     testWidgets('orders use server statuses to show active and historical bookings', (t) async {

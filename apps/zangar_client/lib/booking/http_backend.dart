@@ -98,6 +98,24 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
     return CatalogPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
   }
 
+  @override
+  Future<CatalogServicePage> servicePage({
+    required String language,
+    String? city,
+    required String query,
+    String? category,
+    required int page,
+  }) async {
+    final uri = _u('/api/v1/me/catalog/services', {
+      'lang': language,
+      'city': ?city,
+      if (query.isNotEmpty) 'query': query,
+      'categoryId': ?category,
+      'page': '$page',
+    });
+    return CatalogServicePage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
+  }
+
   // ---- home -------------------------------------------------------------------------------------------------------
 
   @override

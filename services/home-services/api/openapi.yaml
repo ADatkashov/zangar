@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.19.0
+  version: 1.20.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -32,6 +32,25 @@ paths:
         - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ClientCatalogPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/me/catalog/services:
+    get:
+      operationId: listClientCatalogServices
+      summary: Concrete active services of a category or search in a city, with main photo, price, rating and favourite flag (consumer)
+      description: Case-insensitive literal substring search over the localized titles and summaries. Inactive services and services of inactive categories are never returned.
+      parameters:
+        - {name: city, in: query, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: query, in: query, schema: {type: string, maxLength: 120}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: sort, in: query, schema: {type: string, enum: [popular, price_asc, price_desc, rating], default: popular}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ClientCatalogServicePage'}}}}
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
@@ -1129,6 +1148,31 @@ components:
           properties:
             available: {type: boolean}
             reason: {type: [string, "null"], enum: [other_city, null]}
+    ClientCatalogServicePage:
+      type: object
+      required: [city, total, items, hasMore]
+      properties:
+        city: {type: string}
+        total: {type: integer, format: int64, minimum: 0, description: 'Number of services matching the filters, independent of the page'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ClientCatalogService'}
+        hasMore: {type: boolean}
+    ClientCatalogService:
+      type: object
+      required: [id, title, description, categoryId, priceFrom, priceType, currency, imageUrl, rating, reviewCount, favorite]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        description: {type: string}
+        categoryId: {type: [string, 'null'], format: uuid}
+        priceFrom: {type: integer, minimum: 0}
+        priceType: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
+        currency: {type: string}
+        imageUrl: {type: [string, 'null'], format: uri}
+        rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
+        reviewCount: {type: integer, format: int64, minimum: 0}
+        favorite: {type: boolean}
     ClientCatalogPage:
       type: object
       required: [city, filters, items, hasMore]

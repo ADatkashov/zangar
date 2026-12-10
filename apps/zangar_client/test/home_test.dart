@@ -118,12 +118,12 @@ void main() {
     expect(find.text('Не удалось обновить избранное. Попробуйте ещё раз.'), findsOneWidget);
   });
 
-  testWidgets('the banner button, "Все" and a tile open the existing catalog', (t) async {
+  testWidgets('the banner button, "Все" and a tile open the one catalog', (t) async {
     await _open(t);
     await t.tap(find.byKey(const Key('banner-cta')));
     await pause(t);
-    expect(find.byKey(const Key('home-services')), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    expect(find.byKey(const Key('catalog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('catalog-back')));
     await pause(t);
     await t.tap(find.byKey(const Key('all-categories')));
     await pause(t);

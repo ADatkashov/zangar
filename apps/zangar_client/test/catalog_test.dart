@@ -22,6 +22,22 @@ class _Repository implements CatalogRepository {
         })
       >[];
   final pending = <Completer<CatalogPage>>[];
+  final serviceRequests = <({String query, int page, String? category})>[];
+  final servicePending = <Completer<CatalogServicePage>>[];
+
+  @override
+  Future<CatalogServicePage> servicePage({
+    required String language,
+    String? city,
+    required String query,
+    String? category,
+    required int page,
+  }) {
+    serviceRequests.add((query: query, page: page, category: category));
+    final response = Completer<CatalogServicePage>();
+    servicePending.add(response);
+    return response.future;
+  }
 
   @override
   Future<CatalogPage> categoryPage({
@@ -58,6 +74,21 @@ const _repair = CatalogCategory(
   description: 'Отделочные и ремонтные работы',
   icon: 'repair',
   reviewCount: 0,
+);
+
+const _faucet = CatalogService(
+  id: 'faucet',
+  title: 'Установка смесителя',
+  description: 'Установка и подключение',
+  categoryId: 'plumbing',
+  priceFromTenge: 6000,
+);
+const _toilet = CatalogService(
+  id: 'toilet',
+  title: 'Установка унитаза',
+  description: 'Монтаж и подключение',
+  categoryId: 'plumbing',
+  priceFromTenge: 15000,
 );
 
 CatalogPage _page(List<CatalogCategory> items, {bool more = false}) =>
@@ -98,7 +129,6 @@ Future<void> _mount(
                 repository: repository,
                 city: 'almaty',
                 onBack: () {},
-                onCategory: (_, _) {},
               ),
             ),
           ),
@@ -119,34 +149,66 @@ void main() {
     catalog.configure(language: 'ru', city: 'almaty');
     repository.pending[0].complete(_page([_plumbing, _repair]));
     await tester.pump();
+    expect(catalog.servicesMode, isFalse);
 
     catalog.search('old');
     await tester.pump(const Duration(milliseconds: 301));
     catalog.search('new');
     await tester.pump(const Duration(milliseconds: 301));
-    expect(repository.requests.map((request) => request.query), [
-      '',
+    expect(catalog.servicesMode, isTrue);
+    expect(repository.serviceRequests.map((request) => request.query), [
       'old',
       'new',
     ]);
 
-    repository.pending[2].complete(_page([_repair], more: true));
+    repository.servicePending[1].complete(
+      CatalogServicePage(city: 'almaty', total: 2, items: [_faucet], hasMore: true),
+    );
     await tester.pump();
-    repository.pending[1].complete(_page([_plumbing]));
+    repository.servicePending[0].complete(
+      CatalogServicePage(city: 'almaty', total: 1, items: [_toilet], hasMore: false),
+    );
     await tester.pump();
-    expect(catalog.items, [_repair]);
+    expect(catalog.services, [_faucet]);
 
     catalog.loadMore();
-    expect(repository.requests.last.page, 1);
-    repository.pending[3].completeError(StateError('network'));
+    expect(repository.serviceRequests.last.page, 1);
+    repository.servicePending[2].completeError(StateError('network'));
     await tester.pump();
-    expect(catalog.items, [_repair]);
+    expect(catalog.services, [_faucet]);
     expect(catalog.error, isA<StateError>());
     final retry = catalog.retry();
-    expect(repository.requests.last.page, 1);
-    repository.pending[4].complete(_page([_plumbing]));
+    expect(repository.serviceRequests.last.page, 1);
+    repository.servicePending[3].complete(
+      CatalogServicePage(city: 'almaty', total: 2, items: [_toilet], hasMore: false),
+    );
     await retry;
-    expect(catalog.items, [_repair, _plumbing]);
+    expect(catalog.services, [_faucet, _toilet]);
+  });
+
+  testWidgets('a chosen category lists its services and loads the chips first when they are not known yet', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    final catalog = CatalogController(repository);
+    addTearDown(catalog.dispose);
+    catalog.apply(category: 'plumbing');
+    catalog.configure(language: 'ru', city: 'almaty');
+    await tester.pump();
+    expect(repository.requests.single.query, '');
+    repository.pending[0].complete(_page([_plumbing, _repair]));
+    await tester.pump();
+    expect(repository.serviceRequests.single.category, 'plumbing');
+    repository.servicePending[0].complete(
+      CatalogServicePage(city: 'almaty', total: 1, items: [_faucet], hasMore: false),
+    );
+    await tester.pump();
+    expect(catalog.services, [_faucet]);
+    expect(catalog.total, 1);
+    expect(catalog.filters, hasLength(2));
+    catalog.select(null);
+    await tester.pump();
+    expect(catalog.servicesMode, isFalse);
   });
 
   testWidgets('renders loading, retry, empty and unrated states', (

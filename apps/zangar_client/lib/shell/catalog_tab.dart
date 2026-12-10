@@ -4,7 +4,18 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_controller.dart';
 import '../catalog/catalog_repository.dart';
+import '../home/home_controller.dart';
 import '../ui/strings.dart';
+import '../ui/strings_booking.dart' show formatPrice;
+
+/// Where Home sends the user: a category tile selects that category, the search bar focuses the search field.
+/// Identity matters: a new request is applied once, even when it carries the same values as the previous one.
+class CatalogRequest {
+  const CatalogRequest({this.category, this.query = '', this.focusSearch = false});
+  final String? category;
+  final String query;
+  final bool focusSearch;
+}
 
 class CatalogTab extends StatefulWidget {
   const CatalogTab({
@@ -12,13 +23,21 @@ class CatalogTab extends StatefulWidget {
     required this.repository,
     required this.city,
     required this.onBack,
-    required this.onCategory,
+    this.onOpenService,
+    this.home,
+    this.request,
   });
 
   final CatalogRepository? repository;
   final String? city;
   final VoidCallback onBack;
-  final void Function(String category, String? city) onCategory;
+
+  /// Opens the details of a concrete service (null: the cards are not tappable, e.g. in isolated tests).
+  final void Function(String id, String? city)? onOpenService;
+
+  /// Source of the favourite state shared with Home and the details screen.
+  final HomeController? home;
+  final CatalogRequest? request;
 
   @override
   State<CatalogTab> createState() => _CatalogTabState();
@@ -28,10 +47,13 @@ class _CatalogTabState extends State<CatalogTab> {
   late final _catalog = CatalogController(widget.repository);
   final _search = TextEditingController();
   final _scroll = ScrollController();
+  final _searchFocus = FocusNode();
 
   @override
   void initState() {
     super.initState();
+    final request = widget.request;
+    if (request != null) _apply(request);
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 220) _catalog.loadMore();
     });
@@ -47,6 +69,21 @@ class _CatalogTabState extends State<CatalogTab> {
   void didUpdateWidget(CatalogTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.city != widget.city) _configure();
+    final request = widget.request;
+    if (request != null && !identical(request, oldWidget.request)) {
+      _apply(request);
+    }
+  }
+
+  void _apply(CatalogRequest request) {
+    _search.text = request.query;
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _catalog.apply(category: request.category, query: request.query);
+    if (request.focusSearch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocus.requestFocus();
+      });
+    }
   }
 
   void _configure() {
@@ -74,6 +111,7 @@ class _CatalogTabState extends State<CatalogTab> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     _scroll.dispose();
     _catalog.dispose();
     super.dispose();
@@ -156,6 +194,7 @@ class _CatalogTabState extends State<CatalogTab> {
                     builder: (context, value, _) => TextField(
                       key: const Key('catalog-search'),
                       controller: _search,
+                      focusNode: _searchFocus,
                       onChanged: _searchChanged,
                       maxLength: 120,
                       textInputAction: TextInputAction.search,
@@ -219,6 +258,18 @@ class _CatalogTabState extends State<CatalogTab> {
               ),
             ),
           ),
+          if (_catalog.servicesMode && _catalog.total != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(u(26), 0, u(26), u(14)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _resultsTitle(s),
+                  key: const Key('catalog-results-title'),
+                  style: zHomeText(size: u(24), color: colors.ink),
+                ),
+              ),
+            ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _catalog.refresh,
@@ -240,6 +291,17 @@ class _CatalogTabState extends State<CatalogTab> {
         ],
       ),
     );
+  }
+
+  String _resultsTitle(Strings s) {
+    final id = _catalog.category;
+    final name = id == null
+        ? null
+        : _catalog.filters.where((f) => f.id == id).firstOrNull?.title;
+    final label = name == null
+        ? s['catalogFound']
+        : s['catalogInCategory'].replaceFirst('{category}', name);
+    return '$label (${_catalog.total})';
   }
 
   static const _searchBorder = OutlineInputBorder(
@@ -302,7 +364,9 @@ class _CatalogTabState extends State<CatalogTab> {
     final u = context.hpx;
     final colors = ZHomeColors.of(context);
     final s = Strings.of(context);
-    if (_catalog.items.isEmpty && _catalog.loading) {
+    final services = _catalog.servicesMode;
+    final count = services ? _catalog.services.length : _catalog.items.length;
+    if (count == 0 && _catalog.loading) {
       return SliverList.builder(
         key: const Key('catalog-loading'),
         itemCount: 5,
@@ -316,7 +380,7 @@ class _CatalogTabState extends State<CatalogTab> {
         ),
       );
     }
-    if (_catalog.items.isEmpty && _catalog.error == null) {
+    if (count == 0 && _catalog.error == null) {
       return SliverToBoxAdapter(
         child: Center(
           child: Text(s['catalogEmpty'], key: const Key('catalog-empty')),
@@ -326,9 +390,9 @@ class _CatalogTabState extends State<CatalogTab> {
     final hasFooter =
         _catalog.error != null || _catalog.loading || _catalog.hasMore;
     return SliverList.builder(
-      itemCount: _catalog.items.length + (hasFooter ? 1 : 0),
+      itemCount: count + (hasFooter ? 1 : 0),
       itemBuilder: (context, index) {
-        if (index == _catalog.items.length) {
+        if (index == count) {
           if (_catalog.error != null) {
             return Column(
               key: const Key('catalog-error'),
@@ -348,16 +412,201 @@ class _CatalogTabState extends State<CatalogTab> {
             ),
           );
         }
+        if (services) {
+          final item = _catalog.services[index];
+          final shown = widget.home?.favoriteOverride(item.id) ?? item.favorite;
+          return Padding(
+            padding: EdgeInsets.only(bottom: u(12)),
+            child: _ServiceCard(
+              key: Key('service-${item.id}'),
+              item: item,
+              favorite: shown,
+              onFavorite: widget.home == null
+                  ? null
+                  : () {
+                      widget.home!.toggleFavorite(item.id, current: shown);
+                      _catalog.markFavorite(item.id, !shown);
+                    },
+              onTap: widget.onOpenService == null
+                  ? null
+                  : () => widget.onOpenService!(item.id, _catalog.resolvedCity),
+            ),
+          );
+        }
         final item = _catalog.items[index];
         return Padding(
           padding: EdgeInsets.only(bottom: u(12)),
           child: _CategoryCard(
             key: Key('catalog-category-${item.id}'),
             item: item,
-            onTap: () => widget.onCategory(item.id, _catalog.resolvedCity),
+            onTap: () => _select(item.id),
           ),
         );
       },
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  Widget _price(BuildContext context, String price) {
+    final u = context.hpx;
+    return Text(
+      price,
+      key: Key('catalog-price-${item.id}'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: zHomeText(
+        size: u(22),
+        weight: FontWeight.w800,
+        color: ZHomeColors.of(context).accent,
+      ),
+    );
+  }
+
+  const _ServiceCard({
+    super.key,
+    required this.item,
+    required this.favorite,
+    required this.onFavorite,
+    required this.onTap,
+  });
+
+  final CatalogService item;
+  final bool favorite;
+  final VoidCallback? onFavorite;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.hpx;
+    final colors = ZHomeColors.of(context);
+    final s = Strings.of(context);
+    final radius = BorderRadius.circular(u(21));
+    final url = item.imageUrl;
+    final placeholder = ColoredBox(
+      color: colors.tile,
+      child: Center(
+        child: Icon(Icons.home_repair_service_rounded, size: u(47), color: colors.icon),
+      ),
+    );
+    final price = switch (item.priceType) {
+      'fixed' => formatPrice(item.priceFromTenge),
+      'negotiable' => s['detailsPriceNegotiable'],
+      'after_diagnostics' => s['detailsPriceDiagnostics'],
+      _ => '${s['priceFrom']} ${formatPrice(item.priceFromTenge)}',
+    };
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: colors.cardBorder),
+      ),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(u(5)),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: u(192),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(u(17)),
+                    child: url == null
+                        ? placeholder
+                        : CachedNetworkImage(
+                            imageUrl: url,
+                            cacheKey: item.imageCacheKey,
+                            fit: BoxFit.cover,
+                            placeholder: (_, _) => placeholder,
+                            errorWidget: (_, _, _) => placeholder,
+                          ),
+                  ),
+                ),
+                SizedBox(width: u(18)),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: u(7)),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: zHomeText(
+                            size: u(24),
+                            weight: FontWeight.w800,
+                            height: 1.12,
+                            color: colors.ink,
+                          ),
+                        ),
+                        if (item.description.isNotEmpty) ...[
+                          SizedBox(height: u(3)),
+                          Text(
+                            item.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: zHomeText(
+                              size: u(18),
+                              height: 1.17,
+                              color: colors.ink,
+                            ),
+                          ),
+                        ],
+                        SizedBox(height: u(7)),
+                        item.rating == null
+                            ? Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: u(27),
+                                    color: colors.accent,
+                                  ),
+                                  SizedBox(width: u(10)),
+                                  Flexible(child: _price(context, price)),
+                                ],
+                              )
+                            : Row(
+                                children: [
+                                  Flexible(
+                                    child: _Rating(
+                                      rating: item.rating,
+                                      reviewCount: item.reviewCount,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Flexible(child: _price(context, price)),
+                                ],
+                              ),
+                      ],
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.topRight,
+                  child: IconButton(
+                    key: Key('catalog-favorite-${item.id}'),
+                    tooltip: s['homeFavorite'],
+                    onPressed: onFavorite,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      favorite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: favorite ? const Color(0xFFE5393B) : colors.accent,
+                      size: u(32),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -443,7 +692,7 @@ class _CategoryCard extends StatelessWidget {
                           ),
                         ],
                         SizedBox(height: u(7)),
-                        _CategoryRating(item: item),
+                        _Rating(rating: item.rating, reviewCount: item.reviewCount),
                       ],
                     ),
                   ),
@@ -466,17 +715,18 @@ class _CategoryCard extends StatelessWidget {
   }
 }
 
-class _CategoryRating extends StatelessWidget {
-  const _CategoryRating({required this.item});
+class _Rating extends StatelessWidget {
+  const _Rating({required this.rating, required this.reviewCount});
 
-  final CatalogCategory item;
+  final double? rating;
+  final int reviewCount;
 
   @override
   Widget build(BuildContext context) {
     final u = context.hpx;
     final colors = ZHomeColors.of(context);
     final s = Strings.of(context);
-    final value = item.rating?.toStringAsFixed(1);
+    final value = rating?.toStringAsFixed(1);
     final style = zHomeText(size: u(18), color: colors.ink, height: 1.15);
     if (value == null) {
       return Text(
@@ -498,7 +748,7 @@ class _CategoryRating extends StatelessWidget {
           ),
         ),
         Text(
-          '(${MaterialLocalizations.of(context).formatDecimal(item.reviewCount)})',
+          '(${MaterialLocalizations.of(context).formatDecimal(reviewCount)})',
           style: style,
         ),
       ],

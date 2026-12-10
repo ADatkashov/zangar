@@ -95,6 +95,36 @@ class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetails
     );
   }
 
+  /// Concrete services of the catalog. Offers without a category (most test offers) appear under every category.
+  @override
+  Future<CatalogServicePage> servicePage({
+    required String language,
+    String? city,
+    required String query,
+    String? category,
+    required int page,
+  }) async {
+    if (listError != null) throw listError!;
+    final all = listGate != null ? await listGate!.future : services;
+    final rows = [
+      for (final o in all)
+        if ((category == null || o.categoryId == null || o.categoryId == category) &&
+            '${o.title} ${o.summary}'.toLowerCase().contains(query.toLowerCase()))
+          CatalogService(
+            id: o.id,
+            title: o.title,
+            description: o.summary,
+            categoryId: o.categoryId,
+            priceFromTenge: o.priceFromTenge,
+            priceType: o.priceType,
+            rating: o.rating,
+            reviewCount: o.reviews ?? 0,
+            favorite: favorites.contains(o.id),
+          ),
+    ];
+    return CatalogServicePage(city: city ?? 'almaty', total: rows.length, items: rows, hasMore: false);
+  }
+
   @override
   Future<HomeData> home(String lang) async {
     homeLoads++;
@@ -284,10 +314,10 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   return h;
 }
 
-/// ZANGAR home -> Home Services (the catalog lives inside that service).
+/// ZANGAR home -> the one catalog with a category chosen, so that the concrete services are listed.
 Future<void> openHomeServices(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('banner-cta')));
-  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('category-tile-k1')));
+  await pause(t);
 }
 
 Future<void> pause(WidgetTester t) async {
@@ -311,47 +341,40 @@ void main() {
   testWidgets('loading shows skeleton rows, then the list', (t) async {
     final b = FakeBackend(services: [electrician])..listGate = Completer();
     await signedIn(t, b);
-    expect(find.byKey(const Key('loading')), findsOneWidget);
+    expect(find.byKey(const Key('catalog-loading')), findsOneWidget);
     b.listGate!.complete([electrician]);
     await pause(t);
-    expect(find.byKey(const Key('loading')), findsNothing);
+    expect(find.byKey(const Key('catalog-loading')), findsNothing);
     expect(find.text('Электрик'), findsOneWidget);
   });
 
-  testWidgets('category chips narrow the list; without categories the list is plain', (t) async {
-    const plumber = ServiceOffer(id: 's2', title: 'Сантехник', summary: 'Трубы', priceFromTenge: 6000, masterName: 'Нурлан', categoryId: 'c2');
-    final tagged = ServiceOffer(id: electrician.id, title: electrician.title, summary: electrician.summary, priceFromTenge: electrician.priceFromTenge, masterName: electrician.masterName, categoryId: 'c1');
-    final b = FakeBackend(services: [tagged, plumber], categories: const [
-      OfferCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical'),
-      OfferCategory(id: 'c2', titleRu: 'Сантехника', titleKk: 'Сантехника', titleEn: 'Plumbing'),
-    ]);
+  testWidgets('category chips switch the services of the catalog', (t) async {
+    const plumber = ServiceOffer(id: 's2', title: 'Сантехник', summary: 'Трубы', priceFromTenge: 6000, masterName: 'Нурлан', categoryId: 'k1');
+    final tagged = ServiceOffer(id: electrician.id, title: electrician.title, summary: electrician.summary, priceFromTenge: electrician.priceFromTenge, masterName: electrician.masterName, categoryId: 'k2');
+    final b = FakeBackend(services: [tagged, plumber]);
     await signedIn(t, b);
     await pause(t);
-    expect(find.text('Электрик'), findsOneWidget);
     expect(find.text('Сантехник'), findsOneWidget);
-    await t.drag(find.byKey(const Key('category-chips')), const Offset(-200, 0));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('category-c2')));
-    await t.pumpAndSettle();
     expect(find.text('Электрик'), findsNothing);
-    expect(find.text('Сантехник'), findsOneWidget);
-    await t.drag(find.byKey(const Key('category-chips')), const Offset(400, 0));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('category-all')));
-    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('catalog-filter-k2')));
+    await pause(t);
     expect(find.text('Электрик'), findsOneWidget);
+    expect(find.text('Сантехник'), findsNothing);
+    await t.tap(find.byKey(const Key('catalog-filter-all')));
+    await pause(t);
+    expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
+    expect(find.text('Электрик'), findsNothing);
   });
 
   testWidgets('empty list and error with retry', (t) async {
     final b = FakeBackend(services: []);
     await signedIn(t, b);
-    expect(find.byKey(const Key('empty')), findsOneWidget);
-    expect(find.text('Пока нет услуг в вашем районе'), findsOneWidget);
+    expect(find.byKey(const Key('catalog-empty')), findsOneWidget);
 
     b.listError = StateError('offline');
-    await t.tap(find.text('Обновить'));
+    await t.tap(find.byKey(const Key('catalog-filter-k2')));
     await pause(t);
-    expect(find.byKey(const Key('load-error')), findsOneWidget);
+    expect(find.byKey(const Key('catalog-error')), findsOneWidget);
 
     b.listError = null;
     b.services = [electrician];
@@ -481,7 +504,7 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('details-back')));
     await pause(t);
-    await t.tap(find.byType(BackButton)); // Home Services -> ZANGAR home
+    await t.tap(find.byKey(const Key('catalog-back'))); // catalog -> ZANGAR home
     await pause(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);

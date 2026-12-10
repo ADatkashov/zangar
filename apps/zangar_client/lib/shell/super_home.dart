@@ -5,25 +5,21 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/models.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
-import '../ui/home_services_screen.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'notifications_screen.dart';
 import 'scope.dart';
 
-Future<void> openHomeServices(BuildContext context, {String query = '', String? category, Future<List<ServiceOffer>> Function(String? category)? loadServices}) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => HomeServicesScreen(initialQuery: query, initialCategory: category, loadServices: loadServices)),
-    );
-
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
 class SuperHome extends StatefulWidget {
-  const SuperHome({super.key, required this.onOpenOrders, this.onOpenCatalog, this.active = true});
+  const SuperHome({super.key, required this.onOpenOrders, required this.onOpenCatalog, this.active = true});
 
   /// Kept for the shell contract (the Orders tab); Home itself no longer lists orders.
   final VoidCallback onOpenOrders;
   final bool active;
-  final VoidCallback? onOpenCatalog;
+  /// Opens the catalog tab: plain ("All"), on a category, or with the search field focused.
+  final void Function({String? category, bool focusSearch}) onOpenCatalog;
 
   @override
   State<SuperHome> createState() => _SuperHomeState();
@@ -75,12 +71,12 @@ class _SuperHomeState extends State<SuperHome> {
   void _banner(HomeBanner b) {
     switch (b.action.type) {
       case 'category':
-        openHomeServices(context, category: b.action.target);
+        widget.onOpenCatalog(category: b.action.target);
       case 'service':
         final id = b.action.target;
         if (id != null) _openService(id);
       default:
-        openHomeServices(context);
+        widget.onOpenCatalog();
     }
   }
 
@@ -125,7 +121,7 @@ class _SuperHomeState extends State<SuperHome> {
                       onBell: _openNotifications,
                     ),
                     SizedBox(height: u(16)),
-                    ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => openHomeServices(context)),
+                    ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => widget.onOpenCatalog(focusSearch: true)),
                     SizedBox(height: u(34)),
                     ..._body(context, s, home, data, u),
                   ],
@@ -177,7 +173,7 @@ class _SuperHomeState extends State<SuperHome> {
         SizedBox(height: u(banners.length > 1 ? 12 : 26)),
       ],
       if (categories.isNotEmpty) ...[
-        ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: widget.onOpenCatalog ?? () => openHomeServices(context)),
+        ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => widget.onOpenCatalog()),
         SizedBox(height: u(18)),
         for (var i = 0; i < categories.length; i += 4) ...[
           if (i > 0) SizedBox(height: u(19)),
@@ -191,7 +187,7 @@ class _SuperHomeState extends State<SuperHome> {
                           key: Key('category-tile-${categories[j].id}'),
                           iconKey: categories[j].icon,
                           title: categories[j].title,
-                          onTap: () => openHomeServices(context, category: categories[j].id),
+                          onTap: () => widget.onOpenCatalog(category: categories[j].id),
                         )
                       : const SizedBox.shrink(),
                 ),
