@@ -42,7 +42,7 @@ class HomeController {
 
     record Category(UUID id, String title, String icon) {}
 
-    record Popular(UUID id, String title, int priceFrom, String currency, String imageUrl, boolean favorite) {}
+    record Popular(UUID id, String title, int priceFrom, String priceType, String currency, String imageUrl, boolean favorite) {}
 
     record HomeView(City city, long unreadNotifications, List<Banner> banners, List<Category> categories, List<Popular> popular) {}
 
@@ -98,7 +98,7 @@ class HomeController {
 
         // Popular = the city's active offers: featured first, then by live demand (orders not declined/cancelled), then oldest first.
         List<Popular> popular = jdbc.sql("""
-                SELECT o.id, o.title, o.price_from, o.currency, o.image_key,
+                SELECT o.id, o.title, o.price_from, o.price_type, o.currency, o.image_key,
                        EXISTS (SELECT 1 FROM user_favorite f WHERE f.subject = :s AND f.offer_id = o.id)
                 FROM service_offer o
                 WHERE o.active AND o.city = :c
@@ -107,8 +107,8 @@ class HomeController {
                          o.created_at, o.id
                 LIMIT :n""")
                 .param("s", me).param("c", city.slug()).param("n", POPULAR_LIMIT)
-                .query((rs, i) -> new Popular(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getString(4).trim(), imageUrl(rs.getString(5)),
-                        rs.getBoolean(6))).list();
+                .query((rs, i) -> new Popular(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getString(4), rs.getString(5).trim(), imageUrl(rs.getString(6)),
+                        rs.getBoolean(7))).list();
         return new HomeView(city, unread, banners, categories, popular);
     }
 

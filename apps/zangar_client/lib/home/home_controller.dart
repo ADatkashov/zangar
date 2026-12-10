@@ -63,19 +63,33 @@ class HomeController extends ChangeNotifier {
 
   /// Optimistic favourite toggle. Writes are serialized per service and coalesced to the latest tap, so the server always ends with
   /// what the user last chose; a failure restores the last value the server confirmed (never an older tap's value).
-  Future<void> toggleFavorite(String serviceId) async {
+  Future<void> toggleFavorite(String serviceId, {bool? current}) async {
     final d = _data;
-    if (d == null) return;
-    final current = d.popular.where((p) => p.id == serviceId).firstOrNull;
-    if (current == null) return;
-    final wanted = !current.favorite;
-    _confirmed.putIfAbsent(serviceId, () => current.favorite);
+    // A service that is not in the popular list (opened from the catalog or a banner) passes the value its screen shows.
+    // The screen that passes [current] shows the freshest server value, so it wins over Home's possibly older cached copy.
+    final shown = current ?? d?.popular.where((p) => p.id == serviceId).firstOrNull?.favorite;
+    if (shown == null) return;
+    final wanted = !shown;
+    // With no write in flight, what the screen shows is the best known server state: rebase on it (a stale baseline would make the
+    // drain think nothing changed and send nothing). While a write is in flight the existing confirmation is kept.
+    if (current != null && !_inFlight.contains(serviceId)) {
+      _confirmed[serviceId] = shown;
+    } else {
+      _confirmed.putIfAbsent(serviceId, () => shown);
+    }
     _desired[serviceId] = wanted;
     _touched.add(serviceId);
     _latest[serviceId] = wanted;
     _set(serviceId, wanted);
     if (_inFlight.add(serviceId)) await _drain(serviceId, _epoch);
   }
+
+  /// What the user last chose (or what the rollback restored) for [serviceId] since the current load began, so other screens that show
+  /// the same service stay in step with the Home list. Null when nothing was toggled.
+  bool? favoriteOverride(String serviceId) => _touched.contains(serviceId) || _inFlight.contains(serviceId) ? _latest[serviceId] : null;
+
+  /// Bumped on sign-out: screens opened by the previous account must not apply their late answers.
+  int get epoch => _epoch;
 
   Future<void> _drain(String id, int epoch) async {
     try {
@@ -106,8 +120,7 @@ class HomeController extends ChangeNotifier {
 
   void _set(String id, bool favorite) {
     final d = _data;
-    if (d == null) return;
-    _data = d.copyWith(popular: [for (final p in d.popular) p.id == id ? p.withFavorite(favorite) : p]);
+    if (d != null) _data = d.copyWith(popular: [for (final p in d.popular) p.id == id ? p.withFavorite(favorite) : p]);
     notifyListeners();
   }
 

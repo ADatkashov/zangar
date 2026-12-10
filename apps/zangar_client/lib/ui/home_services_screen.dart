@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../booking/models.dart';
 import '../booking/scope.dart';
+import '../service_details/service_details_screen.dart';
+import '../shell/scope.dart';
 import 'async_view.dart';
 import 'components.dart';
-import 'service_screen.dart';
 import 'strings.dart';
 import 'strings_booking.dart';
 import 'theme.dart';
@@ -99,7 +100,7 @@ class _HomeServicesScreenState extends State<HomeServicesScreen> {
                 for (final o in list)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: _ServiceRow(offer: o, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServiceScreen(offer: o)))),
+                    child: _ServiceRow(offer: o, onTap: () => openServiceDetails(context, o.id, city: ShellScope.of(context).home.data?.city.slug)),
                   ),
               ]);
             },

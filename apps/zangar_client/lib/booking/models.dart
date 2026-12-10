@@ -25,12 +25,15 @@ class ServiceOffer {
     this.included = const [],
     this.hours,
     this.categoryId,
+    this.priceType = 'from',
   });
 
   final String id;
   final String title;
   final String summary;
   final int priceFromTenge;
+  /// How the price is meant: `fixed`, `from`, `negotiable` or `after_diagnostics` (the server's wire values).
+  final String priceType;
   final String masterName;
   final String? photoUrl;
   final double? rating;
@@ -38,6 +41,21 @@ class ServiceOffer {
   final List<String> included;
   final String? hours;
   final String? categoryId;
+
+  ServiceOffer withPriceType(String type) => ServiceOffer(
+        id: id,
+        title: title,
+        summary: summary,
+        priceFromTenge: priceFromTenge,
+        masterName: masterName,
+        photoUrl: photoUrl,
+        rating: rating,
+        reviews: reviews,
+        included: included,
+        hours: hours,
+        categoryId: categoryId,
+        priceType: type,
+      );
 }
 
 /// A catalog category as the server returns it; the title is picked by language.

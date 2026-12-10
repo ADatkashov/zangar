@@ -39,14 +39,17 @@ class HomeCategory {
 
 @immutable
 class PopularService {
-  const PopularService({required this.id, required this.title, required this.priceFromTenge, required this.favorite, this.imageUrl});
+  const PopularService({required this.id, required this.title, required this.priceFromTenge, required this.favorite, this.imageUrl, this.priceType = 'from'});
   final String id;
   final String title;
   final int priceFromTenge;
   final bool favorite;
   final String? imageUrl;
 
-  PopularService withFavorite(bool value) => PopularService(id: id, title: title, priceFromTenge: priceFromTenge, favorite: value, imageUrl: imageUrl);
+  /// How the price is read: `fixed`, `from`, `negotiable` or `after_diagnostics` (the same rule as on the service details screen).
+  final String priceType;
+
+  PopularService withFavorite(bool value) => PopularService(id: id, title: title, priceFromTenge: priceFromTenge, favorite: value, imageUrl: imageUrl, priceType: priceType);
 
   /// The server image URL carries a short-lived signature; its path alone identifies the picture, so the image cache keys on it.
   String? get imageCacheKey => imageUrl == null ? null : _stable(imageUrl!);
@@ -96,6 +99,7 @@ class HomeData {
             priceFromTenge: (p['priceFrom'] as num).toInt(),
             favorite: p['favorite'] as bool,
             imageUrl: p['imageUrl'] as String?,
+            priceType: (p['priceType'] as String?) ?? 'from',
           ),
       ],
     );

@@ -8,6 +8,7 @@ export 'src/home/home_components.dart';
 export 'src/home/home_icons.dart';
 export 'src/home/home_tokens.dart';
 export 'src/home/zangar_logo.dart';
+export 'src/service/service_components.dart';
 export 'src/notifications_view.dart';
 export 'src/states.dart';
 export 'src/theme.dart';

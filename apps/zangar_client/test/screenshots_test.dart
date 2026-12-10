@@ -57,7 +57,7 @@ void main() {
       await t.tap(find.byKey(const Key('service-el')));
       await pause(t);
       await shot('3-service');
-      await t.tap(find.byKey(const Key('pick-date')));
+      await t.tap(find.byKey(const Key('order-button')));
       await pause(t);
       await t.tap(find.byKey(const Key('slot-14:00')));
       await t.enterText(find.byKey(const Key('street')), 'ул. Достык 89');

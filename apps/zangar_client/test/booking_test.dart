@@ -11,12 +11,14 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/booking/repository.dart';
 import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/service_details/details_api.dart';
+import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
 import 'support.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
-class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, CatalogRepository {
+class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CatalogRepository {
   FakeBackend({this.services = const [], this.listError, this.slotError, this.categories = const []});
 
   // ---- Home (test data only) ----
@@ -27,6 +29,38 @@ class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, CatalogReposit
   int unread = 0;
   int homeLoads = 0;
   String? homeLang;
+
+  // ---- Service details (test data only) ----
+  ServiceDetails? detailsOverride;
+  Object? detailsError;
+  int detailsLoads = 0;
+  String? detailsLang;
+  String? detailsCity;
+
+  @override
+  Future<ServiceDetails> details(String id, {String? city, required String lang}) async {
+    detailsLoads++;
+    detailsLang = lang;
+    detailsCity = city;
+    if (detailsError != null) throw detailsError!;
+    if (detailsOverride != null) return detailsOverride!;
+    final o = services.where((x) => x.id == id).firstOrNull;
+    if (o == null) throw const BookingApiException(404, 'service_not_found');
+    return ServiceDetails(
+      id: o.id,
+      title: o.title,
+      description: o.summary,
+      citySlug: 'almaty',
+      gallery: const [],
+      rating: o.rating,
+      reviewCount: o.reviews ?? 0,
+      price: ServicePrice(type: PriceType.from, amount: o.priceFromTenge, currency: 'KZT'),
+      benefits: const [ServiceBenefit(BenefitType.flexibleTime)],
+      included: [for (var i = 0; i < o.included.length; i++) IncludedWork(id: '$i', title: o.included[i])],
+      favorite: favorites.contains(o.id),
+      orderAvailable: true,
+    );
+  }
 
   @override
   Future<CatalogPage> categoryPage({
@@ -332,9 +366,9 @@ void main() {
 
     await t.tap(find.byKey(const Key('service-el')));
     await pause(t);
-    expect(find.byKey(const Key('service-title')), findsOneWidget);
+    expect(find.byKey(const Key('details-title')), findsOneWidget);
     expect(find.textContaining('8'), findsWidgets);
-    await t.tap(find.byKey(const Key('pick-date')));
+    await t.tap(find.byKey(const Key('order-button')));
     await pause(t);
 
     // unavailable slots are visible, marked "Занято", and not selectable
@@ -402,7 +436,7 @@ void main() {
     await signedIn(t, b);
     await t.tap(find.byKey(const Key('service-el')));
     await pause(t);
-    await t.tap(find.byKey(const Key('pick-date')));
+    await t.tap(find.byKey(const Key('order-button')));
     await pause(t);
     await t.tap(find.byKey(const Key('slot-15:00')));
     await t.enterText(find.byKey(const Key('street')), 'ул. Абая 1');
@@ -440,12 +474,12 @@ void main() {
     await signedIn(t, b);
     await t.tap(find.byKey(const Key('service-el')));
     await pause(t);
-    await t.tap(find.byKey(const Key('pick-date')));
+    await t.tap(find.byKey(const Key('order-button')));
     await pause(t);
     expect(find.byKey(const Key('slots-error')), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await pause(t);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byKey(const Key('details-back')));
     await pause(t);
     await t.tap(find.byType(BackButton)); // Home Services -> ZANGAR home
     await pause(t);
@@ -476,7 +510,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('service-el')));
     await pause(t);
-    await t.tap(find.byKey(const Key('pick-date')));
+    await t.tap(find.byKey(const Key('order-button')));
     await pause(t);
     expect(t.takeException(), isNull);
     for (final k in ['slot-14:00']) {
@@ -511,7 +545,7 @@ void main() {
 
     await tapKey('service-el');
     await pause(t);
-    await tapKey('pick-date');
+    await tapKey('order-button');
     await pause(t);
     await tapKey('slot-14:00');
     await t.ensureVisible(find.byKey(const Key('street')));
@@ -673,7 +707,7 @@ void main() {
 
     await tapKey('service-el');
     await pause(t);
-    await tapKey('pick-date');
+    await tapKey('order-button');
     await pause(t);
     await tapKey('slot-14:00');
     await t.ensureVisible(find.byKey(const Key('street')));

@@ -38,24 +38,24 @@ class CatalogImageController {
     /** [revision] names the uploaded object: every upload gets its own key, so a replacement never overwrites the published cover. */
     record ImageUpload(String uploadUrl, String expiresAt, String revision) {}
 
-    private UUID partnerOf(Jwt jwt) {
+    UUID partnerOf(Jwt jwt) {
         return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", jwt.getSubject()).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
     }
 
-    private void ownOffer(UUID partner, UUID offer) {
+    void ownOffer(UUID partner, UUID offer) {
         boolean own = jdbc.sql("SELECT count(*) FROM service_offer WHERE id = :o AND partner_id = :p").param("o", offer).param("p", partner).query(Long.class).single() > 0;
         if (!own) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
     }
 
-    private ImageUpload prepare(String base, ImageSpec spec) {
+    ImageUpload prepare(String base, ImageSpec spec) {
         String revision = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         PhotoStorage.UploadTarget t = storage.prepareUpload(base + "/" + revision, spec.contentType(), spec.sizeBytes());
         return new ImageUpload(t.url(), t.expiresAt().toString(), revision);
     }
 
     /** Returns the key of the uploaded object once storage holds it; the published image_key changes only after this succeeds. */
-    private String confirm(String base, ImageSpec spec) {
+    String confirm(String base, ImageSpec spec) {
         if (spec.revision() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "revision_required", "Confirm with the revision returned by the upload request");
         String key = base + "/" + spec.revision();
         if (!storage.confirmUpload(key, spec.contentType(), spec.sizeBytes())) {

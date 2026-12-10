@@ -139,7 +139,7 @@ void main() {
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
-    expect(find.byKey(const Key('service-title')), findsOneWidget);
+    expect(find.byKey(const Key('details-title')), findsOneWidget);
     expect(find.text('Установка смесителя'), findsWidgets);
   });
 
