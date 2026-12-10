@@ -1,5 +1,13 @@
 # Next task
 
+## Client screens 1-3 correction (2026-12-10)
+
+- Merged: #178 (squash `5704e95`: universal catalog shows concrete services per category, Home tiles/search/"Все" open it, old Home Services screen deleted, `GET /api/v1/me/catalog/services`, Home polish, DEV seed modes `services`/`faucet_reset`), #180-#183 (emulator capture of the new catalog flow, AGENTS.md instruction for DEV OTP capture with the existing `DEV_TEST_LOGIN_CODE`). CodeRabbit findings on #178 fixed (favourites survive Home reloads, "Все" resets, strict faucet reset, category city rule).
+- DEV: image `sha256:073897012c6eeae77828019505639b4b55d9a0328098efab5b137ded5b01d9d5` deployed (run 48594684731, no migration). Demo `retire`, `faucet_reset`, `home`, `details` (3 gallery photos, master photo) and `services` (run 48609336186: 18 services, Сантехника 4, Электрика 4, Ремонт/Уборка/Климат/Мебель 3, all with photos, search "кондиционер" = 3) verified. Identity was redeployed once (48601537354) while diagnosing the demo partner login; the demo partner phone is limited to 5 SMS per hour, so run demo modes in a batch.
+- APK: Client DEV APK from main `5704e95`, run 48598970179, SHA-256 `fcaae2cd82aa64df682657f8babc32ad5a1194e596dd533ed66e72acbd5a6d24`. Emulator captures: catalog run 48613893152 (all categories, search, details with two gallery photos, back keeps category, dark) and favourites run 48613947964 (persisted after restart).
+- Known gaps: DEV photos are low-resolution crops of the owner's design references (real licensed photography needed, never for PROD); faucet gallery has 3 distinct photos; no DEV reviews (cards show the empty state, no fake ratings); no master profile screen so the chevron stays hidden; KK/EN texts unreviewed; no goldens for the new cards; chips scroll horizontally (the reference wraps to a second row); backend test for the category `cities` rule missing; Flutter/Java verified by CI only.
+- Next action: owner checks the APK on a physical device; fix the differences found; do not start screen 4 before the owner's next reference.
+
 ## Business onboarding checkpoint (2026-12-10)
 
 - Work is in PR #179, branch `codex/business-onboarding`, separate from the Client/catalog branch. Scope covers the ten supplied Business screens including activation confirmation, Home Services onboarding and Control moderation.
