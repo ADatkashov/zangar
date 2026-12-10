@@ -8,10 +8,8 @@ import 'details_models.dart';
 /// State of one service details screen. Data comes only from the server. The favourite heart shares the Home controller's optimistic,
 /// serialized and rollback-safe toggle, so Home and this screen always agree; late answers of a previous session are ignored.
 class ServiceDetailsController extends ChangeNotifier {
-  ServiceDetailsController({required ServiceDetailsApi api, required HomeController home, required this.serviceId, this.city})
-      : _api = api,
-        _home = home,
-        _epoch = home.epoch {
+  ServiceDetailsController({required this._api, required this._home, required this.serviceId, this.city}) {
+    _epoch = _home.epoch;
     _home.addListener(_onHome);
   }
 
@@ -19,7 +17,7 @@ class ServiceDetailsController extends ChangeNotifier {
   final HomeController _home;
   final String serviceId;
   final String? city;
-  final int _epoch;
+  int _epoch = 0;
 
   ServiceDetails? _data;
   bool _loading = false;
