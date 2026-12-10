@@ -23,6 +23,12 @@ class DeviceCaptureTest(unittest.TestCase):
         ElementTree.SubElement(tree, "node", {"text": "Sign in"})
         self.assertFalse(signed_in(list(tree), "client"))
 
+    def test_wait_for_accepts_a_leaf_accessibility_node(self):
+        node = ElementTree.Element("node", {"text": "Услуги"})
+        wait_for = capture_script["wait_for"]
+        with patch.dict(wait_for.__globals__, {"nodes": lambda _: [node]}):
+            self.assertIs(wait_for("client", lambda tree: tree[0], "Services tab", 1), node)
+
     def test_phone_entry_matches_the_fixture_number(self):
         field = ElementTree.Element(
             "node", {"class": "android.widget.EditText", "text": "+7 701 999 00 01"}

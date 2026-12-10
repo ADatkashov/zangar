@@ -84,7 +84,7 @@ def wait_for(package, match, description, seconds=100):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         value = match(nodes(package))
-        if value:
+        if value is not None and (isinstance(value, ElementTree.Element) or value):
             return value
         time.sleep(2)
     raise RuntimeError(f"Timed out waiting for {description}")
