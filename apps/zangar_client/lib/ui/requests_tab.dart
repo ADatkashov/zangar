@@ -132,6 +132,12 @@ class _RequestsTabState extends State<RequestsTab> {
                 ),
                 const SizedBox(height: ZSpace.sm),
                 Text(draft.service.title, style: text.titleMedium),
+                if (request.orderNumber != null)
+                  Text(
+                    request.orderNumber!,
+                    key: Key('order-number-${request.id}'),
+                    style: text.bodyMedium?.copyWith(color: colors.muted),
+                  ),
                 Text(
                   '${formatDay(s.lang, draft.slot)}, ${formatTime(draft.slot)}',
                   style: text.bodyMedium?.copyWith(color: colors.muted),

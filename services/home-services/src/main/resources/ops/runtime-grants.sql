@@ -26,3 +26,6 @@ GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON business_application TO :runtime_role;
 GRANT SELECT, INSERT ON business_application_event TO :runtime_role;
+-- Client checkout: order numbers come from a sequence; problem photos are removed by their owner while unattached; drafts are replaced and deleted.
+GRANT USAGE ON SEQUENCE order_number_seq TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON order_photo, order_draft TO :runtime_role;

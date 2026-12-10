@@ -27,16 +27,31 @@ public final class Dtos {
 
     public record SlotView(String start, boolean available) {}
 
+    /**
+     * The customer's order. The price is the server's snapshot of the offer at creation ({@code priceType} says how to read it);
+     * a price is never taken from the client. {@code serviceImageUrl} is a short-lived read URL or null.
+     */
     public record BookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
                               String street, String apartment, String note, String createdAt, String updatedAt,
-                              int version, String specialistName) {}
+                              int version, String specialistName,
+                              String orderNumber, boolean urgent, boolean materialsNeeded, String priceType, Integer priceFrom,
+                              String currency, Double latitude, Double longitude, String entrance, String floor,
+                              String addressComment, int photoCount, String serviceImageUrl) {}
 
     public record CreateBooking(
             @NotNull UUID serviceId,
             @NotNull OffsetDateTime slot,
             @NotBlank @Size(max = 200) String street,
             @NotBlank @Size(max = 20) String apartment,
-            @Size(max = 500) String note) {}
+            @Size(max = 500) String note,
+            Boolean urgent,
+            Boolean materialsNeeded,
+            @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+            @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
+            @Size(max = 20) String entrance,
+            @Size(max = 20) String floor,
+            @Size(max = 300) String addressComment,
+            @Size(max = 5) List<@NotNull UUID> photoIds) {}
 
     public record CreateOffer(
             @NotBlank @Pattern(regexp = "^[a-z][a-z-]{1,39}$") String city,
@@ -83,7 +98,8 @@ public final class Dtos {
     /** Partner-side view of a request: what the master needs to do the job. No consumer identity is exposed. */
     public record PartnerBookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
                                      String street, String apartment, String note, String createdAt,
-                                     int version, UUID specialistId, String specialistName) {}
+                                     int version, UUID specialistId, String specialistName,
+                                     String orderNumber, boolean urgent, boolean materialsNeeded, int problemPhotoCount) {}
 
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 
@@ -110,7 +126,8 @@ public final class Dtos {
 
     /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
-                             String note, int version) {}
+                             String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
+                             int problemPhotoCount) {}
 
     /** Consumer-visible timeline entry: no actor identity. */
     /** Control's order list: every tenant, no customer identity. */
@@ -136,6 +153,14 @@ public final class Dtos {
     public record PhotoView(UUID id, UUID bookingId, String kind, String contentType, int sizeBytes, String status, String createdAt) {}
 
     public record PhotoViewUrl(String url, String expiresAt) {}
+
+    /** A photo of the problem attached by the customer (never the master's evidence). */
+    public record ProblemPhotoView(UUID id, String contentType, int sizeBytes, String status, String createdAt) {}
+
+    public record RequestOrderPhoto(@NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
+                                    @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
+
+    public record OrderPhotoUpload(ProblemPhotoView photo, String uploadUrl, String expiresAt) {}
 
     public record PhotoUpload(PhotoView photo, String uploadUrl, String expiresAt) {}
 

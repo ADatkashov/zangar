@@ -21,7 +21,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class BookingService {
@@ -42,11 +44,13 @@ public class BookingService {
     private final BookingRepository repo;
     private final Clock clock;
     private final PhotoStorage storage;
+    private final TransactionTemplate tx;
 
-    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage) {
+    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager) {
         this.repo = repo;
         this.clock = clock;
         this.storage = storage;
+        this.tx = new TransactionTemplate(txManager);
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
@@ -103,11 +107,27 @@ public class BookingService {
 
     public record Created(BookingView view, boolean replay) {}
 
-    @Transactional
+    /**
+     * The insert runs in its own transaction. A unique violation aborts that transaction in PostgreSQL, so the outcome (a concurrent
+     * retry with the same key, or a taken slot) is classified afterwards, in a fresh read.
+     */
     public Created create(String consumer, String key, CreateBooking req) {
         if (key == null || !KEY.matcher(key).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "idempotency_key_required", "A valid Idempotency-Key header is required");
         }
+        try {
+            return tx.execute(status -> createIn(consumer, key, req));
+        } catch (DuplicateKeyException e) {
+            String msg = String.valueOf(e.getMostSpecificCause().getMessage());
+            if (msg.contains("uq_booking_idempotency")) { // concurrent retry with the same key
+                return replayOf(repo.byIdempotency(consumer, key).orElseThrow(), req);
+            }
+            log.info("booking rejected: slot already taken");
+            throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+        }
+    }
+
+    private Created createIn(String consumer, String key, CreateBooking req) {
         var existing = repo.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(existing.get(), req);
 
@@ -119,35 +139,71 @@ public class BookingService {
         if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
-        try {
-            UUID id = repo.insertBooking(offer, consumer, slot, req, key);
-            repo.addEvent(id, "consumer", consumer, "create", null, "pending", null);
-            return new Created(repo.consumerBooking(consumer, id).orElseThrow(), false);
-        } catch (DuplicateKeyException e) {
-            String msg = String.valueOf(e.getMostSpecificCause().getMessage());
-            if (msg.contains("uq_booking_idempotency")) { // concurrent retry with the same key
-                return replayOf(repo.byIdempotency(consumer, key).orElseThrow(), req);
-            }
-            log.info("booking rejected: slot already taken");
-            throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+        checkPoint(offer, req);
+        List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
+        if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
         }
+        UUID id = repo.insertBooking(offer, consumer, slot, req, key);
+        if (!repo.attachProblemPhotos(consumer, id, photoIds)) {
+            // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
+        }
+        repo.addEvent(id, "consumer", consumer, "create", null, "pending", null);
+        repo.deleteDraft(consumer, offer.id());
+        return new Created(withImage(repo.consumerBooking(consumer, id).orElseThrow()), false);
+    }
+
+    /** A point needs both coordinates and must lie inside the city of the service. */
+    private void checkPoint(Offer offer, CreateBooking req) {
+        if ((req.latitude() == null) != (req.longitude() == null)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_address", "Latitude and longitude go together");
+        }
+        if (req.latitude() == null) return;
+        var box = repo.cityBox(offer.city());
+        if (box.isPresent() && !box.get().contains(req.latitude(), req.longitude())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "address_outside_city", "The address is outside the city of the service");
+        }
+    }
+
+    private BookingView withImage(BookingView v) {
+        String url = null;
+        try {
+            var key = repo.offerImageKey(v.serviceId());
+            if (key.isPresent()) url = storage.viewUrl(key.get()).url();
+        } catch (ApiException e) {
+            // no storage in this environment: the order is still valid without a picture
+        }
+        return new BookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(),
+                v.createdAt(), v.updatedAt(), v.version(), v.specialistName(), v.orderNumber(), v.urgent(), v.materialsNeeded(),
+                v.priceType(), v.priceFrom(), v.currency(), v.latitude(), v.longitude(), v.entrance(), v.floor(), v.addressComment(),
+                v.photoCount(), url);
     }
 
     private Created replayOf(BookingRepository.Row row, CreateBooking req) {
         BookingView v = row.view();
         boolean same = v.serviceId().equals(req.serviceId())
                 && OffsetDateTime.parse(v.slot()).toInstant().equals(req.slot().toInstant())
-                && v.street().equals(req.street().strip()) && v.apartment().equals(req.apartment().strip());
+                && v.street().equals(req.street().strip()) && v.apartment().equals(req.apartment().strip())
+                && v.urgent() == Boolean.TRUE.equals(req.urgent()) && v.materialsNeeded() == Boolean.TRUE.equals(req.materialsNeeded())
+                && java.util.Objects.equals(v.note(), BookingRepository.blankToNull(req.note()))
+                && java.util.Objects.equals(v.latitude(), req.latitude()) && java.util.Objects.equals(v.longitude(), req.longitude())
+                && java.util.Objects.equals(v.entrance(), BookingRepository.blankToNull(req.entrance()))
+                && java.util.Objects.equals(v.floor(), BookingRepository.blankToNull(req.floor()))
+                && java.util.Objects.equals(v.addressComment(), BookingRepository.blankToNull(req.addressComment()))
+                && v.photoCount() == (req.photoIds() == null ? 0 : req.photoIds().size())
+                && repo.problemPhotosOf(v.id()).stream().map(BookingRepository.ProblemPhoto::id).collect(java.util.stream.Collectors.toSet())
+                        .equals(req.photoIds() == null ? java.util.Set.<UUID>of() : new java.util.HashSet<>(req.photoIds()));
         if (!same) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "idempotency_key_reused", "The Idempotency-Key was used for a different request");
         }
-        return new Created(v, true);
+        return new Created(withImage(v), true);
     }
 
     public List<BookingView> mine(String consumer) { return repo.consumerBookings(consumer); }
 
     public BookingView mine(String consumer, UUID id) {
-        return repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        return withImage(repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound));
     }
 
     @Transactional
@@ -327,7 +383,8 @@ public class BookingService {
                 ProJobView before = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
                 move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
-                return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1);
+                return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
+                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount());
             }
             default -> throw new IllegalArgumentException(action);
         }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.21.0
+  version: 1.22.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1110,6 +1110,152 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '204': {description: Deleted or already absent}
+  /api/v1/me/order-photos:
+    post:
+      operationId: requestOrderPhoto
+      summary: Reserve a photo of the problem for an unfinished order and get the upload URL (server-chosen key; at most 5 open photos per customer; 503 storage_not_configured without storage)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestOrderPhoto'}}}}
+      responses:
+        '201': {description: Reserved, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPhotoUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: "photo_limit"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/me/order-photos/{id}/confirm:
+    post:
+      operationId: confirmOrderPhoto
+      summary: Mark the photo uploaded once storage holds an image of the announced size and type (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProblemPhoto'}}}}
+        '404': {description: "photo_not_found (also another user's photo)"}
+        '409': {description: "not_uploaded"}
+  /api/v1/me/order-photos/{id}:
+    delete:
+      operationId: deleteOrderPhoto
+      summary: Remove an own photo that is not attached to an order yet (idempotent; row and object)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Removed or already absent}
+        '409': {description: "invalid_state (the photo belongs to an order)"}
+  /api/v1/me/order-photos/{id}/view:
+    get:
+      operationId: viewOwnOrderPhoto
+      summary: Short-lived read URL of an own uploaded photo, also while it belongs to an unfinished checkout
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "photo_not_found"}
+  /api/v1/booking-requests/{id}/problem-photos:
+    get:
+      operationId: listConsumerProblemPhotos
+      summary: Photos of the problem the customer attached to the own order (metadata only; not the master's evidence)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProblemPhoto'}}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/booking-requests/{id}/problem-photos/{photoId}/view:
+    get:
+      operationId: viewConsumerProblemPhoto
+      summary: Short-lived read URL of one problem photo of the own order
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | photo_not_found"}
+  /api/v1/partner/booking-requests/{id}/problem-photos:
+    get:
+      operationId: listPartnerProblemPhotos
+      summary: Photos of the problem of the partner's own order (metadata only)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProblemPhoto'}}}}}
+        '403': {description: "not_a_partner"}
+        '404': {description: "booking_not_found (also for another tenant)"}
+  /api/v1/partner/booking-requests/{id}/problem-photos/{photoId}/view:
+    get:
+      operationId: viewPartnerProblemPhoto
+      summary: Short-lived read URL of one problem photo of the partner's own order
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '403': {description: "not_a_partner"}
+        '404': {description: "booking_not_found | photo_not_found"}
+  /api/v1/pro/jobs/{id}/problem-photos:
+    get:
+      operationId: listProProblemPhotos
+      summary: Photos of the problem of the specialist's own job (metadata only)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProblemPhoto'}}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found"}
+  /api/v1/pro/jobs/{id}/problem-photos/{photoId}/view:
+    get:
+      operationId: viewProProblemPhoto
+      summary: Short-lived read URL of one problem photo of the specialist's own job
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found | photo_not_found"}
+  /api/v1/me/order-drafts/{serviceId}:
+    get:
+      operationId: getOrderDraft
+      summary: The customer's unfinished checkout for the service (opaque client state), or 204
+      parameters: [{name: serviceId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '204': {description: No draft}
+    put:
+      operationId: putOrderDraft
+      summary: Save the unfinished checkout (a JSON object up to 12 000 characters; replaces the previous one; drafts older than 30 days are dropped)
+      parameters: [{name: serviceId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: "service_not_found"}
+        '413': {description: "draft_too_large"}
+    delete:
+      operationId: deleteOrderDraft
+      summary: Discard the unfinished checkout (idempotent)
+      parameters: [{name: serviceId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Discarded or already absent}
+  /api/v1/me/geo/city:
+    get:
+      operationId: getGeoCity
+      summary: Map start point and bounds of a city
+      parameters: [{name: city, in: query, required: false, schema: {type: string, default: almaty}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/GeoCity'}}}}
+        '404': {description: "city_not_found"}
+  /api/v1/me/geo/search:
+    get:
+      operationId: searchAddress
+      summary: Address search inside the box of a city (open-data provider; results outside the box are dropped)
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 3, maxLength: 120}}
+        - {name: city, in: query, required: false, schema: {type: string, default: almaty}}
+        - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/GeoPlace'}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: "city_not_found"}
+        '502': {description: "geocoder_unavailable"}
+  /api/v1/me/geo/reverse:
+    get:
+      operationId: reverseGeocode
+      summary: The address at a point inside the city
+      parameters:
+        - {name: lat, in: query, required: true, schema: {type: number}}
+        - {name: lon, in: query, required: true, schema: {type: number}}
+        - {name: city, in: query, required: false, schema: {type: string, default: almaty}}
+        - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/GeoPlace'}}}}
+        '404': {description: "address_not_found | city_not_found"}
+        '422': {description: "address_outside_city"}
+        '502': {description: "geocoder_unavailable"}
   /api/v1/me/profile:
     get:
       operationId: getMyProfile
@@ -1646,11 +1792,66 @@ components:
     AddressView:
       type: object
       required: [id, label, street, apartment]
-      properties: {id: {type: string, format: uuid}, label: {type: string}, street: {type: string}, apartment: {type: string}}
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        street: {type: string}
+        apartment: {type: string}
+        latitude: {type: [number, 'null']}
+        longitude: {type: [number, 'null']}
+        entrance: {type: [string, 'null']}
+        floor: {type: [string, 'null']}
+        comment: {type: [string, 'null']}
     AddressInput:
       type: object
       required: [street]
-      properties: {label: {type: string, maxLength: 40}, street: {type: string, maxLength: 200}, apartment: {type: string, maxLength: 20}}
+      description: Latitude and longitude go together (400 otherwise).
+      properties:
+        label: {type: string, maxLength: 40}
+        street: {type: string, maxLength: 200}
+        apartment: {type: string, maxLength: 20}
+        latitude: {type: [number, 'null'], minimum: -90, maximum: 90}
+        longitude: {type: [number, 'null'], minimum: -180, maximum: 180}
+        entrance: {type: [string, 'null'], maxLength: 20}
+        floor: {type: [string, 'null'], maxLength: 20}
+        comment: {type: [string, 'null'], maxLength: 300}
+    RequestOrderPhoto:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        sizeBytes: {type: integer, minimum: 1, maximum: 10485760}
+    ProblemPhoto:
+      type: object
+      required: [id, contentType, sizeBytes, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+        status: {type: string, enum: [requested, uploaded]}
+        createdAt: {type: string, format: date-time}
+    OrderPhotoUpload:
+      type: object
+      required: [photo, uploadUrl, expiresAt]
+      properties:
+        photo: {$ref: '#/components/schemas/ProblemPhoto'}
+        uploadUrl: {type: string}
+        expiresAt: {type: string, format: date-time}
+    GeoPlace:
+      type: object
+      required: [label, street, latitude, longitude]
+      properties: {label: {type: string}, street: {type: string}, latitude: {type: number}, longitude: {type: number}}
+    GeoCity:
+      type: object
+      required: [city, centerLatitude, centerLongitude, south, west, north, east]
+      properties:
+        city: {type: string}
+        centerLatitude: {type: number}
+        centerLongitude: {type: number}
+        south: {type: number}
+        west: {type: number}
+        north: {type: number}
+        east: {type: number}
     Status: {type: string, enum: [pending, confirmed, declined, cancelled, assigned, accepted, en_route, arrived, in_progress, completed]}
     Error:
       type: object
@@ -1738,7 +1939,15 @@ components:
         slot: {type: string, format: date-time, description: One of the `start` values returned by listSlots}
         street: {type: string, maxLength: 200}
         apartment: {type: string, maxLength: 20}
-        note: {type: [string, 'null'], maxLength: 500}
+        note: {type: [string, 'null'], maxLength: 500, description: The description of the problem}
+        urgent: {type: [boolean, 'null'], description: "Marks the order urgent for the partner and the specialist (listed first). It does not change the price and promises no arrival time."}
+        materialsNeeded: {type: [boolean, 'null'], description: "The customer needs materials bought. The cost of materials is NOT part of the price."}
+        latitude: {type: [number, 'null'], minimum: -90, maximum: 90}
+        longitude: {type: [number, 'null'], minimum: -180, maximum: 180}
+        entrance: {type: [string, 'null'], maxLength: 20}
+        floor: {type: [string, 'null'], maxLength: 20}
+        addressComment: {type: [string, 'null'], maxLength: 300}
+        photoIds: {type: [array, 'null'], maxItems: 5, items: {type: string, format: uuid}, description: "Own, uploaded, unattached photos (requestOrderPhoto). 422 invalid_photos otherwise."}
     BookingRequest:
       type: object
       required: [id, status, serviceId, serviceTitle, slot, street, apartment, createdAt, updatedAt]
@@ -1755,6 +1964,19 @@ components:
         updatedAt: {type: string, format: date-time}
         version: {type: integer}
         specialistName: {type: [string, 'null']}
+        orderNumber: {type: string, example: Z-100001}
+        urgent: {type: boolean}
+        materialsNeeded: {type: boolean}
+        priceType: {type: [string, 'null'], enum: [fixed, from, negotiable, after_diagnostics, null], description: "The server's snapshot of the offer at creation; null on orders created before checkout existed"}
+        priceFrom: {type: [integer, 'null']}
+        currency: {type: [string, 'null']}
+        latitude: {type: [number, 'null']}
+        longitude: {type: [number, 'null']}
+        entrance: {type: [string, 'null']}
+        floor: {type: [string, 'null']}
+        addressComment: {type: [string, 'null']}
+        photoCount: {type: integer, description: Uploaded problem photos}
+        serviceImageUrl: {type: [string, 'null'], description: Short-lived read URL of the service cover}
     PartnerBookingRequest:
       type: object
       description: Same as BookingRequest without updatedAt and without any consumer identity.
@@ -1772,6 +1994,10 @@ components:
         version: {type: integer}
         specialistId: {type: [string, 'null'], format: uuid}
         specialistName: {type: [string, 'null']}
+        orderNumber: {type: string}
+        urgent: {type: boolean}
+        materialsNeeded: {type: boolean}
+        problemPhotoCount: {type: integer}
     Reschedule:
       type: object
       required: [slot]
@@ -1817,6 +2043,10 @@ components:
         apartment: {type: string}
         note: {type: [string, 'null']}
         version: {type: integer}
+        orderNumber: {type: string}
+        urgent: {type: boolean}
+        materialsNeeded: {type: boolean}
+        problemPhotoCount: {type: integer}
     TimelineEntry:
       type: object
       required: [action, status, at]

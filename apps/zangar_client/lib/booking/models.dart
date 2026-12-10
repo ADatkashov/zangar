@@ -26,6 +26,8 @@ class ServiceOffer {
     this.hours,
     this.categoryId,
     this.priceType = 'from',
+    this.slotMinutes = 60,
+    this.city,
   });
 
   final String id;
@@ -42,6 +44,12 @@ class ServiceOffer {
   final String? hours;
   final String? categoryId;
 
+  /// Length of one bookable interval (from the server), used to show "18:00 – 20:00".
+  final int slotMinutes;
+
+  /// The city of the service (its wire slug); the address must be inside it.
+  final String? city;
+
   ServiceOffer withPriceType(String type) => ServiceOffer(
         id: id,
         title: title,
@@ -55,6 +63,8 @@ class ServiceOffer {
         hours: hours,
         categoryId: categoryId,
         priceType: type,
+        slotMinutes: slotMinutes,
+        city: city,
       );
 }
 
@@ -82,21 +92,57 @@ class BookingDraft {
     required this.street,
     this.apartment = '',
     this.comment = '',
+    this.urgent = false,
+    this.materialsNeeded = false,
+    this.latitude,
+    this.longitude,
+    this.entrance = '',
+    this.floor = '',
+    this.addressComment = '',
+    this.photoIds = const [],
+    this.checkoutId,
   });
 
   final ServiceOffer service;
   final DateTime slot;
   final String street;
   final String apartment;
+
+  /// The description of the problem (the order's note).
   final String comment;
+  final bool urgent;
+  final bool materialsNeeded;
+  final double? latitude;
+  final double? longitude;
+  final String entrance;
+  final String floor;
+  final String addressComment;
+
+  /// Uploaded problem photos (server ids).
+  final List<String> photoIds;
+
+  /// Identifies one checkout attempt; part of the Idempotency-Key so a retry replays instead of duplicating, while a later,
+  /// identical order is a new one.
+  final String? checkoutId;
 
   String get address => [street.trim(), if (apartment.trim().isNotEmpty) 'кв. ${apartment.trim()}', 'Алматы'].join(', ');
 }
 
 class BookingRequest {
-  const BookingRequest({required this.id, required this.draft, required this.status});
+  const BookingRequest({required this.id, required this.draft, required this.status, this.orderNumber, this.priceType, this.priceFromTenge, this.photoCount = 0, this.imageUrl});
   final String id;
   final BookingDraft draft;
+
+  /// "Z-100001", assigned by the server.
+  final String? orderNumber;
+
+  /// The server's snapshot of the price at creation (`fixed`, `from`, `negotiable`, `after_diagnostics`); null on old orders.
+  final String? priceType;
+  final int? priceFromTenge;
+  final int photoCount;
+
+  /// Short-lived read URL of the service cover, when the server has one.
+  final String? imageUrl;
 
   /// Set only from the server's answer. The client never moves a request to `confirmed` by itself.
   final BookingStatus status;

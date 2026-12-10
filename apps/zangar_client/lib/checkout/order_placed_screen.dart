@@ -1,0 +1,105 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../booking/models.dart';
+import '../ui/status_screen.dart';
+import '../ui/strings.dart';
+import 'checkout_common.dart';
+import 'checkout_controller.dart';
+import 'scope.dart';
+
+/// Order placed. Shown only after the server created the order; every value comes from its answer.
+class OrderPlacedScreen extends StatefulWidget {
+  const OrderPlacedScreen({super.key, required this.result});
+  final CheckoutResult result;
+
+  @override
+  State<OrderPlacedScreen> createState() => _OrderPlacedScreenState();
+}
+
+class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
+  BookingRequest get _r => widget.result.request;
+
+  @override
+  void initState() {
+    super.initState();
+    final note = widget.result.addressNote;
+    if (note != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)[note])));
+      });
+    }
+  }
+
+  void _home() {
+    HomeNavigation.requestHome();
+    Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  void _track() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatusScreen(request: _r)));
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = ZHomeColors.of(context);
+    final r = _r;
+    final offer = r.draft.service;
+    final status = r.status;
+    final confirmed = status != BookingStatus.pending && status != BookingStatus.declined && status != BookingStatus.cancelled;
+    final started = const {BookingStatus.enRoute, BookingStatus.arrived, BookingStatus.inProgress, BookingStatus.completed}.contains(status);
+    final address = [r.draft.street.trim(), if (r.draft.apartment.trim().isNotEmpty) '${s['coApartment']} ${r.draft.apartment.trim()}'].join(', ');
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _home();
+      },
+      child: Scaffold(
+        key: const Key('order-placed'),
+        backgroundColor: c.page,
+        body: LayoutBuilder(builder: (context, box) {
+          return ZHomeScale(
+            unit: ZHomeScale.unitFor(box.maxWidth),
+            child: Builder(builder: (context) {
+              final u = context.hpx;
+              return SafeArea(
+                child: Column(children: [
+                  Expanded(
+                    child: ListView(padding: EdgeInsets.only(bottom: u(30)), children: [
+                      Center(child: ZSuccessBadge(size: 380)),
+                      Text(s['coCreatedTitle'], key: const Key('placed-title'), textAlign: TextAlign.center, style: zHomeText(size: u(52), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                      SizedBox(height: u(14)),
+                      if (r.orderNumber != null)
+                        Text(s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), key: const Key('placed-number'), textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w700, color: c.ink, height: 1.3)),
+                      SizedBox(height: u(8)),
+                      Padding(padding: EdgeInsets.symmetric(horizontal: u(60)), child: Text(s['coCreatedSub'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint, height: 1.35))),
+                      SizedBox(height: u(34)),
+                      ZOrderResultCard(
+                        title: offer.title,
+                        price: priceLabel(s, r.priceType ?? offer.priceType, r.priceFromTenge ?? offer.priceFromTenge),
+                        when: slotRangeLabel(s, r.draft.slot, offer.slotMinutes),
+                        address: address,
+                        image: networkImage(r.imageUrl ?? offer.photoUrl),
+                      ),
+                      SizedBox(height: u(34)),
+                      ZNextSteps(title: s['coWhatNext'], steps: [
+                        ZNextStep(title: s['coNext1'], subtitle: s['coNext1Sub'], done: true),
+                        ZNextStep(title: s['coNext2'], subtitle: confirmed ? s['coNext2Done'] : s['coNext2Pending'], done: confirmed),
+                        ZNextStep(title: s['coNext3'], subtitle: s['coNext3Sub'], done: started),
+                        ZNextStep(title: s['coNext4'], subtitle: s['coNext4Sub'], done: status == BookingStatus.completed),
+                      ]),
+                    ]),
+                  ),
+                  ZCheckoutBar(
+                    label: s['coTrack'],
+                    onPressed: _track,
+                    secondary: Padding(padding: EdgeInsets.only(top: u(16)), child: ZSoftButton(buttonKey: const Key('placed-home'), label: s['coGoHome'], onPressed: _home)),
+                  ),
+                ]),
+              );
+            }),
+          );
+        }),
+      ),
+    );
+  }
+}

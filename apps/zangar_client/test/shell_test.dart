@@ -203,13 +203,21 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('order-button')));
       await pause(t);
-      final chip = find.widgetWithText(ActionChip, 'Дом');
-      expect(chip, findsOneWidget);
-      await t.ensureVisible(chip);
-      await t.tap(chip);
-      await t.pump();
-      expect(t.widget<TextField>(find.byKey(const Key('street'))).controller!.text, 'ул. Абая 10');
-      expect(t.widget<TextField>(find.byKey(const Key('apartment'))).controller!.text, '5');
+      // The checkout offers the saved address in its address sheet; picking it fills the form.
+      await t.tap(find.byKey(const Key('checkout-time')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('slot-14:00')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('checkout-next')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('checkout-address-field')));
+      await pause(t);
+      final saved = find.textContaining('Дом');
+      expect(saved, findsOneWidget);
+      await t.tap(saved);
+      await pause(t);
+      expect(find.text('ул. Абая 10'), findsWidgets);
+      expect(t.widget<TextField>(find.widgetWithText(TextField, 'Кв. / офис')).controller!.text, '5');
     });
 
     testWidgets('settings: theme and language apply immediately', (t) async {

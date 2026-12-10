@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../shell/scope.dart';
-import '../ui/schedule_screen.dart';
+import '../checkout/details_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'details_controller.dart';
@@ -105,8 +105,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     }
   }
 
-  /// Opens the existing booking flow for this service. Nothing is created here and no master is assigned: the user picks the time and
-  /// confirms in the existing steps.
+  /// Opens the order checkout for this service. Nothing is created here and no master is assigned: the user picks the time and address and
+  /// confirms in the checkout steps.
   Future<void> _order(Strings s, ServiceDetails d) async {
     if (_ordering || !d.orderAvailable) return;
     setState(() => _ordering = true);
@@ -114,7 +114,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       final offer = await ShellScope.of(context).home.service(d.id);
       // A session that expired meanwhile already scheduled this screen's pop; pushing booking now would get that pop instead.
       if (!mounted || _c!.expired) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScheduleScreen(offer: offer.withPriceType(d.price.type.wire))));
+      await openCheckout(context, offer.withPriceType(d.price.type.wire));
     } on Object {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['detailsOrderFailed'])));
     } finally {

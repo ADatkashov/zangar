@@ -20,9 +20,12 @@ class AddressController {
 
     AddressController(AddressService service) { this.service = service; }
 
-    record AddressView(UUID id, String label, String street, String apartment) {}
+    record AddressView(UUID id, String label, String street, String apartment, Double latitude, Double longitude, String entrance, String floor, String comment) {}
 
-    record AddressInput(@Size(max = 40) String label, @NotBlank @Size(max = 200) String street, @Size(max = 20) String apartment) {}
+    record AddressInput(@Size(max = 40) String label, @NotBlank @Size(max = 200) String street, @Size(max = 20) String apartment,
+                        @jakarta.validation.constraints.DecimalMin("-90.0") @jakarta.validation.constraints.DecimalMax("90.0") Double latitude,
+                        @jakarta.validation.constraints.DecimalMin("-180.0") @jakarta.validation.constraints.DecimalMax("180.0") Double longitude,
+                        @Size(max = 20) String entrance, @Size(max = 20) String floor, @Size(max = 300) String comment) {}
 
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_consumer')")

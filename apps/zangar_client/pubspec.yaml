@@ -46,6 +46,10 @@ dependencies:
     path: ../../packages/zangar_identity
   flutter_localizations:
     sdk: flutter
+  image_picker: ^1.2.4
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  geolocator: ^14.2.0
 
 dev_dependencies:
   flutter_test:

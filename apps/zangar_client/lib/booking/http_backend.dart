@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_repository.dart';
+import '../checkout/checkout_api.dart';
 import '../home/home_api.dart';
 import '../home/home_models.dart';
 import '../service_details/details_api.dart';
@@ -34,7 +35,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -227,7 +228,15 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       await _json(() => http.Request('PUT', _u('/api/v1/me/addresses/${a.id}'))
         ..headers['Content-Type'] = 'application/json'
         ..headers['Accept'] = 'application/json'
-        ..body = jsonEncode({'label': a.label, 'street': a.street, 'apartment': a.apartment}));
+        ..body = jsonEncode({
+          'label': a.label,
+          'street': a.street,
+          'apartment': a.apartment,
+          if (a.latitude != null && a.longitude != null) ...{'latitude': a.latitude, 'longitude': a.longitude},
+          if (a.entrance.isNotEmpty) 'entrance': a.entrance,
+          if (a.floor.isNotEmpty) 'floor': a.floor,
+          if (a.comment.isNotEmpty) 'comment': a.comment,
+        }));
     } on BookingApiException catch (e) {
       if (e.status == 422 && e.code == 'address_limit') throw const AddressLimitReached();
       rethrow;
@@ -279,6 +288,8 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       included: [for (final i in (j['included'] as List<dynamic>? ?? const [])) i as String],
       hours: hours == null ? null : '${hm(hours['start'])}–${hm(hours['end'])}',
       categoryId: j['categoryId'] as String?,
+      slotMinutes: (j['slotMinutes'] as num?)?.toInt() ?? 60,
+      city: j['city'] as String?,
     );
   }
 
@@ -296,6 +307,93 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
     ];
   }
 
+  // ---- checkout: problem photos, address search, unfinished checkout -----------------------------------------------
+
+  static const _jsonHeaders = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+
+  @override
+  Future<PhotoTicket> reservePhoto(String contentType, int sizeBytes) async {
+    final j = await _json(() => http.Request('POST', _u('/api/v1/me/order-photos'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({'contentType': contentType, 'sizeBytes': sizeBytes})) as Map<String, dynamic>;
+    return PhotoTicket(id: (j['photo'] as Map<String, dynamic>)['id'] as String, uploadUrl: j['uploadUrl'] as String);
+  }
+
+  @override
+  Future<void> confirmPhoto(String id) async {
+    await _json(() => http.Request('POST', _u('/api/v1/me/order-photos/$id/confirm'))..headers['Accept'] = 'application/json');
+  }
+
+  @override
+  Future<void> deletePhoto(String id) async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/order-photos/$id'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
+
+  @override
+  Future<String> photoUrl(String id) async {
+    final j = await _json(() => _get(_u('/api/v1/me/order-photos/$id/view'))) as Map<String, dynamic>;
+    return j['url'] as String;
+  }
+
+  @override
+  Future<GeoCity> cityBounds(String city) async {
+    final j = await _json(() => _get(_u('/api/v1/me/geo/city', {'city': city}))) as Map<String, dynamic>;
+    return GeoCity(
+      slug: j['city'] as String,
+      centerLatitude: (j['centerLatitude'] as num).toDouble(),
+      centerLongitude: (j['centerLongitude'] as num).toDouble(),
+      south: (j['south'] as num).toDouble(),
+      west: (j['west'] as num).toDouble(),
+      north: (j['north'] as num).toDouble(),
+      east: (j['east'] as num).toDouble(),
+    );
+  }
+
+  static GeoPlace _place(Map<String, dynamic> j) => GeoPlace(
+        label: (j['label'] as String?) ?? '',
+        street: j['street'] as String,
+        latitude: (j['latitude'] as num).toDouble(),
+        longitude: (j['longitude'] as num).toDouble(),
+      );
+
+  @override
+  Future<List<GeoPlace>> searchAddress(String query, {required String city, required String lang}) async {
+    final list = await _json(() => _get(_u('/api/v1/me/geo/search', {'q': query, 'city': city, 'lang': lang}))) as List<dynamic>;
+    return [for (final j in list) _place(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<GeoPlace?> reverse(double latitude, double longitude, {required String city, required String lang}) async {
+    try {
+      final j = await _json(() => _get(_u('/api/v1/me/geo/reverse', {'lat': '$latitude', 'lon': '$longitude', 'city': city, 'lang': lang}))) as Map<String, dynamic>;
+      return _place(j);
+    } on BookingApiException catch (e) {
+      if (e.status == 404 && e.code == 'address_not_found') return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, Object?>?> loadDraft(String serviceId) async {
+    final res = await send(() => _get(_u('/api/v1/me/order-drafts/$serviceId'))).timeout(timeout);
+    if (res.statusCode == 204) return null;
+    if (res.statusCode != 200) throw BookingApiException(res.statusCode, 'http_${res.statusCode}');
+    final j = jsonDecode(utf8.decode(res.bodyBytes));
+    return j is Map<String, dynamic> ? j : null;
+  }
+
+  @override
+  Future<void> saveDraft(String serviceId, Map<String, Object?> draft) async {
+    await _json(() => http.Request('PUT', _u('/api/v1/me/order-drafts/$serviceId'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode(draft), ok: const {200, 204});
+  }
+
+  @override
+  Future<void> deleteDraft(String serviceId) async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/order-drafts/$serviceId'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
+
   // ---- booking -----------------------------------------------------------------------------------------------------
 
   @override
@@ -307,15 +405,32 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       // The server requires an apartment value; the screen treats it as optional (private house): "-" stands for "none".
       'apartment': draft.apartment.trim().isEmpty ? '-' : draft.apartment.trim(),
       if (draft.comment.trim().isNotEmpty) 'note': draft.comment.trim(),
+      if (draft.urgent) 'urgent': true,
+      if (draft.materialsNeeded) 'materialsNeeded': true,
+      if (draft.latitude != null && draft.longitude != null) ...{'latitude': draft.latitude, 'longitude': draft.longitude},
+      if (draft.entrance.trim().isNotEmpty) 'entrance': draft.entrance.trim(),
+      if (draft.floor.trim().isNotEmpty) 'floor': draft.floor.trim(),
+      if (draft.addressComment.trim().isNotEmpty) 'addressComment': draft.addressComment.trim(),
+      if (draft.photoIds.isNotEmpty) 'photoIds': draft.photoIds,
+      // No price: the server takes it from the service, never from the client.
     };
     final sig = jsonEncode(body);
-    final key = _keys.putIfAbsent(sig, _newKey); // same draft -> same key, also across retries
+    // One checkout attempt + the exact content: a retry replays the same order, an edited order is a different request.
+    final key = draft.checkoutId == null ? _keys.putIfAbsent(sig, _newKey) : 'cl-${draft.checkoutId}-${_fnv(sig)}';
     final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests'))
       ..headers['Content-Type'] = 'application/json'
       ..headers['Idempotency-Key'] = key
       ..headers['Accept'] = 'application/json'
-      ..body = jsonEncode(body)) as Map<String, dynamic>;
+      ..body = sig) as Map<String, dynamic>;
     return _request(json, known: draft.service);
+  }
+
+  static String _fnv(String s) {
+    var h = 0x811c9dc5;
+    for (final c in utf8.encode(s)) {
+      h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF;
+    }
+    return h.toRadixString(16).padLeft(8, '0');
   }
 
   @override
@@ -467,7 +582,19 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
         street: (j['street'] as String?) ?? '',
         apartment: apt == '-' ? '' : apt,
         comment: (j['note'] as String?) ?? '',
+        urgent: j['urgent'] == true,
+        materialsNeeded: j['materialsNeeded'] == true,
+        latitude: (j['latitude'] as num?)?.toDouble(),
+        longitude: (j['longitude'] as num?)?.toDouble(),
+        entrance: (j['entrance'] as String?) ?? '',
+        floor: (j['floor'] as String?) ?? '',
+        addressComment: (j['addressComment'] as String?) ?? '',
       ),
+      orderNumber: j['orderNumber'] as String?,
+      priceType: j['priceType'] as String?,
+      priceFromTenge: (j['priceFrom'] as num?)?.toInt(),
+      photoCount: (j['photoCount'] as num?)?.toInt() ?? 0,
+      imageUrl: j['serviceImageUrl'] as String?,
     );
   }
 
