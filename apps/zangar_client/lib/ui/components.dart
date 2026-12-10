@@ -70,6 +70,7 @@ class TimeSlotChip extends StatelessWidget {
       selected: selected,
       enabled: available,
       label: available ? label : '$label, $busyLabel',
+      onTap: available ? onTap : null,
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(ZSpace.radius),
@@ -108,6 +109,7 @@ class DayChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: '$weekday $day',
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(ZSpace.radius),
