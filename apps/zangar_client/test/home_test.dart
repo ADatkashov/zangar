@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:material_ui/material_ui.dart' show BackButton, Icons, ThemeMode;
+import 'package:material_ui/material_ui.dart' show Icons, ThemeMode;
 import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/home/home_api.dart';

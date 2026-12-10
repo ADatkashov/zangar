@@ -309,6 +309,11 @@ class ServiceDetailsApiTest extends IntegrationBase {
         return body(mvc.perform(get("/api/v1/me/catalog/services" + query).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn());
     }
 
+    private JsonNode search(String me, String text, String lang) throws Exception {
+        return body(mvc.perform(get("/api/v1/me/catalog/services").param("query", text).param("lang", lang).with(BookingApiTest.as(me, "consumer")))
+                .andExpect(status().isOk()).andReturn());
+    }
+
     private String offerIn(String biz, String city, String title, int price, String categoryId) throws Exception {
         return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
                 .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание " + title + "\",\"priceFrom\":" + price
@@ -342,10 +347,10 @@ class ServiceDetailsApiTest extends IntegrationBase {
         assertThat(list(me, "?categoryId=" + electrical).get("items").get(0).get("id").asString()).isEqualTo(lamp);
 
         assertThat(list(me, "").get("items").size()).as("no category: every active service of the city").isEqualTo(3);
-        JsonNode found = list(me, "?query=" + java.net.URLEncoder.encode("унитаз", java.nio.charset.StandardCharsets.UTF_8));
+        JsonNode found = search(me, "унитаз", "ru");
         assertThat(found.get("items").size()).isEqualTo(1);
         assertThat(found.get("items").get(0).get("id").asString()).isEqualTo(toilet);
-        assertThat(list(me, "?query=" + java.net.URLEncoder.encode("faucet", java.nio.charset.StandardCharsets.UTF_8) + "&lang=en").get("items").get(0).get("title").asString())
+        assertThat(search(me, "faucet", "en").get("items").get(0).get("title").asString())
                 .as("English title from the stored content").isEqualTo("Faucet installation");
 
         JsonNode firstPage = list(me, "?categoryId=" + plumbing + "&size=1");
