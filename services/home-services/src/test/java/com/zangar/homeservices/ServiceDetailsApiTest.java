@@ -309,6 +309,12 @@ class ServiceDetailsApiTest extends IntegrationBase {
         return body(mvc.perform(get("/api/v1/me/catalog/services" + query).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn());
     }
 
+    private static List<String> ids(JsonNode page) {
+        List<String> out = new java.util.ArrayList<>();
+        page.get("items").forEach(i -> out.add(i.get("id").asString()));
+        return out;
+    }
+
     private JsonNode search(String me, String text, String lang) throws Exception {
         return body(mvc.perform(get("/api/v1/me/catalog/services").param("query", text).param("lang", lang).with(BookingApiTest.as(me, "consumer")))
                 .andExpect(status().isOk()).andReturn());
@@ -343,13 +349,12 @@ class ServiceDetailsApiTest extends IntegrationBase {
         assertThat(inCategory.get("items").get(0).get("rating").isNull()).isTrue();
         assertThat(inCategory.get("items").get(0).get("favorite").asBoolean()).isFalse();
         assertThat(inCategory.get("items").get(1).get("favorite").asBoolean()).isTrue();
-        assertThat(list(me, "?categoryId=" + plumbing + "&sort=price_desc").get("items").get(0).get("id").asString()).isEqualTo(toilet);
-        assertThat(list(me, "?categoryId=" + electrical).get("items").get(0).get("id").asString()).isEqualTo(lamp);
+        assertThat(ids(list(me, "?categoryId=" + plumbing + "&sort=price_desc"))).containsExactly(toilet, faucet);
+        assertThat(ids(list(me, "?categoryId=" + electrical))).containsExactly(lamp);
 
         assertThat(list(me, "").get("items").size()).as("no category: every active service of the city").isEqualTo(3);
         JsonNode found = search(me, "унитаз", "ru");
-        assertThat(found.get("items").size()).isEqualTo(1);
-        assertThat(found.get("items").get(0).get("id").asString()).isEqualTo(toilet);
+        assertThat(ids(found)).containsExactly(toilet);
         assertThat(search(me, "faucet", "en").get("items").get(0).get("title").asString())
                 .as("English title from the stored content").isEqualTo("Faucet installation");
 
