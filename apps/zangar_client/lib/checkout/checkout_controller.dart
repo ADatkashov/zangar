@@ -279,8 +279,16 @@ class CheckoutController extends ChangeNotifier {
   }
 
   /// Writes the unfinished checkout to the server (best effort; the flow never blocks on it).
-  Future<void> flushDraft() async {
+  Future<void> _draftWrite = Future.value();
+
+  /// Draft writes run one after another, so they reach the server in call order and none can land after the order.
+  Future<void> flushDraft() {
     _draftTimer?.cancel();
+    if (result != null || _submitting) return Future.value();
+    return _draftWrite = _draftWrite.then((_) => _sendDraft());
+  }
+
+  Future<void> _sendDraft() async {
     if (result != null || _submitting) return;
     try {
       if (_blank) {
@@ -391,11 +399,17 @@ class CheckoutController extends ChangeNotifier {
     final old = p.serverId;
     if (old != null) {
       p.serverId = null;
-      _pendingDeletes.add(old); // the earlier reservation is replaced; the server also drops stale ones after a day
     }
     p.state = PhotoState.uploading;
     p.progress = 0;
     notifyListeners();
+    if (old != null) {
+      try {
+        await api.deletePhoto(old); // frees the reservation the server counts against the limit
+      } on Object {
+        _pendingDeletes.add(old); // retried at submit
+      }
+    }
     await _upload(p);
   }
 
@@ -640,6 +654,7 @@ class CheckoutController extends ChangeNotifier {
     submitState = SubmitState.sending;
     notifyListeners();
     try {
+      await _draftWrite;
       await _flushDeletes();
       final request = await booking.submit(toDraft());
       final note = await _saveAddress();

@@ -222,7 +222,7 @@ void main() {
     await t.tap(find.byKey(const Key('photo-retry')));
     await pause(t);
     expect(b.confirmedPhotos, ['ph2']);
-    expect(b.deletedPhotos, isEmpty, reason: 'the stale reservation is cleaned up after the retry is queued');
+    expect(b.deletedPhotos, ['ph1'], reason: 'the stale reservation is released before the replacement is reserved');
     expect(find.byKey(const Key('photo-retry')), findsNothing);
 
     await t.tap(find.byKey(const Key('photo-remove')));

@@ -78,9 +78,12 @@ class HttpPhotoUploader implements PhotoUploader {
       await request.sink.close();
     }());
     try {
-      final res = await _client.send(request).timeout(timeout);
-      await res.stream.drain<void>();
-      if (res.statusCode ~/ 100 != 2) throw PhotoUploadException(res.statusCode);
+      final status = await (() async {
+        final res = await _client.send(request);
+        await res.stream.drain<void>();
+        return res.statusCode;
+      })().timeout(timeout);
+      if (status ~/ 100 != 2) throw PhotoUploadException(status);
     } on PhotoUploadException {
       rethrow;
     } catch (_) {

@@ -77,7 +77,7 @@ public class CheckoutService {
             }
             repo.markProblemPhotoUploaded(id);
         }
-        return view(repo.problemPhoto(id).orElseThrow());
+        return view(repo.problemPhoto(id).orElseThrow(CheckoutService::photoNotFound));
     }
 
     /** Removes an unattached photo (row and object). Idempotent; a photo that belongs to an order is refused. */
