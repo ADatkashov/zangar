@@ -188,7 +188,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       child: ListView(
         key: const Key('details-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(u(36), u(8), u(36), u(32)),
+        padding: EdgeInsets.fromLTRB(u(26), u(8), u(26), u(32)),
         children: [
           ZServiceGallery(
             count: photos.length,
@@ -203,29 +203,32 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               errorWidget: (_, _, _) => ColoredBox(color: c.tile, child: Center(child: Icon(Icons.broken_image_outlined, size: u(72), color: c.hint, semanticLabel: s['detailsPhotoFailed']))),
             ),
           ),
-          SizedBox(height: u(28)),
           if (!d.orderAvailable) ...[
+            SizedBox(height: u(20)),
             Container(
               key: const Key('details-unavailable'),
               padding: EdgeInsets.all(u(24)),
               decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(28))),
               child: Text(s['detailsUnavailable'], style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink, height: 1.3)),
             ),
-            SizedBox(height: u(20)),
           ],
           ZServiceInfoCard(
             title: d.title,
             description: d.description,
             price: price,
-            rating: ZServiceRating(rating: d.rating == null ? null : ratingLabel(lang, d.rating!), reviews: d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount)),
+            rating: ZServiceRating(
+              rating: d.rating == null ? null : ratingLabel(lang, d.rating!),
+              reviews: d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount),
+              parenthesize: d.reviewCount > 0,
+            ),
+            footer: benefits.isEmpty ? null : ZBenefitsRow(items: benefits),
           ),
-          if (benefits.isNotEmpty) ...[SizedBox(height: u(24)), ZBenefitsRow(items: benefits)],
           if (d.included.isNotEmpty) ...[
-            SizedBox(height: u(24)),
+            SizedBox(height: u(22)),
             ZIncludedCard(title: s['detailsIncluded'], items: [for (final w in d.included) w.title]),
           ],
           if (m != null) ...[
-            SizedBox(height: u(24)),
+            SizedBox(height: u(22)),
             ZMasterCard(
               name: m.name,
               verified: m.verified,
@@ -237,8 +240,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                   : CachedNetworkImage(imageUrl: m.photoUrl!, cacheKey: m.photoCacheKey, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
               rating: ZServiceRating(
                 rating: m.rating == null ? null : ratingLabel(lang, m.rating!),
-                reviews: m.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, m.reviewCount),
-                size: 24,
+                reviews: m.reviewCount == 0 ? s['detailsNoReviews'] : '${m.reviewCount}',
+                parenthesize: m.reviewCount > 0,
+                size: 32,
               ),
               // The master profile screen does not exist yet (its design is supplied separately), so the card is not a dead link.
               onTap: null,
@@ -293,17 +297,14 @@ class _Skeleton extends StatelessWidget {
     Widget block(double h, {double r = 36}) => Container(height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(r))));
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(u(36), u(8), u(36), u(32)),
+      padding: EdgeInsets.fromLTRB(u(26), u(8), u(26), u(32)),
       children: [
-        AspectRatio(aspectRatio: 815 / 560, child: DecoratedBox(decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(40))))),
-        SizedBox(height: u(28)),
-        block(230),
-        SizedBox(height: u(24)),
-        block(150, r: 32),
-        SizedBox(height: u(24)),
+        AspectRatio(aspectRatio: 836 / 425, child: DecoratedBox(decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(34))))),
+        block(330),
+        SizedBox(height: u(22)),
         block(320),
-        SizedBox(height: u(24)),
-        block(190),
+        SizedBox(height: u(22)),
+        block(215),
       ],
     );
   }

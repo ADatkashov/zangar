@@ -54,7 +54,10 @@ class ZServiceDetailsHeader extends StatelessWidget {
       child: Row(children: [
         action(const Key('details-back'), Icons.arrow_back_rounded, c.ink, backLabel, onBack),
         Expanded(
-          child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+          child: Padding(
+            padding: EdgeInsets.only(left: u(10)),
+            child: Text(title, textAlign: TextAlign.start, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+          ),
         ),
         action(const Key('details-favorite'), favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, favorite ? _heartOn : c.ink, favoriteLabel, onFavorite, toggled: favorite),
         action(const Key('details-share'), Icons.ios_share_rounded, c.ink, shareLabel, onShare),
@@ -100,9 +103,9 @@ class _ZServiceGalleryState extends State<ZServiceGallery> {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    final radius = BorderRadius.circular(u(40));
+    final radius = BorderRadius.circular(u(34));
     return AspectRatio(
-      aspectRatio: 815 / 560,
+      aspectRatio: 836 / 425,
       child: ClipRRect(
         borderRadius: radius,
         child: widget.count == 0
@@ -128,9 +131,9 @@ class _ZServiceGalleryState extends State<ZServiceGallery> {
                     bottom: u(24),
                     child: Container(
                       key: const Key('gallery-counter'),
-                      padding: EdgeInsets.symmetric(horizontal: u(22), vertical: u(10)),
-                      decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(u(30))),
-                      child: Text('${_page + 1}/${widget.count}', style: zHomeText(size: u(25), weight: FontWeight.w700, color: Colors.white, height: 1.2)),
+                      padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(8)),
+                      decoration: BoxDecoration(color: const Color(0xB3555560), borderRadius: BorderRadius.circular(u(30))),
+                      child: Text('${_page + 1}/${widget.count}', style: zHomeText(size: u(27), weight: FontWeight.w600, color: Colors.white, height: 1.2)),
                     ),
                   ),
               ]),
@@ -141,10 +144,13 @@ class _ZServiceGalleryState extends State<ZServiceGallery> {
 
 /// Yellow star + rating + review count line. [rating] null renders only the [reviews] text (the "no reviews yet" state).
 class ZServiceRating extends StatelessWidget {
-  const ZServiceRating({super.key, this.rating, required this.reviews, this.size = 26});
+  const ZServiceRating({super.key, this.rating, required this.reviews, this.size = 30, this.parenthesize = false});
   final String? rating;
   final String reviews;
   final double size;
+
+  /// Shows the count in brackets, "(328 отзывов)", as the reference does; false for text such as "no reviews yet".
+  final bool parenthesize;
 
   @override
   Widget build(BuildContext context) {
@@ -152,20 +158,23 @@ class ZServiceRating extends StatelessWidget {
     final u = context.hpx;
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: u(8), runSpacing: u(4), children: [
       if (rating != null) ...[
-        Icon(Icons.star_rounded, size: u(size + 8), color: _star),
+        Icon(Icons.star_rounded, size: u(size + 12), color: _star),
         Text(rating!, style: zHomeText(size: u(size), weight: FontWeight.w800, color: c.ink, height: 1.2)),
       ],
-      Text(reviews, style: zHomeText(size: u(size), color: c.hint, height: 1.2)),
+      Text(parenthesize ? '($reviews)' : reviews, style: zHomeText(size: u(size - 2), color: parenthesize ? c.ink.withValues(alpha: 0.85) : c.hint, height: 1.2)),
     ]);
   }
 }
 
 /// Main card: title, description, rating and the price.
 class ZServiceInfoCard extends StatelessWidget {
-  const ZServiceInfoCard({super.key, required this.title, required this.description, required this.rating, required this.price});
+  const ZServiceInfoCard({super.key, required this.title, required this.description, required this.rating, required this.price, this.footer});
   final String title;
   final String description;
   final Widget rating;
+
+  /// The advantage tiles shown inside the card under the rating line (null or empty: none).
+  final Widget? footer;
 
   /// The already formatted price ("от 6 000 ₸"); null hides it (nothing is invented).
   final String? price;
@@ -176,25 +185,26 @@ class ZServiceInfoCard extends StatelessWidget {
     final u = context.hpx;
     final priceText = price == null
         ? null
-        : Text(price!, key: const Key('details-price'), style: zHomeText(size: u(42), weight: FontWeight.w800, color: c.price, height: 1.15));
+        : Text(price!, key: const Key('details-price'), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.price, height: 1.15));
     final left = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Text(title, key: const Key('details-title'), style: zHomeText(size: u(44), weight: FontWeight.w800, color: c.ink, height: 1.15)),
       if (description.isNotEmpty) ...[
         SizedBox(height: u(10)),
-        Text(description, style: zHomeText(size: u(28), color: c.hint, height: 1.3)),
+        Text(description, style: zHomeText(size: u(28), color: c.ink.withValues(alpha: 0.85), height: 1.3)),
       ],
       SizedBox(height: u(18)),
       rating,
     ]);
+    final head = zLargeText(context) || priceText == null
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [left, if (priceText != null) ...[SizedBox(height: u(16)), priceText]])
+        : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: left),
+            SizedBox(width: u(20)),
+            Flexible(child: Align(alignment: Alignment.bottomRight, child: priceText)),
+          ]);
     return _CardShell(
       padding: EdgeInsets.all(u(32)),
-      child: zLargeText(context) || priceText == null
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [left, if (priceText != null) ...[SizedBox(height: u(16)), priceText]])
-          : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(child: left),
-              SizedBox(width: u(20)),
-              Flexible(child: Align(alignment: Alignment.bottomRight, child: priceText)),
-            ]),
+      child: footer == null ? head : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, SizedBox(height: u(26)), footer!]),
     );
   }
 }
@@ -218,27 +228,21 @@ class ZBenefitsRow extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     Widget tile(ZBenefit b, bool wide) => Container(
-          constraints: BoxConstraints(minHeight: u(150)),
-          padding: EdgeInsets.symmetric(horizontal: u(14), vertical: u(22)),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
-          child: wide
-              ? Row(children: [
-                  Icon(b.icon, size: u(52), color: c.icon),
-                  SizedBox(width: u(20)),
-                  Expanded(child: Text(b.text, style: zHomeText(size: u(26), weight: FontWeight.w700, color: c.ink, height: 1.25))),
-                ])
-              : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(b.icon, size: u(52), color: c.icon),
-                  SizedBox(height: u(12)),
-                  Text(b.text, textAlign: TextAlign.center, style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.ink, height: 1.25)),
-                ]),
+          constraints: BoxConstraints(minHeight: u(96)),
+          padding: EdgeInsets.symmetric(horizontal: u(wide ? 24 : 16), vertical: u(14)),
+          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
+          child: Row(children: [
+            Icon(b.icon, size: u(wide ? 52 : 50), color: c.accent),
+            SizedBox(width: u(wide ? 20 : 12)),
+            Expanded(child: Text(b.text, style: zHomeText(size: u(wide ? 26 : 23), weight: FontWeight.w500, color: c.ink, height: 1.2))),
+          ]),
         );
     if (zLargeText(context)) {
       return Column(children: [for (var i = 0; i < items.length; i++) ...[if (i > 0) SizedBox(height: u(16)), SizedBox(width: double.infinity, child: tile(items[i], true))]]);
     }
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < items.length; i++) ...[if (i > 0) SizedBox(width: u(16)), Expanded(child: tile(items[i], false))],
+        for (var i = 0; i < items.length; i++) ...[if (i > 0) SizedBox(width: u(14)), Expanded(child: tile(items[i], false))],
       ]),
     );
   }
@@ -257,21 +261,26 @@ class ZIncludedCard extends StatelessWidget {
     return _CardShell(
       padding: EdgeInsets.all(u(32)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-        SizedBox(height: u(22)),
+        Text(title, style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+        SizedBox(height: u(18)),
         Container(
           key: const Key('included-list'),
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(26)),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
+          padding: EdgeInsets.symmetric(horizontal: u(20), vertical: u(22)),
+          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
           child: Column(children: [
             for (var i = 0; i < items.length; i++)
               Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : u(20)),
+                padding: EdgeInsets.only(top: i == 0 ? 0 : u(14)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(padding: EdgeInsets.only(top: u(2)), child: Icon(Icons.check_rounded, size: u(40), color: _check)),
-                  SizedBox(width: u(20)),
-                  Expanded(child: Text(items[i], style: zHomeText(size: u(28), color: c.ink, height: 1.3))),
+                  Container(
+                    width: u(38),
+                    height: u(38),
+                    decoration: BoxDecoration(color: _check.withValues(alpha: 0.14), shape: BoxShape.circle),
+                    child: Icon(Icons.check_rounded, size: u(32), color: _check),
+                  ),
+                  SizedBox(width: u(22)),
+                  Expanded(child: Padding(padding: EdgeInsets.only(top: u(4)), child: Text(items[i], style: zHomeText(size: u(28), color: c.ink, height: 1.2)))),
                 ]),
               ),
           ]),
@@ -309,7 +318,7 @@ class ZMasterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    final side = u(132);
+    final photoW = u(197), photoH = u(165);
     return Material(
       color: c.card,
       clipBehavior: Clip.antiAlias,
@@ -318,13 +327,13 @@ class ZMasterCard extends StatelessWidget {
         key: const Key('master-card'),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(u(24)),
+          padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(24)),
           child: Row(children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(u(28)),
+              borderRadius: BorderRadius.circular(u(20)),
               child: SizedBox(
-                width: side,
-                height: side,
+                width: photoW,
+                height: photoH,
                 child: photo ??
                     ColoredBox(
                       color: c.accentSoft,
@@ -332,30 +341,27 @@ class ZMasterCard extends StatelessWidget {
                     ),
               ),
             ),
-            SizedBox(width: u(24)),
+            SizedBox(width: u(26)),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: u(10), children: [
-                  Text(name, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                  Text(name, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2)),
                   if (verified)
                     Semantics(
                       label: verifiedLabel,
-                      child: Container(
-                        key: const Key('master-verified'),
-                        width: u(32),
-                        height: u(32),
-                        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-                        child: Icon(Icons.check_rounded, size: u(24), color: Colors.white),
-                      ),
+                      child: Icon(Icons.verified_rounded, key: const Key('master-verified'), size: u(40), color: c.accent),
                     ),
                 ]),
-                if (specialty != null) Padding(padding: EdgeInsets.only(top: u(4)), child: Text(specialty!, style: zHomeText(size: u(26), color: c.hint, height: 1.25))),
-                if (experience != null) Text(experience!, style: zHomeText(size: u(26), color: c.hint, height: 1.25)),
-                Padding(padding: EdgeInsets.only(top: u(8)), child: rating),
+                if (specialty != null || experience != null)
+                  Padding(
+                    padding: EdgeInsets.only(top: u(6)),
+                    child: Text([?specialty, ?experience].join(' • '), style: zHomeText(size: u(26), color: c.accent, height: 1.25)),
+                  ),
+                Padding(padding: EdgeInsets.only(top: u(10)), child: rating),
               ]),
             ),
             SizedBox(width: u(8)),
-            if (onTap != null) Icon(Icons.chevron_right_rounded, size: u(48), color: c.hint),
+            if (onTap != null) Icon(Icons.chevron_right_rounded, size: u(52), color: c.ink),
           ]),
         ),
       ),
@@ -377,11 +383,11 @@ class ZServiceOrderBar extends StatelessWidget {
     final enabled = onPressed != null && !busy;
     final colors = enabled ? [c.bannerGradient[1], c.accent] : [c.dotIdle, c.dotIdle];
     return Container(
-      color: c.page,
+      decoration: BoxDecoration(color: c.page, border: Border(top: BorderSide(color: c.cardBorder, width: 1))),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(u(36), u(18), u(36), u(22)),
+          padding: EdgeInsets.fromLTRB(u(26), u(28), u(26), u(22)),
           child: Semantics(
             button: true,
             enabled: enabled,
@@ -389,14 +395,14 @@ class ZServiceOrderBar extends StatelessWidget {
             child: Material(
               color: Colors.transparent,
               child: Ink(
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [colors.first, colors.last]), borderRadius: BorderRadius.circular(u(40))),
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [colors.first, colors.last]), borderRadius: BorderRadius.circular(u(48))),
                 child: InkWell(
                   key: const Key('order-button'),
-                  borderRadius: BorderRadius.circular(u(40)),
+                  borderRadius: BorderRadius.circular(u(48)),
                   onTap: enabled ? onPressed : null,
                   child: Container(
-                    constraints: BoxConstraints(minHeight: u(112)),
-                    padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(16)),
+                    constraints: BoxConstraints(minHeight: u(96)),
+                    padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(14)),
                     alignment: Alignment.center,
                     child: busy
                         ? SizedBox(width: u(44), height: u(44), child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
