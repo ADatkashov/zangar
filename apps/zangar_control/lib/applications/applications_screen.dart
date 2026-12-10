@@ -36,8 +36,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
           );
         }
         final items = snapshot.data;
-        if (items == null)
+        if (items == null) {
           return const Center(child: CircularProgressIndicator());
+        }
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
@@ -154,8 +155,12 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
           ],
         ),
       );
-      if (accepted != true || !mounted || reason.isEmpty || corrections.isEmpty)
+      if (accepted != true ||
+          !mounted ||
+          reason.isEmpty ||
+          corrections.isEmpty) {
         return;
+      }
     }
     if (!mounted || _busy) return;
     setState(() => _busy = true);
@@ -176,16 +181,18 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
                   .toList(),
       );
     } on Exception {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_text('applicationFailed'))));
+      }
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _details = _load();
           _busy = false;
           _authority = false;
         });
+      }
     }
   }
 
@@ -194,9 +201,10 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
       final url = await widget.api.logo(widget.id);
       if (mounted) setState(() => _logoUrl = url);
     } on Exception {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_text('applicationFailed'))));
+      }
     }
   }
 
@@ -231,8 +239,9 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
           );
         }
         final result = snapshot.data;
-        if (result == null)
+        if (result == null) {
           return const Center(child: CircularProgressIndicator());
+        }
         final (application, history) = result;
         final status = application['status'];
         return ListView(
