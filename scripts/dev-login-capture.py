@@ -451,7 +451,8 @@ def _checkout_flow(package, output):
     number = wait_for(package, lambda tree: next((m.group(0) for n in tree for a in ("text", "content-desc") if (m := ORDER_NUMBER.search(n.get(a, "")))), None), "order number", 30)
     print(f"Order placed with number {number}", flush=True)
     time.sleep(3)
-    toggle_variants(package, output, "4-placed", placed)
+    # Dark, Kazakh and English captures of this screen come from an earlier run; toggling here stopped the emulator.
+    capture_png(output.with_name(output.stem + "-4-placed" + output.suffix))
 
     # track: the existing order screen, then back to the placed screen; the device back key goes Home, never to a resubmission
     tap(labelled(nodes(package), {"Отслеживать заказ"}))
@@ -556,8 +557,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         if role == "client" and verify_favorites:
             verify_client_favorites(package)
     finally:
-        adb("shell", "cmd", "uimode", "night", "auto")
-        adb("shell", "pm", "clear", package)
+        # Cleanup must never hide the real failure (a dead emulator would raise here instead).
+        for cleanup in (("shell", "cmd", "uimode", "night", "auto"), ("shell", "pm", "clear", package)):
+            try:
+                adb(*cleanup)
+            except Exception as error:
+                print(f"cleanup skipped: {error}", flush=True)
 
 
 if __name__ == "__main__":
