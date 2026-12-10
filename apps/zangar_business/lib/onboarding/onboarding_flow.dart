@@ -76,7 +76,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
   String? _error;
   String? _logoUrl;
   String? _submitKey;
-  String? _supportKey;
+  (String, String)? _supportRetry;
   String _legalForm = 'LLP';
   String? _sector;
   String? _city;
@@ -119,6 +119,17 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     try {
       await action();
     } on OnboardingException catch (e) {
+      if (e.code == 'policy_required') {
+        try {
+          _setup = await api.setup();
+        } on Exception {
+          _setup = null;
+        }
+        if (mounted) {
+          _apply(application, OnboardingStep.representative);
+          setState(() => _accepted = false);
+        }
+      }
       if (mounted) setState(() => _error = e.code);
     } on Exception {
       if (mounted) setState(() => _error = 'offline');
@@ -315,11 +326,13 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     );
     if (send != true || message.length < 5 || !mounted) return;
     await _run(() async {
-      await api.contactSupport(
-        _supportKey ??= OnboardingApi.requestId(),
-        message,
-      );
-      _supportKey = null;
+      final previous = _supportRetry;
+      final key = previous != null && previous.$1 == message
+          ? previous.$2
+          : OnboardingApi.requestId();
+      _supportRetry = (message, key);
+      await api.contactSupport(key, message);
+      _supportRetry = null;
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(text('supportSent'))));

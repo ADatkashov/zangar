@@ -308,14 +308,23 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         print("Phone request submitted", flush=True)
 
         try:
-            submit_x, submit_y = wait_for_challenge()
+            if role == "business":
+                titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
+                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, titles) is not None else None,
+                                 "Business OTP form")
+                tap(field)
+            else:
+                submit_x, submit_y = wait_for_challenge()
         except RuntimeError:
             # No OTP has been entered here.
             capture_png(Path("dev-login-diagnostics") / f"{role}-before-code-entry.png")
             raise
         # Both OTP implementations autofocus the field. Never capture screen pixels while the OTP is visible.
         enter(otp)
-        adb("shell", "input", "tap", str(submit_x), str(submit_y))
+        if role == "business":
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        else:
+            adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
         if role == "client":

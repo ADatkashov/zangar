@@ -81,6 +81,8 @@ class BusinessOnboardingApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/partner/services").header("Authorization", applicant)).andExpect(status().isForbidden());
         mvc.perform(get(CONTROL).header("Authorization", applicant)).andExpect(status().isForbidden());
         mvc.perform(get(CONTROL).header("Authorization", badAudience)).andExpect(status().isForbidden());
+        mvc.perform(get(CONTROL).header("Authorization", control).param("size", "101"))
+                .andExpect(status().isBadRequest());
 
         fillDraft(applicant);
         mvc.perform(get(APP).header("Authorization", second)).andExpect(jsonPath("$.representative").doesNotExist());
@@ -97,6 +99,8 @@ class BusinessOnboardingApiTest extends IntegrationBase {
         assertThat(submit(applicant, key).get("submittedAt")).isEqualTo(first.get("submittedAt"));
         String id = first.get("id").asString();
         String submissionId = first.get("submissionId").asString();
+        mvc.perform(get(CONTROL).header("Authorization", control).param("page", "0").param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].status").value("SUBMITTED"));
         mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", applicant)
                 .contentType(JSON).content(decision("APPROVE", submissionId, true))).andExpect(status().isForbidden());
         decide(control, id, decision("START", submissionId, false), "UNDER_REVIEW");
@@ -112,6 +116,9 @@ class BusinessOnboardingApiTest extends IntegrationBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasLogo").value(false));
         String newSubmissionId = submit(applicant, UUID.randomUUID().toString()).get("submissionId").asString();
         decide(control, id, decision("START", newSubmissionId, false), "UNDER_REVIEW");
+        mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", control)
+                .contentType(JSON).content(decision("APPROVE", submissionId, true)))
+                .andExpect(status().isConflict());
         mvc.perform(post(CONTROL + "/" + id + "/decision").header("Authorization", control)
                 .contentType(JSON).content(decision("APPROVE", newSubmissionId, false))).andExpect(status().isBadRequest());
         decide(control, id, decision("APPROVE", newSubmissionId, true), "ACTIVE");

@@ -139,8 +139,13 @@ public class OnboardingService {
         return byId(row.id(), false).view();
     }
 
-    public List<Application> queue() {
-        return jdbc.sql(APPLICATIONS + " WHERE status <> 'DRAFT' ORDER BY submitted_at DESC, id LIMIT 200")
+    public List<Application> queue(int page, int size) {
+        return jdbc.sql(APPLICATIONS + """
+                 WHERE status <> 'DRAFT'
+                 ORDER BY (status IN ('SUBMITTED', 'UNDER_REVIEW')) DESC, submitted_at DESC, id
+                 LIMIT :size OFFSET :offset
+                """)
+                .param("size", size).param("offset", (long) page * size)
                 .query(Row.class).list().stream().map(Row::view).toList();
     }
 

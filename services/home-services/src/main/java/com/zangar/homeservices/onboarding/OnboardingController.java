@@ -3,6 +3,8 @@ package com.zangar.homeservices.onboarding;
 import static com.zangar.homeservices.onboarding.OnboardingModels.*;
 
 import com.zangar.homeservices.booking.PhotoStorage;
+import com.zangar.homeservices.web.ApiException;
+import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.io.IOException;
@@ -87,8 +89,12 @@ public class OnboardingController {
 
     @GetMapping("/control/business-applications")
     @PreAuthorize(CONTROL)
-    List<Application> queue() {
-        return service.queue();
+    List<Application> queue(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid applications page");
+        }
+        return service.queue(page, size);
     }
 
     @GetMapping("/control/business-applications/{id}")

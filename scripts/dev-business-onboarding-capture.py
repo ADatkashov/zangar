@@ -277,8 +277,7 @@ def main():
     finally:
         for package in (BUSINESS, CONTROL):
             ui.adb("shell", "pm", "clear", package)
-        kc.delete_user(operator)
-        kc.cleanup_issued_users()
+        scenario.cleanup(operator)
 
 
 if __name__ == "__main__":

@@ -24,8 +24,9 @@ class ApplicationsApi {
         return request;
       });
 
-  Future<List<ApplicationData>> list() async =>
-      (await _request('') as List).cast<ApplicationData>();
+  Future<List<ApplicationData>> list({int page = 0, int size = 50}) async =>
+      (await _request('?page=$page&size=$size') as List)
+          .cast<ApplicationData>();
 
   Future<ApplicationData> get(String id) async =>
       await _request('/$id') as ApplicationData;

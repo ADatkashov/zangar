@@ -12,10 +12,13 @@ class ApplicationsScreen extends StatefulWidget {
 }
 
 class _ApplicationsScreenState extends State<ApplicationsScreen> {
-  late Future<List<ApplicationData>> _list = widget.api.list();
+  static const _pageSize = 50;
+  int _page = 0;
+  late Future<List<ApplicationData>> _list = widget.api.list(size: _pageSize);
 
-  Future<void> _reload() async {
-    final future = widget.api.list();
+  Future<void> _reload({int? page}) async {
+    _page = page ?? _page;
+    final future = widget.api.list(page: _page, size: _pageSize);
     setState(() => _list = future);
     try {
       await future;
@@ -40,7 +43,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         return RefreshIndicator(
-          onRefresh: _reload,
+          onRefresh: () => _reload(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
@@ -64,6 +67,24 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
                     );
                     if (mounted) await _reload();
                   },
+                ),
+              if (_page > 0 || items.length == _pageSize)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: _page == 0
+                          ? null
+                          : () => _reload(page: _page - 1),
+                      child: Text(s['applicationPrevious']),
+                    ),
+                    TextButton(
+                      onPressed: items.length < _pageSize
+                          ? null
+                          : () => _reload(page: _page + 1),
+                      child: Text(s['applicationNext']),
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -98,49 +119,67 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
 
   Future<void> _decide(ApplicationData data, String action) async {
     String reason = '';
-    String corrections = '';
+    List<String>? corrections;
     String stage = 'profile';
     if (action == 'REJECT') {
+      final form = GlobalKey<FormState>();
       final accepted = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(_text('applicationReject')),
           content: SingleChildScrollView(
-            child: Column(
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: stage,
-                  isExpanded: true,
-                  items: [
-                    for (final value in [
-                      'representative',
-                      'company',
-                      'profile',
-                    ])
-                      DropdownMenuItem(
-                        value: value,
-                        child: Text(_text('applicationStage_$value')),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) stage = value;
-                  },
-                ),
-                TextField(
-                  maxLength: 500,
-                  onChanged: (v) => reason = v.trim(),
-                  decoration: InputDecoration(
-                    labelText: _text('applicationReason'),
+            child: Form(
+              key: form,
+              child: Column(
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: stage,
+                    isExpanded: true,
+                    items: [
+                      for (final value in [
+                        'representative',
+                        'company',
+                        'profile',
+                      ])
+                        DropdownMenuItem(
+                          value: value,
+                          child: Text(_text('applicationStage_$value')),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) stage = value;
+                    },
                   ),
-                ),
-                TextField(
-                  maxLines: 4,
-                  onChanged: (v) => corrections = v.trim(),
-                  decoration: InputDecoration(
-                    labelText: _text('applicationCorrections'),
+                  TextFormField(
+                    maxLength: 500,
+                    onSaved: (v) => reason = v!.trim(),
+                    validator: (value) =>
+                        value == null ||
+                            value.trim().isEmpty ||
+                            value.length > 500
+                        ? _text('applicationReasonRequired')
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: _text('applicationReason'),
+                    ),
                   ),
-                ),
-              ],
+                  TextFormField(
+                    maxLines: 4,
+                    onSaved: (v) => corrections = _corrections(v),
+                    validator: (value) {
+                      final items = _corrections(value);
+                      return items.isEmpty ||
+                              items.length > 10 ||
+                              items.any((item) => item.length > 240)
+                          ? _text('applicationCorrectionsLimit')
+                          : null;
+                    },
+                    decoration: InputDecoration(
+                      labelText: _text('applicationCorrections'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -149,7 +188,11 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
               child: Text(_text('cancel')),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () {
+                if (form.currentState?.validate() != true) return;
+                form.currentState!.save();
+                Navigator.pop(context, true);
+              },
               child: Text(_text('applicationReject')),
             ),
           ],
@@ -158,7 +201,7 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
       if (accepted != true ||
           !mounted ||
           reason.isEmpty ||
-          corrections.isEmpty) {
+          corrections == null) {
         return;
       }
     }
@@ -172,13 +215,7 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
         authorityVerified: _authority,
         reason: reason.isEmpty ? null : reason,
         correctionStage: action == 'REJECT' ? stage : null,
-        corrections: corrections.isEmpty
-            ? null
-            : corrections
-                  .split('\n')
-                  .map((v) => v.trim())
-                  .where((v) => v.isNotEmpty)
-                  .toList(),
+        corrections: corrections,
       );
     } on Exception {
       if (mounted) {
@@ -195,6 +232,12 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
       }
     }
   }
+
+  List<String> _corrections(String? value) => (value ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
 
   Future<void> _showLogo() async {
     try {
@@ -278,7 +321,10 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
                   url,
                   height: 110,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => Text(_text('applicationFailed')),
+                  errorBuilder: (_, _, _) => TextButton(
+                    onPressed: _showLogo,
+                    child: Text(_text('retry')),
+                  ),
                 )
               else
                 TextButton(

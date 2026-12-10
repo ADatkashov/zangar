@@ -14,6 +14,10 @@ class Strings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'applicationPrevious': 'Предыдущая страница',
+      'applicationNext': 'Следующая страница',
+      'applicationReasonRequired': 'Укажите причину до 500 символов.',
+      'applicationCorrectionsLimit': 'Укажите от 1 до 10 исправлений, до 240 символов каждое.',
       'applicationStage_representative': 'Данные представителя',
       'applicationStage_company': 'Регистрация компании',
       'applicationStage_profile': 'Профиль компании',
@@ -214,6 +218,10 @@ class Strings {
       'onbFailed': 'Не удалось сохранить. Повторите попытку.',
     },
     'kk': {
+      'applicationPrevious': 'Алдыңғы бет',
+      'applicationNext': 'Келесі бет',
+      'applicationReasonRequired': 'Себепті 500 таңбаға дейін жазыңыз.',
+      'applicationCorrectionsLimit': 'Әрқайсысы 240 таңбаға дейін, 1–10 түзету жазыңыз.',
       'applicationStage_representative': 'Өкіл деректері',
       'applicationStage_company': 'Компанияны тіркеу',
       'applicationStage_profile': 'Компания профилі',
@@ -414,6 +422,10 @@ class Strings {
       'onbFailed': 'Сақтау мүмкін болмады. Қайталап көріңіз.',
     },
     'en': {
+      'applicationPrevious': 'Previous page',
+      'applicationNext': 'Next page',
+      'applicationReasonRequired': 'Enter a reason of up to 500 characters.',
+      'applicationCorrectionsLimit': 'Enter 1–10 corrections of up to 240 characters each.',
       'applicationStage_representative': 'Representative details',
       'applicationStage_company': 'Company registration',
       'applicationStage_profile': 'Company profile',

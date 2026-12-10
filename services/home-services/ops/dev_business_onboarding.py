@@ -65,6 +65,15 @@ def upload_logo(token):
         raise AssertionError("DEV storage round trip failed") from None
 
 
+def cleanup(operator):
+    kc = smoke.kc
+    try:
+        status, _ = kc.adm("DELETE", f"/users/{operator['id']}")
+        assert status in (204, 404), "synthetic Control account cleanup failed"
+    finally:
+        assert kc.cleanup_issued_users()["left"] == 0, "synthetic enrollment accounts remain"
+
+
 def main():
     kc = smoke.kc
     assert kc.REALM == "zangar-dev", "synthetic scenario is restricted to DEV"
@@ -133,8 +142,7 @@ def main():
         ]
         print("DEV_BUSINESS_RESULT: new OTP, private logo round trip, permission checks, rejection, resubmission and activation passed")
     finally:
-        kc.delete_user(operator)
-        kc.cleanup_issued_users()
+        cleanup(operator)
 
 
 if __name__ == "__main__":
