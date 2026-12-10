@@ -454,17 +454,10 @@ def _checkout_flow(package, output):
     # Dark, Kazakh and English captures of this screen come from an earlier run; toggling here stopped the emulator.
     capture_png(output.with_name(output.stem + "-4-placed" + output.suffix))
 
-    # track: the existing order screen, then back to the placed screen; the device back key goes Home, never to a resubmission
-    tap(labelled(nodes(package), {"Отслеживать заказ"}))
-    wait_for(package, lambda tree: containing(tree, "Ожидает подтверждения"), "existing order screen", 60)
-    time.sleep(2)
-    capture_png(output.with_name(output.stem + "-5-order" + output.suffix))
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    wait_for(package, placed, "placed screen after back", 30)
+    # Home, then restart: the order is still there exactly once. This comes before opening the order screen so that the
+    # persistence evidence exists even if the emulator is lost later.
     tap(labelled(nodes(package), {"На главную"}))
     wait_for(package, lambda tree: labelled(tree, HOME_LABELS["client"]) is not None and labelled(tree, {"Заказать услугу"}) is None, "Client Home", 60)
-
-    # restart: the order is still there exactly once
     restart(package)
     wait_for(package, lambda tree: labelled(tree, {"Заказы"}), "navigation after restart", 90)
     tap(labelled(nodes(package), {"Заказы"}))
@@ -475,6 +468,14 @@ def _checkout_flow(package, output):
     if count != 1:
         raise RuntimeError(f"Order {number} is listed {count} times")
     print("DEV checkout: order created once, shown after restart", flush=True)
+
+    # the existing order screen opened from the list
+    tap(containing(nodes(package), number))
+    wait_for(package, lambda tree: containing(tree, "Ожидает подтверждения"), "existing order screen", 60)
+    time.sleep(2)
+    capture_png(output.with_name(output.stem + "-5-order" + output.suffix))
+    print("DEV checkout: existing order screen opened", flush=True)
+    return
 
 
 def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False):
