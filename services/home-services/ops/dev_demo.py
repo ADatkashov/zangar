@@ -4,6 +4,8 @@ modes (env DEMO_MODE):
           Idempotent: an existing demo partner / an existing active demo offer is reused, nothing is duplicated.
   catalog upload and verify category covers and exercise search and category filtering.
   confirm confirm every PENDING booking request of the demo partner (so the phone can show `confirmed`), by ID, nothing else.
+  details fill the service details of the demo "Установка смесителя" (run `home` first): localised texts, price type, warranty, included works,
+          gallery, one linked demo specialist. Idempotent; creates no reviews (the screen shows its no-reviews state until real ones exist).
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
 import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -181,6 +183,78 @@ def catalog():
     finally:
         kc.delete_user(ctrl)
 
+DETAILS_TITLE = "Установка смесителя"
+DETAILS_CONTENT = {
+    "titleKk": "Араластырғышты орнату", "titleEn": "Faucet installation",
+    "summaryKk": "Араластырғыштарды орнату, ауыстыру және қосу", "summaryEn": "Installation, replacement and connection of faucets",
+    "priceType": "from", "warrantyMonths": 12,
+    "works": [
+        {"titleRu": "Демонтаж старого смесителя", "titleKk": "Ескі араластырғышты бөлшектеу", "titleEn": "Removal of the old faucet"},
+        {"titleRu": "Установка и подключение нового", "titleKk": "Жаңасын орнату және қосу", "titleEn": "Installation and connection of the new one"},
+        {"titleRu": "Проверка на протечки", "titleKk": "Ағып кетуін тексеру", "titleEn": "Leak check"},
+        {"titleRu": "Уборка рабочего места", "titleKk": "Жұмыс орнын жинау", "titleEn": "Cleaning of the work area"},
+    ],
+}
+DETAILS_SUMMARY_RU = "Установка, замена и подключение смесителей"
+MASTER_NAME = "Алмат Сериков"   # DEV test specialist: a synthetic person, not a real one
+
+
+def _upload_to(token, path, jpeg):
+    """Two-step upload to `path` (.../image or .../gallery or .../photo): ask for a URL, PUT the bytes, confirm."""
+    spec = {"contentType": "image/jpeg", "sizeBytes": len(jpeg)}
+    s, r = call("POST", path, token, spec); expect(s == 200, f"upload url {s} {r}")
+    expect(sm.put_object(r["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "PUT failed")
+    s, r = call("POST", path + "/confirm", token, {**spec, "revision": r["revision"]}); expect(s in (200, 204), f"confirm {s} {r}")
+
+
+def details():
+    u = find_partner(); expect(u, "no demo partner: run seed first")
+    p = partner_login(u)
+    s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
+    have = [x for x in mine if x.get("title") == DETAILS_TITLE and x.get("active", True)]
+    expect(len(have) == 1, "run DEMO_MODE=home first: the demo service is missing or duplicated")
+    oid = have[0]["id"]
+    if have[0].get("summary") != DETAILS_SUMMARY_RU:   # full-replacement update that keeps every other stored field
+        v = have[0]
+        s, r = call("PUT", f"/api/v1/partner/services/{oid}", p, {"title": v["title"], "summary": DETAILS_SUMMARY_RU, "priceFrom": v["priceFrom"],
+                    "masterName": v["master"]["name"], "included": v.get("included") or [], "workStart": v["hours"]["start"], "workEnd": v["hours"]["end"],
+                    "slotMinutes": v["slotMinutes"], "categoryId": v.get("categoryId")})
+        expect(s == 200, f"summary {s} {r}")
+    s, r = call("PUT", f"/api/v1/partner/services/{oid}/content", p, DETAILS_CONTENT); expect(s == 204, f"content {s} {r}")
+
+    s, team = call("GET", "/api/v1/partner/specialists", p); expect(s == 200, f"specialists {s}")
+    found = [x for x in team if x["name"] == MASTER_NAME]
+    if found: sid = found[0]["id"]
+    else:
+        s, r = call("POST", "/api/v1/partner/specialists", p, {"name": MASTER_NAME}); expect(s == 201, f"specialist {s} {r}"); sid = r["id"]
+    s, r = call("PUT", f"/api/v1/partner/specialists/{sid}/profile", p, {"specialtyRu": "Сантехник", "specialtyKk": "Сантехник", "specialtyEn": "Plumber", "experienceYears": 5})
+    expect(s == 204, f"profile {s} {r}")
+    s, r = call("PUT", f"/api/v1/partner/services/{oid}/specialists/{sid}", p); expect(s == 204, f"link {s} {r}")
+
+    consumer = kc.create_user("hs-details-client", roles=("consumer",))
+    ctrl = kc.create_user("hs-control", roles=("control",))
+    try:
+        client = kc.tokens("zangar-client", consumer)["access_token"]
+        control = kc.tokens("zangar-control", ctrl)["access_token"]
+        s, r = call("PUT", f"/api/v1/control/specialists/{sid}/verification", control, {"verified": True}); expect(s == 204, f"verify {s} {r}")
+        s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
+        wanted = sorted((Path(HERE) / "seed").glob("faucet-gallery-*.jpg"))
+        expect(len(wanted) == 3, "missing gallery assets")
+        for img in wanted[len([g for g in d["gallery"] if g["available"]]):]:
+            _upload_to(p, f"/api/v1/partner/services/{oid}/gallery", img.read_bytes())
+        s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
+        expect(len([g for g in d["gallery"] if g["available"]]) == 3, "gallery not complete")
+        for g in d["gallery"]:
+            with urllib.request.urlopen(g["url"], timeout=30) as response:
+                expect(response.read(2) == b"\xff\xd8", "gallery image is not a JPEG")
+        expect(d["specialist"] and d["specialist"]["name"] == "Алмат С.", "master missing")
+        expect(len(d["included"]) == 4 and d["price"]["amount"] == 6000, "content mismatch")
+        s, k = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=kk", client); expect(s == 200 and k["title"] == "Араластырғышты орнату", "kk title")
+        print("DEMO_RESULT", json.dumps({"details_offer": oid, "gallery": len(d["gallery"]), "included": len(d["included"]), "specialist": d["specialist"]["name"], "kk": "ok"}))
+    finally:
+        kc.delete_user(ctrl)
+        kc.delete_user(consumer)
+
 
 def confirm():
     u = find_partner(); expect(u, "no demo partner: run seed first")
@@ -207,4 +281,4 @@ def retire():
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "catalog": catalog, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "details": details, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()

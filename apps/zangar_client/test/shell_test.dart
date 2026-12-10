@@ -195,7 +195,7 @@ void main() {
       await openHomeServices(t);
       await t.tap(find.byKey(const Key('service-el')));
       await pause(t);
-      await t.tap(find.byKey(const Key('pick-date')));
+      await t.tap(find.byKey(const Key('order-button')));
       await pause(t);
       final chip = find.widgetWithText(ActionChip, 'Дом');
       expect(chip, findsOneWidget);

@@ -6,7 +6,7 @@ import '../booking/models.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
 import '../ui/home_services_screen.dart';
-import '../ui/service_screen.dart';
+import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'notifications_screen.dart';
@@ -70,15 +70,7 @@ class _SuperHomeState extends State<SuperHome> {
     setState(() {});
   }
 
-  Future<void> _openService(String id) async {
-    try {
-      final offer = await _home!.service(id);
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServiceScreen(offer: offer)));
-    } on Object {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeLoadFailed'])));
-    }
-  }
+  void _openService(String id) => openServiceDetails(context, id, city: _home!.data?.city.slug);
 
   void _banner(HomeBanner b) {
     switch (b.action.type) {
@@ -240,7 +232,12 @@ class _SuperHomeState extends State<SuperHome> {
   Widget _card(BuildContext context, Strings s, HomeController home, PopularService p) => ZPopularCard(
         key: Key('popular-${p.id}'),
         title: p.title,
-        price: '${s['priceFrom']} ${formatPrice(p.priceFromTenge)}',
+        price: switch (p.priceType) {
+          'fixed' => formatPrice(p.priceFromTenge),
+          'negotiable' => s['detailsPriceNegotiable'],
+          'after_diagnostics' => s['detailsPriceDiagnostics'],
+          _ => '${s['priceFrom']} ${formatPrice(p.priceFromTenge)}',
+        },
         favorite: p.favorite,
         favoriteLabel: s['homeFavorite'],
         image: p.imageUrl == null ? null : _image(p.imageUrl, p.imageCacheKey),

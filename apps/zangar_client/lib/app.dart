@@ -5,6 +5,7 @@ import 'booking/repository.dart';
 import 'home/home_api.dart';
 import 'home/home_controller.dart';
 import 'booking/scope.dart';
+import 'service_details/details_api.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
 import 'shell/home_shell.dart';
@@ -29,6 +30,7 @@ class ZangarApp extends StatefulWidget {
     this.support,
     this.notifications,
     this.home,
+    this.details,
   });
 
   final AuthController controller;
@@ -47,6 +49,9 @@ class ZangarApp extends StatefulWidget {
 
   /// Home screen data. Defaults to [api] when it implements [HomeApi] (the real backend does), else the honest "not connected" state.
   final HomeApi? home;
+
+  /// Service details data. Defaults to [api] when it implements [ServiceDetailsApi] (the real backend does).
+  final ServiceDetailsApi? details;
 
   @override
   State<ZangarApp> createState() => _ZangarAppState();
@@ -109,6 +114,7 @@ class _ZangarAppState extends State<ZangarApp> {
           notifications: _notifications,
           support: _support,
           home: _home,
+          details: widget.details ?? (widget.api is ServiceDetailsApi ? widget.api as ServiceDetailsApi : const NotConnectedBackend()),
           child: BookingScope(catalog: widget.catalog, api: widget.api, now: widget.now, child: child!),
         ),
         home: ListenableBuilder(

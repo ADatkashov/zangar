@@ -1,0 +1,300 @@
+package com.zangar.homeservices;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.zangar.homeservices.booking.PhotoStorage;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+
+/** Client service details: localisation, price rules, rating, gallery, included works, recommended master, favourites and access control. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ServiceDetailsApiTest extends IntegrationBase {
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) { props(r); r.add("zangar.photos.provider", () -> "fake"); }
+
+    static final Set<String> STORED = ConcurrentHashMap.newKeySet();
+
+    @TestConfiguration
+    static class Fake {
+        @Bean PhotoStorage fakeDetailsStorage() {
+            return new PhotoStorage() {
+                @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
+                    return new UploadTarget("https://storage.test/put/" + key, Instant.parse("2030-01-01T00:00:00Z"));
+                }
+                @Override public UploadTarget viewUrl(String key) { return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z")); }
+                @Override public boolean exists(String key, long sizeBytes) { return STORED.contains(key); }
+            };
+        }
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+
+    private static final String JSON = "application/json";
+    private static final String IMAGE = "{\"contentType\":\"image/jpeg\",\"sizeBytes\":1000}";
+
+    private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
+
+    private String partner() throws Exception {
+        String sub = "biz-" + BookingApiTest.uid();
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType(JSON)
+                .content("{\"name\":\"Details " + sub + "\",\"memberSubject\":\"" + sub + "\"}")).andExpect(status().isCreated());
+        return sub;
+    }
+
+    private String isolatedCity() {
+        StringBuilder sb = new StringBuilder("t-");
+        for (char c : BookingApiTest.uid().replace("-", "").toCharArray()) sb.append((char) ('a' + Character.digit(c, 16)));
+        String slug = sb.toString();
+        jdbc.sql("INSERT INTO city(slug, name_ru, name_kk, name_en) VALUES (:s, :s, :s, :s)").param("s", slug).update();
+        return slug;
+    }
+
+    private String consumerIn(String city) {
+        String me = "c-" + BookingApiTest.uid();
+        jdbc.sql("INSERT INTO user_profile(subject, city) VALUES (:s, :c)").param("s", me).param("c", city).update();
+        return me;
+    }
+
+    private String offer(String biz, String city, String title, int price) throws Exception {
+        return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString();
+    }
+
+    private String specialist(String biz, String name) throws Exception {
+        return body(mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType(JSON).content("{\"name\":\"" + name + "\"}"))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString();
+    }
+
+    private void content(String biz, String offer, String json) throws Exception {
+        mvc.perform(put("/api/v1/partner/services/" + offer + "/content").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(json)).andExpect(status().isNoContent());
+    }
+
+    private void link(String biz, String offer, String specialist) throws Exception {
+        mvc.perform(put("/api/v1/partner/services/" + offer + "/specialists/" + specialist).with(BookingApiTest.as(biz, "business"))).andExpect(status().isNoContent());
+    }
+
+    private JsonNode details(String me, String offer, String query) throws Exception {
+        return body(mvc.perform(get("/api/v1/me/catalog/services/" + offer + query).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn());
+    }
+
+    private void completedWithReview(String offer, String specialistId, int rating, boolean published) {
+        String booking = UUID.randomUUID().toString();
+        jdbc.sql("INSERT INTO booking_request(id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, status, idempotency_key, specialist_id)"
+                + " SELECT CAST(:b AS uuid), id, partner_id, :b, current_timestamp, 'Test street', '1', 'completed', :b, CAST(:sp AS uuid) FROM service_offer WHERE id = CAST(:o AS uuid)")
+                .param("b", booking).param("o", offer).param("sp", specialistId).update();
+        jdbc.sql("INSERT INTO review(id, booking_id, consumer_subject, rating, published) VALUES (CAST(:r AS uuid), CAST(:b AS uuid), :b, :rating, :p)")
+                .param("r", UUID.randomUUID().toString()).param("b", booking).param("rating", rating).param("p", published).update();
+    }
+
+    private static final String FULL = """
+            {"titleKk":"Араластырғышты орнату","titleEn":"Faucet installation","summaryKk":"Орнату","summaryEn":"Install and connect",
+             "priceType":"fixed","warrantyMonths":12,
+             "works":[{"titleRu":"Демонтаж старого смесителя","titleKk":"Ескісін алу","titleEn":"Remove the old faucet"},{"titleRu":"Проверка на протечки"}]}""";
+
+    @Test void detailsAreLocalisedAndBuiltFromStoredData() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Установка смесителя", 6000);
+        content(biz, offer, FULL);
+        String master = specialist(biz, "Алмат Сериков");
+        mvc.perform(put("/api/v1/partner/specialists/" + master + "/profile").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                .content("{\"specialtyRu\":\"Сантехник\",\"specialtyEn\":\"Plumber\",\"experienceYears\":5}")).andExpect(status().isNoContent());
+        link(biz, offer, master);
+
+        JsonNode ru = details(me, offer, "");
+        assertThat(ru.get("title").asString()).isEqualTo("Установка смесителя");
+        assertThat(ru.get("price").get("type").asString()).isEqualTo("fixed");
+        assertThat(ru.get("price").get("amount").asInt()).isEqualTo(6000);
+        assertThat(ru.get("price").get("currency").asString()).isEqualTo("KZT");
+        assertThat(ru.get("benefits").size()).isEqualTo(3);
+        assertThat(ru.get("benefits").get(0).get("type").asString()).isEqualTo("warranty");
+        assertThat(ru.get("benefits").get(0).get("months").asInt()).isEqualTo(12);
+        assertThat(ru.get("included").get(0).get("title").asString()).isEqualTo("Демонтаж старого смесителя");
+        assertThat(ru.get("included").size()).isEqualTo(2);
+        assertThat(ru.get("rating").isNull()).isTrue();
+        assertThat(ru.get("reviewCount").asInt()).isZero();
+        assertThat(ru.get("favorite").asBoolean()).isFalse();
+        assertThat(ru.get("order").get("available").asBoolean()).isTrue();
+        assertThat(ru.get("specialist").get("name").asString()).isEqualTo("Алмат С.");
+        assertThat(ru.get("specialist").get("specialty").asString()).isEqualTo("Сантехник");
+        assertThat(ru.get("specialist").get("experienceYears").asInt()).isEqualTo(5);
+        assertThat(ru.get("specialist").get("verified").asBoolean()).as("no verification without Control").isFalse();
+
+        JsonNode kk = details(me, offer, "?lang=kk");
+        assertThat(kk.get("title").asString()).isEqualTo("Араластырғышты орнату");
+        assertThat(kk.get("included").get(0).get("title").asString()).isEqualTo("Ескісін алу");
+        assertThat(kk.get("included").get(1).get("title").asString()).as("missing translation falls back to Russian").isEqualTo("Проверка на протечки");
+        JsonNode en = details(me, offer, "?lang=en");
+        assertThat(en.get("title").asString()).isEqualTo("Faucet installation");
+        assertThat(en.get("specialist").get("specialty").asString()).isEqualTo("Plumber");
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer + "?lang=xx").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+
+        mvc.perform(put("/api/v1/control/specialists/" + master + "/verification").with(BookingApiTest.as(biz, "business")).contentType(JSON).content("{\"verified\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/control/specialists/" + master + "/verification").with(BookingApiTest.control()).contentType(JSON).content("{\"verified\":true}"))
+                .andExpect(status().isNoContent());
+        assertThat(details(me, offer, "").get("specialist").get("verified").asBoolean()).isTrue();
+
+        // repeating the content replacement changes nothing; a shorter list deactivates the rest
+        content(biz, offer, FULL);
+        assertThat(details(me, offer, "").get("included").size()).isEqualTo(2);
+        content(biz, offer, "{\"priceType\":\"fixed\",\"works\":[{\"titleRu\":\"Одна работа\"}]}");
+        JsonNode one = details(me, offer, "");
+        assertThat(one.get("included").size()).isEqualTo(1);
+        assertThat(one.get("benefits").size()).as("no warranty stored means no warranty benefit").isEqualTo(2);
+    }
+
+    @Test void priceTypesAndBenefitsFollowTheStoredTerms() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String from = offer(biz, city, "От", 5000);
+        JsonNode f = details(me, from, "");
+        assertThat(f.get("price").get("type").asString()).isEqualTo("from");
+        assertThat(f.get("price").get("amount").asInt()).isEqualTo(5000);
+        assertThat(f.get("benefits").size()).as("no warranty without stored months").isEqualTo(2);
+        for (String type : new String[] {"negotiable", "after_diagnostics"}) {
+            String o = offer(biz, city, type, 100);
+            content(biz, o, "{\"priceType\":\"" + type + "\",\"works\":[]}");
+            JsonNode d = details(me, o, "");
+            assertThat(d.get("price").get("type").asString()).isEqualTo(type);
+            assertThat(d.get("price").get("amount").isNull()).isTrue();
+            assertThat(d.get("benefits").toString()).doesNotContain("transparent_price");
+        }
+        mvc.perform(put("/api/v1/partner/services/" + from + "/content").with(BookingApiTest.as(biz, "business")).contentType(JSON).content("{\"priceType\":\"free\",\"works\":[]}"))
+                .andExpect(status().isBadRequest());
+        // the legacy "included" text stays visible for services without work rows
+        String legacy = body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                .content("{\"city\":\"" + city + "\",\"title\":\"L\",\"summary\":\"S\",\"priceFrom\":1,\"masterName\":\"M\",\"included\":[\"Первое\",\"Второе\"]}"))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString();
+        assertThat(details(me, legacy, "").get("included").size()).isEqualTo(2);
+    }
+
+    @Test void ratingsCountOnlyPublishedReviewsAndServiceAndMasterAreSeparate() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Рейтинг", 1000), other = offer(biz, city, "Другая", 1000);
+        String master = specialist(biz, "Мастер Иванов");
+        link(biz, offer, master);
+        completedWithReview(offer, master, 5, true);
+        completedWithReview(offer, master, 4, true);
+        completedWithReview(offer, master, 1, false);   // unpublished: invisible
+        completedWithReview(other, master, 3, true);    // another service of the same master: counts for the master only
+        JsonNode d = details(me, offer, "");
+        assertThat(d.get("rating").asDouble()).isEqualTo(4.5);
+        assertThat(d.get("reviewCount").asInt()).isEqualTo(2);
+        assertThat(d.get("specialist").get("rating").asDouble()).isEqualTo(4.0);
+        assertThat(d.get("specialist").get("reviewCount").asInt()).isEqualTo(3);
+    }
+
+    @Test void recommendedMasterIsDeterministicAndOnlyAmongActiveLinkedOnShiftSpecialists() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Выбор", 1000);
+        assertThat(details(me, offer, "").get("specialist").isNull()).as("no master, no invented master").isTrue();
+        String weak = specialist(biz, "Первый Мастер"), strong = specialist(biz, "Второй Мастер"), unlinked = specialist(biz, "Третий Мастер");
+        link(biz, offer, weak);
+        link(biz, offer, strong);
+        completedWithReview(offer, weak, 3, true);
+        completedWithReview(offer, strong, 5, true);
+        completedWithReview(offer, unlinked, 5, true);
+        assertThat(details(me, offer, "").get("specialist").get("id").asString()).isEqualTo(strong);
+        jdbc.sql("UPDATE specialist SET available = false WHERE id = CAST(:id AS uuid)").param("id", strong).update();
+        assertThat(details(me, offer, "").get("specialist").get("id").asString()).as("off shift").isEqualTo(weak);
+        jdbc.sql("UPDATE specialist SET active = false WHERE id = CAST(:id AS uuid)").param("id", weak).update();
+        assertThat(details(me, offer, "").get("specialist").isNull()).as("inactive").isTrue();
+        jdbc.sql("UPDATE specialist SET active = true WHERE id = CAST(:id AS uuid)").param("id", weak).update();
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/specialists/" + weak).with(BookingApiTest.as(biz, "business"))).andExpect(status().isNoContent());
+        assertThat(details(me, offer, "").get("specialist").isNull()).as("unlinked").isTrue();
+        // a specialist of another partner cannot be linked
+        String other = partner();
+        String foreign = specialist(other, "Чужой Мастер");
+        mvc.perform(put("/api/v1/partner/services/" + offer + "/specialists/" + foreign).with(BookingApiTest.as(biz, "business"))).andExpect(status().isNotFound());
+    }
+
+    @Test void galleryIsOrderedRevisionedAndShowsOnlyConfirmedImages() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Галерея", 1000);
+        assertThat(details(me, offer, "").get("gallery").size()).isZero();
+        String[] revisions = new String[2];
+        for (int i = 0; i < 2; i++) {
+            JsonNode up = body(mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(IMAGE))
+                    .andExpect(status().isOk()).andReturn());
+            revisions[i] = up.get("revision").asString();
+            String confirm = "{\"contentType\":\"image/jpeg\",\"sizeBytes\":1000,\"revision\":\"" + revisions[i] + "\"}";
+            mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery/confirm").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(confirm))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("not_uploaded"));
+            assertThat(details(me, offer, "").get("gallery").size()).as("not visible before storage has the object").isEqualTo(i);
+            STORED.add("catalog/services/" + offer + "/gallery/" + revisions[i]);
+            mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery/confirm").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(confirm)).andExpect(status().isNoContent());
+            mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery/confirm").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(confirm)).andExpect(status().isNoContent());
+        }
+        JsonNode gallery = details(me, offer, "").get("gallery");
+        assertThat(gallery.size()).isEqualTo(2);
+        assertThat(gallery.get(0).get("primary").asBoolean()).isTrue();
+        assertThat(gallery.get(1).get("primary").asBoolean()).isFalse();
+        assertThat(gallery.get(0).get("revision").asString()).isEqualTo(revisions[0]);
+        assertThat(gallery.get(0).get("url").asString()).isEqualTo("https://storage.test/view/catalog/services/" + offer + "/gallery/" + revisions[0]);
+        assertThat(gallery.get(0).get("available").asBoolean()).isTrue();
+        // another partner cannot add to it
+        String intruder = partner();
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(intruder, "business")).contentType(JSON).content(IMAGE)).andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/partner/services/" + offer + "/content").with(BookingApiTest.as(intruder, "business")).contentType(JSON).content(FULL)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                .content("{\"contentType\":\"image/gif\",\"sizeBytes\":10}")).andExpect(status().isBadRequest());
+    }
+
+    @Test void legacyCoverBecomesTheSingleGalleryImage() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Обложка", 1000);
+        jdbc.sql("UPDATE service_offer SET image_key = :k WHERE id = CAST(:id AS uuid)").param("k", "catalog/services/" + offer + "/abcdefabcdef").param("id", offer).update();
+        JsonNode g = details(me, offer, "").get("gallery");
+        assertThat(g.size()).isEqualTo(1);
+        assertThat(g.get(0).get("primary").asBoolean()).isTrue();
+        assertThat(g.get(0).get("revision").asString()).isEqualTo("abcdefabcdef");
+    }
+
+    @Test void availabilityCityFavouritesAndAccessControl() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city), stranger = consumerIn(city);
+        String offer = offer(biz, city, "Доступ", 1000);
+        mvc.perform(put("/api/v1/me/favorites/" + offer).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        assertThat(details(me, offer, "").get("favorite").asBoolean()).isTrue();
+        assertThat(details(stranger, offer, "").get("favorite").asBoolean()).as("favourites are per account").isFalse();
+
+        String elsewhere = isolatedCity();
+        JsonNode other = details(me, offer, "?city=" + elsewhere);
+        assertThat(other.get("order").get("available").asBoolean()).isFalse();
+        assertThat(other.get("order").get("reason").asString()).isEqualTo("other_city");
+        assertThat(other.get("specialist").isNull()).isTrue();
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer + "?city=no-such-city").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer + "?city=BAD").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+
+        jdbc.sql("UPDATE service_offer SET active = false WHERE id = CAST(:id AS uuid)").param("id", offer).update();
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/me/catalog/services/" + UUID.randomUUID()).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
+
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer)).andExpect(status().isUnauthorized());
+        for (String role : new String[] {"business", "pro"}) {
+            mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(put("/api/v1/partner/services/" + offer + "/content").with(BookingApiTest.as(me, "consumer")).contentType(JSON).content(FULL)).andExpect(status().isForbidden());
+    }
+}

@@ -1,5 +1,7 @@
 import '../home/home_api.dart';
 import '../home/home_models.dart';
+import '../service_details/details_api.dart';
+import '../service_details/details_models.dart';
 import 'models.dart';
 
 /// Service catalog and slot availability (read-only for the consumer).
@@ -40,7 +42,7 @@ abstract interface class BookingApi {
 
 /// Wired into the real app until the backend contract exists: every call reports the missing contract honestly
 /// (the UI shows the "service not connected" state), and no sample data is invented.
-class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi {
+class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi {
   const NotConnectedBackend();
   static const _e = ContractUnavailable('no booking API in this environment');
 
@@ -50,6 +52,8 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi {
   Future<void> setFavorite(String serviceId, bool favorite) async => throw _e;
   @override
   Future<ServiceOffer> service(String id) async => throw _e;
+  @override
+  Future<ServiceDetails> details(String id, {String? city, required String lang}) async => throw _e;
   @override
   Future<List<ServiceOffer>> listServices() async => throw _e;
   @override

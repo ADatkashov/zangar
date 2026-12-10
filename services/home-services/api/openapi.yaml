@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.18.0
+  version: 1.19.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -32,6 +32,158 @@ paths:
         - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ClientCatalogPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/me/catalog/services/{id}:
+    get:
+      operationId: getClientServiceDetails
+      summary: Localized details of one active service - gallery, price, rating, benefits, included works, recommended master, favourite state and order availability (consumer)
+      description: The service must be active (otherwise 404). When it belongs to another city than the selected one the answer has order.available=false and no master.
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: city, in: query, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's profile city or Almaty}
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceDetails'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/gallery:
+    post:
+      operationId: requestServiceGalleryUpload
+      summary: Ask for an upload URL of a new gallery image (owning partner)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImageSpec'}
+      responses:
+        '200': {description: Upload target, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/gallery/confirm:
+    post:
+      operationId: confirmServiceGalleryImage
+      summary: Confirm an uploaded gallery image; it is appended to the gallery (idempotent per revision)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImageSpec'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/content:
+    put:
+      operationId: putServiceContent
+      summary: Replace localized texts, price type, warranty and included works of a service (owning partner)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServiceContent'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/specialists/{specialistId}:
+    put:
+      operationId: linkServiceSpecialist
+      summary: Link one of the partner's specialists to a service (idempotent)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: specialistId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: unlinkServiceSpecialist
+      summary: Unlink a specialist from a service (idempotent)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: specialistId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/specialists/{id}/profile:
+    put:
+      operationId: putSpecialistProfile
+      summary: Set the public specialty and experience of a specialist (owning partner)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpecialistProfile'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/specialists/{id}/photo:
+    post:
+      operationId: requestSpecialistPhotoUpload
+      summary: Ask for an upload URL of the specialist's public photo (owning partner)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImageSpec'}
+      responses:
+        '200': {description: Upload target, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/specialists/{id}/photo/confirm:
+    post:
+      operationId: confirmSpecialistPhoto
+      summary: Confirm the uploaded specialist photo; it becomes the public photo
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImageSpec'}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialists/{id}/verification:
+    put:
+      operationId: setSpecialistVerification
+      summary: Mark a specialist profile as verified or not (Control)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [verified], properties: {verified: {type: boolean}}}
+      responses:
+        '204': {description: Done}
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
@@ -881,6 +1033,102 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    ServiceContent:
+      type: object
+      required: [priceType, works]
+      properties:
+        titleKk: {type: string, maxLength: 120}
+        titleEn: {type: string, maxLength: 120}
+        summaryKk: {type: string, maxLength: 500}
+        summaryEn: {type: string, maxLength: 500}
+        priceType: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
+        warrantyMonths: {type: [integer, "null"], minimum: 1, maximum: 120, description: Null = no warranty}
+        works:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            required: [titleRu]
+            properties:
+              titleRu: {type: string, maxLength: 160}
+              titleKk: {type: string, maxLength: 160}
+              titleEn: {type: string, maxLength: 160}
+    SpecialistProfile:
+      type: object
+      required: [specialtyRu, experienceYears]
+      properties:
+        specialtyRu: {type: string, maxLength: 80}
+        specialtyKk: {type: string, maxLength: 80}
+        specialtyEn: {type: string, maxLength: 80}
+        experienceYears: {type: integer, minimum: 0, maximum: 60}
+    ServiceDetails:
+      type: object
+      required: [id, title, description, city, gallery, reviewCount, price, benefits, included, favorite, order]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        description: {type: string}
+        category: {type: [object, "null"], properties: {id: {type: string, format: uuid}, title: {type: string}}}
+        city: {type: object, properties: {slug: {type: string}, name: {type: string}}}
+        gallery:
+          type: array
+          items:
+            type: object
+            required: [id, order, primary, available]
+            properties:
+              id: {type: string, format: uuid}
+              url: {type: [string, "null"], description: Short-lived read URL; null when storage cannot serve the image}
+              revision: {type: string}
+              order: {type: integer}
+              primary: {type: boolean}
+              available: {type: boolean}
+        rating: {type: [number, "null"], description: Average of published reviews of completed orders of this service, one decimal; null without reviews}
+        reviewCount: {type: integer, format: int64}
+        price:
+          type: object
+          required: [type, currency]
+          properties:
+            type: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
+            amount: {type: [integer, "null"], description: Whole currency units; null when the price is negotiable or set after diagnostics}
+            currency: {type: string}
+        benefits:
+          type: array
+          description: Only conditions that really hold for this service
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: {type: string, enum: [warranty, flexible_time, transparent_price]}
+              months: {type: [integer, "null"]}
+        included:
+          type: array
+          items:
+            type: object
+            required: [id, title, order]
+            properties:
+              id: {type: string, format: uuid}
+              title: {type: string}
+              order: {type: integer}
+        specialist:
+          type: [object, "null"]
+          description: Recommended master (active, on-shift, linked to the service); null when there is none. The public name abbreviates the surname.
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+            photoUrl: {type: [string, "null"]}
+            specialty: {type: [string, "null"]}
+            experienceYears: {type: [integer, "null"]}
+            rating: {type: [number, "null"], description: Published reviews of completed orders done by this specialist}
+            reviewCount: {type: integer, format: int64}
+            verified: {type: boolean}
+            available: {type: boolean}
+        favorite: {type: boolean}
+        order:
+          type: object
+          required: [available]
+          properties:
+            available: {type: boolean}
+            reason: {type: [string, "null"], enum: [other_city]}
     ClientCatalogPage:
       type: object
       required: [city, filters, items, hasMore]
@@ -962,6 +1210,7 @@ components:
               id: {type: string, format: uuid}
               title: {type: string}
               priceFrom: {type: integer}
+              priceType: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
               currency: {type: string}
               imageUrl: {type: [string, "null"]}
               favorite: {type: boolean}
@@ -1009,7 +1258,7 @@ components:
     ProfileView:
       type: object
       required: [displayName]
-      properties: {displayName: {type: string, nullable: true}}
+      properties: {displayName: {type: [string, "null"]}}
     ProfileInput:
       type: object
       required: [displayName]
@@ -1300,7 +1549,7 @@ components:
         id: {type: string, format: uuid}
         bookingId: {type: string, format: uuid}
         rating: {type: integer}
-        comment: {type: string, nullable: true}
+        comment: {type: [string, "null"]}
         createdAt: {type: string, format: date-time}
     OpenDispute:
       type: object
@@ -1329,6 +1578,6 @@ components:
         reason: {type: string}
         description: {type: string}
         status: {type: string, enum: [open, resolved, rejected]}
-        resolution: {type: string, nullable: true}
+        resolution: {type: [string, "null"]}
         createdAt: {type: string, format: date-time}
         resolvedAt: {type: string, format: date-time, nullable: true}
