@@ -113,6 +113,8 @@ void main() {
   testWidgets(
     'status refresh opens activation confirmation, then existing cabinet',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1100));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       var step = OnboardingStep.pending;
       await tester.pumpWidget(
         app(
@@ -127,12 +129,14 @@ void main() {
       await tester.pumpAndSettle();
       step = OnboardingStep.active;
       final refresh = find.text('Refresh status');
-      await tester.scrollUntilVisible(refresh, 180);
+      await tester.ensureVisible(refresh);
+      await tester.pumpAndSettle();
       await tester.tap(refresh);
       await tester.pumpAndSettle();
       expect(find.text('Your company is connected!'), findsOneWidget);
       final cabinet = find.text('Go to dashboard');
-      await tester.scrollUntilVisible(cabinet, 180);
+      await tester.ensureVisible(cabinet);
+      await tester.pumpAndSettle();
       await tester.tap(cabinet);
       await tester.pumpAndSettle();
       expect(find.text('existing cabinet'), findsOneWidget);
