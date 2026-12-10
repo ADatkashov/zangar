@@ -73,6 +73,7 @@ void main() {
       expect(find.text(w), findsOneWidget);
     }
     await t.scrollUntilVisible(find.text('Алмат С.'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('4,9')), findsOneWidget, reason: 'the master has their own rating figure');
     expect(find.text('Сантехник'), findsOneWidget);
     expect(find.text('5 лет опыта'), findsOneWidget);
     expect(find.byKey(const Key('master-verified')), findsOneWidget);
