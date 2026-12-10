@@ -268,6 +268,7 @@ def capture_client_catalog(package, output):
     capture_png(output.with_name(output.stem + "-search" + output.suffix))
     clear = wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear catalog search")
     tap(clear)
+    hide_keyboard()
     # Plumbing -> faucet service -> details -> back keeps the category.
     tap(chip(package, "Сантехника"))
     category_services_shown(package, "Сантехника")
