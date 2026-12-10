@@ -209,13 +209,18 @@ CATALOG_CATEGORIES = ("Сантехника", "Электрика", "Ремон�
 CATALOG_SLUGS = ("plumbing", "electrical", "repair", "cleaning", "climate", "furniture")
 
 
+CHIP_ROW = {}  # y of the chip row, taken while the "Все" chip is still on screen
+
+
 def swipe_chips(tree, direction):
-    """Scroll the horizontal category chip row (it sits at the height of the "Все" chip)."""
+    """Scroll the horizontal category chip row (the row keeps the height it had when "Все" was visible)."""
     anchor = labelled(tree, {"Все"})
-    if anchor is None:
+    if anchor is not None:
+        _x1, y1, _x2, y2 = map(int, re.findall(r"\d+", anchor.get("bounds", "")))
+        CHIP_ROW["y"] = (y1 + y2) // 2
+    y = CHIP_ROW.get("y")
+    if y is None:
         return
-    _x1, y1, _x2, y2 = map(int, re.findall(r"\d+", anchor.get("bounds", "")))
-    y = (y1 + y2) // 2
     start, end = (950, 150) if direction == "left" else (150, 950)
     adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "300")
     time.sleep(1)
@@ -244,6 +249,7 @@ def capture_client_catalog(package, output):
     """The universal catalog: chips -> concrete services per category, search results, details and back with the state kept."""
     tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab"))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    swipe_chips(nodes(package), "right")  # remembers the chip row height while "Все" is visible
     time.sleep(4)
     capture_png(output.with_name(output.stem + "-all" + output.suffix))
     for index, (name, slug) in enumerate(zip(CATALOG_CATEGORIES, CATALOG_SLUGS), start=1):
