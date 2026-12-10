@@ -246,7 +246,41 @@ def capture_client_catalog(package, output):
     print("Services catalog search and filter passed", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False):
+def containing(tree, fragment):
+    """First node whose text or content description contains [fragment] (cards describe themselves with title and price)."""
+    return next(
+        (node for node in tree if any(fragment in node.get(attribute, "") for attribute in ("text", "content-desc"))),
+        None,
+    )
+
+
+def capture_client_details(package, output):
+    """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
+    card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
+    tap(card)
+
+    def opened(tree):
+        return labelled(tree, {"Заказать услугу"}) is not None and labelled(tree, {"Что входит"}) is not None
+
+    wait_for(package, opened, "service details screen", 120)
+    time.sleep(8)  # the gallery photos come from storage: let the first one load before the picture
+    capture_png(output)
+    # The lower part: the included works and the recommended master.
+    adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+    wait_for(package, lambda tree: containing(tree, "Алмат С.") is not None, "recommended master", 60)
+    time.sleep(2)
+    capture_png(output.with_name(output.stem + "-scrolled" + output.suffix))
+    adb("shell", "cmd", "uimode", "night", "yes")
+    wait_for(package, opened, "dark service details screen", 60)
+    time.sleep(5)
+    capture_png(output.with_name(output.stem + "-scrolled-dark" + output.suffix))
+    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+    time.sleep(2)
+    capture_png(output.with_name(output.stem + "-dark" + output.suffix))
+    print("Service details screen opened and captured", flush=True)
+
+
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -297,6 +331,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False):
             capture_client_catalog(package, output.with_name(output.stem.replace("-home", "-catalog") + output.suffix))
             return
 
+        if verify_details:
+            adb("shell", "cmd", "uimode", "night", "no")
+            time.sleep(10)  # Home loads its featured cards from the API
+            capture_client_details(package, output.with_name(output.stem.replace("-home", "-details") + output.suffix))
+            return
+
         time.sleep(10)  # the Home content comes from the API and the cover images from storage: let them load before the picture
         capture_png(output)
         # Same screen in the dark system theme (the app follows the system setting by default).
@@ -317,11 +357,14 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--verify-favorites", action="store_true")
     parser.add_argument("--verify-catalog", action="store_true")
+    parser.add_argument("--verify-details", action="store_true")
     args = parser.parse_args()
+    if args.verify_details and (args.role != "client" or args.verify_favorites or args.verify_catalog):
+        parser.error("--verify-details requires the Client role and a separate capture")
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
