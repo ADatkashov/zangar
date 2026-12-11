@@ -100,18 +100,26 @@ def main():
             continue
         if status in ("pending", "confirmed"):
             status = assign(job, offer["id"], days, n)
-        target = {"master_assigned": "assigned", "en_route": "en_route", "in_progress": "in_progress"}.get(key, "completed")
         order_of = ["assigned", "accepted", "en_route", "arrived", "in_progress", "completed"]
-        while status in df.NEXT_JOB_ACTION and order_of.index(status) < order_of.index(target):
-            status = call("POST", f"/pro/jobs/{job}/{df.NEXT_JOB_ACTION[status]}", pro)["status"]
+        done = key.startswith("completed")
+
+        def advance(target):
+            nonlocal status
+            while status in df.NEXT_JOB_ACTION and order_of.index(status) < order_of.index(target):
+                status = call("POST", f"/pro/jobs/{job}/{df.NEXT_JOB_ACTION[status]}", pro)["status"]
+
+        advance({"master_assigned": "assigned", "en_route": "en_route"}.get(key, "in_progress"))
         if key in ("in_progress", "completed_no_review", "completed_reviewed"):
+            # The API takes the master's photos and estimates only after arrival and before completion.
             if photo_count(job, "before") == 0:
                 work_photo(job, "before", "svc-faucet-repair.jpg")
             if not call("GET", f"/booking-requests/{job}/estimates", client):
                 est = call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "extra", "title": "Замена прокладок", "amountTenge": 2500}, statuses=(200, 201))
                 call("POST", f"/booking-requests/{job}/estimates/{est['id']}/approve", client)
-        if key in ("completed_no_review", "completed_reviewed") and photo_count(job, "after") == 0:
-            work_photo(job, "after", "faucet.jpg")
+            if done and photo_count(job, "after") == 0 and status == "in_progress":
+                work_photo(job, "after", "faucet.jpg")
+        if done:
+            advance("completed")
         if key == "completed_reviewed":
             try:
                 call("GET", f"/booking-requests/{job}/review", client)
