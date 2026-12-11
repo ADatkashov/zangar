@@ -458,8 +458,10 @@ def _orders_flow(package, output):
         rate = wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30)
         # The card exposes one merged button node; the pill sits in its bottom-left corner (about 270 px in, 90 px up at 1080 px wide).
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", rate.get("bounds", "")))
+        capture_png(output.with_name(f"{output.stem}-pre-rate-{suffix}{output.suffix}"))
         adb("shell", "input", "tap", str(x1 + 270), str(y2 - 90))
         time.sleep(3)
+        capture_png(output.with_name(f"{output.stem}-post-rate-{suffix}{output.suffix}"))
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
         shot(f"review-{suffix}")  # nothing is sent: the stars stay empty
         back()
