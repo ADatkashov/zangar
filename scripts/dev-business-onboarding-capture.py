@@ -54,10 +54,22 @@ def seek(package, text, *, editable=False, scroll=True):
                 nearest = min(editors, key=lambda item: abs(y_center(item) - y_center(marker)))
                 if abs(y_center(nearest) - y_center(marker)) < 120:
                     node = nearest
-            if node is None and text in ("Имя", "Фамилия"):
-                index = {"Имя": 0, "Фамилия": 1}[text]
-                if len(editors) > index:
-                    node = editors[index]
+            # Some Flutter InputDecoration labels are painted without a label on the
+            # Android editable node. Fall back to the documented field order, only
+            # on the relevant form and only before changing the scroll position.
+            forms = (
+                ("Регистрация представителя", ("Имя", "Фамилия")),
+                ("Регистрация компании", ("БИН", "Официальное название")),
+                ("Информация о компании", ("Коммерческое название", "Описание компании", "Адрес", "Контактный телефон")),
+                ("Отклонить", ("Причина отклонения", "Исправления")),
+            )
+            if node is None:
+                for heading, fields in forms:
+                    if text in fields and text_node(tree, heading, partial=True) is not None:
+                        index = fields.index(text)
+                        if len(editors) > index:
+                            node = editors[index]
+                        break
         if node is not None and node.get("enabled") != "false":
             return node
         if scroll:
