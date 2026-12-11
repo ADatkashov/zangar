@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../booking/scope.dart';
 import '../ui/components.dart';
-import '../ui/requests_tab.dart' show statusLabel;
-import '../ui/status_screen.dart';
+import '../ui/status_label.dart';
+import '../orders/order_history_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatTime;
 import '../ui/theme.dart';
@@ -31,14 +30,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _open(AppNotification n) async {
-    final api = BookingScope.of(context).api;
-    final nav = Navigator.of(context);
-    try {
-      final request = await api.refresh(n.bookingId);
-      await nav.push(MaterialPageRoute<void>(builder: (_) => StatusScreen(request: request)));
-    } on Object {
-      // the order cannot be opened right now; the list stays as it is
-    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(orderId: n.bookingId)));
   }
 
   @override

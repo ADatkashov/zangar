@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import '../catalog/catalog_repository.dart';
 import '../checkout/checkout_api.dart';
 import '../home/home_api.dart';
+import '../orders/orders_api.dart';
+import '../orders/orders_models.dart';
 import '../home/home_models.dart';
 import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
@@ -35,7 +37,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -611,6 +613,103 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
         'completed' => BookingStatus.completed,
         _ => throw BookingApiException(200, 'unknown_status:$s'),
       };
+
+  // ---- orders: list, history, documents, review -------------------------------------------------------------------
+
+  @override
+  Future<OrdersPage> orders({required OrdersTab tab, String? q, String? cursor, int limit = 20, required String lang}) async {
+    final query = {
+      'tab': tab.name,
+      'limit': '$limit',
+      'lang': lang,
+      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+      'cursor': ?cursor,
+    };
+    return OrdersPage.fromJson(await _json(() => _get(_u('/api/v1/me/orders', query))) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OrderDetailData> orderDetail(String id, {required String lang}) async =>
+      OrderDetailData.fromJson(await _json(() => _get(_u('/api/v1/me/orders/$id', {'lang': lang}))) as Map<String, dynamic>);
+
+  @override
+  Future<List<OrderDocument>> orderDocuments(String id) async {
+    final list = await _json(() => _get(_u('/api/v1/me/orders/$id/documents'))) as List<dynamic>;
+    return [for (final j in list) OrderDocument.fromJson(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<EstimateDocumentData> estimateDocument(String id, {required String lang}) async =>
+      EstimateDocumentData.fromJson(await _json(() => _get(_u('/api/v1/me/orders/$id/documents/estimate', {'lang': lang}))) as Map<String, dynamic>);
+
+  @override
+  Future<void> cancelOrder(String id, {String? reason}) async {
+    final r = reason?.trim();
+    await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/cancel'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({if (r != null && r.isNotEmpty) 'reason': r}));
+  }
+
+  @override
+  Future<void> rescheduleOrder(String id, DateTime slot) async {
+    await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/reschedule'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({'slot': _iso(slot)}));
+  }
+
+  @override
+  Future<void> confirmOrderCompletion(String id) => confirmCompletion(id);
+
+  @override
+  Future<String> workPhotoUrl(String orderId, String photoId) => photoViewUrl(orderId, photoId);
+
+  @override
+  Future<OrderReviewData> submitOrderReview(
+    String id, {
+    required int rating,
+    String? comment,
+    required bool punctual,
+    required bool quality,
+    required bool tidy,
+    List<String> photoIds = const [],
+  }) async {
+    final c = comment?.trim();
+    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/review'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({
+        'rating': rating,
+        if (c != null && c.isNotEmpty) 'comment': c,
+        'punctual': punctual,
+        'quality': quality,
+        'tidy': tidy,
+        if (photoIds.isNotEmpty) 'photoIds': photoIds,
+      })) as Map<String, dynamic>;
+    return OrderReviewData.fromJson(json);
+  }
+
+  @override
+  Future<PhotoTicket> reserveReviewPhoto(String contentType, int sizeBytes) async {
+    final j = await _json(() => http.Request('POST', _u('/api/v1/me/review-photos'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({'contentType': contentType, 'sizeBytes': sizeBytes})) as Map<String, dynamic>;
+    return PhotoTicket(id: (j['photo'] as Map<String, dynamic>)['id'] as String, uploadUrl: j['uploadUrl'] as String);
+  }
+
+  @override
+  Future<void> confirmReviewPhoto(String id) async {
+    await _json(() => http.Request('POST', _u('/api/v1/me/review-photos/$id/confirm'))..headers['Accept'] = 'application/json');
+  }
+
+  @override
+  Future<void> deleteReviewPhoto(String id) async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/review-photos/$id'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
+
+  @override
+  Future<String> reviewPhotoUrl(String orderId, String photoId) async {
+    final j = await _json(() => _get(_u('/api/v1/booking-requests/$orderId/review/photos/$photoId/view'))) as Map<String, dynamic>;
+    return j['url'] as String;
+  }
 
   // ---- time: the UI works with the Almaty wall clock; the wire carries an offset ------------------------------------
 

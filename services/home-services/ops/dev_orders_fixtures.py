@@ -1,0 +1,121 @@
+"""DEV-only synthetic orders for the Client "Мои заказы" check (screens 8-10). Idempotent: an order is identified by the marker in its note.
+
+Creates, for the fixed DEV client phone only, one order per state through the existing public APIs (no SQL, no DELETE):
+  awaiting_master, master_assigned, en_route, in_progress (before photos + approved estimate), completed_no_review (after photos + estimate),
+  completed_reviewed (review with criteria and a review photo), cancelled (with a reason).
+Needs the existing DEV test-phone login (the code is read from the Render environment by dev_device_fixtures and never printed)."""
+import datetime as dt
+import json
+import os
+import secrets
+from pathlib import Path
+
+import dev_device_fixtures as df
+import dev_smoke as sm
+
+HERE = Path(os.path.dirname(os.path.abspath(__file__)))
+SEED = HERE / "seed"
+ORDERS = [  # key, offer index in df.OFFERS, day offset
+    ("awaiting_master", 0, 3), ("master_assigned", 1, 3), ("en_route", 2, 3), ("in_progress", 0, 4),
+    ("completed_no_review", 1, 4), ("completed_reviewed", 2, 4), ("cancelled", 0, 5),
+]
+MARK = "[orders-demo:{}]"
+
+
+def main():
+    assert sm.kc.REALM == "zangar-dev" and sm.HS == "https://zangar-dev-home-services.onrender.com"
+    sm.ds._install_header_and_tolerant_admin()
+    assert sm.call("GET", "/actuator/health/readiness", timeout=120)[0] == 200
+    code = df.configure_test_phones()
+    sm.kc.sms_code = lambda phone: code
+
+    def tok(client, name, phone):
+        return sm.kc.tokens(client, {"username": name, "phone": phone})["access_token"]
+
+    business = tok("zangar-business", "zangar-demo-business", df.BUSINESS_PHONE)
+    pro = tok("zangar-pro", "zangar-demo-pro", df.PRO_PHONE)
+    client = tok("zangar-client", "zangar-demo-client", df.CLIENT_PHONE)
+
+    def call(method, path, token, data=None, *, statuses=(200,), key=None):
+        status, response = sm.call(method, "/api/v1" + path, token, data, key)
+        assert status in statuses, f"{method} {path}: HTTP {status}"
+        return response
+
+    offers = {row["title"]: row for row in call("GET", "/partner/services", business)}
+    spec = [row["id"] for row in call("GET", "/partner/specialists", business) if row["name"] == df.SPECIALIST_NAME]
+    assert len(spec) == 1, "run home-services-dev-device-fixtures first"
+    mine = {}
+    for row in call("GET", "/booking-requests", client):
+        for key, *_ in ORDERS:
+            if MARK.format(key) in (row.get("note") or ""):
+                mine[key] = row
+
+    def slot(service_id, days):
+        day = (dt.datetime.now(sm.ZONE) + dt.timedelta(days=days)).date()
+        free = [r["start"] for r in call("GET", f"/services/{service_id}/slots?date={day}", client) if r["available"]]
+        assert free, f"no free slot on {day}"
+        return free[0]
+
+    def upload(path_reserve, token, body, jpeg, confirm_path):
+        reserved = call("POST", path_reserve, token, body, statuses=(200, 201))
+        assert sm.put_object(reserved["uploadUrl"], jpeg, body["contentType"]) in (200, 201, 204), "PUT failed"
+        call("POST", confirm_path(reserved["photo"]["id"]), token, statuses=(200,))
+        return reserved["photo"]["id"]
+
+    def work_photo(job, kind, asset):
+        jpeg = (SEED / asset).read_bytes()
+        upload(f"/pro/jobs/{job}/photos", pro, {"kind": kind, "contentType": "image/jpeg", "sizeBytes": len(jpeg)}, jpeg,
+               lambda pid: f"/pro/jobs/{job}/photos/{pid}/confirm")
+
+    def photo_count(job, kind):
+        return len([p for p in call("GET", f"/booking-requests/{job}/photos", client) if p.get("kind") == kind])
+
+    out = {}
+    for key, index, days in ORDERS:
+        title, _desc, _price, _note = df.OFFERS[index]
+        offer = offers[title + " · DEV"]
+        order = mine.get(key) or call("POST", "/booking-requests", client, {
+            "serviceId": offer["id"], "slot": slot(offer["id"], days + index),
+            "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(30 + index), "note": MARK.format(key) + " тестовый заказ",
+        }, statuses=(201,), key="orders-demo-" + secrets.token_hex(8))
+        job, status = order["id"], order["status"]
+        out[key] = {"id": job, "number": order.get("orderNumber")}
+        if key == "cancelled":
+            if status not in ("cancelled", "completed"):
+                call("POST", f"/booking-requests/{job}/cancel", client, {"reason": "Тестовая отмена: планы изменились"}, statuses=(200, 204))
+            continue
+        if status == "pending":
+            status = call("POST", f"/partner/booking-requests/{job}/confirm", business)["status"]
+        if key == "awaiting_master":
+            continue
+        if status in ("pending", "confirmed"):
+            status = call("POST", f"/partner/booking-requests/{job}/assign", business, {"specialistId": spec[0]})["status"]
+        target = {"master_assigned": "assigned", "en_route": "en_route", "in_progress": "in_progress"}.get(key, "completed")
+        order_of = ["assigned", "accepted", "en_route", "arrived", "in_progress", "completed"]
+        while status in df.NEXT_JOB_ACTION and order_of.index(status) < order_of.index(target):
+            status = call("POST", f"/pro/jobs/{job}/{df.NEXT_JOB_ACTION[status]}", pro)["status"]
+        if key in ("in_progress", "completed_no_review", "completed_reviewed"):
+            if photo_count(job, "before") == 0:
+                work_photo(job, "before", "svc-faucet-repair.jpg")
+            if not call("GET", f"/booking-requests/{job}/estimates", client):
+                est = call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "extra", "title": "Замена прокладок", "amountTenge": 2500}, statuses=(200, 201))
+                call("POST", f"/booking-requests/{job}/estimates/{est['id']}/approve", client)
+        if key in ("completed_no_review", "completed_reviewed") and photo_count(job, "after") == 0:
+            work_photo(job, "after", "faucet.jpg")
+        if key == "completed_reviewed":
+            try:
+                call("GET", f"/booking-requests/{job}/review", client)
+            except AssertionError:
+                jpeg = (SEED / "svc-socket.jpg").read_bytes()
+                pid = upload("/me/review-photos", client, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)}, jpeg, lambda p: f"/me/review-photos/{p}/confirm")
+                call("POST", f"/booking-requests/{job}/review", client, {"rating": 5, "comment": "Тестовый отзыв: всё сделано аккуратно.",
+                     "punctual": True, "quality": True, "tidy": False, "photoIds": [pid]}, statuses=(200, 201))
+    tabs = {t: call("GET", f"/me/orders?tab={t}&limit=50", client) for t in ("active", "completed", "cancelled")}
+    assert tabs["active"]["counts"]["active"] >= 4 and tabs["completed"]["counts"]["completed"] >= 2 and tabs["cancelled"]["counts"]["cancelled"] >= 1, "orders tabs mismatch"
+    detail = call("GET", f"/me/orders/{out['completed_reviewed']['id']}", client)
+    assert detail["review"] and detail["review"]["photos"], "review with a photo is expected"
+    print("DEV orders fixtures verified:", json.dumps({k: v["number"] for k, v in out.items()}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

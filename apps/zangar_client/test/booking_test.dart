@@ -17,9 +17,9 @@ import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/service_details/details_api.dart';
 import 'package:zangar_client/service_details/details_models.dart';
-import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
 import 'checkout_fakes.dart';
+import 'orders_fakes.dart';
 import 'support.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
@@ -373,8 +373,11 @@ const electrician = ServiceOffer(
 /// 08:00 in Almaty (UTC+5), whatever the zone of the machine that runs the tests.
 final fixedNow = DateTime.utc(2026, 12, 3, 3);
 
+/// The orders double of the app built by the last [signedIn] call (tests read what the app sent to it).
+FakeOrdersApi lastOrders = FakeOrdersApi();
+
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -383,9 +386,10 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   t.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   final h = Harness();
+  lastOrders = orders ?? FakeOrdersApi();
   final app = b == null
       ? ZangarApp(controller: h.controller, now: () => fixedNow, notifications: notifications, support: support)
-      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder);
+      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, ordersPoll: Duration.zero);
   await t.pumpWidget(wrap == null ? app : wrap(app));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
@@ -487,37 +491,18 @@ void main() {
     expect(find.text('Электрик'), findsOneWidget);
   });
 
-  testWidgets('checkout: service -> time -> address -> confirm -> order placed -> status; the order stays pending, never confirmed locally', (t) async {
+  testWidgets('checkout: service -> time -> address -> confirm -> order placed -> "Отслеживать заказ" opens the real order history', (t) async {
     final b = FakeBackend(services: [electrician]);
-    await signedIn(t, b);
+    final orders = FakeOrdersApi();
+    await signedIn(t, b, orders: orders);
+    // the server created the order: the order history reads it by id from the orders contract
+    orders.orders_.add(FakeOrder('r1', number: 'Z-100001', status: BookingStatus.pending));
     await placeOrder(t);
     expect(b.submits, 1);
-    expect(find.byKey(const Key('status-title')), findsOneWidget);
+    expect(find.byKey(const Key('order-history')), findsOneWidget);
     expect(find.text('Ожидает подтверждения'), findsWidgets);
-    expect(find.text('Подтверждена'), findsOneWidget); // only the greyed upcoming step, not a status chip
-    expect(find.text('Заявка подтверждена'), findsNothing);
-
-    // the server (partner) confirms -> only then the client shows it
-    b.serverStatus = BookingStatus.confirmed;
-    await t.tap(find.byKey(const Key('check-status')));
-    await pause(t);
-    expect(find.text('Заявка подтверждена'), findsOneWidget);
-    expect(find.textContaining('Ерлан Сейтов подтвердил визит'), findsOneWidget);
-
-    // refresh failure keeps the last known status
-    b.refreshFails = true;
-    await t.tap(find.byKey(const Key('check-status')));
-    await pause(t);
-    expect(find.byKey(const Key('status-refresh-failed')), findsOneWidget);
-    expect(find.text('Заявка подтверждена'), findsOneWidget);
-
-    // declined by the partner
-    b
-      ..refreshFails = false
-      ..serverStatus = BookingStatus.declined;
-    await t.tap(find.byKey(const Key('check-status')));
-    await pause(t);
-    expect(find.text('Мастер не смог принять заявку'), findsOneWidget);
+    expect(find.text('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
+    expect(find.text('Заказ принят в работу'), findsNothing);
   });
 
   testWidgets('slots error and requests tab states', (t) async {
@@ -540,7 +525,8 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);
-    expect(find.text('Заявок пока нет'), findsOneWidget);
+    expect(find.byKey(const Key('orders-empty')), findsOneWidget);
+    expect(find.text('Активных заказов пока нет'), findsOneWidget);
   });
 
   testWidgets('dark mode: system dark brightness uses the dark design tokens and the flow does not overflow', (t) async {
@@ -558,227 +544,4 @@ void main() {
     await pause(t);
     expect(t.takeException(), isNull);
   });
-
-  /// Scrolls the status list so the price card is above the bottom bar.
-  Future<void> showPrice(WidgetTester t) async {
-    await t.drag(find.byType(ListView).first, const Offset(0, -400));
-    await t.pumpAndSettle();
-  }
-
-  Future<FakeBackend> arrivedWithPrice(WidgetTester t, {Size size = const Size(400, 800), double textScale = 1, BookingStatus status = BookingStatus.arrived, bool withPrice = true, void Function(FakeBackend)? setup}) async {
-    final b = FakeBackend(services: [electrician]);
-    setup?.call(b);
-    await signedIn(t, b, size: size, textScale: textScale);
-    await placeOrder(t);
-    b
-      ..serverStatus = status
-      ..priceList = withPrice ? [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.proposed)] : [];
-    await t.tap(find.byKey(const Key('check-status')));
-    await pause(t);
-    return b;
-  }
-
-  testWidgets('price: the proposed price is shown with Approve and Reject; approving sends the decision and shows the server answer', (t) async {
-    final b = await arrivedWithPrice(t);
-    expect(find.byKey(const Key('price-needs-decision')), findsOneWidget);
-    await showPrice(t);
-    expect(find.text(formatPrice(12500)), findsOneWidget);
-    await showPrice(t);
-    await t.tap(find.byKey(const Key('price-approve-p1')));
-    await pause(t);
-    expect(b.decisions, ['approve:p1']);
-    expect(find.text('Вы согласились'), findsOneWidget);
-    expect(find.byKey(const Key('price-approve-p1')), findsNothing);
-  });
-
-  testWidgets('price: reject asks for confirmation first; Back sends nothing', (t) async {
-    final b = await arrivedWithPrice(t);
-    await showPrice(t);
-    await t.tap(find.byKey(const Key('price-reject-p1')));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Назад'));
-    await t.pumpAndSettle();
-    expect(b.decisions, isEmpty);
-    await t.tap(find.byKey(const Key('price-reject-p1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('price-reject-confirm')));
-    await pause(t);
-    expect(b.decisions, ['reject:p1']);
-    expect(find.text('Вы отклонили'), findsOneWidget);
-  });
-
-  testWidgets('price: a stale or failed decision shows a message and reloads the truth', (t) async {
-    final b = await arrivedWithPrice(t);
-    b.decideError = const BookingApiException(409, 'invalid_state');
-    b.priceList = [const PriceProposal(id: 'p1', kind: PriceKind.extra, title: 'Новый кабель', amountTenge: 12500, status: PriceStatus.withdrawn)];
-    await showPrice(t);
-    // the screen still shows the old list until reload; the tap hits the server and the screen reloads the truth
-    await t.tap(find.byKey(const Key('price-approve-p1')));
-    await pause(t);
-    expect(find.text('Цена уже изменилась. Мы обновили данные.'), findsOneWidget);
-    expect(find.text('Мастер отозвал'), findsOneWidget);
-    expect(find.byKey(const Key('price-approve-p1')), findsNothing);
-  });
-
-  testWidgets('photos: an arrived order lists the uploaded photos; every tap asks for a fresh URL and a storage outage is said plainly', (t) async {
-    final b = await arrivedWithPrice(t, withPrice: false, setup: (f) => f.photoList = const [BookingPhoto(id: 'p1', kind: 'after', sizeBytes: 3072)]);
-    await t.ensureVisible(find.byKey(const Key('evidence-p1')));
-    await t.pumpAndSettle();
-    expect(find.text('Фото работ'), findsOneWidget);
-    await t.tap(find.byKey(const Key('evidence-p1')));
-    await pause(t);
-    await t.tap(find.byKey(const Key('evidence-p1')));
-    await pause(t);
-    expect(b.viewedPhotos, ['p1', 'p1']);
-    expect(find.text('Не удалось открыть фото.'), findsOneWidget);
-  });
-
-  testWidgets('photos: not shown before the specialist arrived', (t) async {
-    await arrivedWithPrice(t, status: BookingStatus.confirmed, withPrice: false);
-    expect(find.byKey(const Key('evidence-photos')), findsNothing);
-  });
-
-  testWidgets('price: 320dp at 200% text does not overflow', (t) async {
-    await arrivedWithPrice(t, size: const Size(320, 568), textScale: 2);
-    expect(t.takeException(), isNull);
-  });
-
-  Future<FakeBackend> completedOrder(WidgetTester t) => arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false);
-
-  Future<void> showFeedback(WidgetTester t) async {
-    await t.drag(find.byType(ListView).first, const Offset(0, -500));
-    await t.pumpAndSettle();
-  }
-
-  testWidgets('feedback: not shown before the order is completed', (t) async {
-    await arrivedWithPrice(t);
-    expect(find.byKey(const Key('feedback-section')), findsNothing);
-  });
-
-  testWidgets('feedback: a completed order can be rated once; the server answer is shown', (t) async {
-    final b = await completedOrder(t);
-    await showFeedback(t);
-    await t.tap(find.byKey(const Key('fb-rate')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('fb-submit')));
-    await pause(t);
-    expect(find.byKey(const Key('fb-error')), findsOneWidget, reason: 'no rating picked yet');
-    expect(b.submittedReviews, isEmpty);
-    await t.tap(find.byKey(const Key('star-4')));
-    await t.enterText(find.byKey(const Key('fb-comment')), 'Хорошо');
-    await t.tap(find.byKey(const Key('fb-submit')));
-    await pause(t);
-    expect(b.submittedReviews, ['4:Хорошо']);
-    await showFeedback(t);
-    expect(find.byKey(const Key('fb-review')), findsOneWidget);
-    expect(find.text('★★★★☆'), findsOneWidget);
-    expect(find.byKey(const Key('fb-rate')), findsNothing);
-  });
-
-  testWidgets('feedback: an already-reviewed answer closes the form and shows the saved review', (t) async {
-    final b = await completedOrder(t);
-    await showFeedback(t);
-    await t.tap(find.byKey(const Key('fb-rate')));
-    await t.pumpAndSettle();
-    b
-      ..reviewError = const BookingApiException(409, 'already_reviewed')
-      ..reviewOnServer = const OrderReview(rating: 5);
-    await t.tap(find.byKey(const Key('star-5')));
-    await t.tap(find.byKey(const Key('fb-submit')));
-    await pause(t);
-    await showFeedback(t);
-    expect(find.byKey(const Key('fb-review')), findsOneWidget);
-  });
-
-  testWidgets('feedback: reporting a problem needs a description, sends one report, then shows it as under review', (t) async {
-    final b = await completedOrder(t);
-    await showFeedback(t);
-    await t.tap(find.byKey(const Key('fb-report')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('fb-dispute-submit')));
-    await pause(t);
-    expect(find.byKey(const Key('fb-error')), findsOneWidget);
-    expect(b.openedDisputes, isEmpty);
-    await t.tap(find.byKey(const Key('reason-noShow')));
-    await t.enterText(find.byKey(const Key('fb-description')), 'Мастер не приехал');
-    await t.tap(find.byKey(const Key('fb-dispute-submit')));
-    await pause(t);
-    expect(b.openedDisputes, ['noShow:Мастер не приехал']);
-    await showFeedback(t);
-    expect(find.text('На рассмотрении'), findsOneWidget);
-    expect(find.byKey(const Key('fb-dispute-exists')), findsOneWidget);
-    expect(find.byKey(const Key('fb-report')), findsNothing);
-  });
-
-  testWidgets('feedback: a resolved report shows the decision and allows a new report', (t) async {
-    final b = FakeBackend(services: [electrician])..disputeList = [const Dispute(id: 'd9', reason: DisputeReason.price, description: 'Дорого', status: DisputeStatus.resolved, resolution: 'Скидка 10%')];
-    await signedIn(t, b);
-    await placeOrder(t);
-    b.serverStatus = BookingStatus.completed;
-    await t.tap(find.byKey(const Key('check-status')));
-    await pause(t);
-    await showFeedback(t);
-    expect(find.text('Решено'), findsOneWidget);
-    expect(find.textContaining('Скидка 10%'), findsOneWidget);
-    expect(find.byKey(const Key('fb-report')), findsOneWidget);
-  });
-
-  testWidgets('feedback: confirming the job once shows the confirmation and hides the button', (t) async {
-    final b = await completedOrder(t);
-    await showFeedback(t);
-    expect(find.byKey(const Key('fb-confirm')), findsOneWidget);
-    await t.ensureVisible(find.byKey(const Key('fb-confirm')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('fb-confirm')));
-    await pause(t);
-    expect(b.confirmCalls, hasLength(1));
-    expect(find.byKey(const Key('fb-confirmed')), findsOneWidget);
-    expect(find.byKey(const Key('fb-confirm')), findsNothing);
-  });
-
-  testWidgets('feedback: an already confirmed order shows the confirmation without a button', (t) async {
-    await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false, setup: (f) => f.confirmedOnServer = true);
-    await showFeedback(t);
-    expect(find.byKey(const Key('fb-confirmed')), findsOneWidget);
-    expect(find.byKey(const Key('fb-confirm')), findsNothing);
-  });
-
-  testWidgets('feedback: an open report hides the confirmation button (the server would answer 409)', (t) async {
-    await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false,
-        setup: (f) => f.disputeList = [const Dispute(id: 'd9', reason: DisputeReason.price, description: 'Дорого', status: DisputeStatus.open)]);
-    await showFeedback(t);
-    expect(find.byKey(const Key('fb-confirm')), findsNothing);
-    expect(find.byKey(const Key('fb-confirmed')), findsNothing);
-    expect(find.byKey(const Key('fb-dispute-exists')), findsOneWidget);
-  });
-
-  testWidgets('feedback: a failed confirmation shows an error and can be retried', (t) async {
-    final b = await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false, setup: (f) => f.confirmError = StateError('offline'));
-    await showFeedback(t);
-    await t.ensureVisible(find.byKey(const Key('fb-confirm')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('fb-confirm')));
-    await pause(t);
-    expect(find.byKey(const Key('fb-confirm-error')), findsOneWidget);
-    expect(find.byKey(const Key('fb-confirmed')), findsNothing);
-    b.confirmError = null;
-    await t.ensureVisible(find.byKey(const Key('fb-confirm')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('fb-confirm')));
-    await pause(t);
-    expect(find.byKey(const Key('fb-confirmed')), findsOneWidget);
-  });
-
-  testWidgets('feedback: a load failure is shown with a retry, not as an empty section', (t) async {
-    final b = await arrivedWithPrice(t, status: BookingStatus.completed, withPrice: false, setup: (f) => f.feedbackLoadError = StateError('offline'));
-    await showFeedback(t);
-    expect(find.byKey(const Key('fb-load-failed')), findsOneWidget);
-    expect(find.byKey(const Key('fb-rate')), findsNothing);
-    b.feedbackLoadError = null;
-    await t.tap(find.byKey(const Key('fb-retry')));
-    await pause(t);
-    expect(find.byKey(const Key('fb-rate')), findsOneWidget);
-  });
 }
-
-FilledButton tester(WidgetTester t, Key k) => t.widget<FilledButton>(find.byKey(k));

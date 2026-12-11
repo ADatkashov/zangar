@@ -10,6 +10,9 @@ import 'checkout/checkout_api.dart';
 import 'checkout/location.dart';
 import 'checkout/photo_io.dart';
 import 'checkout/scope.dart';
+import 'orders/orders_api.dart';
+import 'orders/orders_controller.dart';
+import 'orders/scope.dart';
 import 'service_details/details_api.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
@@ -37,6 +40,8 @@ class ZangarApp extends StatefulWidget {
     this.home,
     this.details,
     this.checkout,
+    this.orders,
+    this.ordersPoll,
     this.picker,
     this.uploader,
     this.location,
@@ -66,6 +71,12 @@ class ZangarApp extends StatefulWidget {
   /// Checkout server side (photos, address search, drafts). Defaults to [api] when it implements [CheckoutApi] (the real backend does).
   final CheckoutApi? checkout;
 
+  /// Orders list, history and review. Defaults to [api] when it implements [OrdersApi] (the real backend does).
+  final OrdersApi? orders;
+
+  /// How often the orders screens refresh themselves (tests pass [Duration.zero] to switch polling off).
+  final Duration? ordersPoll;
+
   /// Platform adapters of the checkout; tests replace them, the real app uses the system ones.
   final PhotoPicker? picker;
   final PhotoUploader? uploader;
@@ -83,6 +94,8 @@ class _ZangarAppState extends State<ZangarApp> {
   late final SupportCenter _support = widget.support ?? SupportCenter();
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
   late final HomeController _home = HomeController(widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()));
+  late final OrdersApi _ordersApi = widget.orders ?? (widget.api is OrdersApi ? widget.api as OrdersApi : const NotConnectedBackend());
+  late final OrdersController _orders = OrdersController(_ordersApi, pollInterval: widget.ordersPoll ?? const Duration(seconds: 20));
   late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   SignInPhase? _phase;
@@ -97,6 +110,7 @@ class _ZangarAppState extends State<ZangarApp> {
   @override
   void dispose() {
     widget.controller.removeListener(_onAuth);
+    _orders.dispose();
     super.dispose();
   }
 
@@ -109,6 +123,7 @@ class _ZangarAppState extends State<ZangarApp> {
       _notifications.load();
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
       _home.clear(); // the next account must never see this account's favourites
+      _orders.clear(); // nor this account's orders
     }
     _phase = phase;
   }
@@ -140,13 +155,18 @@ class _ZangarAppState extends State<ZangarApp> {
             catalog: widget.catalog,
             api: widget.api,
             now: widget.now,
-            child: CheckoutScope(
+            child: OrdersScope(
+              api: _ordersApi,
+              controller: _orders,
+              detailPoll: widget.ordersPoll ?? const Duration(seconds: 15),
+              child: CheckoutScope(
               api: widget.checkout ?? (widget.api is CheckoutApi ? widget.api as CheckoutApi : const NotConnectedBackend()),
               picker: _picker,
               uploader: _uploader,
               location: widget.location ?? const SystemLocationSource(),
               mapBuilder: widget.mapBuilder ?? osmAddressMap,
               child: child!,
+            ),
             ),
           ),
         ),

@@ -1,0 +1,283 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../shell/support_screen.dart';
+import '../ui/strings.dart';
+import 'order_history_screen.dart';
+import 'orders_controller.dart';
+import 'orders_models.dart';
+import 'orders_widgets.dart';
+import 'review_screen.dart';
+import 'scope.dart';
+
+/// Screen №8 "Мои заказы": the bottom-navigation tab. State lives in [OrdersController], so the selected tab, the loaded pages
+/// and the search text are still there when the user comes back from an order.
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key, required this.active, this.onChoose});
+  final bool active;
+
+  /// "Выбрать услугу" on an empty "Активные" tab (opens the catalog).
+  final VoidCallback? onChoose;
+
+  @override
+  State<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+  Timer? _debounce;
+  bool _searching = false;
+  OrdersController? _c;
+  String _lang = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final c = OrdersScope.of(context).controller;
+    final lang = Strings.of(context).lang;
+    final langChanged = _lang.isNotEmpty && lang != _lang;
+    _lang = lang;
+    c.lang = lang;
+    if (!identical(c, _c)) {
+      _c = c;
+      _search.text = c.query;
+      _searching = c.query.isNotEmpty;
+    }
+    if (widget.active) _enter(c, refresh: langChanged);
+  }
+
+  @override
+  void didUpdateWidget(OrdersScreen old) {
+    super.didUpdateWidget(old);
+    final c = _c;
+    if (c == null) return;
+    if (widget.active && !old.active) _enter(c, refresh: true);
+    if (!widget.active && old.active) c.stopPolling();
+  }
+
+  bool _entered = false;
+
+  void _enter(OrdersController c, {required bool refresh}) {
+    if (!_entered) {
+      _entered = true;
+      c.startPolling();
+      unawaited(c.load());
+    } else if (refresh) {
+      unawaited(c.refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _c?.stopPolling();
+    _scroll.dispose();
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scroll.hasClients && _scroll.position.extentAfter < 600) unawaited(_c?.loadMore());
+  }
+
+  void _onSearch(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () => _c?.setQuery(text));
+  }
+
+  void _toggleSearch() {
+    setState(() => _searching = !_searching);
+    if (_searching) {
+      _searchFocus.requestFocus();
+    } else {
+      _debounce?.cancel();
+      _search.clear();
+      _c?.setQuery('');
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+  }
+
+  Future<void> _open(OrderCardData o) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(orderId: o.id)));
+    if (mounted) unawaited(_c?.refresh());
+  }
+
+  Future<void> _rate(OrderCardData o) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewScreen(orderId: o.id)));
+    if (mounted) unawaited(_c?.refresh());
+  }
+
+  void _help() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen()));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = OrdersScope.of(context).controller;
+    final colors = ZHomeColors.of(context);
+    return ColoredBox(
+      color: colors.page,
+      child: LayoutBuilder(builder: (context, box) {
+        return ZHomeScale(
+          unit: ZHomeScale.unitFor(box.maxWidth),
+          child: Builder(builder: (context) {
+            final u = context.hpx;
+            final s = Strings.of(context);
+            return ListenableBuilder(
+              listenable: c,
+              builder: (context, _) => Column(children: [
+                _Header(searching: _searching, controller: _search, focus: _searchFocus, onToggle: _toggleSearch, onChanged: _onSearch),
+                SizedBox(height: u(10)),
+                OrdersTabs(current: c.tab, counts: c.counts, onSelected: c.selectTab),
+                SizedBox(height: u(24)),
+                Expanded(child: _body(context, c, s)),
+              ]),
+            );
+          }),
+        );
+      }),
+    );
+  }
+
+  Widget _body(BuildContext context, OrdersController c, Strings s) {
+    final u = context.hpx;
+    final colors = ZHomeColors.of(context);
+    final searching = c.query.isNotEmpty;
+    Widget scroller(List<Widget> children) => RefreshIndicator(
+          onRefresh: c.refresh,
+          child: ListView(controller: _scroll, physics: const AlwaysScrollableScrollPhysics(), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: children),
+        );
+
+    if (c.phase == ListPhase.loading && c.items.isEmpty || c.phase == ListPhase.idle) {
+      return Semantics(
+        label: s['rvSending'],
+        child: ListView(key: const Key('orders-skeleton'), physics: const NeverScrollableScrollPhysics(), children: const [OrderSkeleton(), OrderSkeleton()]),
+      );
+    }
+    if (c.phase == ListPhase.failed && c.items.isEmpty) {
+      return scroller([
+        SizedBox(height: u(120)),
+        _Message(key: const Key('orders-error'), icon: Icons.cloud_off_rounded, title: s['orLoadFailed'], body: s['orLoadFailedSub'], action: s['retry'], onAction: c.load),
+      ]);
+    }
+    if (c.items.isEmpty) {
+      final (title, body) = searching
+          ? (s['orEmptySearch'], s['orEmptySearchSub'])
+          : switch (c.tab) {
+              OrdersTab.active => (s['orEmptyActive'], s['orEmptyActiveSub']),
+              OrdersTab.completed => (s['orEmptyDone'], s['orEmptyDoneSub']),
+              OrdersTab.cancelled => (s['orEmptyCancelled'], s['orEmptyCancelledSub']),
+            };
+      return scroller([
+        SizedBox(height: u(120)),
+        _Message(
+          key: const Key('orders-empty'),
+          icon: searching ? Icons.search_off_rounded : Icons.receipt_long_outlined,
+          title: title,
+          body: body,
+          action: !searching && c.tab == OrdersTab.active && widget.onChoose != null ? s['orChoose'] : null,
+          onAction: widget.onChoose,
+        ),
+        HelpCard(onTap: _help),
+      ]);
+    }
+    return scroller([
+      for (final o in c.items) OrderCardView(order: o, onOpen: () => _open(o), onRate: () => _rate(o)),
+      if (c.loadingMore) Padding(padding: EdgeInsets.all(u(30)), child: const Center(child: CircularProgressIndicator())),
+      if (c.moreFailed)
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(10)),
+          child: Column(children: [
+            Text(s['orMoreFailed'], style: zHomeText(size: u(26), color: colors.hint)),
+            TextButton(key: const Key('orders-more-retry'), onPressed: c.loadMore, child: Text(s['retry'])),
+          ]),
+        )
+      else if (c.hasMore && !c.loadingMore)
+        Padding(padding: EdgeInsets.symmetric(vertical: u(10)), child: Center(child: TextButton(key: const Key('orders-more'), onPressed: c.loadMore, child: Text(s['orLoadMore'])))),
+      HelpCard(onTap: _help),
+    ]);
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.searching, required this.controller, required this.focus, required this.onToggle, required this.onChanged});
+  final bool searching;
+  final TextEditingController controller;
+  final FocusNode focus;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(u(45), u(34), u(30), 0),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: u(100)),
+        child: searching
+            ? Row(children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('orders-search-field'),
+                    controller: controller,
+                    focusNode: focus,
+                    onChanged: onChanged,
+                    textInputAction: TextInputAction.search,
+                    style: zHomeText(size: u(32), color: c.ink),
+                    decoration: InputDecoration(
+                      hintText: s['orSearchHint'],
+                      hintStyle: zHomeText(size: u(30), color: c.hint),
+                      prefixIcon: Icon(Icons.search_rounded, color: c.hint),
+                      filled: true,
+                      fillColor: c.field,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(40)), borderSide: BorderSide.none),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                IconButton(key: const Key('orders-search-close'), tooltip: s['orSearchClose'], onPressed: onToggle, icon: Icon(Icons.close_rounded, color: c.ink)),
+              ])
+            : Row(children: [
+                Expanded(child: Semantics(header: true, child: Text(s['orTitle'], key: const Key('orders-title'), style: zHomeText(size: u(56), weight: FontWeight.w800, color: c.ink, height: 1.15)))),
+                IconButton(key: const Key('orders-search'), tooltip: s['orSearch'], onPressed: onToggle, iconSize: u(56), icon: Icon(Icons.search_rounded, color: c.ink)),
+              ]),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({super.key, required this.icon, required this.title, required this.body, this.action, this.onAction});
+  final IconData icon;
+  final String title;
+  final String body;
+  final String? action;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) {
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: u(70), vertical: u(30)),
+      child: Column(children: [
+        Container(width: u(190), height: u(190), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(icon, color: c.accent, size: u(90))),
+        SizedBox(height: u(34)),
+        Text(title, textAlign: TextAlign.center, style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+        SizedBox(height: u(12)),
+        Text(body, textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
+        if (action != null) ...[SizedBox(height: u(36)), GradientPill(key: const Key('orders-empty-action'), label: action!, compact: true, onPressed: onAction)],
+      ]),
+    );
+  }
+}

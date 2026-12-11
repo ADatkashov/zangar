@@ -18,8 +18,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1")
 class BookingControllers {
     private final BookingService service;
+    private final OrdersService orders;
 
-    BookingControllers(BookingService service) { this.service = service; }
+    BookingControllers(BookingService service, OrdersService orders) {
+        this.service = service;
+        this.orders = orders;
+    }
 
     // ---- consumer -------------------------------------------------------------------------------------------------
 
@@ -66,7 +70,9 @@ class BookingControllers {
 
     @PostMapping("/booking-requests/{id}/cancel")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    BookingView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.cancel(jwt.getSubject(), id); }
+    BookingView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody(required = false) OrderDtos.CancelOrder body) {
+        return service.cancel(jwt.getSubject(), id, body == null ? null : body.reason());
+    }
 
     @PostMapping("/booking-requests/{id}/reschedule")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
@@ -336,12 +342,12 @@ class BookingControllers {
     @PostMapping("/booking-requests/{id}/review")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<ReviewView> submitReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody SubmitReview body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.submitReview(jwt.getSubject(), id, body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orders.submitReview(jwt.getSubject(), id, body));
     }
 
     @GetMapping("/booking-requests/{id}/review")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    ReviewView consumerReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.consumerReview(jwt.getSubject(), id); }
+    ReviewView consumerReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return orders.consumerReview(jwt.getSubject(), id); }
 
     @GetMapping("/partner/booking-requests/{id}/review")
     @PreAuthorize("hasAuthority('ROLE_business')")

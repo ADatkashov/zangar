@@ -103,6 +103,12 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on checkout tables';
   END IF;
 
+  IF NOT has_table_privilege(app, 'review_photo', 'SELECT') OR NOT has_table_privilege(app, 'review_photo', 'INSERT') OR
+     NOT has_table_privilege(app, 'review_photo', 'UPDATE') OR NOT has_table_privilege(app, 'review_photo', 'DELETE') OR
+     has_table_privilege(app, 'review_photo', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on review_photo';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

@@ -5,7 +5,7 @@ import '../auth/auth_controller.dart';
 import '../booking/scope.dart';
 import '../catalog/catalog_repository.dart';
 import '../checkout/scope.dart' show HomeNavigation;
-import '../ui/requests_tab.dart';
+import '../orders/orders_screen.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
 import 'catalog_tab.dart';
@@ -104,7 +104,7 @@ class _HomeShellState extends State<HomeShell> {
                 )
               else
                 const SizedBox.shrink(),
-              RequestsTab(active: _tab == 2),
+              OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog()),
               ProfileTab(controller: widget.controller),
             ],
           ),
@@ -128,8 +128,8 @@ class _HomeShellState extends State<HomeShell> {
             ),
             ZHomeNavItem(
               key: const Key('tab-requests'),
-              icon: Icons.calendar_today_outlined,
-              activeIcon: Icons.calendar_today_rounded,
+              icon: Icons.receipt_long_outlined,
+              activeIcon: Icons.receipt_long_rounded,
               label: s['tabRequests'],
             ),
             ZHomeNavItem(

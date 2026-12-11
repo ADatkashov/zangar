@@ -425,6 +425,10 @@ class BookingRepository {
                 .param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId()).update() == 1;
     }
 
+    Optional<String> specialistName(UUID specialist) {
+        return jdbc.sql("SELECT name FROM specialist WHERE id = :id").param("id", specialist).query(String.class).optional();
+    }
+
     Optional<UUID> offerIdOf(UUID bookingId) {
         return jdbc.sql("SELECT offer_id FROM booking_request WHERE id = :id").param("id", bookingId).query(UUID.class).optional();
     }
@@ -659,15 +663,20 @@ class BookingRepository {
     // ---- reviews and disputes -----------------------------------------------------------------------------------
 
     /** Throws DuplicateKeyException when the booking already has a review. */
-    void insertReview(UUID id, UUID booking, String consumer, int rating, String comment) {
-        jdbc.sql("INSERT INTO review(id, booking_id, consumer_subject, rating, comment) VALUES (:id, :b, :c, :r, :m)")
-                .param("id", id).param("b", booking).param("c", consumer).param("r", rating).param("m", comment).update();
+    void insertReview(UUID id, UUID booking, String consumer, int rating, String comment, boolean punctual, boolean quality, boolean tidy) {
+        jdbc.sql("""
+                INSERT INTO review(id, booking_id, consumer_subject, rating, comment, punctual, quality, tidy)
+                VALUES (:id, :b, :c, :r, :m, :p, :q, :t)""")
+                .param("id", id).param("b", booking).param("c", consumer).param("r", rating).param("m", comment)
+                .param("p", punctual).param("q", quality).param("t", tidy).update();
     }
 
+    /** The review without its photos (the service adds them): they live in their own table and need their own authorisation. */
     Optional<ReviewView> review(UUID booking) {
-        return jdbc.sql("SELECT id, booking_id, rating, comment, created_at FROM review WHERE booking_id = :b").param("b", booking)
+        return jdbc.sql("SELECT id, booking_id, rating, comment, created_at, punctual, quality, tidy, published FROM review WHERE booking_id = :b").param("b", booking)
                 .query((rs, n) -> new ReviewView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3), rs.getString(4),
-                        iso(rs.getObject(5, OffsetDateTime.class)))).optional();
+                        iso(rs.getObject(5, OffsetDateTime.class)), new OrderDtos.ReviewCriteria(rs.getBoolean(6), rs.getBoolean(7), rs.getBoolean(8)),
+                        rs.getBoolean(9), List.of())).optional();
     }
 
     /** Inserts the confirmation; returns false when the booking was already confirmed (idempotent: nothing is overwritten). */

@@ -3,6 +3,8 @@ import '../home/home_api.dart';
 import '../home/home_models.dart';
 import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
+import '../orders/orders_api.dart';
+import '../orders/orders_models.dart';
 import 'models.dart';
 
 /// Service catalog and slot availability (read-only for the consumer).
@@ -43,7 +45,7 @@ abstract interface class BookingApi {
 
 /// Wired into the real app until the backend contract exists: every call reports the missing contract honestly
 /// (the UI shows the "service not connected" state), and no sample data is invented.
-class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CheckoutApi {
+class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CheckoutApi, OrdersApi {
   const NotConnectedBackend();
   static const _e = ContractUnavailable('no booking API in this environment');
 
@@ -107,4 +109,30 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, Servic
   Future<void> saveDraft(String serviceId, Map<String, Object?> draft) async => throw _e;
   @override
   Future<void> deleteDraft(String serviceId) async => throw _e;
+  @override
+  Future<OrdersPage> orders({required OrdersTab tab, String? q, String? cursor, int limit = 20, required String lang}) async => throw _e;
+  @override
+  Future<OrderDetailData> orderDetail(String id, {required String lang}) async => throw _e;
+  @override
+  Future<List<OrderDocument>> orderDocuments(String id) async => throw _e;
+  @override
+  Future<EstimateDocumentData> estimateDocument(String id, {required String lang}) async => throw _e;
+  @override
+  Future<void> cancelOrder(String id, {String? reason}) async => throw _e;
+  @override
+  Future<void> rescheduleOrder(String id, DateTime slot) async => throw _e;
+  @override
+  Future<void> confirmOrderCompletion(String id) async => throw _e;
+  @override
+  Future<String> workPhotoUrl(String orderId, String photoId) async => throw _e;
+  @override
+  Future<OrderReviewData> submitOrderReview(String id, {required int rating, String? comment, required bool punctual, required bool quality, required bool tidy, List<String> photoIds = const []}) async => throw _e;
+  @override
+  Future<PhotoTicket> reserveReviewPhoto(String contentType, int sizeBytes) async => throw _e;
+  @override
+  Future<void> confirmReviewPhoto(String id) async => throw _e;
+  @override
+  Future<void> deleteReviewPhoto(String id) async => throw _e;
+  @override
+  Future<String> reviewPhotoUrl(String orderId, String photoId) async => throw _e;
 }
