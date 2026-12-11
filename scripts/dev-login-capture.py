@@ -380,6 +380,72 @@ def day_chips(tree):
 ORDER_NUMBER = re.compile(r"Z-\d{6,}")
 
 
+def capture_client_orders(package, output):
+    """Real orders E2E on DEV (needs home-services-dev-orders-fixtures): the Orders tab in all three tabs, search, the order history of
+    an active order, the review screen of a completed one and the published-review state, in light and dark. Read-only on the server
+    except that no review is sent here (the fixtures hold one reviewed and one unreviewed order)."""
+    try:
+        _orders_flow(package, output)
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
+
+
+def _orders_flow(package, output):
+    def shot(name):
+        time.sleep(4)
+        capture_png(output.with_name(f"{output.stem}-{name}{output.suffix}"))
+
+    def go(fragment, description, seconds=60):
+        node = wait_for(package, lambda tree: containing(tree, fragment), description, seconds)
+        tap(node)
+
+    def back():
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+    for night in ("no", "yes"):
+        adb("shell", "cmd", "uimode", "night", night)
+        suffix = "dark" if night == "yes" else "light"
+        go("Заказы", "Orders navigation")
+        wait_for(package, lambda tree: containing(tree, "Мои заказы"), "orders title", 60)
+        wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "active orders", 90)
+        shot(f"active-{suffix}")
+        go("Завершённые", "completed tab")
+        wait_for(package, lambda tree: containing(tree, "Оценить мастера") or containing(tree, "Завершён"), "completed orders", 60)
+        shot(f"completed-{suffix}")
+        go("Отменённые", "cancelled tab")
+        wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
+        shot(f"cancelled-{suffix}")
+        go("Активные", "active tab")
+        wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "active orders again", 60)
+        if suffix == "light":
+            go("Поиск заказа", "search icon")
+            field = wait_for(package, editable, "search field", 30)
+            tap(field)
+            enter("ZG")
+            hide_keyboard()
+            shot("search")
+            go("Закрыть поиск", "close search")
+        card = wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "an order card", 60)
+        tap(card)
+        wait_for(package, lambda tree: containing(tree, "Изменить или отменить заказ"), "order history", 60)
+        shot(f"history-{suffix}")
+        adb("shell", "input", "swipe", "540", "1700", "540", "600", "400")
+        shot(f"history-scrolled-{suffix}")
+        back()
+        go("Завершённые", "completed tab")
+        rate = wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
+        tap(rate)
+        wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
+        shot(f"review-{suffix}")  # nothing is sent: the stars stay empty
+        back()
+        if night == "no":
+            print("Orders screens captured (light)", flush=True)
+    print("Orders screens captured (light and dark)", flush=True)
+
+
 def restart(package):
     adb("shell", "am", "force-stop", package)
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
@@ -478,7 +544,7 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -539,6 +605,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_catalog(package, output.with_name(output.stem.replace("-home", "-catalog") + output.suffix))
             return
 
+        if verify_orders:
+            capture_client_orders(package, output.with_name(output.stem.replace("-home", "-orders") + output.suffix))
+            return
+
         if verify_checkout:
             capture_client_checkout(package, output.with_name(output.stem.replace("-home", "-checkout") + output.suffix))
             return
@@ -575,7 +645,10 @@ if __name__ == "__main__":
     parser.add_argument("--verify-catalog", action="store_true")
     parser.add_argument("--verify-details", action="store_true")
     parser.add_argument("--verify-checkout", action="store_true")
+    parser.add_argument("--verify-orders", action="store_true")
     args = parser.parse_args()
+    if args.verify_orders and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout):
+        parser.error("--verify-orders requires the Client role and a separate capture")
     if args.verify_checkout and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details):
         parser.error("--verify-checkout requires the Client role and a separate capture")
     if args.verify_details and (args.role != "client" or args.verify_favorites or args.verify_catalog):
@@ -583,7 +656,7 @@ if __name__ == "__main__":
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

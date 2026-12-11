@@ -1,5 +1,14 @@
 # Next task
 
+## Client screens 8-10 - orders, history, review (2026-12-11, branch `claude/client-order-management`, PR #191)
+
+- Scope: Client "Мои заказы" (№8), "История заказа" (№9), "Оцените мастера" (№10) + the Home Services API they need. Business/Pro/Control untouched.
+- Backend (Flyway **V19**, API 1.23.0, 150 operations): `GET /me/orders` (tab/q/cursor, counts), `/me/orders/{id}` (real events, actions, photos, review), documents (estimate; completion act is always `not_issued`), cancel with optional reason, review with `punctual/quality/tidy` + up to 5 review photos (`review_photo`, own presign flow). `ops/runtime-grants.sql` + check updated. Rating still counts only Control-published reviews.
+- Client: `apps/zangar_client/lib/orders/*`; legacy requests tab / status screen / rating screen deleted. "Contact master" sends a support request (no chat/phone exists); Pay hidden (no payment integration); master "Профиль" hidden (no profile screen).
+- Verified locally: `gradle test` (local PostgreSQL) pass, `flutter analyze --fatal-infos` clean, `flutter test` 232 passed / 6 skipped, 12 golden images. NOT yet verified: CI, DEV deploy, emulator E2E (script/workflow added: `home-services-dev-orders-fixtures.yml`, `dev-app-login-capture` `verify_orders`; both run from main only, so they work after merge).
+- Next action: wait for CI + review findings on #191, check main/#163/#170 for `openapi.yaml` count conflicts, squash-merge when green; then DB migrate (V19) + deploy, run `home-services-dev-device-fixtures` then `home-services-dev-orders-fixtures`, build the Client DEV APK from main, run `dev-app-login-capture` (client, `verify_orders`) and send APK + screenshots. Then STOP for the owner's phone check.
+- Known gaps: orders E2E steps that need the Pro/Business apps are done through the API fixtures, not the UI; KK/EN texts unreviewed; the ₸ sign renders as a box in the golden test font only.
+
 ## Client screens 4-7 - order checkout (2026-12-10, branch `claude/charming-ramanujan-ghuxrp`)
 
 - Scope: Client "Заказать услугу" -> details -> address (map) -> confirmation -> order placed, plus the Home Services backend it needs. The old schedule/review screens are deleted. Business, Pro, Control and Keycloak are untouched.
