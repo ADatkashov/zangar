@@ -305,6 +305,16 @@ def containing(tree, fragment):
     )
 
 
+def tightest(tree, fragment):
+    """The smallest node containing [fragment]: a card merges its children into one description, a button inside it must win."""
+    def area(node):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "0 0 0 0")))
+        return (x2 - x1) * (y2 - y1)
+
+    found = [n for n in tree if any(fragment in n.get(a, "") for a in ("text", "content-desc")) and area(n) > 0]
+    return min(found, key=area) if found else None
+
+
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
@@ -445,7 +455,7 @@ def _orders_flow(package, output):
         go("Завершённые", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
-        tap(wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 30))
+        tap(wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30))
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
         shot(f"review-{suffix}")  # nothing is sent: the stars stay empty
         back()
