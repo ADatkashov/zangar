@@ -455,7 +455,10 @@ def _orders_flow(package, output):
         go("Завершённые", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
-        tap(wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30))
+        rate = wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30)
+        print("rate node:", rate.get("class"), rate.get("bounds"), rate.get("clickable"), flush=True)
+        tap(rate)
+        time.sleep(3)
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
         shot(f"review-{suffix}")  # nothing is sent: the stars stay empty
         back()
