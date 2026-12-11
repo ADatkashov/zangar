@@ -45,11 +45,17 @@ jobs:
               jq -er --arg name "$2" '
                 select(.headBranch == "main" and .conclusion == "success" and .workflowName == $name) | .headSha')
             git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
-            # The APK may predate a capture-only fix. All app and dependency sources must match.
+            # Each app is built independently. Neither app consumes the other's sources.
+            local sibling
+            case "$2" in
+              'Business app') sibling=zangar_control ;;
+              'Control app') sibling=zangar_business ;;
+            esac
             git diff --exit-code --quiet "$sha" "$GITHUB_SHA" -- . \
               ':(exclude).github/workflows/dev-business-onboarding-capture.yml' \
               ':(exclude)scripts/dev-business-onboarding-capture.py' \
-              ':(exclude)NEXT_TASK.md'
+              ":(exclude)apps/$sibling/**" \
+              ':(exclude)NEXT_TASK.md' '' .rstrip()
           }
           verify "$BUSINESS_RUN" 'Business app'
           verify "$CONTROL_RUN" 'Control app'

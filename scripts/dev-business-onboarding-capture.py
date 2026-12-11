@@ -152,8 +152,14 @@ def splash_frames():
             with Image.open(frame) as image:
                 r, g, b = image.convert("RGB").getpixel((image.width // 6, image.height // 2))
                 if b > g + 35 and r > g + 15:
-                    image.save(OUT / f"01-welcome-{mode}.png")
-                    break
+                    middle = image.convert("RGB").crop((
+                        image.width // 4, image.height // 4,
+                        image.width * 3 // 4, image.height * 3 // 4,
+                    )).resize((100, 100))
+                    bright = sum(min(pixel) > 165 for pixel in middle.getdata())
+                    if bright >= 50:
+                        image.save(OUT / f"01-welcome-{mode}.png")
+                        break
         for frame in frames.glob("*.png"):
             frame.unlink()
         source.unlink()

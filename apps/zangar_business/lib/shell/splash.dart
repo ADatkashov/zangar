@@ -37,7 +37,7 @@ class SplashScreen extends StatelessWidget {
                   ),
                   child: Center(
                     child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: reduceMotion ? 1.0 : 0.0, end: 1.0),
+                      tween: Tween(begin: reduceMotion ? 1.0 : 0.85, end: 1.0),
                       duration: reduceMotion
                           ? Duration.zero
                           : const Duration(milliseconds: 360),

@@ -22,5 +22,7 @@ Future<void> main() async {
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding));
+  // Paint the welcome frame before a fast keystore read can replace the route.
+  await WidgetsBinding.instance.endOfFrame;
   await auth.bootstrap();
 }
