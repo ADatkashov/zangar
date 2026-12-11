@@ -1,6 +1,6 @@
 name: Identity DEV OTP Limits
 # Manual, main only, DEV only. Updates the phone-OTP send limits of the existing browser flows IN PLACE (authenticator config only) to the values declared in
-# environments/dev.json, then reports drift. Needed because realm apply refuses to touch a bound flow. TEMPORARY: restore the limits after the Client E2E (see NEXT_TASK.md).
+# environments/dev.json, then reports drift. Needed because realm apply refuses to touch a bound flow. A key missing from the declaration is removed from the step, so the same workflow restores the default limits.
 # Credentials and the edge secret are read from the Render service through its API inside the runner and masked; nothing is stored in GitHub or logged.
 on:
   workflow_dispatch:
