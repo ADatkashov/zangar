@@ -180,22 +180,30 @@ def splash_frames():
 
 
 def add_logo():
-    result = ui.adb("shell", "content", "insert", "--uri", "content://media/external/images/media",
-                    "--bind", "_display_name:s:zangar-dev-company.png", "--bind", "mime_type:s:image/png")
-    match = re.search(rb"content://media/[^\s]+", result)
+    collection = "content://media/external/images/media"
+    name = "zangar-dev-company.png"
+    ui.adb("shell", "content", "insert", "--uri", collection,
+           "--bind", f"_display_name:s:{name}", "--bind", "mime_type:s:image/png",
+           "--bind", "relative_path:s:Pictures/")
+    entries = ui.adb("shell", "content", "query", "--uri", collection,
+                     "--projection", "_id:_display_name")
+    match = re.search(rb"_id=(\d+), _display_name=zangar-dev-company\.png(?:\s|$)", entries)
     if match is None:
-        raise RuntimeError("Could not create the synthetic photo-picker fixture")
-    uri = match.group().decode()
+        raise RuntimeError("The synthetic photo was not indexed in Android MediaStore")
+    uri = f"{collection}/{match.group(1).decode()}"
     source = ROOT / "apps/zangar_business/assets/welcome_briefcase.png"
-    ui.adb("shell", "content", "write", "--uri", uri, payload=source.read_bytes())
+    ui.adb("shell", "-T", "content", "write", "--uri", uri, payload=source.read_bytes())
     tap_text(BUSINESS, "Добавить логотип")
 
     def picker_entry():
         ui.adb("shell", "uiautomator", "dump", "/data/local/tmp/zangar-photo-picker.xml")
         data = ui.adb("exec-out", "cat", "/data/local/tmp/zangar-photo-picker.xml")
         return next((node for node in ElementTree.fromstring(data).iter("node")
-                     if "zangar-dev-company" in str(node.attrib) or
-                     ("photo" in node.get("content-desc", "").lower() and node.get("clickable") == "true")), None)
+                     if "zangar-dev-company" in str(node.attrib)
+                     or "thumbnail" in node.get("resource-id", "").lower()
+                     or ("photo" in node.get("content-desc", "").lower()
+                         and node.get("clickable") == "true"
+                         and node.get("class") not in ("android.widget.Button", "android.widget.RadioButton"))), None)
 
     for _ in range(12):
         node = picker_entry()
