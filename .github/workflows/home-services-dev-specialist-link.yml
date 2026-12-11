@@ -1,0 +1,40 @@
+name: Home Services DEV Specialist Link
+# Explicitly dispatched DEV-only verification of Control specialist linking (PR #163 endpoints).
+# Run after home-services-dev-device-fixtures and after deploying an image that contains the linking endpoints.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: home-services-dev-smoke
+  cancel-in-progress: false
+jobs:
+  link:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Resolve origins and credentials (masked)
+        run: |
+          set -euo pipefail
+          idsvc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          kc=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); kc=${kc%/}
+          hs=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+               | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty'); hs=${hs%/}
+          [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$hs" ] || { echo "::error::Identity or Home Services (free) service not found"; exit 1; }
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
+          { echo "SID=$sid"; echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "HS_URL=$hs"; echo "DEV_EDGE_SECRET=$edge"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+          echo "identity=$kc home-services=$hs"
+      - name: Verify specialist linking end to end on DEV
+        run: python -u services/home-services/ops/dev_specialist_link.py
