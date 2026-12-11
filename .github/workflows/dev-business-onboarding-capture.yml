@@ -55,7 +55,7 @@ jobs:
               ':(exclude).github/workflows/dev-business-onboarding-capture.yml' \
               ':(exclude)scripts/dev-business-onboarding-capture.py' \
               ":(exclude)apps/$sibling/**" \
-              ':(exclude)NEXT_TASK.md' '' .rstrip()
+              ':(exclude)NEXT_TASK.md'
           }
           verify "$BUSINESS_RUN" 'Business app'
           verify "$CONTROL_RUN" 'Control app'
