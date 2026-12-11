@@ -50,11 +50,21 @@ def main():
             if MARK.format(key) in (row.get("note") or ""):
                 mine[key] = row
 
-    def slot(service_id, days):
+    def slot(service_id, days, n=1):
+        """A free slot, never the first of the day (the device fixtures hold those for the same specialist); n varies the hour per order."""
         day = (dt.datetime.now(sm.ZONE) + dt.timedelta(days=days)).date()
         free = [r["start"] for r in call("GET", f"/services/{service_id}/slots?date={day}", client) if r["available"]]
         assert free, f"no free slot on {day}"
-        return free[0]
+        return free[n % len(free)] if len(free) > 1 else free[0]
+
+    def assign(job, offer_id, days, n):
+        """Assign the specialist; when the specialist is busy at that time (409) move the order to another free slot once and retry."""
+        status, response = sm.call("POST", f"/api/v1/partner/booking-requests/{job}/assign", business, {"specialistId": spec[0]})
+        if status == 409:
+            call("POST", f"/booking-requests/{job}/reschedule", client, {"slot": slot(offer_id, days + 3, n + 2)}, statuses=(200,))
+            status, response = sm.call("POST", f"/api/v1/partner/booking-requests/{job}/assign", business, {"specialistId": spec[0]})
+        assert status == 200, f"assign {job}: HTTP {status}"
+        return response["status"]
 
     def upload(path_reserve, token, body, jpeg, confirm_path):
         reserved = call("POST", path_reserve, token, body, statuses=(200, 201))
@@ -71,11 +81,11 @@ def main():
         return len([p for p in call("GET", f"/booking-requests/{job}/photos", client) if p.get("kind") == kind])
 
     out = {}
-    for key, index, days in ORDERS:
+    for n, (key, index, days) in enumerate(ORDERS):
         title, _desc, _price, _note = df.OFFERS[index]
         offer = offers[title + " · DEV"]
         order = mine.get(key) or call("POST", "/booking-requests", client, {
-            "serviceId": offer["id"], "slot": slot(offer["id"], days + index),
+            "serviceId": offer["id"], "slot": slot(offer["id"], days + index, n + 1),
             "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(30 + index), "note": MARK.format(key) + " тестовый заказ",
         }, statuses=(201,), key="orders-demo-" + secrets.token_hex(8))
         job, status = order["id"], order["status"]
@@ -89,7 +99,7 @@ def main():
         if key == "awaiting_master":
             continue
         if status in ("pending", "confirmed"):
-            status = call("POST", f"/partner/booking-requests/{job}/assign", business, {"specialistId": spec[0]})["status"]
+            status = assign(job, offer["id"], days, n)
         target = {"master_assigned": "assigned", "en_route": "en_route", "in_progress": "in_progress"}.get(key, "completed")
         order_of = ["assigned", "accepted", "en_route", "arrived", "in_progress", "completed"]
         while status in df.NEXT_JOB_ACTION and order_of.index(status) < order_of.index(target):
