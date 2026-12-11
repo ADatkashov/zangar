@@ -455,7 +455,16 @@ def _orders_flow(package, output):
         go("Завершённые", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
-        rate = wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30)
+        def visible_rate(tree):
+            cards = []
+            for n in tree:
+                if "Оценить мастера" in n.get("text", "") + n.get("content-desc", ""):
+                    b = tuple(map(int, re.findall(r"\d+", n.get("bounds", "0 0 0 0"))))
+                    if b[3] <= 2130 and b[3] > b[1]:  # fully above the bottom navigation, so the pill is on screen
+                        cards.append((b[1], n))
+            return min(cards, key=lambda c: c[0])[1] if cards else None
+
+        rate = wait_for(package, visible_rate, "rate-master button", 30)
         # The card exposes one merged button node; the pill sits in its bottom-left corner (about 270 px in, 90 px up at 1080 px wide).
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", rate.get("bounds", "")))
         capture_png(output.with_name(f"{output.stem}-pre-rate-{suffix}{output.suffix}"))
