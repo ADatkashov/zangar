@@ -42,7 +42,22 @@ def wait_text(package, text, seconds=75):
 
 def seek(package, text, *, editable=False, scroll=True):
     for _ in range(12 if scroll else 3):
-        node = text_node(ui.nodes(package), text, partial=True, editable=editable)
+        tree = ui.nodes(package)
+        node = text_node(tree, text, partial=True, editable=editable)
+        if node is None and editable:
+            marker = text_node(tree, text, partial=True)
+            editors = [item for item in tree if item.get("class") == "android.widget.EditText"]
+            if marker is not None and editors:
+                def y_center(item):
+                    _, top, _, bottom = map(int, re.findall(r"\d+", item.get("bounds", "")))
+                    return (top + bottom) / 2
+                nearest = min(editors, key=lambda item: abs(y_center(item) - y_center(marker)))
+                if abs(y_center(nearest) - y_center(marker)) < 120:
+                    node = nearest
+            if node is None and text in ("Имя", "Фамилия"):
+                index = {"Имя": 0, "Фамилия": 1}[text]
+                if len(editors) > index:
+                    node = editors[index]
         if node is not None and node.get("enabled") != "false":
             return node
         if scroll:
@@ -65,23 +80,20 @@ def type_field(package, label, value, *, replace=False):
     ui.hide_keyboard()
 
 
-def shot(number, name):
-    ui.hide_keyboard()
+def shot(number, name, title):
+    for mode, night in (("light", "no"), ("dark", "yes")):
+        ui.adb("shell", "cmd", "uimode", "night", night)
+        wait_text(BUSINESS, title, seconds=20)
+        ui.capture_png(OUT / f"{number:02}-{name}-{mode}.png")
     ui.adb("shell", "cmd", "uimode", "night", "no")
-    time.sleep(1)
-    ui.capture_png(OUT / f"{number:02}-{name}-light.png")
-    ui.adb("shell", "cmd", "uimode", "night", "yes")
-    time.sleep(2)
-    ui.capture_png(OUT / f"{number:02}-{name}-dark.png")
-    ui.adb("shell", "cmd", "uimode", "night", "no")
-    time.sleep(1)
+    wait_text(BUSINESS, title, seconds=20)
 
 
 def login(package, phone, *, capture=False):
     button_labels = {"Продолжить", "Continue", "Получить код", "Get code"}
     field, _ = ui.wait_for(package, lambda tree: ui.form(tree, button_labels), "phone form")
     if capture:
-        shot(2, "sign-in")
+        shot(2, "sign-in", "Вход в бизнес-аккаунт")
     ui.tap(field)
     ui.enter(phone)
     ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
@@ -92,7 +104,7 @@ def login(package, phone, *, capture=False):
     code = smoke.kc.sms_code(phone)
     if capture:
         wait_text(package, "Подтвердите номер")
-        shot(3, "otp")
+        shot(3, "otp", "Подтвердите номер")
     field = ui.wait_for(package, ui.editable, "OTP input")
     ui.tap(field)
     ui.enter(code)
@@ -185,21 +197,21 @@ def list_select(label, value):
 
 def registration(phone):
     wait_text(BUSINESS, "Регистрация представителя")
-    shot(4, "representative")
+    shot(4, "representative", "Регистрация представителя")
     type_field(BUSINESS, "Имя", "DEV")
     type_field(BUSINESS, "Фамилия", "Applicant")
     tap_text(BUSINESS, "Принимаю условия")
     tap_text(BUSINESS, "Продолжить")
 
     wait_text(BUSINESS, "Регистрация компании")
-    shot(5, "company")
+    shot(5, "company", "Регистрация компании")
     type_field(BUSINESS, "БИН", scenario.fixture_identifier())
     type_field(BUSINESS, "Официальное название", COMPANY)
     list_select("Сфера деятельности", "Домашние услуги")
     tap_text(BUSINESS, "Продолжить")
 
     wait_text(BUSINESS, "Информация о компании")
-    shot(6, "company-profile")
+    shot(6, "company-profile", "Информация о компании")
     add_logo()
     type_field(BUSINESS, "Коммерческое название", COMPANY)
     type_field(BUSINESS, "Описание компании", "Household services for DEV testing")
@@ -208,10 +220,10 @@ def registration(phone):
     type_field(BUSINESS, "Контактный телефон", phone)
     tap_text(BUSINESS, "Продолжить")
     wait_text(BUSINESS, "Проверка данных")
-    shot(7, "review")
+    shot(7, "review", "Проверка данных")
     tap_text(BUSINESS, "Отправить заявку")
     wait_text(BUSINESS, "Заявка на подключение")
-    shot(8, "submitted")
+    shot(8, "submitted", "Заявка на подключение")
 
 
 def select_application():
@@ -259,7 +271,7 @@ def main():
         moderate(operator, "reject")
 
         wait_text(BUSINESS, "Заявка отклонена")
-        shot(9, "rejected")
+        shot(9, "rejected", "Заявка отклонена")
         tap_text(BUSINESS, "Исправить данные")
         type_field(BUSINESS, "Адрес", "Corrected synthetic address", replace=True)
         tap_text(BUSINESS, "Продолжить")
@@ -267,7 +279,7 @@ def main():
         wait_text(BUSINESS, "Заявка на подключение")
         moderate(operator, "approve")
         wait_text(BUSINESS, "Компания подключена!")
-        shot(10, "active")
+        shot(10, "active", "Компания подключена!")
         tap_text(BUSINESS, "Перейти в кабинет")
         ui.wait_for(BUSINESS, lambda tree: ui.signed_in(tree, "business"), "existing Business cabinet")
         ui.adb("shell", "am", "force-stop", BUSINESS)
