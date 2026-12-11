@@ -48,7 +48,8 @@ def main():
     business_id = df.phone_account("zangar-demo-business", df.BUSINESS_PHONE, "business", "Мадина", "Сейтова")
     pro2_id = df.phone_account(PRO2_NAME, PRO2_PHONE, "pro", "Линк", "Тест")
     operator_id = df.phone_account(df.OPERATOR, df.CONTROL_PHONE, "control", "Дана", "Алимова")
-    client_id = df.phone_account("zangar-demo-client", df.CLIENT_PHONE, "consumer", "Клиент", "Тест")
+    # The DEV client account predates the fixture accounts (different username), so it is used as-is via its
+    # phone login below instead of df.phone_account, which asserts the reserved phone is unused by that name.
 
     def tok(client, name, phone):
         return sm.kc.tokens(client, {"username": name, "phone": phone})["access_token"]
@@ -59,7 +60,7 @@ def main():
     control = tok("zangar-control", df.OPERATOR, df.CONTROL_PHONE)
     assert sm.kc.verify(business)["sub"] == business_id
     assert sm.kc.verify(pro2)["sub"] == pro2_id
-    assert sm.kc.verify(client)["sub"] == client_id
+    assert sm.kc.verify(client)["sub"] not in {business_id, pro2_id, operator_id}
     assert sm.kc.verify(control, audience="zangar-control-api")["sub"] == operator_id
 
     def call(method, path, token, data=None, *, statuses=(200,), key=None):
