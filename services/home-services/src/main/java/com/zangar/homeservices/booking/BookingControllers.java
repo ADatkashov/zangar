@@ -203,6 +203,21 @@ class BookingControllers {
 
     // ---- control additions ------------------------------------------------------------------------------------------
 
+    @GetMapping("/control/partners")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<PartnerView> controlPartners() { return service.controlPartners(); }
+
+    @GetMapping("/control/partners/{id}/specialists")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<SpecialistView> controlSpecialists(@PathVariable UUID id) { return service.controlSpecialists(id); }
+
+    @PutMapping("/control/partners/{id}/specialists/{specialistId}/account")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    SpecialistView linkSpecialist(@PathVariable UUID id, @PathVariable UUID specialistId,
+                                  @Valid @RequestBody LinkSpecialist body) {
+        return service.linkSpecialist(id, specialistId, body);
+    }
+
     @PostMapping("/control/partners/{id}/specialists")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {

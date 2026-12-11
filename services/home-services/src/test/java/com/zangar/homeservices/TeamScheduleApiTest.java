@@ -61,6 +61,42 @@ class TeamScheduleApiTest extends IntegrationBase {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test void controlLinksTheExistingBusinessSpecialistWithoutReplacingItsAccount() throws Exception {
+        String business = "business-" + UUID.randomUUID();
+        String pro = "pro-" + UUID.randomUUID();
+        var control = BookingApiTest.control();
+        String partners = "/api/v1/control/partners";
+        String partnerId = json(mvc.perform(post(partners).with(control).contentType("application/json")
+                .content(JSON.writeValueAsString(java.util.Map.of("name", "Test partner", "memberSubject", business))))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString();
+        String specialistId = json(mvc.perform(post("/api/v1/partner/specialists")
+                .with(BookingApiTest.as(business, "business")).contentType("application/json")
+                .content("{\"name\":\"Test specialist\"}")).andExpect(status().isCreated()).andReturn()).get("id").asString();
+        String team = partners + "/" + partnerId + "/specialists";
+        String account = team + "/" + specialistId + "/account";
+        String input = JSON.writeValueAsString(java.util.Map.of("memberSubject", pro));
+
+        mvc.perform(get(partners).with(control)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + partnerId + "')].name").value("Test partner"));
+        mvc.perform(get(team).with(control)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].linked").value(false))
+                .andExpect(jsonPath("$[0].subject").doesNotExist());
+        mvc.perform(put(account).with(BookingApiTest.as(business, "business")).contentType("application/json").content(input))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(pro, "pro"))).andExpect(status().isForbidden());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(put(account).with(control).contentType("application/json").content(input))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(specialistId))
+                    .andExpect(jsonPath("$.linked").value(true));
+        }
+        mvc.perform(put(account).with(control).contentType("application/json").content("{\"memberSubject\":\"different-pro\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("specialist_already_linked"));
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(pro, "pro"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/partner/specialists").with(BookingApiTest.as(business, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(specialistId)).andExpect(jsonPath("$[0].linked").value(true));
+    }
+
     @Test void scheduleNarrowsSlotsAndBookingsToWorkingDays() throws Exception {
         JobFlow.Job j = new JobFlow(mvc).jobAtArrived(11); // creates a partner with an offer 09:00-13:00
         String biz = j.business();

@@ -1,5 +1,11 @@
 # Next task
 
+## Control specialist account linking (PR #163, in progress 2026-12-12)
+
+- Control Directory can list partner teams and attach an existing Keycloak Pro subject to a Business-created specialist. It keeps the specialist ID, shifts and assignments. Repeating the same link is safe. Replacing a different account is refused. Home Services API 1.24.0 (150 -> 153 operations) uses the existing PostgreSQL column and grants; no migration.
+- Status: rebased onto main `362b0c9`; conflicts resolved (openapi `version` and this file). Pending: full Home Services tests on PostgreSQL 16, Control analyze/test, green CI on the current head, squash merge, DEV deploy without migration.
+- After merge: link the synthetic Pro subject to the intended unlinked specialist, confirm and assign a Client order in Business, then verify the assigned job in Pro and history in Control. Capture authenticated screenshots and build the four DEV APKs from the same main source.
+
 ## Client screens 8-10 - orders, history, review (2026-12-11, PR #191 squash `7126111`)
 
 - Scope: Client "Мои заказы" (№8), "История заказа" (№9), "Оцените мастера" (№10) + the Home Services API they need. Business/Pro/Control untouched.

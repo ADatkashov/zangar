@@ -6,6 +6,16 @@ import 'package:zangar_control/ui/onboarding_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 class FakePartners implements PartnersApi {
+  @override
+  Future<List<Partner>> partners() async => [];
+
+  @override
+  Future<List<Specialist>> specialists(String partnerId) async => [];
+
+  @override
+  Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject) =>
+      throw UnimplementedError();
+
   Object? partnerError;
   final calls = <String>[];
 

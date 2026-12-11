@@ -481,6 +481,29 @@ public class BookingService {
     }
 
 
+    public List<PartnerView> controlPartners() { return repo.partners(); }
+
+    public List<SpecialistView> controlSpecialists(UUID partnerId) {
+        if (!repo.partnerExists(partnerId)) throw new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found");
+        return repo.specialistsOf(partnerId);
+    }
+
+    @Transactional
+    public SpecialistView linkSpecialist(UUID partnerId, UUID id, LinkSpecialist req) {
+        String subject = req.memberSubject().strip();
+        try {
+            var linked = repo.linkSpecialist(partnerId, id, subject);
+            if (linked.isPresent()) return linked.get();
+            var existing = repo.specialistLinkedTo(partnerId, id, subject);
+            if (existing.isPresent()) return existing.get();
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
+        }
+        repo.specialistOf(partnerId, id).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        throw new ApiException(HttpStatus.CONFLICT, "specialist_already_linked", "The specialist already has an account");
+    }
+
     public List<ControlOrderView> controlOrders(String status) {
         if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
         return repo.controlOrders(status, 200);

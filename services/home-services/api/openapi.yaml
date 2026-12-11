@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.23.0
+  version: 1.24.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -610,6 +610,11 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
         '404': {description: service_not_found}
   /api/v1/control/partners:
+    get:
+      operationId: controlListPartners
+      summary: List existing partner tenants
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Partner'}}}}}
     post:
       operationId: createPartner
       summary: Onboards a partner and links the business user (role control AND audience zangar-control-api)
@@ -771,6 +776,13 @@ paths:
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price)"}
   /api/v1/control/partners/{id}/specialists:
+    get:
+      operationId: controlListSpecialists
+      summary: List the partner team and account link status
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Specialist'}}}}}
+        '404': {description: partner_not_found}
     post:
       operationId: createSpecialist
       summary: Control creates a partner's specialist and links the pro user (role control AND audience zangar-control-api)
@@ -782,6 +794,26 @@ paths:
         '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
         '404': {description: "partner_not_found"}
         '409': {description: "already_linked"}
+  /api/v1/control/partners/{id}/specialists/{specialistId}/account:
+    put:
+      operationId: controlLinkSpecialist
+      summary: Link an existing specialist to a Keycloak subject without replacing an existing account
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {in: path, name: specialistId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [memberSubject]
+              properties:
+                memberSubject: {type: string, minLength: 1, maxLength: 128}
+      responses:
+        '200': {description: Linked, content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '404': {description: specialist_not_found}
+        '409': {description: already_linked | specialist_already_linked}
   /api/v1/partner/categories:
     get:
       operationId: partnerListCategories
@@ -2095,6 +2127,12 @@ components:
       type: object
       required: [name]
       properties: {name: {type: string, maxLength: 120}, memberSubject: {type: [string, 'null'], description: Keycloak subject of the pro user}}
+    Partner:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
     Specialist:
       type: object
       required: [id, name, linked, active, available]
