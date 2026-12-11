@@ -63,6 +63,11 @@ def seek(package, text, *, editable=False, scroll=True):
                 ("Информация о компании", ("Коммерческое название", "Описание компании", "Адрес", "Контактный телефон")),
                 ("Отклонить", ("Причина отклонения", "Исправления")),
             )
+            if (node is None and package == BUSINESS and text == "Контактный телефон"
+                    and len(editors) >= 2 and text_node(tree, "Продолжить") is not None):
+                # The end of the profile always contains phone, optional WhatsApp,
+                # then Continue. Its heading may have scrolled out of the viewport.
+                node = editors[-2]
             if node is None:
                 for heading, fields in forms:
                     if text in fields and text_node(tree, heading, partial=True) is not None:
