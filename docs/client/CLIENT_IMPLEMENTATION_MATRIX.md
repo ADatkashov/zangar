@@ -1,0 +1,134 @@
+# ZANGAR Client — implementation matrix
+
+Last updated: 2026-12-12. Baseline: main `e364f0f` (Home Services API 1.24.0, 153 operations) + specialist-link
+DEV verification in flight (PRs #205/#206). Sources: the 50 owner-supplied Client reference images received in
+chat on 2026-12-12 (originals not yet copied into the repo; planned home: `docs/references/client/NN-<slug>.png`),
+code inventory of `apps/zangar_client/lib`, `packages/zangar_design`, `packages/zangar_identity`,
+`packages/zangar_phone_signin`, `apps/zangar_client/docs/{design,booking-contract-gap}.md`, CI/emulator evidence
+recorded in `NEXT_TASK.md`, and `services/home-services/api/openapi.yaml`.
+
+Statuses: `NOT_STARTED` · `IN_PROGRESS` · `UI_IMPLEMENTED` · `BACKEND_INTEGRATED` · `TESTED` · `MOCK_INTEGRATED` ·
+`VERIFIED` · `BLOCKED`. "Verified" requires device/emulator evidence or owner device acceptance, not a widget test
+alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during a session and is never committed.
+
+## Queue (next work, in order)
+
+1. **Finish DEV specialist-link verification** (PR #206 merge → dispatch `home-services-dev-specialist-link`) and
+   update `NEXT_TASK.md`. This closes the last cross-app gap from the backlog, unrelated to Client screens.
+2. **Stage 4 — auth presentation parity without touching Identity:** align splash/sign-in visuals to the references
+   (logo, phone field with country prefix, passkey entry point if the native SDK supports it, safe-login note),
+   keep the server-driven 6-digit OTP cells. Decision needed: welcome carousel + registration/city-picker screens
+   as pre-auth steps, or keep direct sign-in and collect name/city after first login (current behaviour).
+3. **Stage 5 remainder:** dedicated Favorites screen (services tab exists as toggles/backend; masters/discounts tabs
+   need product decisions), search filters/sort and masters/companies search (need consumer read APIs).
+4. **Stage 9 — payments:** server-side `PaymentProvider` contract with a DEV/TEST-only mock implementation
+   (success/declined/pending/timeout/retry/cancel/full+partial refund, idempotent intents, webhook-shaped events),
+   payment screens (pay, methods, history), then a real PSP integration as a separate owner-approved step.
+   Never fake a successful charge outside DEV/TEST.
+5. **Threads:** dispute-details thread and support thread replies + attachments (photos at minimum; PDF/video per
+   reference) — needs backend message/attachment endpoints; chat with the master stays out unless contracted.
+6. **Account security:** session/passkey listing and revocation, change-phone, delete-account — needs Identity-facing
+   backend endpoints and a data-retention decision; legal texts (terms/privacy URLs) are owner-supplied config.
+7. **Visual sweep:** emulator captures of every screen below vs references (light/dark, 320dp, 200% text), owner
+   device acceptance for orders screens 8–10 (APK from main `7126111` pending), then a fresh DEV APK + SHA-256.
+
+## Auth and onboarding
+
+| ID | Screen (reference) | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| AUTH-01 | Splash (sparkle logo, tagline, dots) | `shell/splash_screen.dart` (session-restore spinner, `apps_rounded` icon) | n/a | UI_IMPLEMENTED | shell tests | 3-slide carousel and sparkle brand mark not implemented; logo inconsistency across references — brand decision pending |
+| AUTH-02 | Welcome carousel (house illustration, RU switch) | — | n/a | NOT_STARTED | — | Decision in queue item 2: pre-auth carousel vs direct sign-in |
+| AUTH-03 | Phone entry (+7 / KZ flag) | `ui/sign_in_screen.dart` `_phoneForm`, native via `zangar_identity` + `auth/phone.dart` (ADR-009) | Keycloak OTP, `zangar-client`, PKCE S256 | BACKEND_INTEGRATED | `native_sign_in_test`, `auth_controller_test`; emulator sign-in captures run via browser fallback script | No country-prefix widget, no passkey button in native form; browser is announced fallback only |
+| AUTH-04 | SMS code (4 boxes in reference) | `_SmsCodeField`: server challenge length (**6** on DEV), digits-only, full paste, `oneTimeCode` autofill, numeric keyboard, adaptive cell width, resend timer, change-phone | OTP verify/expiry/resend enforced server-side | BACKEND_INTEGRATED | `native_sign_in_test` (wrong/expired/resend/rate-limit states) | Reference 4 boxes is a mock — never change backend to 4 (see AGENTS.md). Native-screen screenshots still to capture in stage 4 |
+| AUTH-05 | Registration (name, surname, city, agreement checkbox) | Partial: name collected later via profile name sheet; no pre-auth form | `PUT /me/profile` (name), user city | NOT_STARTED (as a flow) | profile tests | Agreement links need owner legal texts/URLs (config, like Business policy URLs) |
+| AUTH-06 | City picker ×2 variants | Partial: city shown/chosen from Home header and checkout geo; no onboarding picker | `GET /me/geo/city|search|reverse`, catalog cities, `user_profile.city` | IN_PROGRESS | geo/catalog tests backend-side | Two reference variants (photo grid vs radio list) — pick one in stage 4; spotty coverage noted in earlier checkpoints |
+
+## Home, catalog, search
+
+| ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| HOME-01 | Home (city, search, banner, categories, popular) | `shell/super_home.dart`, `home/*` | `GET /me/home`, favorites | BACKEND_INTEGRATED | Owner device + emulator light/dark captures (runs in NEXT_TASK) | City picker tap and master profile are known gaps; DEV photos are low-res crops |
+| HOME-02 | Catalog list with category chips | `shell/catalog_tab.dart`, `catalog/*` | `GET /me/catalog/services`, category filter, ratings from published reviews | BACKEND_INTEGRATED | Emulator catalog/search captures; goldens | Reference shows category-level ratings; server now returns concrete services per category (#178) |
+| HOME-03 | Search results (tabs Services/Masters/Companies, filters, sort) | Service search only (Home/catalog search fields) | Service search via catalog/home | IN_PROGRESS | Catalog search emulator-verified for services | Masters/companies tabs, filter and sort sheets NOT_STARTED — need consumer read APIs (stage 5) |
+| HOME-04 | Service details (gallery, benefits, included works, master card) | `service_details/*` | `GET /me/catalog/services/{id}` | BACKEND_INTEGRATED | Owner device screenshots; emulator `verify_details` | Master profile screen absent (card chevron hidden); share sends text only (no public link) |
+| HOME-05 | Favorites (heart toggles; dedicated screen w/ Masters/Discounts tabs) | Toggles in Home/catalog/details via `home_controller`; storage verified after restart in emulator | `PUT/DELETE /me/favorites/{id}` | BACKEND_INTEGRATED (toggles) | `verify_favorites` capture run | Dedicated Favorites screen NOT_STARTED; masters/discounts need product decisions |
+
+## Checkout
+
+| ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| CO-01 | Details (date/time slots, description, photos, urgent, materials) | `checkout/details_screen.dart` + controller | Slots, order photos (presigned, ≤5, 24h purge), server price snapshot | BACKEND_INTEGRATED | Emulator `verify_checkout` reached placed screen over multiple runs | OSM tiles + Nominatim are DEV-grade only (provider needed before PROD) |
+| CO-02 | Address (map point, entrance/floor/apartment, comment, save) | `checkout/address_screen.dart`, `address_map.dart` | Geo reverse/search, city boxes, saved addresses with point | BACKEND_INTEGRATED | Widget/controller/wire tests incl. goldens | Android location-permission prompt not yet exercised on a device |
+| CO-03 | Confirmation (summary rows, editable description/photos, price note) | `checkout/confirm_screen.dart` | Draft (`order_draft`), idempotent create | BACKEND_INTEGRATED | Goldens light/dark | Reference variant shows category-level "from ₸5 000, exact price after inspection"; implemented flow uses service snapshot — keep server truth |
+| CO-04 | Order placed (next steps timeline) | `checkout/order_placed_screen.dart` | Order number `Z-100001…` sequence | BACKEND_INTEGRATED | Emulator reached placed with real numbers | Restart persistence + open-order-from-placed not device-verified (CI emulator losses, see NEXT_TASK) |
+
+## Orders lifecycle
+
+| ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| ORD-01 | My orders (tabs, cards, progress) | `orders/orders_screen.dart` | `GET /me/orders` (tab/q/cursor, counts) | BACKEND_INTEGRATED | Emulator captures 48835817654 light+dark; owner device acceptance pending | Second reference variant ("All" tab, price on card, HS-#### numbers) conflicts with implemented/server `Z-` numbers — keep implemented design unless owner re-decides |
+| ORD-02 | Order history (timeline, stage photos, documents) | `orders/order_history_screen.dart` | Order events/actions/photos/documents | BACKEND_INTEGRATED | Emulator history + scrolled captures | Gaps: photo full-screen view and document view not captured; completion act is always `not_issued` server-side |
+| ORD-03 | Estimate approval (lines, materials photos, confirm/discuss) | `orders/estimate_screen.dart` | Estimate propose/approve/reject/withdraw; pending estimate blocks completion | BACKEND_INTEGRATED | Orders tests + emulator fixtures (approved estimate in completed orders) | "Discuss changes" maps to dispute/support paths today; no estimate comment thread |
+| ORD-04 | Work result (before/after photos, master comment, quality checkbox) | Completion block inside order history | `confirmCompletion` action, completion confirmation timestamp | BACKEND_INTEGRATED | Orders widget tests | Full-screen photo viewer (expand icons in reference) is the known gap |
+| ORD-05 | Reschedule (new date/time pickers, reason) | History reschedule sheet (`order_sheets.dart`, slot picker) | `POST /booking-requests/{id}/reschedule` (slot; no reason field) | BACKEND_INTEGRATED | Orders tests | Reference is a separate screen with reason text + "master confirms" note; flow differs — align in stage 7 if owner wants parity |
+| ORD-06 | Cancel (radio reasons, comment, free-cancel note) | Cancel sheet in orders | Cancel with optional reason | BACKEND_INTEGRATED | Emulator cancelled order with reason captured | Reason taxonomy in reference (4 options) vs free-text today — align if needed |
+| ORD-07 | Contact master | Button routes to support request | Support requests | UI_IMPLEMENTED | Orders tests | No chat/calls in backend contract — deliberately not faked |
+| REV-01 | Review (stars, criteria, text, photos) | `orders/review_screen.dart` | Review create/publish rules; criteria `punctual/quality/tidy`; ≤5 review photos | BACKEND_INTEGRATED | Emulator pre/post-rate captures | Sent/published-review states not captured yet; "Master profile" button in reference has no target screen |
+
+## Payments (stage 9 — mock first, real PSP later)
+
+| ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| PAY-01 | Pay order (breakdown, commission, methods, pay button) | — (Pay hidden in orders today) | No payment API yet | NOT_STARTED | — | Implement server `PaymentProvider` contract + DEV/TEST mock (see queue item 4); charge moment per existing backend rules (after confirm-completion in reference history flow) needs owner confirmation |
+| PAY-02 | Payment methods (saved cards, Kaspi/Halyk/Apple Pay/Google Pay) | — | — | NOT_STARTED | — | Mock saved methods first; real wallets need PSP contracts |
+| PAY-03 | Payment history / autopay / refunds | — | — | NOT_STARTED | — | Mock must cover declined/pending/timeout/retry/cancel/full+partial refund + idempotency, DEV/TEST only |
+
+## Disputes and support
+
+| ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| DISP-01 | Open dispute (reasons, description, photo/video) | History dispute action + sheet | Dispute create; Control moderation/resolution | BACKEND_INTEGRATED | Fixtures dispute visible in Control; orders tests | Video attachments not supported (photos only in storage contract today) |
+| DISP-02 | Dispute details (stepper, photos, message thread, cancel dispute) | Open-dispute banner/state in history only | Dispute status/resolution exists; no message thread | NOT_STARTED (thread) | — | Needs thread endpoints — queue item 5 |
+| SUP-01 | Support hub (create, my appeals, FAQ, call/WhatsApp/email tiles) | `shell/support_screen.dart`, `support_center.dart` | Support requests CRUD-ish (create/list/detail) | BACKEND_INTEGRATED (core) | `support_test` | FAQ content, phone/WhatsApp/email targets are owner-supplied config; not started |
+| SUP-02 | Create appeal (topic, description ≤1000, ≤5 files JPG/PNG/PDF ≤10MB) | Support form (topic/message, optional booking link) | Support create | BACKEND_INTEGRATED (text) | `support_test`, fixtures support question in Control | File attachments NOT_STARTED (needs storage-backed support attachments) |
+| SUP-03 | My appeals (status tabs+counts, cards) | Support list | Support list | BACKEND_INTEGRATED | `support_test` | Presentation/counts may differ from reference; verify in visual sweep |
+| SUP-04 | Appeal details (correspondence thread, closed banner, reply) | Support detail | Support detail/status | IN_PROGRESS | `support_test` | Thread replies/attachments depth to confirm in stage 11 audit; Control replies exist server-side |
+
+## Notifications and profile/settings/security
+
+| ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
+|---|---|---|---|---|---|---|
+| NTF-01 | Notification center (tabs, date groups, unread dots) | `shell/notifications_screen.dart`, `notification_center.dart` | Notification feed, read/clear badge | BACKEND_INTEGRATED | `notifications_test` (count, list, clear, empty/error honest states) | Feed is in-app only; reference bottom nav sometimes adds a 5th Notifications tab — implemented nav has 4 tabs |
+| NTF-02 | Push notifications | — | — | NOT_STARTED | — | Needs push provider (FCM) + device tokens; in-app feed remains source of truth meanwhile |
+| PROF-01 | Profile hub (person card, tiles, menu) | `shell/profile_tab.dart` (name card, Addresses/Settings/Support, refresh, logout) | Profile load/save (name), session refresh | BACKEND_INTEGRATED | `profile_test` | Wallet, favorites/orders tiles, security tiles from reference absent (see PAY/SEC rows); logout currently immediate, no confirmation dialog |
+| PROF-02 | Edit profile (name/surname, verified phone, language row) | Name edit bottom sheet (`_NameForm` → profile save) | Profile name | UI_IMPLEMENTED (name only) | `profile_test` | Separate surname field, verified-phone display, avatar upload NOT_STARTED |
+| PROF-03 | My addresses (labelled cards, select, overflow menu) | `shell/addresses_screen.dart`, `address_book.dart` sync | Addresses CRUD with point/labels | BACKEND_INTEGRATED | `address_sync_test` | Label icons/menu/sheet presentation to align in visual sweep |
+| PROF-04 | Add address (map search, apt/entrance/floor, comment, primary toggle) | Checkout address flow (same fields) | Geo + address create | BACKEND_INTEGRATED | Checkout tests | Standalone add-from-list presentation partial vs reference bottom sheet |
+| SET-01 | Settings: language (flags, save) | `shell/settings_screen.dart` segmented control + sign-in switcher (immediate) | Local settings (keystore-backed in real app) | UI_IMPLEMENTED | shell/settings widget tests | Dedicated flag screen is presentation-only difference |
+| SET-02 | Settings: theme (light/dark/system cards) | Settings segmented control; design tokens light/dark + system brightness | Local settings | UI_IMPLEMENTED | Dark-mode and overflow tests | Preview cards in references show future multi-service home — out of Home Services scope |
+| SEC-01 | Security hub (sign-in methods, passkey, devices, change phone) | — in app (passkey exists in Keycloak/browser fallback) | No HS endpoints for sessions/credentials | NOT_STARTED | — | Needs Identity-facing backend (session/credential listing, revocation, phone change) — queue item 6 |
+| SEC-02 | Passkey list (devices, add passkey) | — | Keycloak WebAuthn credentials exist platform-side | NOT_STARTED | — | Same backend dependency as SEC-01 |
+| SEC-03 | Active devices (sessions, terminate, terminate all others) | — | No session-listing endpoint exposed | NOT_STARTED | — | Same backend dependency as SEC-01; geo/IP presentation would be mock unless derived server-side |
+| SEC-04 | Logout confirmation + logged-out screen ("До новых встреч") | Direct logout button in profile | `zangar_identity` logout/session clear | UI_IMPLEMENTED (action) | auth tests | Confirmation dialog + logged-out screen presentation NOT_STARTED (trivial stage-4 polish) |
+| SEC-05 | Delete account (warning list, irreversible checkbox) | — | No deletion endpoint; retention undecided | NOT_STARTED | — | Owner/legal decision required (what happens to order history, reviews, disputes, Identity user) |
+| LEG-01 | Terms / privacy / about (version row) | Env label only in profile footer today | Business policy config exists for Business onboarding only | NOT_STARTED | — | Owner supplies approved texts/URLs (consumer `zangar.consumer.policy.*` config to add when ready) |
+| STATE-01 | Offline screen (retry, network settings) | `ZOfflineState` component + per-screen honest error/stale states | n/a | UI_IMPLEMENTED (per-screen) | Widget tests per screen | Dedicated full-screen offline presentation NOT_STARTED — minor |
+| STATE-02 | Empty orders ("no orders yet", choose service) | Orders empty states | Orders list | UI_IMPLEMENTED | Orders tests (empty states) | Illustration/tab variant ("All") differs — see ORD-01 decision |
+
+## Cross-reference inconsistencies (owner decisions recorded, defaults chosen)
+
+- Logo: header "7-like" mark vs sparkle mark on splash/auth — implemented app uses `apps_rounded` glyph; brand decision pending, do not redesign silently.
+- Bottom navigation: 4 tabs (implemented) vs 5 with Notifications; tab order swaps in some references. Keep 4-tab implemented nav.
+- Orders: "All" tab + price-on-card + `HS-####` variant vs implemented tabs/cards with server `Z-` numbers — keep server truth.
+- OTP: 4 boxes in references vs strict 6-digit server OTP — server wins (AGENTS.md).
+- City picker: two variants (photo grid vs radio list) — choose one at stage 4.
+- Payment naming/timing: Kaspi.kz vs Kaspi Pay; pay-before-visit vs pay-after-completion — resolve at stage 9 with owner + PSP.
+- Multi-service previews (Taxi/Food/Shopping tiles in theme cards) — future verticals, out of Home Services MVP scope per MASTER_STRATEGY.
+
+## Mock inventory (explicit, DEV/TEST only)
+
+- Identity SMS: fake SMS provider on DEV (fixed test numbers/code via `DEV_TEST_LOGIN_CODE` in workflows only).
+- Maps/geocoding: public OSM tiles + Nominatim via server (rate-limited, cached) — production provider required before PROD.
+- Photography: DEV seed images are low-resolution crops of design references — real licensed photos required before PROD.
+- Payments: none yet; stage 9 adds a server-side mock provider usable only when environment is DEV/TEST and provider=mock is configured. PROD must refuse to simulate charges.
+- Push: none; in-app notification feed from the real backend is the current source of truth.
