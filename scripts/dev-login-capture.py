@@ -456,8 +456,9 @@ def _orders_flow(package, output):
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
         rate = wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30)
-        print("rate node:", rate.get("class"), rate.get("bounds"), rate.get("clickable"), flush=True)
-        tap(rate)
+        # The card exposes one merged button node; the pill sits in its bottom-left corner (about 270 px in, 90 px up at 1080 px wide).
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", rate.get("bounds", "")))
+        adb("shell", "input", "tap", str(x1 + 270), str(y2 - 90))
         time.sleep(3)
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
         shot(f"review-{suffix}")  # nothing is sent: the stars stay empty
