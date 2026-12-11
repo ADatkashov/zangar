@@ -1,10 +1,12 @@
 """Drive the release APKs against DEV on a disposable Android emulator."""
 import importlib.util
+import json
 import re
 import secrets
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -378,10 +380,44 @@ def main():
         if missing:
             raise RuntimeError("Android acceptance unverified: " + ", ".join(missing))
     finally:
-        for package in (BUSINESS, CONTROL):
-            ui.adb("shell", "pm", "clear", package)
-        scenario.cleanup(operator)
+        try:
+            scenario.cleanup(operator)
+        finally:
+            for package in (BUSINESS, CONTROL):
+                try:
+                    ui.adb("shell", "pm", "clear", package)
+                except (RuntimeError, subprocess.TimeoutExpired):
+                    print("Disposable emulator disconnected during local cleanup", flush=True)
+
+
+def recover_synthetic_operator(run_file):
+    kc = smoke.kc
+    assert kc.REALM == "zangar-dev"
+    smoke.ds._install_header_and_tolerant_admin()
+    run = json.loads(Path(run_file).read_text())
+    assert run["workflowName"] == "DEV Business Onboarding Capture"
+    assert run["conclusion"] in ("failure", "cancelled")
+    start = datetime.fromisoformat(run["startedAt"]).timestamp() * 1000
+    end = datetime.fromisoformat(run["updatedAt"]).timestamp() * 1000
+    code, users = kc.adm("GET", "/users?search=hs-device-business-control&max=100")
+    assert code == 200 and isinstance(users, list) and len(users) < 100
+    matches = [u for u in users
+               if re.fullmatch(r"hs-device-business-control-[0-9a-f]{8}", u.get("username", ""))
+               and start <= u.get("createdTimestamp", -1) <= end
+               and not any(u.get(field) for field in ("firstName", "lastName", "email"))]
+    assert len(matches) <= 1, "Refusing to guess which synthetic operator belongs to this run"
+    for user in matches:
+        status, roles = kc.adm("GET", f"/users/{user['id']}/role-mappings/realm")
+        assigned = {role["name"] for role in roles}
+        assert status == 200 and "control" in assigned
+        assert not (assigned & (kc.PRIVILEGED_ROLES - {"control"}))
+        deletion, _ = kc.adm("DELETE", f"/users/{user['id']}")
+        assert deletion in (204, 404)
+    print(f"Recovered {len(matches)} synthetic operator account(s) from the failed capture", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == "--cleanup":
+        recover_synthetic_operator(sys.argv[2])
+    else:
+        main()

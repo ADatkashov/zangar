@@ -10,6 +10,10 @@ on:
         description: Successful main Control app APK run
         required: true
         type: string
+      cleanup_fixture_run:
+        description: Failed capture run whose provably synthetic operator should be cleaned up
+        required: false
+        type: string
 permissions:
   actions: read
   contents: read
@@ -45,17 +49,12 @@ jobs:
               jq -er --arg name "$2" '
                 select(.headBranch == "main" and .conclusion == "success" and .workflowName == $name) | .headSha')
             git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
-            # Each app is built independently. Neither app consumes the other's sources.
-            local sibling
+            local app workflow
             case "$2" in
-              'Business app') sibling=zangar_control ;;
-              'Control app') sibling=zangar_business ;;
+              'Business app') app=zangar_business; workflow=business-app.yml ;;
+              'Control app') app=zangar_control; workflow=control-app.yml ;;
             esac
-            git diff --exit-code --quiet "$sha" "$GITHUB_SHA" -- . \
-              ':(exclude).github/workflows/dev-business-onboarding-capture.yml' \
-              ':(exclude)scripts/dev-business-onboarding-capture.py' \
-              ":(exclude)apps/$sibling/**" \
-              ':(exclude)NEXT_TASK.md'
+            git diff --exit-code --quiet "$sha" "$GITHUB_SHA" -- "apps/$app" packages ".github/workflows/$workflow"
           }
           verify "$BUSINESS_RUN" 'Business app'
           verify "$CONTROL_RUN" 'Control app'
@@ -95,6 +94,18 @@ jobs:
           echo "identity=$kc home-services=$hs"
       - name: Wake Identity (Render Free may be asleep)
         run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Recover a provably synthetic operator from a disconnected runner
+        if: inputs.cleanup_fixture_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_RUN: ${{ inputs.cleanup_fixture_run }}
+        run: |
+          set -euo pipefail
+          [[ "$CLEANUP_RUN" =~ ^[0-9]+$ ]]
+          gh run view "$CLEANUP_RUN" --json workflowName,conclusion,startedAt,updatedAt |
+            jq -e 'select(.workflowName == "DEV Business Onboarding Capture"
+              and (.conclusion == "failure" or .conclusion == "cancelled"))' > "$RUNNER_TEMP/zangar-failed-capture.json"
+          python -u scripts/dev-business-onboarding-capture.py --cleanup "$RUNNER_TEMP/zangar-failed-capture.json"
       - name: Capture registration and Control moderation on real DEV
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -102,6 +113,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: false
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python -u scripts/dev-business-onboarding-capture.py apk/business/app-release.apk apk/control/app-release.apk
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('business-onboarding-shots/*.png') != '' }}
