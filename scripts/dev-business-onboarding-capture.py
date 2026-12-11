@@ -123,6 +123,7 @@ def record_launch():
 
 def splash_frames():
     from PIL import Image
+    from imageio_ffmpeg import get_ffmpeg_exe
 
     for mode, night in (("light", "no"), ("dark", "yes")):
         ui.adb("shell", "am", "force-stop", BUSINESS)
@@ -131,11 +132,11 @@ def splash_frames():
         frames = OUT / "frames"
         frames.mkdir(exist_ok=True)
         subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), str(frames / "%04d.png")],
+            [get_ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(source), str(frames / "%04d.png")],
             check=True,
             capture_output=True,
         )
-        for frame in sorted(frames.glob("*.png")):
+        for frame in sorted(frames.glob("*.png"), reverse=True):
             with Image.open(frame) as image:
                 r, g, b = image.convert("RGB").getpixel((image.width // 6, image.height // 2))
                 if b > g + 35 and r > g + 15:
@@ -145,8 +146,7 @@ def splash_frames():
             frame.unlink()
         source.unlink()
     ui.adb("shell", "cmd", "uimode", "night", "no")
-    if len(list(OUT.glob("01-welcome-*.png"))) != 2:
-        raise RuntimeError("The transient splash was not detected in both recordings")
+    return len(list(OUT.glob("01-welcome-*.png"))) == 2
 
 
 def add_logo():
@@ -253,7 +253,7 @@ def main():
             ui.adb("install", "-r", apk, timeout=120)
             ui.adb("shell", "pm", "clear", package)
             ui.adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
-        splash_frames()
+        welcome_captured = splash_frames()
         login(BUSINESS, phone, capture=True)
         registration(phone)
         moderate(operator, "reject")
@@ -273,6 +273,8 @@ def main():
         ui.adb("shell", "am", "force-stop", BUSINESS)
         launch(BUSINESS)
         wait_text(BUSINESS, "Компания подключена!")
+        if not welcome_captured:
+            raise RuntimeError("The transient splash was not detected in both recordings")
         print("DEV emulator completed the Business onboarding and Control moderation flow", flush=True)
     finally:
         for package in (BUSINESS, CONTROL):
