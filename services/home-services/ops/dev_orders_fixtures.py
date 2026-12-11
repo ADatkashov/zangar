@@ -1,7 +1,7 @@
 """DEV-only synthetic orders for the Client "Мои заказы" check (screens 8-10). Idempotent: an order is identified by the marker in its note.
 
 Creates, for the fixed DEV client phone only, one order per state through the existing public APIs (no SQL, no DELETE):
-  awaiting_master, master_assigned, en_route, in_progress (before photos + approved estimate), completed_no_review (after photos + estimate),
+  awaiting_master, master_assigned, en_route, working = in progress (before photos + approved estimate), completed_no_review (after photos + estimate),
   completed_reviewed (review with criteria and a review photo), cancelled (with a reason).
 Needs the existing DEV test-phone login (the code is read from the Render environment by dev_device_fixtures and never printed)."""
 import datetime as dt
@@ -16,7 +16,7 @@ import dev_smoke as sm
 HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 SEED = HERE / "seed"
 ORDERS = [  # key, offer index in df.OFFERS, day offset
-    ("awaiting_master", 0, 3), ("master_assigned", 1, 3), ("en_route", 2, 3), ("in_progress", 0, 4),
+    ("awaiting_master", 0, 3), ("master_assigned", 1, 3), ("en_route", 2, 3), ("working", 0, 5),
     ("completed_no_review", 1, 4), ("completed_reviewed", 2, 4), ("cancelled", 0, 5),
 ]
 MARK = "[orders-demo:{}]"
@@ -109,7 +109,7 @@ def main():
                 status = call("POST", f"/pro/jobs/{job}/{df.NEXT_JOB_ACTION[status]}", pro)["status"]
 
         advance({"master_assigned": "assigned", "en_route": "en_route"}.get(key, "in_progress"))
-        if key in ("in_progress", "completed_no_review", "completed_reviewed"):
+        if key in ("working", "completed_no_review", "completed_reviewed") and status in ("arrived", "in_progress"):
             # The API takes the master's photos and estimates only after arrival and before completion.
             if photo_count(job, "before") == 0:
                 work_photo(job, "before", "svc-faucet-repair.jpg")
