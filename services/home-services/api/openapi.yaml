@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.22.0
+  version: 1.23.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -534,8 +534,11 @@ paths:
   /api/v1/booking-requests/{id}/cancel:
     post:
       operationId: cancelBookingRequest
+      summary: Cancel the customer's own request; the optional reason (at most 300 characters) is kept on the cancel event and shown back to this customer only
       parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/CancelOrder'}}}}
       responses:
+        '400': {$ref: '#/components/responses/Error'}
         '200': {description: status cancelled, content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
         '404': {description: booking_not_found}
         '409': {description: invalid_state (already declined or cancelled)}
@@ -1012,13 +1015,15 @@ paths:
         '404': {description: "booking_not_found | review_not_found"}
     post:
       operationId: submitReview
-      summary: One review per completed job
+      summary: One review per completed job of the customer, with the optional comment (at most 500 characters), three independent criteria and up to five own uploaded review photos (attached atomically)
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SubmitReview'}}}}
       responses:
         '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewView'}}}}
+        '400': {$ref: '#/components/responses/Error'}
         '404': {description: "booking_not_found"}
         '409': {description: "invalid_state | already_reviewed"}
+        '422': {description: "invalid_photos (missing, not uploaded, not the customer's, already used or listed twice; nothing is kept)"}
   /api/v1/partner/booking-requests/{id}/review:
     get:
       operationId: getPartnerReview
@@ -1110,6 +1115,86 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '204': {description: Deleted or already absent}
+  /api/v1/me/orders:
+    get:
+      operationId: listMyOrders
+      summary: The customer's orders for one tab, newest first, with search and cursor paging. Counts are the customer's own and ignore the search.
+      parameters:
+        - {name: tab, in: query, schema: {type: string, enum: [active, completed, cancelled], default: active}}
+        - {name: q, in: query, description: "Order number or service title, at most 60 characters", schema: {type: string, maxLength: 60}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+        - {name: cursor, in: query, description: "nextCursor of the previous page", schema: {type: string}}
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/me/orders/{id}:
+    get:
+      operationId: getMyOrder
+      summary: One order with its real event history, master, work photos, review and the actions the status allows
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderDetail'}}}}
+        '404': {description: "booking_not_found (also another customer's order)"}
+  /api/v1/me/orders/{id}/documents:
+    get:
+      operationId: listMyOrderDocuments
+      summary: Documents of the order and whether each exists. A document that does not exist is reported as not_issued, never invented.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/OrderDocument'}}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/me/orders/{id}/documents/estimate:
+    get:
+      operationId: getMyOrderEstimate
+      summary: The estimate of the order as a document (the master's price proposals and the customer's decisions)
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/EstimateDocument'}}}}
+        '404': {description: "booking_not_found | document_not_issued"}
+  /api/v1/me/review-photos:
+    post:
+      operationId: requestReviewPhoto
+      summary: Reserve a review photo and get the upload URL (server-chosen key; at most 5 open photos per customer; separate from the master's work photos and the order's problem photos)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestReviewPhoto'}}}}
+      responses:
+        '201': {description: Reserved, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewPhotoUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: "photo_limit"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/me/review-photos/{id}/confirm:
+    post:
+      operationId: confirmReviewPhoto
+      summary: Mark the photo uploaded once storage holds an image of the announced size and type (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewPhotoView'}}}}
+        '404': {description: "photo_not_found (also another user's photo)"}
+        '409': {description: "not_uploaded"}
+  /api/v1/me/review-photos/{id}:
+    delete:
+      operationId: deleteReviewPhoto
+      summary: Remove an own review photo that is not attached to a review yet (idempotent; row and object)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Removed or already absent}
+        '409': {description: "invalid_state (the photo belongs to a review)"}
+  /api/v1/me/review-photos/{id}/view:
+    get:
+      operationId: viewOwnReviewPhoto
+      summary: Short-lived read URL of an own uploaded review photo (the preview before sending)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "photo_not_found"}
+  /api/v1/booking-requests/{id}/review/photos/{photoId}/view:
+    get:
+      operationId: viewReviewPhoto
+      summary: Short-lived read URL of a photo of the customer's review of this order
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | review_not_found | photo_not_found"}
   /api/v1/me/order-photos:
     post:
       operationId: requestOrderPhoto
@@ -2151,16 +2236,206 @@ components:
       required: [rating]
       properties:
         rating: {type: integer, minimum: 1, maximum: 5}
-        comment: {type: string, maxLength: 1000}
+        comment: {type: string, maxLength: 500}
+        punctual: {type: boolean, description: "Master arrived on time. Default false."}
+        quality: {type: boolean, description: "Work was done well. Default false."}
+        tidy: {type: boolean, description: "Master left the place tidy. Default false."}
+        photoIds: {type: array, maxItems: 5, items: {type: string, format: uuid}}
+    ReviewCriteria:
+      type: object
+      required: [punctual, quality, tidy]
+      properties:
+        punctual: {type: boolean}
+        quality: {type: boolean}
+        tidy: {type: boolean}
+    ReviewPhotoView:
+      type: object
+      required: [id, contentType, sizeBytes, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+        status: {type: string, enum: [requested, uploaded]}
+        createdAt: {type: string, format: date-time}
+    RequestReviewPhoto:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        sizeBytes: {type: integer, minimum: 1, maximum: 10485760}
+    ReviewPhotoUpload:
+      type: object
+      required: [photo, uploadUrl, expiresAt]
+      properties:
+        photo: {$ref: '#/components/schemas/ReviewPhotoView'}
+        uploadUrl: {type: string}
+        expiresAt: {type: string, format: date-time}
     ReviewView:
       type: object
-      required: [id, bookingId, rating, createdAt]
+      required: [id, bookingId, rating, createdAt, criteria, published, photos]
       properties:
         id: {type: string, format: uuid}
         bookingId: {type: string, format: uuid}
         rating: {type: integer}
         comment: {type: [string, "null"]}
         createdAt: {type: string, format: date-time}
+        criteria: {$ref: '#/components/schemas/ReviewCriteria'}
+        published: {type: boolean, description: "Control's decision. Only published reviews count in public ratings."}
+        photos: {type: array, items: {$ref: '#/components/schemas/ReviewPhotoView'}}
+    CancelOrder:
+      type: object
+      properties:
+        reason: {type: string, maxLength: 300}
+    OrderMaster:
+      type: object
+      required: [name, verified, reviewCount]
+      properties:
+        name: {type: string, description: "Surname abbreviated, e.g. Ерлан С."}
+        photoUrl: {type: [string, "null"]}
+        specialty: {type: [string, "null"]}
+        verified: {type: boolean}
+        rating: {type: [number, "null"]}
+        reviewCount: {type: integer}
+    OrderStage:
+      type: object
+      required: [code, state]
+      properties:
+        code: {type: string, enum: [accepted, master_waiting, master_assigned, master_en_route, master_arrived, work, finish]}
+        state: {type: string, enum: [done, current, upcoming]}
+    ReviewBrief:
+      type: object
+      required: [rating, published]
+      properties:
+        rating: {type: integer}
+        published: {type: boolean}
+    OrderCard:
+      type: object
+      required: [id, orderNumber, status, tab, serviceId, serviceTitle, slot, slotEnd, street, apartment, createdAt, stages]
+      properties:
+        id: {type: string, format: uuid}
+        orderNumber: {type: string}
+        status: {type: string}
+        tab: {type: string, enum: [active, completed, cancelled]}
+        serviceId: {type: string, format: uuid}
+        serviceTitle: {type: string}
+        category: {type: [string, "null"]}
+        imageUrl: {type: [string, "null"]}
+        slot: {type: string, format: date-time}
+        slotEnd: {type: string, format: date-time}
+        street: {type: string}
+        apartment: {type: string}
+        priceType: {type: [string, "null"]}
+        priceFrom: {type: [integer, "null"]}
+        currency: {type: [string, "null"]}
+        finalPrice: {type: [integer, "null"], description: "Completed orders only: approved estimates, or the fixed price. Null while there is no actual cost."}
+        createdAt: {type: string, format: date-time}
+        completedAt: {type: [string, "null"], format: date-time}
+        cancelledAt: {type: [string, "null"], format: date-time}
+        cancelReason: {type: [string, "null"], description: "The customer's own reason; never anybody else's."}
+        masterName: {type: [string, "null"]}
+        review: {oneOf: [{$ref: '#/components/schemas/ReviewBrief'}, {type: "null"}]}
+        stages: {type: array, items: {$ref: '#/components/schemas/OrderStage'}, description: "Empty for cancelled and declined orders."}
+    OrderCounts:
+      type: object
+      required: [active, completed, cancelled]
+      properties:
+        active: {type: integer}
+        completed: {type: integer}
+        cancelled: {type: integer}
+    OrderPage:
+      type: object
+      required: [items, total, counts]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/OrderCard'}}
+        total: {type: integer, description: "Orders of this tab matching the search."}
+        counts: {$ref: '#/components/schemas/OrderCounts'}
+        nextCursor: {type: [string, "null"]}
+    OrderEvent:
+      type: object
+      required: [code, status, at, role]
+      properties:
+        code: {type: string, description: "The action: create, confirm, decline, assign, accept, depart, arrive, start, complete, cancel, reschedule, estimate_*, completion_confirmed, dispute_*, review"}
+        status: {type: string}
+        at: {type: string, format: date-time}
+        role: {type: string, enum: [consumer, business, pro, control, system]}
+        detail: {type: [string, "null"], description: "Only where safe: the new slot (reschedule), the master's public name (assign), the customer's own reason (cancel)."}
+    OrderActions:
+      type: object
+      required: [cancel, reschedule, contact, confirmCompletion, dispute, review, estimatePending]
+      properties:
+        cancel: {type: boolean}
+        reschedule: {type: boolean}
+        contact: {type: boolean}
+        confirmCompletion: {type: boolean}
+        dispute: {type: boolean}
+        review: {type: boolean}
+        estimatePending: {type: boolean}
+    DisputeBrief:
+      type: object
+      required: [id, reason, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        reason: {type: string}
+        status: {type: string}
+        createdAt: {type: string, format: date-time}
+    OrderPhotoRef:
+      type: object
+      required: [id, kind, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [before, after, evidence]}
+        createdAt: {type: string, format: date-time}
+    OrderDetail:
+      type: object
+      required: [card, version, urgent, materialsNeeded, problemPhotoCount, events, actions, photos]
+      properties:
+        card: {$ref: '#/components/schemas/OrderCard'}
+        version: {type: integer}
+        note: {type: [string, "null"]}
+        urgent: {type: boolean}
+        materialsNeeded: {type: boolean}
+        entrance: {type: [string, "null"]}
+        floor: {type: [string, "null"]}
+        addressComment: {type: [string, "null"]}
+        problemPhotoCount: {type: integer}
+        master: {oneOf: [{$ref: '#/components/schemas/OrderMaster'}, {type: "null"}]}
+        events: {type: array, items: {$ref: '#/components/schemas/OrderEvent'}}
+        actions: {$ref: '#/components/schemas/OrderActions'}
+        review: {oneOf: [{$ref: '#/components/schemas/ReviewView'}, {type: "null"}]}
+        completionConfirmedAt: {type: [string, "null"], format: date-time}
+        dispute: {oneOf: [{$ref: '#/components/schemas/DisputeBrief'}, {type: "null"}]}
+        photos: {type: array, items: {$ref: '#/components/schemas/OrderPhotoRef'}, description: "Uploaded photos of the master's work; view URLs come from /booking-requests/{id}/photos/{photoId}/view."}
+    OrderDocument:
+      type: object
+      required: [type, state]
+      properties:
+        type: {type: string, enum: [estimate, completion_act]}
+        state: {type: string, enum: [available, not_issued]}
+        updatedAt: {type: [string, "null"], format: date-time}
+        total: {type: [integer, "null"], description: "Approved total in whole tenge (estimate)."}
+    EstimateLine:
+      type: object
+      required: [id, kind, title, amountTenge, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [estimate, extra]}
+        title: {type: string}
+        amountTenge: {type: integer}
+        note: {type: [string, "null"]}
+        status: {type: string, enum: [proposed, approved, rejected]}
+        createdAt: {type: string, format: date-time}
+    EstimateDocument:
+      type: object
+      required: [orderId, orderNumber, serviceTitle, issuedAt, lines, approvedTotal]
+      properties:
+        orderId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        serviceTitle: {type: string}
+        masterName: {type: [string, "null"]}
+        issuedAt: {type: string, format: date-time}
+        lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}}
+        approvedTotal: {type: integer}
+        currency: {type: [string, "null"]}
     OpenDispute:
       type: object
       required: [reason, description]

@@ -164,9 +164,16 @@ public final class Dtos {
 
     public record PhotoUpload(PhotoView photo, String uploadUrl, String expiresAt) {}
 
-    public record SubmitReview(@NotNull @Min(1) @Max(5) Integer rating, @Size(max = 1000) String comment) {}
+    /**
+     * One review per order. The comment is at most 500 characters; the three criteria are independent and default to "not selected";
+     * {@code photoIds} are the customer's own uploaded review photos (at most five).
+     */
+    public record SubmitReview(@NotNull @Min(1) @Max(5) Integer rating, @Size(max = 500) String comment, Boolean punctual,
+                               Boolean quality, Boolean tidy, @Size(max = 5) List<@NotNull UUID> photoIds) {}
 
-    public record ReviewView(UUID id, UUID bookingId, int rating, String comment, String createdAt) {}
+    /** The customer's review. {@code published} is Control's decision: only published reviews count in public ratings. */
+    public record ReviewView(UUID id, UUID bookingId, int rating, String comment, String createdAt, OrderDtos.ReviewCriteria criteria,
+                             boolean published, List<OrderDtos.ReviewPhotoView> photos) {}
 
     public record OpenDispute(@NotNull @Pattern(regexp = "price|quality|no_show|damage|other") String reason,
                               @NotBlank @Size(max = 1000) String description) {}

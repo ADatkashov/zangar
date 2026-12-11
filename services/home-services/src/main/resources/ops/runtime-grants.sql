@@ -29,3 +29,5 @@ GRANT SELECT, INSERT ON business_application_event TO :runtime_role;
 -- Client checkout: order numbers come from a sequence; problem photos are removed by their owner while unattached; drafts are replaced and deleted.
 GRANT USAGE ON SEQUENCE order_number_seq TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON order_photo, order_draft TO :runtime_role;
+-- Client orders: review photos are removed by their owner while unattached to a review.
+GRANT SELECT, INSERT, UPDATE, DELETE ON review_photo TO :runtime_role;

@@ -206,10 +206,12 @@ public class BookingService {
         return withImage(repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound));
     }
 
+    /** The optional reason is kept on the cancel event (at most 300 characters) and shown back to this customer only. */
     @Transactional
-    public BookingView cancel(String consumer, UUID id) {
+    public BookingView cancel(String consumer, UUID id, String reason) {
         var scope = BookingRepository.Scope.ofConsumer(consumer);
-        move(scope, id, "consumer", consumer, "cancel", CONSUMER_CANCEL, "cancelled", BookingRepository.KEEP, "The request can no longer be cancelled");
+        String detail = BookingRepository.blankToNull(reason);
+        move(scope, id, "consumer", consumer, "cancel", CONSUMER_CANCEL, "cancelled", BookingRepository.KEEP, "The request can no longer be cancelled", detail);
         return repo.consumerBooking(consumer, id).orElseThrow();
     }
 
@@ -230,13 +232,18 @@ public class BookingService {
      */
     private void move(BookingRepository.Scope scope, UUID id, String role, String actor, String action, Set<String> from,
                       String to, UUID specialist, String conflictMessage) {
+        move(scope, id, role, actor, action, from, to, specialist, conflictMessage, null);
+    }
+
+    private void move(BookingRepository.Scope scope, UUID id, String role, String actor, String action, Set<String> from,
+                      String to, UUID specialist, String conflictMessage, String detail) {
         String before = repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
         if (!repo.transition(scope, id, from, to, specialist)) {
             // lost a race or wrong state: re-read to report the truth, never to retry silently
             repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", conflictMessage);
         }
-        repo.addEvent(id, role, actor, action, before, to, null);
+        repo.addEvent(id, role, actor, action, before, to, detail);
     }
 
     private void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested) {
@@ -259,7 +266,7 @@ public class BookingService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
         }
-        repo.addEvent(id, role, actor, "reschedule", before, to, null);
+        repo.addEvent(id, role, actor, "reschedule", before, to, BookingRepository.iso(slot)); // the new time, shown in the history
     }
 
     private static ApiException notFound() {
@@ -296,7 +303,7 @@ public class BookingService {
         }
         try {
             move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, "assign", Set.of("confirmed", "assigned", "accepted"),
-                    "assigned", specialistId, "Only a confirmed or assigned request can be assigned");
+                    "assigned", specialistId, "Only a confirmed or assigned request can be assigned", repo.specialistName(specialistId).map(OrdersService::publicName).orElse(null));
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
         }
@@ -664,27 +671,6 @@ public class BookingService {
     }
 
     // ---- reviews and disputes -----------------------------------------------------------------------------------
-
-    @Transactional
-    public ReviewView submitReview(String consumer, UUID id, SubmitReview req) {
-        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
-        if (!"completed".equals(b.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only a completed job can be reviewed");
-        }
-        String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().strip();
-        try {
-            repo.insertReview(UUID.randomUUID(), id, consumer, req.rating(), comment);
-        } catch (DuplicateKeyException e) {
-            throw new ApiException(HttpStatus.CONFLICT, "already_reviewed", "This job already has a review");
-        }
-        repo.addEvent(id, "consumer", consumer, "review", b.status(), b.status(), "rating " + req.rating());
-        return repo.review(id).orElseThrow();
-    }
-
-    public ReviewView consumerReview(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
-        return repo.review(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "No review yet"));
-    }
 
     public ReviewView partnerReview(String subject, UUID id) {
         repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
