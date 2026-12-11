@@ -9,6 +9,7 @@ import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, openHomeServices, pause, signedIn;
+import 'orders_fakes.dart';
 
 Future<void> tapTab(WidgetTester t, String key) async {
   await t.tap(find.byKey(Key(key)));
@@ -121,40 +122,30 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('orders use server statuses to show active and historical bookings', (t) async {
-      final draft = BookingDraft(service: electrician, slot: DateTime(2026, 12, 7, 14), street: 'Толе би');
-      final b = FakeBackend(services: [electrician])
-        ..orders = [
-          BookingRequest(id: 'current', draft: draft, status: BookingStatus.inProgress),
-          BookingRequest(id: 'done', draft: draft, status: BookingStatus.completed),
-          BookingRequest(id: 'cancelled', draft: draft, status: BookingStatus.cancelled),
-          BookingRequest(id: 'declined', draft: draft, status: BookingStatus.declined),
-        ];
-      await signedIn(t, b, openServices: false);
+    testWidgets('orders use server statuses to show active, completed and cancelled orders', (t) async {
+      final orders = FakeOrdersApi([
+        FakeOrder('current', status: BookingStatus.inProgress),
+        completedOrder('done'),
+        FakeOrder('cancelled', status: BookingStatus.cancelled, cancelReason: 'Передумал'),
+        FakeOrder('declined', status: BookingStatus.declined),
+      ]);
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, orders: orders);
       await tapTab(t, 'tab-requests');
-      expect(find.byKey(const Key('open-notifications')), findsOneWidget);
-      expect(find.byKey(const Key('request-current')), findsOneWidget);
-      expect(find.byKey(const Key('request-done')), findsNothing);
+      expect(find.byKey(const Key('order-card-current')), findsOneWidget);
+      expect(find.byKey(const Key('order-card-done')), findsNothing);
 
-      await t.tap(find.byKey(const Key('orders-history')));
+      await t.tap(find.byKey(const Key('orders-tab-completed')));
       await pause(t);
-      expect(find.byKey(const Key('request-current')), findsNothing);
-      for (final id in ['done', 'cancelled', 'declined']) {
-        expect(find.byKey(Key('request-$id')), findsOneWidget);
+      expect(find.byKey(const Key('order-card-current')), findsNothing);
+      expect(find.byKey(const Key('order-card-done')), findsOneWidget);
+      await t.tap(find.byKey(const Key('orders-tab-cancelled')));
+      await pause(t);
+      for (final id in ['cancelled', 'declined']) {
+        expect(find.byKey(Key('order-card-$id')), findsOneWidget);
       }
-      await t.tap(find.byKey(const Key('orders-active')));
+      await t.tap(find.byKey(const Key('orders-tab-active')));
       await pause(t);
-      expect(find.byKey(const Key('request-current')), findsOneWidget);
-
-      await t.tap(find.byKey(const Key('request-current')));
-      await pause(t);
-      b.orders = [BookingRequest(id: 'current', draft: draft, status: BookingStatus.completed)];
-      await t.tap(find.byType(BackButton));
-      await pause(t);
-      expect(find.byKey(const Key('orders-filter-empty')), findsOneWidget);
-      await t.tap(find.byKey(const Key('orders-history')));
-      await pause(t);
-      expect(find.byKey(const Key('request-current')), findsOneWidget);
+      expect(find.byKey(const Key('order-card-current')), findsOneWidget);
     });
 
     testWidgets('no bell and no organisation chip in Launch Edition', (t) async {

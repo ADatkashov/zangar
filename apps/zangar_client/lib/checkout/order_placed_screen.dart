@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
-import '../ui/status_screen.dart';
+import '../orders/order_history_screen.dart';
+import '../orders/scope.dart';
 import '../ui/strings.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
@@ -36,7 +37,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
-  void _track() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatusScreen(request: _r)));
+  /// "Отслеживать заказ": the order's real history (the same screen as in the orders list).
+  void _track() {
+    OrdersScope.of(context).controller.invalidate();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(orderId: _r.id)));
+  }
 
   @override
   Widget build(BuildContext context) {

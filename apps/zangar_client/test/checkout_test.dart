@@ -9,8 +9,9 @@ import 'package:zangar_client/checkout/checkout_api.dart';
 import 'package:zangar_client/checkout/location.dart';
 import 'package:zangar_client/checkout/photo_io.dart';
 
-import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
+import 'booking_test.dart' show FakeBackend, electrician, lastOrders, pause, signedIn;
 import 'checkout_fakes.dart';
+import 'orders_fakes.dart';
 
 Future<void> tapKey(WidgetTester t, String k) async {
   await t.ensureVisible(find.byKey(Key(k)));
@@ -51,6 +52,7 @@ void main() {
     location = FakeLocation();
     map = FakeMapHandle();
     await signedIn(t, b, size: size, textScale: textScale, picker: picker, uploader: uploader, location: location, mapBuilder: map.builder);
+    lastOrders.orders_.add(FakeOrder('r1', number: 'Z-100001'));
   }
 
   testWidgets('details: shows the real service, requires a time, keeps description with a live counter', (t) async {
@@ -143,7 +145,7 @@ void main() {
     expect(b.submits, 1);
   });
 
-  testWidgets('order placed: "Отслеживать заказ" opens the existing order screen; "На главную" returns Home', (t) async {
+  testWidgets('order placed: "Отслеживать заказ" opens the order history; "На главную" returns Home', (t) async {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
@@ -154,8 +156,8 @@ void main() {
     await tapKey(t, 'checkout-next');
     expect(find.byKey(const Key('order-placed')), findsOneWidget);
     await tapKey(t, 'checkout-next');
-    expect(find.byKey(const Key('status-title')), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    expect(find.byKey(const Key('order-history')), findsOneWidget);
+    await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
     expect(find.byKey(const Key('order-placed')), findsOneWidget);
     await tapKey(t, 'placed-home');
