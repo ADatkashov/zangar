@@ -19,8 +19,7 @@ def main():
     env = "dev"
     realm_doc, clients = kr.desired_state(env)
     realm = realm_doc["realm"]
-    want = {k: v for k, v in kr.OTP_CONFIG.items() if k in KEYS}
-    assert want, "environments/dev.json declares no phone/IP send limits"
+    want = {k: kr.OTP_CONFIG.get(k) for k in KEYS}  # a key the declaration omits is REMOVED from the step (the SPI default applies again)
     a = kr.Admin(os.environ["KC_URL"], dry=False)
     R = f"/admin/realms/{realm}"
     changed = 0
@@ -34,10 +33,14 @@ def main():
                 continue
             cfg = a.get(f"{R}/authentication/config/{e['authenticationConfig']}")
             have = {k: cfg["config"].get(k) for k in KEYS}
-            if all(str(have[k]) == str(v) for k, v in want.items()):
+            if all(have[k] == v for k, v in want.items()):
                 print(f"{alias}: already {want}")
                 continue
-            cfg["config"].update(want)
+            for k, v in want.items():
+                if v is None:
+                    cfg["config"].pop(k, None)
+                else:
+                    cfg["config"][k] = v
             a.write("PUT", f"{R}/authentication/config/{cfg['id']}", cfg, f"set {want} on {alias} (was {have})")
             changed += 1
     print(f"updated {changed} step(s)")
