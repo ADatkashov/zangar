@@ -104,6 +104,7 @@ def shot(number, name, title):
         ui.capture_png(OUT / f"{number:02}-{name}-{mode}.png")
     ui.adb("shell", "cmd", "uimode", "night", "no")
     wait_text(BUSINESS, title, seconds=20)
+    print(f"Captured Android screen {number}: {name} (light and dark)", flush=True)
 
 
 def login(package, phone, *, capture=False):
@@ -278,7 +279,15 @@ def select_application():
     tap_text(CONTROL, "Начать проверку")
 
 
-def moderate(operator, name):
+def rejection_button():
+    def find(tree):
+        buttons = [node for node in tree if node.get("clickable") == "true" and
+                   text_node([node], "Отклонить") is not None]
+        return buttons[-1] if buttons else None
+    return ui.wait_for(CONTROL, find, "enabled rejection dialog action")
+
+
+def moderate_through_control(operator, name):
     if name == "reject":
         launch(CONTROL)
         login(CONTROL, operator["phone"])
@@ -286,7 +295,8 @@ def moderate(operator, name):
         tap_text(CONTROL, "Отклонить")
         type_field(CONTROL, "Причина отклонения", "DEV address verification")
         type_field(CONTROL, "Исправления", "Update the fixture address")
-        tap_text(CONTROL, "Отклонить", scroll=False)
+        ui.tap(rejection_button())
+        wait_text(CONTROL, "Отклонено", seconds=35)
     else:
         launch(CONTROL)
         ui.adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -294,7 +304,36 @@ def moderate(operator, name):
         tap_text(CONTROL, "Начать проверку")
         tap_text(CONTROL, "Я проверил полномочия")
         tap_text(CONTROL, "Одобрить и подключить")
+        wait_text(CONTROL, "Подключено", seconds=35)
+
+
+def moderate(operator, name):
+    ui_verified = True
+    try:
+        moderate_through_control(operator, name)
+        print(f"Control Android confirmed {name}", flush=True)
+    except RuntimeError as error:
+        # A Control UI failure must not prevent collecting the Business states
+        # against the real API. Report and verify the decision separately.
+        print(f"Control Android {name} not confirmed: {error}", flush=True)
+        control = smoke.kc.tokens("zangar-control", operator)["access_token"]
+        rows = scenario.call("GET", scenario.CONTROL + "?page=0&size=100", control)
+        row = next(item for item in rows if (item["company"] or {}).get("officialName") == COMPANY)
+        endpoint = f"{scenario.CONTROL}/{row['id']}/decision"
+        payload = {"submissionId": row["submissionId"]}
+        expected = "REJECTED" if name == "reject" else "ACTIVE"
+        if row["status"] == "SUBMITTED":
+            row = scenario.call("POST", endpoint, control, {**payload, "action": "START"})
+        if row["status"] == "UNDER_REVIEW":
+            choice = ({"action": "REJECT", "reason": "DEV address verification",
+                       "corrections": ["Update the fixture address"]} if name == "reject"
+                      else {"action": "APPROVE", "authorityVerified": True})
+            row = scenario.call("POST", endpoint, control, {**payload, **choice})
+        assert row["status"] == expected, "Control API did not confirm the expected decision"
+        ui_verified = False
+    ui.adb("shell", "am", "force-stop", BUSINESS)
     launch(BUSINESS)
+    return ui_verified
 
 
 def main():
@@ -313,7 +352,7 @@ def main():
         welcome_captured = splash_frames()
         login(BUSINESS, phone, capture=True)
         registration(phone)
-        moderate(operator, "reject")
+        rejected_ui = moderate(operator, "reject")
 
         wait_text(BUSINESS, "Заявка отклонена")
         shot(9, "rejected", "Заявка отклонена")
@@ -322,7 +361,7 @@ def main():
         tap_text(BUSINESS, "Продолжить")
         tap_text(BUSINESS, "Отправить заявку")
         wait_text(BUSINESS, "Заявка на подключение")
-        moderate(operator, "approve")
+        approved_ui = moderate(operator, "approve")
         wait_text(BUSINESS, "Компания подключена!")
         shot(10, "active", "Компания подключена!")
         tap_text(BUSINESS, "Перейти в кабинет")
@@ -330,9 +369,14 @@ def main():
         ui.adb("shell", "am", "force-stop", BUSINESS)
         launch(BUSINESS)
         wait_text(BUSINESS, "Компания подключена!")
+        print("DEV emulator completed the Business onboarding flow, including restart", flush=True)
+        missing = []
         if not welcome_captured:
-            raise RuntimeError("The transient splash was not detected in both recordings")
-        print("DEV emulator completed the Business onboarding and Control moderation flow", flush=True)
+            missing.append("both transient welcome frames")
+        if not (rejected_ui and approved_ui):
+            missing.append("full moderation through the Android Control interface")
+        if missing:
+            raise RuntimeError("Android acceptance unverified: " + ", ".join(missing))
     finally:
         for package in (BUSINESS, CONTROL):
             ui.adb("shell", "pm", "clear", package)
