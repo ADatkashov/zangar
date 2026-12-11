@@ -24,6 +24,9 @@ abstract class IntegrationBase {
         r.add("OIDC_ISSUER", () -> "https://issuer.test");
         r.add("OIDC_AUDIENCE", () -> "zangar-api");
         r.add("OIDC_JWK_SET_URI", () -> "http://localhost:9/jwks");
+        // Many cached Spring contexts share one PostgreSQL (max_connections 100): idle pools must give their connections back.
+        r.add("spring.datasource.hikari.minimum-idle", () -> "0");
+        r.add("spring.datasource.hikari.idle-timeout", () -> "10000");
         r.add("spring.flyway.enabled", () -> "true");
         r.add("spring.flyway.url", IntegrationBase::dbUrl);
         r.add("spring.flyway.user", IntegrationBase::dbUser);
