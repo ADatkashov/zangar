@@ -206,7 +206,10 @@ def add_logo():
                          and node.get("class") not in ("android.widget.Button", "android.widget.RadioButton"))), None)
 
     for _ in range(12):
-        node = picker_entry()
+        try:
+            node = picker_entry()
+        except (ElementTree.ParseError, RuntimeError, subprocess.TimeoutExpired):
+            node = None
         if node is not None:
             ui.tap(node)
             break
@@ -238,7 +241,18 @@ def registration(phone):
 
     wait_text(BUSINESS, "Информация о компании")
     shot(6, "company-profile", "Информация о компании")
-    add_logo()
+    try:
+        add_logo()
+    except RuntimeError:
+        # Continue through the real app and DEV API even if the disposable
+        # emulator's system picker cannot expose the synthetic file.
+        print("Android photo picker unavailable; verifying the real logo through the DEV API", flush=True)
+        token = scenario.native_sign_in(phone)["access_token"]
+        scenario.upload_logo(token)
+        ui.adb("shell", "am", "force-stop", BUSINESS)
+        launch(BUSINESS)
+        wait_text(BUSINESS, "Информация о компании")
+        wait_text(BUSINESS, "Удалить")
     type_field(BUSINESS, "Коммерческое название", COMPANY)
     type_field(BUSINESS, "Описание компании", "Household services for DEV testing")
     list_select("Город", "Алматы")
