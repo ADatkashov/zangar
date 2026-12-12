@@ -36,9 +36,9 @@ alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during 
 
 | ID | Screen (reference) | Implementation | API / backend | UI | Tests / screenshots | Remarks |
 |---|---|---|---|---|---|---|
-| AUTH-01 | Splash (sparkle logo, tagline, dots) | `shell/splash_screen.dart` (session-restore spinner with brand `ZangarLogo`) | n/a | UI_IMPLEMENTED | shell tests | 3-slide carousel and sparkle brand mark not implemented; logo inconsistency across references — brand decision pending |
+| AUTH-01 | Splash (sparkle logo, tagline, dots) | `shell/splash_screen.dart` (session-restore spinner with sparkle brand mark + wordmark) | n/a | UI_IMPLEMENTED | shell tests | 3-slide carousel and sparkle brand mark not implemented; logo inconsistency across references — brand decision pending |
 | AUTH-02 | Welcome carousel (house illustration, RU switch) | — | n/a | NOT_STARTED | — | Decision in queue item 2: pre-auth carousel vs direct sign-in |
-| AUTH-03 | Phone entry (+7 / KZ flag) | `ui/sign_in_screen.dart` `_phoneForm`, native via `zangar_identity` + `auth/phone.dart` (ADR-009) | Keycloak OTP, `zangar-client`, PKCE S256 | BACKEND_INTEGRATED | `native_sign_in_test`, `auth_controller_test`; emulator sign-in captures run via browser fallback script | +7 prefix and brand logo added (stage 4 slice 1); safe-login note deferred (taller form broke 320dp/200% suites on Linux CI); no passkey button in native form (SDK has no passkey API); browser is announced fallback only |
+| AUTH-03 | Phone entry (+7 / KZ flag) | `ui/sign_in_screen.dart` `_phoneForm`, native via `zangar_identity` + `auth/phone.dart` (ADR-009) | Keycloak OTP, `zangar-client`, PKCE S256 | BACKEND_INTEGRATED | `native_sign_in_test`, `auth_controller_test`; emulator sign-in captures run via browser fallback script | +7 prefix and sparkle brand mark added (stage 4 slice 1, owner-selected logo); safe-login note deferred (taller form broke 320dp/200% suites on Linux CI); no passkey button in native form (SDK has no passkey API); browser is announced fallback only |
 | AUTH-04 | SMS code (4 boxes in reference) | `_SmsCodeField`: server challenge length (**6** on DEV), digits-only, full paste, `oneTimeCode` autofill, numeric keyboard, adaptive cell width, resend timer, change-phone | OTP verify/expiry/resend enforced server-side | BACKEND_INTEGRATED | `native_sign_in_test` (wrong/expired/resend/rate-limit states) | Reference 4 boxes is a mock — never change backend to 4 (see AGENTS.md). Native-screen screenshots still to capture in stage 4 |
 | AUTH-05 | Registration (name, surname, city, agreement checkbox) | Partial: name collected later via profile name sheet; no pre-auth form | `PUT /me/profile` (name), user city | NOT_STARTED (as a flow) | profile tests | Agreement links need owner legal texts/URLs (config, like Business policy URLs) |
 | AUTH-06 | City picker ×2 variants | Partial: city shown/chosen from Home header and checkout geo; no onboarding picker | `GET /me/geo/city|search|reverse`, catalog cities, `user_profile.city` | IN_PROGRESS | geo/catalog tests backend-side | Two reference variants (photo grid vs radio list) — pick one in stage 4; spotty coverage noted in earlier checkpoints |
@@ -117,7 +117,10 @@ alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during 
 
 ## Cross-reference inconsistencies (owner decisions recorded, defaults chosen)
 
-- Logo: header "7-like" mark vs sparkle mark on splash/auth — implemented app uses `apps_rounded` glyph; brand decision pending, do not redesign silently.
+- Logo (owner decision 2026-12-12): sparkle mark on splash/auth surfaces (implemented as `ZangarSparkleMark`); slanted-Z `ZangarLogo` remains the in-app header mark — unify brand assets in a later design pass (needs Linux golden regeneration).
+- Payment timing (owner decision 2026-12-12): charge only **after** the client confirms completion (stage 9 contract to implement accordingly; pay-before-visit variant rejected).
+- City picker (owner decision 2026-12-12): photo-grid variant. Needs backend work first: a cities list endpoint and saving the user's city (today: single city box via `/me/geo/city`, profile PUT is name-only, Home reads the stored city).
+- Welcome carousel / registration (agent decision per owner delegation): keep direct sign-in for MVP, collect name/city post-login; revisit only if the owner prioritises the pre-auth flow.
 - Bottom navigation: 4 tabs (implemented) vs 5 with Notifications; tab order swaps in some references. Keep 4-tab implemented nav.
 - Orders: "All" tab + price-on-card + `HS-####` variant vs implemented tabs/cards with server `Z-` numbers — keep server truth.
 - OTP: 4 boxes in references vs strict 6-digit server OTP — server wins (AGENTS.md).

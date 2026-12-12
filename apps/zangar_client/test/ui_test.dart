@@ -36,7 +36,7 @@ void main() {
     final h = await boot(t);
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
-    expect(find.byType(ZangarLogo), findsOneWidget);
+    expect(find.byType(ZangarSparkleMark), findsOneWidget);
     expect(find.byKey(const Key('code-field')), findsNothing);
     expect(h.browser.calls, 0);
   });
@@ -46,7 +46,7 @@ void main() {
     await t.pumpWidget(ZangarApp(controller: h.controller));
     await t.pump();
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.byType(ZangarLogo), findsOneWidget);
+    expect(find.byType(ZangarSparkleMark), findsOneWidget);
   });
 
   testWidgets('code screen: masked number, resend countdown, wrong code message keeps the attempt, "Изменить номер" goes back', (t) async {
