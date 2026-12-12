@@ -139,7 +139,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     )
                   else
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 170),
+                      constraints: BoxConstraints(maxWidth: 120),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: ZangarLogo(height: 30),
@@ -224,7 +224,6 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Widget _phoneForm(Strings s, ThemeData theme) {
     final error = _phoneErrorText(s);
-    final z = ZangarColors.of(context);
     if (_phone.text.isEmpty && c.phone != null) _phone.text = c.phone!;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(s['phoneTitle'], key: const Key('welcome-title'), style: theme.textTheme.headlineMedium),
@@ -248,21 +247,7 @@ class _SignInScreenState extends State<SignInScreen> {
       const SizedBox(height: ZSpace.lg),
       FilledButton(key: const Key('sign-in'), onPressed: () => c.submitPhone(_phone.text), child: Text(s['getCode'])),
       const SizedBox(height: ZSpace.md),
-      Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
-      const SizedBox(height: ZSpace.md),
-      ZCard(
-        key: const Key('safe-login-note'),
-        child: Row(children: [
-          Icon(Icons.shield_outlined, color: z.primary),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['safeLoginTitle'], style: theme.textTheme.titleSmall),
-              Text(s['safeLoginBody'], style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
-            ]),
-          ),
-        ]),
-      ),
+      Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
     ]);
   }
 
