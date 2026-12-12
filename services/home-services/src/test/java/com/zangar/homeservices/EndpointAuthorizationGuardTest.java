@@ -30,6 +30,13 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mapping;
 
     private static final Set<String> ROLES = Set.of("ROLE_consumer", "ROLE_business", "ROLE_pro", "ROLE_control");
+
+    private static final Set<String> PUBLIC_READS = Set.of(
+            "/api/v1/me/home",
+            "/api/v1/me/catalog/categories", "/api/v1/me/catalog/services", "/api/v1/me/catalog/services/{id}",
+            "/api/v1/me/catalog/masters", "/api/v1/me/catalog/companies",
+            "/api/v1/me/geo/city", "/api/v1/me/geo/cities", "/api/v1/me/geo/search", "/api/v1/me/geo/reverse",
+            "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories");
     private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
 
     @Test void everyApiOperationDeclaresExactlyOneKnownRole() {
@@ -50,6 +57,14 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(h.getMethod(), PreAuthorize.class);
             if (webhook) {
                 if (pre != null) offenders.add(where + " is the signed webhook and must not declare a role");
+                continue;
+            }
+            // Guest Mode exception: the public catalog reads are anonymous GETs (permitAll in SecurityConfig);
+            // a role annotation there would 403 guests, so they must declare none.
+            boolean publicRead = info.getPathPatternsCondition().getPatternValues().stream().allMatch(PUBLIC_READS::contains)
+                    && info.getMethodsCondition().getMethods().stream().allMatch(m -> m == org.springframework.web.bind.annotation.RequestMethod.GET);
+            if (publicRead) {
+                if (pre != null) offenders.add(where + " is a public guest read and must not declare a role");
                 continue;
             }
             if (pre == null) {
