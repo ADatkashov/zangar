@@ -22,8 +22,10 @@ public final class Dtos {
 
     public record Hours(String start, String end) {}
 
+    /** {@code imageUrl} is a short-lived read URL of the cover (first available gallery image, else the legacy cover), or null. */
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
-                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId) {}
+                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId,
+                              String imageUrl) {}
 
     public record SlotView(String start, boolean available) {}
 
@@ -114,6 +116,22 @@ public final class Dtos {
     /** A dispute on one of the partner's bookings, newest first (no consumer identity). */
     public record PartnerDisputeView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, String reason,
                                      String description, String status, String resolution, String createdAt, String resolvedAt) {}
+
+    /**
+     * The caller's company profile as the Business app shows it. Editable fields come from the partner row
+     * (backfilled from the ACTIVE application at V26); legal identity fields stay read-only from the approved
+     * application. {@code city}/{@code sector} are slugs, resolved to labels by the client via setup options.
+     */
+    public record PartnerProfileView(String tradeName, String legalName, String city, String sector,
+                                     String description, String address, String phone, String whatsapp, String status) {}
+
+    /** Editable company profile fields; the same constraints as the onboarding profile step. Legal data never travels here. */
+    public record PartnerProfileInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String tradeName,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 300) String description,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 40) String city,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 240) String address,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "\\+[1-9][0-9]{7,14}") String phone,
+                                      @jakarta.validation.constraints.Pattern(regexp = "\\+[1-9][0-9]{7,14}") String whatsapp) {}
 
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 

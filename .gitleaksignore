@@ -4,3 +4,5 @@
 50f57fbb8d8c18d91fb88b59f4e3bbf01a55b89c:packages/zangar_identity/test/four_apps_integration_test.dart:generic-api-key:12
 # Non-secret placeholder text ("set-by-workflow") in a Terraform env var, removed in the next commit (DB settings are written by the DB workflow, never in Terraform); false positive.
 c5f9c79f1e3c7e4c472b2d921e37573f0dc46e04:infrastructure/terraform/environments/dev/main.tf:hashicorp-tf-password:45
+# Fake sequential-hex Mobizon key in a stub-transport contract test (identity OTP providers); false positive.
+5cb72e6a513118d03674ebef92b5d4f36786d30b:platform/identity/sms-otp/src/test/java/kz/zangar/identity/otp/MobizonSmsProviderTest.java:generic-api-key:8

@@ -106,14 +106,46 @@ alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during 
 | PROF-04 | Add address (map search, apt/entrance/floor, comment, primary toggle) | Checkout address flow (same fields) | Geo + address create | BACKEND_INTEGRATED | Checkout tests | Standalone add-from-list presentation partial vs reference bottom sheet |
 | SET-01 | Settings: language (flags, save) | `shell/settings_screen.dart` segmented control + sign-in switcher (immediate) | Local settings (keystore-backed in real app) | UI_IMPLEMENTED | shell/settings widget tests | Dedicated flag screen is presentation-only difference |
 | SET-02 | Settings: theme (light/dark/system cards) | Settings segmented control; design tokens light/dark + system brightness | Local settings | UI_IMPLEMENTED | Dark-mode and overflow tests | Preview cards in references show future multi-service home — out of Home Services scope |
-| SEC-01 | Security hub (sign-in methods, passkey, devices, change phone) | — in app (passkey exists in Keycloak/browser fallback) | No HS endpoints for sessions/credentials | NOT_STARTED | — | Needs Identity-facing backend (session/credential listing, revocation, phone change) — queue item 6 |
-| SEC-02 | Passkey list (devices, add passkey) | — | Keycloak WebAuthn credentials exist platform-side | NOT_STARTED | — | Same backend dependency as SEC-01 |
-| SEC-03 | Active devices (sessions, terminate, terminate all others) | — | No session-listing endpoint exposed | NOT_STARTED | — | Same backend dependency as SEC-01; geo/IP presentation would be mock unless derived server-side |
+| SEC-01 | Security hub (sign-in methods, passkey, devices, change phone) | `security/security_screen.dart` from the profile menu: sign-in methods (phone OTP row + passkey rows), active devices; honest unavailable state when the seam is not provisioned | Interim HS seam `GET /me/security/credentials` (API 1.33.0, PR #249); the lane-D design note below prefers an Identity SPI resource as the target transport — screens depend only on `SecurityApi`, so the transport can be swapped without screen changes. Phone change reuses the existing browser required-action flow (no new backend; not yet linked from the hub) | BACKEND_INTEGRATED | `security_test.dart` (controller, wire, screens, profile entry) | Seam disabled until the service-account client is provisioned into the HS service env (follow-up); add-passkey is Phase 2 (browser fallback, no SDK support) |
+| SEC-02 | Passkey list (devices, add passkey) | Passkey rows in the security hub (label/created date, remove with confirmation); empty state when none | `GET /me/security/credentials`, `DELETE /me/security/credentials/{id}` (password-type credential refused server-side, 409) | BACKEND_INTEGRATED | `security_test.dart` + backend `AccountSecurityApiTest` | Add-passkey not built (Phase 2, browser flow; SDK has no WebAuthn API) |
+| SEC-03 | Active devices (sessions, terminate, terminate all others) | Session rows (current badge, client ids, IP only as returned by the server, started/last-access), terminate one (confirm), terminate all others (confirm, keeps current sid) | `GET /me/security/sessions`, `DELETE .../sessions/{id}`, `DELETE .../sessions` (API 1.33.0) | BACKEND_INTEGRATED | `security_test.dart` + backend `AccountSecurityApiTest` (own-only, sid semantics) | No geo/IP-derived location is shown (server returns no geo); emulator capture pending lane A |
 | SEC-04 | Logout confirmation + logged-out screen ("До новых встреч") | Profile logout asks via confirmation dialog (cancel keeps the session untouched; confirm clears local profile/notifications/support/addresses cache, then signs out) | `zangar_identity` logout/session clear | BACKEND_INTEGRATED | `ui_test` full path (cancel = no logout call, confirm = signed out to the phone screen), `shell_test` sign-out clears the address book | Dedicated logged-out presentation ("До новых встреч") still NOT_STARTED — the sign-in screen is what shows after logout |
 | SEC-05 | Delete account (warning list, irreversible checkbox) | — | No deletion endpoint; retention undecided | NOT_STARTED | — | Owner/legal decision required (what happens to order history, reviews, disputes, Identity user) |
 | LEG-01 | Terms / privacy / about (version row) | Env label only in profile footer today | Business policy config exists for Business onboarding only | NOT_STARTED | — | Owner supplies approved texts/URLs (consumer `zangar.consumer.policy.*` config to add when ready) |
 | STATE-01 | Offline screen (retry, network settings) | `ZOfflineState` component + per-screen honest error/stale states | n/a | UI_IMPLEMENTED (per-screen) | Widget tests per screen | Dedicated full-screen offline presentation NOT_STARTED — minor |
 | STATE-02 | Empty orders ("no orders yet", choose service) | Orders empty states | Orders list | UI_IMPLEMENTED | Orders tests (empty states) | Illustration/tab variant ("All") differs — see ORD-01 decision |
+
+## Account Security design note (lane D, 2026-12-13)
+
+Status: **design only — no code yet.** SEC-01/02/03/05 stay `NOT_STARTED` until Phase 1 below lands; SEC-04 is done except its dedicated logged-out presentation.
+
+### Verified facts (from the platform, not assumed)
+
+- Sessions are manageable server-side today (`platform/identity/tests/test_sessions.py`: list a user's sessions, end one, end all, forced logout, refresh revocation — against real Keycloak), but **no user-facing endpoint is exposed** to apps.
+- Safe phone change exists as a native required action (`ZANGAR_CHANGE_PHONE`, `test_phone_change.py`: proof of possession of the NEW number, no takeover of another account's number, other sessions ended) — reachable through the browser flow today.
+- WebAuthn/passkeys are configured realm-side (passwordless policy in `realm.json`), and admin passkey MFA works; the Flutter SDK has **no** passkey API (`packages/zangar_identity` README, not-done list).
+- The stock Account Console and account REST clients are **deliberately disabled** in realm-as-code (`builtinClients.account-console/account`, `enabled: false`): they ignore per-client browser flows, and `test_account_console.py` proves both stay unreachable even with a valid session. Re-enabling them as-is is not an option.
+- Phone/email identity lives in Keycloak (ADR-007); Home Services holds only `user_profile` (display name/city) and owner-scoped addresses/favorites.
+
+### Decision: account security is an Identity-platform feature, not a Home Services feature
+
+Sessions, credentials and phone are Identity-owned data. Building them in `services/home-services` (the old lane-D file claim, incl. a V25 migration) would duplicate IdP state, need a confidential client with admin powers in a business service, and break ADR-007 independence. **Correct lane shape:** `platform/identity/**` (new user-scoped account resource in the identity SPI, next to `NativeAuthResourceProviderFactory`) + `packages/zangar_identity/**` (SDK methods) + `apps/zangar_client/lib/security/**` (screens). No Home Services migration is needed for SEC-01/02/03; V25 stays unclaimed unless HS-side account-data work is separately approved.
+
+Proposed endpoints (authenticated by the caller's own access token; `sub` only from the token, never from a path/body id; clients limited to the four app clients):
+
+- `GET /realms/{realm}/zangar-account/sessions` — own sessions (client, started/last-access, IP/user-agent **only if Keycloak actually returns them**; no mocked geo).
+- `DELETE /realms/{realm}/zangar-account/sessions/{sid}` and `POST …/sessions/revoke-others` (keeps the current session; requires a recent `auth_time`, otherwise step-up via browser re-auth).
+- `GET /realms/{realm}/zangar-account/passkeys` — own WebAuthn credential metadata (label/created/last-used), never key material.
+
+Phasing: **Phase 1** read-only lists + session revoke (SPI + SDK + hub screens with honest empty/error states). **Phase 2** passkey add via the existing browser fallback (SDK has no passkey support; in-app WebAuthn is a separate SDK decision). Phone change ships as an in-app entry into the existing required-action browser flow — no new backend.
+
+Security requirements: rate-limit account endpoints; audit events carry actor subject only (no IPs beyond what Keycloak returns, no PII); `403` for cross-user attempts is indistinguishable from `404`; step-up (recent auth) required for revoke-others and credential listing of sensitive metadata; all of it covered by real-Keycloak integration tests in the style of `test_sessions.py` before any UI claim.
+
+### SEC-05 delete account — blocked on an owner/legal decision (no code yet)
+
+Options to decide explicitly: (A) delete the Keycloak user and **anonymize** Home Services rows (tombstone `consumer_subject`, drop profile/addresses/favorites) while retaining order/review/dispute/payment aggregates; (B) disable + retain everything. Open questions for the owner/legal: retention periods for orders, reviews, disputes and payment records; what happens to a linked partner membership/specialist subject if a business/pro account is deleted (recommend: operator-handled only, never self-serve in MVP); export-before-delete duty. Until this is recorded, SEC-05 remains NOT_STARTED and no endpoint is built.
+
+Acceptance for Phase 1 (when scheduled): SPI unit + real-Keycloak integration tests green, SDK methods with contract tests, security screens in RU/KK/EN light/dark with real captures via lane A mechanism, drift check clean after realm changes.
 
 ## Cross-reference inconsistencies (owner decisions recorded, defaults chosen)
 

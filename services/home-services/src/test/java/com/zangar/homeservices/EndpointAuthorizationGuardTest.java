@@ -46,7 +46,15 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             if (!api) continue;
             checked++;
             String where = h.getBeanType().getSimpleName() + "#" + h.getMethod().getName() + " " + info.getPathPatternsCondition().getPatternValues();
+            // The single machine-to-machine exception: signed PSP webhooks carry no JWT and are
+            // authenticated by HMAC inside the handler (permitAll for that path only in SecurityConfig).
+            boolean webhook = info.getPathPatternsCondition().getPatternValues().stream()
+                    .allMatch(p -> p.equals("/api/v1/payments/webhooks/{provider}"));
             PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(h.getMethod(), PreAuthorize.class);
+            if (webhook) {
+                if (pre != null) offenders.add(where + " is the signed webhook and must not declare a role");
+                continue;
+            }
             if (pre == null) {
                 offenders.add(where + " has no @PreAuthorize");
                 continue;

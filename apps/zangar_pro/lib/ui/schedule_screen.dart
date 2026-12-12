@@ -8,9 +8,8 @@ import 'job_screen.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 
-/// Schedule tab: own assigned jobs by day/week plus the availability switch.
-/// The corporate working schedule itself is set by the company in ZANGAR Business and is not
-/// editable (or even readable) from Pro — the screen says so instead of inventing rows.
+/// Schedule tab: own assigned jobs by week/month plus the availability switch.
+/// The corporate working schedule is read-only here (the company owns it in ZANGAR Business).
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key, required this.api});
   final JobsApi api;
@@ -22,9 +21,15 @@ class ScheduleScreen extends StatefulWidget {
 class _ScheduleScreenState extends State<ScheduleScreen> {
   ProMe? _me;
   List<Job> _jobs = const [];
+  List<ProScheduleDay>? _companyDays;
   Object? _error;
   bool _loading = true;
   late DateTime _selected = _day(DateTime.now());
+  String _mode = 'week'; // week | month
+  late DateTime _monthCursor = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+  );
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -42,10 +47,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     try {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
+      List<ProScheduleDay>? company;
+      try {
+        company = await widget.api.companySchedule();
+      } catch (_) {
+        company = null; // informational card only; the note below still explains ownership
+      }
       if (!mounted) return;
       setState(() {
         _me = me;
         _jobs = jobs;
+        _companyDays = company;
         _loading = false;
       });
     } catch (e) {
@@ -70,6 +82,168 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final d = _day(day);
     return _jobs.where((j) => _day(j.slot) == d).toList()
       ..sort((a, b) => a.slot.compareTo(b.slot));
+  }
+
+  Widget _companyScheduleCard(Strings s, TextTheme t, ZangarColors z) {
+    final days = _companyDays;
+    final byWeekday = <int, ProScheduleDay>{
+      if (days != null)
+        for (final d in days) d.weekday: d,
+    };
+    return ZCard(
+      key: const Key('company-schedule'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s['workingScheduleTitle'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          if (days == null)
+            Text(s['workScheduleNote'], style: t.bodyMedium)
+          else if (days.isEmpty)
+            Text(s['everyDayNote'], style: t.bodyMedium)
+          else
+            for (var wd = 1; wd <= 7; wd++) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(weekdayShort(s.lang, wd), style: t.bodyMedium),
+                  ),
+                  Text(
+                    byWeekday[wd] == null
+                        ? s['closedDay']
+                        : '${byWeekday[wd]!.start}–${byWeekday[wd]!.end}',
+                    style: t.bodyMedium?.copyWith(
+                      color: byWeekday[wd] == null ? z.muted : null,
+                    ),
+                  ),
+                ],
+              ),
+              if (wd < 7) const Divider(height: ZSpace.sm),
+            ],
+          const SizedBox(height: ZSpace.sm),
+          Text(
+            s['workScheduleNote'],
+            key: const Key('work-schedule-note'),
+            style: t.bodySmall?.copyWith(color: z.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _monthGrid(Strings s, TextTheme t, ZangarColors z) {
+    final first = DateTime(_monthCursor.year, _monthCursor.month);
+    final daysInMonth = DateTime(first.year, first.month + 1, 0).day;
+    final leading = first.weekday - 1;
+    final totalCells = leading + daysInMonth;
+    final weeks = (totalCells + 6) ~/ 7;
+    final today = _day(DateTime.now());
+    Widget cell(int index) {
+      final dayNum = index - leading + 1;
+      if (dayNum < 1 || dayNum > daysInMonth) {
+        return const Expanded(child: SizedBox.shrink());
+      }
+      final date = DateTime(first.year, first.month, dayNum);
+      final selected = date == _selected;
+      final hasJobs = _jobsOn(date).isNotEmpty;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(1),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: InkWell(
+              key: Key('schedule-month-day-$dayNum-${first.month}'),
+              borderRadius: BorderRadius.circular(ZSpace.radius),
+              onTap: () => setState(() => _selected = date),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: ZSpace.minTarget),
+                decoration: BoxDecoration(
+                  color: selected ? z.primaryContainer : Colors.transparent,
+                  borderRadius: BorderRadius.circular(ZSpace.radius),
+                  border: Border.all(
+                    color: selected
+                        ? z.primary
+                        : (date == today ? z.outline : Colors.transparent),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$dayNum',
+                      style: t.bodyMedium?.copyWith(
+                        color: selected ? z.onPrimaryContainer : null,
+                        fontWeight: selected || date == today
+                            ? FontWeight.w700
+                            : null,
+                      ),
+                    ),
+                    if (hasJobs)
+                      Container(
+                        width: 6,
+                        height: 6,
+                        margin: const EdgeInsets.only(top: 2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: z.primary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              key: const Key('month-prev'),
+              tooltip: s['scheduleMonth'],
+              onPressed: () => setState(
+                () => _monthCursor = DateTime(first.year, first.month - 1),
+              ),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                monthLabel(s.lang, first),
+                key: const Key('month-range'),
+                textAlign: TextAlign.center,
+                style: t.titleSmall,
+              ),
+            ),
+            IconButton(
+              key: const Key('month-next'),
+              tooltip: s['scheduleMonth'],
+              onPressed: () => setState(
+                () => _monthCursor = DateTime(first.year, first.month + 1),
+              ),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            for (var wd = 1; wd <= 7; wd++)
+              Expanded(
+                child: Text(
+                  weekdayShort(s.lang, wd),
+                  textAlign: TextAlign.center,
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: ZSpace.xs),
+        for (var w = 0; w < weeks; w++)
+          Row(children: [for (var i = 0; i < 7; i++) cell(w * 7 + i)]),
+      ],
+    );
   }
 
   @override
@@ -136,52 +310,83 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               },
             ),
             const SizedBox(height: ZSpace.md),
-            Row(
-              children: [
-                IconButton(
-                  key: const Key('week-prev'),
-                  tooltip: s['scheduleWeek'],
-                  onPressed: () => setState(
-                    () =>
-                        _selected = _selected.subtract(const Duration(days: 7)),
-                  ),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: Text(
-                    '${formatDay(s.lang, weekDays.first)} — ${formatDay(s.lang, weekDays.last)}',
-                    key: const Key('week-range'),
-                    textAlign: TextAlign.center,
-                    style: t.titleSmall,
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: 'week',
+                  label: Text(
+                    s['scheduleWeek'],
+                    key: const Key('schedule-mode-week'),
                   ),
                 ),
-                IconButton(
-                  key: const Key('week-next'),
-                  tooltip: s['scheduleWeek'],
-                  onPressed: () => setState(
-                    () => _selected = _selected.add(const Duration(days: 7)),
+                ButtonSegment(
+                  value: 'month',
+                  label: Text(
+                    s['scheduleMonth'],
+                    key: const Key('schedule-mode-month'),
                   ),
-                  icon: const Icon(Icons.chevron_right),
                 ),
               ],
+              selected: {_mode},
+              onSelectionChanged: (v) => setState(() {
+                _mode = v.first;
+                if (_mode == 'month') {
+                  _monthCursor = DateTime(_selected.year, _selected.month);
+                }
+              }),
             ),
-            Row(
-              children: [
-                for (final d in weekDays)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: _DayChip(
-                        key: Key('schedule-day-${d.day}-${d.month}'),
-                        weekday: weekdayShort(s.lang, d.weekday),
-                        day: d.day,
-                        selected: _day(d) == _selected,
-                        onTap: () => setState(() => _selected = _day(d)),
+            const SizedBox(height: ZSpace.sm),
+            if (_mode == 'week') ...[
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('week-prev'),
+                    tooltip: s['scheduleWeek'],
+                    onPressed: () => setState(
+                      () => _selected = _selected.subtract(
+                        const Duration(days: 7),
                       ),
                     ),
+                    icon: const Icon(Icons.chevron_left),
                   ),
-              ],
-            ),
+                  Expanded(
+                    child: Text(
+                      '${formatDay(s.lang, weekDays.first)} — ${formatDay(s.lang, weekDays.last)}',
+                      key: const Key('week-range'),
+                      textAlign: TextAlign.center,
+                      style: t.titleSmall,
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('week-next'),
+                    tooltip: s['scheduleWeek'],
+                    onPressed: () => setState(
+                      () => _selected = _selected.add(const Duration(days: 7)),
+                    ),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  for (final d in weekDays)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: _DayChip(
+                          key: Key('schedule-day-${d.day}-${d.month}'),
+                          weekday: weekdayShort(s.lang, d.weekday),
+                          day: d.day,
+                          selected: _day(d) == _selected,
+                          onTap: () => setState(() => _selected = _day(d)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ] else
+              _monthGrid(s, t, z),
             const SizedBox(height: ZSpace.md),
             Text(
               '${s['dayJobs']}: ${formatDay(s.lang, _selected)}',
@@ -228,19 +433,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   ),
                 ),
             const SizedBox(height: ZSpace.md),
-            ZCard(
-              key: const Key('work-schedule-note'),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, color: z.muted),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Text(s['workScheduleNote'], style: t.bodyMedium),
-                  ),
-                ],
-              ),
-            ),
+            _companyScheduleCard(s, t, z),
           ],
         ),
       ),

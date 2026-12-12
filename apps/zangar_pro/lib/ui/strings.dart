@@ -344,6 +344,14 @@ class Strings {
       'clientCardTitle': 'Клиент и адрес',
       'clientNote': 'Контактные данные клиента не отображаются в целях безопасности. Маршрут строится по адресу заказа.',
       'openSupport': 'Обратиться в поддержку',
+      'scheduleMonth': 'Месяц',
+      'workingScheduleTitle': 'Рабочий график компании',
+      'closedDay': 'Выходной',
+      'everyDayNote':
+          'Компания не задала отдельные дни: график по часам услуг.',
+      'mapTitle': 'Адрес на карте',
+      'mapNoPoint': 'У адреса нет точки на карте',
+      'mapOpen': 'Показать на карте',
       'customer': 'Клиент',
       'disputeDecidedByControl': 'Решение по спору принимает поддержка ZANGAR после рассмотрения материалов.',
     },
@@ -679,6 +687,13 @@ class Strings {
       'clientCardTitle': 'Клиент және мекенжай',
       'clientNote': 'Қауіпсіздік мақсатында клиент байланыс деректері көрсетілмейді. Бағыт тапсырыс мекенжайы бойынша салынады.',
       'openSupport': 'Қолдау қызметіне хабарласу',
+      'scheduleMonth': 'Ай',
+      'workingScheduleTitle': 'Компанияның жұмыс кестесі',
+      'closedDay': 'Демалыс күні',
+      'everyDayNote': 'Компания жеке күндерді белгілемеген: график қызмет сағаттары бойынша.',
+      'mapTitle': 'Мекенжай картада',
+      'mapNoPoint': 'Мекенжайда карта нүктесі жоқ',
+      'mapOpen': 'Картада көрсету',
       'customer': 'Клиент',
       'disputeDecidedByControl': 'Дау бойынша шешімді ZANGAR қолдауы материалдарды қарағаннан кейін қабылдайды.',
     },
@@ -1014,6 +1029,13 @@ class Strings {
       'clientCardTitle': 'Customer and address',
       'clientNote': 'Customer contact details are hidden for security. Directions use the job address.',
       'openSupport': 'Contact support',
+      'scheduleMonth': 'Month',
+      'workingScheduleTitle': 'Company working schedule',
+      'closedDay': 'Closed',
+      'everyDayNote': 'The company set no specific days: the schedule follows service hours.',
+      'mapTitle': 'Address on the map',
+      'mapNoPoint': 'No map point for this address',
+      'mapOpen': 'Show on map',
       'customer': 'Customer',
       'disputeDecidedByControl':
           'ZANGAR support decides the dispute after reviewing the materials.',
@@ -1094,3 +1116,13 @@ String weekdayShort(String lang, int weekday) => (lang == 'kk'
     : lang == 'en'
     ? weekdaysEn
     : weekdaysRu)[weekday - 1];
+
+/// Month + year header for the schedule month grid (e.g. "Дек 2026").
+String monthLabel(String lang, DateTime t) {
+  final m = (lang == 'kk'
+      ? monthsKk
+      : lang == 'en'
+      ? monthsEn
+      : monthsRu)[t.month - 1];
+  return '${m[0].toUpperCase()}${m.substring(1)} ${t.year}';
+}

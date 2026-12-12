@@ -28,6 +28,19 @@ zangar:
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
   payments:
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
+    # Platform commission in basis points of the order amount (100 bps = 1%), snapshot on each intent.
+    # Default 0 keeps the current DEV behaviour; the client total is amount + commission (see PAYMENTS.md).
+    commission-bps: ${ZANGAR_PAYMENTS_COMMISSION_BPS:0}
+    # HMAC secret for signed PSP webhooks (POST /api/v1/payments/webhooks/{provider}). Empty = webhook
+    # endpoint honestly disabled (503). Never commit a real value; DEV/TEST may use a throw-away one.
+    webhook-secret: ${ZANGAR_PAYMENTS_WEBHOOK_SECRET:}
+  identity-admin:
+    # Account-security screens only (sessions/credentials via Admin REST). Unset = honest 503, never faked.
+    base-url: ${KC_BASE_URL:}
+    realm: ${KC_REALM:}
+    client-id: ${KC_ADMIN_CLIENT_ID:}
+    client-secret: ${KC_ADMIN_CLIENT_SECRET:}
+    edge-secret: ${KC_EDGE_SECRET:}
   geo:
     # No kunde-* keys here on purpose: the custom providers activate only when the properties are PRESENT
     # (env ZANGAR_GEO_KUNDE_SEARCH_URL / ZANGAR_GEO_KUNDE_ROUTING_URL set to the KUNDE Maps platform URLs).

@@ -54,9 +54,9 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 35 | `11.09.52 (2).jpeg` | Language selection | Segmented control + sign-in switcher | Local settings (keystore) | IMPLEMENTED | Immediate switch; dedicated flag screen is presentation-only |
 | 36 | `11.09.52 (3).jpeg` | Theme selection — multi-service preview | — (preview tiles out of scope) | Local settings | IMPLEMENTED | Theme switching works (light/dark/system); Taxi/Food preview tiles are future verticals |
 | 37 | `11.09.52 (4).jpeg` | Theme selection — list variant | Settings segmented control | Local settings | IMPLEMENTED | Same implementation as 36 |
-| 38 | `11.09.52 (5).jpeg` | Security hub | — | No HS endpoints for sessions/credentials | BLOCKED | Needs Identity-facing backend (lane D, V23); passkey exists only in the browser fallback |
-| 39 | `11.09.52 (6).jpeg` | Passkey list | — | Keycloak WebAuthn exists platform-side | BLOCKED | Same backend dependency as 38 |
-| 40 | `11.09.52 (7).jpeg` | Active devices | — | No session-listing endpoint | BLOCKED | Same dependency; geo/IP would be mock unless derived server-side |
+| 38 | `11.09.52 (5).jpeg` | Security hub | `security/security_screen.dart` from the profile menu (sign-in methods, devices; honest unavailable state) | `GET /me/security/credentials` (API 1.33.0 interim seam; Identity SPI is the design-note target transport) | TESTED | `security_test.dart` + backend `AccountSecurityApiTest`; seam disabled (503) until the service-account client is provisioned; phone change stays in the browser required-action flow |
+| 39 | `11.09.52 (6).jpeg` | Passkey list | Passkey rows with remove (confirm) in the hub; empty state honest | `GET|DELETE /me/security/credentials` (password credential protected server-side) | TESTED | Add-passkey is Phase 2 (browser fallback; no SDK WebAuthn) |
+| 40 | `11.09.52 (7).jpeg` | Active devices | Session rows (current badge, clients, IP as returned, started/last-access), terminate one/others with confirmation | `GET|DELETE /me/security/sessions` | TESTED | No geo derived from IP (mock locations never shown); emulator capture pending lane A |
 | 41 | `11.09.52 (8).jpeg` | Support hub | `shell/support_screen.dart` (FAQ + write + list) | Support requests | IMPLEMENTED | Phone/WhatsApp/email quick-help targets are owner-supplied config, not wired |
 | 42 | `11.09.52 (9).jpeg` | Create appeal (attachments) | Support form (text) | Support create | IN_PROGRESS | Attachments work on thread replies (44); creation cannot attach (photos reserve against an existing request); PDF/video unsupported |
 | 43 | `11.09.52 (10).jpeg` | My appeals | Support list in the hub | Support list | TESTED | `support_test`; counts/presentation may differ from the reference (visual sweep) |
@@ -72,11 +72,11 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 ## Summary counts (51 references)
 
 - VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
-- TESTED: 15 (12, 13, 14, 16, 17, 18, 19, 21, 22, 31, 32, 33, 43, 44, 45)
+- TESTED: 18 (12, 13, 14, 16, 17, 18, 19, 21, 22, 31, 32, 33, 38, 39, 40, 43, 44, 45)
 - IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
 - IN_PROGRESS: 3 (20, 42, 49)
 - TODO: 4 (25, 28, 29, 46 — 25/28 deferred by decision, 29 rejected variant)
-- BLOCKED: 4 (38, 39, 40, 47 — all lane D / owner-legal decisions)
+- BLOCKED: 1 (47 — owner/legal retention decision)
 - N/A: 1 (50 collage)
 
 ## Mock inventory (DEV/TEST only, never PROD)

@@ -18,6 +18,7 @@ class OfferService {
     required this.slotMinutes,
     required this.active,
     this.categoryId,
+    this.imageUrl,
   });
   final String id;
   final String title;
@@ -25,6 +26,9 @@ class OfferService {
   final int priceFrom;
   final String masterName;
   final List<String> included;
+
+  /// Short-lived cover URL (first available gallery image, else the legacy cover); null when there is none.
+  final String? imageUrl;
 
   /// "HH:MM" as stored by the server.
   final String workStart;
@@ -72,6 +76,18 @@ class ServicesApiException implements Exception {
   String toString() => 'ServicesApiException($status, $code, $correlationId)';
 }
 
+/// One gallery row of an own service as the server returns it (`PartnerGalleryImage`).
+/// [url] is a short-lived read URL and null when storage is not enabled; [revision] matches
+/// the upload that created the row, so a just-uploaded photo is not shown twice.
+class GalleryImage {
+  const GalleryImage({required this.id, this.url, this.revision, required this.order, required this.available});
+  final String id;
+  final String? url;
+  final String? revision;
+  final int order;
+  final bool available;
+}
+
 /// A presigned upload target for one gallery image (`ImageUpload` in the contract).
 /// [uploadUrl] is a credential: never log or store it.
 class GalleryUpload {
@@ -96,6 +112,12 @@ abstract class ServicesApi {
 
   /// Confirms one uploaded gallery image by its revision.
   Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision});
+
+  /// The own gallery rows in display order, including hidden ones (read side of the upload flow).
+  Future<List<GalleryImage>> gallery(String serviceId);
+
+  /// Hides one gallery image (soft; the row stays with available=false). Idempotent server-side.
+  Future<void> deleteGalleryImage(String serviceId, String imageId);
 }
 
 /// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
@@ -160,6 +182,7 @@ class HttpServicesApi implements ServicesApi {
       slotMinutes: (j['slotMinutes'] as num?)?.toInt() ?? 60,
       active: (j['active'] as bool?) ?? true,
       categoryId: j['categoryId'] as String?,
+      imageUrl: j['imageUrl'] as String?,
     );
   }
 
@@ -200,6 +223,35 @@ class HttpServicesApi implements ServicesApi {
   Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes}) async {
     final body = await _json(() => _req('POST', '/api/v1/partner/services/$serviceId/gallery', {'contentType': contentType, 'sizeBytes': sizeBytes})) as Map<String, dynamic>;
     return GalleryUpload(uploadUrl: body['uploadUrl'] as String, revision: body['revision'] as String);
+  }
+
+  @override
+  Future<List<GalleryImage>> gallery(String serviceId) async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/services/$serviceId/gallery'));
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        GalleryImage(
+          id: j['id'] as String,
+          url: j['url'] as String?,
+          revision: j['revision'] as String?,
+          order: (j['order'] as num?)?.toInt() ?? 0,
+          available: (j['available'] as bool?) ?? true,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> deleteGalleryImage(String serviceId, String imageId) async {
+    final res = await send(() => _req('DELETE', '/api/v1/partner/services/$serviceId/gallery/$imageId')).timeout(timeout);
+    if (res.statusCode == 204 || res.statusCode == 200) return;
+    var code = 'http_${res.statusCode}';
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) code = (p['code'] as String?) ?? code;
+    } on FormatException {
+      // not a problem body: keep the status-based code
+    }
+    throw ServicesApiException(res.statusCode, code);
   }
 
   @override
