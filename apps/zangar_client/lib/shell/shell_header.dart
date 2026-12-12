@@ -1,12 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../checkout/scope.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
+import 'city_api.dart';
+import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
 import 'scope.dart';
 
 class ShellHeader extends StatelessWidget {
   const ShellHeader({super.key});
+
+  Future<void> _openCity(BuildContext context) async {
+    final api = CheckoutScope.of(context).api;
+    final citiesApi = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
+    final scope = ShellScope.of(context);
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => CityPickerScreen(api: citiesApi, lang: Strings.of(context).lang, currentSlug: scope.home.data?.city.slug),
+      ),
+    );
+    if (changed == true) await scope.home.refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +43,8 @@ class ShellHeader extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
+            child: GestureDetector(
+            onTap: () => _openCity(context),
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: ZSpace.md,
@@ -51,6 +68,7 @@ class ShellHeader extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ),
