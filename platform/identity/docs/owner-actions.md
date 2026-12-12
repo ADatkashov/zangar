@@ -53,8 +53,21 @@ Needs a domain on Cloudflare (Access Free covers up to 50 users). Steps:
 3. Block the direct Render hostname for admin paths: in the Render service add the env var `KC_HOSTNAME_ADMIN` is NOT sufficient (verified). Instead enable Cloudflare **Authenticated Origin Pulls** or add a Cloudflare Access service-token header check in front of Render (see `platform/identity/docs/admin-exposure.md`; `tests/test_admin_exposure.py` fails unless the direct Render URL answers 401/403/404 on every admin and management path).
 4. Tell me the hostname and I run the bypass tests; F5 stays OPEN until they pass.
 
-## 4. Optional later
-Real SMS provider (paid): choose from `sms-providers-kazakhstan.md`; nothing is connected today and the fake provider is refused outside local/dev/test.
+## 4. Real OTP delivery (PROD; code ready, activation is yours)
+Two providers are implemented in the SPI (`ZANGAR_SMS_PROVIDER=autocall|mobizon`) but **nothing is connected** and DEV
+keeps `fake` + `DEV_TEST_LOGIN_CODE`. Verified pricing/recommendation: `sms-providers-kazakhstan.md` (2026-12-13
+update); config/env table: `sms-provider-contract.md`. Minimal activation (AutoCall path, ~15 min, no company docs):
+1. Register at https://autocall.kz/en/register with your email/phone, confirm your own number (100 ₸ bonus lands).
+2. Dashboard → API: create a Bearer token scoped to OTP; allow-list the Identity service egress IP if shown.
+3. Render → `zangar-identity` (PROD service) → Environment (secret store, never Git): set `ZANGAR_SMS_PROVIDER=autocall`,
+   `ZANGAR_AUTOCALL_TOKEN=<token>`, `ZANGAR_OTP_CHANNEL=telegram`, `ZANGAR_OTP_CHANNEL_FALLBACK=sms`
+   (or `ZANGAR_OTP_CHANNEL=sms` for SMS-only). Keycloak refuses to start if the token is missing/placeholder.
+4. Top up any small amount (Bronze: SMS 37.3 ₸, Telegram 12 ₸ delivered). Optional: submit brand `ZANGAR` for moderation.
+5. Redeploy, sign in with your real number once, check the audit trail. WhatsApp later: connect your own number via
+   the Meta Embedded Signup in AutoCall + a Billing Hub card (Meta bills ~8.22 ₸/delivered code separately).
+Mobizon alternative: register at mobizon.kz (100 ₸ bonus), enable API + IP allow-list, set `ZANGAR_MOBIZON_API_KEY`
+(and `ZANGAR_SMS_PROVIDER=mobizon`); own-signer Plan 2 (10.4 ₸/verification SMS) needs a contract + ≤30-day operator
+registration + monthly signer fees — only worth it at volume.
 
 ## Update 2026-12-03 (DEV is live)
 - IDENTITY_* variables and the registry credential are NO LONGER needed: the service exists and is deployed (see NEXT_TASK.md).
