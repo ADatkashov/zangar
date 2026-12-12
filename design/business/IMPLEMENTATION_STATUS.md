@@ -23,10 +23,12 @@ repository actually contains, per the owner's own instruction to verify before c
 5. **OTP** is 6 digits from the Keycloak server challenge (AGENTS.md rule); the 4-box
    reference #03 is a visual mock and is not reproduced.
 6. **DEV screenshots:** the dashboard (plan 11) was captured on the emulator with a real
-   DEV login (run 49009115434, artifact 16632096070; light+dark, EN locale of the emulator).
-   It predates the violet-accent change and is re-captured on the accent build; committed
-   copies go to `artifacts/screenshots/home-services/business/{light,dark}/11-home.png`.
-   Every other screen remains below `VERIFIED_ON_DEV` until its own capture exists.
+   DEV login on the accent build (run 49012150430, artifact 16632569998; light+dark, EN
+   locale of the emulator), committed at
+   `artifacts/screenshots/home-services/business/{light,dark}/11-home.png`, and visually
+   compared with ref 11 (matches: greeting, quick actions, metrics, 5 tabs; kept deltas:
+   no revenue KPI — B12, analytics tile opens the today summary). Every other screen
+   remains below `VERIFIED_ON_DEV` until its own capture exists.
 
 Status vocabulary (task §23): `TODO`, `IN_PROGRESS`, `IMPLEMENTED`, `TESTED`,
 `VERIFIED_ON_DEV`, `BLOCKED`. `IMPLEMENTED` here means code exists on the existing
@@ -51,7 +53,7 @@ API 1.27.0 contract and local widget/unit tests pass; it is not device evidence.
 
 | Plan | Screen | Reference | Route / UI state | Status | API | Tests | Limitations |
 |---|---|---|---|---|---|---|---|
-| 11 | Dashboard | ref 11 (A; 12/13 variants) | `ui/overview_screen.dart` tab 0 «Главная» | IMPLEMENTED | `GET /partner/booking-requests`, `/partner/services`, `/partner/specialists` | `ui_test`, `mvp_batch_test` | revenue KPI absent — partner contract has no order price (B12) |
+| 11 | Dashboard | ref 11 (A; 12/13 variants) | `ui/overview_screen.dart` tab 0 «Главная» | VERIFIED_ON_DEV | `GET /partner/booking-requests`, `/partner/services`, `/partner/specialists` | `ui_test`, `mvp_batch_test`; capture run 49012150430 light+dark at `artifacts/screenshots/home-services/business/{light,dark}/11-home.png` | revenue KPI absent — partner contract has no order price (B12); capture locale EN |
 | 12 | Today summary | ref 14 | `ui/today_screen.dart` + dashboard metrics today/need-assignment/need-attention (this batch) | IMPLEMENTED | partner order list | `business_screens_test`, `mvp_batch_test` | no revenue/average check (B12) |
 | 13 | Notifications | ref 15 | shared `NotificationsView` from dashboard bell | IMPLEMENTED | `GET/POST /partner/notifications[/read]` | `ui_test` | no tabs/filters like the mock; push not wired (server feed is the source) |
 
@@ -166,8 +168,14 @@ none of them; every new screen runs on contract 1.27.0 as-is.
   Business violet theme AA pairs).
 - DEV capture: run 49008256595 failed on emulator infra (`Failed to find ColorBuffer` +
   OTP request failure; diagnostic artifact 16631506503 shows the phone-entry screen, sign-in
-  itself untouched by this change). After the capture-labels fix (PR #231), run **49009115434
-  succeeded** against main APK run 49007358421: real post-login light+dark dashboard with
-  fixture data (artifact 16632096070). Those PNGs predate the violet accent PR and are
-  re-captured on the accent build before being committed to `artifacts/screenshots/…`.
-- Not run: owner device acceptance, backend tests (no backend change in these batches).
+  itself untouched by this change). After the capture-labels fix (PR #231), run 49009115434
+  succeeded against main APK run 49007358421 (pre-accent). After the violet-accent PR #232
+  (main `1f8295d`, Business app run 49010728687 success), attempt 49011694212 hit the same
+  emulator renderer loss at the OTP request (diagnostic 16633305973, same phone-entry
+  screen); retry **49012150430 succeeded**: real post-login light+dark dashboard with the
+  `#7025EF` accent and fixture data (7 active / 7 completed / 3 services), artifact
+  16632569998, committed under `artifacts/screenshots/home-services/business/`.
+  Separate DEV APK (artifact `zangar-business-dev-apk` of run 49010728687, file
+  `app-release.apk`): SHA-256 `2165a920792215b921ab89a1f19ba16cc09ecc1fbd55b199d7f63b21083b4752`.
+- Not run: owner device acceptance, backend tests (no backend change in these batches),
+  RU-locale capture, captures of any screen besides the dashboard.
