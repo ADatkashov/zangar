@@ -28,6 +28,13 @@ zangar:
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
   payments:
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
+  identity-admin:
+    # Account-security screens only (sessions/credentials via Admin REST). Unset = honest 503, never faked.
+    base-url: ${KC_BASE_URL:}
+    realm: ${KC_REALM:}
+    client-id: ${KC_ADMIN_CLIENT_ID:}
+    client-secret: ${KC_ADMIN_CLIENT_SECRET:}
+    edge-secret: ${KC_EDGE_SECRET:}
 management:
   endpoints:
     web:

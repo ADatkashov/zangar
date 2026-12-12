@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.31.0
+  version: 1.32.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1623,6 +1623,59 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Home'}}}}
         '400': {description: invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/security/sessions:
+    get:
+      operationId: listMySecuritySessions
+      summary: The signed-in user's active Identity sessions (consumer; 503 identity_admin_not_configured until the admin seam is provisioned)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SecuritySession'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteMyOtherSecuritySessions
+      summary: Ends every session of the signed-in user except the current one (consumer)
+      responses:
+        '204': {description: Ended}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/me/security/sessions/{sessionId}:
+    delete:
+      operationId: deleteMySecuritySession
+      summary: Ends one session of the signed-in user (consumer)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Ended}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/me/security/credentials:
+    get:
+      operationId: listMySecurityCredentials
+      summary: The signed-in user's sign-in credentials metadata (consumer; never credential data)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SecurityCredential'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/me/security/credentials/{credentialId}:
+    delete:
+      operationId: deleteMySecurityCredential
+      summary: Removes one non-password credential of the signed-in user (consumer; the password-type sign-in credential is protected with 409)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Removed}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
   /api/v1/me/favorites:
     get:
       operationId: listMyFavoriteServices
@@ -2254,6 +2307,24 @@ components:
         rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
         reviewCount: {type: integer, format: int64, minimum: 0}
         imageUrl: {type: [string, 'null'], format: uri}
+    SecuritySession:
+      type: object
+      required: [id, ipAddress, startedAt, lastAccessAt, clients, current]
+      properties:
+        id: {type: string, format: uuid}
+        ipAddress: {type: [string, 'null']}
+        startedAt: {type: [string, 'null'], format: date-time}
+        lastAccessAt: {type: [string, 'null'], format: date-time}
+        clients: {type: array, items: {type: string}}
+        current: {type: boolean}
+    SecurityCredential:
+      type: object
+      required: [id, type, label, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        label: {type: [string, 'null']}
+        createdAt: {type: [string, 'null'], format: date-time}
     ClientCatalogPage:
       type: object
       required: [city, filters, items, hasMore]
