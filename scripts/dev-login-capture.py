@@ -217,6 +217,77 @@ def _tap_tab(package, labels, ready, description, seconds=90):
         wait_for(package, ready, description + " screen", seconds)
 
 
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"}
+PRO_JOB_DONE = {"Заказ успешно завершён"}
+PRO_ESTIMATE_PENDING_PREFIX = "Клиент ещё не ответил по цене"
+
+
+def pro_primary_action(tree):
+    """The primary next-step button of the open Pro job (RU labels; the flow forces ru-RU)."""
+    return labelled(tree, PRO_ACTION_LABELS)
+
+
+def pro_first_job(tree):
+    """The first fixture job card title in the orders list (titles carry the '· DEV' marker)."""
+    return next(
+        (node for node in tree if "· DEV" in (node.get("text") or "")),
+        None,
+    )
+
+
+def capture_pro_lifecycle(package, output):
+    """Real UI E2E for Pro: open the first fixture job and drive every primary action
+    (accept -> depart -> arrive -> start -> complete) through its confirmation dialog
+    on the running app against live DEV, ending at the completion success screen.
+    Screenshots: e2e-job, e2e-step-N after each confirmed action, e2e-done, e2e-orders."""
+    orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
+
+    def screen(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(5)
+    _tap_tab(
+        package,
+        orders_labels,
+        lambda tree: _any_text_startswith(tree, "Все ") is not None
+        or labelled(tree, {"Нет назначенных заказов"}) is not None,
+        "Pro E2E orders",
+    )
+    time.sleep(3)
+    job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 120)
+    tap(job)
+    time.sleep(2)
+    wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E job screen", 90)
+    capture_png(screen("e2e-job"))
+
+    completed = False
+    for step in range(1, 7):
+        tree = nodes(package)
+        if labelled(tree, PRO_JOB_DONE) is not None:
+            completed = True
+            break
+        if _any_text_startswith(tree, PRO_ESTIMATE_PENDING_PREFIX) is not None:
+            raise RuntimeError("Pro E2E blocked: an open estimate awaits the customer on this fixture job")
+        action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
+        tap(action)
+        time.sleep(2)
+        confirm = wait_for(package, lambda t: labelled(t, {"Подтвердить"}), f"Pro E2E step {step} confirmation", 60)
+        tap(confirm)
+        time.sleep(4)
+        capture_png(screen(f"e2e-step-{step}"))
+        if labelled(nodes(package), PRO_JOB_DONE) is not None:
+            completed = True
+            break
+    if not completed:
+        raise RuntimeError("Pro E2E did not reach the completion success screen")
+    capture_png(screen("e2e-done"))
+    back = wait_for(package, lambda t: labelled(t, {"К заказам"}), "Pro E2E back to orders", 60)
+    tap(back)
+    time.sleep(3)
+    capture_png(screen("e2e-orders"))
+
+
 def capture_pro_screens(package, output):
     """Pro landing sweep: dashboard, orders, schedule and profile in light and dark themes."""
     orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
@@ -924,7 +995,7 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -979,6 +1050,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
                 "Russian navigation",
             )
+
+        if verify_pro_lifecycle:
+            capture_pro_lifecycle(package, output)
+            return
 
         if verify_pro:
             capture_pro_screens(package, output)
@@ -1047,10 +1122,13 @@ if __name__ == "__main__":
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
+    parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
     args = parser.parse_args()
-    if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro):
+    if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-business requires the Business role and a separate capture")
-    if args.verify_pro and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_business):
+    if args.verify_pro_lifecycle and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_business or args.verify_pro or args.verify_new_screens):
+        parser.error("--verify-pro-lifecycle requires the Pro role and a separate capture")
+    if args.verify_pro and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_business or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-pro requires the Pro role and a separate capture")
     if args.verify_orders and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout):
         parser.error("--verify-orders requires the Client role and a separate capture")
@@ -1064,10 +1142,10 @@ if __name__ == "__main__":
         parser.error("--verify-details requires the Client role and a separate capture")
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
-    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business):
+    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

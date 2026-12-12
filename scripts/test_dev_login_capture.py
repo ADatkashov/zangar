@@ -72,6 +72,27 @@ class DeviceCaptureTest(unittest.TestCase):
         payable_completed_card = capture_script["payable_completed_card"]
         self.assertIs(payable_completed_card(list(tree)), tree[7])
 
+    def test_pro_primary_action_matches_each_lifecycle_label(self):
+        pro_primary_action = capture_script["pro_primary_action"]
+        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"):
+            tree = ElementTree.fromstring(
+                f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
+            )
+            self.assertIs(pro_primary_action(list(tree)), tree[1], label)
+        tree = ElementTree.fromstring("""<hierarchy><node text="Отказаться"/></hierarchy>""")
+        self.assertIsNone(pro_primary_action(list(tree)))
+
+    def test_pro_first_job_finds_the_dev_marker_title(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node text="Заказы"/>
+              <node text="Замена розетки · DEV"/>
+              <node text="Прочистка сифона · DEV"/>
+            </hierarchy>"""
+        )
+        self.assertIs(capture_script["pro_first_job"](list(tree)), tree[1])
+        self.assertIsNone(capture_script["pro_first_job"]([tree[0]]))
+
 
 if __name__ == "__main__":
     unittest.main()
