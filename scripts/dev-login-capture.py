@@ -267,6 +267,100 @@ def capture_pro_screens(package, output):
     sweep(dark=True)
 
 
+BUSINESS_ORDERS_TAB = {"Заказы", "Orders", "Тапсырыстар"}
+BUSINESS_SEARCH_HINTS = {
+    "Search by number, service or address",
+    "Поиск по номеру, услуге или адресу",
+    "Нөмір, қызмет немесе мекенжай бойынша іздеу",
+}
+BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет"}
+BUSINESS_HISTORY = {"Order history", "История заказа", "Тапсырыс тарихы"}
+BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
+
+
+def _swipe_until_found(package, match, description, attempts=8):
+    """Scroll a lazy list until [match] renders, then return its node."""
+    for attempt in range(attempts):
+        node = match(nodes(package))
+        if node is not None:
+            return node
+        adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+        time.sleep(1)
+    raise RuntimeError(f"Timed out waiting for {description}")
+
+
+def capture_business_screens(package, output):
+    """Business sweep: orders list, an order detail with its server history, and the partner disputes list (light, plus dark orders)."""
+    try:
+        _business_flow(package, output)
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
+
+
+def _business_flow(package, output):
+    def screen(name, dark=False):
+        base = output.stem.replace("-home", "-" + name)
+        return output.with_name(base + ("-dark" if dark else "") + output.suffix)
+
+    def orders_ready(tree):
+        return labelled(tree, BUSINESS_SEARCH_HINTS) or containing(tree, "Z-") or labelled(tree, BUSINESS_EMPTY_ORDERS)
+
+    def open_first_order():
+        card = wait_for(package, lambda tree: containing(tree, "Z-"), "a Business order card", 60)
+        tap(card)
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, {"Request", "Заказ", "Тапсырыс"}),
+            "Business order details",
+            60,
+        )
+
+    def back():
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(5)
+    _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
+    time.sleep(3)
+    capture_png(screen("orders"))
+    open_first_order()
+    time.sleep(3)
+    _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history")
+    time.sleep(2)
+    capture_png(screen("order-detail"))
+    back()
+    _tap_tab(
+        package,
+        {"Профиль", "Profile"},
+        lambda tree: labelled(tree, {"Company account", "Аккаунт компании", "Компания аккаунты"}),
+        "Business profile",
+    )
+    time.sleep(2)
+    entry = _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry")
+    tap(entry)
+    time.sleep(2)
+    wait_for(
+        package,
+        lambda tree: labelled(tree, {"All", "Все", "Барлығы"})
+        or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}),
+        "Business disputes screen",
+        60,
+    )
+    time.sleep(3)
+    capture_png(screen("disputes"))
+    back()
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(5)
+    _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
+    time.sleep(3)
+    capture_png(screen("orders", dark=True))
+    print("Business screens captured (orders, order detail with history, disputes)", flush=True)
+
+
 def verify_client_favorites(package):
     """Verify DEV writes by reloading Home in a fresh app process."""
     def reload_home():
@@ -744,7 +838,7 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -804,6 +898,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_pro_screens(package, output)
             return
 
+        if verify_business:
+            capture_business_screens(package, output)
+            return
+
         if verify_city:
             capture_client_city(package, output.with_name(output.stem.replace("-home", "-city") + output.suffix))
             return
@@ -857,8 +955,11 @@ if __name__ == "__main__":
     parser.add_argument("--verify-city", action="store_true")
     parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
+    parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     args = parser.parse_args()
-    if args.verify_pro and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay):
+    if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro):
+        parser.error("--verify-business requires the Business role and a separate capture")
+    if args.verify_pro and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_business):
         parser.error("--verify-pro requires the Pro role and a separate capture")
     if args.verify_orders and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout):
         parser.error("--verify-orders requires the Client role and a separate capture")
@@ -873,7 +974,7 @@ if __name__ == "__main__":
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
