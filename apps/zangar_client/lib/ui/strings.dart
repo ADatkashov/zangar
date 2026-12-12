@@ -68,6 +68,9 @@ class Strings {
       'refreshedAt': 'Сессия обновлена в',
       'refreshFailed': 'Не удалось обновить сейчас. Сессия сохранена, попробуйте позже.',
       'logout': 'Выйти',
+      'logoutTitle': 'Выйти из аккаунта?',
+      'logoutBody': 'Вы выйдете из текущего аккаунта на этом устройстве. Заказы, избранное и адреса не удалятся — они привязаны к аккаунту, а не к устройству.',
+      'logoutConfirm': 'Выйти',
       'env': 'Окружение',
     },
     'kk': {
@@ -121,6 +124,9 @@ class Strings {
       'refreshedAt': 'Сеанс жаңартылды:',
       'refreshFailed': 'Қазір жаңарту мүмкін болмады. Сеанс сақталған, кейінірек көріңіз.',
       'logout': 'Шығу',
+      'logoutTitle': 'Аккаунттан шығасыз ба?',
+      'logoutBody': 'Сіз осы құрылғыдағы ағымдағы аккаунттан шығасыз. Тапсырыстар, таңдаулылар және мекенжайлар жойылмайды — олар құрылғыға емес, аккаунтқа байланысты.',
+      'logoutConfirm': 'Шығу',
       'env': 'Орта',
     },
     'en': {
@@ -174,6 +180,9 @@ class Strings {
       'refreshedAt': 'Session refreshed at',
       'refreshFailed': 'Could not refresh now. The session is kept, try again later.',
       'logout': 'Sign out',
+      'logoutTitle': 'Sign out?',
+      'logoutBody': 'You will sign out of the current account on this device. Your orders, favorites and addresses are not deleted — they belong to the account, not the device.',
+      'logoutConfirm': 'Sign out',
       'env': 'Environment',
     },
   };

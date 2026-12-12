@@ -61,7 +61,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 42 | `11.09.52 (9).jpeg` | Create appeal (attachments) | Support form (text) | Support create | IN_PROGRESS | Attachments work on thread replies (44); creation cannot attach (photos reserve against an existing request); PDF/video unsupported |
 | 43 | `11.09.52 (10).jpeg` | My appeals | Support list in the hub | Support list | TESTED | `support_test`; counts/presentation may differ from the reference (visual sweep) |
 | 44 | `11.09.52 (11).jpeg` | Appeal details (correspondence thread) | `disputes/thread_screens.dart` (`SupportThreadScreen`) | Thread API 1.27.0 (V22) | TESTED | `threads_test.dart` widget (opening + answer + reply); emulator capture pending the lane-A script |
-| 45 | `11.09.52 (12).jpeg` | Logout confirmation | Direct logout in profile | `zangar_identity` logout | IN_PROGRESS | Confirmation dialog not built yet (next small slice) |
+| 45 | `11.09.52 (12).jpeg` | Logout confirmation | Confirmation dialog in profile (cancel keeps the session; confirm clears local caches and signs out) | `zangar_identity` logout | TESTED | `ui_test` full path covers cancel (no logout call) and confirm; `shell_test` covers the address-book clear |
 | 46 | `11.09.52 (13).jpeg` | Logged-out screen | — | n/a | TODO | Presentation only; the sign-in screen is what shows after logout |
 | 47 | `11.09.52 (14).jpeg` | Delete account | — | No deletion endpoint | BLOCKED | Owner/legal decision required (order history, reviews, disputes, Identity user retention) — lane D |
 | 48 | `11.09.52 (15).jpeg` | Empty orders state | Orders empty states | Orders list | IMPLEMENTED | Widget tests; "All" tab variant differs (see 23) |
@@ -72,9 +72,9 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 ## Summary counts (51 references)
 
 - VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
-- TESTED: 13 (12, 13, 14, 16, 17, 18, 19, 21, 22, 32, 33, 43, 44)
+- TESTED: 14 (12, 13, 14, 16, 17, 18, 19, 21, 22, 32, 33, 43, 44, 45)
 - IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
-- IN_PROGRESS: 5 (20, 31, 42, 45, 49)
+- IN_PROGRESS: 4 (20, 31, 42, 49)
 - TODO: 4 (25, 28, 29, 46 — 25/28 deferred by decision, 29 rejected variant)
 - BLOCKED: 4 (38, 39, 40, 47 — all lane D / owner-legal decisions)
 - N/A: 1 (50 collage)

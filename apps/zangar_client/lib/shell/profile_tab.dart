@@ -32,6 +32,30 @@ class ProfileTab extends StatelessWidget {
     return api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
   }
 
+  /// Ref 45: sign-out asks first. Only an explicit confirmation clears the local account data and
+  /// signs out; dismissing the dialog keeps the session untouched.
+  Future<void> _logout(BuildContext context) async {
+    final s = Strings.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s['logoutTitle']),
+        content: Text(s['logoutBody']),
+        actions: [
+          TextButton(key: const Key('logout-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
+          FilledButton(key: const Key('logout-confirm'), onPressed: () => Navigator.of(context).pop(true), child: Text(s['logoutConfirm'])),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final scope = ShellScope.of(context);
+    scope.profile.clear();
+    scope.notifications.clear();
+    scope.support.clear();
+    await scope.addresses.clear(); // the next person on a shared phone must not see these
+    await controller.logout();
+  }
+
   Future<void> _editName(BuildContext context, UserProfile profile) => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -94,14 +118,7 @@ class ProfileTab extends StatelessWidget {
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('logout'),
-            onPressed: () async {
-              final scope = ShellScope.of(context);
-              scope.profile.clear();
-              scope.notifications.clear();
-              scope.support.clear();
-              await scope.addresses.clear(); // the next person on a shared phone must not see these
-              await c.logout();
-            },
+            onPressed: () => _logout(context),
             child: Text(s['logout']),
           ),
           const SizedBox(height: ZSpace.lg),
