@@ -25,8 +25,9 @@ class BookingRepository {
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
     private final JdbcClient jdbc;
+    private final PhotoStorage storage;
 
-    BookingRepository(JdbcClient jdbc) { this.jdbc = jdbc; }
+    BookingRepository(JdbcClient jdbc, PhotoStorage storage) { this.jdbc = jdbc; this.storage = storage; }
 
     static String iso(OffsetDateTime t) { return t.atZoneSameInstant(ZONE).toOffsetDateTime().format(ISO); }
 
@@ -56,7 +57,17 @@ class BookingRepository {
 
     // ---- offers ------------------------------------------------------------------------------------------------
 
-    private static ServiceView offerRow(ResultSet rs, int n) throws SQLException {
+    /** Short-lived cover URL; null when storage is not enabled or no cover exists - never the raw key dressed as a URL. */
+    private String coverUrl(String key) {
+        if (key == null) return null;
+        try {
+            return storage.viewUrl(key).url();
+        } catch (com.zangar.homeservices.web.ApiException e) {
+            return null;
+        }
+    }
+
+    private ServiceView offerRow(ResultSet rs, int n) throws SQLException {
         String included = rs.getString("included");
         List<String> items = included.isEmpty() ? List.of() : Arrays.asList(included.split("\n"));
         BigDecimal rating = rs.getBigDecimal("rating");
@@ -64,11 +75,13 @@ class BookingRepository {
                 rs.getInt("price_from"), rs.getString("currency").trim(), rs.getString("city"),
                 new Master(rs.getString("master_name"), rs.getString("master_photo_url"), rating, rs.getInt("reviews")),
                 items, new Hours(rs.getObject("work_start", LocalTime.class).toString(), rs.getObject("work_end", LocalTime.class).toString()),
-                rs.getInt("slot_minutes"), rs.getBoolean("active"), rs.getObject("category_id", UUID.class));
+                rs.getInt("slot_minutes"), rs.getBoolean("active"), rs.getObject("category_id", UUID.class),
+                coverUrl(rs.getString("cover_key")));
     }
 
     private static final String OFFER_COLUMNS = "id, title, summary, price_from, currency, city, master_name, master_photo_url, "
-            + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id";
+            + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id, "
+            + "coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = service_offer.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), image_key) AS cover_key";
 
     UUID createOffer(UUID partnerId, CreateOffer o) {
         UUID id = UUID.randomUUID();
@@ -137,17 +150,17 @@ class BookingRepository {
 
     List<ServiceView> activeOffers(String city, UUID category) {
         return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
-                .param("c", city).param("cat", category).query(BookingRepository::offerRow).list();
+                .param("c", city).param("cat", category).query(this::offerRow).list();
     }
 
     Optional<ServiceView> activeOffer(UUID id) {
         return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND id = :id").param("id", id)
-                .query(BookingRepository::offerRow).optional();
+                .query(this::offerRow).optional();
     }
 
     List<ServiceView> offersOf(UUID partnerId) {
         return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE partner_id = :p ORDER BY created_at, id")
-                .param("p", partnerId).query(BookingRepository::offerRow).list();
+                .param("p", partnerId).query(this::offerRow).list();
     }
 
     /** Soft removal: the runtime role has no DELETE. Scoped to the partner; the catalog only lists active offers. */
@@ -182,7 +195,7 @@ class BookingRepository {
 
     Optional<ServiceView> offerOf(UUID partnerId, UUID id) {
         return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE id = :id AND partner_id = :p")
-                .param("id", id).param("p", partnerId).query(BookingRepository::offerRow).optional();
+                .param("id", id).param("p", partnerId).query(this::offerRow).optional();
     }
 
     Optional<Offer> offerForBooking(UUID id) {

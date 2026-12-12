@@ -22,6 +22,9 @@ class FakeServices implements ServicesApi {
   final calls = <String>[];
   final galleryRequests = <String>[];
   final galleryConfirmed = <String>[];
+  List<GalleryImage> galleryData = const [];
+  Object? galleryListError;
+  final galleryDeleted = <String>[];
 
   @override
   Future<List<ServiceCategory>> categories() async => const [ServiceCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical')];
@@ -64,6 +67,18 @@ class FakeServices implements ServicesApi {
   Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision}) async {
     galleryConfirmed.add('$serviceId:$revision:$contentType:$sizeBytes');
     if (galleryError != null) throw galleryError!;
+  }
+
+  @override
+  Future<List<GalleryImage>> gallery(String serviceId) async {
+    if (galleryListError != null) throw galleryListError!;
+    return List.of(galleryData);
+  }
+
+  @override
+  Future<void> deleteGalleryImage(String serviceId, String imageId) async {
+    galleryDeleted.add('$serviceId:$imageId');
+    galleryData = [for (final g in galleryData) if (g.id != imageId) g];
   }
 
   @override
@@ -276,7 +291,7 @@ void main() {
 
     await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
-    expect(find.textContaining('не отображаются'), findsOneWidget);
+    expect(find.textContaining('не отображаются'), findsNothing); // read side exists since API 1.32.0: no stale note
     await t.tap(find.byKey(const Key('svc-photos-add')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-photo-preview-0')), findsOneWidget);
@@ -292,6 +307,42 @@ void main() {
     expect(find.text('Загружено'), findsOneWidget);
     expect(find.byKey(const Key('svc-photo-remove-0')), findsNothing);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('photos: existing gallery loads from the server and deletes only after confirmation', (t) async {
+    final api = FakeServices([offer()])
+      ..galleryData = const [
+        GalleryImage(id: 'g1', url: 'https://storage.test/view/g1', revision: 'bbbbbbbbbbbb', order: 0, available: true),
+        GalleryImage(id: 'g2', revision: 'cccccccccccc', order: 1, available: false),
+      ];
+    t.view.physicalSize = const Size(400, 1000) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: FakePhotoUploader()),
+    ));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('svc-gallery-g1')), findsOneWidget); // available row renders
+    expect(find.byKey(const Key('svc-gallery-g2')), findsNothing); // hidden row is not offered for deletion again
+    await t.ensureVisible(find.byKey(const Key('svc-gallery-delete-g1')));
+    await t.tap(find.byKey(const Key('svc-gallery-delete-g1')));
+    await t.pumpAndSettle();
+    expect(find.text('Убрать фотографию?'), findsOneWidget);
+    await t.tap(find.text('Назад'));
+    await t.pumpAndSettle();
+    expect(api.galleryDeleted, isEmpty); // cancel sends nothing
+    await t.tap(find.byKey(const Key('svc-gallery-delete-g1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('svc-gallery-delete-confirm')));
+    await t.pumpAndSettle();
+    expect(api.galleryDeleted, ['o1:g1']);
+    expect(find.byKey(const Key('svc-gallery-g1')), findsNothing);
   });
 
   testWidgets('photos: an invalid pick is rejected locally and a failed PUT explains itself', (t) async {

@@ -85,12 +85,12 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 
 | Plan | Screen | Reference | Route / UI state | Status | API | Tests | Limitations |
 |---|---|---|---|---|---|---|---|
-| 29 | My services list | ref 33 | `ui/services_screen.dart` | IMPLEMENTED | `GET /partner/services` | `services_test` | no cover photos in partner view (B7 read side) |
+| 29 | My services list | ref 33 | `ui/services_screen.dart` with cover image | IMPLEMENTED | `GET /partner/services` (+`imageUrl`, combined API 1.33.0) | `services_test`; `ServiceDetailsApiTest` | cover URL is short-lived; null without storage |
 | 30 | Search/filter services | refs 45–46 | categories browser with search + counts | IMPLEMENTED | `GET /partner/categories` + services | `business_screens_test` | category icons generic |
 | 31 | Add service (category step) | ref 34 | `ServiceFormScreen` category field | IMPLEMENTED | `POST /partner/services` | `services_test` | single form, not a 5-step wizard |
 | 32 | Add service (main info) | ref 35 | same form | IMPLEMENTED | same | `services_test` | — |
 | 33 | Add service (price & options) | ref 36 | same form (integer KZT) | IMPLEMENTED | same | `services_test` | «тип услуги» has no backend field |
-| 34 | Add service (photos) | ref 37 | `ui/service_photos.dart` on existing service | IMPLEMENTED (partial) | gallery reserve/PUT/confirm | `services_test` | photos only after creation (no service id before); read side BLOCKED (B7) |
+| 34 | Add service (photos) | ref 37 | `ui/service_photos.dart` on existing service: existing gallery + delete, session uploads deduped by revision | IMPLEMENTED | gallery reserve/PUT/confirm + `GET`/`DELETE /partner/services/{id}/gallery[/{imageId}]` (combined API 1.33.0) | `services_test`; `ServiceDetailsApiTest` | photos only after creation (no service id before); no unhide endpoint (re-upload instead); not yet deployed/captured |
 | 35 | Review & publish / published / edit / deactivate | refs 38–44 | form + `ServicePublishedScreen` + deactivate sheet | IMPLEMENTED | create/update/activate/deactivate | `services_test` | service statistics BLOCKED (B8); moderation status has no backend field |
 
 ## Section 5 — Team (plan 36–43 → refs 47–56, 65–68)
@@ -153,20 +153,22 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 
 Closed in API 1.30.0: B4 partner timeline (`GET /partner/booking-requests/{id}/events`),
 B6 partner disputes list (`GET /partner/disputes`), B12 price snapshot fields on the
-partner view. Half-closed by deliberate privacy rule: B5 (initiator shipped, consumer
+partner view. Closed in combined API 1.33.0: B7 service gallery read side + soft-hide delete +
+`Service.imageUrl` cover. Half-closed by deliberate privacy rule: B5 (initiator shipped, consumer
 free-text reason stays consumer-only until an owner privacy decision). Still open:
-B1 decision deadline, B2 customer contact privacy, B3 decline reasons, B7 service
-gallery read side, B8 service stats, B9 specialist profile fields, B10 per-specialist
+B1 decision deadline, B2 customer contact privacy, B3 decline reasons,
+B8 service stats, B9 specialist profile fields, B10 per-specialist
 schedule, B11 specialist aggregates, B13 employee invite, B14 partner profile edit.
 Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **94 passed, 2 skipped** (pre-existing skips), including 10 tests in
+- `flutter test`: **95 passed, 2 skipped** (pre-existing skips), including 10 tests in
   `test/mvp_batch_test.dart` (5-tab shell, dashboard quick actions/metrics, queue
   filters+search, offline state, reviews aggregation/empty, 320dp/200% dark layout,
-  Business violet theme AA pairs, order price/cancelled-by/history, disputes list/filter).
+  Business violet theme AA pairs, order price/cancelled-by/history, disputes list/filter)
+  and the services gallery load/delete cases in `services_test.dart`.
 - Backend: full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (Testcontainers
   PostgreSQL), including new `PartnerContractsApiTest` and `ContractDriftTest` at 197
   operations / API 1.30.0. No migration in this batch. **Not deployed to DEV yet** — the

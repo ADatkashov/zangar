@@ -4,6 +4,9 @@ Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
 UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
+Gallery batch (branch `feat/business-gallery-read`, combined API 1.33.0, 202 operations after #246, no migration): B7 closed — partner
+gallery read side (`GET /partner/services/{id}/gallery`), soft-hide delete, and `ServiceView.imageUrl` cover on
+partner/consumer service views (see rows 33/37/40/46).
 Partner-contracts batch (branch `feat/business-partner-contracts`, Home Services API 1.30.0, 197 operations, no migration):
 B4 partner timeline, B5 cancelled-by (reason stays consumer-only), B6 partner disputes list and B12 price snapshot landed
 end-to-end (backend + Flutter + tests); see rows 11/14/16/24/29/30/31 and the blocker table. Not yet deployed to DEV.
@@ -41,8 +44,8 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 29 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 42, 43, 45, 46, 47, 48 |
-| UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 32, 34-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
+| BACKEND_INTEGRATED | 30 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 42, 43, 45, 46, 47, 48 |
+| UI_IMPLEMENTED | 20 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
 | NOT_STARTED | 1 | 17 |
 | BLOCKED | 7 | 41, 51-53, 63, 65, 68 |
 | IN_PROGRESS | 0 | — |
@@ -104,11 +107,11 @@ clarification" are not counted as work in the queue.
 
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
-| 33 | `11.19.37.jpeg` | My services list | `ui/services_screen.dart` | `GET /partner/services` | BACKEND_INTEGRATED | `services_test` | No cover photos in the cards (partner `Service` exposes no image URL) and no category grouping in this list. |
+| 33 | `11.19.37.jpeg` | My services list | `ui/services_screen.dart` (cover image on the card since the gallery batch) | `GET /partner/services` (`Service.imageUrl`, combined API 1.33.0) | BACKEND_INTEGRATED | `services_test` | Cover is the first available gallery image (else the legacy cover), short-lived URL, null without storage. No category grouping in this list (categories browser is ref 45). |
 | 34 | `11.19.37 (1).jpeg` | Add service — step 1: category | `ServiceFormScreen` category dropdown; new categories browser (ref 45) | `GET /partner/categories` | UI_IMPLEMENTED | `services_test` category test; `business_screens_test` categories | Single-form flow, not the 5-step wizard. Category icons are generic. |
 | 35 | `11.19.37 (2).jpeg` | Add service — step 2: main info | same form | `POST /partner/services` | UI_IMPLEMENTED | `services_test` create test | Wizard steps are collapsed into one form. |
 | 36 | `11.19.37 (3).jpeg` | Add service — step 3: price & options | same form (price, included, hours, slot, master name) | same | UI_IMPLEMENTED | `services_test` | "Тип услуги" (at home / in salon) has no backend field. |
-| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | `ui/service_photos.dart` section in the edit form of an existing service (local previews of this session's picks, upload button); the add form only notes that photos follow creation | `POST /partner/services/{id}/gallery` (reserve) + presigned PUT + `POST .../gallery/confirm`, JPEG/PNG/WebP ≤ 2 MiB (`ImageSpec`); partner `Service` view still exposes no image URL | UI_IMPLEMENTED | `services_test` photos cases (pick/reserve/PUT/confirm, invalid pick, failed PUT) + gallery wire-format and unauthenticated-PUT unit tests | Upload half only: a service id exists only after creation, so wizard step-4 ordering is not implemented; earlier gallery photos are not listed (read side BLOCKED, B7) and uploaded tiles cannot be removed (no delete endpoint). No DEV capture. |
+| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | `ui/service_photos.dart` section in the edit form of an existing service: existing gallery loads with thumbnails and soft-hide delete (confirmation dialog), session picks upload as before; a just-uploaded photo is deduped against the server rows by revision | `POST .../gallery` reserve + presigned PUT + `POST .../gallery/confirm`; **read side closed (combined API 1.33.0):** `GET /partner/services/{id}/gallery` (all rows incl. hidden, short-lived URLs) + `DELETE .../gallery/{imageId}` (soft-hide, idempotent); `Service.imageUrl` cover | BACKEND_INTEGRATED | `services_test` photos cases incl. existing-gallery load/delete-after-confirm; `ServiceDetailsApiTest.partnerGalleryReadSideListsCoverAndHidesImages` | A service id exists only after creation, so wizard step-4 ordering is still not implemented; hidden rows stay hidden in the UI (no unhide/restore endpoint — re-upload to bring a photo back). No DEV capture of the edit form yet (deploy pending). |
 | 38 | `11.19.38.jpeg` | Add service — step 5: review & publish | form save | `POST /partner/services` | UI_IMPLEMENTED | `services_test` | No separate review step; the form is the review. |
 | 39 | `11.19.38 (1).jpeg` | Service published (success) | `ServicePublishedScreen` pushed by the services list and the category list after `POST /partner/services` returns the created row | server-created `Service` (title/summary/price/active) | UI_IMPLEMENTED | `services_test` create case; `business_screens_test` categories case | Confirmation shows the server row (no gallery/master card, B7) with "back to services" and "edit" actions; the list reloads underneath. The reference file itself shows the published service details. No DEV capture. |
 | 40 | `11.19.38 (2).jpeg` | Service details | card + edit form | partner service view | UI_IMPLEMENTED | `services_test` | No gallery, no master card, no rating; reference file mapping in the 40-42 range is ambiguous (D3). |
@@ -178,7 +181,7 @@ clarification" are not counted as work in the queue.
 | B4 | Partner order timeline (refs 24, 29) | **Closed (API 1.30.0):** `GET /partner/booking-requests/{id}/events` → `[{action, fromStatus, toStatus, actorRole, at}]`, cross-tenant 404. Event details/subjects never leave the service. |
 | B5 | Cancellation details (ref 30) | **Half-closed (API 1.30.0):** `PartnerBookingRequest.cancelledBy` shipped. `cancelReason` deliberately **not** shipped: the existing server rule keeps the consumer's free-text reason consumer-only; exposing it needs an owner privacy decision, not a coding guess. |
 | B6 | Partner disputes (refs 31, 32) | **List closed (API 1.30.0):** `GET /partner/disputes?status=` (no cursor/counts field; limit 200 like other partner lists). Per-dispute thread/attachments remain consumer/control surfaces; the partner reads them per order. |
-| B7 | Service images read side (refs 37, 46) | `PartnerService.imageUrl`/`gallery: [{id, url}]` (short-lived, like the specialist photo). The upload half (reserve/presigned PUT/confirm) is already wired in the app; only the read side — and a gallery delete — are missing. |
+| B7 | Service images read side (refs 37, 46) | **Closed (combined API 1.33.0):** `Service.imageUrl` cover on service views + `GET /partner/services/{id}/gallery` → `[{id,url,revision,order,available}]` + `DELETE .../gallery/{imageId}` soft-hide. Consumer catalog invisibility of hidden rows verified in tests. |
 | B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
 | B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
@@ -201,6 +204,12 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Gallery batch (2026-12-12): backend full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (incl. new
+  `partnerGalleryReadSideListsCoverAndHidesImages`: partner list/get/delete, cover falls back correctly, hidden
+  rows invisible to consumers, cross-tenant 404, consumer 403; `ContractDriftTest` at 202 / combined API 1.33.0).
+  Flutter: `flutter analyze --fatal-infos` clean, `flutter test` **95 passed, 2 skipped** (existing-gallery load +
+  delete-after-confirmation widget case). **Not deployed yet** — needs image publish + deploy like the previous
+  batch before any DEV capture of the services screens.
 - Backend (partner-contracts batch, local PostgreSQL via Testcontainers): full `./gradlew --no-daemon test` —
   **BUILD SUCCESSFUL** (2026-12-12), including the new `PartnerContractsApiTest` (price snapshot, cancelledBy for
   business/consumer cancellations with the reason absent from the partner payload, tenant-scoped timeline with
