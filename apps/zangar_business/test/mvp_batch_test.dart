@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_business/app.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'ui_test.dart' show FakeApi, pump;
 
@@ -20,7 +22,27 @@ Order namedOrder(OrderStatus status, String id, String title, {String? specialis
       orderNumber: number,
     );
 
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final lighter = la > lb ? la : lb;
+  final darker = la > lb ? lb : la;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 void main() {
+  test('business themes use the violet accent #7025EF (light) with AA text pairs', () {
+    final light = businessLightTheme();
+    final dark = businessDarkTheme();
+    expect(light.colorScheme.primary, const Color(0xFF7025EF));
+    expect(light.extension<ZangarColors>()!.primary, const Color(0xFF7025EF));
+    expect(light.extension<ZangarColors>()!.confirmed.fg, const Color(0xFF7025EF));
+    expect(_contrast(light.colorScheme.primary, light.colorScheme.surface), greaterThanOrEqualTo(4.5));
+    expect(_contrast(light.colorScheme.onPrimaryContainer, light.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
+    expect(dark.colorScheme.primary, const Color(0xFFC4B5FD));
+    expect(_contrast(dark.colorScheme.primary, dark.scaffoldBackgroundColor), greaterThanOrEqualTo(4.5));
+    expect(_contrast(dark.colorScheme.onPrimaryContainer, dark.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
+  });
   testWidgets('shell: five tabs Главная/Заказы/Услуги/Команда/Профиль in order', (t) async {
     await pump(t, FakeApi([]), openQueue: false);
     for (final label in ['Главная', 'Заказы', 'Услуги', 'Команда', 'Профиль']) {

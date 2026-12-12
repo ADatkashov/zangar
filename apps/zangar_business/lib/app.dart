@@ -11,6 +11,80 @@ import 'shell/splash.dart';
 import 'ui/home_shell.dart';
 import 'ui/sign_in_screen.dart';
 
+/// Business accent from the owner's design references: violet `#7025EF` instead of the
+/// shared design-system indigo primary. Only this app recolors - the shared tokens and
+/// the other three apps keep their themes. Pairs are AA for text on their surfaces:
+/// `#7025EF` on white is ~6.5:1; the dark primary is a light violet on the dark ground.
+ZangarColors _businessColors(ZangarColors base, {required Color primary, required Color onPrimary, required Color primaryContainer, required Color onPrimaryContainer}) => ZangarColors(
+      background: base.background,
+      card: base.card,
+      ink: base.ink,
+      muted: base.muted,
+      outline: base.outline,
+      skeleton: base.skeleton,
+      primary: primary,
+      onPrimary: onPrimary,
+      primaryContainer: primaryContainer,
+      onPrimaryContainer: onPrimaryContainer,
+      danger: base.danger,
+      onDanger: base.onDanger,
+      pending: base.pending,
+      confirmed: ZStatusColors(fg: onPrimaryContainer == primary ? primary : onPrimaryContainer, bg: primaryContainer),
+      success: base.success,
+      neutral: base.neutral,
+    );
+
+ThemeData _businessTheme(ThemeData base, ZangarColors z) => base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: z.primary,
+        onPrimary: z.onPrimary,
+        primaryContainer: z.primaryContainer,
+        onPrimaryContainer: z.onPrimaryContainer,
+      ),
+      extensions: [z],
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(ZSpace.minTarget, ZSpace.minTarget),
+          foregroundColor: z.primary,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ZSpace.radius),
+          borderSide: BorderSide(color: z.primary, width: 2),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: z.card,
+        indicatorColor: z.primaryContainer,
+        height: 68,
+      ),
+    );
+
+/// Light theme for ZANGAR Business: shared layout/typography, violet accent.
+ThemeData businessLightTheme() => _businessTheme(
+      zangarLightTheme(),
+      _businessColors(
+        ZangarColors.light,
+        primary: const Color(0xFF7025EF),
+        onPrimary: const Color(0xFFFFFFFF),
+        primaryContainer: const Color(0xFFF1EAFE),
+        onPrimaryContainer: const Color(0xFF7025EF),
+      ),
+    );
+
+/// Dark theme for ZANGAR Business: light violet primary on the shared dark ground.
+ThemeData businessDarkTheme() => _businessTheme(
+      zangarDarkTheme(),
+      _businessColors(
+        ZangarColors.dark,
+        primary: const Color(0xFFC4B5FD),
+        onPrimary: const Color(0xFF2E1065),
+        primaryContainer: const Color(0xFF4C1D95),
+        onPrimaryContainer: const Color(0xFFC4B5FD),
+      ),
+    );
+
 class BusinessApp extends StatefulWidget {
   const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding});
   final BizAuth auth;
@@ -38,8 +112,8 @@ class _BusinessAppState extends State<BusinessApp> {
       builder: (context, _) => MaterialApp(
       title: 'ZANGAR Business',
       debugShowCheckedModeBanner: false,
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: businessLightTheme(),
+      darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
