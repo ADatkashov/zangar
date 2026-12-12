@@ -8,6 +8,8 @@ import '../checkout/scope.dart' show CheckoutScope;
 import '../favorites/favorites_api.dart';
 import '../favorites/favorites_screen.dart';
 import '../home/home_controller.dart';
+import '../search/search_api.dart';
+import '../search/search_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 
@@ -101,6 +103,13 @@ class _CatalogTabState extends State<CatalogTab> {
     _searchChanged('');
   }
 
+  /// Ref 31: the full-screen search (Services/Masters/Companies) with the current query carried over.
+  void _openSearch() {
+    final api = CheckoutScope.of(context).api;
+    final searchApi = api is SearchApi ? api as SearchApi : const NotConnectedSearchApi();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(api: searchApi, initialQuery: _search.text, city: widget.city)));
+  }
+
   void _searchChanged(String text) {
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _catalog.search(text);
@@ -173,6 +182,16 @@ class _CatalogTabState extends State<CatalogTab> {
                         ),
                       ),
                       IconButton(
+                        key: const Key('catalog-search-open'),
+                        tooltip: s['srTitle'],
+                        onPressed: _openSearch,
+                        icon: Icon(
+                          Icons.search_rounded,
+                          color: colors.accent,
+                          size: u(35),
+                        ),
+                      ),
+                      IconButton(
                         key: const Key('catalog-favorites-open'),
                         tooltip: s['homeFavorite'],
                         onPressed: () {
@@ -199,6 +218,7 @@ class _CatalogTabState extends State<CatalogTab> {
                       controller: _search,
                       focusNode: _searchFocus,
                       onChanged: _searchChanged,
+                      onSubmitted: (_) => _openSearch(),
                       maxLength: 120,
                       textInputAction: TextInputAction.search,
                       style: zHomeText(size: u(22), color: colors.ink),
