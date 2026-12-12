@@ -7,12 +7,20 @@ One agent = one lane = one folder set. Claim a lane before starting; release it 
 | Lane | Files (owner) | Free? |
 |---|---|---|
 | A. Client app + DEV emulator | `apps/zangar_client/**`, `scripts/dev-login-capture.py`, `.github/workflows/dev-app-login-capture.yml` | taken — parent session |
-| B. Business app | `apps/zangar_business/**`, `docs/business/**`, `design/home-services/business/**` | free — first batch merged as PR #221 (`bace94b`); next batch unclaimed |
+| B. Business app | `apps/zangar_business/**`, `docs/business/**`, `design/home-services/business/**`, `design/business/**` | free — 72-plan batch 1 merged as PR #229 (`b5d6654`); next batch unclaimed, DEV capture still owed |
 | C. Disputes/support threads | `services/home-services/.../disputes/**`, `apps/zangar_client/lib/disputes/**`, migration **V22** | free |
 | D. Account security | `services/home-services/.../account/**`, `apps/zangar_client/lib/security/**`, migration **V23** | free |
 | E. Client search/favorites/profile editor | `apps/zangar_client/lib/search|favorites|profile/**` | free (coordinate with A on `lib/shell/**`) |
 
 Shared single-writer files: `services/home-services/api/openapi.yaml` (one PR at a time; new paths land sequentially), `architecture/*registry.yaml`, `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`, `NEXT_TASK.md`. Migration numbers are claimed by creating the branch, not by opening the PR. Only one agent at a time dispatches `dev-app-login-capture.yml`/DEV E2E (OTP limit 5 SMS per phone per hour) and only one deploys `home-services` per wave. Parallel sessions use separate git worktrees, never the shared checkout.
+
+## Business 72-plan batch 1 (2026-12-12, PR #229 `b5d6654`)
+
+- Scope: owner full-plan task (72 mocks). Verified first: the repo holds **68 mapped references + 1 unmapped file** in `design/home-services/business/` (not 72 files in `design/business/`), refs 57–62 are Client catalog screens, and `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md` already maps every reference with blockers B1–B14. The plan reconciliation (72 numbers → actual refs/states) is now `design/business/IMPLEMENTATION_STATUS.md`.
+- Merged: PR #229 squash `b5d6654` (branch `business-mvp-full`, base `baddaf6`). Required CI green on head `1432f24` (Business app run 49006568543: Analyze and test, DEV APK, Emulator smoke; Architecture Gate, Secret Scan; CodeRabbit skipped). Local: `flutter analyze --fatal-infos` clean, `flutter test` 91 passed / 2 skipped (7 new in `test/mvp_batch_test.dart`).
+- Delivered on the existing API 1.27.0 contract (no backend, migration, Terraform or deploy changes): 5-tab shell Главная/Заказы/Услуги/Команда/Профиль (owner task §7, resolves matrix D4); dashboard greeting + quick actions + today/need-assignment/need-attention metrics from real lists (revenue still absent — B12); orders status filters with counts + search + no-results state; `ReviewsScreen` aggregating per-order review reads over completed orders (ref 55 UI_IMPLEMENTED; aggregate endpoint B11 still absent, nothing invented); offline state (`ZOfflineState`) on connection failures in queue/overview/reviews. Matrix counts: UI_IMPLEMENTED 21→22, BLOCKED 9→8.
+- NOT done / not claimed: no DEV emulator capture, no APK-from-main install check, no owner device acceptance, no KK visual review. No backend contract B1–B14 was invented or implemented.
+- Next action (single step): after the Business app run on `b5d6654` finishes green on main, dispatch `dev-app-login-capture.yml` once (`role=business`, `apk_run_id` = that run) to capture post-login light/dark screens into `artifacts/screenshots/home-services/business/{light,dark}/`, compare with refs 11/14/16, then claim the next Business batch (backend contracts B4/B5/B6/B12 need an owner-approved backend lane + claimed migration numbers; V23 is lane D's).
 
 ## Client autonomous MVP program (2026-12-12)
 
