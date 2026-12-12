@@ -510,7 +510,7 @@ def _orders_flow(package, output, verify_pay=False):
         wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "active orders", 90)
         shot(f"active-{suffix}")
         go("Завершённые", "completed tab")
-        wait_for(package, lambda tree: containing(tree, "Оценить мастера") or containing(tree, "Завершён"), "completed orders", 60)
+        wait_for(package, lambda tree: labelled(tree, {"Выполнен"}) or containing(tree, "Итоговая стоимость"), "completed orders", 60)
         shot(f"completed-{suffix}")
         go("Отменённые", "cancelled tab")
         wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
