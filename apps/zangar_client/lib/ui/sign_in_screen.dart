@@ -63,6 +63,15 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Listen to the controller so the screen also rebuilds when pushed as a route (guest guard), not only
+    // when the app-level home switch recreates it on phase changes.
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final s = Strings.of(context);
     final theme = Theme.of(context);
     final phase = c.phase;

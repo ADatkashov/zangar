@@ -30,6 +30,18 @@ Future<void> scrollProfileTo(WidgetTester t, String key) async {
   await t.pumpAndSettle();
 }
 
+/// Guest Mode: a signed-out boot lands on the shell; the phone form opens from the guest profile.
+Future<void> openPhoneSignIn(WidgetTester t) async {
+  if (find.byKey(const Key('phone-field')).evaluate().isNotEmpty) return;
+  await t.tap(find.byKey(const Key('tab-profile')));
+  await t.pumpAndSettle();
+  final scrollable = find.descendant(of: find.byKey(const Key('guest-profile')), matching: find.byType(Scrollable)).first;
+  await t.scrollUntilVisible(find.byKey(const Key('guest-login')), 200, scrollable: scrollable);
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('guest-login')));
+  await t.pumpAndSettle();
+}
+
 Future<Harness> boot(WidgetTester t, {ColdStartPolicy? policy, Locale? locale}) async {
   final h = Harness(policy: policy);
   t.platformDispatcher.localesTestValue = [locale ?? const Locale('ru')];
@@ -41,8 +53,12 @@ Future<Harness> boot(WidgetTester t, {ColdStartPolicy? policy, Locale? locale}) 
 }
 
 void main() {
-  testWidgets('first launch shows the phone screen inside the app: a phone field and "Получить код", no browser', (t) async {
+  testWidgets('first launch is the guest shell; the phone screen inside the app: a phone field and "Получить код", no browser', (t) async {
     final h = await boot(t);
+    // Guest Mode: no forced sign-in at launch — the shell (Home tab) is the landing screen.
+    expect(find.byKey(const Key('tab-home')), findsOneWidget);
+    expect(find.byKey(const Key('phone-field')), findsNothing);
+    await openPhoneSignIn(t);
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
     expect(find.byType(ZangarSparkleMark), findsOneWidget);
@@ -62,6 +78,7 @@ void main() {
 
   testWidgets('code screen: masked number, resend countdown, wrong code message keeps the attempt, "Изменить номер" goes back', (t) async {
     final h = await boot(t);
+    await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '8 701 999 00 01');
     await t.tap(find.byKey(const Key('sign-in')));
     await settle(t);
@@ -92,6 +109,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
     final h = await boot(t, locale: const Locale('kk'));
+    await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
     await t.ensureVisible(find.byKey(const Key('sign-in')));
     await t.tap(find.byKey(const Key('sign-in')));
@@ -106,12 +124,16 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('confirm')));
     await t.tap(find.byKey(const Key('confirm')));
     await settle(t);
+    // Sign-in was pushed from the guest profile: success lands back on that tab; Home is one tap away.
+    await t.tap(find.byKey(const Key('tab-home')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('super-home')), findsOneWidget);
     expect(h.browser.calls, 0);
   });
 
   testWidgets('the number must look like a phone number: the field shows the reason and nothing is sent', (t) async {
     final h = await boot(t);
+    await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '12');
     await t.tap(find.byKey(const Key('sign-in')));
     await t.pumpAndSettle();
@@ -150,6 +172,14 @@ void main() {
     await t.tap(find.byKey(const Key('logout')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('logout-confirm')));
+    // The SDK sign-out hops through fake-async microtasks: give it real time to land (like the fallback test).
+    for (var i = 0; i < 12; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.pump();
+    }
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('logged-out')), findsOneWidget);
+    await t.tap(find.byKey(const Key('logged-out-signin')));
     await settle(t);
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
     expect(h.idp.logoutCount, 1);
@@ -159,6 +189,7 @@ void main() {
     final h = await boot(t);
     h.idp.nativeEnabled = false;
     h.browser.cancel = true;
+    await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
     await t.tap(find.byKey(const Key('sign-in')));
     // several real-time hops (probe, refused SMS request, probe, browser): the fake-async microtasks need a pump between them
@@ -181,7 +212,7 @@ void main() {
   testWidgets('slow Render wake-up: SDK waking text appears, Cancel is offered and works', (t) async {
     final h = await boot(t, policy: const ColdStartPolicy(wakingAfter: Duration(seconds: 4)));
     h.idp.probeGate = Completer<void>();
-
+    await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
     await t.tap(find.byKey(const Key('sign-in')));
     await t.pump(const Duration(seconds: 1));
@@ -204,8 +235,10 @@ void main() {
 
   testWidgets('English and Kazakh locales render', (t) async {
     await boot(t, locale: const Locale('en'));
+    await openPhoneSignIn(t);
     expect(find.text('Get code'), findsOneWidget);
     await boot(t, locale: const Locale('kk'));
+    await openPhoneSignIn(t);
     expect(find.text('Код алу'), findsOneWidget);
   });
 

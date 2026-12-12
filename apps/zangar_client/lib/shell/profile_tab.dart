@@ -12,6 +12,7 @@ import '../payments/payments_api.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
 import 'addresses_screen.dart';
+import 'guest_profile.dart';
 import 'scope.dart';
 import 'settings_screen.dart';
 import 'support_screen.dart';
@@ -75,7 +76,10 @@ class ProfileTab extends StatelessWidget {
     final hh = t == null ? '' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     return ListenableBuilder(
       listenable: c,
-      builder: (context, _) => ListView(
+      // Guest Mode: signed-out (or expired) users get the invitation profile, never a forced sign-in form.
+      builder: (context, _) => c.phase != SignInPhase.signedIn
+          ? GuestProfileScreen(controller: c)
+          : ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           Text(s['profile'], style: theme.textTheme.headlineSmall),

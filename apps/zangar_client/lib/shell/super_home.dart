@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../auth/auth_guard.dart';
 import '../booking/models.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
@@ -252,7 +253,7 @@ class _SuperHomeState extends State<SuperHome> {
         favorite: p.favorite,
         favoriteLabel: s['homeFavorite'],
         image: p.imageUrl == null ? null : _image(p.imageUrl, p.imageCacheKey),
-        onFavorite: () => home.toggleFavorite(p.id),
+        onFavorite: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () => home.toggleFavorite(p.id)),
         onOpen: () => _openService(p.id),
       );
 }

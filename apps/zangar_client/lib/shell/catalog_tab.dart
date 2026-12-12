@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../auth/auth_guard.dart';
 import '../catalog/catalog_controller.dart';
 import '../catalog/catalog_repository.dart';
 import '../checkout/scope.dart' show CheckoutScope;
@@ -443,10 +444,14 @@ class _CatalogTabState extends State<CatalogTab> {
               favorite: shown,
               onFavorite: widget.home == null
                   ? null
-                  : () {
-                      widget.home!.toggleFavorite(item.id, current: shown);
-                      _catalog.markFavorite(item.id, !shown);
-                    },
+                  : () => AuthGuard.require(
+                        context,
+                        reasonKey: 'authGuardFavorite',
+                        action: () {
+                          widget.home!.toggleFavorite(item.id, current: shown);
+                          _catalog.markFavorite(item.id, !shown);
+                        },
+                      ),
               onTap: widget.onOpenService == null
                   ? null
                   : () => widget.onOpenService!(item.id, _catalog.resolvedCity),
