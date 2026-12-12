@@ -89,10 +89,9 @@ def main():
     row = team_row(spec_id)
     was_unlinked = not row["linked"]
     if was_unlinked:
-        assert "subject" not in row, "unlinked specialist must not expose a subject"
         assert sm.call("GET", "/api/v1/pro/jobs", pro2)[0] == 403, "Pro without a linked specialist must be refused"
-    else:
-        assert row.get("subject") == pro2_id, "specialist is linked to a different Pro account"
+    # SpecialistView exposes only the linked flag (no subject field, by design); an already-linked row is
+    # verified below by the idempotent PUT (a different subject would be refused there with 409).
 
     # Business must not link itself; Control links idempotently; a different subject is refused.
     account = f"/control/partners/{partner_id}/specialists/{spec_id}/account"
@@ -103,7 +102,7 @@ def main():
     status, refused = sm.call("PUT", f"/api/v1{account}", control, {"memberSubject": "different-pro-subject"})
     assert status == 409 and refused.get("code") == "specialist_already_linked", f"replacement must be refused: {status} {refused}"
     row = team_row(spec_id)
-    assert row["linked"] is True and row.get("subject") == pro2_id, "Control team list does not show the link"
+    assert row["linked"] is True, "Control team list does not show the link"
     biz_row = [r for r in call("GET", "/partner/specialists", business) if r["id"] == spec_id][0]
     assert biz_row["linked"] is True, "Business-side specialist list does not show the link"
 
