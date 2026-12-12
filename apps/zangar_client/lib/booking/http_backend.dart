@@ -12,6 +12,7 @@ import '../home/home_models.dart';
 import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
 import '../shell/address_book.dart';
+import '../shell/city_api.dart';
 import '../shell/notification_center.dart';
 import '../shell/support_center.dart';
 import '../shell/user_profile.dart';
@@ -37,7 +38,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -373,6 +374,22 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       if (e.status == 404 && e.code == 'address_not_found') return null;
       rethrow;
     }
+  }
+
+  // ---- cities ------------------------------------------------------------------------------------------------------
+
+  @override
+  Future<List<CityOption>> cities(String lang) async {
+    final list = await _json(() => _get(_u('/api/v1/me/geo/cities', {'lang': lang}))) as List<dynamic>;
+    return [for (final j in list) CityOption.fromJson(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<void> setCity(String slug) async {
+    await _json(() => http.Request('PUT', _u('/api/v1/me/profile/city'))
+      ..headers['Content-Type'] = 'application/json'
+      ..headers['Accept'] = 'application/json'
+      ..body = jsonEncode({'city': slug}));
   }
 
   @override
