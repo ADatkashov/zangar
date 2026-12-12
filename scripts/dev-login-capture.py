@@ -394,6 +394,86 @@ def verify_client_favorites(package):
     print("DEV Client favorite toggle and restoration persisted after restart", flush=True)
 
 
+def capture_client_new_screens(package, output):
+    """New-screen sweep in one login: full-screen search (all three tabs), Favorites, Security, dispute thread.
+
+    Light theme only: this run proves the flows render against real DEV data; dark variants stay with the
+    per-feature captures. Every screen must actually appear (label waits), so an empty DEV dataset still
+    produces the honest empty-state screenshot instead of a silent pass.
+    """
+    def screen(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    def back():
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    # --- Search (ref 31): catalog search submit opens the full-screen search carrying the query. ---
+    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    tap(wait_for(package, editable, "catalog search field"))
+    enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
+    wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
+    time.sleep(4)
+    capture_png(screen("search-services"))
+    tap(wait_for(package, lambda tree: tightest(tree, "Мастера"), "Masters tab", 60))
+    time.sleep(3)
+    capture_png(screen("search-masters"))
+    tap(wait_for(package, lambda tree: tightest(tree, "Компании"), "Companies tab", 60))
+    time.sleep(3)
+    capture_png(screen("search-companies"))
+    back()
+    # --- Favorites screen from the profile menu. ---
+    _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Избранное"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
+    entry = _swipe_until_found(package, lambda tree: labelled(tree, {"Избранное", "Favorites"}), "Favorites menu entry")
+    tap(entry)
+    time.sleep(1)
+    wait_for(package, lambda tree: labelled(tree, {"Избранное", "Favorites"}) is not None and (containing(tree, "Пока нет избранных") is not None or editable(tree) is None), "Favorites screen", 60)
+    time.sleep(3)
+    capture_png(screen("favorites-screen"))
+    back()
+    # --- Security hub from the profile menu (unavailable state is a valid capture until provisioned). ---
+    entry = _swipe_until_found(package, lambda tree: labelled(tree, {"Безопасность", "Security"}), "Security menu entry")
+    tap(entry)
+    time.sleep(1)
+    wait_for(
+        package,
+        lambda tree: containing(tree, "Активные устройства") is not None or containing(tree, "не настроено") is not None or containing(tree, "not configured") is not None,
+        "Security screen",
+        60,
+    )
+    time.sleep(3)
+    capture_png(screen("security"))
+    back()
+    # --- Dispute thread: first completed order whose history carries the thread entry. ---
+    _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Завершённые", "Completed"}) is not None, "Client orders")
+    tap(wait_for(package, lambda tree: tightest(tree, "Завершённые"), "Completed tab", 60))
+    time.sleep(3)
+    opened = False
+    for _attempt in range(5):
+        card = wait_for(package, lambda tree: containing(tree, "Z-"), "a completed order card", 60)
+        tap(card)
+        time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 60)
+        entry = tightest(nodes(package), "Открыть переписку")
+        if entry is not None:
+            tap(entry)
+            opened = True
+            break
+        back()
+        adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+        time.sleep(2)
+    if not opened:
+        raise RuntimeError("No completed DEV order with an open dispute thread was found (run home-services-dev-device-fixtures first)")
+    wait_for(package, lambda tree: labelled(tree, {"Детали спора"}) is not None, "dispute thread screen", 60)
+    time.sleep(3)
+    capture_png(screen("dispute-thread"))
+    print("New Client screens captured (search x3, favorites screen, security, dispute thread)", flush=True)
+
+
 CATALOG_CATEGORIES = ("Сантехника", "Электрика", "Ремонт", "Уборка", "Климат", "Сборка мебели")
 CATALOG_SLUGS = ("plumbing", "electrical", "repair", "cleaning", "climate", "furniture")
 
@@ -844,7 +924,7 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -921,6 +1001,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_orders(package, output.with_name(output.stem.replace("-home", "-orders") + output.suffix), verify_pay=verify_pay)
             return
 
+        if verify_new_screens:
+            capture_client_new_screens(package, output.with_name(output.stem.replace("-home", "-newscreens") + output.suffix))
+            return
+
         if verify_checkout:
             capture_client_checkout(package, output.with_name(output.stem.replace("-home", "-checkout") + output.suffix))
             return
@@ -962,6 +1046,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
+    parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
     args = parser.parse_args()
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro):
         parser.error("--verify-business requires the Business role and a separate capture")
@@ -979,8 +1064,10 @@ if __name__ == "__main__":
         parser.error("--verify-details requires the Client role and a separate capture")
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
+    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business):
+        parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
