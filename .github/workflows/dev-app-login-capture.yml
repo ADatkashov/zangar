@@ -39,6 +39,10 @@ on:
         description: Verify search and filters and capture the Russian Client Services catalog
         type: boolean
         default: false
+      verify_pro:
+        description: Pro role - capture dashboard, orders, schedule and profile in light and dark themes
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -101,7 +105,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }}
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
