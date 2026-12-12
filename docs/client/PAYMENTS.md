@@ -72,6 +72,7 @@ They are seeded lazily (Kaspi ••4587-style test entries) so DEV screens rend
 
 Consumer (`ROLE_consumer`, owns the order):
 - `POST /me/orders/{id}/payment-intents` — create/reuse the active intent (Idempotency-Key), amount from server.
+- `GET /me/orders/{id}/payment` — latest intent summary for the order (404 `payment_not_found` until the first intent).
 - `POST /me/payments/{intentId}/confirm` — confirm with the selected method (`paymentMethodId`, mock scenarios DEV-only).
 - `POST /me/payments/{intentId}/cancel` — cancel a non-terminal intent.
 - `GET /me/payments` — consumer payment history (intent + order number + status + refunded total).

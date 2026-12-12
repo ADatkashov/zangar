@@ -65,6 +65,12 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get OIDC_ALLOWED_CLIENTS)
           echo "OIDC_ALLOWED_CLIENTS before: ${have:-<unset>}"
           if [ "$have" != "$want" ]; then printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put OIDC_ALLOWED_CLIENTS; echo "OIDC_ALLOWED_CLIENTS now: $want"; fi
+      - name: Select the DEV payment provider (mock is DEV/TEST only and never charges real money)
+        run: |
+          export SID="$RENDER_SERVICE_ID"
+          have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_PAYMENTS_PROVIDER)
+          echo "ZANGAR_PAYMENTS_PROVIDER before: ${have:-<unset>}"
+          if [ "$have" != "mock" ]; then printf '%s' "mock" | python3 platform/identity/scripts/render_env.py put ZANGAR_PAYMENTS_PROVIDER; echo "ZANGAR_PAYMENTS_PROVIDER now: mock"; fi
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
