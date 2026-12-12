@@ -118,7 +118,19 @@ BEGIN
      NOT has_table_privilege(app, 'payment_method', 'SELECT') OR NOT has_table_privilege(app, 'payment_method', 'INSERT') OR
      NOT has_table_privilege(app, 'payment_method', 'UPDATE') OR NOT has_table_privilege(app, 'payment_method', 'DELETE') OR
      has_table_privilege(app, 'payment_method', 'TRUNCATE,REFERENCES,TRIGGER') THEN
-    RAISE EXCEPTION 'unexpected runtime privileges on payment tables';
+     RAISE EXCEPTION 'unexpected runtime privileges on payment tables';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'dispute_message', 'SELECT') OR NOT has_table_privilege(app, 'dispute_message', 'INSERT') OR
+     has_any_column_privilege(app, 'dispute_message', 'UPDATE') OR
+     has_table_privilege(app, 'dispute_message', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'support_message', 'SELECT') OR NOT has_table_privilege(app, 'support_message', 'INSERT') OR
+     has_any_column_privilege(app, 'support_message', 'UPDATE') OR
+     has_table_privilege(app, 'support_message', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'thread_photo', 'SELECT') OR NOT has_table_privilege(app, 'thread_photo', 'INSERT') OR
+     NOT has_table_privilege(app, 'thread_photo', 'UPDATE') OR NOT has_table_privilege(app, 'thread_photo', 'DELETE') OR
+     has_table_privilege(app, 'thread_photo', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on thread tables';
   END IF;
 
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR

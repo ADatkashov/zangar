@@ -6,12 +6,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.zangar.homeservices.booking.PhotoStorage;
+import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,7 +27,25 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class SupportApiTest extends IntegrationBase {
     @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry r) { props(r); }
+    static void properties(DynamicPropertyRegistry r) { props(r); r.add("zangar.photos.provider", () -> "fake"); }
+
+    static final Set<String> STORED = ConcurrentHashMap.newKeySet();
+
+    @TestConfiguration
+    static class Fakes {
+        @Bean PhotoStorage fakeStorage() {
+            return new PhotoStorage() {
+                @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
+                    return new UploadTarget("https://storage.test/" + key, Instant.parse("2030-01-01T00:00:00Z"));
+                }
+                @Override public UploadTarget viewUrl(String key) {
+                    return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
+                }
+                @Override public void deleteImage(String key) { STORED.remove(key); }
+                @Override public boolean exists(String key, long sizeBytes) { return STORED.contains(key); }
+            };
+        }
+    }
 
     @Autowired MockMvc mvc;
 
@@ -78,5 +102,72 @@ class SupportApiTest extends IntegrationBase {
             mvc.perform(post("/api/v1/control/support-requests/" + UUID.randomUUID() + "/reply").with(BookingApiTest.as("x-" + role, role)).contentType("application/json").content("{\"reply\":\"x\"}")).andExpect(status().isForbidden());
         }
         mvc.perform(get("/api/v1/me/support-requests")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void threadReopensOnCustomerReplyAndReplays() throws Exception {
+        String u = user();
+        UUID id = UUID.randomUUID();
+        mvc.perform(put("/api/v1/me/support-requests/" + id).with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content(body("order", "Мастер не назначен"))).andExpect(status().isCreated());
+        String mine = "/api/v1/me/support-requests/" + id + "/messages";
+        mvc.perform(get(mine).with(BookingApiTest.as(u, "consumer"))).andExpect(jsonPath("$.length()").value(0));
+        UUID c1 = UUID.randomUUID();
+        String c1json = "{\"id\":\"" + c1 + "\",\"body\":\"Заказ 12345, помогите\"}";
+        mvc.perform(post(mine).with(BookingApiTest.as(u, "consumer")).contentType("application/json").content(c1json))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.authorRole").value("consumer"));
+        mvc.perform(post(mine).with(BookingApiTest.as(u, "consumer")).contentType("application/json").content(c1json))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/control/support-requests/" + id + "/messages").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Проверяем заказ\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.authorRole").value("control"));
+        mvc.perform(get("/api/v1/me/support-requests").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(jsonPath("$[0].status").value("answered")).andExpect(jsonPath("$[0].reply").value("Проверяем заказ"));
+        // a customer follow-up reopens the request; the mirrored reply clears, the thread keeps the history
+        mvc.perform(post(mine).with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Мастер всё ещё не назначен\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/me/support-requests").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(jsonPath("$[0].status").value("open")).andExpect(jsonPath("$[0].reply").doesNotExist());
+        mvc.perform(get(mine).with(BookingApiTest.as(u, "consumer")))
+                .andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[2].body").value("Мастер всё ещё не назначен"));
+        // the legacy one-shot reply still works from open and lands in the same thread
+        mvc.perform(post("/api/v1/control/support-requests/" + id + "/reply").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"reply\":\"Мастер назначен\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/control/support-requests/" + id + "/messages").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$.length()").value(4)).andExpect(jsonPath("$[3].body").value("Мастер назначен"));
+        // isolation and roles
+        String foreign = user();
+        mvc.perform(get(mine).with(BookingApiTest.as(foreign, "consumer"))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("support_request_not_found"));
+        mvc.perform(post(mine).with(BookingApiTest.as(foreign, "consumer")).contentType("application/json").content(c1json)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/control/support-requests/" + UUID.randomUUID() + "/messages").with(BookingApiTest.control())).andExpect(status().isNotFound());
+        mvc.perform(post(mine).with(BookingApiTest.as(u, "business")).contentType("application/json").content(c1json)).andExpect(status().isForbidden());
+    }
+
+    @Test void threadPhotoReserveConfirmAttachAndView() throws Exception {
+        String u = user();
+        UUID id = UUID.randomUUID();
+        mvc.perform(put("/api/v1/me/support-requests/" + id).with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content(body("app", "Экран не открывается"))).andExpect(status().isCreated());
+        var r = mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos").with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String pid = BookingApiTest.JSON.readTree(r).get("photo").get("id").asString();
+        mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/confirm").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("not_uploaded"));
+        STORED.add("support-photos/" + id + "/" + pid);
+        mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/confirm").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("uploaded"));
+        // an unknown photo refuses the whole message (nothing is kept)
+        mvc.perform(post("/api/v1/me/support-requests/" + id + "/messages").with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Смотрите фото\",\"photoIds\":[\"" + UUID.randomUUID() + "\"]}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_photos"));
+        mvc.perform(post("/api/v1/me/support-requests/" + id + "/messages").with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Смотрите фото\",\"photoIds\":[\"" + pid + "\"]}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.photos.length()").value(1)).andExpect(jsonPath("$.photos[0].id").value(pid));
+        mvc.perform(get("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/view").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://storage.test/view/support-photos/" + id + "/" + pid));
+        mvc.perform(get("/api/v1/control/support-requests/" + id + "/photos/" + pid + "/view").with(BookingApiTest.control())).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/view").with(BookingApiTest.as(user(), "consumer"))).andExpect(status().isNotFound());
     }
 }

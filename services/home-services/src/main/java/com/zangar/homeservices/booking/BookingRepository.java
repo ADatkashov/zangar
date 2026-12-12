@@ -745,4 +745,119 @@ class BookingRepository {
         return jdbc.sql("UPDATE dispute SET status = :o, resolution = :r, resolved_by = :by, resolved_at = current_timestamp WHERE id = :id AND status = 'open'")
                 .param("o", outcome).param("r", resolution).param("by", by).param("id", id).update() == 1;
     }
+
+    /** Guarded UPDATE: only the opening consumer can withdraw an open dispute, exactly once. */
+    boolean cancelDispute(UUID id, String consumer) {
+        return jdbc.sql("UPDATE dispute SET status = 'cancelled', resolved_at = current_timestamp WHERE id = :id AND consumer_subject = :c AND status = 'open'")
+                .param("id", id).param("c", consumer).update() == 1;
+    }
+
+    // ---- dispute threads (messages and their photos) ------------------------------------------------------------------
+
+    /** A thread photo row (all the service needs to confirm, serve or clean it up). */
+    record ThreadPhoto(UUID id, String owner, String contentType, int sizeBytes, String storageKey, String status, String createdAt) {}
+
+    private static ThreadPhoto threadPhotoRow(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new ThreadPhoto(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getString(5), rs.getString(6),
+                iso(rs.getObject(7, OffsetDateTime.class)));
+    }
+
+    private static final String THREAD_PHOTO_SELECT =
+            "SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo ";
+
+    static ThreadPhotoView threadPhotoView(ThreadPhoto p) {
+        return new ThreadPhotoView(p.id(), p.contentType(), p.sizeBytes(), p.status(), p.createdAt());
+    }
+
+    /** One message with its attached photos, or empty. Photos load in their own query and are grouped by message. */
+    Optional<ThreadMessageView> disputeMessage(UUID id) {
+        return jdbc.sql("SELECT id, author_role, body, created_at FROM dispute_message WHERE id = :id").param("id", id)
+                .query((rs, n) -> new ThreadMessageView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), List.of(),
+                        iso(rs.getObject(4, OffsetDateTime.class)))).optional()
+                .map(m -> withDisputePhotos(m, photosOfDisputeMessage(id)));
+    }
+
+    List<ThreadMessageView> disputeMessages(UUID disputeId) {
+        var messages = jdbc.sql("SELECT id, author_role, body, created_at FROM dispute_message WHERE dispute_id = :d ORDER BY created_at, id")
+                .param("d", disputeId)
+                .query((rs, n) -> new ThreadMessageView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), List.of(),
+                        iso(rs.getObject(4, OffsetDateTime.class)))).list();
+        var links = jdbc.sql(THREAD_PHOTO_SELECT.replace("FROM thread_photo", ", dispute_message_id FROM thread_photo") + "WHERE dispute_id = :d AND dispute_message_id IS NOT NULL ORDER BY created_at, id")
+                .param("d", disputeId)
+                .query((rs, n) -> new java.util.AbstractMap.SimpleEntry<>(rs.getObject(8, UUID.class), threadPhotoRow(rs, n))).list();
+        java.util.Map<UUID, List<ThreadPhoto>> byMessage = new java.util.LinkedHashMap<>();
+        for (var e : links) byMessage.computeIfAbsent(e.getKey(), k -> new java.util.ArrayList<>()).add(e.getValue());
+        List<ThreadMessageView> out = new java.util.ArrayList<>();
+        for (var m : messages) out.add(withDisputePhotos(m, byMessage.getOrDefault(m.id(), List.of())));
+        return out;
+    }
+
+    private ThreadMessageView withDisputePhotos(ThreadMessageView m, List<ThreadPhoto> photos) {
+        List<ThreadPhotoView> views = new java.util.ArrayList<>();
+        for (var p : photos) views.add(threadPhotoView(p));
+        return new ThreadMessageView(m.id(), m.authorRole(), m.body(), views, m.createdAt());
+    }
+
+    private List<ThreadPhoto> photosOfDisputeMessage(UUID messageId) {
+        return jdbc.sql(THREAD_PHOTO_SELECT + "WHERE dispute_message_id = :m ORDER BY created_at, id")
+                .param("m", messageId).query(BookingRepository::threadPhotoRow).list();
+    }
+
+    /** Inserts the message; false when the client-generated id already exists (a retry). */
+    boolean insertDisputeMessage(UUID id, UUID disputeId, String role, String author, String body) {
+        return jdbc.sql("INSERT INTO dispute_message(id, dispute_id, author_role, author_subject, body) VALUES (:id, :d, :r, :a, :b) ON CONFLICT (id) DO NOTHING")
+                .param("id", id).param("d", disputeId).param("r", role).param("a", author).param("b", body).update() == 1;
+    }
+
+    /** Attaches exactly the listed photos (this dispute, uploaded, not yet attached; the owner's own for a consumer). */
+    boolean attachDisputePhotos(UUID disputeId, UUID messageId, String ownerOrNull, List<UUID> ids) {
+        if (ids.isEmpty()) return true;
+        String ownerCheck = ownerOrNull == null ? "TRUE" : "owner_subject = :o";
+        var q = jdbc.sql("UPDATE thread_photo SET dispute_message_id = :m WHERE dispute_id = :d AND dispute_message_id IS NULL AND status = 'uploaded' AND " + ownerCheck + " AND id IN (:ids)")
+                .param("m", messageId).param("d", disputeId).param("ids", ids);
+        if (ownerOrNull != null) q.param("o", ownerOrNull);
+        return q.update() == ids.size();
+    }
+
+    int openDisputePhotos(String owner, UUID disputeId) {
+        return jdbc.sql("SELECT count(*) FROM thread_photo WHERE owner_subject = :o AND dispute_id = :d AND dispute_message_id IS NULL")
+                .param("o", owner).param("d", disputeId).query(Integer.class).single();
+    }
+
+    List<ThreadPhoto> staleDisputePhotos(String owner, UUID disputeId, java.time.Instant before) {
+        return jdbc.sql(THREAD_PHOTO_SELECT + "WHERE owner_subject = :o AND dispute_id = :d AND dispute_message_id IS NULL AND status = 'requested' AND created_at < :before")
+                .param("o", owner).param("d", disputeId).param("before", java.sql.Timestamp.from(before)).query(BookingRepository::threadPhotoRow).list();
+    }
+
+    boolean deleteOpenDisputePhoto(String owner, UUID disputeId, UUID id) {
+        return jdbc.sql("DELETE FROM thread_photo WHERE id = :id AND owner_subject = :o AND dispute_id = :d AND dispute_message_id IS NULL")
+                .param("id", id).param("o", owner).param("d", disputeId).update() == 1;
+    }
+
+    void insertDisputePhoto(UUID id, String owner, UUID disputeId, String contentType, int sizeBytes, String key) {
+        jdbc.sql("INSERT INTO thread_photo(id, owner_subject, dispute_id, content_type, size_bytes, storage_key) VALUES (:id, :o, :d, :c, :s, :k)")
+                .param("id", id).param("o", owner).param("d", disputeId).param("c", contentType).param("s", sizeBytes).param("k", key).update();
+    }
+
+    Optional<ThreadPhoto> disputePhoto(UUID id) {
+        return jdbc.sql(THREAD_PHOTO_SELECT + "WHERE id = :id").param("id", id).query(BookingRepository::threadPhotoRow).optional();
+    }
+
+    boolean markDisputePhotoUploaded(UUID id) {
+        return jdbc.sql("UPDATE thread_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
+                .param("id", id).update() == 1;
+    }
+
+    Optional<String> uploadedDisputePhotoKey(UUID disputeId, UUID photoId) {
+        return jdbc.sql("SELECT storage_key FROM thread_photo WHERE id = :id AND dispute_id = :d AND status = 'uploaded'")
+                .param("id", photoId).param("d", disputeId).query(String.class).optional();
+    }
+
+    Optional<UUID> disputeMessageDispute(UUID messageId) {
+        return jdbc.sql("SELECT dispute_id FROM dispute_message WHERE id = :id").param("id", messageId).query(UUID.class).optional();
+    }
+
+    Optional<UUID> disputePhotoDispute(UUID photoId) {
+        return jdbc.sql("SELECT dispute_id FROM thread_photo WHERE id = :id").param("id", photoId).query(UUID.class).optional();
+    }
 }

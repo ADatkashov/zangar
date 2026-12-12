@@ -458,4 +458,42 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(d.get("card").get("cancelReason").isNull()).isTrue();
         assertThat(list(a, "?tab=cancelled").get("total").asInt()).isEqualTo(2);
     }
+
+    @Test void disputeThreadPhotoReserveConfirmAttachAndView() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(45);
+        f.finish(j);
+        String id = j.id().toString();
+        String dbody = mvc.perform(post("/api/v1/booking-requests/" + id + "/disputes").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"reason\":\"quality\",\"description\":\"Течёт после ремонта\"}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String did = body(mvc.perform(get("/api/v1/booking-requests/" + id + "/disputes").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk()).andReturn()).get(0).get("id").asString();
+        assertThat(did).isNotBlank();
+        String base = "/api/v1/booking-requests/" + id + "/disputes/" + did;
+        var r = mvc.perform(post(base + "/photos").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String pid = body(mvc.perform(post(base + "/photos").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"contentType\":\"image/png\",\"sizeBytes\":10}")).andExpect(status().isCreated()).andReturn()).get("photo").get("id").asString();
+        assertThat(BookingApiTest.JSON.readTree(r).get("uploadUrl").asString()).isEqualTo("https://storage.test/dispute-photos/" + did + "/" + BookingApiTest.JSON.readTree(r).get("photo").get("id").asString());
+        mvc.perform(post(base + "/photos/" + pid + "/confirm").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isConflict());
+        STORED.add("dispute-photos/" + did + "/" + pid);
+        mvc.perform(post(base + "/photos/" + pid + "/confirm").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("uploaded"));
+        // a message with an unknown photo is refused whole; with the reserved one it attaches
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Фото течи\",\"photoIds\":[\"" + UUID.randomUUID() + "\"]}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_photos"));
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Фото течи\",\"photoIds\":[\"" + pid + "\"]}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.photos.length()").value(1)).andExpect(jsonPath("$.photos[0].id").value(pid));
+        mvc.perform(get(base + "/photos/" + pid + "/view").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://storage.test/view/dispute-photos/" + did + "/" + pid));
+        mvc.perform(get("/api/v1/control/disputes/" + did + "/photos/" + pid + "/view").with(BookingApiTest.control())).andExpect(status().isOk());
+        // reserving against a decided dispute is refused
+        mvc.perform(post("/api/v1/control/disputes/" + did + "/resolve").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"outcome\":\"resolved\",\"resolution\":\"Мастер устранит\"}")).andExpect(status().isOk());
+        mvc.perform(post(base + "/photos").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isConflict());
+    }
 }
