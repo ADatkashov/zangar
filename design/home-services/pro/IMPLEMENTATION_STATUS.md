@@ -228,6 +228,25 @@
 
 ## Скриншоты
 
-Реальные DEV-скриншоты Pro — после сборки APK с main и dispatch `dev-app-login-capture.yml` (role=pro).
-Каталоги: `artifacts/screenshots/home-services/pro/light|dark/`. Widget-тестовые рендеры скриншотами не считаются.
+Реальные DEV-скриншоты Pro получены через `dev-app-login-capture.yml` (role=pro, `verify_pro=true`):
+capture run **49020360184** (success) с APK run **49018769442** (main `dcd17ab`), артефакт
+`zangar-pro-signed-in-dev-49018769442`. APK SHA-256:
+`cf60b1cc82c818152fa80f612e59752ee17fec92af7f6ee0b25df516cc49c029`
+(отдельный `app-release.apk` в артефакте `zangar-pro-dev-apk` того же run).
+
+Файлы (реальные DEV-данные фикстурного мастера +77019990003, русский, светлая+тёмная темы):
+
+- `artifacts/screenshots/home-services/pro/light/10-home.png` — Главная (дашборд: доступность, баннер нового заказа, сводка, ближайший заказ)
+- `artifacts/screenshots/home-services/pro/light/16-orders.png` — Заказы (сегменты, реальные статусы)
+- `artifacts/screenshots/home-services/pro/light/57-schedule.png` — Расписание (неделя/день)
+- `artifacts/screenshots/home-services/pro/light/66-profile.png` — Профиль (меню)
+- `artifacts/screenshots/home-services/pro/dark/*.png` — те же экраны в тёмной теме
+
+Первый захват (run 49016180151, APK с `cd4b0cb`) использовался для visual QA; найденные дельты
+исправлены в PR #239 (чипы дней в расписании клиппились, заголовки дат показывали 00:00,
+селект-овкрас чипов был индиго вместо изумрудного). Остающиеся осознанные отклонения от макетов:
+sparkle-логотип фиолетовый (общий `ZangarSparkleMark` из zangar_design, общий для приложений —
+унификация бренда вне Pro-лейна); на экране клиента нет имени/телефона (доменное правило);
+месячный календарь и экран карты не реализованы (день/неделя + Android directions intent есть);
+Passkey/устройства — честные инфо-экраны (SDK не даёт API). Widget-тестовые рендеры скриншотами не считаются.
 
