@@ -17,7 +17,7 @@ FIXTURE_NUMBERS = {
 HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
     "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
-    "pro": {"Jobs", "Задания", "Тапсырмалар"},
+    "pro": {"Jobs", "Задания", "Тапсырмалар", "Главная", "Home", "Басты бет", "Басты", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
@@ -143,11 +143,12 @@ def challenge_button(png):
     with Image.open(BytesIO(png)) as original:
         screen = original.convert("RGB")
         width, height = screen.size
-        # The shared light palette uses the indigo primary on the full-width submit button.
+        # The submit button is the app primary: shared indigo #3730A3, or Pro's emerald #047857.
         samples = [int(width * x / 10) for x in (2, 3, 4, 6, 7, 8)]
         rows = [
             y for y in range(height // 6, height * 4 // 5)
             if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
+            or sum(screen.getpixel((x, y)) == (4, 120, 87) for x in samples) >= 5
         ]
         bands = []
         for y in rows:
@@ -191,6 +192,70 @@ def favorite_control(tree, checked=None):
     if control is not None and (checked is None or control.get("checked") == checked):
         return (control,)
     return None
+
+
+def _any_text_startswith(tree, prefix):
+    return next(
+        (
+            node
+            for node in tree
+            if any(
+                value.startswith(prefix)
+                for attribute in ("text", "content-desc")
+                for value in (node.get(attribute, "") or "").splitlines()
+            )
+        ),
+        None,
+    )
+
+
+def _tap_tab(package, labels, ready, description, seconds=90):
+    node = wait_for(package, lambda tree: labelled(tree, labels), description + " tab", seconds)
+    tap(node)
+    time.sleep(2)
+    if ready is not None:
+        wait_for(package, ready, description + " screen", seconds)
+
+
+def capture_pro_screens(package, output):
+    """Pro landing sweep: dashboard, orders, schedule and profile in light and dark themes."""
+    orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
+    schedule_labels = {"Расписание", "Schedule", "Кесте"}
+    profile_labels = {"Профиль", "Profile"}
+
+    def screen(name, dark=False):
+        base = output.stem.replace("-home", "-" + name)
+        return output.with_name(base + ("-dark" if dark else "") + output.suffix)
+
+    def sweep(dark):
+        capture_png(screen("home", dark))
+        _tap_tab(
+            package,
+            orders_labels,
+            lambda tree: _any_text_startswith(tree, "Все ") is not None or labelled(tree, {"Нет назначенных заказов", "Заказы"}) is not None,
+            "Pro orders",
+        )
+        time.sleep(3)
+        capture_png(screen("orders", dark))
+        _tap_tab(
+            package,
+            schedule_labels,
+            lambda tree: _any_text_startswith(tree, "Заказы на выбранный день") is not None,
+            "Pro schedule",
+        )
+        time.sleep(3)
+        capture_png(screen("schedule", dark))
+        _tap_tab(package, profile_labels, lambda tree: labelled(tree, {"Мои данные"}) is not None, "Pro profile")
+        time.sleep(3)
+        capture_png(screen("profile", dark))
+        _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(10)  # dashboard content comes from the API: let it load before the picture
+    sweep(dark=False)
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(5)
+    sweep(dark=True)
 
 
 def verify_client_favorites(package):
@@ -670,7 +735,7 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -726,6 +791,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 "Russian Client navigation",
             )
 
+        if verify_pro:
+            capture_pro_screens(package, output)
+            return
+
         if verify_city:
             capture_client_city(package, output.with_name(output.stem.replace("-home", "-city") + output.suffix))
             return
@@ -778,7 +847,10 @@ if __name__ == "__main__":
     parser.add_argument("--verify-orders", action="store_true")
     parser.add_argument("--verify-city", action="store_true")
     parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
+    parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
     args = parser.parse_args()
+    if args.verify_pro and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay):
+        parser.error("--verify-pro requires the Pro role and a separate capture")
     if args.verify_orders and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout):
         parser.error("--verify-orders requires the Client role and a separate capture")
     if args.verify_city and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_pay):
@@ -792,7 +864,7 @@ if __name__ == "__main__":
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

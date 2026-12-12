@@ -8,6 +8,80 @@ import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
+/// Pro accent from the owner's design references: emerald `#047857` instead of the shared
+/// design-system indigo primary (same app-local pattern as Business). Only this app recolors;
+/// shared tokens and the other apps keep their themes. Pairs are AA: `#047857` on white is
+/// ~5.2:1; the dark primary is a light emerald on the dark ground.
+ZangarColors _proColors(ZangarColors base, {required Color primary, required Color onPrimary, required Color primaryContainer, required Color onPrimaryContainer}) => ZangarColors(
+      background: base.background,
+      card: base.card,
+      ink: base.ink,
+      muted: base.muted,
+      outline: base.outline,
+      skeleton: base.skeleton,
+      primary: primary,
+      onPrimary: onPrimary,
+      primaryContainer: primaryContainer,
+      onPrimaryContainer: onPrimaryContainer,
+      danger: base.danger,
+      onDanger: base.onDanger,
+      pending: base.pending,
+      confirmed: ZStatusColors(fg: onPrimaryContainer == primary ? primary : onPrimaryContainer, bg: primaryContainer),
+      success: base.success,
+      neutral: base.neutral,
+    );
+
+ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: z.primary,
+        onPrimary: z.onPrimary,
+        primaryContainer: z.primaryContainer,
+        onPrimaryContainer: z.onPrimaryContainer,
+      ),
+      extensions: [z],
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(ZSpace.minTarget, ZSpace.minTarget),
+          foregroundColor: z.primary,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ZSpace.radius),
+          borderSide: BorderSide(color: z.primary, width: 2),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: z.card,
+        indicatorColor: z.primaryContainer,
+        height: 68,
+      ),
+    );
+
+/// Light theme for ZANGAR Pro: shared layout/typography, emerald accent (#047857 on #FAF7F2 ground).
+ThemeData proLightTheme() => _proTheme(
+      zangarLightTheme(),
+      _proColors(
+        ZangarColors.light,
+        primary: const Color(0xFF047857),
+        onPrimary: const Color(0xFFFFFFFF),
+        primaryContainer: const Color(0xFFD1FAE5),
+        onPrimaryContainer: const Color(0xFF065F46),
+      ),
+    );
+
+/// Dark theme for ZANGAR Pro: light emerald primary on the shared dark ground.
+ThemeData proDarkTheme() => _proTheme(
+      zangarDarkTheme(),
+      _proColors(
+        ZangarColors.dark,
+        primary: const Color(0xFF34D399),
+        onPrimary: const Color(0xFF022C22),
+        primaryContainer: const Color(0xFF064E3B),
+        onPrimaryContainer: const Color(0xFFA7F3D0),
+      ),
+    );
+
 class ProApp extends StatefulWidget {
   const ProApp({
     super.key,
@@ -36,8 +110,8 @@ class _ProAppState extends State<ProApp> {
       builder: (context, _) => MaterialApp(
         title: 'ZANGAR Pro',
         debugShowCheckedModeBanner: false,
-        theme: zangarLightTheme(),
-        darkTheme: zangarDarkTheme(),
+        theme: proLightTheme(),
+        darkTheme: proDarkTheme(),
         themeMode: _settings.themeMode,
         locale: _settings.locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
