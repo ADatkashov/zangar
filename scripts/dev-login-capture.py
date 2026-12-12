@@ -305,7 +305,12 @@ def _business_flow(package, output):
         return output.with_name(base + ("-dark" if dark else "") + output.suffix)
 
     def orders_ready(tree):
-        return labelled(tree, BUSINESS_SEARCH_HINTS) or containing(tree, "Z-") or labelled(tree, BUSINESS_EMPTY_ORDERS)
+        # Leaf accessibility nodes are falsy, so readiness must be `is not None` chains, never `or` of nodes.
+        return (
+            labelled(tree, BUSINESS_SEARCH_HINTS) is not None
+            or containing(tree, "Z-") is not None
+            or labelled(tree, BUSINESS_EMPTY_ORDERS) is not None
+        )
 
     def open_first_order():
         card = wait_for(package, lambda tree: containing(tree, "Z-"), "a Business order card", 60)
@@ -345,8 +350,9 @@ def _business_flow(package, output):
     time.sleep(2)
     wait_for(
         package,
-        lambda tree: labelled(tree, {"All", "Все", "Барлығы"})
-        or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}),
+        lambda tree: _any_text_startswith(tree, "All") is not None
+        or _any_text_startswith(tree, "Все") is not None
+        or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}) is not None,
         "Business disputes screen",
         60,
     )
