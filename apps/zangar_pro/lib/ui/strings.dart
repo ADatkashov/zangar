@@ -1073,3 +1073,24 @@ String formatWhen(String lang, DateTime t) {
   String p(int n) => n.toString().padLeft(2, '0');
   return '${t.day} $m, ${p(t.hour)}:${p(t.minute)}';
 }
+
+/// Day and month without the time (schedule headers).
+String formatDay(String lang, DateTime t) {
+  final m = (lang == 'kk'
+      ? monthsKk
+      : lang == 'en'
+      ? monthsEn
+      : monthsRu)[t.month - 1];
+  return '${t.day} $m';
+}
+
+const weekdaysRu = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const weekdaysKk = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жк'];
+const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// Short weekday name (Monday = 1, as in [DateTime.weekday]).
+String weekdayShort(String lang, int weekday) => (lang == 'kk'
+    ? weekdaysKk
+    : lang == 'en'
+    ? weekdaysEn
+    : weekdaysRu)[weekday - 1];

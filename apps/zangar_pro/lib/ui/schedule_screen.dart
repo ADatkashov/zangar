@@ -120,127 +120,192 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       for (var i = 0; i < 7; i++) monday.add(Duration(days: i)),
     ];
     final dayJobs = _jobsOn(_selected);
-    const weekdayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     return Material(
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          Text(s['scheduleTitle'], style: t.headlineSmall),
-          const SizedBox(height: ZSpace.md),
-          AvailabilityCard(
-            api: widget.api,
-            initialAvailable: _me!.available,
-            onChanged: (updated) {
-              if (mounted) setState(() => _me = updated);
-            },
-          ),
-          const SizedBox(height: ZSpace.md),
-          Row(
-            children: [
-              IconButton(
-                key: const Key('week-prev'),
-                tooltip: s['scheduleWeek'],
-                onPressed: () => setState(
-                  () => _selected = _selected.subtract(const Duration(days: 7)),
-                ),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  '${formatWhen(s.lang, weekDays.first)} — ${formatWhen(s.lang, weekDays.last)}',
-                  key: const Key('week-range'),
-                  textAlign: TextAlign.center,
-                  style: t.titleSmall,
-                ),
-              ),
-              IconButton(
-                key: const Key('week-next'),
-                tooltip: s['scheduleWeek'],
-                onPressed: () => setState(
-                  () => _selected = _selected.add(const Duration(days: 7)),
-                ),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              for (final d in weekDays)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: ChoiceChip(
-                      key: Key('schedule-day-${d.day}-${d.month}'),
-                      label: Text('${weekdayNames[d.weekday - 1]} ${d.day}'),
-                      selected: _day(d) == _selected,
-                      onSelected: (_) => setState(() => _selected = _day(d)),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          Text(
-            '${s['dayJobs']}: ${formatWhen(s.lang, _selected)}',
-            style: t.titleMedium,
-          ),
-          const SizedBox(height: ZSpace.sm),
-          if (dayJobs.isEmpty)
-            ZCard(
-              key: const Key('schedule-empty'),
-              child: Text(
-                s['noJobsDay'],
-                style: t.bodyMedium?.copyWith(color: z.muted),
-              ),
-            )
-          else
-            for (final j in dayJobs)
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: ZCard(
-                  key: Key('schedule-job-${j.id}'),
-                  onTap: () => _open(j),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: ZSpace.sm,
-                        runSpacing: ZSpace.xs,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          Text(j.serviceTitle, style: t.titleMedium),
-                          ZStatusBadge(
-                            kind: kindOf(j.status),
-                            label: statusLabel(s, j.status),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: ZSpace.xs),
-                      Text(
-                        '${formatWhen(s.lang, j.slot)} · ${j.address}',
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          const SizedBox(height: ZSpace.md),
-          ZCard(
-            key: const Key('work-schedule-note'),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.all(ZSpace.md),
+          children: [
+            Text(s['scheduleTitle'], style: t.headlineSmall),
+            const SizedBox(height: ZSpace.md),
+            AvailabilityCard(
+              api: widget.api,
+              initialAvailable: _me!.available,
+              onChanged: (updated) {
+                if (mounted) setState(() => _me = updated);
+              },
+            ),
+            const SizedBox(height: ZSpace.md),
+            Row(
               children: [
-                Icon(Icons.info_outline, color: z.muted),
-                const SizedBox(width: ZSpace.sm),
+                IconButton(
+                  key: const Key('week-prev'),
+                  tooltip: s['scheduleWeek'],
+                  onPressed: () => setState(
+                    () =>
+                        _selected = _selected.subtract(const Duration(days: 7)),
+                  ),
+                  icon: const Icon(Icons.chevron_left),
+                ),
                 Expanded(
-                  child: Text(s['workScheduleNote'], style: t.bodyMedium),
+                  child: Text(
+                    '${formatDay(s.lang, weekDays.first)} — ${formatDay(s.lang, weekDays.last)}',
+                    key: const Key('week-range'),
+                    textAlign: TextAlign.center,
+                    style: t.titleSmall,
+                  ),
+                ),
+                IconButton(
+                  key: const Key('week-next'),
+                  tooltip: s['scheduleWeek'],
+                  onPressed: () => setState(
+                    () => _selected = _selected.add(const Duration(days: 7)),
+                  ),
+                  icon: const Icon(Icons.chevron_right),
                 ),
               ],
             ),
-          ),
+            Row(
+              children: [
+                for (final d in weekDays)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: _DayChip(
+                        key: Key('schedule-day-${d.day}-${d.month}'),
+                        weekday: weekdayShort(s.lang, d.weekday),
+                        day: d.day,
+                        selected: _day(d) == _selected,
+                        onTap: () => setState(() => _selected = _day(d)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: ZSpace.md),
+            Text(
+              '${s['dayJobs']}: ${formatDay(s.lang, _selected)}',
+              style: t.titleMedium,
+            ),
+            const SizedBox(height: ZSpace.sm),
+            if (dayJobs.isEmpty)
+              ZCard(
+                key: const Key('schedule-empty'),
+                child: Text(
+                  s['noJobsDay'],
+                  style: t.bodyMedium?.copyWith(color: z.muted),
+                ),
+              )
+            else
+              for (final j in dayJobs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                  child: ZCard(
+                    key: Key('schedule-job-${j.id}'),
+                    onTap: () => _open(j),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: ZSpace.sm,
+                          runSpacing: ZSpace.xs,
+                          alignment: WrapAlignment.spaceBetween,
+                          children: [
+                            Text(j.serviceTitle, style: t.titleMedium),
+                            ZStatusBadge(
+                              kind: kindOf(j.status),
+                              label: statusLabel(s, j.status),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: ZSpace.xs),
+                        Text(
+                          '${formatWhen(s.lang, j.slot)} · ${j.address}',
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            const SizedBox(height: ZSpace.md),
+            ZCard(
+              key: const Key('work-schedule-note'),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: z.muted),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Text(s['workScheduleNote'], style: t.bodyMedium),
+                  ),
+                ],
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One week-strip day cell: weekday short name over the day number. Sized by content so
+/// large text scales wrap the cell instead of clipping (ChoiceChip clipped at 320dp/200%).
+class _DayChip extends StatelessWidget {
+  const _DayChip({
+    super.key,
+    required this.weekday,
+    required this.day,
+    required this.selected,
+    required this.onTap,
+  });
+  final String weekday;
+  final int day;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '$weekday $day',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(ZSpace.radius),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: ZSpace.minTarget),
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZSpace.xs,
+            vertical: ZSpace.xs,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? z.primaryContainer : z.card,
+            borderRadius: BorderRadius.circular(ZSpace.radius),
+            border: Border.all(color: selected ? z.primary : z.outline),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                weekday,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.bodySmall?.copyWith(
+                  color: selected ? z.onPrimaryContainer : z.muted,
+                  fontWeight: selected ? FontWeight.w700 : null,
+                ),
+              ),
+              Text(
+                '$day',
+                style: t.titleSmall?.copyWith(
+                  color: selected ? z.onPrimaryContainer : null,
+                  fontWeight: selected ? FontWeight.w700 : null,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

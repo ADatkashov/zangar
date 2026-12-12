@@ -229,6 +229,7 @@ class _JobsScreenState extends State<JobsScreen> {
                 children: [
                   for (final seg in _Seg.values) ...[
                     ChoiceChip(
+                      selectedColor: ZangarColors.of(context).primaryContainer,
                       label: Text(
                         '${segLabel(s, seg)} ${_count(seg)}',
                         key: Key('seg-${seg.name}'),
