@@ -17,12 +17,16 @@ class ProfileScreen extends StatefulWidget {
     required this.onSignOut,
     this.companyLoader,
     this.onOpenReviews,
+    this.onOpenDisputes,
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
 
   /// Opens the customer-reviews screen; null hides the entry row (widget-test hosts without an orders API).
   final VoidCallback? onOpenReviews;
+
+  /// Opens the partner disputes list; null hides the entry row.
+  final VoidCallback? onOpenDisputes;
 
   /// Loads the read-only company profile for a language. Null hides the hub
   /// (hosts that have no onboarding API, e.g. older widget tests).
@@ -107,6 +111,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icon(Icons.star_outline, color: z.primary),
                     const SizedBox(width: ZSpace.md),
                     Expanded(child: Text(s['reviewsTitle'], style: t.titleMedium)),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ],
+            if (widget.onOpenDisputes != null) ...[
+              const SizedBox(height: ZSpace.md),
+              ZCard(
+                key: const Key('open-disputes'),
+                onTap: widget.onOpenDisputes,
+                child: Row(
+                  children: [
+                    Icon(Icons.gavel_outlined, color: z.primary),
+                    const SizedBox(width: ZSpace.md),
+                    Expanded(child: Text(s['disputesTitle'], style: t.titleMedium)),
                     const Icon(Icons.chevron_right),
                   ],
                 ),
