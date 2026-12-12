@@ -36,6 +36,9 @@ abstract class JobsApi {
 
   Future<ProMe> me();
   Future<ProMe> setAvailability(bool available);
+
+  /// The employing partner's working schedule (empty = every day within offer hours).
+  Future<List<ProScheduleDay>> companySchedule();
   Future<List<ProReview>> reviews();
   Future<List<ProDispute>> disputes();
   Future<List<ThreadMsg>> disputeMessages(String disputeId);
@@ -610,6 +613,25 @@ class HttpJobsApi implements JobsApi {
     createdAt: DateTime.parse(j['createdAt'] as String),
   );
 
+  @override
+  Future<List<ProScheduleDay>> companySchedule() async {
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/schedule'))
+            ..headers['Accept'] = 'application/json',
+    );
+    final days =
+        (body as Map<String, dynamic>)['days'] as List<dynamic>? ?? const [];
+    return [
+      for (final d in days)
+        ProScheduleDay(
+          weekday: ((d as Map<String, dynamic>)['weekday'] as num).toInt(),
+          start: d['start'] as String,
+          end: d['end'] as String,
+        ),
+    ];
+  }
+
   static Job _job(Map<String, dynamic> j) => Job(
     id: j['id'] as String,
     status: _status(j['status'] as String),
@@ -619,6 +641,8 @@ class HttpJobsApi implements JobsApi {
     apartment: (j['apartment'] as String?) ?? '',
     note: j['note'] as String?,
     version: (j['version'] as num?)?.toInt() ?? 0,
+    latitude: (j['latitude'] as num?)?.toDouble(),
+    longitude: (j['longitude'] as num?)?.toDouble(),
   );
 
   static JobStatus _status(String s) => switch (s) {

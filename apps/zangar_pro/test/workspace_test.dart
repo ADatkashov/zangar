@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
+import 'package:zangar_pro/ui/job_map_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
 import 'package:zangar_pro/ui/jobs_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
@@ -124,6 +126,79 @@ void main() {
       expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
       expect(find.byKey(const Key('work-schedule-note')), findsOneWidget);
       expect(find.byKey(const Key('availability-switch')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'schedule month view: tapping a day with a job lists it; company schedule is read-only data',
+    (t) async {
+      final now = DateTime.now();
+      final api = FakeApi([
+        job(
+          JobStatus.assigned,
+          id: 'm1',
+          slot: DateTime(now.year, now.month, now.day, 11),
+        ),
+      ]);
+      api.scheduleData.add(
+        const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
+      );
+      await pumpScreen(t, api, ScheduleScreen(api: api));
+      expect(find.byKey(const Key('company-schedule')), findsOneWidget);
+      expect(find.text('09:00–18:00'), findsOneWidget);
+      await t.tap(find.byKey(const Key('schedule-mode-month')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('month-range')), findsOneWidget);
+      await t.ensureVisible(
+        find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
+      );
+      await t.pumpAndSettle();
+      await t.tap(
+        find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
+      );
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('schedule-job-m1')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'job map: with a customer point it renders a map, without one it says so honestly',
+    (t) async {
+      final withPoint = Job(
+        id: 'jm1',
+        status: JobStatus.accepted,
+        serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 15, 10),
+        street: 'Абая 10',
+        apartment: '25',
+        version: 2,
+        latitude: 43.24,
+        longitude: 76.89,
+      );
+      await pumpScreen(
+        t,
+        FakeApi([]),
+        JobMapScreen(job: withPoint, onDirections: () {}),
+      );
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.byKey(const Key('map-directions')), findsOneWidget);
+
+      final withoutPoint = Job(
+        id: 'jm2',
+        status: JobStatus.accepted,
+        serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 15, 10),
+        street: 'Абая 10',
+        apartment: '25',
+        version: 1,
+      );
+      await pumpScreen(
+        t,
+        FakeApi([]),
+        JobMapScreen(job: withoutPoint, onDirections: () {}),
+      );
+      expect(find.byKey(const Key('job-map-nopoint')), findsOneWidget);
+      expect(find.byType(FlutterMap), findsNothing);
     },
   );
 

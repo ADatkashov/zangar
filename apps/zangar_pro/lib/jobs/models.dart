@@ -24,6 +24,8 @@ class Job {
     required this.apartment,
     this.note,
     required this.version,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -36,6 +38,12 @@ class Job {
   final String apartment;
   final String? note;
   final int version;
+
+  /// Customer-supplied map point, when the order carries one (the app shows it on a map).
+  final double? latitude;
+  final double? longitude;
+
+  bool get hasMapPoint => latitude != null && longitude != null;
 
   String get address =>
       apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
@@ -214,6 +222,19 @@ class ThreadMsg {
   final String authorRole;
   final String body;
   final DateTime createdAt;
+}
+
+/// One working day of the employing partner's schedule (weekday 1 = Monday; HH:mm Asia/Almaty).
+/// Read-only for the specialist: the company owns the schedule in ZANGAR Business.
+class ProScheduleDay {
+  const ProScheduleDay({
+    required this.weekday,
+    required this.start,
+    required this.end,
+  });
+  final int weekday;
+  final String start;
+  final String end;
 }
 
 /// A support request of this specialist (status mirrors the server: open / answered).
