@@ -38,7 +38,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 19 | `11.09.50 (5).jpeg` | My addresses | `shell/addresses_screen.dart` | Addresses CRUD with point/labels | TESTED | `address_sync_test`; presentation polish pending visual sweep |
 | 20 | `11.09.50 (6).jpeg` | Edit profile | Name sheet in profile tab | `PUT /me/profile` (name) | IN_PROGRESS | Surname field, verified-phone display and avatar upload not started (no backend fields) |
 | 21 | `11.09.50 (7).jpeg` | Payment methods | `payments/payment_methods_screen.dart` | Mock saved-methods API | TESTED | Widget tests; real wallets need PSP tokenization contracts |
-| 22 | `11.09.51.jpeg` | Favorites | Heart toggles (Home/catalog/details); dedicated screen not built | `PUT|DELETE /me/favorites/{id}`; no list endpoint yet | IN_PROGRESS | Toggle persistence after restart emulator-verified; dedicated Favorites screen + list API are the next slice |
+| 22 | `11.09.51.jpeg` | Favorites | `favorites/favorites_screen.dart` (service cards, optimistic heart removal with rollback, empty/error/retry) from the catalog header heart and the profile menu; toggles in Home/catalog/details via `home_controller` | `GET /me/favorites` (API 1.29.0), `PUT|DELETE /me/favorites/{id}` | TESTED | Backend `HomeApiTest` + client `favorites_test.dart`; toggle persistence after restart emulator-verified earlier; Masters/Discounts tabs from the reference are not built (no such data in the contract — not faked); emulator capture of the new screen pending the lane-A script |
 | 23 | `11.09.51 (1).jpeg` | My orders (variant: All tab, HS-####) | — (variant rejected) | Server `Z-` numbers | IMPLEMENTED | Owner decision recorded: keep the implemented tabs/cards and server numbers, not this variant |
 | 24 | `11.09.51 (2).jpeg` | Splash (dark, sparkle logo) | `shell/splash_screen.dart` | n/a | IMPLEMENTED | Sparkle mark on splash/sign-in; 3-slide carousel not implemented; brand unification pending |
 | 25 | `11.09.51 (3).jpeg` | Welcome onboarding | — | n/a | TODO | Deferred by decision: direct sign-in for MVP, name/city collected post-login |
@@ -72,9 +72,9 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 ## Summary counts (51 references)
 
 - VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
-- TESTED: 12 (12, 13, 14, 16, 17, 18, 19, 21, 32, 33, 43, 44)
+- TESTED: 13 (12, 13, 14, 16, 17, 18, 19, 21, 22, 32, 33, 43, 44)
 - IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
-- IN_PROGRESS: 6 (20, 22, 31, 42, 45, 49)
+- IN_PROGRESS: 5 (20, 31, 42, 45, 49)
 - TODO: 4 (25, 28, 29, 46 — 25/28 deferred by decision, 29 rejected variant)
 - BLOCKED: 4 (38, 39, 40, 47 — all lane D / owner-legal decisions)
 - N/A: 1 (50 collage)

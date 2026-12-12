@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../catalog/catalog_repository.dart';
 import '../checkout/checkout_api.dart';
 import '../disputes/threads_api.dart';
+import '../favorites/favorites_api.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_models.dart';
@@ -40,7 +41,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -203,6 +204,28 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   Future<List<SupportRequest>> listSupportRequests() async {
     final list = await _json(() => _get(_u('/api/v1/me/support-requests'))) as List<dynamic>;
     return [for (final j in list.cast<Map<String, dynamic>>()) _support(j)];
+  }
+
+  // ---- favourite services -------------------------------------------------------------------------------------------
+
+  @override
+  Future<List<CatalogService>> listFavorites(String lang) async {
+    final list = await _json(() => _get(_u('/api/v1/me/favorites', {'lang': lang}))) as List<dynamic>;
+    return [
+      for (final j in list.cast<Map<String, dynamic>>())
+        CatalogService(
+          id: j['id'] as String,
+          title: j['title'] as String,
+          description: j['description'] as String,
+          categoryId: j['categoryId'] as String?,
+          priceFromTenge: (j['priceFrom'] as num).toInt(),
+          priceType: j['priceType'] as String,
+          imageUrl: j['imageUrl'] as String?,
+          rating: (j['rating'] as num?)?.toDouble(),
+          reviewCount: (j['reviewCount'] as num).toInt(),
+          favorite: j['favorite'] as bool,
+        ),
+    ];
   }
 
   @override

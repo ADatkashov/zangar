@@ -4,6 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_controller.dart';
 import '../catalog/catalog_repository.dart';
+import '../checkout/scope.dart' show CheckoutScope;
+import '../favorites/favorites_api.dart';
+import '../favorites/favorites_screen.dart';
 import '../home/home_controller.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
@@ -170,13 +173,13 @@ class _CatalogTabState extends State<CatalogTab> {
                         ),
                       ),
                       IconButton(
+                        key: const Key('catalog-favorites-open'),
                         tooltip: s['homeFavorite'],
-                        onPressed: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                              SnackBar(
-                                content: Text(s['catalogFavoritesPending']),
-                              ),
-                            ),
+                        onPressed: () {
+                          final api = CheckoutScope.of(context).api;
+                          final favoritesApi = api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
+                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FavoritesScreen(api: favoritesApi)));
+                        },
                         icon: Icon(
                           Icons.favorite_border_rounded,
                           color: colors.accent,

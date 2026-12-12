@@ -154,6 +154,22 @@ class HomeApiTest extends IntegrationBase {
         assertThat(popular(me, featured).get("favorite").asBoolean()).isFalse();
         mvc.perform(put("/api/v1/me/favorites/" + hidden).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
         mvc.perform(put("/api/v1/me/favorites/00000000-0000-4000-8000-000000000999").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
+
+        // the favourites list: newest favourite first, only the caller's own, only active services
+        mvc.perform(put("/api/v1/me/favorites/" + older).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        mvc.perform(put("/api/v1/me/favorites/" + newer).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(newer)).andExpect(jsonPath("$[0].favorite").value(true))
+                .andExpect(jsonPath("$[1].id").value(older));
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(consumerIn(city), "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as("biz-" + BookingApiTest.uid(), "business"))).andExpect(status().isForbidden());
+        // a deactivated favourite drops out of the list instead of opening a 404 details screen
+        jdbc.sql("UPDATE service_offer SET active = false WHERE id = CAST(:id AS uuid)").param("id", older).update();
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(newer));
     }
 
     @Test void selectedCityAndUnreadCountComeFromTheUsersOwnData() throws Exception {

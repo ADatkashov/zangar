@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
 import '../config.dart';
+import '../favorites/favorites_api.dart';
+import '../favorites/favorites_screen.dart';
 import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
 import '../ui/strings.dart';
@@ -23,6 +25,11 @@ class ProfileTab extends StatelessWidget {
   PaymentsApi _paymentsApi(BuildContext context) {
     final api = CheckoutScope.of(context).api;
     return api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
+  }
+
+  FavoritesApi _favoritesApi(BuildContext context) {
+    final api = CheckoutScope.of(context).api;
+    return api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
   }
 
   Future<void> _editName(BuildContext context, UserProfile profile) => showModalBottomSheet<void>(
@@ -72,6 +79,7 @@ class ProfileTab extends StatelessWidget {
           const SizedBox(height: ZSpace.md),
           _MenuTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['addresses'], onTap: () => _push(context, const AddressesScreen())),
           _MenuTile(key: const Key('menu-payments'), icon: Icons.payments_outlined, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context)))),
+          _MenuTile(key: const Key('menu-favorites'), icon: Icons.favorite_border, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context)))),
           _MenuTile(key: const Key('menu-settings'), icon: Icons.settings_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: c))),
           _MenuTile(key: const Key('menu-support'), icon: Icons.support_agent_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
           const SizedBox(height: ZSpace.lg),
