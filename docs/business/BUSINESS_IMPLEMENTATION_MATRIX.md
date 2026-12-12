@@ -1,0 +1,198 @@
+# ZANGAR Business — implementation matrix
+
+Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services API 1.26.0, 164 operations) and rebased onto
+`f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
+Lane: this document and `apps/zangar_business/**` only. `apps/zangar_client/**`, `packages/**`, `services/**`,
+`.github/**` and `scripts/dev-login-capture.py` belong to other lanes and are not touched.
+
+Sources: the owner's actual Business reference set in `design/home-services/business/`
+(69 JPEG files received 2026-12-12; the folder README maps 68 of them — see the discrepancy section),
+code inventory of `apps/zangar_business/lib`, `apps/zangar_business/test`, `packages/zangar_design`
+(read-only), `services/home-services/api/openapi.yaml` (read-only), and CI/DEV evidence recorded in
+`NEXT_TASK.md`.
+
+Statuses (same vocabulary as `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`):
+`NOT_STARTED` → `IN_PROGRESS` → `UI_IMPLEMENTED` → `BACKEND_INTEGRATED` → `TESTED` → `MOCK_INTEGRATED` →
+`VERIFIED` → `BLOCKED`.
+
+Honesty rules applied here:
+- **No DEV capture was made for this audit.** The parent session holds the DEV emulator/OTP slot, and this lane is
+  forbidden to dispatch `dev-app-login-capture.yml`. Therefore nothing in this matrix is `VERIFIED`; the highest
+  status below is `BACKEND_INTEGRATED` or `UI_IMPLEMENTED`, supported by code and local widget tests only.
+- Widget tests are **not** device evidence. A screen implemented in this branch is `UI_IMPLEMENTED` /
+  `BACKEND_INTEGRATED` (with the local test name listed), never `TESTED`/`VERIFIED`.
+- Where the owner reference needs data the partner contract does not expose, the row is `BLOCKED` with the exact
+  contract that would be needed — not a fake screen and not a guessed work item.
+- Where two reference files show the same screen (dashboard variants A/B/C), the first variant is the target and the
+  duplicates are recorded as variants, not separate work items.
+
+## Summary
+
+| Status | Count | Which references |
+|---|---|---|
+| BACKEND_INTEGRATED | 24 | 02-10, 15, 16, 18, 21, 22, 25-27, 33, 42, 43, 45, 46, 47, 48 |
+| UI_IMPLEMENTED | 17 | 01, 11, 14, 19, 24, 32, 34-36, 38, 40, 49, 50, 54, 56, 66, 67 |
+| NOT_STARTED | 8 | 17, 23, 29, 31, 37, 39, 44, 64 |
+| BLOCKED | 9 | 30, 41, 51-53, 55, 63, 65, 68 |
+| IN_PROGRESS | 0 | — |
+| Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
+| **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
+
+Counts are per reference file, not per logical screen: several references are steps of one flow (the service
+wizard, refs 34-39) and several are duplicates (dashboard variants, refs 11-13). Rows marked "needs owner
+clarification" are not counted as work in the queue.
+
+## Auth and onboarding (refs 01-10)
+
+| # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
+|---|---|---|---|---|---|---|---|
+| 01 | `11.19.30.jpeg` | Splash (dark, briefcase) | `shell/splash.dart` (restoring-session spinner, brand mark, wordmark) | n/a | UI_IMPLEMENTED | `shell_test`, `welcome_test` | Briefcase illustration and the dark gradient of the reference are not implemented; no capture. |
+| 02 | `11.19.30 (1).jpeg` | Business sign-in (phone + Passkey) | `ui/sign_in_screen.dart`: native phone entry via `zangar_phone_signin`, browser fallback | Keycloak Business client, phone OTP, PKCE | BACKEND_INTEGRATED | `onboarding_sign_in_test` | Native form has no Passkey button (SDK has no passkey API); Passkey works inside the browser fallback. Country prefix selector added. |
+| 03 | `11.19.30 (2).jpeg` | Confirm number (4 boxes in mock) | Same screen, server-driven code cells | Keycloak OTP (6 digits on DEV), resend/expiry/attempt limits | BACKEND_INTEGRATED | `onboarding_sign_in_test` | Four boxes are a visual mock only (AGENTS.md rule); the app renders the server challenge length. |
+| 04 | `11.19.31.jpeg` | Representative registration | `onboarding/onboarding_flow.dart` representative step | `GET/PUT /business-onboarding/representative` | BACKEND_INTEGRATED | `onboarding_flow_test`; DEV captures of screens 2-8 (NEXT_TASK) | Consent is a synthetic DEV fixture; real legal texts are owner-supplied config. |
+| 05 | `11.19.31 (1).jpeg` | Company registration (ТОО/ИП, БИН) | company step | `PUT /business-onboarding/company`, identifier claim | BACKEND_INTEGRATED | `onboarding_flow_test` | Same. |
+| 06 | `11.19.31 (2).jpeg` | Company information (logo, contacts, address) | profile step + logo upload | `PUT /business-onboarding/profile`, `PUT/DELETE /logo`, presigned read URL | BACKEND_INTEGRATED | `onboarding_flow_test` | Same. |
+| 07 | `11.19.31 (3).jpeg` | Data verification summary | review step | application view | BACKEND_INTEGRATED | `onboarding_flow_test` | Same. |
+| 08 | `11.19.31 (4).jpeg` | Application submitted (status timeline) | pending step | `POST /submit`, application status | BACKEND_INTEGRATED | `onboarding_flow_test` | Control moderation timeline is a Control screen, not Business. |
+| 09 | `11.19.32.jpeg` | Application rejected (correction list) | rejected step, returns to the saved draft | `POST /edit`, corrections list | BACKEND_INTEGRATED | `onboarding_flow_test` | Correction stages map to the application fields. |
+| 10 | `11.19.32 (1).jpeg` | Company connected (success) | active step | `ACTIVE` application + partner | BACKEND_INTEGRATED | `onboarding_flow_test`; DEV activation run recorded in NEXT_TASK | The success screen leads into the cabinet. |
+
+## Home and dashboard (refs 11-15)
+
+| # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
+|---|---|---|---|---|---|---|---|
+| 11 | `11.19.32 (2).jpeg` | Home dashboard — variant A (first) | `ui/overview_screen.dart` + `ui/home_shell.dart` | `GET /partner/booking-requests`, `/partner/services`, `/partner/specialists` | UI_IMPLEMENTED | `ui_test` overview test | Implemented layout is the older overview: organisation services chip, metric cards, pending list, team and schedule rows. Reference deltas: no 4-tile quick-action grid (add service / schedule / specialists / analytics), no revenue KPI, greeting header missing, bottom tabs differ (Обзор/Заявки/Команда/Услуги/Профиль vs Главная/Заказы/Услуги/Специалисты/Ещё). No capture; owner acceptance pending. |
+| 12 | `11.19.32 (3).jpeg` | Home dashboard — variant B | same screen | same | — | — | Duplicate/variant of ref 11; not a separate work item. Differences: order card composition and KPI order. |
+| 13 | `11.19.33.jpeg` | Home dashboard — variant C | same screen | same | — | — | Duplicate/variant of ref 11. |
+| 14 | `11.19.33 (1).jpeg` | Today summary (KPIs, needs attention) | `ui/today_screen.dart` (this branch) | existing partner lists only; no price in `PartnerBookingRequest` | UI_IMPLEMENTED | `business_screens_test` today cases | Revenue and average check from the reference are **not** rendered: the partner contract exposes no order price. Completion rate, status tiles and the needs-attention list are computed from the real lists. No capture. |
+| 15 | `11.19.33 (2).jpeg` | Notifications | shared `NotificationsView` opened from the overview bell | `GET /partner/notifications`, `POST /partner/notifications/read` | BACKEND_INTEGRATED | `ui_test` notifications test | Reference shows tabs/filters; the shared view is a single list with read-state. |
+
+## Orders lifecycle (refs 16-32)
+
+| # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
+|---|---|---|---|---|---|---|---|
+| 16 | `11.19.33 (3).jpeg` | Orders list | `ui/queue_screen.dart` | `GET /partner/booking-requests` | BACKEND_INTEGRATED | `ui_test` queue cases + 320dp/200% loop | No status tabs/search/filters from the reference; open orders first, then by time. `orderNumber`, `urgent`, `materialsNeeded` are now parsed and shown (this branch). |
+| 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | Accept/decline exist in the queue and detail cards; no dedicated incoming screen, no countdown | no decision deadline, no customer identity/phone in the partner contract | NOT_STARTED | — | BLOCKED for parity: needs a partner decision deadline and an owner decision on exposing customer contact. See blockers B1/B2. |
+| 18 | `11.19.34.jpeg` | Order detail (incoming) | `ui/order_screen.dart` | partner order view | BACKEND_INTEGRATED | `ui_test` detail cases | Reference shows customer name, call button and map preview; the contract deliberately excludes consumer identity and geo of the address. |
+| 19 | `11.19.34 (1).jpeg` | Accept order confirmation | `confirmOrderAction` dialog | `POST /partner/booking-requests/{id}/confirm` | UI_IMPLEMENTED | `ui_test` decline/cancel dialog test | Confirm has a dialog; decline does too, but without reasons (ref 23). |
+| 20 | `11.19.34 (2).jpeg` | Order accepted (diptych export) | — | — | — | — | Presentation export graphic, not an app screen. Needs owner clarification whether it is a shareable image feature. |
+| 21 | `11.19.34 (3).jpeg` | Assign master | `ui/specialist_picker.dart` | `GET /partner/specialists`, `POST .../assign` | BACKEND_INTEGRATED | `ui_test` assign/busy cases | Unlinked specialists are visibly marked and cannot be picked. |
+| 22 | `11.19.34 (4).jpeg` | Replace master | same picker from the detail screen | same | BACKEND_INTEGRATED | `ui_test` replace case | — |
+| 23 | `11.19.35.jpeg` | Decline order (reasons) | plain confirmation dialog | `POST .../decline` takes no reason | NOT_STARTED | — | BLOCKED: needs a reason taxonomy + optional comment in the decline request, and the consumer-visible reason (blocker B3). |
+| 24 | `11.19.35 (1).jpeg` | Order execution progress | status badge + specialist block on the detail screen | status from the server; Pro drives transitions | UI_IMPLEMENTED | `ui_test` status cases | No stage stepper/timeline from the reference (needs ref 29 events). |
+| 25 | `11.19.35 (2).jpeg` | Estimate for order (approval status) | `ui/estimates_section.dart` | `GET /partner/booking-requests/{id}/estimates` | BACKEND_INTEGRATED | `ui_test` estimate test | Read-only for the partner: the customer decides. |
+| 26 | `11.19.35 (3).jpeg` | Reschedule date/time (business-initiated) | `ui/reschedule_sheet.dart`, slot grid | `GET /services/{id}/slots`, `POST .../reschedule` | BACKEND_INTEGRATED | `ui_test` reschedule test | No reason text (the API takes only a slot) and no "master confirms" note; reference flow differs. |
+| 27 | `11.19.35 (4).jpeg` | Photo report (before/after) | shared `EvidencePhotos` in the detail screen | `GET .../photos`, `GET .../photos/{id}/view` | BACKEND_INTEGRATED | `ui_test` evidence test | Kinds before/after/evidence are labelled; the reference's full-screen gallery is the shared viewer. |
+| 28 | `11.19.36 (4).jpeg` | Complete order (checklist) per README | — | completion is a Pro action; completion confirmation is a consumer action | — | — | Mapping conflict: the file shows a **dispute detail**, and `11.19.36 (5).jpeg` is unmapped. Needs owner clarification (D1/D2). If "complete order" is intended, Business has no completion action by design. |
+| 29 | `11.19.36 (1).jpeg` | Order history (chronology) | — | `GET /booking-requests/{id}/events` is consumer-subject-only; no partner timeline | NOT_STARTED | — | BLOCKED: needs `GET /partner/booking-requests/{id}/events` returning action/status/at (and ideally actor + short text). See blocker B4. |
+| 30 | `11.19.36 (2).jpeg` | Cancelled order (reason, initiator) | cancelled status badge only | partner order exposes neither cancel reason nor initiator | BLOCKED | — | Needs those two fields on the partner order view (blocker B5). |
+| 31 | `11.19.36 (3).jpeg` | Disputes list | per-order feedback only | `GET /partner/booking-requests/{id}/disputes` (per order) | NOT_STARTED | — | BLOCKED: needs a partner-wide list with filters and counts (blocker B6). |
+| 32 | `11.19.36 (4).jpeg` | Dispute detail (positions of parties) | `ui/feedback_section.dart` inside a completed order | per-order disputes (reason/description/status/resolution) | UI_IMPLEMENTED | `ui_test` feedback test | No dispute number, thread, files, party positions or "add comment" (B6). |
+
+## Services (refs 33-46)
+
+| # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
+|---|---|---|---|---|---|---|---|
+| 33 | `11.19.37.jpeg` | My services list | `ui/services_screen.dart` | `GET /partner/services` | BACKEND_INTEGRATED | `services_test` | No cover photos in the cards (partner `Service` exposes no image URL) and no category grouping in this list. |
+| 34 | `11.19.37 (1).jpeg` | Add service — step 1: category | `ServiceFormScreen` category dropdown; new categories browser (ref 45) | `GET /partner/categories` | UI_IMPLEMENTED | `services_test` category test; `business_screens_test` categories | Single-form flow, not the 5-step wizard. Category icons are generic. |
+| 35 | `11.19.37 (2).jpeg` | Add service — step 2: main info | same form | `POST /partner/services` | UI_IMPLEMENTED | `services_test` create test | Wizard steps are collapsed into one form. |
+| 36 | `11.19.37 (3).jpeg` | Add service — step 3: price & options | same form (price, included, hours, slot, master name) | same | UI_IMPLEMENTED | `services_test` | "Тип услуги" (at home / in salon) has no backend field. |
+| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | — | partner gallery endpoints exist (`PUT /partner/services/{id}/gallery`, `/gallery/confirm`), but the partner `Service` view exposes no image URL | NOT_STARTED | — | Needs a read side for service images (blocker B7) before the screen can show them. |
+| 38 | `11.19.38.jpeg` | Add service — step 5: review & publish | form save | `POST /partner/services` | UI_IMPLEMENTED | `services_test` | No separate review step; the form is the review. |
+| 39 | `11.19.38 (1).jpeg` | Service published (success) | — | — | NOT_STARTED | — | The app returns to the refreshed list. Cosmetic parity item. |
+| 40 | `11.19.38 (2).jpeg` | Service details | card + edit form | partner service view | UI_IMPLEMENTED | `services_test` | No gallery, no master card, no rating; reference file mapping in the 40-42 range is ambiguous (D3). |
+| 41 | `11.19.38 (3).jpeg` | Service statistics | — | no service-level statistics in the contract | BLOCKED | — | Needs views/orders/conversion aggregates (B8). |
+| 42 | `11.19.38 (4).jpeg` | Edit service | `ServiceFormScreen(existing:)` | `PUT /partner/services/{id}` | BACKEND_INTEGRATED | `services_test` update test | Hours are locked while future requests hold slots (server `409 schedule_locked`), explained in the form. |
+| 43 | `11.19.39.jpeg` | Service status (activate/deactivate) | status badge + toggle on card and form | `POST /partner/services/{id}/activate|deactivate` | BACKEND_INTEGRATED | `services_test` visibility test | — |
+| 44 | `11.19.39 (1).jpeg` | Deactivate service confirmation | immediate toggle (no confirm sheet) | same | NOT_STARTED | — | Cosmetic/UX parity: a confirmation sheet is not implemented; the action is reversible. |
+| 45 | `11.19.39 (2).jpeg` | Categories list | `ui/service_categories_screen.dart` (this branch) | `GET /partner/categories` + `GET /partner/services` (counts client-side) | BACKEND_INTEGRATED | `business_screens_test` categories | Search and counts are real; category icons are generic (no icon in the contract). |
+| 46 | `11.19.39 (3).jpeg` | Services in category | `ui/service_categories_screen.dart` category detail (this branch) | same; "add service" prefills the category | BACKEND_INTEGRATED | `business_screens_test` category detail | No service photos (B7), no per-card menu; tap opens the edit form. |
+
+## Team (refs 47-56, 65-68)
+
+| # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
+|---|---|---|---|---|---|---|---|
+| 47 | `11.19.40.jpeg` | Team (employees list) | `ui/team_screen.dart` | `GET /partner/specialists` | BACKEND_INTEGRATED | `ui_test` team test | Card now opens the employee profile (ref 49); the edit sheet moved behind it. |
+| 48 | `11.19.40 (1).jpeg` | Add employee | `SpecialistForm` sheet (name only) | `POST /partner/specialists` | BACKEND_INTEGRATED | `ui_test` add test | No phone, specialization, employment type or invite: the API accepts a name, Control links the account (ref 68 is blocked). |
+| 49 | `11.19.40 (2).jpeg` | Employee profile | `ui/employee_screen.dart` (this branch) | `GET/PUT /partner/specialists/{id}` + `GET /partner/booking-requests` | UI_IMPLEMENTED | `business_screens_test` employee cases | Real: name, linked/unlinked, active, on/off shift, orders of the specialist, edit, deactivate/activate. Missing from the reference: phone, specialization, experience, rating, completed/on-time statistics, individual schedule (B9-B11). |
+| 50 | `11.19.40 (3).jpeg` | Edit employee profile | `SpecialistForm` sheet opened from the employee profile | `PUT /partner/specialists/{id}` | UI_IMPLEMENTED | `ui_test` team test | Name, shift and employment only; the server refuses deactivation with live jobs (`409 has_live_jobs`). |
+| 51 | `11.19.40 (4).jpeg` | Employee work schedule (weekly) | — | the schedule endpoint is company-level (`GET/PUT /partner/schedule`); no per-specialist schedule | BLOCKED | — | Needs per-specialist schedule storage/endpoint (B10). The company schedule screen exists (`ui/schedule_screen.dart`). |
+| 52 | `11.19.41 (1).jpeg` | Team statistics | — | no team/specialist aggregates | BLOCKED | — | Needs per-specialist order/rating/on-time aggregates (B11). |
+| 53 | `11.19.41.jpeg` | Employee activity calendar | — | no per-specialist calendar/events | BLOCKED | — | Same as B10/B11. |
+| 54 | `11.19.41 (1).jpeg` | Employee orders | `ui/employee_screen.dart` orders screen (this branch) | `GET /partner/booking-requests` filtered by `specialistId` | UI_IMPLEMENTED | `business_screens_test` employee orders | Tabs All/Active/Completed/Cancelled with real counts; cards show order number, status, service, time, address. No price and no rating in the partner contract (B12), so those reference elements are absent. |
+| 55 | `11.19.41 (2).jpeg` | Employee reviews (rating breakdown) | — | reviews are per order (`GET /partner/booking-requests/{id}/review`), no aggregate per specialist | BLOCKED | — | Needs an aggregate + breakdown endpoint (B11). |
+| 56 | `11.19.41 (3).jpeg` | Employee actions + deactivate sheet | employee profile actions: edit, deactivate/activate with confirmation | `PUT /partner/specialists/{id}` (`active`) | UI_IMPLEMENTED | `business_screens_test` deactivate case | Reference shows extra actions (call, invite, schedule) that have no contract. |
+| 65 | `11.19.45 (3).jpeg` | Employee week schedule (calendar grid) | — | same as ref 51 | BLOCKED | — | B10. |
+| 66 | `11.19.46.jpeg` | Pro account linking status | linking card in the employee profile (this branch) | `linked` flag on `Specialist`; refresh reloads the list | UI_IMPLEMENTED | `business_screens_test` linking case | No phone, no Pro account status and no link/unlink action (only Control can link); the three-step explanation is rendered as static guidance. |
+| 67 | `11.19.47.jpeg` | Activate employee confirmation | confirmation dialog on the employee profile | `PUT /partner/specialists/{id}` | UI_IMPLEMENTED | `business_screens_test` activate case | — |
+| 68 | `11.19.47 (1).jpeg` | Invite employee | — | no phone/SMS invite; `POST /partner/specialists` takes a name | BLOCKED | — | Needs an invite contract with phone, specialization, employment type and SMS delivery (B13). |
+
+## Company profile (refs 63-64)
+
+| # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
+|---|---|---|---|---|---|---|---|
+| 63 | `11.19.45 (1).jpeg` | Edit company | — | `POST /business-onboarding/edit` requires `DRAFT`; an `ACTIVE` partner gets `409` | BLOCKED | — | Needs a partner-profile update endpoint (trade name, description, phone/WhatsApp, address, logo). Legal data stays Control-owned, as the reference itself says. See B14. |
+| 64 | `11.19.45 (2).jpeg` | Company profile hub | profile tab is settings/theme/language only (`shell/profile_screen.dart`) | read-only `GET /business-onboarding` exposes trade name, legal name, city, address, phone, description, status | NOT_STARTED | — | A read-only hub is feasible today (the application view is returned for `ACTIVE`); editing is blocked by B14. Rows for notifications/security/support need product decisions. |
+
+## Consumer catalog views (refs 57-62)
+
+| # | File | Screen | Status | Remarks |
+|---|---|---|---|---|
+| 57 | `11.19.41 (4).jpeg` | Consumer catalog — Plumbing | Not a Business screen | Cross-app view of the Client catalog; tracked in `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md` (`HOME-02`). |
+| 58 | `11.19.43.jpeg` | Consumer catalog — Climate | Not a Business screen | Same. |
+| 59 | `11.19.43 (1).jpeg` | Consumer catalog — Furniture assembly | Not a Business screen | Same. |
+| 60 | `11.19.44.jpeg` | Consumer catalog — Electrical | Not a Business screen | Same. |
+| 61 | `11.19.44 (1).jpeg` | Consumer catalog — Repair | Not a Business screen | Same. |
+| 62 | `11.19.45.jpeg` | Consumer catalog — Cleaning | Not a Business screen | Same. |
+
+## Needs owner clarification
+
+| ID | Question | Why it cannot be guessed |
+|---|---|---|
+| D1 | `11.19.36 (4).jpeg` is mapped to **both** "Complete order (checklist)" (#28) and "Dispute detail" (#32). It shows a dispute. What is #28? | Two different work items point at one file; implementing branch 28 would be a guess. |
+| D2 | `WhatsApp Image 2026-12-12 at 11.19.36 (5).jpeg` exists in the folder but is unmapped in the README. Is it the intended "Complete order" screen? | 69 files, 68 mapping rows. |
+| D3 | Rows 40-42 (`11.19.38 (2)/(3)/(4)`) are mapped to details/statistics/edit, but `(3)` visibly shows **Edit service**, so the set is shifted. Which file is statistics? | The mapping cannot be trusted for these three files. |
+| D4 | Reference dashboards 11-13 differ in tab bar (Главная/Заказы/Услуги/Специалисты/Ещё) and quick actions. Is the current 5-tab shell (Обзор/Заявки/Команда/Услуги/Профиль) still acceptable? | Changing the shell is a product/navigation decision, not a coding detail. |
+| D5 | Ref 24 "Order execution progress" and ref 29 "Order history" overlap. Is the timeline expected inside the order screen or as a separate screen? | Depends on whether the partner timeline endpoint (B4) is approved and how much of it is shown. |
+| D6 | Ref 28 (if it is "Complete order") implies Business completes orders, but currently only Pro completes and the consumer confirms. Should Business get a completion confirmation action? | Changes the order state machine — backend/owner decision. |
+| D7 | Ref 57-62 consumer catalog screens sit in the Business reference set. Confirm they are context only and should not appear in the Business app. | The README says "cross-app view", but the owner may want a preview. |
+
+## Blockers (exact contracts needed; no backend changes made in this lane)
+
+| ID | Need | Proposed contract |
+|---|---|---|
+| B1 | New-order decision deadline (ref 17 timer) | `PartnerBookingRequest.decisionDeadline: date-time`, server auto-decline event; no client-side countdown without a server deadline. |
+| B2 | Customer identity/phone for an incoming order (ref 17-18) | Owner privacy decision first; if approved: masked name + call-through proxy, never a raw phone in the partner view. |
+| B3 | Decline reasons (ref 23) | `POST /partner/booking-requests/{id}/decline {reason: enum(no_specialists, overloaded, out_of_scope, out_of_area, other), comment?}`; expose the reason to the consumer and to Control. |
+| B4 | Partner order timeline (refs 24, 29) | `GET /partner/booking-requests/{id}/events` → `[{action, status, at, actorRole}]`, tenant-scoped (today the timeline is consumer-subject-only). |
+| B5 | Cancellation details (ref 30) | `PartnerBookingRequest.cancelReason`, `.cancelledBy: enum(consumer, partner, control, system)`. |
+| B6 | Partner disputes (refs 31, 32) | `GET /partner/disputes?status=&cursor=` with counts, plus a per-dispute thread/attachments. Today only per-order dispute reads exist. |
+| B7 | Service images read side (refs 37, 46) | `PartnerService.imageUrl`/`gallery: [{id, url}]` (short-lived, like the specialist photo). Upload endpoints already exist. |
+| B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
+| B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
+| B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
+| B11 | Specialist aggregates (refs 52, 55) | `Specialist.stats {completed, rating, reviews, onTimePercent}` and/or an aggregate endpoint. |
+| B12 | Order amount in the partner view (refs 14, 54) | `PartnerBookingRequest.priceTenge` (server price snapshot) and, if shown, what the partner may see of payments. Today the partner view has no price. |
+| B13 | Employee invite (ref 68) | `POST /partner/specialists/invite {phone, fullName, specialization, employmentType}` + SMS delivery and Pro onboarding. |
+| B14 | Company profile edit after approval (ref 63) | `GET/PUT /partner/profile` (trade name, description, phone, whatsapp, address, city; logo already has upload). `POST /business-onboarding/edit` requires `DRAFT` and returns `409` for `ACTIVE`. |
+
+## Queue (next work, in order)
+
+1. **Owner triage of D1-D7 and approval of B1-B14.** Nothing blocked above should be implemented by guessing.
+2. **Visual sweep for screens 1-10** (auth/onboarding) against the references, plus the existing order/service/team
+   screens; needs the shared DEV emulator slot, so it belongs to the lane that holds it.
+3. **Business dashboard parity (refs 11-14):** greeting header, quick-action grid and the 5th-tab decision (D4).
+4. **Company profile hub (ref 64, read-only)** once D4/B14 is decided; wiring `OnboardingApi` into the shell.
+5. **Service wizard (refs 34-39)** as a UI-only rework of the existing single form when the owner wants the step
+   flow; service photos wait for B7.
+6. **Order timeline/disputes (refs 29-32)** after B4/B6; the current order screen stays the truth in the meantime.
+
+## Verification for this branch
+
+- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12).
+- `flutter test` in `apps/zangar_business`: **72 passed, 2 skipped** (the skips are pre-existing image-picker platform tests), including the
+  new `test/business_screens_test.dart` (9 tests: today counters/attention/empty/error, employee profile + orders + tab counts +
+  deactivate/activate + live-jobs refusal, categories list/search/detail/add-in-category/error, and RU/KK/EN dark 320dp 200% runs).
+- The existing `ui_test` team scenario was updated because a team card now opens the employee profile (ref 49) instead of the edit sheet.
+- **Not covered:** no DEV capture, no emulator run, no owner device acceptance, no KK/EN visual review beyond the widget tests, no golden
+  images for the new screens. Nothing in this branch may be reported as `TESTED`/`VERIFIED` until the DEV capture lane runs it.

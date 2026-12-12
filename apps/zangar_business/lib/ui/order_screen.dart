@@ -147,6 +147,20 @@ class _OrderScreenState extends State<OrderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_order.orderNumber.isNotEmpty || _order.urgent || _order.materialsNeeded) ...[
+                  Wrap(
+                    spacing: ZSpace.sm,
+                    runSpacing: ZSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (_order.orderNumber.isNotEmpty)
+                        Text('№ ${_order.orderNumber}', style: t.bodySmall?.copyWith(color: z.muted)),
+                      if (_order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
+                      if (_order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
+                    ],
+                  ),
+                  const SizedBox(height: ZSpace.sm),
+                ],
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,

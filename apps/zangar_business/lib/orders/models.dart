@@ -17,6 +17,10 @@ class Order {
     this.specialistId,
     this.specialistName,
     this.serviceId = '',
+    this.orderNumber = '',
+    this.urgent = false,
+    this.materialsNeeded = false,
+    this.problemPhotoCount = 0,
   });
 
   final String id;
@@ -32,6 +36,16 @@ class Order {
   final String? specialistId;
   final String? specialistName;
   final String serviceId;
+
+  /// Human order number (`Z-100001…`); empty when an older server does not send it.
+  final String orderNumber;
+
+  /// Flags the partner sees; they carry no price or arrival promise.
+  final bool urgent;
+  final bool materialsNeeded;
+
+  /// Consumer problem photos attached to the order (Control also sees them).
+  final int problemPhotoCount;
 
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 

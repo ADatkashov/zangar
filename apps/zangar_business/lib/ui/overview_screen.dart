@@ -9,6 +9,7 @@ import '../services/services_api.dart';
 import 'order_screen.dart';
 import 'schedule_screen.dart';
 import 'strings.dart';
+import 'today_screen.dart';
 
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({
@@ -83,6 +84,14 @@ class _OverviewScreenState extends State<OverviewScreen> {
         titleSpacing: 0,
         title: Text(s['appName']),
         actions: [
+          IconButton(
+            key: const Key('open-today'),
+            tooltip: s['todayTitle'],
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => TodayScreen(api: widget.api)),
+            ),
+            icon: const Icon(Icons.insights_outlined),
+          ),
           IconButton(
             key: const Key('tab-notifications'),
             tooltip: s['notificationsTitle'],

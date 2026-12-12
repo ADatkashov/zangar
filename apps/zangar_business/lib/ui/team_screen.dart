@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'employee_screen.dart';
 import 'schedule_screen.dart';
 import 'strings.dart';
 
@@ -49,6 +50,12 @@ class _TeamScreenState extends State<TeamScreen> {
     if (saved == true && mounted) _load();
   }
 
+  /// The card opens the employee profile; editing one field stays a sheet from there.
+  Future<void> _openProfile(Specialist person) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EmployeeScreen(api: widget.api, specialist: person)));
+    if (mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -80,7 +87,7 @@ class _TeamScreenState extends State<TeamScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
       itemBuilder: (_, i) => ZCard(
         key: Key('specialist-${l[i].id}'),
-        onTap: () => _edit(l[i]),
+        onTap: () => _openProfile(l[i]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(l[i].name, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: ZSpace.sm),

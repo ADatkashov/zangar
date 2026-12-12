@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'service_categories_screen.dart';
 import 'strings.dart';
 
 String formatPrice(int v) {
@@ -109,6 +110,19 @@ class _ServicesScreenState extends State<ServicesScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            key: const Key('open-categories'),
+            tooltip: s['svcCategories'],
+            onPressed: _busy
+                ? null
+                : () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => ServiceCategoriesScreen(api: widget.api)),
+                    );
+                    if (mounted) await _load();
+                  },
+            icon: const Icon(Icons.category_outlined),
+          ),
           IconButton(
             key: const Key('refresh-services'),
             tooltip: s['refresh'],
@@ -269,9 +283,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
 final _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
 
 class ServiceFormScreen extends StatefulWidget {
-  const ServiceFormScreen({super.key, required this.api, this.existing});
+  const ServiceFormScreen({super.key, required this.api, this.existing, this.initialCategory});
   final ServicesApi api;
   final OfferService? existing;
+
+  /// Preselected category when the form is opened from a category list.
+  final String? initialCategory;
 
   @override
   State<ServiceFormScreen> createState() => _ServiceFormScreenState();
@@ -288,7 +305,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   late final _end = TextEditingController(text: widget.existing?.workEnd ?? '20:00');
   late int _slot = widget.existing?.slotMinutes ?? 60;
   late bool _active = widget.existing?.active ?? true;
-  late String? _category = widget.existing?.categoryId;
+  late String? _category = widget.existing?.categoryId ?? widget.initialCategory;
   List<ServiceCategory> _categories = const [];
   bool _sending = false;
   String? _error;
