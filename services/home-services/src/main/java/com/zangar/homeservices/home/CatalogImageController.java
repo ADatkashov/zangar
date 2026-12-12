@@ -48,6 +48,16 @@ class CatalogImageController {
         if (!own) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
     }
 
+    /** Short-lived read URL for a stored key; null when storage is not enabled or the key is absent, never a made-up URL. */
+    String imageUrl(String key) {
+        if (key == null) return null;
+        try {
+            return storage.viewUrl(key).url();
+        } catch (ApiException e) {
+            return null;
+        }
+    }
+
     ImageUpload prepare(String base, ImageSpec spec) {
         String revision = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         PhotoStorage.UploadTarget t = storage.prepareUpload(base + "/" + revision, spec.contentType(), spec.sizeBytes());

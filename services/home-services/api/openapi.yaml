@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.32.0
+  version: 1.33.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -347,6 +347,15 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
   /api/v1/partner/services/{id}/gallery:
+    get:
+      operationId: listPartnerServiceGallery
+      summary: Gallery rows of an own service in display order, including hidden ones (owning partner; read side of the upload flow)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerGalleryImage'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
     post:
       operationId: requestServiceGalleryUpload
       summary: Ask for an upload URL of a new gallery image (owning partner)
@@ -375,6 +384,16 @@ paths:
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/gallery/{imageId}:
+    delete:
+      operationId: hidePartnerServiceGalleryImage
+      summary: Hide one gallery image of an own service (soft; the row stays with available=false). Idempotent.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Done}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
@@ -2531,6 +2550,16 @@ components:
         slotMinutes: {type: integer}
         categoryId: {type: [string, 'null'], format: uuid}
         active: {type: boolean, description: false once the partner removed the offer from the catalog (only the partner's own list shows such offers)}
+        imageUrl: {type: [string, 'null'], description: Short-lived read URL of the cover (first available gallery image, else the legacy cover)}
+    PartnerGalleryImage:
+      type: object
+      required: [id, order, available]
+      properties:
+        id: {type: string, format: uuid}
+        url: {type: [string, 'null'], description: Short-lived read URL; null when storage is not enabled}
+        revision: {type: [string, 'null']}
+        order: {type: integer}
+        available: {type: boolean}
     Category:
       type: object
       required: [id, titleRu, titleKk, titleEn, sortOrder, active]

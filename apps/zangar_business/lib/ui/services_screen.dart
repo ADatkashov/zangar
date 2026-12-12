@@ -317,6 +317,20 @@ class _ServicesScreenState extends State<ServicesScreen> {
               ),
             ],
           ),
+          if (offer.imageUrl != null) ...[
+            const SizedBox(height: ZSpace.sm),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(ZSpace.radius),
+              child: Image.network(
+                offer.imageUrl!,
+                key: Key('service-cover-${offer.id}'),
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ],
           const SizedBox(height: ZSpace.sm),
           Text(offer.summary, style: text.bodyMedium),
           const SizedBox(height: ZSpace.xs),
