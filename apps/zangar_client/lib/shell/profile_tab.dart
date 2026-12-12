@@ -6,6 +6,8 @@ import '../config.dart';
 import '../favorites/favorites_api.dart';
 import '../favorites/favorites_screen.dart';
 import '../payments/payment_methods_screen.dart';
+import '../security/security_api.dart';
+import '../security/security_screen.dart';
 import '../payments/payments_api.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
@@ -104,6 +106,11 @@ class ProfileTab extends StatelessWidget {
           _MenuTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['addresses'], onTap: () => _push(context, const AddressesScreen())),
           _MenuTile(key: const Key('menu-payments'), icon: Icons.payments_outlined, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context)))),
           _MenuTile(key: const Key('menu-favorites'), icon: Icons.favorite_border, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context)))),
+          _MenuTile(key: const Key('menu-security'), icon: Icons.shield_outlined, label: s['secTitle'], onTap: () {
+            final api = CheckoutScope.of(context).api;
+            final securityApi = api is SecurityApi ? api as SecurityApi : const NotConnectedSecurityApi();
+            _push(context, SecurityScreen(api: securityApi));
+          }),
           _MenuTile(key: const Key('menu-settings'), icon: Icons.settings_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: c))),
           _MenuTile(key: const Key('menu-support'), icon: Icons.support_agent_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
           const SizedBox(height: ZSpace.lg),
