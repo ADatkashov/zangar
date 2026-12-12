@@ -139,6 +139,17 @@ void main() {
 
     await scrollProfileTo(t, 'logout');
     await t.tap(find.byKey(const Key('logout')));
+    await t.pumpAndSettle();
+    // the confirmation asks first: cancelling keeps the session untouched
+    expect(find.byKey(const Key('logout-confirm')), findsOneWidget);
+    await t.tap(find.byKey(const Key('logout-cancel')));
+    await t.pumpAndSettle();
+    expect(h.idp.logoutCount, 0);
+    expect(h.controller.phase, SignInPhase.signedIn); // the name card is scrolled off in the lazy list
+    await scrollProfileTo(t, 'logout');
+    await t.tap(find.byKey(const Key('logout')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('logout-confirm')));
     await settle(t);
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
     expect(h.idp.logoutCount, 1);
