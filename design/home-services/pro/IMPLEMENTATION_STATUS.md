@@ -52,7 +52,7 @@
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | диалог decline (существ.) | IMPLEMENTED | существующие | — |  |
 | 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  |
-| 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IN_PROGRESS | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
+| 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IMPLEMENTED | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | кнопка маршрута/intent (частично существ.) | IN_PROGRESS | — | — |  |
 | 28 | Подтверждение выезда | WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg | диалог подтверждения depart (новый) | IMPLEMENTED | — | — |  |
 | 29 | Статус «В пути» | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | JobScreen en_route (существ.) | IMPLEMENTED | существующие | — |  |
@@ -82,10 +82,10 @@
 | 53 | Итоговый отчёт о выполненной работе | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | итоговая сводка перед complete (новый) | IMPLEMENTED | — | — |  |
 | 54 | Подтверждение завершения заказа | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | диалог подтверждения complete (новый) | IMPLEMENTED | — | — |  |
 | 55 | Заказ успешно завершён | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | экран успеха после complete (новый) | IMPLEMENTED | — | — |  |
-| 56 | Календарь заказов | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | Tab Расписание: месяц (новый) | IN_PROGRESS | — | — | Коллажи #056/#057 — не отдельные экраны. |
+| 56 | Календарь заказов | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | Tab Расписание: месяц (новый) | IMPLEMENTED | — | — | Коллажи #056/#057 — не отдельные экраны. |
 | 57 | Расписание на день | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | Tab Расписание: день (новый) | IMPLEMENTED | — | — |  |
 | 58 | Расписание на неделю | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | Tab Расписание: неделя (новый) | IMPLEMENTED | — | — |  |
-| 59 | Мой рабочий график | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | экран графика компании read-only (новый) | TODO | — | — |  |
+| 59 | Мой рабочий график | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | экран графика компании read-only (новый) | IMPLEMENTED | — | — |  |
 | 60 | Управление доступностью | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | экран доступности (новый, API готов) | IMPLEMENTED | — | — | Рабочие дни/интервалы задаёт компания (Business); мастер меняет только свою доступность. |
 | 61 | Отзывы клиентов | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | ReviewsScreen (новый) | IMPLEMENTED | GET /pro/reviews | backend: ProWorkspaceApiTest |  |
 | 62 | Детали отзыва | WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg | детали отзыва (новый) | IMPLEMENTED | — | — |  |
@@ -228,25 +228,27 @@
 
 ## Скриншоты
 
-Реальные DEV-скриншоты Pro получены через `dev-app-login-capture.yml` (role=pro, `verify_pro=true`):
-capture run **49020360184** (success) с APK run **49018769442** (main `dcd17ab`), артефакт
-`zangar-pro-signed-in-dev-49018769442`. APK SHA-256:
-`cf60b1cc82c818152fa80f612e59752ee17fec92af7f6ee0b25df516cc49c029`
-(отдельный `app-release.apk` в артефакте `zangar-pro-dev-apk` того же run).
+Реальные DEV-скриншоты Pro получены через `dev-app-login-capture.yml` (role=pro, `verify_pro=true`).
+
+Актуальный набор: capture run **49026787203** (success) с APK run **49018769442** (main `c60dee0`),
+артефакт `zangar-pro-signed-in-dev-49018769442`. APK SHA-256:
+`18f571a0aa5c586e570ea25c8f2095811a2edde3be2f65849efff6b4ed1bb555`
+(отдельный `app-release.apk` в артефакте `zangar-pro-dev-apk` того же run; debug-signed DEV).
 
 Файлы (реальные DEV-данные фикстурного мастера +77019990003, русский, светлая+тёмная темы):
 
 - `artifacts/screenshots/home-services/pro/light/10-home.png` — Главная (дашборд: доступность, баннер нового заказа, сводка, ближайший заказ)
 - `artifacts/screenshots/home-services/pro/light/16-orders.png` — Заказы (сегменты, реальные статусы)
-- `artifacts/screenshots/home-services/pro/light/57-schedule.png` — Расписание (неделя/день)
+- `artifacts/screenshots/home-services/pro/light/57-schedule.png` — Расписание (режим Неделя/Месяц, карточка графика компании из API)
 - `artifacts/screenshots/home-services/pro/light/66-profile.png` — Профиль (меню)
 - `artifacts/screenshots/home-services/pro/dark/*.png` — те же экраны в тёмной теме
 
-Первый захват (run 49016180151, APK с `cd4b0cb`) использовался для visual QA; найденные дельты
-исправлены в PR #239 (чипы дней в расписании клиппились, заголовки дат показывали 00:00,
-селект-овкрас чипов был индиго вместо изумрудного). Остающиеся осознанные отклонения от макетов:
-sparkle-логотип фиолетовый (общий `ZangarSparkleMark` из zangar_design, общий для приложений —
-унификация бренда вне Pro-лейна); на экране клиента нет имени/телефона (доменное правило);
-месячный календарь и экран карты не реализованы (день/неделя + Android directions intent есть);
-Passkey/устройства — честные инфо-экраны (SDK не даёт API). Widget-тестовые рендеры скриншотами не считаются.
+Предыдущий захват (run 49016180151) использовался для первого visual QA; найденные дельты
+(клиппинг чипов дней, время 00:00 в заголовках, индиго-тинт селектов) исправлены в PR #239 и #251.
+Экран карты (ref 26) и месяц расписания (ref 56) покрыты widget-тестами; sweep снимает 4 таба.
+Остающиеся осознанные отклонения от макетов: sparkle-логотип фиолетовый (общий `ZangarSparkleMark`
+из zangar_design — унификация бренда вне Pro-лейна); на экране клиента нет имени/телефона
+(доменное правило); Passkey/устройства — честные инфо-экраны (SDK не даёт API);
+restricted-аккаунт без отдельного backend-кода (generic 403-state).
+Widget-тестовые рендеры скриншотами не считаются.
 
