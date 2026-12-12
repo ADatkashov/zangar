@@ -115,6 +115,38 @@ alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during 
 | STATE-01 | Offline screen (retry, network settings) | `ZOfflineState` component + per-screen honest error/stale states | n/a | UI_IMPLEMENTED (per-screen) | Widget tests per screen | Dedicated full-screen offline presentation NOT_STARTED — minor |
 | STATE-02 | Empty orders ("no orders yet", choose service) | Orders empty states | Orders list | UI_IMPLEMENTED | Orders tests (empty states) | Illustration/tab variant ("All") differs — see ORD-01 decision |
 
+## Account Security design note (lane D, 2026-12-13)
+
+Status: **design only — no code yet.** SEC-01/02/03/05 stay `NOT_STARTED` until Phase 1 below lands; SEC-04 is done except its dedicated logged-out presentation.
+
+### Verified facts (from the platform, not assumed)
+
+- Sessions are manageable server-side today (`platform/identity/tests/test_sessions.py`: list a user's sessions, end one, end all, forced logout, refresh revocation — against real Keycloak), but **no user-facing endpoint is exposed** to apps.
+- Safe phone change exists as a native required action (`ZANGAR_CHANGE_PHONE`, `test_phone_change.py`: proof of possession of the NEW number, no takeover of another account's number, other sessions ended) — reachable through the browser flow today.
+- WebAuthn/passkeys are configured realm-side (passwordless policy in `realm.json`), and admin passkey MFA works; the Flutter SDK has **no** passkey API (`packages/zangar_identity` README, not-done list).
+- The stock Account Console and account REST clients are **deliberately disabled** in realm-as-code (`builtinClients.account-console/account`, `enabled: false`): they ignore per-client browser flows, and `test_account_console.py` proves both stay unreachable even with a valid session. Re-enabling them as-is is not an option.
+- Phone/email identity lives in Keycloak (ADR-007); Home Services holds only `user_profile` (display name/city) and owner-scoped addresses/favorites.
+
+### Decision: account security is an Identity-platform feature, not a Home Services feature
+
+Sessions, credentials and phone are Identity-owned data. Building them in `services/home-services` (the old lane-D file claim, incl. a V25 migration) would duplicate IdP state, need a confidential client with admin powers in a business service, and break ADR-007 independence. **Correct lane shape:** `platform/identity/**` (new user-scoped account resource in the identity SPI, next to `NativeAuthResourceProviderFactory`) + `packages/zangar_identity/**` (SDK methods) + `apps/zangar_client/lib/security/**` (screens). No Home Services migration is needed for SEC-01/02/03; V25 stays unclaimed unless HS-side account-data work is separately approved.
+
+Proposed endpoints (authenticated by the caller's own access token; `sub` only from the token, never from a path/body id; clients limited to the four app clients):
+
+- `GET /realms/{realm}/zangar-account/sessions` — own sessions (client, started/last-access, IP/user-agent **only if Keycloak actually returns them**; no mocked geo).
+- `DELETE /realms/{realm}/zangar-account/sessions/{sid}` and `POST …/sessions/revoke-others` (keeps the current session; requires a recent `auth_time`, otherwise step-up via browser re-auth).
+- `GET /realms/{realm}/zangar-account/passkeys` — own WebAuthn credential metadata (label/created/last-used), never key material.
+
+Phasing: **Phase 1** read-only lists + session revoke (SPI + SDK + hub screens with honest empty/error states). **Phase 2** passkey add via the existing browser fallback (SDK has no passkey support; in-app WebAuthn is a separate SDK decision). Phone change ships as an in-app entry into the existing required-action browser flow — no new backend.
+
+Security requirements: rate-limit account endpoints; audit events carry actor subject only (no IPs beyond what Keycloak returns, no PII); `403` for cross-user attempts is indistinguishable from `404`; step-up (recent auth) required for revoke-others and credential listing of sensitive metadata; all of it covered by real-Keycloak integration tests in the style of `test_sessions.py` before any UI claim.
+
+### SEC-05 delete account — blocked on an owner/legal decision (no code yet)
+
+Options to decide explicitly: (A) delete the Keycloak user and **anonymize** Home Services rows (tombstone `consumer_subject`, drop profile/addresses/favorites) while retaining order/review/dispute/payment aggregates; (B) disable + retain everything. Open questions for the owner/legal: retention periods for orders, reviews, disputes and payment records; what happens to a linked partner membership/specialist subject if a business/pro account is deleted (recommend: operator-handled only, never self-serve in MVP); export-before-delete duty. Until this is recorded, SEC-05 remains NOT_STARTED and no endpoint is built.
+
+Acceptance for Phase 1 (when scheduled): SPI unit + real-Keycloak integration tests green, SDK methods with contract tests, security screens in RU/KK/EN light/dark with real captures via lane A mechanism, drift check clean after realm changes.
+
 ## Cross-reference inconsistencies (owner decisions recorded, defaults chosen)
 
 - Logo (owner decision 2026-12-12): sparkle mark on splash/auth surfaces (implemented as `ZangarSparkleMark`); slanted-Z `ZangarLogo` remains the in-app header mark — unify brand assets in a later design pass (needs Linux golden regeneration).
