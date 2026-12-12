@@ -510,7 +510,11 @@ def capture_client_new_screens(package, output):
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
     wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
     time.sleep(4)
+    hide_keyboard()
     capture_png(screen("search-services"))
+    # Clear the query so the Masters/Companies tabs show the seeded fixture rows, not an empty result.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear search query", 60))
+    time.sleep(3)
     tap(wait_for(package, lambda tree: tightest(tree, "Мастера"), "Masters tab", 60))
     time.sleep(3)
     capture_png(screen("search-masters"))
@@ -518,6 +522,7 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     capture_png(screen("search-companies"))
     back()
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "catalog after search", 60)
     # --- Favorites screen from the profile menu. ---
     _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Избранное"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
     entry = _swipe_until_found(package, lambda tree: labelled(tree, {"Избранное", "Favorites"}), "Favorites menu entry")
@@ -1098,7 +1103,8 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             return
 
         if verify_new_screens:
-            capture_client_new_screens(package, output.with_name(output.stem.replace("-home", "-newscreens") + output.suffix))
+            # screen() in the sweep replaces "-home" itself; passing the home output keeps every name distinct.
+            capture_client_new_screens(package, output)
             return
 
         if verify_checkout:
