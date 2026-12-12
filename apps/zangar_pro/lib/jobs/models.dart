@@ -39,7 +39,8 @@ class Job {
   final String? note;
   final int version;
 
-  /// Customer-supplied map point, when the order carries one (the app shows it on a map).
+  /// Customer-supplied map point, when the order carries one (the app shows it on a map and routes to the
+  /// exact point, not a text search).
   final double? latitude;
   final double? longitude;
 

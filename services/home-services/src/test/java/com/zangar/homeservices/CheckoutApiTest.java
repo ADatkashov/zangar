@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.zangar.homeservices.booking.PhotoStorage;
 import com.zangar.homeservices.geo.GeoProvider;
+import com.zangar.homeservices.geo.RouteProvider;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +70,10 @@ class CheckoutApiTest extends IntegrationBase {
                     return latitude > 43.3 ? null : new Place("ул. Абая 10, Алматы", "ул. Абая, 10", latitude, longitude);
                 }
             };
+        }
+
+        @Bean @Primary RouteProvider fakeRouter() {
+            return (fromLat, fromLon, toLat, toLon, profile) -> new RouteProvider.Route(3662.0, 318.0, profile);
         }
     }
 
@@ -292,6 +297,22 @@ class CheckoutApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/geo/reverse").param("lat", "51.1").param("lon", "71.4").with(BookingApiTest.as(c, "consumer")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("address_outside_city"));
         mvc.perform(get("/api/v1/me/geo/search").param("q", "Сатпаева").with(BookingApiTest.as(c, "business"))).andExpect(status().isForbidden());
+    }
+
+    @Test void routingIsLimitedToTheCityAndOpenToConsumerAndSpecialist() throws Exception {
+        String route = "/api/v1/me/geo/route?fromLat=43.2389&fromLon=76.8897&toLat=43.2366&toLon=76.9251";
+        mvc.perform(get(route).with(BookingApiTest.as("c-" + uid(), "consumer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.distanceMeters").value(3662.0))
+                .andExpect(jsonPath("$.durationSeconds").value(318.0))
+                .andExpect(jsonPath("$.profile").value("driving"));
+        mvc.perform(get(route).with(BookingApiTest.as("p-" + uid(), "pro"))).andExpect(status().isOk());
+        mvc.perform(get(route + "&profile=teleport").with(BookingApiTest.as("c-" + uid(), "consumer")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/geo/route?fromLat=51.1&fromLon=71.4&toLat=43.2366&toLon=76.9251")
+                .with(BookingApiTest.as("c-" + uid(), "consumer")))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("address_outside_city"));
+        mvc.perform(get(route).with(BookingApiTest.as("b-" + uid(), "business"))).andExpect(status().isForbidden());
     }
 
     @Test void savedAddressKeepsThePointAndIsNotDuplicatedByARetry() throws Exception {

@@ -18,17 +18,26 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
-            val street = (call.arguments as? String)?.trim()
-            if (street.isNullOrEmpty()) {
+            // Arguments: a map {street, latitude, longitude} from current Dart, or a bare street string from older builds.
+            val args = call.arguments as? Map<*, *>
+            val street = (args?.get("street") as? String ?: call.arguments as? String)?.trim()
+            val latitude = (args?.get("latitude") as? Number)?.toDouble()
+            val longitude = (args?.get("longitude") as? Number)?.toDouble()
+            if (latitude == null && longitude == null && street.isNullOrEmpty()) {
                 result.error("invalid_address", null, null)
                 return@setMethodCallHandler
+            }
+            val destination = if (latitude != null && longitude != null) {
+                "$latitude,$longitude"
+            } else {
+                "$street, Almaty, Kazakhstan"
             }
             val directions = Uri.Builder()
                 .scheme("https")
                 .authority("www.google.com")
                 .path("/maps/dir/")
                 .appendQueryParameter("api", "1")
-                .appendQueryParameter("destination", "$street, Almaty, Kazakhstan")
+                .appendQueryParameter("destination", destination)
                 .build()
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, directions))

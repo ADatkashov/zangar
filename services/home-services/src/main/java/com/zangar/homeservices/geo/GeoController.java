@@ -2,6 +2,7 @@ package com.zangar.homeservices.geo;
 
 import com.zangar.homeservices.geo.GeoProvider.Area;
 import com.zangar.homeservices.geo.GeoProvider.Place;
+import com.zangar.homeservices.geo.RouteProvider.Route;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -9,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/** Address search and reverse lookup for the order address step, limited to the box of the customer's city. */
+/** Address search, reverse lookup and routing for the order flow, limited to the box of the customer's city. */
 @RestController
 @RequestMapping("/api/v1/me/geo")
 class GeoController {
@@ -19,10 +20,19 @@ class GeoController {
 
     record CityListView(String slug, String name) {}
 
+    record RouteView(double distanceMeters, double durationSeconds, String profile) {}
+
+    private static final List<String> PROFILES = List.of("driving", "walking", "cycling");
+
     private final GeoProvider provider;
+    private final RouteProvider router;
     private final JdbcClient jdbc;
 
-    GeoController(GeoProvider provider, JdbcClient jdbc) { this.provider = provider; this.jdbc = jdbc; }
+    GeoController(GeoProvider provider, RouteProvider router, JdbcClient jdbc) {
+        this.provider = provider;
+        this.router = router;
+        this.jdbc = jdbc;
+    }
 
     private CityView city(String slug) {
         return jdbc.sql("SELECT slug, center_lat, center_lon, south, west, north, east FROM city WHERE slug = :s AND active AND south IS NOT NULL")
@@ -77,5 +87,24 @@ class GeoController {
         Place p = provider.reverse(lat, lon, lang(lang));
         if (p == null) throw new ApiException(HttpStatus.NOT_FOUND, "address_not_found", "No address at this point");
         return view(p);
+    }
+
+    /** Distance and drive time between two points inside the city (ETA for the customer and the specialist). */
+    @GetMapping("/route")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_pro')")
+    RouteView route(@RequestParam double fromLat, @RequestParam double fromLon,
+                    @RequestParam double toLat, @RequestParam double toLon,
+                    @RequestParam(defaultValue = "almaty") String city,
+                    @RequestParam(defaultValue = "driving") String profile) {
+        if (!PROFILES.contains(profile)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unsupported route profile");
+        }
+        CityView c = city(city.strip().toLowerCase());
+        if (fromLat < c.south() || fromLat > c.north() || fromLon < c.west() || fromLon > c.east()
+                || toLat < c.south() || toLat > c.north() || toLon < c.west() || toLon > c.east()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "address_outside_city", "A point is outside the city");
+        }
+        Route r = router.route(fromLat, fromLon, toLat, toLon, profile);
+        return new RouteView(r.distanceMeters(), r.durationSeconds(), r.profile());
     }
 }
