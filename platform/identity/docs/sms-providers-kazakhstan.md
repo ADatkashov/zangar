@@ -1,6 +1,9 @@
-# SMS providers for Kazakhstan: comparison input for the owner (no provider is connected)
+# SMS providers for Kazakhstan: comparison input for the owner
 
-Status: research on 2026-12-01 from vendor marketing/documentation pages only. **No price, delivery rate or registration rule below is verified against a contract, the operators or the regulator**; vendors disagree with each other (see "Conflicts"). Do not sign anything from this table: request written quotes.
+Status: initial research 2026-12-01 (marketing pages only, unverified), then **verified against official vendor
+documentation/pricing on 2026-12-13** (section at the end). Two providers are now implemented behind
+`ZANGAR_SMS_PROVIDER` but **none is connected**: DEV still runs `fake`. Do not sign anything from the unverified
+2026-12-01 table: request written quotes for contract terms (SLA, DPA, personal-data residency).
 
 | Candidate | Type | What the sources say | Unknown / must ask |
 |---|---|---|---|
@@ -22,3 +25,56 @@ API key only from the secret store (never in the image or Terraform state), IP a
 
 ## Decision requested from the owner
 Choose 2-3 vendors for written quotes (one local aggregator, one international), then approve one. The code contract is `docs/sms-provider-contract.md`; implementation is small once credentials and a sandbox exist.
+
+---
+
+## Verified update 2026-12-13 (official vendor docs/pricing; prices as published that day)
+
+Implemented providers (code merged, **not enabled** — activation needs the owner's vendor account + secret):
+
+| Provider | Channels | KZ price (official) | Sender / registration | Trial / sandbox | Signup friction |
+|---|---|---|---|---|---|
+| **AutoCall.kz** (`autocall`) | SMS, Telegram (Gateway), WhatsApp — one API `POST /api/v1/otp/{channel}` | SMS **37.3 ₸** Bronze (any top-up), **23.25 ₸** Silver (top-up ≥30 000 ₸), **18.95 ₸** Gold (≥2 000 000 ₸); Telegram **12 / 9 / 7 ₸** delivered-only; WhatsApp vendor fee 0.1/0.05/0.01 ₸ **+ Meta $0.018 ≈ 8.22 ₸** delivered-only | SMS: pre-registered `AUTOCALL` sender, own brand in text after one-time moderation — **no own sender-ID registration**; WhatsApp: customer's own number via Meta Embedded Signup | Web demo: 2 codes/number/day, no signup; account: 100 ₸ after confirming own number | Email/phone signup + own-number confirmation, create Bearer token, optional IP allow-list. **No company/BIN or card needed for SMS/Telegram.** WhatsApp additionally needs the Meta flow below |
+| **Mobizon.kz** (`mobizon`) | SMS only | Shared signer (Plan 1): Kcell **16.6 ₸**, Altel/Tele2 **19.6 ₸**, **Beeline not reachable**; own signer (Plan 2) verification tariff **10.4 ₸** (+ volume tiers −0.2 ₸) | Own alpha name: contract + registration at operators **up to 30 days**, monthly 14 500 ₸ (Kcell) / 17 400 ₸ (Beeline) / 20 800 ₸ (Altel-Tele2); misclassified "international" traffic ≈160–170 ₸/SMS | **100 ₸ bonus** after free registration (test SMS) | Free registration, enable API in panel, set IP allow-list, get API key. Own-signer path needs a contract |
+| Telegram Gateway (direct) | Telegram only, `sendVerificationMessage` with own 4–8 digit code | **$0.01** per delivered code (headline; per-country price shown only in the Gateway UI — KZ rate unverified in docs), auto-refund if undelivered within TTL | No sender registration; code arrives from the official "Verification Codes" bot; free to own login number | Free self-test on the account owner's number | ⚑ Owner's personal Telegram account login + business info + **prepaid funding via Fragment** (non-refundable credits). AutoCall resells this at 7–12 ₸ with no Fragment/crypto step |
+| WhatsApp Business Cloud API (direct, Meta) | WhatsApp authentication templates (Copy-code button), `kk`/`ru` supported | Per **delivered** authentication message; KZ is a standalone market since 2026-10-01 (rate increased, new auth-international rate); exact $ only in the rate-card CSV/calculator (AutoCall quotes Meta KZ ≈ $0.018) | Test number auto-created; production needs own number (SMS/voice confirmation + 6-digit 2-step PIN), display name, template approval per language; new portfolio limit 250 users/24 h | Sandbox/test number + temporary token, no company needed to start | ⚑ Owner's Facebook/Meta account + business portfolio + company verification usually required for OTP at scale + ⚑ Billing Hub payment method (no KZT currency). **Not** autonomous. BSP alternatives (Twilio/Infobip via AutoCall) add a platform fee on top of Meta pass-through |
+| Twilio (Messages / Verify) | SMS, WhatsApp | Verify: **$0.05 per successful verification + channel fee** (SMS intl. per-message on top); Messages intl. KZ price in pricing sheet | KZ alphanumeric sender **pre-registration required, 3 weeks** (Twilio KZ guidelines); dynamic alpha unsupported; long/short codes unsupported; numeric = best-effort, sender not preserved | Trial account, no card; trial sends only to verified numbers | Account + sender-ID registration via console with company proof; then paid $ |
+| Infobip | SMS, WhatsApp, 2FA | SMS to KZ **€0.17 ≈ $0.184** per message (average; updated 2026-12-11) | Alpha sender registration per country rules; sales-assisted (`Contact us` for numbers/senders) | "Try for free" signup | Account + paid balance; ~5× AutoCall Bronze SMS |
+| Vonage | SMS, WhatsApp, Verify | Per-country sheet behind dashboard download / sales contact (KZ figure not publicly quoted on the pricing page 2026-12-13) | Registration rules per country in dashboard | Free trial signup; WhatsApp sandbox | Account + sales for exact KZ pricing |
+| AWS End User Messaging | SMS | Region pricing (not gathered 2026-12-13) | KZ sender-ID registration form is heavy: company ID, website, address, founding members, **server IP**, proof of brand/IP, opt-in workflow 40–500 chars | AWS free tier does not cover paid SMS to KZ in practice | AWS account + billing + full registration dossier |
+| Firebase Phone Authentication | SMS (as part of Firebase Auth) | Blaze only; KZ **$0.24/SMS**, first 10/day free | Google-managed sender; region allow-list available | Spark (free) plan: Phone Auth **not applicable**; test numbers only | ⚑ Google Cloud Blaze billing account (payment method). **Rejected for ZANGAR**: it is a separate auth system, and the requirement forbids replacing Keycloak; as a pure sender it is also the most expensive option above |
+| SMSC.kz | SMS/Voice/Viber/WhatsApp | Tariff pages exist (per-operator/news items seen 2026-12-13, encoding made exact KZ ₸ figures unreliable in fetch) | Sender-name rules on tariff pages | Demo login advertised | Not evaluated further: AutoCall/Mobizon already cover the local-aggregator slot with verifiable OTP APIs |
+
+Cross-cutting (verified): KZ operators require pre-registered alphanumeric sender IDs for international CPaaS
+routes (Twilio: 3 weeks; Mobizon own signer: up to 30 days + monthly fees); promotional night curfew does not apply
+to OTP/transactional routes but must be confirmed per vendor contract. Local aggregators (AutoCall shared sender,
+Mobizon shared signer) exist precisely to skip that registration — at a per-SMS premium and, for Mobizon Plan 1, a
+Beeline coverage hole.
+
+### Recommendation
+
+- **DEV (now): keep `fake` + synthetic test numbers + `DEV_TEST_LOGIN_CODE`.** It is free, autonomous, isolated from
+  PROD, and every Client/Business/Pro/Control E2E keeps working. Real-number smoke tests are an optional owner step
+  (AutoCall web demo is free; 100 ₸ signup bonuses at AutoCall/Mobizon cover a handful of real SMS), never a
+  development blocker.
+- **PROD MVP: AutoCall.kz, channel `telegram` with `sms` fallback** (or plain `sms` if messenger coverage is a
+  concern): no sender-ID registration lead time, no monthly fees, billed Bronze 37.3 ₸/SMS or 12 ₸/delivered
+  Telegram code, KZ company (BIN in footer), API/Home-language support (ru/kk/en), one token for all channels.
+  WhatsApp can be switched on later per channel once the owner's Meta number/templates exist (~8.3 ₸/delivered code).
+- **PROD at scale: Mobizon Plan 2 verification tariff (10.4 ₸)** once volume justifies ~52 700 ₸/month of signer fees
+  and the ≤30-day registration, or direct Telegram Gateway ($0.01 headline) if Fragment funding is acceptable.
+  Revisit when monthly OTP volume makes the saving exceed the fixed signer/ops cost.
+
+### What the owner must do to activate (nothing autonomous can substitute)
+
+1. Register at autocall.kz (own email/phone, confirm own number → 100 ₸), create an API token in the dashboard/API
+   section, optionally IP-allow-list the Render egress. For Mobizon instead: mobizon.kz registration → enable API →
+   IP allow-list → copy API key.
+2. Put the credential into the **Render secret store** of the Identity service (never Git/GitHub): `ZANGAR_AUTOCALL_TOKEN`
+   (or `ZANGAR_MOBIZON_API_KEY`), set `ZANGAR_SMS_PROVIDER=autocall` (`mobizon`), channel envs per the contract doc,
+   redeploy. Keycloak aborts startup if the secret is missing/placeholder — a wrong cut-over fails closed, DEV
+   (`fake` + `DEV_TEST_LOGIN_CODE`) is untouched until the env flip.
+3. Top up a small balance (Bronze starts with any payment; WhatsApp additionally needs the Meta Embedded Signup +
+   Billing Hub card — separate owner step, see above). Confirm the brand name moderation if `ZANGAR_AUTOCALL_BRAND` is used.
+4. Run one real-number sign-in on PROD config in a staging pass (owner's own number), check audit events/metrics
+   (`otp_requested`/`otp_delivery_failed` carry no number/code), then remove the test balance.
