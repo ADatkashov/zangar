@@ -148,12 +148,15 @@ class Harness {
 
 /// Types the number, taps "Получить код", types the SMS code and confirms: the whole native sign-in through the real screens.
 Future<void> nativeSignIn(WidgetTester t, {String phone = '701 999 00 01', String code = '123456'}) async {
-  await t.ensureVisible(find.byKey(const Key('sign-in')));
+  await t.ensureVisible(find.byKey(const Key('phone-field')));
   await t.enterText(find.byKey(const Key('phone-field')), phone);
+  await t.ensureVisible(find.byKey(const Key('sign-in')));
   await t.tap(find.byKey(const Key('sign-in')));
   await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
   await t.pumpAndSettle();
+  await t.ensureVisible(find.byKey(const Key('code-field')));
   await t.enterText(find.byKey(const Key('code-field')), code);
+  await t.ensureVisible(find.byKey(const Key('confirm')));
   await t.tap(find.byKey(const Key('confirm')));
   await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
   await t.pumpAndSettle();

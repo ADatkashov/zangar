@@ -138,21 +138,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       onPressed: c.editPhone,
                     )
                   else
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const ZangarSparkleMark(size: 28),
-                        const SizedBox(width: ZSpace.sm),
-                        Text(
-                          'ZANGAR',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: ZangarColors.of(context).primary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          textScaler: TextScaler.noScaling,
-                        ),
-                      ],
-                    ),
+                    const SizedBox.shrink(),
                   if (!busyPhase && onLanguage != null)
                     _LanguageSwitch(
                       current: s.sdkLocale,
@@ -234,9 +220,21 @@ class _SignInScreenState extends State<SignInScreen> {
     final error = _phoneErrorText(s);
     if (_phone.text.isEmpty && c.phone != null) _phone.text = c.phone!;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(s['phoneTitle'], key: const Key('welcome-title'), style: theme.textTheme.headlineMedium),
+      Column(
+        children: [
+          const ZangarSparkleMark(size: 56),
+          const SizedBox(height: ZSpace.sm),
+          Text(
+            'ZANGAR',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 1, color: ZangarColors.of(context).primary),
+            textScaler: TextScaler.noScaling,
+          ),
+        ],
+      ),
+      const SizedBox(height: ZSpace.lg),
+      Text(s['phoneTitle'], key: const Key('welcome-title'), style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.sm),
-      Text(s['phoneBody'], style: theme.textTheme.bodyLarge?.copyWith(color: ZangarColors.of(context).muted)),
+      Text(s['phoneBody'], style: theme.textTheme.bodyLarge?.copyWith(color: ZangarColors.of(context).muted), textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.lg),
       TextField(
         key: const Key('phone-field'),
@@ -245,7 +243,12 @@ class _SignInScreenState extends State<SignInScreen> {
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.telephoneNumber],
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()\-]'))],
-        decoration: InputDecoration(labelText: s['phoneLabel'], hintText: s['phoneHint'], prefixText: '+7 ', errorText: error),
+        decoration: InputDecoration(
+          labelText: s['phoneLabel'],
+          hintText: s['phoneHint'],
+          prefixIcon: const SizedBox(width: 52, child: Center(child: Text('+7', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)))),
+          errorText: error,
+        ),
         onSubmitted: (v) => c.submitPhone(v),
       ),
       if (c.browserFallback) ...[
@@ -255,7 +258,31 @@ class _SignInScreenState extends State<SignInScreen> {
       const SizedBox(height: ZSpace.lg),
       FilledButton(key: const Key('sign-in'), onPressed: () => c.submitPhone(_phone.text), child: Text(s['getCode'])),
       const SizedBox(height: ZSpace.md),
+      Row(children: [
+        const Expanded(child: Divider()),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm), child: Text(s['orDivider'])),
+        const Expanded(child: Divider()),
+      ]),
+      const SizedBox(height: ZSpace.sm),
+      OutlinedButton.icon(
+        key: const Key('passkey-sign-in'),
+        onPressed: c.signIn,
+        icon: const Icon(Icons.key_outlined),
+        label: Text(s['passkeySignIn']),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      ),
+      const SizedBox(height: ZSpace.md),
       Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
+      const SizedBox(height: ZSpace.md),
+      ZCard(
+        key: const Key('safe-login-note'),
+        padding: const EdgeInsets.all(ZSpace.sm),
+        child: Row(children: [
+          Icon(Icons.shield_outlined, color: ZangarColors.of(context).primary),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(child: Text('${s['safeLoginTitle']}. ${s['safeLoginBody']}', style: theme.textTheme.bodySmall)),
+        ]),
+      ),
     ]);
   }
 
@@ -273,6 +300,7 @@ class _SignInScreenState extends State<SignInScreen> {
           s['codeTitle'],
           key: const Key('code-title'),
           style: theme.textTheme.headlineMedium,
+          textAlign: TextAlign.center,
         ),
         const SizedBox(height: ZSpace.sm),
         Text(
@@ -281,6 +309,7 @@ class _SignInScreenState extends State<SignInScreen> {
           style: theme.textTheme.bodyLarge?.copyWith(
             color: ZangarColors.of(context).muted,
           ),
+          textAlign: TextAlign.center,
         ),
         const SizedBox(height: ZSpace.lg),
         _SmsCodeField(

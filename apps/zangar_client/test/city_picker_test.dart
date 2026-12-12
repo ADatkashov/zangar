@@ -36,6 +36,9 @@ const _cities = [
 ];
 
 Future<void> _pump(WidgetTester t, _FakeCitiesApi api) async {
+  t.view.physicalSize = const Size(800, 1800);
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
   await t.pumpWidget(
     MaterialApp(
       theme: zangarLightTheme(),
@@ -54,13 +57,13 @@ void main() {
     await _pump(t, api);
 
     expect(api.langSeen, 'ru');
-    expect(find.text('Алматы'), findsOneWidget);
+    expect(find.text('Алматы'), findsWidgets); // current-city card + grid tile
     expect(find.text('Астана'), findsOneWidget);
 
     await t.enterText(find.byKey(const Key('city-search')), 'аста');
     await t.pumpAndSettle();
     expect(find.text('Астана'), findsOneWidget);
-    expect(find.text('Алматы'), findsNothing);
+    expect(find.text('Алматы'), findsOneWidget); // only the current-city card remains
 
     await t.tap(find.byKey(const ValueKey('city-astana')));
     await t.pumpAndSettle();
@@ -75,7 +78,7 @@ void main() {
     expect(find.byKey(const Key('city-retry')), findsOneWidget);
     await t.tap(find.byKey(const Key('city-retry')));
     await t.pumpAndSettle();
-    expect(find.text('Алматы'), findsOneWidget);
+    expect(find.text('Алматы'), findsWidgets); // current-city card + grid tile
   });
 
   testWidgets('a failed save stays on the screen and shows the error', (t) async {

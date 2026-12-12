@@ -92,9 +92,27 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s['cityPickerTitle'])),
+      appBar: AppBar(),
       body: Column(
         children: [
+          Container(
+            height: 132,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(colors: [Color(0xFF7C4DFF), Color(0xFF4F46E5)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            ),
+            child: const Center(child: Icon(Icons.landscape_outlined, size: 56, color: Colors.white70)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            child: Column(
+              children: [
+                Text(s['cityPickerTitle'], style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+                const SizedBox(height: ZSpace.xs),
+                Text(s['cityPickerBody'], style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: z.muted), textAlign: TextAlign.center),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
             child: TextField(
@@ -108,8 +126,51 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
               padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
               child: Text(s['cityPickerSaveError'], key: const Key('city-set-error'), style: TextStyle(color: z.danger)),
             ),
+          if (_cities != null && _currentCity() != null) _currentCard(s, z, _currentCity()!),
+          if (_cities != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+              child: Align(alignment: Alignment.centerLeft, child: Text(s['cityPopular'], style: Theme.of(context).textTheme.titleMedium)),
+            ),
           Expanded(child: _body(s, z)),
         ],
+      ),
+    );
+  }
+
+  CityOption? _currentCity() {
+    for (final c in _cities ?? const <CityOption>[]) {
+      if (c.slug == widget.currentSlug) return c;
+    }
+    return null;
+  }
+
+  Widget _currentCard(Strings s, ZangarColors z, CityOption city) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+      child: ZCard(
+        key: const Key('city-current'),
+        onTap: () => _select(city),
+        child: Row(
+          children: [
+            Icon(_icons[city.slug] ?? Icons.location_on_outlined, color: z.primary),
+            const SizedBox(width: ZSpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(city.name, style: Theme.of(context).textTheme.titleMedium),
+                  Text(s['cityCurrent'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle),
+              child: const Icon(Icons.check, size: 14, color: Colors.white),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -140,7 +201,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: ZSpace.md,
         mainAxisSpacing: ZSpace.md,
-        childAspectRatio: 1.08,
+        childAspectRatio: 1.45,
       ),
       itemCount: items.length,
       itemBuilder: (context, i) => _tile(items[i], z),
@@ -158,37 +219,31 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
       child: ZCard(
         key: ValueKey('city-${city.slug}'),
         onTap: busy ? null : () => _select(city),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: [
             Container(
-              height: 84,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
                 borderRadius: BorderRadius.circular(ZSpace.radius),
               ),
-              child: Stack(
-                children: [
-                  Center(child: Icon(_icons[city.slug] ?? Icons.location_city_outlined, size: 40, color: Colors.white70)),
-                  if (selected)
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle),
-                        child: const Icon(Icons.check, size: 14, color: Colors.white),
-                      ),
-                    ),
-                  if (busy)
-                    const Positioned.fill(
-                      child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))),
-                    ),
-                ],
+              child: Center(
+                child: busy
+                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    : Icon(_icons[city.slug] ?? Icons.location_city_outlined, size: 32, color: Colors.white70),
               ),
             ),
-            const SizedBox(height: ZSpace.sm),
-            Text(city.name, style: Theme.of(context).textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+            const SizedBox(width: ZSpace.sm),
+            Expanded(child: Text(city.name, style: Theme.of(context).textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis)),
+            if (selected) ...[
+              const SizedBox(width: ZSpace.xs),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle),
+                child: const Icon(Icons.check, size: 14, color: Colors.white),
+              ),
+            ],
           ],
         ),
       ),
