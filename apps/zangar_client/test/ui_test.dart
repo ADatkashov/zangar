@@ -37,6 +37,8 @@ void main() {
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
     expect(find.byType(ZangarSparkleMark), findsOneWidget);
+    expect(find.byKey(const Key('passkey-sign-in')), findsOneWidget);
+    expect(find.byKey(const Key('safe-login-note')), findsOneWidget);
     expect(find.byKey(const Key('code-field')), findsNothing);
     expect(h.browser.calls, 0);
   });
