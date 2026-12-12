@@ -138,12 +138,20 @@ class _SignInScreenState extends State<SignInScreen> {
                       onPressed: c.editPhone,
                     )
                   else
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 120),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: ZangarLogo(height: 30),
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const ZangarSparkleMark(size: 28),
+                        const SizedBox(width: ZSpace.sm),
+                        Text(
+                          'ZANGAR',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: ZangarColors.of(context).primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          textScaler: TextScaler.noScaling,
+                        ),
+                      ],
                     ),
                   if (!busyPhase && onLanguage != null)
                     _LanguageSwitch(

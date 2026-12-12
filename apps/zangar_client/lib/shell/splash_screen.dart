@@ -13,10 +13,13 @@ class SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const FittedBox(
-            fit: BoxFit.scaleDown,
-            child: ZangarLogo(height: 56),
-          ),
+            const ZangarSparkleMark(size: 72),
+            const SizedBox(height: ZSpace.md),
+            Text(
+              'ZANGAR',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 2),
+              textScaler: TextScaler.noScaling,
+            ),
             const SizedBox(height: ZSpace.lg),
             const SizedBox(
               width: 24,
