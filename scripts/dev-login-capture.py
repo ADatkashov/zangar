@@ -16,7 +16,7 @@ FIXTURE_NUMBERS = {
 }
 HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
-    "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер"},
+    "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
     "pro": {"Jobs", "Задания", "Тапсырмалар"},
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
