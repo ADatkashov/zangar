@@ -51,4 +51,23 @@ class ProfileApiTest extends IntegrationBase {
             mvc.perform(get("/api/v1/me/profile").with(as(a, role))).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/me/profile")).andExpect(status().isUnauthorized());
     }
+
+    @Test void citiesListAndSettingTheUsersCity() throws Exception {
+        String a = user();
+        mvc.perform(get("/api/v1/me/geo/cities?lang=kk").with(as(a, "consumer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slug").value("almaty"))
+                .andExpect(jsonPath("$[0].name").value("Алматы"))
+                .andExpect(jsonPath("$[?(@.slug=='astana')].name").value("Астана"))
+                .andExpect(jsonPath("$.length()").value(6));
+        mvc.perform(get("/api/v1/me/geo/cities?lang=xx").with(as(a, "consumer"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/profile").with(as(a, "consumer"))).andExpect(jsonPath("$.city").value("almaty"));
+        mvc.perform(put("/api/v1/me/profile/city").with(as(a, "consumer")).contentType("application/json").content("{\"city\":\"Astana\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.city").value("astana"));
+        mvc.perform(get("/api/v1/me/profile").with(as(a, "consumer"))).andExpect(jsonPath("$.city").value("astana"));
+        mvc.perform(put("/api/v1/me/profile/city").with(as(a, "consumer")).contentType("application/json").content("{\"city\":\"nowhere-xyz\"}"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("city_not_found"));
+        mvc.perform(put("/api/v1/me/profile/city").with(as(a, "business")).contentType("application/json").content("{\"city\":\"astana\"}"))
+                .andExpect(status().isForbidden());
+    }
 }

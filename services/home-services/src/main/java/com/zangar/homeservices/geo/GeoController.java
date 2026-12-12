@@ -17,6 +17,8 @@ class GeoController {
 
     record CityView(String city, double centerLatitude, double centerLongitude, double south, double west, double north, double east) {}
 
+    record CityListView(String slug, String name) {}
+
     private final GeoProvider provider;
     private final JdbcClient jdbc;
 
@@ -41,6 +43,16 @@ class GeoController {
     @GetMapping("/city")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     CityView cityOf(@RequestParam(defaultValue = "almaty") String city) { return city(city.strip().toLowerCase()); }
+
+    /** Active cities with a geo box, for the city selector; the default city (almaty) is listed first. */
+    @GetMapping("/cities")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<CityListView> cities(@RequestParam(defaultValue = "ru") String lang) {
+        String l = lang(lang);
+        return jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE active AND south IS NOT NULL ORDER BY (slug = 'almaty') DESC, slug")
+                .query((rs, n) -> new CityListView(rs.getString("slug"), rs.getString("name_" + l)))
+                .list();
+    }
 
     @GetMapping("/search")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
