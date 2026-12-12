@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.24.0
+  version: 1.25.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1346,6 +1346,14 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/GeoCity'}}}}
         '404': {description: "city_not_found"}
+  /api/v1/me/geo/cities:
+    get:
+      operationId: listGeoCities
+      summary: Active cities with a geo box, for the city selector (default city first)
+      parameters: [{name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CityListView'}}}}}
+        '400': {$ref: '#/components/responses/Error'}
   /api/v1/me/geo/search:
     get:
       operationId: searchAddress
@@ -1385,6 +1393,14 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileInput'}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
+  /api/v1/me/profile/city:
+    put:
+      operationId: putMyCity
+      summary: Set the user's city (idempotent; the slug must be an active city)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CityInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
+        '404': {description: city_not_found}
   /api/v1/me/home:
     get:
       operationId: getMyHome
@@ -1900,8 +1916,16 @@ components:
       properties: {reply: {type: string, minLength: 1, maxLength: 1000}}
     ProfileView:
       type: object
-      required: [displayName]
-      properties: {displayName: {type: [string, "null"]}}
+      required: [displayName, city]
+      properties: {displayName: {type: [string, "null"]}, city: {type: string}}
+    CityListView:
+      type: object
+      required: [slug, name]
+      properties: {slug: {type: string}, name: {type: string}}
+    CityInput:
+      type: object
+      required: [city]
+      properties: {city: {type: string, minLength: 1, maxLength: 40}}
     ProfileInput:
       type: object
       required: [displayName]
