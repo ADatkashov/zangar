@@ -22,10 +22,11 @@ repository actually contains, per the owner's own instruction to verify before c
    Команда / Профиль — resolving matrix question D4 by the owner's explicit instruction.
 5. **OTP** is 6 digits from the Keycloak server challenge (AGENTS.md rule); the 4-box
    reference #03 is a visual mock and is not reproduced.
-6. **No DEV screenshot is claimed by this batch.** Real captures require the existing
-   `dev-app-login-capture.yml` (`role: business`) against an APK built from merged `main`;
-   until that runs, nothing below is `VERIFIED_ON_DEV`. Screenshot target paths:
-   `artifacts/screenshots/home-services/business/{light,dark}/NN.png`.
+6. **DEV screenshots:** the dashboard (plan 11) was captured on the emulator with a real
+   DEV login (run 49009115434, artifact 16632096070; light+dark, EN locale of the emulator).
+   It predates the violet-accent change and is re-captured on the accent build; committed
+   copies go to `artifacts/screenshots/home-services/business/{light,dark}/11-home.png`.
+   Every other screen remains below `VERIFIED_ON_DEV` until its own capture exists.
 
 Status vocabulary (task §23): `TODO`, `IN_PROGRESS`, `IMPLEMENTED`, `TESTED`,
 `VERIFIED_ON_DEV`, `BLOCKED`. `IMPLEMENTED` here means code exists on the existing
@@ -130,7 +131,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 58 | App settings | — | profile tab | IMPLEMENTED | local `AppSettings` | `shell_test` | — |
 | 59 | Notification settings | ref 64 row | notifications feed (read/read-marker) | IMPLEMENTED (partial) | partner notifications | `ui_test` | no per-type preferences contract |
 | 60 | Language RU/KK/EN | — | segmented control | IMPLEMENTED | local | `ui_test`, `company_profile_test` | KK strings unreviewed by native speaker |
-| 61 | Theme light/dark/system | — | segmented control | IMPLEMENTED | local | `shell_test` | business accent is the shared design-system violet, not an app-local override |
+| 61 | Theme light/dark/system | — | segmented control; `businessLightTheme()/businessDarkTheme()` in `lib/app.dart` | IMPLEMENTED | local | `shell_test`; `mvp_batch_test` theme test | Business-only violet accent `#7025EF` (light) / `#C4B5FD` (dark) applied in the app theme only — the shared design tokens (indigo primary for all apps) are untouched; AA pairs asserted in the theme test |
 | 62–64 | Security / Passkey / active sessions | ref 02 | browser auth fallback; in-app session restore/logout | BLOCKED (in-app) | Keycloak browser flow | `onboarding_sign_in_test` | no in-app passkey/device-management contract in `zangar_identity`; not faked |
 | 65 | Help & support | — | support card in profile | IMPLEMENTED (partial) | — | `shell_test` | says honestly that support chat is not connected; no support-ticket contract for partner role |
 | 66 | Sign-out confirmation | — | profile sign-out button | IMPLEMENTED | `IdentitySession` logout | `shell_test` | — |
@@ -159,8 +160,14 @@ none of them; every new screen runs on contract 1.27.0 as-is.
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **91 passed, 2 skipped** (pre-existing skips), including 7 new tests in
+- `flutter test`: **92 passed, 2 skipped** (pre-existing skips), including 8 tests in
   `test/mvp_batch_test.dart` (5-tab shell, dashboard quick actions/metrics, queue
-  filters+search, offline state, reviews aggregation/empty, 320dp/200% dark layout).
-- Not run: DEV emulator capture, APK install, owner device acceptance, backend tests
-  (no backend change in this batch).
+  filters+search, offline state, reviews aggregation/empty, 320dp/200% dark layout,
+  Business violet theme AA pairs).
+- DEV capture: run 49008256595 failed on emulator infra (`Failed to find ColorBuffer` +
+  OTP request failure; diagnostic artifact 16631506503 shows the phone-entry screen, sign-in
+  itself untouched by this change). After the capture-labels fix (PR #231), run **49009115434
+  succeeded** against main APK run 49007358421: real post-login light+dark dashboard with
+  fixture data (artifact 16632096070). Those PNGs predate the violet accent PR and are
+  re-captured on the accent build before being committed to `artifacts/screenshots/…`.
+- Not run: owner device acceptance, backend tests (no backend change in these batches).
