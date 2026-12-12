@@ -31,7 +31,8 @@ class ApiSecurityTest extends IntegrationBase {
     }
 
     @Test void unauthenticatedIs401WithUnifiedError() throws Exception {
-        mvc.perform(get("/api/v1/services"))
+        // Personal endpoints stay authenticated in guest mode; the public catalog reads are covered by GuestPublicApiTest.
+        mvc.perform(get("/api/v1/me/favorites"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("unauthorized"))
                 .andExpect(jsonPath("$.correlationId").isNotEmpty())
@@ -45,7 +46,7 @@ class ApiSecurityTest extends IntegrationBase {
     }
 
     @Test void authenticatedWithoutRoleIs403() throws Exception {
-        mvc.perform(get("/api/v1/services").with(jwt().jwt(j -> j.subject("u1"))))
+        mvc.perform(get("/api/v1/me/favorites").with(jwt().jwt(j -> j.subject("u1"))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("forbidden"));
     }
@@ -54,7 +55,7 @@ class ApiSecurityTest extends IntegrationBase {
         var consumer = jwt().authorities(new SimpleGrantedAuthority("ROLE_consumer"));
         var business = jwt().authorities(new SimpleGrantedAuthority("ROLE_business"));
         mvc.perform(get("/api/v1/partner/services").with(consumer)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/services").with(business)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/favorites").with(business)).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/booking-requests").with(business)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/control/partners").with(business).contentType("application/json")
                 .content("{\"name\":\"x\",\"memberSubject\":\"y\"}")).andExpect(status().isForbidden());

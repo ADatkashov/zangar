@@ -36,7 +36,6 @@ class ServiceCatalogController {
     record CategoryPage(String city, List<Filter> filters, List<Category> items, boolean hasMore) {}
 
     @GetMapping("/api/v1/me/catalog/categories")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     @Transactional(readOnly = true)
     CategoryPage categories(@AuthenticationPrincipal Jwt jwt,
                             @RequestParam(required = false) String city,
@@ -50,7 +49,7 @@ class ServiceCatalogController {
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String citySlug = city == null ? home.citySlug(jwt.getSubject()) : city;
+        String citySlug = city == null ? home.citySlug(jwt == null ? "" : jwt.getSubject()) : city;
         if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
                 .param("city", citySlug).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
@@ -109,7 +108,6 @@ class ServiceCatalogController {
      * rating and the caller's favourite flag. The category list above stays the entry point; this answers "what is inside a category".
      */
     @GetMapping("/api/v1/me/catalog/services")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     @Transactional(readOnly = true)
     ServicePage services(@AuthenticationPrincipal Jwt jwt,
                          @RequestParam(required = false) String city,
@@ -131,7 +129,7 @@ class ServiceCatalogController {
             case "rating" -> "rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, o.created_at, o.id";
             default -> throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid sort");
         };
-        String me = jwt.getSubject();
+        String me = jwt == null ? "" : jwt.getSubject();
         String citySlug = city == null ? home.citySlug(me) : city;
         if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
                 .param("city", citySlug).query(Boolean.class).single()) {
@@ -180,7 +178,6 @@ class ServiceCatalogController {
      * ("Алмат С.") leaves the server; the rating counts published reviews on completed jobs only.
      */
     @GetMapping("/api/v1/me/catalog/masters")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     @Transactional(readOnly = true)
     MasterPage masters(@AuthenticationPrincipal Jwt jwt,
                        @RequestParam(required = false) String city,
@@ -193,7 +190,7 @@ class ServiceCatalogController {
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String citySlug = city == null ? home.citySlug(jwt.getSubject()) : city;
+        String citySlug = city == null ? home.citySlug(jwt == null ? "" : jwt.getSubject()) : city;
         if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
                 .param("city", citySlug).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
@@ -238,7 +235,6 @@ class ServiceCatalogController {
      * reviews on completed orders of the partner's offers; the cover is the first active offer's main photo.
      */
     @GetMapping("/api/v1/me/catalog/companies")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     @Transactional(readOnly = true)
     CompanyPage companies(@AuthenticationPrincipal Jwt jwt,
                           @RequestParam(required = false) String city,
@@ -249,7 +245,7 @@ class ServiceCatalogController {
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String citySlug = city == null ? home.citySlug(jwt.getSubject()) : city;
+        String citySlug = city == null ? home.citySlug(jwt == null ? "" : jwt.getSubject()) : city;
         if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
                 .param("city", citySlug).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
