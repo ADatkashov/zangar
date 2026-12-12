@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'services_screen.dart' show ServiceFormScreen, formatPrice;
+import 'services_screen.dart' show ServiceFormScreen, formatPrice, showServicePublished;
 import 'strings.dart';
 
 /// Catalog categories of the company's offers. Counts are computed from the partner's own list:
@@ -206,11 +206,13 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
 
   Future<void> _edit([OfferService? offer]) async {
     if (_loading) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final created = await Navigator.of(context).push<OfferService?>(
+      MaterialPageRoute<OfferService?>(
         builder: (_) => ServiceFormScreen(api: widget.api, existing: offer, initialCategory: offer == null ? widget.categoryId : null),
       ),
     );
+    if (!mounted) return;
+    if (created != null) await showServicePublished(context, widget.api, created);
     if (mounted) await _load();
   }
 

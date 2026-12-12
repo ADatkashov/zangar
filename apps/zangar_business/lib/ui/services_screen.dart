@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'service_categories_screen.dart';
+import 'service_photos.dart';
 import 'strings.dart';
 
 String formatPrice(int v) {
@@ -15,10 +16,81 @@ String formatPrice(int v) {
   return '$out ₸';
 }
 
+/// Shows the publication confirmation for a service the server just created.
+Future<void> showServicePublished(BuildContext context, ServicesApi api, OfferService offer) async {
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ServicePublishedScreen(api: api, offer: offer)),
+  );
+}
+
+/// Confirmation sheet for hiding an active service. The action stays reversible:
+/// the service can be returned to the catalog afterwards.
+Future<bool> confirmDeactivateService(BuildContext context, OfferService offer) async {
+  final confirmed = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (_) => _DeactivateServiceSheet(offer: offer),
+  );
+  return confirmed ?? false;
+}
+
+class _DeactivateServiceSheet extends StatelessWidget {
+  const _DeactivateServiceSheet({required this.offer});
+  final OfferService offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: colors.danger.withValues(alpha: .12), borderRadius: BorderRadius.circular(ZSpace.radius * 2)),
+                child: Icon(Icons.pause_circle_outline, size: 34, color: colors.danger),
+              ),
+            ),
+            const SizedBox(height: ZSpace.md),
+            Text(s['svcDeactivateTitle'], key: const Key('svc-deactivate-title'), textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+            const SizedBox(height: ZSpace.xs),
+            Text(offer.title, textAlign: TextAlign.center, style: theme.textTheme.titleSmall?.copyWith(color: colors.muted)),
+            const SizedBox(height: ZSpace.sm),
+            Text(s['svcDeactivateBody'], textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: ZSpace.lg),
+            FilledButton(
+              key: const Key('svc-deactivate-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(s['svcDeactivateConfirm']),
+            ),
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton(
+              key: const Key('svc-deactivate-cancel'),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(s['cancel']),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The company's offers: create, edit price/texts/hours, remove from or return to the catalog. Everything is read from and written to the server.
 class ServicesScreen extends StatefulWidget {
-  const ServicesScreen({super.key, required this.api});
+  const ServicesScreen({super.key, required this.api, this.photoPicker, this.photoUploader});
   final ServicesApi api;
+  final ServicePhotoPicker? photoPicker;
+  final ServicePhotoUploader? photoUploader;
 
   @override
   State<ServicesScreen> createState() => _ServicesScreenState();
@@ -58,17 +130,22 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
   Future<void> _edit([OfferService? offer]) async {
     if (_busy) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ServiceFormScreen(api: widget.api, existing: offer),
+    final created = await Navigator.of(context).push<OfferService?>(
+      MaterialPageRoute<OfferService?>(
+        builder: (_) => ServiceFormScreen(api: widget.api, existing: offer, photoPicker: widget.photoPicker, photoUploader: widget.photoUploader),
       ),
     );
+    if (!mounted) return;
+    if (created != null) await showServicePublished(context, widget.api, created);
     if (mounted) await _load();
   }
 
   Future<void> _changeVisibility(OfferService offer) async {
     if (_busy) return;
     final s = Strings.of(context);
+    // Hiding an active service is confirmed first; returning it to the catalog is not.
+    if (offer.active && !await confirmDeactivateService(context, offer)) return;
+    if (!mounted) return;
     setState(() => _changingOffer = offer.id);
     try {
       final updated = await widget.api.setActive(
@@ -280,12 +357,112 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 }
 
+/// Confirmation shown right after the server creates a service, instead of
+/// silently returning to the list. The card is the server row, not local input.
+class ServicePublishedScreen extends StatefulWidget {
+  const ServicePublishedScreen({super.key, required this.api, required this.offer});
+  final ServicesApi api;
+  final OfferService offer;
+
+  @override
+  State<ServicePublishedScreen> createState() => _ServicePublishedScreenState();
+}
+
+class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
+  bool _busy = false;
+
+  Future<void> _edit() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ServiceFormScreen(api: widget.api, existing: widget.offer)),
+    );
+    // The caller reloads from the server when this screen pops.
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final offer = widget.offer;
+    return Scaffold(
+      appBar: AppBar(title: Text(s['svcPublishedTitle'])),
+      body: ListView(
+        key: const Key('svc-published'),
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          const SizedBox(height: ZSpace.md),
+          Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: colors.success.bg, shape: BoxShape.circle),
+              child: Icon(Icons.check, size: 38, color: colors.success.fg),
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(s['svcPublishedTitle'], key: const Key('svc-published-title'), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: ZSpace.sm),
+          Text(s['svcPublishedBody'], textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+          const SizedBox(height: ZSpace.lg),
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: ZSpace.sm,
+                  runSpacing: ZSpace.xs,
+                  children: [
+                    Text(offer.title, key: const Key('svc-published-offer'), style: theme.textTheme.titleMedium),
+                    ZStatusBadge(
+                      kind: offer.active ? ZStatusKind.success : ZStatusKind.neutral,
+                      label: offer.active ? s['svcActive'] : s['svcInactive'],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.sm),
+                Text(offer.summary, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  '${offer.masterName} · ${offer.workStart}–${offer.workEnd}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+                ),
+                const SizedBox(height: ZSpace.sm),
+                Text('${s['svcFrom']} ${formatPrice(offer.priceFrom)}', style: theme.textTheme.titleSmall),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.lg),
+          FilledButton(
+            key: const Key('svc-published-done'),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(s['svcPublishedDone']),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          OutlinedButton.icon(
+            key: const Key('svc-published-edit'),
+            onPressed: _busy ? null : _edit,
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(s['svcEdit']),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 final _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
 
 class ServiceFormScreen extends StatefulWidget {
-  const ServiceFormScreen({super.key, required this.api, this.existing, this.initialCategory});
+  const ServiceFormScreen({super.key, required this.api, this.existing, this.initialCategory, this.photoPicker, this.photoUploader});
   final ServicesApi api;
   final OfferService? existing;
+  final ServicePhotoPicker? photoPicker;
+  final ServicePhotoUploader? photoUploader;
 
   /// Preselected category when the form is opened from a category list.
   final String? initialCategory;
@@ -357,12 +534,14 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     });
     try {
       final e = widget.existing;
+      OfferService? created;
       if (e == null) {
-        await widget.api.create(input);
+        created = await widget.api.create(input);
       } else {
         await widget.api.update(e.id, input);
       }
-      if (mounted) nav.pop();
+      // A freshly created service is handed back so the caller can confirm publication.
+      if (mounted) nav.pop(created);
     } on ServicesApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -388,6 +567,9 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     final e = widget.existing;
     if (e == null || _sending) return;
     final s = Strings.of(context);
+    // Hiding an active service is confirmed first; returning it to the catalog is not.
+    if (_active && !await confirmDeactivateService(context, e)) return;
+    if (!mounted || _sending) return;
     setState(() {
       _sending = true;
       _error = null;
@@ -459,6 +641,14 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
           items: [for (final m in {...slotChoices, _slot}.toList()..sort()) DropdownMenuItem(value: m, child: Text('$m ${s['svcMinutes']}'))],
           onChanged: (v) => setState(() => _slot = v ?? _slot),
         ),
+        const SizedBox(height: ZSpace.lg),
+        if (widget.existing != null)
+          ServicePhotosSection(api: widget.api, serviceId: widget.existing!.id, picker: widget.photoPicker, uploader: widget.photoUploader)
+        else ...[
+          Text(s['svcPhotosTitle'], style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: ZSpace.xs),
+          Text(s['svcPhotosAfterCreate'], style: TextStyle(color: z.muted)),
+        ],
         if (_error != null) ...[
           const SizedBox(height: ZSpace.md),
           Text(_error!, key: const Key('svc-error'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),

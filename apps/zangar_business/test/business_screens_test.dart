@@ -209,6 +209,11 @@ void main() {
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
     expect(api.created, ['c1']); // the category of the list is prefilled into the form
+    // Ref 39 applies to the category flow too: confirm publication, then land back on the category list.
+    expect(find.byKey(const Key('svc-published')), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-published-done')));
+    await t.pumpAndSettle();
+    expect(find.text('Розетки'), findsOneWidget);
   });
 
   testWidgets('categories: a failed load offers a retry, then the rows appear', (t) async {
