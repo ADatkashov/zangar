@@ -9,10 +9,13 @@ import 'models.dart';
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
 
+/// The partner's decline choice (B3): a reason code from the server taxonomy plus an optional comment.
+typedef DeclineChoice = ({String reason, String? comment});
+
 abstract class OrdersApi {
   Future<List<Order>> list();
   Future<List<Specialist>> specialists();
-  Future<Order> act(String id, OrderAction action);
+  Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment});
 
   /// Adds a specialist by name (the login account is linked by ZANGAR).
   Future<Specialist> addSpecialist(String name);
@@ -131,8 +134,16 @@ class HttpOrdersApi implements OrdersApi {
     ..body = jsonEncode({'days': [for (final d in days) {'weekday': d.weekday, 'start': d.start, 'end': d.end}]})));
 
   @override
-  Future<Order> act(String id, OrderAction action) async {
-    final body = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$id/${action.name}'));
+  Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment}) async {
+    final req = _req('POST', '/api/v1/partner/booking-requests/$id/${action.name}');
+    if (action == OrderAction.decline && (declineReason != null || declineComment != null)) {
+      final payload = <String, String>{};
+      if (declineReason != null) payload['reason'] = declineReason;
+      if (declineComment != null) payload['comment'] = declineComment;
+      req.headers['Content-Type'] = 'application/json';
+      req.body = jsonEncode(payload);
+    }
+    final body = await _json(() => req);
     return _order(body as Map<String, dynamic>);
   }
 

@@ -110,7 +110,10 @@ class BookingControllers {
 
     @PostMapping("/partner/booking-requests/{id}/decline")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerBookingView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.decide(jwt.getSubject(), id, false); }
+    PartnerBookingView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                               @RequestBody(required = false) @Valid DeclineRequest body) {
+        return service.decide(jwt.getSubject(), id, false, body);
+    }
 
     @PostMapping("/partner/booking-requests/{id}/assign")
     @PreAuthorize("hasAuthority('ROLE_business')")
