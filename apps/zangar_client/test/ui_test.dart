@@ -21,6 +21,15 @@ Future<void> openProfile(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
+/// Scrolls the profile list until the keyed row is built and visible (the list is lazy: a row below
+/// the fold has no element for ensureVisible/tap yet).
+Future<void> scrollProfileTo(WidgetTester t, String key) async {
+  final lists = find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical);
+  final scrollable = find.descendant(of: lists.last, matching: find.byType(Scrollable)).first;
+  await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: scrollable);
+  await t.pumpAndSettle();
+}
+
 Future<Harness> boot(WidgetTester t, {ColdStartPolicy? policy, Locale? locale}) async {
   final h = Harness(policy: policy);
   t.platformDispatcher.localesTestValue = [locale ?? const Locale('ru')];
@@ -128,8 +137,7 @@ void main() {
     await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
-    await t.ensureVisible(find.byKey(const Key('logout')));
-    await t.pumpAndSettle();
+    await scrollProfileTo(t, 'logout');
     await t.tap(find.byKey(const Key('logout')));
     await settle(t);
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
@@ -194,6 +202,7 @@ void main() {
     final h = await boot(t);
     await nativeSignIn(t);
     await openProfile(t);
+    await scrollProfileTo(t, 'refresh');
     await t.tap(find.byKey(const Key('refresh')));
     await settle(t);
     expect(find.byKey(const Key('refreshed')), findsOneWidget);

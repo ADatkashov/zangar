@@ -2,7 +2,6 @@
 /// KK texts are written by the team and are NOT yet reviewed by a native speaker.
 const shellStrings = <String, Map<String, String>>{
   'ru': {
-    'catalogFavoritesPending': 'Раздел «Избранное» пока недоступен',
     'catalogNoReviews': 'Пока нет отзывов',
     'catalogMore': 'Показать ещё',
     'catalogError': 'Не удалось загрузить услуги',
@@ -113,7 +112,6 @@ const shellStrings = <String, Map<String, String>>{
     'version': 'Окружение',
   },
   'kk': {
-    'catalogFavoritesPending': 'Таңдаулы бөлімі әзірге қолжетімсіз',
     'catalogNoReviews': 'Әзірге пікір жоқ',
     'catalogMore': 'Тағы көрсету',
     'catalogError': 'Қызметтерді жүктеу мүмкін болмады',
@@ -224,7 +222,6 @@ const shellStrings = <String, Map<String, String>>{
     'version': 'Орта',
   },
   'en': {
-    'catalogFavoritesPending': 'Favourites are currently unavailable',
     'catalogNoReviews': 'No reviews yet',
     'catalogMore': 'Show more',
     'catalogError': 'Could not load services',

@@ -112,6 +112,39 @@ class HomeController {
         return new HomeView(city, unread, banners, categories, popular);
     }
 
+    /**
+     * The caller's favourite services, newest favourite first, in the same item shape as the catalog list.
+     * Only active offers come back: a favourite whose service was deactivated drops out instead of opening a
+     * details screen that would answer 404. The subject always comes from the token.
+     */
+    @GetMapping("/me/favorites")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @Transactional(readOnly = true)
+    List<ServiceCatalogController.ServiceItem> favorites(@AuthenticationPrincipal Jwt jwt,
+                                                         @RequestParam(defaultValue = "ru") String langParam) {
+        String language = lang(langParam);
+        String title = language.equals("ru") ? "o.title" : "coalesce(o.title_" + language + ", o.title)";
+        String summary = language.equals("ru") ? "o.summary" : "coalesce(o.summary_" + language + ", o.summary)";
+        return jdbc.sql("""
+                SELECT o.id, %s AS title, %s AS summary, o.category_id, o.price_from, o.price_type, o.currency,
+                       coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
+                                 ORDER BY g.sort_order, g.id LIMIT 1), o.image_key) AS image_key,
+                       rt.rating, coalesce(rt.n, 0) AS reviews, true AS favorite
+                FROM user_favorite f
+                JOIN service_offer o ON o.id = f.offer_id AND o.active
+                LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b
+                    JOIN review r ON r.booking_id = b.id AND r.consumer_subject = b.consumer_subject AND r.published
+                    WHERE b.offer_id = o.id AND b.status = 'completed') rt ON true
+                WHERE f.subject = :s
+                ORDER BY f.created_at DESC, o.id
+                """.formatted(title, summary))
+                .param("s", jwt.getSubject())
+                .query((rs, i) -> new ServiceCatalogController.ServiceItem(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("summary"),
+                        rs.getObject("category_id", UUID.class), rs.getInt("price_from"), rs.getString("price_type"),
+                        rs.getString("currency").trim(), imageUrl(rs.getString("image_key")),
+                        rs.getBigDecimal("rating"), rs.getLong("reviews"), true)).list();
+    }
+
     /** Idempotent: marking an already favourite service again is a no-op. Only active services can be added. */
     @PutMapping("/me/favorites/{serviceId}")
     @PreAuthorize("hasAuthority('ROLE_consumer')")

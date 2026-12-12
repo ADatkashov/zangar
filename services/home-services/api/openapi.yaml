@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.27.0
+  version: 1.28.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1571,6 +1571,18 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Home'}}}}
         '400': {description: invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/favorites:
+    get:
+      operationId: listMyFavoriteServices
+      summary: The signed-in user's favourite services, newest favourite first, in the catalog item shape (consumer)
+      description: Only active services are returned; titles and summaries are localized by lang.
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ClientCatalogService'}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /api/v1/me/favorites/{serviceId}:
     put:
       operationId: addFavoriteService
