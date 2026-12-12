@@ -1,6 +1,7 @@
 # ZANGAR Business — implementation matrix
 
-Last updated: 2026-12-12. Baseline: `origin/main` `9a3c3c8` (Home Services API 1.26.0, 164 operations).
+Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services API 1.26.0, 164 operations) and rebased onto
+`f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Lane: this document and `apps/zangar_business/**` only. `apps/zangar_client/**`, `packages/**`, `services/**`,
 `.github/**` and `scripts/dev-login-capture.py` belong to other lanes and are not touched.
 
@@ -188,7 +189,10 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
-- `flutter analyze --fatal-infos` (business app) — see the PR checks / local run recorded in the handoff message.
-- `flutter test` (business app) — see the handoff message; new tests live in `test/business_screens_test.dart`.
-- **Not covered:** no DEV capture, no emulator run, no owner device acceptance, no KK/EN visual review beyond the
-  widget tests, no golden images for the new screens.
+- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12).
+- `flutter test` in `apps/zangar_business`: **72 passed, 2 skipped** (the skips are pre-existing image-picker platform tests), including the
+  new `test/business_screens_test.dart` (9 tests: today counters/attention/empty/error, employee profile + orders + tab counts +
+  deactivate/activate + live-jobs refusal, categories list/search/detail/add-in-category/error, and RU/KK/EN dark 320dp 200% runs).
+- The existing `ui_test` team scenario was updated because a team card now opens the employee profile (ref 49) instead of the edit sheet.
+- **Not covered:** no DEV capture, no emulator run, no owner device acceptance, no KK/EN visual review beyond the widget tests, no golden
+  images for the new screens. Nothing in this branch may be reported as `TESTED`/`VERIFIED` until the DEV capture lane runs it.
