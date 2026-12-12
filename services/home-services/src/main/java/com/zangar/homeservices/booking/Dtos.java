@@ -22,8 +22,10 @@ public final class Dtos {
 
     public record Hours(String start, String end) {}
 
+    /** {@code imageUrl} is a short-lived read URL of the cover (first available gallery image, else the legacy cover), or null. */
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
-                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId) {}
+                              Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId,
+                              String imageUrl) {}
 
     public record SlotView(String start, boolean available) {}
 
