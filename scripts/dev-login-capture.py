@@ -510,7 +510,8 @@ def capture_client_new_screens(package, output):
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
     wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
     time.sleep(4)
-    hide_keyboard()
+    # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
+    # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
     capture_png(screen("search-services"))
     # Clear the query so the Masters/Companies tabs show the seeded fixture rows, not an empty result.
     tap(wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear search query", 60))
