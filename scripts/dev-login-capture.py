@@ -359,12 +359,33 @@ def _business_flow(package, output):
     time.sleep(3)
     capture_png(screen("disputes"))
     back()
+    # Services list (cover images) and the edit form scrolled to the photos section (gallery read side).
+    _tap_tab(
+        package,
+        {"Услуги", "Services", "Қызметтер"},
+        lambda tree: labelled(tree, {"Add a service", "Добавить услугу", "Қызмет қосу"}) is not None
+        or containing(tree, "· DEV") is not None,
+        "Business services",
+    )
+    time.sleep(3)
+    capture_png(screen("services"))
+    tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
+    time.sleep(2)
+    _swipe_until_found(
+        package,
+        lambda tree: labelled(tree, {"Service photos", "Фотографии услуги", "Қызмет фотолары"}),
+        "Business service photos section",
+        attempts=12,
+    )
+    time.sleep(3)
+    capture_png(screen("service-photos"))
+    back()
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
     time.sleep(3)
     capture_png(screen("orders", dark=True))
-    print("Business screens captured (orders, order detail with history, disputes)", flush=True)
+    print("Business screens captured (orders, order detail with history, disputes, services, service photos)", flush=True)
 
 
 def verify_client_favorites(package):
