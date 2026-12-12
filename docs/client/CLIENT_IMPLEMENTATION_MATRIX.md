@@ -1,8 +1,8 @@
 # ZANGAR Client — implementation matrix
 
-Last updated: 2026-12-12. Baseline: main `e364f0f` (Home Services API 1.24.0, 153 operations) + specialist-link
-DEV verification in flight (PRs #205/#206). Sources: the 50 owner-supplied Client reference images received in
-chat on 2026-12-12 (originals not yet copied into the repo; planned home: `docs/references/client/NN-<slug>.png`),
+Last updated: 2026-12-12. Baseline: main `a8782a8` (Home Services API 1.25.0, 155 operations; specialist-link DEV-verified).
+Sources: the owner's actual Client reference set in `design/home-services/client/` (51 JPEGs received 2026-12-12,
+replacing the previous HS/FUT set; per-file mapping in that folder's README),
 code inventory of `apps/zangar_client/lib`, `packages/zangar_design`, `packages/zangar_identity`,
 `packages/zangar_phone_signin`, `apps/zangar_client/docs/{design,booking-contract-gap}.md`, CI/emulator evidence
 recorded in `NEXT_TASK.md`, and `services/home-services/api/openapi.yaml`.
