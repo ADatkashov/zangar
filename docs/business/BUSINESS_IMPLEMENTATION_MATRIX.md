@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services API 1.26.0, 164 operations) and rebased onto
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
+Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
+UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
 Lane: this document and `apps/zangar_business/**` only. `apps/zangar_client/**`, `packages/**`, `services/**`,
 `.github/**` and `scripts/dev-login-capture.py` belong to other lanes and are not touched.
 
@@ -31,8 +33,8 @@ Honesty rules applied here:
 | Status | Count | Which references |
 |---|---|---|
 | BACKEND_INTEGRATED | 24 | 02-10, 15, 16, 18, 21, 22, 25-27, 33, 42, 43, 45, 46, 47, 48 |
-| UI_IMPLEMENTED | 17 | 01, 11, 14, 19, 24, 32, 34-36, 38, 40, 49, 50, 54, 56, 66, 67 |
-| NOT_STARTED | 8 | 17, 23, 29, 31, 37, 39, 44, 64 |
+| UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 24, 32, 34-40, 44, 49, 50, 54, 56, 64, 66, 67 |
+| NOT_STARTED | 4 | 17, 23, 29, 31 |
 | BLOCKED | 9 | 30, 41, 51-53, 55, 63, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
@@ -97,14 +99,14 @@ clarification" are not counted as work in the queue.
 | 34 | `11.19.37 (1).jpeg` | Add service — step 1: category | `ServiceFormScreen` category dropdown; new categories browser (ref 45) | `GET /partner/categories` | UI_IMPLEMENTED | `services_test` category test; `business_screens_test` categories | Single-form flow, not the 5-step wizard. Category icons are generic. |
 | 35 | `11.19.37 (2).jpeg` | Add service — step 2: main info | same form | `POST /partner/services` | UI_IMPLEMENTED | `services_test` create test | Wizard steps are collapsed into one form. |
 | 36 | `11.19.37 (3).jpeg` | Add service — step 3: price & options | same form (price, included, hours, slot, master name) | same | UI_IMPLEMENTED | `services_test` | "Тип услуги" (at home / in salon) has no backend field. |
-| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | — | partner gallery endpoints exist (`PUT /partner/services/{id}/gallery`, `/gallery/confirm`), but the partner `Service` view exposes no image URL | NOT_STARTED | — | Needs a read side for service images (blocker B7) before the screen can show them. |
+| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | `ui/service_photos.dart` section in the edit form of an existing service (local previews of this session's picks, upload button); the add form only notes that photos follow creation | `POST /partner/services/{id}/gallery` (reserve) + presigned PUT + `POST .../gallery/confirm`, JPEG/PNG/WebP ≤ 2 MiB (`ImageSpec`); partner `Service` view still exposes no image URL | UI_IMPLEMENTED | `services_test` photos cases (pick/reserve/PUT/confirm, invalid pick, failed PUT) + gallery wire-format and unauthenticated-PUT unit tests | Upload half only: a service id exists only after creation, so wizard step-4 ordering is not implemented; earlier gallery photos are not listed (read side BLOCKED, B7) and uploaded tiles cannot be removed (no delete endpoint). No DEV capture. |
 | 38 | `11.19.38.jpeg` | Add service — step 5: review & publish | form save | `POST /partner/services` | UI_IMPLEMENTED | `services_test` | No separate review step; the form is the review. |
-| 39 | `11.19.38 (1).jpeg` | Service published (success) | — | — | NOT_STARTED | — | The app returns to the refreshed list. Cosmetic parity item. |
+| 39 | `11.19.38 (1).jpeg` | Service published (success) | `ServicePublishedScreen` pushed by the services list and the category list after `POST /partner/services` returns the created row | server-created `Service` (title/summary/price/active) | UI_IMPLEMENTED | `services_test` create case; `business_screens_test` categories case | Confirmation shows the server row (no gallery/master card, B7) with "back to services" and "edit" actions; the list reloads underneath. The reference file itself shows the published service details. No DEV capture. |
 | 40 | `11.19.38 (2).jpeg` | Service details | card + edit form | partner service view | UI_IMPLEMENTED | `services_test` | No gallery, no master card, no rating; reference file mapping in the 40-42 range is ambiguous (D3). |
 | 41 | `11.19.38 (3).jpeg` | Service statistics | — | no service-level statistics in the contract | BLOCKED | — | Needs views/orders/conversion aggregates (B8). |
 | 42 | `11.19.38 (4).jpeg` | Edit service | `ServiceFormScreen(existing:)` | `PUT /partner/services/{id}` | BACKEND_INTEGRATED | `services_test` update test | Hours are locked while future requests hold slots (server `409 schedule_locked`), explained in the form. |
 | 43 | `11.19.39.jpeg` | Service status (activate/deactivate) | status badge + toggle on card and form | `POST /partner/services/{id}/activate|deactivate` | BACKEND_INTEGRATED | `services_test` visibility test | — |
-| 44 | `11.19.39 (1).jpeg` | Deactivate service confirmation | immediate toggle (no confirm sheet) | same | NOT_STARTED | — | Cosmetic/UX parity: a confirmation sheet is not implemented; the action is reversible. |
+| 44 | `11.19.39 (1).jpeg` | Deactivate service confirmation | `_DeactivateServiceSheet` (pause icon, reference copy, confirm/cancel) opened from the service card and the edit-form toggle before any API call | `POST /partner/services/{id}/deactivate` (unchanged) | UI_IMPLEMENTED | `services_test` visibility and form-toggle cases (cancel sends nothing, confirm calls the API) | Reactivation stays one tap (no sheet); deactivation remains reversible from the card/form. No DEV capture. |
 | 45 | `11.19.39 (2).jpeg` | Categories list | `ui/service_categories_screen.dart` (this branch) | `GET /partner/categories` + `GET /partner/services` (counts client-side) | BACKEND_INTEGRATED | `business_screens_test` categories | Search and counts are real; category icons are generic (no icon in the contract). |
 | 46 | `11.19.39 (3).jpeg` | Services in category | `ui/service_categories_screen.dart` category detail (this branch) | same; "add service" prefills the category | BACKEND_INTEGRATED | `business_screens_test` category detail | No service photos (B7), no per-card menu; tap opens the edit form. |
 
@@ -132,7 +134,7 @@ clarification" are not counted as work in the queue.
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
 | 63 | `11.19.45 (1).jpeg` | Edit company | — | `POST /business-onboarding/edit` requires `DRAFT`; an `ACTIVE` partner gets `409` | BLOCKED | — | Needs a partner-profile update endpoint (trade name, description, phone/WhatsApp, address, logo). Legal data stays Control-owned, as the reference itself says. See B14. |
-| 64 | `11.19.45 (2).jpeg` | Company profile hub | profile tab is settings/theme/language only (`shell/profile_screen.dart`) | read-only `GET /business-onboarding` exposes trade name, legal name, city, address, phone, description, status | NOT_STARTED | — | A read-only hub is feasible today (the application view is returned for `ACTIVE`); editing is blocked by B14. Rows for notifications/security/support need product decisions. |
+| 64 | `11.19.45 (2).jpeg` | Company profile hub | read-only hub at the top of the profile tab (`shell/profile_screen.dart` + `shell/company_profile.dart`, wired through `HomeShell`/`BusinessApp` when an onboarding API is present) | `GET /business-onboarding` (trade name, legal name, city, address, phone, WhatsApp, description, status, sector) with city/sector slugs resolved via `GET /business-onboarding/setup` (fallback: stored slug) | UI_IMPLEMENTED | `company_profile_test` (parsing/slug resolution, hub content, error+retry, RU/KK/EN dark 320dp 200%) | Editing stays BLOCKED (ref 63/B14) and the hub says so; the reference e-mail row is not shown (company profile has no e-mail field; the representative's address is not company contact data). Notification/security rows of the reference still need product decisions. No DEV capture. |
 
 ## Consumer catalog views (refs 57-62)
 
@@ -167,7 +169,7 @@ clarification" are not counted as work in the queue.
 | B4 | Partner order timeline (refs 24, 29) | `GET /partner/booking-requests/{id}/events` → `[{action, status, at, actorRole}]`, tenant-scoped (today the timeline is consumer-subject-only). |
 | B5 | Cancellation details (ref 30) | `PartnerBookingRequest.cancelReason`, `.cancelledBy: enum(consumer, partner, control, system)`. |
 | B6 | Partner disputes (refs 31, 32) | `GET /partner/disputes?status=&cursor=` with counts, plus a per-dispute thread/attachments. Today only per-order dispute reads exist. |
-| B7 | Service images read side (refs 37, 46) | `PartnerService.imageUrl`/`gallery: [{id, url}]` (short-lived, like the specialist photo). Upload endpoints already exist. |
+| B7 | Service images read side (refs 37, 46) | `PartnerService.imageUrl`/`gallery: [{id, url}]` (short-lived, like the specialist photo). The upload half (reserve/presigned PUT/confirm) is already wired in the app; only the read side — and a gallery delete — are missing. |
 | B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
 | B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
@@ -182,17 +184,19 @@ clarification" are not counted as work in the queue.
 2. **Visual sweep for screens 1-10** (auth/onboarding) against the references, plus the existing order/service/team
    screens; needs the shared DEV emulator slot, so it belongs to the lane that holds it.
 3. **Business dashboard parity (refs 11-14):** greeting header, quick-action grid and the 5th-tab decision (D4).
-4. **Company profile hub (ref 64, read-only)** once D4/B14 is decided; wiring `OnboardingApi` into the shell.
+4. **Company profile hub (ref 64)** delivered read-only in this batch; editing still waits for B14 (ref 63).
 5. **Service wizard (refs 34-39)** as a UI-only rework of the existing single form when the owner wants the step
-   flow; service photos wait for B7.
+   flow; photo upload exists for existing services, but wizard step ordering and gallery reads wait for B7.
 6. **Order timeline/disputes (refs 29-32)** after B4/B6; the current order screen stays the truth in the meantime.
 
 ## Verification for this branch
 
-- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12).
-- `flutter test` in `apps/zangar_business`: **72 passed, 2 skipped** (the skips are pre-existing image-picker platform tests), including the
-  new `test/business_screens_test.dart` (9 tests: today counters/attention/empty/error, employee profile + orders + tab counts +
-  deactivate/activate + live-jobs refusal, categories list/search/detail/add-in-category/error, and RU/KK/EN dark 320dp 200% runs).
+- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12, this batch).
+- `flutter test` in `apps/zangar_business`: **84 passed, 2 skipped** (the skips are pre-existing), including
+  `test/business_screens_test.dart`, the updated `test/services_test.dart` (published screen, deactivate sheet with
+  cancel-sends-nothing, service photos reserve/PUT/confirm + invalid/failed cases, gallery wire format) and the new
+  `test/company_profile_test.dart` (8 tests: parsing and city/sector slug resolution, hub content, error+retry,
+  RU/KK/EN dark 320dp 200% runs) of this batch. Previous batch baseline was 72 passed, 2 skipped.
 - The existing `ui_test` team scenario was updated because a team card now opens the employee profile (ref 49) instead of the edit sheet.
 - **Not covered:** no DEV capture, no emulator run, no owner device acceptance, no KK/EN visual review beyond the widget tests, no golden
   images for the new screens. Nothing in this branch may be reported as `TESTED`/`VERIFIED` until the DEV capture lane runs it.
