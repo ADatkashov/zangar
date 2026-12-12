@@ -9,6 +9,8 @@ import '../checkout/checkout_common.dart' show networkImage;
 import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
+import '../payments/payment_screen.dart';
+import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'order_photos.dart';
 import 'order_sheets.dart';
@@ -134,6 +136,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
 
+  Future<void> _openPayment(OrderDetailData d) async {
+    final api = OrdersScope.of(context).api;
+    final paymentsApi = api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PaymentScreen(
+        api: paymentsApi,
+        orderId: d.card.id,
+        orderNumber: d.card.orderNumber,
+        amountTenge: d.card.finalPrice ?? 0,
+      ),
+    ));
+    if (mounted) unawaited(_ctl!.load(silent: true));
+  }
+
   Future<void> _estimate(OrderDetailData d) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EstimateScreen(orderId: d.card.id)));
     if (mounted) {
@@ -202,7 +218,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       _ServiceCard(order: o),
       if (d.master != null) _MasterRow(master: d.master!),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
-        _CompletionBlock(detail: d, busy: ctl.busy, onConfirm: () => _confirm(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d)),
+        _CompletionBlock(detail: d, busy: ctl.busy, onConfirm: () => _confirm(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d)),
       OrderSectionTitle(s['orHEvents']),
       _Timeline(events: d.events, current: !terminal),
       OrderSectionTitle(s['orHPhotos']),
@@ -336,12 +352,13 @@ class _MasterRow extends StatelessWidget {
 }
 
 class _CompletionBlock extends StatelessWidget {
-  const _CompletionBlock({required this.detail, required this.busy, required this.onConfirm, required this.onDispute, required this.onEstimate});
+  const _CompletionBlock({required this.detail, required this.busy, required this.onConfirm, required this.onDispute, required this.onEstimate, required this.onPay});
   final OrderDetailData detail;
   final bool busy;
   final VoidCallback onConfirm;
   final VoidCallback onDispute;
   final VoidCallback onEstimate;
+  final VoidCallback onPay;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -362,6 +379,10 @@ class _CompletionBlock extends StatelessWidget {
             GradientPill(key: const Key('history-confirm'), label: s['orHConfirm'], compact: true, busy: busy, onPressed: onConfirm),
           ],
           if (a.dispute) ...[SizedBox(height: u(14)), ZSoftButton(buttonKey: const Key('history-dispute'), label: s['orHDispute'], onPressed: onDispute)],
+          if (detail.completionConfirmedAt != null) ...[
+            SizedBox(height: u(14)),
+            GradientPill(key: const Key('history-pay'), label: s['orHPay'], compact: true, onPressed: onPay),
+          ],
         ]),
       ),
     );

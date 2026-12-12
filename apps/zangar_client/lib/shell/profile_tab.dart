@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_controller.dart';
+import '../checkout/scope.dart';
 import '../config.dart';
+import '../payments/payment_methods_screen.dart';
+import '../payments/payments_api.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
 import 'addresses_screen.dart';
@@ -16,6 +19,11 @@ class ProfileTab extends StatelessWidget {
   final AuthController controller;
 
   void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  PaymentsApi _paymentsApi(BuildContext context) {
+    final api = CheckoutScope.of(context).api;
+    return api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
+  }
 
   Future<void> _editName(BuildContext context, UserProfile profile) => showModalBottomSheet<void>(
         context: context,
@@ -63,6 +71,7 @@ class ProfileTab extends StatelessWidget {
           ),
           const SizedBox(height: ZSpace.md),
           _MenuTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['addresses'], onTap: () => _push(context, const AddressesScreen())),
+          _MenuTile(key: const Key('menu-payments'), icon: Icons.payments_outlined, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context)))),
           _MenuTile(key: const Key('menu-settings'), icon: Icons.settings_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: c))),
           _MenuTile(key: const Key('menu-support'), icon: Icons.support_agent_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
           const SizedBox(height: ZSpace.lg),
