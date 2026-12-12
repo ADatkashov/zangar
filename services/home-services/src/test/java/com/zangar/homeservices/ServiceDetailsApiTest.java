@@ -269,6 +269,40 @@ class ServiceDetailsApiTest extends IntegrationBase {
                 .content("{\"contentType\":\"image/gif\",\"sizeBytes\":10}")).andExpect(status().isBadRequest());
     }
 
+    @Test void partnerGalleryListsAndHidesOwnImages() throws Exception {
+        String biz = partner(), city = isolatedCity();
+        String offer = offer(biz, city, "PartnerGallery", 1000);
+        JsonNode up = body(mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(IMAGE))
+                .andExpect(status().isOk()).andReturn());
+        String revision = up.get("revision").asString();
+        STORED.add("catalog/services/" + offer + "/gallery/" + revision);
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery/confirm").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                        .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":1000,\"revision\":\"" + revision + "\"}"))
+                .andExpect(status().isNoContent());
+
+        // the owning partner lists it (primary, short-lived url); another tenant gets 404
+        var list = body(mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(list.size()).isEqualTo(1);
+        assertThat(list.get(0).get("primary").asBoolean()).isTrue();
+        assertThat(list.get(0).get("revision").asString()).isEqualTo(revision);
+        assertThat(list.get(0).get("url").asString()).isEqualTo("https://storage.test/view/catalog/services/" + offer + "/gallery/" + revision);
+        String imageId = list.get(0).get("id").asString();
+        mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(partner(), "business")))
+                .andExpect(status().isNotFound());
+
+        // soft delete: hidden from the partner list and the consumer details; idempotent; unknown id 404
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + imageId).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isNoContent());
+        assertThat(body(mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andReturn()).size()).isZero();
+        assertThat(details(consumerIn(city), offer, "").get("gallery").size()).isZero();
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + imageId).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + UUID.randomUUID()).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("photo_not_found"));
+    }
+
     @Test void legacyCoverBecomesTheSingleGalleryImage() throws Exception {
         String biz = partner(), city = isolatedCity(), me = consumerIn(city);
         String offer = offer(biz, city, "Обложка", 1000);

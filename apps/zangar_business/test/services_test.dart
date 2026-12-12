@@ -66,6 +66,23 @@ class FakeServices implements ServicesApi {
     if (galleryError != null) throw galleryError!;
   }
 
+  List<PartnerGalleryImage> gallery = const [];
+  final galleryDeleted = <String>[];
+
+  @override
+  Future<List<PartnerGalleryImage>> galleryImages(String serviceId) async {
+    calls.add('gallery:$serviceId');
+    if (galleryError != null) throw galleryError!;
+    return List.of(gallery);
+  }
+
+  @override
+  Future<void> deleteGalleryImage(String serviceId, String imageId) async {
+    galleryDeleted.add('$serviceId:$imageId');
+    if (galleryError != null) throw galleryError!;
+    gallery = [for (final g in gallery) if (g.id != imageId) g];
+  }
+
   @override
   Future<OfferService> setActive(String id, {required bool active}) async {
     calls.add('active:$id:$active');
@@ -139,7 +156,7 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
-    expect(api.calls, ['update:o1:9500:09:00:c1']);
+    expect(api.calls.where((c) => c.startsWith('update:')), ['update:o1:9500:09:00:c1']);
     expect(find.textContaining('9 500 ₸'), findsOneWidget);
   });
 
@@ -206,16 +223,18 @@ void main() {
     await t.tap(find.byKey(const Key('svc-deactivate-cancel')));
     await t.pumpAndSettle();
     expect(api.calls, isNot(contains('active:o1:false')));
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('svc-toggle')));
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     await confirmDeactivate(t);
-    expect(api.calls.last, 'active:o1:false');
+    expect(api.calls.where((c) => c.startsWith('active:')).last, 'active:o1:false');
     expect(find.text('Вернуть в каталог'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('svc-toggle')));
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
-    expect(api.calls.last, 'active:o1:true');
+    expect(api.calls.where((c) => c.startsWith('active:')).last, 'active:o1:true');
     expect(find.text('Убрать из каталога'), findsOneWidget);
   });
 
@@ -276,7 +295,7 @@ void main() {
 
     await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
-    expect(find.textContaining('не отображаются'), findsOneWidget);
+    expect(find.textContaining('показаны ниже'), findsOneWidget);
     await t.tap(find.byKey(const Key('svc-photos-add')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-photo-preview-0')), findsOneWidget);
@@ -291,6 +310,34 @@ void main() {
     expect(api.galleryConfirmed, ['o1:aaaaaaaaaaaa:image/png:${_pngBytes.length}']);
     expect(find.text('Загружено'), findsOneWidget);
     expect(find.byKey(const Key('svc-photo-remove-0')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('gallery section lists server photos and deletes one', (t) async {
+    final api = FakeServices([offer()])
+      ..gallery = const [
+        PartnerGalleryImage(id: 'img1', url: 'https://storage.test/view/img1', revision: 'aaaaaaaaaaaa', sortOrder: 0, primary: true),
+        PartnerGalleryImage(id: 'img2', url: null, revision: 'bbbbbbbbbbbb', sortOrder: 1, primary: false),
+      ];
+    t.view.physicalSize = const Size(400, 1000) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Scaffold(body: ServiceGallerySection(api: api, serviceId: 'o1')),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-gallery-img1')), findsOneWidget);
+    expect(find.byKey(const Key('svc-gallery-img2')), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-gallery-delete-img1')));
+    await t.pumpAndSettle();
+    expect(api.galleryDeleted, ['o1:img1']);
+    expect(find.byKey(const Key('svc-gallery-img1')), findsNothing);
+    expect(find.byKey(const Key('svc-gallery-img2')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

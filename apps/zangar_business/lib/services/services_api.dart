@@ -80,6 +80,17 @@ class GalleryUpload {
   final String revision;
 }
 
+/// One already-uploaded gallery image of the partner's service (`PartnerGalleryImage`).
+/// [url] is a short-lived credential, null while storage is not configured.
+class PartnerGalleryImage {
+  const PartnerGalleryImage({required this.id, required this.url, required this.revision, required this.sortOrder, required this.primary});
+  final String id;
+  final String? url;
+  final String revision;
+  final int sortOrder;
+  final bool primary;
+}
+
 abstract class ServicesApi {
   Future<List<OfferService>> list();
 
@@ -96,6 +107,12 @@ abstract class ServicesApi {
 
   /// Confirms one uploaded gallery image by its revision.
   Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision});
+
+  /// The service's uploaded gallery (B7 read side), oldest first; the first is primary.
+  Future<List<PartnerGalleryImage>> galleryImages(String serviceId);
+
+  /// Hides one gallery image (soft delete, idempotent on the server).
+  Future<void> deleteGalleryImage(String serviceId, String imageId);
 }
 
 /// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
@@ -205,6 +222,35 @@ class HttpServicesApi implements ServicesApi {
   @override
   Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision}) async {
     final res = await send(() => _req('POST', '/api/v1/partner/services/$serviceId/gallery/confirm', {'contentType': contentType, 'sizeBytes': sizeBytes, 'revision': revision})).timeout(timeout);
+    if (res.statusCode == 204 || res.statusCode == 200) return;
+    var code = 'http_${res.statusCode}';
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) code = (p['code'] as String?) ?? code;
+    } on FormatException {
+      // not a problem body: keep the status-based code
+    }
+    throw ServicesApiException(res.statusCode, code);
+  }
+
+  @override
+  Future<List<PartnerGalleryImage>> galleryImages(String serviceId) async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/services/$serviceId/gallery')) as List<dynamic>;
+    return [
+      for (final j in body)
+        PartnerGalleryImage(
+          id: (j as Map<String, dynamic>)['id'] as String,
+          url: j['url'] as String?,
+          revision: j['revision'] as String,
+          sortOrder: (j['sortOrder'] as num).toInt(),
+          primary: j['primary'] == true,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> deleteGalleryImage(String serviceId, String imageId) async {
+    final res = await send(() => _req('DELETE', '/api/v1/partner/services/$serviceId/gallery/$imageId')).timeout(timeout);
     if (res.statusCode == 204 || res.statusCode == 200) return;
     var code = 'http_${res.statusCode}';
     try {

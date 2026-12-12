@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.32.0
+  version: 1.33.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -347,6 +347,15 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
   /api/v1/partner/services/{id}/gallery:
+    get:
+      operationId: listPartnerServiceGallery
+      summary: The owning partner's uploaded gallery of a service (B7 read side; short-lived urls, first is primary)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerGalleryImage'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
     post:
       operationId: requestServiceGalleryUpload
       summary: Ask for an upload URL of a new gallery image (owning partner)
@@ -359,6 +368,18 @@ paths:
       responses:
         '200': {description: Upload target, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
         '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/gallery/{imageId}:
+    delete:
+      operationId: deletePartnerServiceGalleryImage
+      summary: Hide one gallery image (soft delete, idempotent; the object is never served again)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: imageId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Done}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
@@ -2303,6 +2324,15 @@ components:
         uploadUrl: {type: string, description: Short-lived URL for HTTP PUT. A credential; never log it.}
         expiresAt: {type: string, format: date-time}
         revision: {type: string, description: Names the uploaded object; send it back on confirm}
+    PartnerGalleryImage:
+      type: object
+      required: [id, revision, sortOrder, primary]
+      properties:
+        id: {type: string, format: uuid}
+        url: {type: [string, 'null'], description: Short-lived read URL; null while object storage is not configured}
+        revision: {type: string, pattern: '^[a-f0-9]{12}$'}
+        sortOrder: {type: integer}
+        primary: {type: boolean, description: True for the first available image (the main photo)}
     Home:
       type: object
       properties:

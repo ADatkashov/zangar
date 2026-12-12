@@ -642,8 +642,11 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
           onChanged: (v) => setState(() => _slot = v ?? _slot),
         ),
         const SizedBox(height: ZSpace.lg),
-        if (widget.existing != null)
-          ServicePhotosSection(api: widget.api, serviceId: widget.existing!.id, picker: widget.photoPicker, uploader: widget.photoUploader)
+        if (widget.existing != null) ...[
+          ServicePhotosSection(api: widget.api, serviceId: widget.existing!.id, picker: widget.photoPicker, uploader: widget.photoUploader),
+          const SizedBox(height: ZSpace.lg),
+          ServiceGallerySection(api: widget.api, serviceId: widget.existing!.id),
+        ]
         else ...[
           Text(s['svcPhotosTitle'], style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: ZSpace.xs),

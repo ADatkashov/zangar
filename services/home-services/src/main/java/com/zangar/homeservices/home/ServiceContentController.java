@@ -55,6 +55,45 @@ class ServiceContentController {
         return ResponseEntity.noContent().build();
     }
 
+    /** One uploaded gallery image as the owning partner sees it (B7 read side); `url` is short-lived, null without storage. */
+    record PartnerGalleryImage(UUID id, String url, String revision, int sortOrder, boolean primary) {}
+
+    /**
+     * The partner's own uploaded gallery, oldest first; the first available image is the main photo.
+     * Another tenant's service is indistinguishable from a missing one (404 via ownOffer).
+     */
+    @GetMapping("/partner/services/{id}/gallery")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @Transactional(readOnly = true)
+    List<PartnerGalleryImage> gallery(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        images.ownOffer(images.partnerOf(jwt), id);
+        List<PartnerGalleryImage> rows = jdbc.sql("SELECT id, image_key, revision, sort_order FROM service_offer_image"
+                        + " WHERE offer_id = :o AND available ORDER BY sort_order, id")
+                .param("o", id)
+                .query((rs, n) -> new PartnerGalleryImage(rs.getObject(1, UUID.class), images.viewUrlOrNull(rs.getString(2)),
+                        rs.getString(3), rs.getInt(4), false))
+                .list();
+        if (!rows.isEmpty()) {
+            PartnerGalleryImage first = rows.get(0);
+            rows.set(0, new PartnerGalleryImage(first.id(), first.url(), first.revision(), first.sortOrder(), true));
+        }
+        return rows;
+    }
+
+    /** Hides one gallery image (soft delete: available=false; the object stays but is never served). Idempotent. */
+    @DeleteMapping("/partner/services/{id}/gallery/{imageId}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @Transactional
+    ResponseEntity<Void> galleryDelete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID imageId) {
+        images.ownOffer(images.partnerOf(jwt), id);
+        boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM service_offer_image WHERE id = :img AND offer_id = :o)")
+                .param("img", imageId).param("o", id).query(Boolean.class).single();
+        if (!exists) throw new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found");
+        jdbc.sql("UPDATE service_offer_image SET available = false WHERE id = :img AND offer_id = :o")
+                .param("img", imageId).param("o", id).update();
+        return ResponseEntity.noContent().build();
+    }
+
     // ---- texts, price type, warranty, included works ----------------------------------------------------------------
 
     record WorkItem(@NotBlank @Size(max = 160) String titleRu, @Size(max = 160) String titleKk, @Size(max = 160) String titleEn) {}

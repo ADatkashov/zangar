@@ -108,9 +108,153 @@ class _SessionPhoto {
   _PhotoStatus status = _PhotoStatus.selected;
 }
 
+/// Already-uploaded gallery of an existing service (B7 read side): lists the server
+/// images with short-lived URLs and hides one on delete (soft delete server-side).
+class ServiceGallerySection extends StatefulWidget {
+  const ServiceGallerySection({super.key, required this.api, required this.serviceId});
+
+  final ServicesApi api;
+  final String serviceId;
+
+  @override
+  State<ServiceGallerySection> createState() => _ServiceGallerySectionState();
+}
+
+class _ServiceGallerySectionState extends State<ServiceGallerySection> {
+  List<PartnerGalleryImage>? _images;
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final images = await widget.api.galleryImages(widget.serviceId);
+      if (mounted) {
+        setState(() {
+          _images = images;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _delete(PartnerGalleryImage image) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.api.deleteGalleryImage(widget.serviceId, image.id);
+      if (mounted) {
+        setState(() {
+          _images = [for (final i in _images ?? const <PartnerGalleryImage>[]) if (i.id != image.id) i];
+          _busy = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    return Column(
+      key: const Key('svc-gallery'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s['galleryTitle'], style: theme.textTheme.titleMedium),
+        const SizedBox(height: ZSpace.sm),
+        if (_failed) ...[
+          Text(
+            s['galleryLoadFailed'],
+            key: const Key('svc-gallery-error'),
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: ZSpace.xs),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('svc-gallery-retry'),
+              onPressed: _busy ? null : _load,
+              icon: const Icon(Icons.refresh),
+              label: Text(s['retry']),
+            ),
+          ),
+        ] else if (_images == null)
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          )
+        else if (_images!.isEmpty)
+          Text(s['galleryEmpty'], key: const Key('svc-gallery-empty'))
+        else
+          Wrap(
+            spacing: ZSpace.sm,
+            runSpacing: ZSpace.sm,
+            children: [
+              for (final image in _images!)
+                SizedBox(
+                  key: Key('svc-gallery-${image.id}'),
+                  width: 104,
+                  child: Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(ZSpace.radius),
+                        child: image.url == null
+                            ? Container(
+                                width: 104,
+                                height: 104,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                child: const Icon(Icons.photo_outlined),
+                              )
+                            : Image.network(
+                                image.url!,
+                                width: 104,
+                                height: 104,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Container(
+                                  width: 104,
+                                  height: 104,
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  child: const Icon(Icons.photo_outlined),
+                                ),
+                              ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: IconButton(
+                          key: Key('svc-gallery-delete-${image.id}'),
+                          tooltip: s['galleryDelete'],
+                          onPressed: _busy ? null : () => _delete(image),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 /// Uploads new photos of an existing service and shows only the ones picked in
-/// this session. The partner contract exposes no gallery read side, so photos
-/// uploaded earlier are deliberately not listed here (see the note in the UI).
+/// this session; previously uploaded photos are listed by [ServiceGallerySection].
 class ServicePhotosSection extends StatefulWidget {
   const ServicePhotosSection({
     super.key,
