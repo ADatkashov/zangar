@@ -23,6 +23,14 @@ on:
         description: Capture the Orders tab (active, completed, cancelled, search), order history and the review screen from the seeded DEV orders (run home-services-dev-orders-fixtures first)
         type: boolean
         default: false
+      verify_city:
+        description: Open the photo-grid city picker from Client Home, switch the fixture account city and restore it, capturing light/dark
+        type: boolean
+        default: false
+      verify_pay:
+        description: With verify_orders - confirm completion and pay for the unreviewed completed fixture order (mock provider), capturing the payment screen and success
+        type: boolean
+        default: false
       verify_checkout:
         description: Place a real order on DEV from the seeded faucet service (details, address, confirmation, order placed, restart) and capture every step
         type: boolean
@@ -92,7 +100,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }}
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
