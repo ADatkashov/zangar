@@ -556,9 +556,41 @@ class BookingRepository {
         return jdbc.sql("SELECT id FROM specialist WHERE subject = :s AND active").param("s", subject).query(UUID.class).optional();
     }
 
+    /** The specialist row linked to a subject, active or not: the service distinguishes unlinked from deactivated. */
+    Optional<SpecialistView> specialistViewOfSubject(String subject) {
+        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE subject = :s")
+                .param("s", subject).query((rs, n) -> new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), true,
+                        rs.getBoolean("active"), rs.getBoolean("available"))).optional();
+    }
+
+    String partnerNameOfSpecialist(UUID specialistId) {
+        return jdbc.sql("SELECT p.name FROM specialist s JOIN partner p ON p.id = s.partner_id WHERE s.id = :s")
+                .param("s", specialistId).query(String.class).single();
+    }
+
+    void setSpecialistAvailable(UUID specialistId, boolean available) {
+        jdbc.sql("UPDATE specialist SET available = :a WHERE id = :s AND active").param("a", available).param("s", specialistId).update();
+    }
+
+    /** (published average rating or null, published count, total review count) over the specialist's jobs. */
+    record RatingStats(BigDecimal publishedAvg, int publishedReviews, int totalReviews) {}
+
+    RatingStats ratingStatsOf(UUID specialistId) {
+        return jdbc.sql("""
+                SELECT avg(r.rating) FILTER (WHERE r.published), count(*) FILTER (WHERE r.published), count(*)
+                FROM review r JOIN booking_request b ON b.id = r.booking_id WHERE b.specialist_id = :s""")
+                .param("s", specialistId)
+                .query((rs, n) -> new RatingStats(rs.getObject(1, BigDecimal.class), rs.getInt(2), rs.getInt(3))).single();
+    }
+
+    int completedJobsOf(UUID specialistId) {
+        return jdbc.sql("SELECT count(*) FROM booking_request WHERE specialist_id = :s AND status = 'completed'")
+                .param("s", specialistId).query(Integer.class).single();
+    }
+
     List<ProJobView> proJobs(UUID specialistId) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
-                        + "('assigned','accepted','en_route','arrived','in_progress','completed') ORDER BY b.slot_start, b.id LIMIT 200")
+                        + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') ORDER BY b.slot_start, b.id LIMIT 200")
                 .param("s", specialistId).query(BookingRepository::bookingRow).list().stream().map(BookingRepository::proView).toList();
     }
 
@@ -595,13 +627,38 @@ class BookingRepository {
     }
 
     List<EstimateView> estimates(UUID booking) {
-        return jdbc.sql("""
+        var rows = jdbc.sql("""
                 SELECT id, booking_id, kind, title, amount_tenge, note, status, created_at, decided_at
                 FROM estimate WHERE booking_id = :b ORDER BY created_at, id""")
                 .param("b", booking).query((rs, n) -> new EstimateView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getString(3), rs.getString(4), rs.getInt(5), rs.getString(6), rs.getString(7),
                         iso(rs.getObject(8, OffsetDateTime.class)),
-                        rs.getObject(9, OffsetDateTime.class) == null ? null : iso(rs.getObject(9, OffsetDateTime.class)))).list();
+                        rs.getObject(9, OffsetDateTime.class) == null ? null : iso(rs.getObject(9, OffsetDateTime.class)), List.of())).list();
+        if (rows.isEmpty()) return rows;
+        var lines = jdbc.sql("""
+                SELECT id, estimate_id, kind, title, qty, unit, unit_price_tenge, line_total_tenge, position
+                FROM estimate_line WHERE estimate_id IN (:ids) ORDER BY estimate_id, position""")
+                .param("ids", rows.stream().map(EstimateView::id).toList())
+                .query((rs, n) -> java.util.Map.entry(rs.getObject(2, UUID.class), new EstimateLineView(rs.getObject(1, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getInt(5), rs.getString(6), rs.getInt(7), rs.getInt(8), rs.getInt(9)))).list();
+        java.util.Map<UUID, List<EstimateLineView>> byEstimate = new java.util.LinkedHashMap<>();
+        for (var e : lines) byEstimate.computeIfAbsent(e.getKey(), k -> new java.util.ArrayList<>()).add(e.getValue());
+        return rows.stream().map(e -> new EstimateView(e.id(), e.bookingId(), e.kind(), e.title(), e.amountTenge(), e.note(), e.status(),
+                e.createdAt(), e.decidedAt(), byEstimate.getOrDefault(e.id(), List.of()))).toList();
+    }
+
+    /** Inserts the priced positions of a freshly proposed estimate, in request order. */
+    void insertEstimateLines(UUID estimateId, List<EstimateLineInput> lines) {
+        int position = 1;
+        for (var l : lines) {
+            String unit = l.unit() == null || l.unit().strip().isEmpty() ? "шт" : l.unit().strip();
+            jdbc.sql("""
+                    INSERT INTO estimate_line(id, estimate_id, position, kind, title, qty, unit, unit_price_tenge, line_total_tenge)
+                    VALUES (:id, :e, :p, :k, :t, :q, :u, :price, :total)""")
+                    .param("id", UUID.randomUUID()).param("e", estimateId).param("p", position++)
+                    .param("k", l.kind()).param("t", l.title().strip()).param("q", l.qty()).param("u", unit)
+                    .param("price", l.unitPriceTenge()).param("total", l.qty() * l.unitPriceTenge()).update();
+        }
     }
 
     boolean estimateOpen(UUID booking, UUID estimate) {
@@ -712,6 +769,50 @@ class BookingRepository {
 
     boolean hasOpenDispute(UUID booking) {
         return jdbc.sql("SELECT count(*) FROM dispute WHERE booking_id = :b AND status = 'open'").param("b", booking).query(Integer.class).single() > 0;
+    }
+
+    /** Reviews of the specialist's jobs (newest first). No consumer identity is exposed. */
+    List<ProReviewView> proReviews(UUID specialistId) {
+        return jdbc.sql("""
+                SELECT r.id, r.booking_id, b.order_number, o.title, b.slot_start, r.rating, r.comment,
+                       r.punctual, r.quality, r.tidy, r.published, r.created_at
+                FROM review r
+                JOIN booking_request b ON b.id = r.booking_id
+                JOIN service_offer o ON o.id = b.offer_id
+                WHERE b.specialist_id = :s ORDER BY r.created_at DESC, r.id LIMIT 200""")
+                .param("s", specialistId)
+                .query((rs, n) -> new ProReviewView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
+                        iso(rs.getObject(5, OffsetDateTime.class)), rs.getInt(6), rs.getString(7),
+                        rs.getObject(8, Boolean.class), rs.getObject(9, Boolean.class), rs.getObject(10, Boolean.class),
+                        rs.getBoolean(11), iso(rs.getObject(12, OffsetDateTime.class)))).list();
+    }
+
+    /** Disputes on the specialist's jobs (newest first). No consumer identity is exposed. */
+    List<ProDisputeView> proDisputesOf(UUID specialistId) {
+        return jdbc.sql("""
+                SELECT d.id, d.booking_id, b.order_number, o.title, b.slot_start, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at
+                FROM dispute d
+                JOIN booking_request b ON b.id = d.booking_id
+                JOIN service_offer o ON o.id = b.offer_id
+                WHERE b.specialist_id = :s ORDER BY d.created_at DESC, d.id LIMIT 200""")
+                .param("s", specialistId)
+                .query((rs, n) -> new ProDisputeView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
+                        iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
+                        iso(rs.getObject(10, OffsetDateTime.class)),
+                        rs.getObject(11, OffsetDateTime.class) == null ? null : iso(rs.getObject(11, OffsetDateTime.class)))).list();
+    }
+
+    /** One dispute, only when its booking belongs to the specialist (otherwise indistinguishable from missing). */
+    Optional<DisputeView> disputeForSpecialist(UUID specialistId, UUID disputeId) {
+        return jdbc.sql("""
+                SELECT d.id, d.booking_id, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at
+                FROM dispute d JOIN booking_request b ON b.id = d.booking_id
+                WHERE d.id = :id AND b.specialist_id = :s""")
+                .param("id", disputeId).param("s", specialistId)
+                .query((rs, n) -> new DisputeView(rs.getObject("id", UUID.class), rs.getObject("booking_id", UUID.class), rs.getString("reason"),
+                        rs.getString("description"), rs.getString("status"), rs.getString("resolution"),
+                        iso(rs.getObject("created_at", OffsetDateTime.class)),
+                        rs.getObject("resolved_at", OffsetDateTime.class) == null ? null : iso(rs.getObject("resolved_at", OffsetDateTime.class)))).optional();
     }
 
     /** Throws DuplicateKeyException when the booking already has an open dispute. */

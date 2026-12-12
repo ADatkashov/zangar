@@ -20,7 +20,7 @@ BEGIN
   END IF;
 
   FOREACH target IN ARRAY ARRAY[
-    'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate',
+    'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate', 'estimate_line',
     'booking_photo', 'review', 'dispute', 'service_category', 'booking_event',
     'service_offer_image', 'offer_work', 'offer_specialist'
   ] LOOP

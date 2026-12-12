@@ -131,6 +131,24 @@ public final class Dtos {
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
                              int problemPhotoCount) {}
 
+    /**
+     * The calling specialist's own profile: the company is named by the server (never chosen by the client),
+     * {@code ratingAvg} is the mean of Control-published reviews on the specialist's completed jobs (null without any).
+     */
+    public record ProMeView(UUID id, String name, String partnerName, boolean active, boolean available,
+                            BigDecimal ratingAvg, int publishedReviews, int totalReviews, int completedJobs) {}
+
+    /** The specialist toggles only their own availability for new assignments. */
+    public record AvailabilityInput(@NotNull Boolean available) {}
+
+    /** A customer's review of one of the calling specialist's completed jobs. */
+    public record ProReviewView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, int rating,
+                                String comment, Boolean punctual, Boolean quality, Boolean tidy, boolean published, String createdAt) {}
+
+    /** A dispute on one of the calling specialist's jobs (no consumer identity). */
+    public record ProDisputeView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, String reason,
+                                 String description, String status, String resolution, String createdAt, String resolvedAt) {}
+
     /** Consumer-visible timeline entry: no actor identity. */
     /** Control's order list: every tenant, no customer identity. */
     public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
@@ -143,10 +161,20 @@ public final class Dtos {
                              String toStatus, String detail, String at) {}
 
     public record ProposeEstimate(@NotBlank @Pattern(regexp = "estimate|extra") String kind, @NotBlank @Size(max = 120) String title,
-                                  @NotNull @Min(1) @Max(10000000) Integer amountTenge, @Size(max = 500) String note) {}
+                                  @NotNull @Min(1) @Max(10000000) Integer amountTenge, @Size(max = 500) String note,
+                                  @Size(max = 50) List<@jakarta.validation.Valid EstimateLineInput> lines) {}
+
+    /** One priced position of an estimate: integer tenge, the total is qty * unit price. */
+    public record EstimateLineInput(@NotBlank @Pattern(regexp = "service|material") String kind,
+                                    @NotBlank @Size(max = 120) String title,
+                                    @NotNull @Min(1) @Max(100000) Integer qty,
+                                    @Size(max = 20) String unit,
+                                    @NotNull @Min(1) @Max(10000000) Integer unitPriceTenge) {}
+
+    public record EstimateLineView(UUID id, String kind, String title, int qty, String unit, int unitPriceTenge, int lineTotalTenge, int position) {}
 
     public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
-                               String createdAt, String decidedAt) {}
+                               String createdAt, String decidedAt, List<EstimateLineView> lines) {}
 
     public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
                                @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,

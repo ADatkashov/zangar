@@ -201,6 +201,38 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_pro')")
     ProJobView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "complete"); }
 
+    @GetMapping("/pro/me")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProMeView proMe(@AuthenticationPrincipal Jwt jwt) { return service.proMe(jwt.getSubject()); }
+
+    @PutMapping("/pro/availability")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProMeView proAvailability(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AvailabilityInput body) {
+        return service.setProAvailability(jwt.getSubject(), body);
+    }
+
+    @GetMapping("/pro/reviews")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<ProReviewView> proReviews(@AuthenticationPrincipal Jwt jwt) { return service.proReviews(jwt.getSubject()); }
+
+    @GetMapping("/pro/disputes")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<ProDisputeView> proDisputes(@AuthenticationPrincipal Jwt jwt) { return service.proDisputes(jwt.getSubject()); }
+
+    @GetMapping("/pro/disputes/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<ThreadMessageView> proDisputeMessages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.proDisputeMessages(jwt.getSubject(), id);
+    }
+
+    @PostMapping("/pro/disputes/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<ThreadMessageView> proPostDisputeMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                                            @Valid @RequestBody ThreadMessageInput body) {
+        var r = service.proPostDisputeMessage(jwt.getSubject(), id, body);
+        return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
+    }
+
     // ---- control additions ------------------------------------------------------------------------------------------
 
     @GetMapping("/control/partners")

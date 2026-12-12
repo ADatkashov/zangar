@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,7 +61,16 @@ class SupportService {
     }
 
     @Transactional
-    Result create(String owner, UUID id, SupportInput in) {
+    Result create(String owner, UUID id, SupportInput in) { return createInternal(owner, id, in, false); }
+
+    /** A specialist's own request: the attached booking must be one of their jobs. */
+    @Transactional
+    Result createPro(String owner, UUID id, SupportInput in) {
+        requirePro(owner);
+        return createInternal(owner, id, in, true);
+    }
+
+    private Result createInternal(String owner, UUID id, SupportInput in, boolean proScope) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(:o))").param("o", owner).query().singleRow();
         var existing = jdbc.sql("SELECT owner_subject FROM support_request WHERE id = :id").param("id", id).query(String.class).optional();
         if (existing.isPresent()) {
@@ -70,8 +80,11 @@ class SupportService {
         String message = in.message().strip();
         if (message.length() < 5) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_support_request", "Message is too short");
         if (in.bookingId() != null) {
-            // Only the customer's own order may be attached; someone else's id is indistinguishable from a missing one.
-            boolean own = jdbc.sql("SELECT count(*) FROM booking_request WHERE id = :b AND consumer_subject = :o").param("b", in.bookingId()).param("o", owner).query(Long.class).single() > 0;
+            // Only an own order may be attached; someone else's id is indistinguishable from a missing one.
+            String sql = proScope
+                    ? "SELECT count(*) FROM booking_request b JOIN specialist s ON s.id = b.specialist_id WHERE b.id = :b AND s.subject = :o AND s.active"
+                    : "SELECT count(*) FROM booking_request WHERE id = :b AND consumer_subject = :o";
+            boolean own = jdbc.sql(sql).param("b", in.bookingId()).param("o", owner).query(Long.class).single() > 0;
             if (!own) throw new ApiException(HttpStatus.NOT_FOUND, "booking_not_found", "Order not found");
         }
         long open = jdbc.sql("SELECT count(*) FROM support_request WHERE owner_subject = :o AND status = 'open'").param("o", owner).query(Long.class).single();
@@ -288,5 +301,83 @@ class SupportService {
                 .param("id", photoId).param("s", supportId).query(String.class).optional().orElseThrow(this::photoNotFound);
         PhotoStorage.UploadTarget t = storage.viewUrl(key);
         return new PhotoViewUrl(t.url(), t.expiresAt().toString());
+    }
+
+    // ---- pro (specialist) support ------------------------------------------------------------------------------------
+
+    /** The linked, active specialist of a subject; unlinked and deactivated specialists are refused like elsewhere. */
+    UUID requirePro(String subject) {
+        var row = jdbc.sql("SELECT id, active FROM specialist WHERE subject = :s").param("s", subject)
+                .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getBoolean(2))).optional();
+        if (row.isEmpty()) throw new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked");
+        if (!row.get().getValue()) throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
+        return row.get().getKey();
+    }
+
+    List<SupportView> proMine(String owner) {
+        requirePro(owner);
+        return mine(owner);
+    }
+
+    SupportView proRequest(String owner, UUID id) {
+        requirePro(owner);
+        return own(owner, id);
+    }
+
+    List<ThreadMessageView> proMessages(String owner, UUID id) {
+        requirePro(owner);
+        return messages(owner, id);
+    }
+
+    Posted proPostMessage(String owner, UUID id, ThreadMessageInput in) {
+        requirePro(owner);
+        return postMessage(owner, "pro", id, in);
+    }
+
+    /**
+     * The specialist asks the company (via a support request on this job plus an audit event) to move the visit.
+     * Only for the pre-visit states, mirroring rescheduling elsewhere; the slot must be in the future booking window.
+     * The company decides through the normal reschedule endpoints; this only records the request.
+     */
+    @Transactional
+    SupportView proRescheduleRequest(String owner, UUID bookingId, SupportController.RescheduleRequestInput in) {
+        UUID sp = requirePro(owner);
+        String status = proJobStatus(sp, bookingId);
+        if (!Set.of("assigned", "accepted").contains(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A reschedule can be requested only before departure");
+        }
+        java.time.Instant when = in.requestedSlot().toInstant();
+        java.time.Instant now = clock.instant();
+        if (!when.isAfter(now) || when.isAfter(now.plus(Duration.ofDays(60)))) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The requested time must be in the future booking window");
+        }
+        String reason = in.reason() == null ? "" : in.reason().strip();
+        String message = "RESCHEDULE_REQUESTED " + in.requestedSlot() + (reason.isEmpty() ? "" : " Reason: " + reason);
+        SupportView created = createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message), true).view();
+        jdbc.sql("INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail) VALUES (:b, 'pro', :o, 'reschedule_requested', :st, :st, :d)")
+                .param("b", bookingId).param("o", owner).param("st", status).param("d", in.requestedSlot().toString()).update();
+        return created;
+    }
+
+    /** The specialist reports a problem on site the same auditable way; the company sees it in the support queue. */
+    @Transactional
+    SupportView proProblemReport(String owner, UUID bookingId, SupportController.ProblemReportInput in) {
+        UUID sp = requirePro(owner);
+        String status = proJobStatus(sp, bookingId);
+        if (!Set.of("assigned", "accepted", "en_route", "arrived", "in_progress").contains(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A problem can be reported only while the job is active");
+        }
+        String message = "PROBLEM_REPORTED reason=" + in.reason() + " " + in.comment().strip();
+        SupportView created = createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message), true).view();
+        jdbc.sql("INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail) VALUES (:b, 'pro', :o, 'problem_reported', :st, :st, :d)")
+                .param("b", bookingId).param("o", owner).param("st", status).param("d", in.reason()).update();
+        return created;
+    }
+
+    /** The job's status when it belongs to the specialist; somebody else's job is indistinguishable from a missing one. */
+    private String proJobStatus(UUID specialistId, UUID bookingId) {
+        return jdbc.sql("SELECT status FROM booking_request WHERE id = :b AND specialist_id = :s FOR UPDATE")
+                .param("b", bookingId).param("s", specialistId).query(String.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "booking_not_found", "Order not found"));
     }
 }
