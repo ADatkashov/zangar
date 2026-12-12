@@ -99,6 +99,7 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }}
       - uses: actions/upload-artifact@v4
