@@ -703,7 +703,7 @@ class _JobProgress extends StatelessWidget {
       key: const Key('job-progress'),
       child: Column(
         children: [
-          for (final step in JobStatus.values.skip(1))
+          for (final step in JobStatus.values.where((s) => s != JobStatus.cancelled).skip(1))
             Semantics(
               key: Key('job-step-${step.name}'),
               selected: step == status,
