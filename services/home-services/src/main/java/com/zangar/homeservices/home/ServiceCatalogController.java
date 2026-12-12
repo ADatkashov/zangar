@@ -171,6 +171,123 @@ class ServiceCatalogController {
         return new ServicePage(citySlug, total, List.copyOf(rows.subList(0, Math.min(size, rows.size()))), rows.size() > size);
     }
 
+    record MasterItem(UUID id, String name, String photoUrl, String specialty, boolean verified, BigDecimal rating,
+                      long reviewCount, Integer experienceYears, String partnerName) {}
+    record MasterPage(String city, long total, List<MasterItem> items, boolean hasMore) {}
+
+    /**
+     * Active specialists of partners who sell in the city, for the Masters search tab. Only the public name
+     * ("Алмат С.") leaves the server; the rating counts published reviews on completed jobs only.
+     */
+    @GetMapping("/api/v1/me/catalog/masters")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @Transactional(readOnly = true)
+    MasterPage masters(@AuthenticationPrincipal Jwt jwt,
+                       @RequestParam(required = false) String city,
+                       @RequestParam(defaultValue = "ru") String lang,
+                       @RequestParam(defaultValue = "") String query,
+                       @RequestParam(defaultValue = "0") int page,
+                       @RequestParam(defaultValue = "20") int size) {
+        String language = HomeController.lang(lang);
+        if (query.length() > 120 || page < 0 || size < 1 || size > 100
+                || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
+        }
+        String citySlug = city == null ? home.citySlug(jwt.getSubject()) : city;
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
+                .param("city", citySlug).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
+        }
+        String specialty = language.equals("ru") ? "s.specialty_ru" : "coalesce(s.specialty_" + language + ", s.specialty_ru)";
+        String where = """
+                s.active
+                  AND EXISTS (SELECT 1 FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id
+                              WHERE o.partner_id = s.partner_id AND o.active AND o.city = :city
+                                AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities)))))
+                  AND (:query = '' OR strpos(lower(concat_ws(' ', s.name, s.specialty_ru, s.specialty_kk, s.specialty_en)), lower(:query)) > 0)
+                """;
+        long total = jdbc.sql("SELECT count(*) FROM specialist s WHERE " + where)
+                .param("city", citySlug).param("query", query.strip()).query(Long.class).single();
+        List<MasterItem> rows = jdbc.sql("""
+                SELECT s.id, s.name, s.photo_key, %s AS specialty, s.verified, s.experience_years, p.name AS partner_name,
+                       rt.rating, coalesce(rt.n, 0) AS reviews
+                FROM specialist s
+                JOIN partner p ON p.id = s.partner_id
+                LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b
+                    JOIN review r ON r.booking_id = b.id AND r.consumer_subject = b.consumer_subject AND r.published
+                    WHERE b.specialist_id = s.id AND b.status = 'completed') rt ON true
+                WHERE %s
+                ORDER BY rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, s.name, s.id
+                LIMIT :limit OFFSET :offset
+                """.formatted(specialty, where))
+                .param("city", citySlug).param("query", query.strip())
+                .param("limit", size + 1).param("offset", (long) page * size)
+                .query((rs, i) -> new MasterItem(rs.getObject("id", UUID.class), ServiceDetailsController.publicName(rs.getString("name")),
+                        i < size ? home.imageUrl(rs.getString("photo_key")) : null, rs.getString("specialty"),
+                        rs.getBoolean("verified"), rs.getBigDecimal("rating"), rs.getLong("reviews"),
+                        (Integer) rs.getObject("experience_years"), rs.getString("partner_name")))
+                .list();
+        return new MasterPage(citySlug, total, List.copyOf(rows.subList(0, Math.min(size, rows.size()))), rows.size() > size);
+    }
+
+    record CompanyItem(UUID id, String name, String city, long serviceCount, BigDecimal rating, long reviewCount, String imageUrl) {}
+    record CompanyPage(String city, long total, List<CompanyItem> items, boolean hasMore) {}
+
+    /**
+     * Partners selling active services in the city, for the Companies search tab. The rating counts published
+     * reviews on completed orders of the partner's offers; the cover is the first active offer's main photo.
+     */
+    @GetMapping("/api/v1/me/catalog/companies")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @Transactional(readOnly = true)
+    CompanyPage companies(@AuthenticationPrincipal Jwt jwt,
+                          @RequestParam(required = false) String city,
+                          @RequestParam(defaultValue = "") String query,
+                          @RequestParam(defaultValue = "0") int page,
+                          @RequestParam(defaultValue = "20") int size) {
+        if (query.length() > 120 || page < 0 || size < 1 || size > 100
+                || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
+        }
+        String citySlug = city == null ? home.citySlug(jwt.getSubject()) : city;
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :city AND active)")
+                .param("city", citySlug).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
+        }
+        String where = """
+                EXISTS (SELECT 1 FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id
+                        WHERE o.partner_id = p.id AND o.active AND o.city = :city
+                          AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities)))))
+                  AND (:query = '' OR strpos(lower(p.name), lower(:query)) > 0)
+                """;
+        long total = jdbc.sql("SELECT count(*) FROM partner p WHERE " + where)
+                .param("city", citySlug).param("query", query.strip()).query(Long.class).single();
+        List<CompanyItem> rows = jdbc.sql("""
+                SELECT p.id, p.name,
+                       (SELECT count(*) FROM service_offer o WHERE o.partner_id = p.id AND o.active AND o.city = :city) AS services,
+                       (SELECT coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o2.id AND g.available
+                                         ORDER BY g.sort_order, g.id LIMIT 1), o2.image_key)
+                        FROM service_offer o2 WHERE o2.partner_id = p.id AND o2.active AND o2.city = :city
+                        ORDER BY o2.featured DESC, o2.created_at, o2.id LIMIT 1) AS image_key,
+                       rt.rating, coalesce(rt.n, 0) AS reviews
+                FROM partner p
+                LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b
+                    JOIN service_offer o3 ON o3.id = b.offer_id
+                    JOIN review r ON r.booking_id = b.id AND r.consumer_subject = b.consumer_subject AND r.published
+                    WHERE o3.partner_id = p.id AND b.status = 'completed') rt ON true
+                WHERE %s
+                ORDER BY rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, p.name, p.id
+                LIMIT :limit OFFSET :offset
+                """.formatted(where))
+                .param("city", citySlug).param("query", query.strip())
+                .param("limit", size + 1).param("offset", (long) page * size)
+                .query((rs, i) -> new CompanyItem(rs.getObject("id", UUID.class), rs.getString("name"), citySlug,
+                        rs.getLong("services"), rs.getBigDecimal("rating"), rs.getLong("reviews"),
+                        i < size ? home.imageUrl(rs.getString("image_key")) : null))
+                .list();
+        return new CompanyPage(citySlug, total, List.copyOf(rows.subList(0, Math.min(size, rows.size()))), rows.size() > size);
+    }
+
     record Publication(@NotNull Boolean published) {}
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")

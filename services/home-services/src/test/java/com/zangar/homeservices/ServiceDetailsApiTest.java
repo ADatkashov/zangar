@@ -370,4 +370,56 @@ class ServiceDetailsApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/catalog/services").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/me/catalog/services")).andExpect(status().isUnauthorized());
     }
+
+    @Test void mastersAndCompaniesSearchUsesPublicNamesAndPublishedRatings() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Установка смесителя", 6000);
+        String master = specialist(biz, "Алмат Сериков");
+        jdbc.sql("UPDATE specialist SET specialty_ru = 'Сантехник', specialty_kk = 'Сантехник', specialty_en = 'Plumber', verified = true, experience_years = 7 WHERE id = CAST(:id AS uuid)")
+                .param("id", master).update();
+        String otherCityOffer = offer(biz, "almaty", "Другая услуга " + BookingApiTest.uid(), 1000);
+        completedWithReview(offer, master, 5, true);
+        completedWithReview(offer, master, 1, false); // unpublished: never counted
+
+        // masters: public name only, published-only rating, own city only
+        mvc.perform(get("/api/v1/me/catalog/masters").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value(city))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(master))
+                .andExpect(jsonPath("$.items[0].name").value("Алмат С."))
+                .andExpect(jsonPath("$.items[0].specialty").value("Сантехник"))
+                .andExpect(jsonPath("$.items[0].verified").value(true))
+                .andExpect(jsonPath("$.items[0].experienceYears").value(7))
+                .andExpect(jsonPath("$.items[0].rating").value(5.0))
+                .andExpect(jsonPath("$.items[0].reviewCount").value(1));
+        mvc.perform(get("/api/v1/me/catalog/masters?query=plumber").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/v1/me/catalog/masters?query=не-тaк").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/v1/me/catalog/masters?city=nowhere-city").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/me/catalog/masters").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/catalog/masters")).andExpect(status().isUnauthorized());
+
+        // deactivated specialists disappear from search
+        jdbc.sql("UPDATE specialist SET active = false WHERE id = CAST(:id AS uuid)").param("id", master).update();
+        mvc.perform(get("/api/v1/me/catalog/masters").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+
+        // companies: the partner of this city's active offers, with its published rating and service count
+        mvc.perform(get("/api/v1/me/catalog/companies").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value(city))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].city").value(city))
+                .andExpect(jsonPath("$.items[0].serviceCount").value(1))
+                .andExpect(jsonPath("$.items[0].rating").value(5.0))
+                .andExpect(jsonPath("$.items[0].reviewCount").value(1));
+        mvc.perform(get("/api/v1/me/catalog/companies?query=nomatch-zzz").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/v1/me/catalog/companies").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
+        // the same partner in almaty (where otherCityOffer lives) appears there with its own count
+        mvc.perform(get("/api/v1/me/catalog/companies?city=almaty&query=" + biz).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].city").value("almaty"))
+                .andExpect(jsonPath("$.items[0].serviceCount").value(1));
+    }
 }

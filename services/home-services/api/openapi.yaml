@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.29.0
+  version: 1.30.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -309,6 +309,39 @@ paths:
         - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceDetails'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/me/catalog/masters:
+    get:
+      operationId: listClientCatalogMasters
+      summary: Active specialists of partners selling in the city, for the Masters search tab (consumer)
+      description: Public names only ("Алмат С."); the rating counts published reviews on completed jobs. Query matches the full name and localized specialties server-side.
+      parameters:
+        - {name: city, in: query, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: query, in: query, schema: {type: string, maxLength: 120}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ClientCatalogMasterPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/me/catalog/companies:
+    get:
+      operationId: listClientCatalogCompanies
+      summary: Partners selling active services in the city, for the Companies search tab (consumer)
+      description: The rating counts published reviews on completed orders of the partner's offers; the cover is the first active offer's main photo.
+      parameters:
+        - {name: city, in: query, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+        - {name: query, in: query, schema: {type: string, maxLength: 120}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ClientCatalogCompanyPage'}}}}
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
@@ -2158,6 +2191,50 @@ components:
         rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
         reviewCount: {type: integer, format: int64, minimum: 0}
         favorite: {type: boolean}
+    ClientCatalogMasterPage:
+      type: object
+      required: [city, total, items, hasMore]
+      properties:
+        city: {type: string}
+        total: {type: integer, format: int64, minimum: 0}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ClientCatalogMaster'}
+        hasMore: {type: boolean}
+    ClientCatalogMaster:
+      type: object
+      required: [id, name, photoUrl, specialty, verified, rating, reviewCount, experienceYears, partnerName]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, description: 'Public name only, e.g. "Алмат С."'}
+        photoUrl: {type: [string, 'null'], format: uri}
+        specialty: {type: [string, 'null']}
+        verified: {type: boolean}
+        rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
+        reviewCount: {type: integer, format: int64, minimum: 0}
+        experienceYears: {type: [integer, 'null']}
+        partnerName: {type: [string, 'null']}
+    ClientCatalogCompanyPage:
+      type: object
+      required: [city, total, items, hasMore]
+      properties:
+        city: {type: string}
+        total: {type: integer, format: int64, minimum: 0}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ClientCatalogCompany'}
+        hasMore: {type: boolean}
+    ClientCatalogCompany:
+      type: object
+      required: [id, name, city, serviceCount, rating, reviewCount, imageUrl]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        city: {type: string}
+        serviceCount: {type: integer, format: int64, minimum: 0}
+        rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
+        reviewCount: {type: integer, format: int64, minimum: 0}
+        imageUrl: {type: [string, 'null'], format: uri}
     ClientCatalogPage:
       type: object
       required: [city, filters, items, hasMore]
