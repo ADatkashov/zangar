@@ -8,11 +8,18 @@ class AppSettings extends ChangeNotifier {
 
   static const themeKey = 'zangar.settings.theme';
   static const langKey = 'zangar.settings.lang';
+  static const welcomeKey = 'zangar.settings.welcome_seen';
   static const languages = ['ru', 'kk', 'en'];
 
   final SecureStore? _store;
   ThemeMode _theme = ThemeMode.system;
   Locale? _locale;
+  bool _welcomeSeen = false;
+
+  /// Whether a real store backs these settings (the production app). The welcome carousel gates on this so
+  /// store-less test harnesses keep landing straight on the sign-in screen.
+  bool get hasStore => _store != null;
+  bool get welcomeSeen => _welcomeSeen;
 
   ThemeMode get themeMode => _theme;
 
@@ -27,6 +34,7 @@ class AppSettings extends ChangeNotifier {
       final l = await s.read(langKey);
       _theme = ThemeMode.values.firstWhere((m) => m.name == t, orElse: () => ThemeMode.system);
       _locale = languages.contains(l) ? Locale(l!) : null;
+      _welcomeSeen = await s.read(welcomeKey) == '1';
       notifyListeners();
     } on Object {
       // A broken store must not stop the app: defaults stay.
@@ -37,6 +45,12 @@ class AppSettings extends ChangeNotifier {
     _theme = mode;
     notifyListeners();
     await _store?.write(themeKey, mode.name);
+  }
+
+  Future<void> setWelcomeSeen() async {
+    _welcomeSeen = true;
+    notifyListeners();
+    await _store?.write(welcomeKey, '1');
   }
 
   Future<void> setLanguage(String code) async {

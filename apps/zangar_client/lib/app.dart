@@ -24,7 +24,9 @@ import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
 import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
+import 'shell/welcome_screen.dart';
 import 'ui/sign_in_screen.dart';
+import 'ui/strings.dart';
 import 'ui/theme.dart';
 
 class ZangarApp extends StatefulWidget {
@@ -105,6 +107,7 @@ class _ZangarAppState extends State<ZangarApp> {
   late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   SignInPhase? _phase;
+  bool _showLoggedOut = false;
 
   @override
   void initState() {
@@ -123,6 +126,13 @@ class _ZangarAppState extends State<ZangarApp> {
   /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
   void _onAuth() {
     final phase = widget.controller.phase;
+    // A real sign-out (signedIn -> signedOut) lands on the logged-out screen once, not straight on sign-in.
+    if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn && mounted) {
+      setState(() => _showLoggedOut = true);
+    }
+    if (phase == SignInPhase.signedIn && _showLoggedOut && mounted) {
+      setState(() => _showLoggedOut = false);
+    }
     if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) {
       _addresses.sync();
       _profile.load();
@@ -184,6 +194,15 @@ class _ZangarAppState extends State<ZangarApp> {
           builder: (context, _) => switch (widget.controller.phase) {
             SignInPhase.restoring => const SplashScreen(),
             SignInPhase.signedIn => HomeShell(controller: widget.controller),
+            _ when _showLoggedOut => LoggedOutScreen(onSignIn: () => setState(() => _showLoggedOut = false)),
+            _ when _settings.hasStore && !_settings.welcomeSeen => WelcomeScreen(
+                langCode: Strings.of(context).lang,
+                onLanguage: _settings.setLanguage,
+                onDone: () async {
+                  await _settings.setWelcomeSeen();
+                  if (mounted) setState(() {});
+                },
+              ),
             _ => SignInScreen(controller: widget.controller, onLanguage: _settings.setLanguage),
           },
         ),

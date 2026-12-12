@@ -41,7 +41,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 22 | `11.09.51.jpeg` | Favorites | `favorites/favorites_screen.dart` (service cards, optimistic heart removal with rollback, empty/error/retry) from the catalog header heart and the profile menu; toggles in Home/catalog/details via `home_controller` | `GET /me/favorites` (API 1.29.0), `PUT|DELETE /me/favorites/{id}` | TESTED | Backend `HomeApiTest` + client `favorites_test.dart`; toggle persistence after restart emulator-verified earlier; Masters/Discounts tabs from the reference are not built (no such data in the contract — not faked); emulator capture of the new screen pending the lane-A script |
 | 23 | `11.09.51 (1).jpeg` | My orders (variant: All tab, HS-####) | — (variant rejected) | Server `Z-` numbers | IMPLEMENTED | Owner decision recorded: keep the implemented tabs/cards and server numbers, not this variant |
 | 24 | `11.09.51 (2).jpeg` | Splash (dark, sparkle logo) | `shell/splash_screen.dart` | n/a | IMPLEMENTED | Sparkle mark on splash/sign-in; 3-slide carousel not implemented; brand unification pending |
-| 25 | `11.09.51 (3).jpeg` | Welcome onboarding | — | n/a | TODO | Deferred by decision: direct sign-in for MVP, name/city collected post-login |
+| 25 | `11.09.51 (3).jpeg` | Welcome onboarding | `shell/welcome_screen.dart` 3-slide carousel (sparkle, dots, Continue/Sign-in/Register, language chip), once per install | n/a | TESTED | `welcome_test.dart`; illustration is icon composition (no reference artwork copied); emulator capture pending lane A |
 | 26 | `11.09.51 (4).jpeg` | Phone sign-in | `ui/sign_in_screen.dart` via `zangar_identity` (ADR-009) | Keycloak phone OTP, PKCE S256 | VERIFIED_ON_DEV | Emulator sign-in captures; no passkey button in the native form (SDK has no passkey API) |
 | 27 | `11.09.51 (5).jpeg` | SMS code entry | `_SmsCodeField` | OTP verify/expiry/resend (server) | VERIFIED_ON_DEV | **6 digits** from the server challenge (reference 4 boxes is a mock — never implemented, see AGENTS.md); paste/autofill/resend covered by tests |
 | 28 | `11.09.51 (6).jpeg` | Registration | Partial (name sheet post-login) | `PUT /me/profile` | TODO | Deferred by the same decision as 25; agreement links need owner legal texts |
@@ -62,7 +62,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 43 | `11.09.52 (10).jpeg` | My appeals | Support list in the hub | Support list | TESTED | `support_test`; counts/presentation may differ from the reference (visual sweep) |
 | 44 | `11.09.52 (11).jpeg` | Appeal details (correspondence thread) | `disputes/thread_screens.dart` (`SupportThreadScreen`) | Thread API 1.27.0 (V22) | TESTED | `threads_test.dart` widget (opening + answer + reply); emulator capture pending the lane-A script |
 | 45 | `11.09.52 (12).jpeg` | Logout confirmation | Confirmation dialog in profile (cancel keeps the session; confirm clears local caches and signs out) | `zangar_identity` logout | TESTED | `ui_test` full path covers cancel (no logout call) and confirm; `shell_test` covers the address-book clear |
-| 46 | `11.09.52 (13).jpeg` | Logged-out screen | — | n/a | TODO | Presentation only; the sign-in screen is what shows after logout |
+| 46 | `11.09.52 (13).jpeg` | Logged-out screen | `LoggedOutScreen` in `shell/welcome_screen.dart`, shown after a real sign-out with a sign-in-again action | n/a | TESTED | `welcome_test.dart`; emulator capture pending lane A |
 | 47 | `11.09.52 (14).jpeg` | Delete account | — | No deletion endpoint | BLOCKED | Owner/legal decision required (order history, reviews, disputes, Identity user retention) — lane D |
 | 48 | `11.09.52 (15).jpeg` | Empty orders state | Orders empty states | Orders list | IMPLEMENTED | Widget tests; "All" tab variant differs (see 23) |
 | 49 | `11.09.52 (16).jpeg` | Offline state | `ZOfflineState` + per-screen honest error/stale states | n/a | IN_PROGRESS | Dedicated full-screen offline presentation not built (minor) |
@@ -72,10 +72,10 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 ## Summary counts (51 references)
 
 - VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
-- TESTED: 18 (12, 13, 14, 16, 17, 18, 19, 21, 22, 31, 32, 33, 38, 39, 40, 43, 44, 45)
+- TESTED: 20 (12, 13, 14, 16, 17, 18, 19, 21, 22, 25, 31, 32, 33, 38, 39, 40, 43, 44, 45, 46)
 - IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
 - IN_PROGRESS: 3 (20, 42, 49)
-- TODO: 4 (25, 28, 29, 46 — 25/28 deferred by decision, 29 rejected variant)
+- TODO: 2 (28 deferred pre-auth flow — post-login profile completion exists instead, 29 rejected variant)
 - BLOCKED: 1 (47 — owner/legal retention decision)
 - N/A: 1 (50 collage)
 
