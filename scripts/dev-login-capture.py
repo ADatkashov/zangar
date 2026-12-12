@@ -109,12 +109,25 @@ def hide_keyboard():
         time.sleep(1)
 
 
+def screenshot(attempts=4):
+    """A screenshot, retried: the software renderer occasionally drops its color buffer
+    ("Failed to bind to texture") and a single hung screencap must not abort the capture."""
+    for attempt in range(1, attempts + 1):
+        try:
+            png = adb("exec-out", "screencap", "-p", timeout=45)
+        except (subprocess.TimeoutExpired, RuntimeError):
+            png = b""
+        if png.startswith(b"\x89PNG\r\n\x1a\n"):
+            return png
+        if attempt < attempts:
+            time.sleep(5)
+    raise RuntimeError("Emulator did not return a PNG after retries")
+
+
 def capture_png(output):
-    screenshot = adb("exec-out", "screencap", "-p")
-    if not screenshot.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise RuntimeError("Emulator did not return a PNG")
+    png = screenshot()
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(screenshot)
+    output.write_bytes(png)
 
 
 def challenge_button(png):
@@ -151,7 +164,7 @@ def challenge_button(png):
 def wait_for_challenge():
     deadline = time.monotonic() + 160
     while time.monotonic() < deadline:
-        point = challenge_button(adb("exec-out", "screencap", "-p"))
+        point = challenge_button(screenshot())
         if point is not None:
             return point
         time.sleep(3)
