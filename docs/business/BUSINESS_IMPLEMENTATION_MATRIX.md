@@ -4,6 +4,12 @@ Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
 UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
+Full-plan batch (branch `business-mvp-full`, base `main` `baddaf6`, Home Services API 1.27.0, still no backend changes):
+the 5-tab shell now reads Главная/Заказы/Услуги/Команда/Профиль (task §7, resolving D4), the dashboard gained the greeting,
+quick-action tiles and today/assignment/attention metrics (refs 11/14), the orders list gained status filter chips with
+counts and search (ref 16), a reviews screen aggregates the existing per-order review reads (ref 55), and queue/overview/
+reviews show the offline state on connection failures (plan state 70). The 72-plan reconciliation lives in
+`design/business/IMPLEMENTATION_STATUS.md`.
 Lane: this document and `apps/zangar_business/**` only. `apps/zangar_client/**`, `packages/**`, `services/**`,
 `.github/**` and `scripts/dev-login-capture.py` belong to other lanes and are not touched.
 
@@ -33,9 +39,9 @@ Honesty rules applied here:
 | Status | Count | Which references |
 |---|---|---|
 | BACKEND_INTEGRATED | 24 | 02-10, 15, 16, 18, 21, 22, 25-27, 33, 42, 43, 45, 46, 47, 48 |
-| UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 24, 32, 34-40, 44, 49, 50, 54, 56, 64, 66, 67 |
+| UI_IMPLEMENTED | 22 | 01, 11, 14, 19, 24, 32, 34-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
 | NOT_STARTED | 4 | 17, 23, 29, 31 |
-| BLOCKED | 9 | 30, 41, 51-53, 55, 63, 65, 68 |
+| BLOCKED | 8 | 30, 41, 51-53, 63, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
 | **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
@@ -63,7 +69,7 @@ clarification" are not counted as work in the queue.
 
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
-| 11 | `11.19.32 (2).jpeg` | Home dashboard — variant A (first) | `ui/overview_screen.dart` + `ui/home_shell.dart` | `GET /partner/booking-requests`, `/partner/services`, `/partner/specialists` | UI_IMPLEMENTED | `ui_test` overview test | Implemented layout is the older overview: organisation services chip, metric cards, pending list, team and schedule rows. Reference deltas: no 4-tile quick-action grid (add service / schedule / specialists / analytics), no revenue KPI, greeting header missing, bottom tabs differ (Обзор/Заявки/Команда/Услуги/Профиль vs Главная/Заказы/Услуги/Специалисты/Ещё). No capture; owner acceptance pending. |
+| 11 | `11.19.32 (2).jpeg` | Home dashboard — variant A (first) | `ui/overview_screen.dart` + `ui/home_shell.dart` | `GET /partner/booking-requests`, `/partner/services`, `/partner/specialists` | UI_IMPLEMENTED | `ui_test` overview test; `mvp_batch_test` (greeting, quick actions, metrics) | Full-plan batch: greeting header, 4-tile quick actions (add service / schedule / specialists / today) and the metrics заказы на сегодня / требуют назначения / требуют внимания are computed from the real lists; bottom tabs are now Главная/Заказы/Услуги/Команда/Профиль per the owner's task §7 (D4 resolved). Remaining delta: no revenue KPI (partner contract has no order price, B12) and the analytics tile opens the today summary instead of a separate analytics screen. No capture; owner acceptance pending. |
 | 12 | `11.19.32 (3).jpeg` | Home dashboard — variant B | same screen | same | — | — | Duplicate/variant of ref 11; not a separate work item. Differences: order card composition and KPI order. |
 | 13 | `11.19.33.jpeg` | Home dashboard — variant C | same screen | same | — | — | Duplicate/variant of ref 11. |
 | 14 | `11.19.33 (1).jpeg` | Today summary (KPIs, needs attention) | `ui/today_screen.dart` (this branch) | existing partner lists only; no price in `PartnerBookingRequest` | UI_IMPLEMENTED | `business_screens_test` today cases | Revenue and average check from the reference are **not** rendered: the partner contract exposes no order price. Completion rate, status tiles and the needs-attention list are computed from the real lists. No capture. |
@@ -73,7 +79,7 @@ clarification" are not counted as work in the queue.
 
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
-| 16 | `11.19.33 (3).jpeg` | Orders list | `ui/queue_screen.dart` | `GET /partner/booking-requests` | BACKEND_INTEGRATED | `ui_test` queue cases + 320dp/200% loop | No status tabs/search/filters from the reference; open orders first, then by time. `orderNumber`, `urgent`, `materialsNeeded` are now parsed and shown (this branch). |
+| 16 | `11.19.33 (3).jpeg` | Orders list | `ui/queue_screen.dart` | `GET /partner/booking-requests` | BACKEND_INTEGRATED | `ui_test` queue cases + 320dp/200% loop; `mvp_batch_test` filters/search/offline | Full-plan batch: status filter chips (Все/Новые/Активные/Завершённые/Отменённые) with counts from the fetched partner list, search by number/service/address/specialist, a distinct no-filter-results state, and the offline state on connection failures. Open orders first, then by time. `orderNumber`, `urgent`, `materialsNeeded` are parsed and shown. No server-side search endpoint exists; filtering is over the already-fetched partner list. |
 | 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | Accept/decline exist in the queue and detail cards; no dedicated incoming screen, no countdown | no decision deadline, no customer identity/phone in the partner contract | NOT_STARTED | — | BLOCKED for parity: needs a partner decision deadline and an owner decision on exposing customer contact. See blockers B1/B2. |
 | 18 | `11.19.34.jpeg` | Order detail (incoming) | `ui/order_screen.dart` | partner order view | BACKEND_INTEGRATED | `ui_test` detail cases | Reference shows customer name, call button and map preview; the contract deliberately excludes consumer identity and geo of the address. |
 | 19 | `11.19.34 (1).jpeg` | Accept order confirmation | `confirmOrderAction` dialog | `POST /partner/booking-requests/{id}/confirm` | UI_IMPLEMENTED | `ui_test` decline/cancel dialog test | Confirm has a dialog; decline does too, but without reasons (ref 23). |
@@ -122,7 +128,7 @@ clarification" are not counted as work in the queue.
 | 52 | `11.19.41 (1).jpeg` | Team statistics | — | no team/specialist aggregates | BLOCKED | — | Needs per-specialist order/rating/on-time aggregates (B11). |
 | 53 | `11.19.41.jpeg` | Employee activity calendar | — | no per-specialist calendar/events | BLOCKED | — | Same as B10/B11. |
 | 54 | `11.19.41 (1).jpeg` | Employee orders | `ui/employee_screen.dart` orders screen (this branch) | `GET /partner/booking-requests` filtered by `specialistId` | UI_IMPLEMENTED | `business_screens_test` employee orders | Tabs All/Active/Completed/Cancelled with real counts; cards show order number, status, service, time, address. No price and no rating in the partner contract (B12), so those reference elements are absent. |
-| 55 | `11.19.41 (2).jpeg` | Employee reviews (rating breakdown) | — | reviews are per order (`GET /partner/booking-requests/{id}/review`), no aggregate per specialist | BLOCKED | — | Needs an aggregate + breakdown endpoint (B11). |
+| 55 | `11.19.41 (2).jpeg` | Employee reviews (rating breakdown) | `ui/reviews_screen.dart` (full-plan batch), entered from the profile tab; aggregates reviews of the company's completed orders from the existing per-order reads, average and count computed only from returned reviews | `GET /partner/booking-requests`, then `GET /partner/booking-requests/{id}/review` per completed order | UI_IMPLEMENTED | `mvp_batch_test` reviews cases (aggregation over completed only, honest empty state, 320dp/200% dark) | The aggregate/breakdown endpoint (B11) is still absent and the per-specialist breakdown of the reference is not shown; a card tap opens the order, whose detail carries the per-order review section. No DEV capture. |
 | 56 | `11.19.41 (3).jpeg` | Employee actions + deactivate sheet | employee profile actions: edit, deactivate/activate with confirmation | `PUT /partner/specialists/{id}` (`active`) | UI_IMPLEMENTED | `business_screens_test` deactivate case | Reference shows extra actions (call, invite, schedule) that have no contract. |
 | 65 | `11.19.45 (3).jpeg` | Employee week schedule (calendar grid) | — | same as ref 51 | BLOCKED | — | B10. |
 | 66 | `11.19.46.jpeg` | Pro account linking status | linking card in the employee profile (this branch) | `linked` flag on `Specialist`; refresh reloads the list | UI_IMPLEMENTED | `business_screens_test` linking case | No phone, no Pro account status and no link/unlink action (only Control can link); the three-step explanation is rendered as static guidance. |
@@ -154,7 +160,7 @@ clarification" are not counted as work in the queue.
 | D1 | `11.19.36 (4).jpeg` is mapped to **both** "Complete order (checklist)" (#28) and "Dispute detail" (#32). It shows a dispute. What is #28? | Two different work items point at one file; implementing branch 28 would be a guess. |
 | D2 | `WhatsApp Image 2026-12-12 at 11.19.36 (5).jpeg` exists in the folder but is unmapped in the README. Is it the intended "Complete order" screen? | 69 files, 68 mapping rows. |
 | D3 | Rows 40-42 (`11.19.38 (2)/(3)/(4)`) are mapped to details/statistics/edit, but `(3)` visibly shows **Edit service**, so the set is shifted. Which file is statistics? | The mapping cannot be trusted for these three files. |
-| D4 | Reference dashboards 11-13 differ in tab bar (Главная/Заказы/Услуги/Специалисты/Ещё) and quick actions. Is the current 5-tab shell (Обзор/Заявки/Команда/Услуги/Профиль) still acceptable? | Changing the shell is a product/navigation decision, not a coding detail. |
+| D4 | Reference dashboards 11-13 differ in tab bar (Главная/Заказы/Услуги/Специалисты/Ещё) and quick actions. Is the current 5-tab shell (Обзор/Заявки/Команда/Услуги/Профиль) still acceptable? | **Resolved by the owner's full-plan task §7 (2026-12-12): Главная/Заказы/Услуги/Команда/Профиль.** Implemented in the full-plan batch; the reference's «Специалисты»/team naming stays «Команда» per that instruction. |
 | D5 | Ref 24 "Order execution progress" and ref 29 "Order history" overlap. Is the timeline expected inside the order screen or as a separate screen? | Depends on whether the partner timeline endpoint (B4) is approved and how much of it is shown. |
 | D6 | Ref 28 (if it is "Complete order") implies Business completes orders, but currently only Pro completes and the consumer confirms. Should Business get a completion confirmation action? | Changes the order state machine — backend/owner decision. |
 | D7 | Ref 57-62 consumer catalog screens sit in the Business reference set. Confirm they are context only and should not appear in the Business app. | The README says "cross-app view", but the owner may want a preview. |
@@ -183,7 +189,8 @@ clarification" are not counted as work in the queue.
 1. **Owner triage of D1-D7 and approval of B1-B14.** Nothing blocked above should be implemented by guessing.
 2. **Visual sweep for screens 1-10** (auth/onboarding) against the references, plus the existing order/service/team
    screens; needs the shared DEV emulator slot, so it belongs to the lane that holds it.
-3. **Business dashboard parity (refs 11-14):** greeting header, quick-action grid and the 5th-tab decision (D4).
+3. **Business dashboard parity (refs 11-14):** done in the full-plan batch (greeting, quick-action grid, 5-tab shell per
+   owner task §7, today/assignment/attention metrics). Remaining: revenue KPI waits for B12; DEV capture still owed.
 4. **Company profile hub (ref 64)** delivered read-only in this batch; editing still waits for B14 (ref 63).
 5. **Service wizard (refs 34-39)** as a UI-only rework of the existing single form when the owner wants the step
    flow; photo upload exists for existing services, but wizard step ordering and gallery reads wait for B7.
@@ -191,12 +198,16 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
-- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12, this batch).
-- `flutter test` in `apps/zangar_business`: **84 passed, 2 skipped** (the skips are pre-existing), including
-  `test/business_screens_test.dart`, the updated `test/services_test.dart` (published screen, deactivate sheet with
-  cancel-sends-nothing, service photos reserve/PUT/confirm + invalid/failed cases, gallery wire format) and the new
-  `test/company_profile_test.dart` (8 tests: parsing and city/sector slug resolution, hub content, error+retry,
-  RU/KK/EN dark 320dp 200% runs) of this batch. Previous batch baseline was 72 passed, 2 skipped.
-- The existing `ui_test` team scenario was updated because a team card now opens the employee profile (ref 49) instead of the edit sheet.
+- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12, full-plan batch).
+- `flutter test` in `apps/zangar_business`: **91 passed, 2 skipped** (the skips are pre-existing), including the new
+  `test/mvp_batch_test.dart` (7 tests: 5-tab shell labels/order, dashboard greeting/quick actions/attention metrics,
+  queue status filters + search narrowing the server list, queue offline state, reviews aggregation over completed
+  orders only, honest reviews empty state, reviews at 320dp/200% dark). Previous batch was 84 passed, 2 skipped; the
+  prior batch's suites (`business_screens_test`, `services_test` published/deactivate/photos, `company_profile_test`
+  slug resolution and RU/KK/EN dark runs) still pass unchanged.
+- The existing `ui_test` overview scenario now scrolls to the pending order because the dashboard gained the greeting
+  and quick-action sections above it; expectations (totals, open order, empty state) are unchanged.
 - **Not covered:** no DEV capture, no emulator run, no owner device acceptance, no KK/EN visual review beyond the widget tests, no golden
   images for the new screens. Nothing in this branch may be reported as `TESTED`/`VERIFIED` until the DEV capture lane runs it.
+- 72-plan reconciliation: `design/business/IMPLEMENTATION_STATUS.md` (the plan's 72 numbers mapped to the actual
+  68 mapped references + states; refs 57-62 are Client screens, not Business work).

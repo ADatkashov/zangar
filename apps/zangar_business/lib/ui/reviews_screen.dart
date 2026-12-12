@@ -1,0 +1,212 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../orders/models.dart';
+import '../orders/orders_api.dart';
+import 'order_screen.dart';
+import 'strings.dart';
+
+/// Customer reviews of the company's completed orders.
+///
+/// The partner contract exposes reviews per order only
+/// (`GET /partner/booking-requests/{id}/review`); there is no aggregate
+/// endpoint, so this screen reads the completed orders and then each
+/// order's review and aggregates exactly what the server returns - it
+/// never invents a rating, a count or an order.
+class ReviewsScreen extends StatefulWidget {
+  const ReviewsScreen({super.key, required this.api});
+  final OrdersApi api;
+
+  @override
+  State<ReviewsScreen> createState() => _ReviewsScreenState();
+}
+
+typedef _ReviewRow = ({Order order, OrderReview review});
+
+class _ReviewsScreenState extends State<ReviewsScreen> {
+  List<_ReviewRow>? _rows;
+  Object? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final orders = await widget.api.list();
+      final completed = orders.where((o) => o.status == OrderStatus.completed).toList();
+      final fetched = await Future.wait(completed.map((order) async {
+        try {
+          final feedback = await widget.api.feedback(order.id);
+          final review = feedback.review;
+          return review == null ? null : (order: order, review: review);
+        } catch (_) {
+          return null; // one unreadable order must not hide the others
+        }
+      }));
+      final rows = [for (final row in fetched) ?row]
+        ..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
+      if (!mounted) return;
+      setState(() {
+        _rows = rows;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _open(Order order) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => OrderScreen(order: order, api: widget.api)),
+    );
+    if (mounted) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s['reviewsTitle']),
+        actions: [
+          IconButton(
+            key: const Key('refresh-reviews'),
+            tooltip: s['refresh'],
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: _body(s),
+    );
+  }
+
+  Widget _body(Strings s) {
+    if (_loading && _rows == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          for (var i = 0; i < 3; i++)
+            const Padding(
+              padding: EdgeInsets.only(bottom: ZSpace.md),
+              child: ZSkeleton(height: 96),
+            ),
+        ],
+      );
+    }
+    final error = _error;
+    if (error != null && _rows == null) {
+      if (isOfflineError(error)) {
+        return ZOfflineState(
+          key: const Key('reviews-offline'),
+          title: s['offlineTitle'],
+          message: s['offlineBody'],
+          retryLabel: s['retry'],
+          onRetry: _load,
+        );
+      }
+      return ZErrorState(
+        key: const Key('reviews-error'),
+        title: s['reviewsFailed'],
+        message: s['loadFailedBody'],
+        retryLabel: s['retry'],
+        onRetry: _load,
+      );
+    }
+    final rows = _rows ?? const [];
+    if (rows.isEmpty) {
+      return ZEmptyState(
+        key: const Key('reviews-empty'),
+        title: s['reviewsEmptyTitle'],
+        message: s['reviewsEmptyBody'],
+        actionLabel: s['refresh'],
+        onAction: _load,
+      );
+    }
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final total = rows.fold<int>(0, (sum, row) => sum + row.review.rating);
+    final average = (total / rows.length * 10).round() / 10;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(ZSpace.md),
+        itemCount: rows.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return ZCard(
+              key: const Key('reviews-average'),
+              child: Row(
+                children: [
+                  Icon(Icons.star, color: colors.primary),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['reviewsAverage'], style: theme.textTheme.titleMedium),
+                        Text(
+                          '$average / 5 · ${rows.length}',
+                          key: const Key('reviews-average-value'),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          final row = rows[i - 1];
+          final review = row.review;
+          return ZCard(
+            key: Key('review-card-${row.order.id}'),
+            onTap: () => _open(row.order),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (row.order.orderNumber.isNotEmpty)
+                  Text(
+                    '№ ${row.order.orderNumber}',
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+                  ),
+                Text(row.order.serviceTitle, style: theme.textTheme.titleMedium),
+                const SizedBox(height: ZSpace.xs),
+                Row(
+                  children: [
+                    for (var star = 1; star <= 5; star++)
+                      Icon(star <= review.rating ? Icons.star : Icons.star_border, size: 20, color: colors.primary),
+                    const SizedBox(width: ZSpace.sm),
+                    Text('${review.rating} / 5'),
+                  ],
+                ),
+                if (review.comment.isNotEmpty) ...[
+                  const SizedBox(height: ZSpace.xs),
+                  Text(review.comment),
+                ],
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  formatWhen(s.lang, review.createdAt),
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

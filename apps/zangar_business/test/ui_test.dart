@@ -62,6 +62,7 @@ class FakeApi implements OrdersApi {
   bool stale = false;
   Completer<void>? gate;
   OrderFeedback feedbackData = const OrderFeedback();
+  final Map<String, OrderFeedback> feedbackById = {};
   Object? feedbackError;
   final calls = <String>[];
 
@@ -137,7 +138,7 @@ class FakeApi implements OrdersApi {
   Future<OrderFeedback> feedback(String id) async {
     calls.add('feedback:$id');
     if (feedbackError != null) throw feedbackError!;
-    return feedbackData;
+    return feedbackById[id] ?? feedbackData;
   }
 
   @override
@@ -193,7 +194,8 @@ void main() {
       expect(find.descendant(of: metric, matching: find.text('1')), findsOneWidget);
     }
     final pendingOrder = find.text('Электрик');
-    await t.ensureVisible(pendingOrder);
+    await t.scrollUntilVisible(pendingOrder, 100);
+    await t.pumpAndSettle();
     await t.tap(pendingOrder);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-confirm')), findsOneWidget);
