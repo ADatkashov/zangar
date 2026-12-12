@@ -1,10 +1,19 @@
 # Next task
 
-## Control specialist account linking (PR #163, in progress 2026-12-12)
+## Client autonomous MVP program (2026-12-12)
+
+- Owner supplied 50 Client reference images (auth/onboarding, home/catalog/search, checkout, orders lifecycle, payment, disputes/support, notifications, profile/settings/security). Full mapping, statuses, gaps and ordered queue: `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md` (PR #207, main `044e4d4`). Reference originals are still only in chat — owner asked to copy them to `docs/references/client/` for committing.
+- OTP rule recorded in AGENTS.md: strictly 6 digits, server challenge length from Keycloak; 4-box references are visual mocks. Existing native sign-in already renders the server length with paste/autofill/resend — do not change Identity for references.
+- Stage 4 slice 1 in flight as PR #209: brand `ZangarLogo` on splash/sign-in (FittedBox keeps 320dp/200% overflow-free), `+7` prefix decoration, localized safe-login note. Local gates: analyze clean, ui/native-sign-in tests green; golden pixel diffs reproduce identically on clean main locally (Windows fonts vs Linux CI) and are not caused by the change.
+- Local Windows env is ready: Flutter 3.50.1 / Dart 3.14 (User PATH updated — restart terminals to pick it), Docker daemon OK, disk C cleaned to ~34 GB free (recycle bin, npm/old Gradle caches, old pre-2025 Downloads archives/installers per owner permission).
+- Next action: merge PR #209 when CI is green, then the stage 4 decision slice (welcome carousel, registration, city-picker variant — owner picks) or stage 9 payment contract design; see the matrix queue. Owner device acceptance for orders screens 8-10 remains pending (APK main `7126111` in the 2026-12-11 block below).
+
+## Control specialist account linking (PR #163 merged `8a49869`, DEV verified 2026-12-12)
 
 - Control Directory can list partner teams and attach an existing Keycloak Pro subject to a Business-created specialist. It keeps the specialist ID, shifts and assignments. Repeating the same link is safe. Replacing a different account is refused. Home Services API 1.24.0 (150 -> 153 operations) uses the existing PostgreSQL column and grants; no migration.
-- Status: rebased onto main `362b0c9`; conflicts resolved (openapi `version` and this file). Pending: full Home Services tests on PostgreSQL 16, Control analyze/test, green CI on the current head, squash merge, DEV deploy without migration.
-- After merge: link the synthetic Pro subject to the intended unlinked specialist, confirm and assign a Client order in Business, then verify the assigned job in Pro and history in Control. Capture authenticated screenshots and build the four DEV APKs from the same main source.
+- Merged: #163 squash `8a49869` (rebased onto `362b0c9`; `ContractDriftTest` recount 153). CI green on the head including Home Services PostgreSQL integration tests and the Docker image build after rerunning the job that hit Maven Central HTTP 429. Local: Control analyze clean, 29 tests passed on Flutter 3.50.1.
+- DEV: image `ghcr.io/adatkashov/zangar-home-services@sha256:be5face59e08478316b948f312960697be555f600c711b95fe123a294a2d504d` published (run 48898130055), deployed by digest (run 48899195247 success, no migration). Live contract: `GET /v3/api-docs` = 134 paths / 153 operations including `GET /control/partners`, `GET /control/partners/{id}/specialists`, `PUT .../specialists/{specialistId}/account`; unauthenticated control list returns 401.
+- Verification script `services/home-services/ops/dev_specialist_link.py` (PRs #205/#206/#208): run 48900833018 created the Business specialist `Линк Специалист DEV` unlinked and proved Business PUT 403, Control PUT link twice idempotently and replacement 409 `specialist_already_linked` (then failed only on a wrong `subject` assertion — `SpecialistView` exposes `linked` only). Run **48903563459 success**: order **Z-100043** was confirmed and assigned by Business to the linked synthetic Pro `zangar-demo-pro-link` (phone `+77019990005` added to the DEV OTP allowlist by the script, Identity redeployed), `GET /pro/jobs` shows the job and Control booking events are present. Remaining nice-to-have: authenticated Control screenshots of the linking screen and four DEV APKs from one main source (not done).
 
 ## Client screens 8-10 - orders, history, review (2026-12-11, PR #191 squash `7126111`)
 
