@@ -264,8 +264,14 @@ def capture_pro_lifecycle(package, output):
         job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 180)
     except RuntimeError:
         capture_png(screen("e2e-debug-orders"))
-        candidates = [n.get("text", "") for n in nodes(package) if "DEV" in (n.get("text") or "")]
-        print(f"Pro E2E debug: DEV-title nodes={candidates[:10]}", flush=True)
+        dump = nodes(package)
+        candidates = [
+            n.get("text", "") or n.get("content-desc", "")
+            for n in dump
+            if "DEV" in (n.get("text") or "") or "DEV" in (n.get("content-desc") or "")
+        ]
+        samples = [(n.get("text") or n.get("content-desc") or "")[:40] for n in dump if (n.get("text") or n.get("content-desc"))][:15]
+        print(f"Pro E2E debug: nodes={len(dump)} DEV-title nodes={candidates[:10]} samples={samples}", flush=True)
         raise
     tap(job)
     time.sleep(2)
