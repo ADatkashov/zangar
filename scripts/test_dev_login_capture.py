@@ -54,6 +54,24 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(favorite_control(list(tree), "false"), (tree[0],))
         self.assertIsNone(favorite_control(list(tree), "true"))
 
+    def test_payable_completed_card_skips_priced_reviewed_and_unpriced_unreviewed(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node text="Заказ № Z-1" bounds="[0,0][100,20]"/>
+              <node text="Прочистка сифона · DEV" bounds="[0,20][100,40]"/>
+              <node text="Итоговая стоимость: 2 500 ₸" bounds="[0,40][100,60]"/>
+              <node text="Заказ № Z-2" bounds="[0,100][100,120]"/>
+              <node text="Замена розетки · DEV" bounds="[0,120][100,140]"/>
+              <node text="Оценить мастера" bounds="[0,140][100,160]"/>
+              <node text="Заказ № Z-3" bounds="[0,200][100,220]"/>
+              <node text="Замена кухонного смесителя · DEV" bounds="[0,220][100,240]"/>
+              <node text="Итоговая стоимость: 2 500 ₸" bounds="[0,240][100,260]"/>
+              <node text="Оценить мастера" bounds="[0,260][100,280]"/>
+            </hierarchy>"""
+        )
+        payable_completed_card = capture_script["payable_completed_card"]
+        self.assertIs(payable_completed_card(list(tree)), tree[7])
+
 
 if __name__ == "__main__":
     unittest.main()
