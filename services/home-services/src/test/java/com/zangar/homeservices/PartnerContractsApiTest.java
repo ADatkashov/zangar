@@ -22,6 +22,7 @@ class PartnerContractsApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     private String partnerListPath() { return "/api/v1/partner/booking-requests"; }
 
@@ -130,6 +131,42 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as("biz-nolink-" + BookingApiTest.uid(), "business")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
+    }
+
+    @Test void specialistStatsAggregateCompletedAndPublishedReviewsOnly() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(48);
+        UUID specialist = jdbc.sql("SELECT id FROM specialist WHERE subject = :s").param("s", j.pro()).query(UUID.class).single();
+        String stats = "/api/v1/partner/specialists/" + specialist + "/stats";
+        mvc.perform(get(stats).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedOrders").value(0))
+                .andExpect(jsonPath("$.activeOrders").value(1))
+                .andExpect(jsonPath("$.publishedReviews").value(0))
+                .andExpect(jsonPath("$.ratingAvg").value(org.hamcrest.Matchers.nullValue()));
+        f.finish(j);
+        jdbc.sql("INSERT INTO review(id, booking_id, consumer_subject, rating, published) VALUES (:id, :b, :c, 1, false)")
+                .param("id", UUID.randomUUID()).param("b", j.id()).param("c", j.client()).update();
+        // an unpublished review does not count yet
+        mvc.perform(get(stats).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedOrders").value(1))
+                .andExpect(jsonPath("$.publishedReviews").value(0))
+                .andExpect(jsonPath("$.ratingAvg").value(org.hamcrest.Matchers.nullValue()));
+        jdbc.sql("UPDATE review SET rating = 5, published = true WHERE booking_id = :b").param("b", j.id()).update();
+        String body = mvc.perform(get(stats).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedOrders").value(1))
+                .andExpect(jsonPath("$.activeOrders").value(0))
+                .andExpect(jsonPath("$.publishedReviews").value(1))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(BookingApiTest.JSON.readTree(body).get("ratingAvg").asDouble()).isEqualTo(5.0);
+        JobFlow.Job other = f.jobAtArrived(49);
+        mvc.perform(get(stats).with(BookingApiTest.as(other.business(), "business")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("specialist_not_found"));
+        mvc.perform(get("/api/v1/partner/specialists/" + UUID.randomUUID() + "/stats").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(stats).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
     }
 
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {

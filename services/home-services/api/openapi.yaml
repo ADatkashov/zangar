@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.36.0
+  version: 1.37.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -622,6 +622,15 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerDispute'}}}}}
         '400': {description: validation_failed}
         '403': {description: not_a_partner}
+  /api/v1/partner/specialists/{id}/stats:
+    get:
+      operationId: getPartnerSpecialistStats
+      summary: Aggregates of an own specialist (completed/live orders, published reviews and their average; role business)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SpecialistStats'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: specialist_not_found (also for another tenant's specialist)}
   /api/v1/partner/profile:
     get:
       operationId: getPartnerProfile
@@ -2858,6 +2867,15 @@ components:
         toStatus: {type: [string, 'null']}
         actorRole: {type: string, enum: [consumer, business, pro, control, system]}
         at: {type: string, format: date-time}
+    SpecialistStats:
+      type: object
+      required: [specialistId, completedOrders, activeOrders, publishedReviews]
+      properties:
+        specialistId: {type: string, format: uuid}
+        completedOrders: {type: integer, format: int64}
+        activeOrders: {type: integer, format: int64, description: Live assigned jobs (assigned through in_progress)}
+        publishedReviews: {type: integer, format: int64, description: Control-published reviews on completed jobs}
+        ratingAvg: {type: [number, 'null'], description: Mean of published reviews rounded to one decimal; null without any}
     PartnerProfile:
       type: object
       required: [status]

@@ -17,6 +17,9 @@ abstract class OrdersApi {
   Future<List<Specialist>> specialists();
   Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment});
 
+  /// Aggregates of one own specialist (completed/live orders, published reviews); 404 for another tenant's.
+  Future<SpecialistStats> specialistStats(String specialistId);
+
   /// Adds a specialist by name (the login account is linked by ZANGAR).
   Future<Specialist> addSpecialist(String name);
   Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available});
@@ -103,6 +106,18 @@ class HttpOrdersApi implements OrdersApi {
         active: (j['active'] as bool?) ?? true,
         available: (j['available'] as bool?) ?? true,
       );
+
+  @override
+  Future<SpecialistStats> specialistStats(String specialistId) async {
+    final j = await _json(() => _req('GET', '/api/v1/partner/specialists/$specialistId/stats')) as Map<String, dynamic>;
+    return SpecialistStats(
+      specialistId: j['specialistId'] as String,
+      completedOrders: (j['completedOrders'] as num).toInt(),
+      activeOrders: (j['activeOrders'] as num).toInt(),
+      publishedReviews: (j['publishedReviews'] as num).toInt(),
+      ratingAvg: (j['ratingAvg'] as num?)?.toDouble(),
+    );
+  }
 
   @override
   Future<Specialist> addSpecialist(String name) async {

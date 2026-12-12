@@ -4,6 +4,8 @@ Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
 UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
+Stats batch (branch `feat/business-specialist-stats`, API 1.37.0, 212 operations, no migration): B11 closed for the
+employee profile (server-computed completed/active/published-review aggregates).
 Profile-edit batch (branch `feat/business-profile-edit`, API 1.36.0, 211 operations, Flyway V26): B14 closed — partner
 profile columns + `GET/PUT /partner/profile` (mirrored onto the ACTIVE onboarding application), hub edit screen.
 Gallery batch (branch `feat/business-gallery-read`, combined API 1.35.0, 209 operations after #246/#249/#251/#255, no migration): B7 closed — partner
@@ -130,7 +132,7 @@ clarification" are not counted as work in the queue.
 |---|---|---|---|---|---|---|---|
 | 47 | `11.19.40.jpeg` | Team (employees list) | `ui/team_screen.dart` | `GET /partner/specialists` | BACKEND_INTEGRATED | `ui_test` team test | Card now opens the employee profile (ref 49); the edit sheet moved behind it. |
 | 48 | `11.19.40 (1).jpeg` | Add employee | `SpecialistForm` sheet (name only) | `POST /partner/specialists` | BACKEND_INTEGRATED | `ui_test` add test | No phone, specialization, employment type or invite: the API accepts a name, Control links the account (ref 68 is blocked). |
-| 49 | `11.19.40 (2).jpeg` | Employee profile | `ui/employee_screen.dart` (this branch) | `GET/PUT /partner/specialists/{id}` + `GET /partner/booking-requests` | UI_IMPLEMENTED | `business_screens_test` employee cases | Real: name, linked/unlinked, active, on/off shift, orders of the specialist, edit, deactivate/activate. Missing from the reference: phone, specialization, experience, rating, completed/on-time statistics, individual schedule (B9-B11). |
+| 49 | `11.19.40 (2).jpeg` | Employee profile | `ui/employee_screen.dart` + statistics card (stats batch) | `GET/PUT /partner/specialists/{id}`, `GET /partner/booking-requests`, `GET /partner/specialists/{id}/stats` (API 1.37.0) | UI_IMPLEMENTED | `business_screens_test` employee cases; `mvp_batch_test` stats cases | Real: name, linked/unlinked, active, on/off shift, orders, edit, deactivate/activate, and server statistics (completed/active orders, published reviews, rounded average). Still missing from the reference: phone, specialization, experience, on-time percent, individual schedule (B9/B10/B11-rest). |
 | 50 | `11.19.40 (3).jpeg` | Edit employee profile | `SpecialistForm` sheet opened from the employee profile | `PUT /partner/specialists/{id}` | UI_IMPLEMENTED | `ui_test` team test | Name, shift and employment only; the server refuses deactivation with live jobs (`409 has_live_jobs`). |
 | 51 | `11.19.40 (4).jpeg` | Employee work schedule (weekly) | — | the schedule endpoint is company-level (`GET/PUT /partner/schedule`); no per-specialist schedule | BLOCKED | — | Needs per-specialist schedule storage/endpoint (B10). The company schedule screen exists (`ui/schedule_screen.dart`). |
 | 52 | `11.19.41 (1).jpeg` | Team statistics | — | no team/specialist aggregates | BLOCKED | — | Needs per-specialist order/rating/on-time aggregates (B11). |
@@ -187,7 +189,7 @@ clarification" are not counted as work in the queue.
 | B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
 | B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
-| B11 | Specialist aggregates (refs 52, 55) | `Specialist.stats {completed, rating, reviews, onTimePercent}` and/or an aggregate endpoint. |
+| B11 | Specialist aggregates (refs 52, 55) | **Closed except onTime (API 1.37.0):** `GET /partner/specialists/{id}/stats` → `{completedOrders, activeOrders, publishedReviews, ratingAvg}` from stored rows (published-reviews semantics mirror `ProMeView`). `onTimePercent` deliberately absent: no server definition of on-time exists (slot vs actual start), inventing one is a product decision. Team-wide statistics screen (ref 52) still needs a product decision on aggregation. |
 | B12 | Order amount in the partner view (refs 14, 54) | **Contract closed (API 1.30.0):** `PartnerBookingRequest.priceType/priceFrom/currency` (creation snapshot, integer tenge) shown in queue/detail for `fixed`/`from`. Revenue KPI still not rendered: summing mixed `fixed`/`from` snapshots (and excluding negotiable/diagnostics jobs) needs a product decision on what the number means. Payment state remains out of the partner view. |
 | B13 | Employee invite (ref 68) | `POST /partner/specialists/invite {phone, fullName, specialization, employmentType}` + SMS delivery and Pro onboarding. |
 | B14 | Company profile edit after approval (ref 63) | **Closed (API 1.36.0, Flyway V26):** `GET/PUT /partner/profile`; partner columns backfilled from the ACTIVE application and mirrored back on update; legal fields stay read-only. Deploy needs the DB workflow (V26) before the image deploy. |
@@ -206,6 +208,10 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Stats batch (2026-12-12): backend targeted suite incl. new `specialistStatsAggregateCompletedAndPublishedReviewsOnly`
+  (empty→arrived→completed transitions, unpublished review excluded, cross-tenant 404, consumer 403) and
+  `ContractDriftTest` at 212 / API 1.37.0; full gradle suite run before PR. Flutter: analyze clean, employee
+  statistics widget cases (render + failure/retry). Tour gains a best-effort team→employee step.
 - Profile-edit batch (2026-12-12): backend full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (incl.
   `MigrationRoleIsolationTest` over V26 and the new profile test: empty→update→get, invalid city 422, invalid
   phone 400, tenant isolation, consumer 403, not_a_partner 403; `ContractDriftTest` 211 / API 1.36.0).

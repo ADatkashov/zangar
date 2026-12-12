@@ -669,6 +669,28 @@ class BookingRepository {
                 .query((rs, n) -> new RatingStats(rs.getObject(1, BigDecimal.class), rs.getInt(2), rs.getInt(3))).single();
     }
 
+    /**
+     * Aggregates of one specialist of [partnerId]; empty when the specialist is not theirs.
+     * Published-rating semantics mirror the public aggregates: Control-published reviews on completed jobs.
+     */
+    Optional<SpecialistStatsView> specialistStats(UUID partnerId, UUID specialistId) {
+        boolean own = jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist WHERE id = :s AND partner_id = :p)")
+                .param("s", specialistId).param("p", partnerId).query(Boolean.class).single();
+        if (!own) return Optional.empty();
+        return jdbc.sql("""
+                        SELECT
+                          (SELECT count(*) FROM booking_request WHERE specialist_id = :s AND status = 'completed'),
+                          (SELECT count(*) FROM booking_request WHERE specialist_id = :s
+                             AND status IN ('assigned','accepted','en_route','arrived','in_progress')),
+                          (SELECT count(*) FROM review r JOIN booking_request b ON b.id = r.booking_id
+                             WHERE b.specialist_id = :s AND b.status = 'completed' AND r.published),
+                          (SELECT round(avg(r.rating), 1) FROM review r JOIN booking_request b ON b.id = r.booking_id
+                             WHERE b.specialist_id = :s AND b.status = 'completed' AND r.published)""")
+                .param("s", specialistId)
+                .query((rs, n) -> new SpecialistStatsView(specialistId, rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getObject(4, java.math.BigDecimal.class)))
+                .optional();
+    }
+
     int completedJobsOf(UUID specialistId) {
         return jdbc.sql("SELECT count(*) FROM booking_request WHERE specialist_id = :s AND status = 'completed'")
                 .param("s", specialistId).query(Integer.class).single();

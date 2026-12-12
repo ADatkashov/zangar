@@ -483,6 +483,31 @@ def _business_flow(package, output):
     time.sleep(3)
     capture_png(screen("service-photos"))
     back()
+    # Team list and the first specialist's profile with its server statistics card (best effort:
+    # fixture specialist names are seed data, so a miss skips the step instead of failing the tour).
+    try:
+        _tap_tab(package, {"Команда", "Team"}, None, "Business team")
+        time.sleep(4)
+        capture_png(screen("team"))
+        tap(wait_for(package, lambda tree: containing(tree, "Ерлан"), "a Business specialist card", 45))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, {"Specialist profile", "Профиль сотрудника", "Қызметкердің профилі"}) is not None,
+            "Business employee profile",
+            60,
+        )
+        _swipe_until_found(
+            package,
+            lambda tree: labelled(tree, {"Statistics", "Статистика"}),
+            "Business specialist statistics",
+            attempts=6,
+        )
+        time.sleep(2)
+        capture_png(screen("employee"))
+        back()
+    except RuntimeError as error:
+        print(f"Business employee step skipped: {error}", flush=True)
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")

@@ -101,6 +101,12 @@ class BookingControllers {
         return service.partnerDisputesAll(jwt.getSubject(), status);
     }
 
+    @GetMapping("/partner/specialists/{id}/stats")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    SpecialistStatsView specialistStats(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.specialistStats(jwt.getSubject(), id);
+    }
+
     @GetMapping("/partner/profile")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerProfileView partnerProfile(@AuthenticationPrincipal Jwt jwt) {

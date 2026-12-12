@@ -133,6 +133,13 @@ public final class Dtos {
                                       @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "\\+[1-9][0-9]{7,14}") String phone,
                                       @jakarta.validation.constraints.Pattern(regexp = "\\+[1-9][0-9]{7,14}") String whatsapp) {}
 
+    /**
+     * Partner-visible aggregates of one own specialist, computed from stored rows only: completed and live jobs,
+     * Control-published reviews on those completed jobs and their rounded average (null without any published review).
+     */
+    public record SpecialistStatsView(UUID specialistId, long completedOrders, long activeOrders,
+                                      long publishedReviews, java.math.BigDecimal ratingAvg) {}
+
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 
     public record Assign(@NotNull UUID specialistId) {}

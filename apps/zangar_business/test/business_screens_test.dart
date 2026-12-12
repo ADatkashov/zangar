@@ -144,7 +144,8 @@ void main() {
 
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('employee-toggle')));
+    await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     expect(find.text('Деактивировать сотрудника?'), findsOneWidget);
@@ -154,6 +155,10 @@ void main() {
     expect(find.text('Не работает'), findsOneWidget);
     expect(find.text('Активировать сотрудника'), findsOneWidget);
 
+    ScaffoldMessenger.of(t.element(find.byKey(const Key('employee-toggle')))).hideCurrentSnackBar();
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('employee-toggle')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
@@ -165,10 +170,13 @@ void main() {
   testWidgets('employee: a live-jobs refusal is explained and the profile keeps the server state', (t) async {
     final api = FakeApi([], team: [erlan])..updateError = const OrdersApiException(409, 'has_live_jobs');
     await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
-    await t.ensureVisible(find.byKey(const Key('employee-toggle')));
+    await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('employee-error')), 100);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-error')), findsOneWidget);
     expect(find.textContaining('текущие заказы'), findsOneWidget);

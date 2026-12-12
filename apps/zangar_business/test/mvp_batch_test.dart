@@ -220,6 +220,36 @@ void main() {
     expect(find.byKey(const Key('order-status')), findsOneWidget); // the order detail opened
   });
 
+  testWidgets('employee profile shows server statistics; a failure offers a retry', (t) async {
+    final api = FakeApi([namedOrder(OrderStatus.completed, 'done1', 'Электрик')])
+      ..statsData = const SpecialistStats(specialistId: 'sp1', completedOrders: 12, activeOrders: 2, publishedReviews: 9, ratingAvg: 4.8);
+    await pump(t, api, size: const Size(400, 1400));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-sp1')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('employee-stats')), 100);
+    await t.pumpAndSettle();
+    expect(find.text('Статистика'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('4,8'), findsOneWidget);
+    expect(api.calls, contains('specialistStats:sp1'));
+
+    final failing = FakeApi([])..statsError = const OrdersApiException(502, 'http_502');
+    await pump(t, failing, size: const Size(400, 1400));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-sp1')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('employee-stats')), 100);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-stats-failed')), findsOneWidget);
+    failing.statsError = null;
+    await t.tap(find.byKey(const Key('employee-stats-retry')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-stats')), findsOneWidget);
+  });
+
   testWidgets('reviews screen lays out at 320 dp / 200% text in dark theme', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.completed, 'done1', 'Электрик', number: 'Z-100010')]);
     api.feedbackById['done1'] = OrderFeedback(
