@@ -69,7 +69,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 15 | New orders | refs 16/17 | queue filter «Новые» + inline confirm/decline | IMPLEMENTED (partial) | confirm/decline actions | `ui_test`, `mvp_batch_test` | dedicated incoming screen with countdown timer: BLOCKED (B1/B2) |
 | 16 | Active orders | ref 24 | queue filter «Активные» + detail status | IMPLEMENTED | partner order view | `mvp_batch_test` | no stage stepper (needs B4 timeline) |
 | 17 | Completed orders | ref 16 | queue filter «Завершённые» | IMPLEMENTED | same | `mvp_batch_test` | — |
-| 18 | Cancelled orders | ref 30 | queue filter «Отменённые» | IMPLEMENTED (partial) | same | `mvp_batch_test` | cancel reason/initiator not exposed (B5) |
+| 18 | Cancelled orders | ref 30 | queue filter «Отменённые» + cancelled-by line | IMPLEMENTED | `PartnerBookingView.cancelledBy` (API 1.30.0) | `mvp_batch_test`; `PartnerContractsApiTest` | initiator shown; consumer free-text reason deliberately not exposed (existing privacy rule) |
 | 19 | Search & filters | ref 16 | search field + status chips with server-list counts (this batch) | IMPLEMENTED | client-side over fetched partner list | `mvp_batch_test` | no server search endpoint |
 | 20 | New-order detail | ref 18 | `ui/order_screen.dart` | IMPLEMENTED | partner order view | `ui_test` | no customer name/call/map — contract excludes them by design (B2) |
 | 21 | Confirm order | ref 19 | confirm dialog + queue button | IMPLEMENTED | `POST .../confirm` | `ui_test` | — |
@@ -79,7 +79,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 25 | Active-order detail | ref 24 | `ui/order_screen.dart` | IMPLEMENTED | partner order view | `ui_test` | timeline BLOCKED (B4) |
 | 26 | Reassign specialist | ref 22 | picker from detail | IMPLEMENTED | assign action | `ui_test` | result returns to `assigned`; specialist must accept again |
 | 27 | Specialist refusal handling | ref 23 (decline reasons) | plain decline confirmation | BLOCKED | decline takes no reason | `ui_test` (dialog only) | needs reason taxonomy (B3); Pro-decline returns order to `confirmed` server-side |
-| 28 | Execution status control, estimates, photos, reschedule, cancel | refs 24–29, 31–32 | detail screen sections | IMPLEMENTED (partial) | estimates/photos/reschedule/cancel endpoints | `ui_test` | history chronology BLOCKED (B4); disputes list BLOCKED (B6) — per-order dispute read exists in detail |
+| 28 | Execution status control, estimates, photos, reschedule, cancel | refs 24–29, 31–32 | detail screen sections incl. `HistorySection` timeline | IMPLEMENTED | estimates/photos/reschedule/cancel + `GET /partner/booking-requests/{id}/events`, `GET /partner/disputes` (API 1.30.0) | `ui_test`, `mvp_batch_test`; `PartnerContractsApiTest` | no DEV capture of the new sections yet (needs backend deploy first) |
 
 ## Section 4 — Services (plan 29–35 → refs 33–46)
 
@@ -122,7 +122,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 |---|---|---|---|---|---|---|---|
 | 49 | Client info within own orders | refs 18, 54 | order detail / employee orders (no identity by design) | IMPLEMENTED (partial) | partner order view | `ui_test` | consumer identity excluded by contract (B2); no CRM by design |
 | 50 | Reviews list + details | ref 55 | **`ui/reviews_screen.dart` (this batch)**: completed orders → per-order review read, average+count from returned reviews only | IMPLEMENTED | `GET /partner/booking-requests/{id}/review` per order | `mvp_batch_test` | aggregate endpoint still absent (B11) — screen aggregates client-side over existing reads; nothing invented |
-| 51 | Disputes view | refs 31–32 | per-order feedback section in detail | IMPLEMENTED (partial) | `GET .../{id}/disputes` | `ui_test` | partner-wide disputes list BLOCKED (B6); Control decides disputes |
+| 51 | Disputes view | refs 31–32 | `ui/disputes_screen.dart` list (profile entry) + per-order feedback section | IMPLEMENTED | `GET /partner/disputes?status=`, `GET .../{id}/disputes` (API 1.30.0) | `ui_test`, `mvp_batch_test`; `PartnerContractsApiTest` | Control decides disputes; partner reads only |
 
 ## Section 8 — Profile & settings (plan 52–66 → refs 63–64 + profile tab)
 
@@ -149,23 +149,28 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 71 | Server error | `ZErrorState` with retry (all lists) | IMPLEMENTED | `ui_test`, `services_test` |
 | 72 | Skeleton UI | `ZSkeleton` loading lists | IMPLEMENTED | `ui_test` |
 
-## Open backend contracts (unchanged blockers B1–B14)
+## Open backend contracts (B1–B14, updated by the partner-contracts batch)
 
-Owned decisions needed before implementation, exact contracts in
-`docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`: B1 decision deadline, B2 customer
-contact privacy, B3 decline reasons, B4 partner timeline, B5 cancel reason/initiator,
-B6 partner disputes list, B7 service gallery read side, B8 service stats, B9 specialist
-profile fields, B10 per-specialist schedule, B11 specialist aggregates, B12 partner order
-price, B13 employee invite, B14 partner profile edit. This batch deliberately invented
-none of them; every new screen runs on contract 1.27.0 as-is.
+Closed in API 1.30.0: B4 partner timeline (`GET /partner/booking-requests/{id}/events`),
+B6 partner disputes list (`GET /partner/disputes`), B12 price snapshot fields on the
+partner view. Half-closed by deliberate privacy rule: B5 (initiator shipped, consumer
+free-text reason stays consumer-only until an owner privacy decision). Still open:
+B1 decision deadline, B2 customer contact privacy, B3 decline reasons, B7 service
+gallery read side, B8 service stats, B9 specialist profile fields, B10 per-specialist
+schedule, B11 specialist aggregates, B13 employee invite, B14 partner profile edit.
+Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **92 passed, 2 skipped** (pre-existing skips), including 8 tests in
+- `flutter test`: **94 passed, 2 skipped** (pre-existing skips), including 10 tests in
   `test/mvp_batch_test.dart` (5-tab shell, dashboard quick actions/metrics, queue
   filters+search, offline state, reviews aggregation/empty, 320dp/200% dark layout,
-  Business violet theme AA pairs).
+  Business violet theme AA pairs, order price/cancelled-by/history, disputes list/filter).
+- Backend: full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (Testcontainers
+  PostgreSQL), including new `PartnerContractsApiTest` and `ContractDriftTest` at 197
+  operations / API 1.30.0. No migration in this batch. **Not deployed to DEV yet** — the
+  app degrades honestly on the old backend (history/disputes error states, no price line).
 - DEV capture: run 49008256595 failed on emulator infra (`Failed to find ColorBuffer` +
   OTP request failure; diagnostic artifact 16631506503 shows the phone-entry screen, sign-in
   itself untouched by this change). After the capture-labels fix (PR #231), run 49009115434

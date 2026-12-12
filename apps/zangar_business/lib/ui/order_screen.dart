@@ -5,8 +5,9 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
+import 'history_section.dart';
 import 'reschedule_sheet.dart';
-import 'queue_screen.dart' show kindOf, statusLabel;
+import 'queue_screen.dart' show cancelledByLabel, kindOf, priceText, statusLabel;
 import 'specialist_picker.dart';
 import 'strings.dart';
 
@@ -189,6 +190,14 @@ class _OrderScreenState extends State<OrderScreen> {
                   const SizedBox(height: ZSpace.sm),
                   _OrderFact(icon: Icons.notes, value: _order.note!),
                 ],
+                if (priceText(s, _order) != null) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _OrderFact(key: const Key('order-price'), icon: Icons.payments_outlined, value: priceText(s, _order)!),
+                ],
+                if (_order.cancelledBy != null) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _OrderFact(key: const Key('order-cancelled-by'), icon: Icons.cancel_outlined, value: cancelledByLabel(s, _order)),
+                ],
               ],
             ),
           ),
@@ -224,6 +233,8 @@ class _OrderScreenState extends State<OrderScreen> {
               ],
             ),
           ),
+          const SizedBox(height: ZSpace.lg),
+          HistorySection(orderId: _order.id, api: widget.api),
           if (_order.canReschedule) ...[
             const SizedBox(height: ZSpace.md),
             OutlinedButton.icon(
@@ -360,7 +371,7 @@ Future<bool> confirmOrderAction(
 }
 
 class _OrderFact extends StatelessWidget {
-  const _OrderFact({required this.icon, required this.value});
+  const _OrderFact({super.key, required this.icon, required this.value});
   final IconData icon;
   final String value;
 

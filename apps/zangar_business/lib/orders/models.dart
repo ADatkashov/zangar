@@ -34,6 +34,10 @@ class Order {
     this.urgent = false,
     this.materialsNeeded = false,
     this.problemPhotoCount = 0,
+    this.priceType,
+    this.priceFrom,
+    this.currency,
+    this.cancelledBy,
   });
 
   final String id;
@@ -59,6 +63,16 @@ class Order {
 
   /// Consumer problem photos attached to the order (Control also sees them).
   final int problemPhotoCount;
+
+  /// Server price snapshot from creation (`fixed` | `from` | `negotiable` | `after_diagnostics`), whole tenge.
+  /// Null on older servers. The client never computes or sends a price.
+  final String? priceType;
+  final int? priceFrom;
+  final String? currency;
+
+  /// Actor role of the cancellation event (`consumer` | `business` | `pro` | `control`), null until cancelled.
+  /// The consumer's free-text reason is never exposed to the partner (server-side privacy rule).
+  final String? cancelledBy;
 
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 
@@ -99,7 +113,45 @@ class OrderReview {
   final DateTime createdAt;
 }
 
-enum DisputeStatus { open, resolved, rejected }
+/// One entry of the partner-visible order history. Roles only - never a subject or an event detail.
+class OrderEvent {
+  const OrderEvent({required this.action, this.fromStatus, this.toStatus, required this.actorRole, required this.at});
+  final String action;
+  final String? fromStatus;
+  final String? toStatus;
+  final String actorRole;
+  final DateTime at;
+}
+
+/// A dispute on one of the company's bookings, as listed partner-wide (no customer identity).
+class PartnerDisputeItem {
+  const PartnerDisputeItem({
+    required this.id,
+    required this.bookingId,
+    this.orderNumber = '',
+    this.serviceTitle = '',
+    this.slot,
+    required this.reason,
+    required this.description,
+    required this.status,
+    this.resolution,
+    required this.createdAt,
+    this.resolvedAt,
+  });
+  final String id;
+  final String bookingId;
+  final String orderNumber;
+  final String serviceTitle;
+  final DateTime? slot;
+  final String reason;
+  final String description;
+  final DisputeStatus status;
+  final String? resolution;
+  final DateTime createdAt;
+  final DateTime? resolvedAt;
+}
+
+enum DisputeStatus { open, resolved, rejected, cancelled }
 
 /// A customer report on a completed order and Control's decision, as the partner sees it (no customer identity).
 class OrderDispute {

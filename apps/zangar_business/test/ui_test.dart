@@ -141,6 +141,26 @@ class FakeApi implements OrdersApi {
     return feedbackById[id] ?? feedbackData;
   }
 
+  List<OrderEvent> eventData = const [];
+  Object? eventsError;
+
+  @override
+  Future<List<OrderEvent>> events(String id) async {
+    calls.add('events:$id');
+    if (eventsError != null) throw eventsError!;
+    return eventData;
+  }
+
+  List<PartnerDisputeItem> disputeListData = const [];
+  Object? disputesError;
+
+  @override
+  Future<List<PartnerDisputeItem>> partnerDisputes({String? status}) async {
+    calls.add('partnerDisputes:${status ?? 'all'}');
+    if (disputesError != null) throw disputesError!;
+    return disputeListData;
+  }
+
   @override
   Future<Order> assign(String id, String specialistId) async {
     calls.add('assign:$id:$specialistId');
@@ -315,9 +335,14 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('evidence-p1')));
+    await t.scrollUntilVisible(find.byKey(const Key('evidence-p1')), 100);
+    await t.pumpAndSettle();
     expect(find.text('Фото работ'), findsOneWidget);
     await t.tap(find.byKey(const Key('evidence-p1')));
+    await t.pumpAndSettle();
+    ScaffoldMessenger.of(t.element(find.byKey(const Key('evidence-p1')))).hideCurrentSnackBar();
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('evidence-p1')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('evidence-p1')));
     await t.pumpAndSettle();
@@ -413,7 +438,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // the photo list loads once a specialist is assigned
+    expect(api.calls, ['events:o1', 'confirm:o1', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // history loads on open; the photo list loads once a specialist is assigned
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
     expect(find.text('Заменить мастера'), findsOneWidget);
@@ -441,7 +466,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
-    expect(api.calls, isEmpty);
+    expect(api.calls, ['events:o1']); // only the history load; decline is not sent before confirmation
     await t.tap(find.byKey(const Key('decline-confirm')));
     await t.pumpAndSettle();
     expect(find.text('Отклонена'), findsOneWidget);
@@ -466,7 +491,7 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
     await t.pump();
-    expect(api.calls, ['confirm:o1']);
+    expect(api.calls, ['events:o1', 'confirm:o1']);
     api.gate!.complete();
     await t.pumpAndSettle();
   });
