@@ -241,6 +241,10 @@ class HttpOrdersApi implements OrdersApi {
         specialistId: j['specialistId'] as String?,
         specialistName: j['specialistName'] as String?,
         serviceId: (j['serviceId'] as String?) ?? '',
+        orderNumber: (j['orderNumber'] as String?) ?? '',
+        urgent: (j['urgent'] as bool?) ?? false,
+        materialsNeeded: (j['materialsNeeded'] as bool?) ?? false,
+        problemPhotoCount: ((j['problemPhotoCount'] as num?) ?? 0).toInt(),
       );
 
   static OrderStatus _status(String s) => switch (s) {

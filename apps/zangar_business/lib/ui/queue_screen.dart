@@ -269,11 +269,15 @@ class _QueueScreenState extends State<QueueScreen> {
             spacing: ZSpace.sm,
             runSpacing: ZSpace.xs,
             children: [
+              if (order.orderNumber.isNotEmpty)
+                Text('№ ${order.orderNumber}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
               Text(order.serviceTitle, style: theme.textTheme.titleMedium),
               ZStatusBadge(
                 kind: kindOf(order.status),
                 label: statusLabel(s, order.status),
               ),
+              if (order.urgent)
+                ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
             ],
           ),
           const SizedBox(height: ZSpace.sm),
