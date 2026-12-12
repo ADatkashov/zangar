@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../onboarding/onboarding_api.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import '../shell/app_settings.dart';
+import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
 import 'overview_screen.dart';
 import 'queue_screen.dart';
@@ -12,10 +14,13 @@ import 'strings.dart';
 import 'team_screen.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.api, required this.services, required this.onSignOut, this.settings});
+  const HomeShell({super.key, required this.api, required this.services, required this.onSignOut, this.settings, this.onboarding});
   final OrdersApi api;
   final ServicesApi services;
   final VoidCallback onSignOut;
+
+  /// Read-only company hub source; null hides the hub (widget-test hosts).
+  final OnboardingApi? onboarding;
 
   /// Theme/language owned by the app; in-memory when absent (tests).
   final AppSettings? settings;
@@ -48,7 +53,11 @@ class _HomeShellState extends State<HomeShell> {
         1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api),
         2 => TeamScreen(key: const Key('tab-body-team'), api: widget.api),
         3 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
-        _ => ProfileScreen(settings: _settings, onSignOut: widget.onSignOut),
+        _ => ProfileScreen(
+            settings: _settings,
+            onSignOut: widget.onSignOut,
+            companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
+          ),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
