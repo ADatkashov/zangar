@@ -47,7 +47,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 28 | `11.09.51 (6).jpeg` | Registration | Partial (name sheet post-login) | `PUT /me/profile` | TODO | Deferred by the same decision as 25; agreement links need owner legal texts |
 | 29 | `11.09.51 (7).jpeg` | City picker — list variant | — (variant rejected) | `GET /me/geo/cities` | TODO | Owner-selected variant is 30 (photo grid); this variant is not built |
 | 30 | `11.09.51 (8).jpeg` | City picker — photo-grid variant | `shell/city_picker_screen.dart` | `GET /me/geo/cities`, `PUT /me/profile/city` | VERIFIED_ON_DEV | Emulator run 48953130670 (light, switched to Astana, dark, Almaty restored); tiles are gradients/icons until licensed photos are supplied |
-| 31 | `11.09.51 (9).jpeg` | Search results (Services/Masters/Companies) | Service search only (Home/catalog fields) | Catalog/home search | IN_PROGRESS | Masters/companies tabs, filters and sort need consumer read APIs (not started, not faked) |
+| 31 | `11.09.51 (9).jpeg` | Search results (Services/Masters/Companies) | `search/search_screen.dart` (debounced query, three tabs with server totals, services sort sheet, city chip, paging, empty/error states) from the catalog search field submit | `GET /me/catalog/services?sort=`, `/me/catalog/masters`, `/me/catalog/companies` (API 1.30.0) | TESTED | `search_test.dart` (controller/wire/widgets); master/company cards are informational (no profile screens in the contract); price/rating filter chips not built (no API params); emulator capture pending the lane-A script |
 | 32 | `11.09.51 (10).jpeg` | Order confirmation | `checkout/confirm_screen.dart` | Draft, idempotent create, server snapshot | TESTED | Goldens light/dark + emulator capture; server price truth kept over the reference variant |
 | 33 | `11.09.52.jpeg` | Add address | Checkout address flow | Geo + address create | TESTED | Standalone add-from-list presentation is partial vs the reference sheet |
 | 34 | `11.09.52 (1).jpeg` | Settings hub | `shell/settings_screen.dart` | Local settings | IMPLEMENTED | Language/theme rows exist; presentation differs from the reference hub |
@@ -72,9 +72,9 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 ## Summary counts (51 references)
 
 - VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
-- TESTED: 14 (12, 13, 14, 16, 17, 18, 19, 21, 22, 32, 33, 43, 44, 45)
+- TESTED: 15 (12, 13, 14, 16, 17, 18, 19, 21, 22, 31, 32, 33, 43, 44, 45)
 - IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
-- IN_PROGRESS: 4 (20, 31, 42, 49)
+- IN_PROGRESS: 3 (20, 42, 49)
 - TODO: 4 (25, 28, 29, 46 — 25/28 deferred by decision, 29 rejected variant)
 - BLOCKED: 4 (38, 39, 40, 47 — all lane D / owner-legal decisions)
 - N/A: 1 (50 collage)

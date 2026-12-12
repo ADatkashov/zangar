@@ -7,6 +7,8 @@ import '../catalog/catalog_repository.dart';
 import '../checkout/checkout_api.dart';
 import '../disputes/threads_api.dart';
 import '../favorites/favorites_api.dart';
+import '../search/search_api.dart';
+import '../search/search_models.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_models.dart';
@@ -41,7 +43,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -226,6 +228,44 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
           favorite: j['favorite'] as bool,
         ),
     ];
+  }
+
+  // ---- full-screen search: services (with sort), masters, companies (API 1.30.0) ------------------------------------
+
+  @override
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20}) async {
+    final uri = _u('/api/v1/me/catalog/services', {
+      'lang': lang,
+      'city': ?city,
+      if (query.isNotEmpty) 'query': query,
+      'sort': sort,
+      'page': '$page',
+      'size': '$size',
+    });
+    return CatalogServicePage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20}) async {
+    final uri = _u('/api/v1/me/catalog/masters', {
+      'lang': lang,
+      'city': ?city,
+      if (query.isNotEmpty) 'query': query,
+      'page': '$page',
+      'size': '$size',
+    });
+    return MasterPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) async {
+    final uri = _u('/api/v1/me/catalog/companies', {
+      'city': ?city,
+      if (query.isNotEmpty) 'query': query,
+      'page': '$page',
+      'size': '$size',
+    });
+    return CompanyPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
   }
 
   @override
