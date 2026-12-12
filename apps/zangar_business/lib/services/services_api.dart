@@ -72,6 +72,14 @@ class ServicesApiException implements Exception {
   String toString() => 'ServicesApiException($status, $code, $correlationId)';
 }
 
+/// A presigned upload target for one gallery image (`ImageUpload` in the contract).
+/// [uploadUrl] is a credential: never log or store it.
+class GalleryUpload {
+  const GalleryUpload({required this.uploadUrl, required this.revision});
+  final String uploadUrl;
+  final String revision;
+}
+
 abstract class ServicesApi {
   Future<List<OfferService>> list();
 
@@ -80,6 +88,14 @@ abstract class ServicesApi {
   Future<OfferService> create(OfferInput input);
   Future<OfferService> update(String id, OfferInput input);
   Future<OfferService> setActive(String id, {required bool active});
+
+  /// Reserves one gallery image for a service the partner owns. The bytes go to
+  /// [GalleryUpload.uploadUrl] with a plain HTTP PUT (no Authorization header),
+  /// then [confirmGalleryUpload] appends it to the gallery.
+  Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes});
+
+  /// Confirms one uploaded gallery image by its revision.
+  Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision});
 }
 
 /// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
@@ -178,5 +194,25 @@ class HttpServicesApi implements ServicesApi {
   Future<OfferService> setActive(String id, {required bool active}) async {
     final body = await _json(() => _req('POST', '/api/v1/partner/services/$id/${active ? 'activate' : 'deactivate'}'));
     return _service(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes}) async {
+    final body = await _json(() => _req('POST', '/api/v1/partner/services/$serviceId/gallery', {'contentType': contentType, 'sizeBytes': sizeBytes})) as Map<String, dynamic>;
+    return GalleryUpload(uploadUrl: body['uploadUrl'] as String, revision: body['revision'] as String);
+  }
+
+  @override
+  Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision}) async {
+    final res = await send(() => _req('POST', '/api/v1/partner/services/$serviceId/gallery/confirm', {'contentType': contentType, 'sizeBytes': sizeBytes, 'revision': revision})).timeout(timeout);
+    if (res.statusCode == 204 || res.statusCode == 200) return;
+    var code = 'http_${res.statusCode}';
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) code = (p['code'] as String?) ?? code;
+    } on FormatException {
+      // not a problem body: keep the status-based code
+    }
+    throw ServicesApiException(res.statusCode, code);
   }
 }

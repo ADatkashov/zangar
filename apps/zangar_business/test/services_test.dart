@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/services/services_api.dart';
+import 'package:zangar_business/ui/service_photos.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -15,7 +18,10 @@ class FakeServices implements ServicesApi {
   List<OfferService> items;
   Object? listError;
   Object? saveError;
+  Object? galleryError;
   final calls = <String>[];
+  final galleryRequests = <String>[];
+  final galleryConfirmed = <String>[];
 
   @override
   Future<List<ServiceCategory>> categories() async => const [ServiceCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical')];
@@ -48,6 +54,19 @@ class FakeServices implements ServicesApi {
   }
 
   @override
+  Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes}) async {
+    galleryRequests.add('$serviceId:$contentType:$sizeBytes');
+    if (galleryError != null) throw galleryError!;
+    return GalleryUpload(uploadUrl: 'https://storage.test/put/$serviceId', revision: 'aaaaaaaaaaaa');
+  }
+
+  @override
+  Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision}) async {
+    galleryConfirmed.add('$serviceId:$revision:$contentType:$sizeBytes');
+    if (galleryError != null) throw galleryError!;
+  }
+
+  @override
   Future<OfferService> setActive(String id, {required bool active}) async {
     calls.add('active:$id:$active');
     if (saveError != null) throw saveError!;
@@ -56,6 +75,31 @@ class FakeServices implements ServicesApi {
     items = [for (final x in items) x.id == id ? o : x];
     return o;
   }
+}
+
+/// A valid 1x1 PNG, so `Image.memory` previews decode in widget tests.
+final _pngBytes = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+
+class FakePhotoPicker implements ServicePhotoPicker {
+  FakePhotoPicker(this.bytes);
+  final Uint8List bytes;
+  @override
+  Future<PickedServicePhoto?> pick() async => PickedServicePhoto(bytes, sniffGalleryImageType(bytes) ?? 'application/octet-stream');
+}
+
+class FakePhotoUploader implements ServicePhotoUploader {
+  final puts = <String>[];
+  Object? error;
+  @override
+  Future<void> put(String url, Uint8List bytes, String contentType) async {
+    puts.add('$url:$contentType:${bytes.length}');
+    if (error != null) throw error!;
+  }
+}
+
+Future<void> confirmDeactivate(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('svc-deactivate-confirm')));
+  await t.pumpAndSettle();
 }
 
 Future<void> pump(WidgetTester t, FakeServices api, {Size size = const Size(400, 800), double textScale = 1}) async {
@@ -129,6 +173,13 @@ void main() {
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
     expect(api.calls, ['create:Сантехник:12000']);
+    // Ref 39: publication is confirmed on its own screen before the list reloads.
+    expect(find.byKey(const Key('svc-published')), findsOneWidget);
+    expect(find.text('Услуга опубликована'), findsWidgets);
+    expect(t.widget<Text>(find.byKey(const Key('svc-published-offer'))).data, 'Сантехник');
+    expect(find.textContaining('000 ₸'), findsOneWidget); // formatPrice groups with a non-breaking space
+    await t.tap(find.byKey(const Key('svc-published-done')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('service-n1')), findsOneWidget);
   });
 
@@ -148,8 +199,17 @@ void main() {
     api.saveError = null;
     await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('svc-toggle')));
+    // Ref 44: cancelling the confirmation sheet sends nothing to the server.
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-deactivate-cancel')));
+    await t.pumpAndSettle();
+    expect(api.calls, isNot(contains('active:o1:false')));
+    await t.ensureVisible(find.byKey(const Key('svc-toggle')));
+    await t.tap(find.byKey(const Key('svc-toggle')));
+    await t.pumpAndSettle();
+    await confirmDeactivate(t);
     expect(api.calls.last, 'active:o1:false');
     expect(find.text('Вернуть в каталог'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('svc-toggle')));
@@ -168,6 +228,10 @@ void main() {
     api.saveError = const ServicesApiException(503, 'unavailable');
     await t.tap(action);
     await t.pumpAndSettle();
+    // Ref 44: the API is called only after the sheet is confirmed.
+    expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
+    expect(api.calls, isEmpty);
+    await confirmDeactivate(t);
     expect(find.text('В каталоге'), findsOneWidget);
     expect(find.textContaining('Не удалось сохранить'), findsOneWidget);
     expect(find.byKey(const Key('svc-save')), findsNothing);
@@ -175,6 +239,7 @@ void main() {
     api.saveError = null;
     await t.tap(action);
     await t.pumpAndSettle();
+    await confirmDeactivate(t);
     expect(find.text('Отключена'), findsOneWidget);
     await t.tap(action);
     await t.pumpAndSettle();
@@ -191,6 +256,115 @@ void main() {
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('photos of an existing service: pick, reserve, PUT and confirm with a local preview', (t) async {
+    final api = FakeServices([offer()]);
+    final uploader = FakePhotoUploader();
+    t.view.physicalSize = const Size(400, 1000) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: uploader),
+    ));
+    await t.pumpAndSettle();
+
+    await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
+    expect(find.textContaining('не отображаются'), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-photos-add')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-photo-preview-0')), findsOneWidget);
+    expect(find.text('Выбрано'), findsOneWidget);
+    expect(api.galleryRequests, isEmpty);
+
+    await t.ensureVisible(find.byKey(const Key('svc-photos-upload')));
+    await t.tap(find.byKey(const Key('svc-photos-upload')));
+    await t.pumpAndSettle();
+    expect(api.galleryRequests, ['o1:image/png:${_pngBytes.length}']);
+    expect(uploader.puts, ['https://storage.test/put/o1:image/png:${_pngBytes.length}']);
+    expect(api.galleryConfirmed, ['o1:aaaaaaaaaaaa:image/png:${_pngBytes.length}']);
+    expect(find.text('Загружено'), findsOneWidget);
+    expect(find.byKey(const Key('svc-photo-remove-0')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('photos: an invalid pick is rejected locally and a failed PUT explains itself', (t) async {
+    final api = FakeServices([offer()]);
+    final uploader = FakePhotoUploader()..error = StateError('offline');
+
+    Future<void> pumpForm(Uint8List bytes) async {
+      t.view.physicalSize = const Size(400, 1000) * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      t.platformDispatcher.localesTestValue = [const Locale('ru')];
+      addTearDown(t.platformDispatcher.clearLocalesTestValue);
+      await t.pumpWidget(MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        // A fresh key per pump: element reconciliation would otherwise reuse the section state (and its picker).
+        home: ServiceFormScreen(key: ValueKey('form-${bytes.length}-${bytes.first}'), api: api, existing: offer(), photoPicker: FakePhotoPicker(bytes), photoUploader: uploader),
+      ));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
+    }
+
+    await pumpForm(Uint8List.fromList([1, 2, 3, 4]));
+    await t.tap(find.byKey(const Key('svc-photos-add')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-photos-error')), findsOneWidget);
+    expect(find.textContaining('JPEG, PNG или WebP'), findsOneWidget);
+    expect(find.byKey(const Key('svc-photo-preview-0')), findsNothing);
+
+    await pumpForm(_pngBytes);
+    await t.tap(find.byKey(const Key('svc-photos-add')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('svc-photos-upload')));
+    await t.tap(find.byKey(const Key('svc-photos-upload')));
+    await t.pumpAndSettle();
+    expect(api.galleryRequests, ['o1:image/png:${_pngBytes.length}']);
+    expect(api.galleryConfirmed, isEmpty);
+    expect(find.text('Ошибка загрузки'), findsOneWidget);
+    expect(find.byKey(const Key('svc-photos-error')), findsOneWidget);
+  });
+
+  test('HttpServicesApi gallery reserve and confirm speak the documented wire format', () async {
+    final seen = <String>[];
+    Future<http.Response> send(http.BaseRequest Function() build) async {
+      final r = build();
+      seen.add('${r.method} ${r.url.path} ${r is http.Request ? r.body : ''}');
+      if (r.url.path.endsWith('/gallery/confirm')) return http.Response('', 204);
+      return http.Response(jsonEncode({'uploadUrl': 'https://storage.test/put?sig=1', 'revision': 'bbbbbbbbbbbb', 'expiresAt': '2026-12-12T10:00:00Z'}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+    }
+
+    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send);
+    final upload = await api.requestGalleryUpload('o1', contentType: 'image/png', sizeBytes: 123);
+    expect(upload.uploadUrl, 'https://storage.test/put?sig=1');
+    expect(upload.revision, 'bbbbbbbbbbbb');
+    await api.confirmGalleryUpload('o1', contentType: 'image/png', sizeBytes: 123, revision: upload.revision);
+    expect(seen, [
+      'POST /api/v1/partner/services/o1/gallery {"contentType":"image/png","sizeBytes":123}',
+      'POST /api/v1/partner/services/o1/gallery/confirm {"contentType":"image/png","sizeBytes":123,"revision":"bbbbbbbbbbbb"}',
+    ]);
+  });
+
+  test('HttpServicePhotoUploader PUTs the bytes without an Authorization header', () async {
+    final seen = <String>[];
+    final client = MockClient((request) async {
+      seen.add('${request.method} ${request.url} ct=${request.headers['Content-Type']} auth=${request.headers['Authorization']} len=${request.bodyBytes.length}');
+      return http.Response('', request.url.path.contains('fail') ? 500 : 200);
+    });
+    final uploader = HttpServicePhotoUploader(client: client);
+    await uploader.put('https://storage.test/put?sig=1', _pngBytes, 'image/png');
+    expect(seen, ['PUT https://storage.test/put?sig=1 ct=image/png auth=null len=${_pngBytes.length}']);
+    await expectLater(uploader.put('https://storage.test/fail', _pngBytes, 'image/png'), throwsStateError);
   });
 
   test('HttpServicesApi speaks the documented wire format', () async {
