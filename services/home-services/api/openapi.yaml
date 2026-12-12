@@ -1520,6 +1520,23 @@ paths:
         '404': {description: "address_not_found | city_not_found"}
         '422': {description: "address_outside_city"}
         '502': {description: "geocoder_unavailable"}
+  /api/v1/me/geo/route:
+    get:
+      operationId: getGeoRoute
+      summary: Distance and duration between two points inside the city (open-data router; ETA for customer and specialist)
+      parameters:
+        - {name: fromLat, in: query, required: true, schema: {type: number}}
+        - {name: fromLon, in: query, required: true, schema: {type: number}}
+        - {name: toLat, in: query, required: true, schema: {type: number}}
+        - {name: toLon, in: query, required: true, schema: {type: number}}
+        - {name: city, in: query, required: false, schema: {type: string, default: almaty}}
+        - {name: profile, in: query, required: false, schema: {type: string, enum: [driving, walking, cycling], default: driving}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/GeoRoute'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: "city_not_found"}
+        '422': {description: "address_outside_city"}
+        '502': {description: "router_unavailable"}
   /api/v1/me/orders/{id}/payment-intents:
     post:
       operationId: createPaymentIntent
@@ -2496,6 +2513,10 @@ components:
       type: object
       required: [label, street, latitude, longitude]
       properties: {label: {type: string}, street: {type: string}, latitude: {type: number}, longitude: {type: number}}
+    GeoRoute:
+      type: object
+      required: [distanceMeters, durationSeconds, profile]
+      properties: {distanceMeters: {type: number}, durationSeconds: {type: number}, profile: {type: string}}
     GeoCity:
       type: object
       required: [city, centerLatitude, centerLongitude, south, west, north, east]

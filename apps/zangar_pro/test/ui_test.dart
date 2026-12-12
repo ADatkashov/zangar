@@ -393,7 +393,7 @@ Future<void> _dragIntoView(WidgetTester t, Finder finder) async {
 }
 
 void main() {
-  testWidgets('directions open after acceptance with the street only', (
+  testWidgets('directions open after acceptance with the street and null coordinates', (
     t,
   ) async {
     final api = FakeApi([job(JobStatus.assigned)]);
@@ -420,7 +420,7 @@ void main() {
     await t.tap(directions);
     await t.pumpAndSettle();
     expect(request?.method, 'openDirections');
-    expect(request?.arguments, 'Абая 10');
+    expect(request?.arguments, {'street': 'Абая 10', 'latitude': null, 'longitude': null});
   });
 
   testWidgets(

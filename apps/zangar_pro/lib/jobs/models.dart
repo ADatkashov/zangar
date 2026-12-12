@@ -24,6 +24,8 @@ class Job {
     required this.apartment,
     this.note,
     required this.version,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -36,6 +38,12 @@ class Job {
   final String apartment;
   final String? note;
   final int version;
+
+  /// The customer's map point, when the order carries one (routes to the exact point, not a text search).
+  final double? latitude;
+  final double? longitude;
+
+  bool get hasPoint => latitude != null && longitude != null;
 
   String get address =>
       apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
