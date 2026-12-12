@@ -79,9 +79,9 @@ alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during 
 
 | ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
 |---|---|---|---|---|---|---|
-| PAY-01 | Pay order (breakdown, commission, methods, pay button) | — (Pay hidden in orders today) | No payment API yet | NOT_STARTED | — | Implement server `PaymentProvider` contract + DEV/TEST mock (see queue item 4); charge moment per existing backend rules (after confirm-completion in reference history flow) needs owner confirmation |
-| PAY-02 | Payment methods (saved cards, Kaspi/Halyk/Apple Pay/Google Pay) | — | — | NOT_STARTED | — | Mock saved methods first; real wallets need PSP contracts |
-| PAY-03 | Payment history / autopay / refunds | — | — | NOT_STARTED | — | Mock must cover declined/pending/timeout/retry/cancel/full+partial refund + idempotency, DEV/TEST only |
+| PAY-01 | Pay order (breakdown, commission, methods, pay button) | `payments/payment_screen.dart` + `payments_api.dart`, entry from order history after confirmation | Payment intents API 1.26.0 (PR #216, deployed; mock provider) | MOCK_INTEGRATED | `payments_test` (success, declined+retry); backend `PaymentsApiTest` | Charge moment: after completion confirmation (owner decision 2026-12-12); real PSP replaces `MockPaymentProvider` behind the same API |
+| PAY-02 | Payment methods (saved cards, Kaspi/Halyk/Apple Pay/Google Pay) | `payments/payment_methods_screen.dart` (list/add/delete, mock note) | Mock saved-methods API (seeded Kaspi/Halyk/card test entries) | MOCK_INTEGRATED | `payments_test` (add/delete) | Real wallets/cards need PSP tokenization contracts |
+| PAY-03 | Payment history / autopay / refunds | `payments/payment_history_screen.dart` (status badges, refunded totals) | `GET /me/payments`, Control refund (PR #216) | MOCK_INTEGRATED | `payments_test` (history rows); backend refund tests | Autopay and receipt details follow with a real PSP; declined/pending/timeout/cancel states come from the server intent status |
 
 ## Disputes and support
 
