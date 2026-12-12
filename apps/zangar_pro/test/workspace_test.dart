@@ -1,0 +1,203 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/ui/dashboard_screen.dart';
+import 'package:zangar_pro/ui/disputes_screen.dart';
+import 'package:zangar_pro/ui/jobs_screen.dart';
+import 'package:zangar_pro/ui/reviews_screen.dart';
+import 'package:zangar_pro/ui/schedule_screen.dart';
+import 'package:zangar_pro/ui/support_screen.dart';
+
+import 'ui_test.dart' show FakeApi, job;
+
+Future<void> pumpScreen(
+  WidgetTester t,
+  FakeApi api,
+  Widget screen, {
+  Size size = const Size(400, 800),
+}) async {
+  t.view.physicalSize = size * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.localesTestValue = [const Locale('ru')];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(
+    MaterialApp(
+      key: UniqueKey(),
+      theme: zangarLightTheme(),
+      darkTheme: zangarDarkTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localeResolutionCallback: (l, supported) => supported.firstWhere(
+        (s) => s.languageCode == l?.languageCode,
+        orElse: () => const Locale('ru'),
+      ),
+      home: screen,
+    ),
+  );
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'dashboard: greeting, today summary, next job and availability toggle hits the server',
+    (t) async {
+      final now = DateTime.now();
+      final api = FakeApi([
+        job(
+          JobStatus.assigned,
+          id: 'today-new',
+          slot: DateTime(now.year, now.month, now.day, 14),
+        ),
+        job(
+          JobStatus.inProgress,
+          id: 'today-work',
+          slot: DateTime(now.year, now.month, now.day, 10),
+        ),
+        job(
+          JobStatus.completed,
+          id: 'today-done',
+          slot: DateTime(now.year, now.month, now.day, 9),
+        ),
+      ]);
+      await pumpScreen(t, api, DashboardScreen(api: api));
+      expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
+      expect(find.textContaining('Тестовый мастер'), findsOneWidget);
+      expect(find.byKey(const Key('new-job-banner')), findsOneWidget);
+      expect(find.byKey(const Key('next-job-card')), findsOneWidget);
+      await t.tap(find.byKey(const Key('availability-switch')));
+      await t.pumpAndSettle();
+      expect(api.calls, contains('availability:false'));
+      expect(
+        t.widget<Switch>(find.byKey(const Key('availability-switch'))).value,
+        isFalse,
+      );
+    },
+  );
+
+  testWidgets(
+    'dashboard: unlinked shows waiting state, deactivated shows its own state',
+    (t) async {
+      final unlinked = FakeApi([])
+        ..meError = const JobsApiException(403, 'not_a_specialist');
+      await pumpScreen(t, unlinked, DashboardScreen(api: unlinked));
+      expect(find.byKey(const Key('account-waiting')), findsOneWidget);
+      expect(find.text('Ожидание подключения'), findsOneWidget);
+
+      final deactivated = FakeApi([])
+        ..meError = const JobsApiException(403, 'specialist_deactivated');
+      await pumpScreen(t, deactivated, DashboardScreen(api: deactivated));
+      expect(find.byKey(const Key('account-deactivated')), findsOneWidget);
+      expect(find.text('Аккаунт деактивирован компанией'), findsOneWidget);
+    },
+  );
+
+  testWidgets('orders filter narrows by search text', (t) async {
+    final api = FakeApi([
+      job(JobStatus.assigned, id: 'mixer', title: 'Ремонт смесителя'),
+      job(JobStatus.assigned, id: 'socket', title: 'Замена розетки'),
+    ]);
+    await pumpScreen(t, api, JobsScreen(api: api));
+    expect(find.byKey(const Key('job-mixer')), findsOneWidget);
+    await t.tap(find.byKey(const Key('jobs-filter')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('filter-query')), 'смесител');
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-mixer')), findsOneWidget);
+    expect(find.byKey(const Key('job-socket')), findsNothing);
+  });
+
+  testWidgets(
+    'schedule lists the selected day jobs and the corporate-schedule note',
+    (t) async {
+      final now = DateTime.now();
+      final api = FakeApi([
+        job(
+          JobStatus.assigned,
+          id: 's1',
+          slot: DateTime(now.year, now.month, now.day, 11),
+        ),
+      ]);
+      await pumpScreen(t, api, ScheduleScreen(api: api));
+      expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
+      expect(find.byKey(const Key('work-schedule-note')), findsOneWidget);
+      expect(find.byKey(const Key('availability-switch')), findsOneWidget);
+    },
+  );
+
+  testWidgets('reviews: empty state, then a review with rating and criteria', (
+    t,
+  ) async {
+    final api = FakeApi([]);
+    await pumpScreen(t, api, ReviewsScreen(api: api));
+    expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
+
+    api.reviewsData.add(
+      ProReview(
+        id: 'r1',
+        bookingId: 'b1',
+        orderNumber: 'Z-1001',
+        serviceTitle: 'Ремонт смесителя',
+        rating: 5,
+        comment: 'Отлично',
+        quality: true,
+        published: false,
+        createdAt: DateTime(2026, 12, 8, 10),
+      ),
+    );
+    await pumpScreen(t, api, ReviewsScreen(api: api));
+    expect(find.byKey(const Key('review-r1')), findsOneWidget);
+    await t.tap(find.byKey(const Key('review-r1')));
+    await t.pumpAndSettle();
+    expect(find.text('Отлично'), findsOneWidget);
+    expect(find.textContaining('Качество'), findsOneWidget);
+  });
+
+  testWidgets(
+    'dispute detail: own thread post goes to the server with a client id',
+    (t) async {
+      final api = FakeApi([]);
+      api.disputesData.add(
+        ProDispute(
+          id: 'd1',
+          bookingId: 'b1',
+          orderNumber: 'Z-1002',
+          serviceTitle: 'Ремонт смесителя',
+          reason: 'quality',
+          description: 'Не устраивает качество',
+          status: 'open',
+          createdAt: DateTime(2026, 12, 8, 10),
+        ),
+      );
+      await pumpScreen(t, api, DisputesScreen(api: api));
+      await t.tap(find.byKey(const Key('dispute-d1')));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.byKey(const Key('thread-input')),
+        'Приеду и исправлю',
+      );
+      await t.tap(find.byKey(const Key('thread-send')));
+      await t.pumpAndSettle();
+      expect(api.calls, contains('dispute-msg:d1'));
+      expect(find.text('Приеду и исправлю'), findsOneWidget);
+    },
+  );
+
+  testWidgets('support: create a request and see it in the list', (t) async {
+    final api = FakeApi([]);
+    await pumpScreen(t, api, SupportScreen(api: api));
+    expect(find.byKey(const Key('support-empty')), findsOneWidget);
+    await t.tap(find.byKey(const Key('support-new')));
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.byKey(const Key('support-message')),
+      'Не открывается заказ',
+    );
+    await t.tap(find.byKey(const Key('support-send')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('support-create:order'));
+    expect(find.text('Не открывается заказ'), findsOneWidget);
+  });
+}

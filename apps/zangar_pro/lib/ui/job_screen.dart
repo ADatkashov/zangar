@@ -1,17 +1,25 @@
-import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException, PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
+import 'estimate_editor_screen.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'photos_section.dart';
 import 'strings.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
 class JobScreen extends StatefulWidget {
-  const JobScreen({super.key, required this.job, required this.api, this.picker, this.uploader});
+  const JobScreen({
+    super.key,
+    required this.job,
+    required this.api,
+    this.picker,
+    this.uploader,
+  });
   final Job job;
   final JobsApi api;
   final PhotoPicker? picker;
@@ -26,11 +34,15 @@ class _JobScreenState extends State<JobScreen> {
   late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   bool _busy = false;
+  bool _justCompleted = false;
   String? _message;
   List<Estimate> _estimates = const [];
+  List<JobPhoto> _photos = const [];
 
-  bool get _priceStage => _job.status == JobStatus.arrived || _job.status == JobStatus.inProgress;
-  bool get _hasOpen => _estimates.any((e) => e.status == EstimateStatus.proposed);
+  bool get _priceStage =>
+      _job.status == JobStatus.arrived || _job.status == JobStatus.inProgress;
+  bool get _hasOpen =>
+      _estimates.any((e) => e.status == EstimateStatus.proposed);
 
   @override
   void initState() {
@@ -45,6 +57,18 @@ class _JobScreenState extends State<JobScreen> {
       if (mounted) setState(() => _estimates = l);
     } catch (_) {
       // the list is informational; actions still reach the server and report their own errors
+    }
+    try {
+      final p = await widget.api.photos(_job.id);
+      if (mounted) {
+        setState(
+          () => _photos = p
+              .where((x) => x.status == PhotoStatus.uploaded)
+              .toList(),
+        );
+      }
+    } catch (_) {
+      // counts are informational only
     }
   }
 
@@ -62,9 +86,8 @@ class _JobScreenState extends State<JobScreen> {
     }
     if (!mounted) return;
     final s = Strings.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(s['directionsFailed'])),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(s['directionsFailed'])));
   }
 
   Future<void> _run(JobAction action) async {
@@ -78,13 +101,15 @@ class _JobScreenState extends State<JobScreen> {
       final result = await widget.api.act(_job.id, action);
       if (!mounted) return;
       if (result is JobHandedBack) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['handedBack'])));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s['handedBack'])));
         Navigator.of(context).pop();
         return;
       }
       setState(() {
         _job = result as Job;
         _busy = false;
+        if (action == JobAction.complete) _justCompleted = true;
       });
       _loadEstimates();
     } on JobsApiException catch (e) {
@@ -138,8 +163,16 @@ class _JobScreenState extends State<JobScreen> {
         title: Text(s['declineTitle']),
         content: Text(s['declineBody']),
         actions: [
-          TextButton(key: const Key('decline-back'), onPressed: () => Navigator.pop(ctx, false), child: Text(s['cancel'])),
-          TextButton(key: const Key('decline-confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(s['declineConfirm'])),
+          TextButton(
+            key: const Key('decline-back'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s['cancel']),
+          ),
+          TextButton(
+            key: const Key('decline-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s['declineConfirm']),
+          ),
         ],
       ),
     );
@@ -147,34 +180,73 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   Future<void> _propose() async {
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EstimateEditorScreen(
+          api: widget.api,
+          jobId: _job.id,
+          initialTitle: _job.serviceTitle,
+        ),
+      ),
+    );
+    if (sent == true) await _loadEstimates();
+  }
+
+  Future<void> _confirmThenRun(JobAction action) async {
     final s = Strings.of(context);
-    final draft = await showModalBottomSheet<_Draft>(
+    final (titleKey, bodyKey) = switch (action) {
+      JobAction.accept => ('confirmAcceptTitle', 'confirmAcceptBody'),
+      JobAction.depart => ('confirmDepartTitle', 'confirmDepartBody'),
+      JobAction.arrive => ('confirmArriveTitle', 'confirmArriveBody'),
+      JobAction.start => ('confirmStartTitle', 'confirmStartBody'),
+      JobAction.complete => ('confirmCompleteTitle', 'confirmCompleteBody'),
+      JobAction.decline => ('declineTitle', 'declineBody'),
+    };
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s[titleKey]),
+        content: Text(s[bodyKey]),
+        actions: [
+          TextButton(
+            key: const Key('dialog-cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s['cancel']),
+          ),
+          FilledButton(
+            key: const Key('action-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s['confirm']),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await _run(action);
+  }
+
+  Future<void> _reportProblem() async {
+    final sent = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const _ProposeSheet(),
+      builder: (_) => _ProblemSheet(api: widget.api, jobId: _job.id),
     );
-    if (draft == null || !mounted) return;
-    setState(() {
-      _busy = true;
-      _message = null;
-    });
-    try {
-      await widget.api.propose(_job.id, kind: draft.kind, title: draft.title, amountTenge: draft.amount, note: draft.note);
-      await _loadEstimates();
-      if (mounted) setState(() => _busy = false);
-    } on JobsApiException catch (e) {
-      if (!mounted) return;
-      await _loadEstimates();
-      setState(() {
-        _busy = false;
-        _message = e.estimatePending ? s['priceExists'] : s['priceFailed'];
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _message = s['priceFailed'];
-      });
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Strings.of(context)['requestSent'])),
+      );
+    }
+  }
+
+  Future<void> _requestReschedule() async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _RescheduleSheet(api: widget.api, job: _job),
+    );
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Strings.of(context)['requestSent'])),
+      );
     }
   }
 
@@ -193,9 +265,73 @@ class _JobScreenState extends State<JobScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Widget _doneScreen(Strings s) {
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(s['jobDetails'])),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          const SizedBox(height: ZSpace.lg),
+          Center(
+            child: Icon(
+              Icons.check_circle,
+              key: const Key('job-done-icon'),
+              size: 96,
+              color: z.primary,
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(
+            s['jobDoneTitle'],
+            key: const Key('job-done-title'),
+            textAlign: TextAlign.center,
+            style: t.headlineSmall,
+          ),
+          const SizedBox(height: ZSpace.sm),
+          Text(
+            s['jobDoneBody'],
+            textAlign: TextAlign.center,
+            style: t.bodyMedium?.copyWith(color: z.muted),
+          ),
+          const SizedBox(height: ZSpace.lg),
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_job.serviceTitle, style: t.titleMedium),
+                const SizedBox(height: ZSpace.xs),
+                _JobFact(icon: Icons.location_on_outlined, value: _job.address),
+                const SizedBox(height: ZSpace.xs),
+                _JobFact(
+                  icon: Icons.schedule,
+                  value: formatWhen(s.lang, _job.slot),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.lg),
+          FilledButton(
+            key: const Key('job-done-orders'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s['toOrders']),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          OutlinedButton(
+            key: const Key('job-done-home'),
+            onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+            child: Text(s['toHome']),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    if (_justCompleted) return _doneScreen(s);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final actions = _job.nextActions;
@@ -203,11 +339,42 @@ class _JobScreenState extends State<JobScreen> {
         .where((action) => action != JobAction.decline)
         .firstOrNull;
     final canDecline = actions.contains(JobAction.decline);
+    final hasRejected = _estimates.any(
+      (e) => e.status == EstimateStatus.rejected,
+    );
+    final approvedTotal = _estimates
+        .where((e) => e.status == EstimateStatus.approved)
+        .fold<int>(0, (a, e) => a + e.amountTenge);
     return Scaffold(
       appBar: AppBar(title: Text(s['jobDetails'])),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
+          if (_job.status == JobStatus.cancelled)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.md),
+              child: ZCard(
+                key: const Key('job-cancelled-banner'),
+                child: Row(
+                  children: [
+                    Icon(Icons.cancel_outlined, color: z.danger),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s['cancelledTitle'],
+                            style: t.titleSmall?.copyWith(color: z.danger),
+                          ),
+                          Text(s['cancelledBody'], style: t.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ZCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +397,8 @@ class _JobScreenState extends State<JobScreen> {
                   value: _job.address,
                   valueKey: const Key('job-address'),
                 ),
-                if ((_job.status == JobStatus.accepted || _job.status == JobStatus.enRoute) &&
+                if ((_job.status == JobStatus.accepted ||
+                        _job.status == JobStatus.enRoute) &&
                     _job.street.trim().isNotEmpty)
                   TextButton.icon(
                     key: const Key('job-directions'),
@@ -278,6 +446,12 @@ class _JobScreenState extends State<JobScreen> {
                           e.note!,
                           style: t.bodyMedium?.copyWith(color: z.muted),
                         ),
+                      for (final l in e.lines)
+                        Text(
+                          '${l.title} — ${l.qty} ${l.unit} × ${l.unitPriceTenge} ₸ = ${l.totalTenge} ₸',
+                          key: Key('estimate-line-${e.id}-${l.id ?? l.title}'),
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
                       const SizedBox(height: ZSpace.sm),
                       ZStatusBadge(
                         kind: switch (e.status) {
@@ -298,16 +472,98 @@ class _JobScreenState extends State<JobScreen> {
                   ),
                 ),
               ),
+            if (_priceStage && !_hasOpen && hasRejected)
+              Padding(
+                padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                child: Text(
+                  s['rejectedHint'],
+                  style: t.bodyMedium?.copyWith(color: z.danger),
+                ),
+              ),
             if (_priceStage && !_hasOpen)
               OutlinedButton(
                 key: const Key('propose-price'),
                 onPressed: _busy ? null : _propose,
-                child: Text(s['proposePrice']),
+                child: Text(
+                  hasRejected ? s['newEstimateAfterReject'] : s['proposePrice'],
+                ),
               ),
+          ],
+          if (_job.status == JobStatus.inProgress) ...[
+            const SizedBox(height: ZSpace.md),
+            ZCard(
+              key: const Key('final-report'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s['finalReportTitle'], style: t.titleMedium),
+                  const SizedBox(height: ZSpace.sm),
+                  _JobFact(
+                    icon: Icons.photo_library_outlined,
+                    value:
+                        '${s['photosBefore']}: ${_photos.where((p) => p.kind == PhotoKind.before).length}',
+                  ),
+                  const SizedBox(height: ZSpace.xs),
+                  _JobFact(
+                    icon: Icons.photo_library_outlined,
+                    value:
+                        '${s['photosAfter']}: ${_photos.where((p) => p.kind == PhotoKind.after).length}',
+                  ),
+                  if (approvedTotal > 0) ...[
+                    const SizedBox(height: ZSpace.xs),
+                    _JobFact(
+                      icon: Icons.request_quote_outlined,
+                      value: '${s['approvedEstimateTotal']}: $approvedTotal ₸',
+                    ),
+                  ],
+                  const SizedBox(height: ZSpace.xs),
+                  Text(
+                    s['reportNote'],
+                    style: t.bodySmall?.copyWith(color: z.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_job.status == JobStatus.assigned ||
+              _job.status == JobStatus.accepted ||
+              _job.status == JobStatus.enRoute ||
+              _job.status == JobStatus.arrived ||
+              _job.status == JobStatus.inProgress) ...[
+            const SizedBox(height: ZSpace.md),
+            ZCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_job.status == JobStatus.assigned ||
+                      _job.status == JobStatus.accepted) ...[
+                    OutlinedButton.icon(
+                      key: const Key('job-reschedule-request'),
+                      onPressed: _busy ? null : _requestReschedule,
+                      icon: const Icon(Icons.date_range_outlined),
+                      label: Text(s['requestReschedule']),
+                    ),
+                    const SizedBox(height: ZSpace.sm),
+                  ],
+                  OutlinedButton.icon(
+                    key: const Key('job-problem-report'),
+                    onPressed: _busy ? null : _reportProblem,
+                    icon: const Icon(Icons.warning_amber_outlined),
+                    label: Text(s['reportProblem']),
+                  ),
+                ],
+              ),
+            ),
           ],
           if (_job.status.index >= JobStatus.arrived.index) ...[
             const SizedBox(height: ZSpace.md),
-            PhotosSection(jobId: _job.id, status: _job.status, api: widget.api, picker: _picker, uploader: _uploader),
+            PhotosSection(
+              jobId: _job.id,
+              status: _job.status,
+              api: widget.api,
+              picker: _picker,
+              uploader: _uploader,
+            ),
           ],
         ],
       ),
@@ -344,7 +600,9 @@ class _JobScreenState extends State<JobScreen> {
                               ? null
                               : FilledButton(
                                   key: Key('action-${next.name}'),
-                                  onPressed: _busy ? null : () => _run(next),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _confirmThenRun(next),
                                   child: Text(
                                     _busy ? '…' : _label(s, next),
                                     textAlign: TextAlign.center,
@@ -475,73 +733,253 @@ class _JobProgress extends StatelessWidget {
   }
 }
 
-class _Draft {
-  const _Draft(this.kind, this.title, this.amount, this.note);
-  final EstimateKind kind;
-  final String title;
-  final int amount;
-  final String? note;
-}
-
-class _ProposeSheet extends StatefulWidget {
-  const _ProposeSheet();
+/// Records a problem on the job for the company (support request + audit event on the server).
+class _ProblemSheet extends StatefulWidget {
+  const _ProblemSheet({required this.api, required this.jobId});
+  final JobsApi api;
+  final String jobId;
 
   @override
-  State<_ProposeSheet> createState() => _ProposeSheetState();
+  State<_ProblemSheet> createState() => _ProblemSheetState();
 }
 
-class _ProposeSheetState extends State<_ProposeSheet> {
-  EstimateKind _kind = EstimateKind.estimate;
-  final _title = TextEditingController();
-  final _amount = TextEditingController();
-  final _note = TextEditingController();
-  String? _titleError, _amountError;
+class _ProblemSheetState extends State<_ProblemSheet> {
+  String _reason = 'materials';
+  final _comment = TextEditingController();
+  String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
-    _title.dispose();
-    _amount.dispose();
-    _note.dispose();
+    _comment.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_busy) return;
     final s = Strings.of(context);
-    final title = _title.text.trim();
-    final amount = int.tryParse(_amount.text.replaceAll(RegExp(r'\s'), ''));
+    final comment = _comment.text.trim();
+    if (comment.length < 5) {
+      setState(() => _error = s['messageTooShort']);
+      return;
+    }
     setState(() {
-      _titleError = title.isEmpty ? s['titleRequired'] : null;
-      _amountError = (amount == null || amount < 1 || amount > 10000000) ? s['amountInvalid'] : null;
+      _busy = true;
+      _error = null;
     });
-    if (_titleError != null || _amountError != null) return;
-    Navigator.pop(context, _Draft(_kind, title, amount!, _note.text.trim()));
+    try {
+      await widget.api.problemReport(
+        widget.jobId,
+        reasonCode: _reason,
+        comment: comment,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = s['requestFailed'];
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.md + MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.fromLTRB(
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md + MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SegmentedButton<EstimateKind>(
-              segments: [
-                ButtonSegment(value: EstimateKind.estimate, label: Text(s['kindEstimate'])),
-                ButtonSegment(value: EstimateKind.extra, label: Text(s['kindExtra'])),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (v) => setState(() => _kind = v.first),
-            ),
-            const SizedBox(height: ZSpace.md),
-            TextField(key: const Key('est-title'), controller: _title, decoration: InputDecoration(labelText: s['fieldTitle'], errorText: _titleError)),
-            const SizedBox(height: ZSpace.sm),
-            TextField(key: const Key('est-amount'), controller: _amount, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s['fieldAmount'], errorText: _amountError)),
-            const SizedBox(height: ZSpace.sm),
-            TextField(key: const Key('est-note'), controller: _note, decoration: InputDecoration(labelText: s['fieldNote'])),
-            const SizedBox(height: ZSpace.md),
-            FilledButton(key: const Key('est-send'), onPressed: _submit, child: Text(s['send'])),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s['problemTitle'], style: t.titleMedium),
+              const SizedBox(height: ZSpace.sm),
+              Text(s['problemReason'], style: t.titleSmall),
+              RadioGroup<String>(
+                groupValue: _reason,
+                onChanged: (v) => setState(() => _reason = v ?? _reason),
+                child: Column(
+                  children: [
+                    for (final code in const ['materials', 'volume', 'access', 'other'])
+                      RadioListTile<String>(
+                        key: Key('problem-reason-$code'),
+                        value: code,
+                        title: Text(s['reason_$code']),
+                      ),
+                  ],
+                ),
+              ),
+              TextField(
+                key: const Key('problem-comment'),
+                controller: _comment,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: s['problemComment'],
+                  errorText: _error,
+                ),
+              ),
+              const SizedBox(height: ZSpace.md),
+              FilledButton(
+                key: const Key('problem-send'),
+                onPressed: _busy ? null : _submit,
+                child: Text(_busy ? '…' : s['sendRequest']),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks the company to move the visit; the company decides via its normal reschedule flow.
+class _RescheduleSheet extends StatefulWidget {
+  const _RescheduleSheet({required this.api, required this.job});
+  final JobsApi api;
+  final Job job;
+
+  @override
+  State<_RescheduleSheet> createState() => _RescheduleSheetState();
+}
+
+class _RescheduleSheetState extends State<_RescheduleSheet> {
+  late DateTime _date = DateTime(
+    widget.job.slot.year,
+    widget.job.slot.month,
+    widget.job.slot.day,
+  ).add(const Duration(days: 1));
+  TimeOfDay _time = const TimeOfDay(hour: 10, minute: 0);
+  final _reason = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  String _iso() {
+    String p(int n) => n.toString().padLeft(2, '0');
+    return '${_date.year}-${p(_date.month)}-${p(_date.day)}T${p(_time.hour)}:${p(_time.minute)}:00+05:00';
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(now)
+          ? _date
+          : now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 60)),
+    );
+    if (picked != null && mounted) setState(() => _date = picked);
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(context: context, initialTime: _time);
+    if (picked != null && mounted) setState(() => _time = picked);
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.rescheduleRequest(
+        widget.job.id,
+        requestedSlotIso: _iso(),
+        reason: _reason.text,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = s['requestFailed'];
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md + MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s['rescheduleTitle'], style: t.titleMedium),
+              const SizedBox(height: ZSpace.sm),
+              Text(
+                '${s['currentWhen']}: ${formatWhen(s.lang, widget.job.slot)}',
+                style: t.bodyMedium,
+              ),
+              const SizedBox(height: ZSpace.md),
+              Text(s['rescheduleNewWhen'], style: t.titleSmall),
+              const SizedBox(height: ZSpace.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('reschedule-date'),
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.calendar_month_outlined),
+                      label: Text(formatWhen(s.lang, _date)),
+                    ),
+                  ),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('reschedule-time'),
+                      onPressed: _pickTime,
+                      icon: const Icon(Icons.schedule),
+                      label: Text(_time.format(context)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: ZSpace.sm),
+              TextField(
+                key: const Key('reschedule-reason'),
+                controller: _reason,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: s['rescheduleReason'],
+                  errorText: _error,
+                ),
+              ),
+              const SizedBox(height: ZSpace.md),
+              FilledButton(
+                key: const Key('reschedule-send'),
+                onPressed: _busy ? null : _submit,
+                child: Text(_busy ? '…' : s['sendRequest']),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -31,47 +31,47 @@
 | 2 | Вход по номеру телефона | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | SignInScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 3 | Подтверждение шестизначного SMS-кода | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | phone_signin OTP 6 цифр (существ.) | IMPLEMENTED | существующие | — | В референсе 4 цифры — ошибка макета; используется серверная длина 6 (ADR-009). |
 | 4 | Регистрация профиля мастера | — | состояние sign-in (аккаунт создаётся Keycloak) | IMPLEMENTED | существующие | — | Аккаунт создаёт Keycloak при первом входе; отдельного экрана регистрации в Identity нет. |
-| 5 | Ожидание подключения к компании | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | state: not-linked + ожидание (новый) | IN_PROGRESS | 403 not_a_specialist | backend: ProWorkspaceApiTest (коды доступа) |  |
-| 6 | Мастер успешно подключён к компании | WhatsApp Image 2026-12-12 at 22.22.27.jpeg | state после линка: баннер/дашборд (новый) | IN_PROGRESS | GET /pro/me | — |  |
+| 5 | Ожидание подключения к компании | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | state: not-linked + ожидание (новый) | IMPLEMENTED | 403 not_a_specialist | backend: ProWorkspaceApiTest (коды доступа) |  |
+| 6 | Мастер успешно подключён к компании | WhatsApp Image 2026-12-12 at 22.22.27.jpeg | state после линка: баннер/дашборд (новый) | IMPLEMENTED | GET /pro/me | — |  |
 | 7 | Аккаунт не привязан к компании | WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg | state: not-linked (существ. ZStateView) | IMPLEMENTED | 403 not_a_specialist | — |  |
-| 8 | Доступ к аккаунту ограничен | WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg | state: restricted (новый, код доступа) | TODO | — | — | 403 restricted в текущем API нет: экран показывается при недоступности аккаунта общим состоянием; отдельного кода backend не вводим без решения Identity. |
-| 9 | Мастер деактивирован компанией | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | state: specialist_deactivated (новый) | IN_PROGRESS | 403 specialist_deactivated | backend: ProWorkspaceApiTest |  |
-| 10 | Dashboard мастера | WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg | Tab Главная (новый DashboardScreen) | TODO | — | — |  |
-| 11 | Сводка заказов за сегодня | WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg | блок сводки Dashboard (новый) | TODO | — | — |  |
-| 12 | Переключение статуса доступности | WhatsApp Image 2026-12-12 at 22.22.30.jpeg | switch доступности Dashboard (новый) | IN_PROGRESS | PUT /pro/availability | backend: ProWorkspaceApiTest |  |
-| 13 | Мастер недоступен для новых заказов | WhatsApp Image 2026-12-12 at 22.22.29.jpeg | state доступности Dashboard (новый) | TODO | — | — |  |
-| 14 | Новый назначенный заказ — уведомление | WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg | баннер нового заказа Dashboard (новый) | TODO | — | — |  |
+| 8 | Доступ к аккаунту ограничен | WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg | state: restricted (новый, код доступа) | IN_PROGRESS | — | — | 403 restricted в текущем API нет: экран показывается при недоступности аккаунта общим состоянием; отдельного кода backend не вводим без решения Identity. |
+| 9 | Мастер деактивирован компанией | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | state: specialist_deactivated (новый) | IMPLEMENTED | 403 specialist_deactivated | backend: ProWorkspaceApiTest |  |
+| 10 | Dashboard мастера | WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg | Tab Главная (новый DashboardScreen) | IMPLEMENTED | — | — |  |
+| 11 | Сводка заказов за сегодня | WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg | блок сводки Dashboard (новый) | IMPLEMENTED | — | — |  |
+| 12 | Переключение статуса доступности | WhatsApp Image 2026-12-12 at 22.22.30.jpeg | switch доступности Dashboard (новый) | IMPLEMENTED | PUT /pro/availability | backend: ProWorkspaceApiTest |  |
+| 13 | Мастер недоступен для новых заказов | WhatsApp Image 2026-12-12 at 22.22.29.jpeg | state доступности Dashboard (новый) | IMPLEMENTED | — | — |  |
+| 14 | Новый назначенный заказ — уведомление | WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg | баннер нового заказа Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 15 | Центр уведомлений | WhatsApp Image 2026-12-12 at 22.22.29 (3).jpeg | NotificationsScreen route из шапки (существ. view) | IMPLEMENTED | GET /pro/notifications | — |  |
-| 16 | Все заказы | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | Tab Заказы сегмент Все (новый) | IN_PROGRESS | GET /pro/jobs | — |  |
-| 17 | Новые назначенные заказы | WhatsApp Image 2026-12-12 at 22.22.31.jpeg | сегмент Новые (новый) | TODO | — | — |  |
+| 16 | Все заказы | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | Tab Заказы сегмент Все (новый) | IMPLEMENTED | GET /pro/jobs | — |  |
+| 17 | Новые назначенные заказы | WhatsApp Image 2026-12-12 at 22.22.31.jpeg | сегмент Новые (новый) | IMPLEMENTED | — | — |  |
 | 18 | Активные заказы | WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg | сегмент Активные (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
 | 19 | История заказов | WhatsApp Image 2026-12-12 at 22.22.31 (1).jpeg | сегмент История (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
-| 20 | Фильтрация заказов | WhatsApp Image 2026-12-12 at 22.22.30 (1).jpeg | BottomSheet фильтра (новый) | TODO | — | — |  |
+| 20 | Фильтрация заказов | WhatsApp Image 2026-12-12 at 22.22.30 (1).jpeg | BottomSheet фильтра (новый) | IMPLEMENTED | — | — |  |
 | 21 | Детали нового заказа | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | JobScreen assigned (существ.) | IMPLEMENTED | существующие | — |  |
-| 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IN_PROGRESS | — | — |  |
+| 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IMPLEMENTED | — | — |  |
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | диалог decline (существ.) | IMPLEMENTED | существующие | — |  |
 | 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — |  |
-| 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IN_PROGRESS | — | — |  |
-| 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | TODO | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
+| 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  |
+| 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IN_PROGRESS | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | кнопка маршрута/intent (частично существ.) | IN_PROGRESS | — | — |  |
-| 28 | Подтверждение выезда | WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg | диалог подтверждения depart (новый) | IN_PROGRESS | — | — |  |
+| 28 | Подтверждение выезда | WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg | диалог подтверждения depart (новый) | IMPLEMENTED | — | — |  |
 | 29 | Статус «В пути» | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | JobScreen en_route (существ.) | IMPLEMENTED | существующие | — |  |
-| 30 | Подтверждение прибытия | WhatsApp Image 2026-12-12 at 22.22.33.jpeg | диалог подтверждения arrive (новый) | IN_PROGRESS | — | — |  |
+| 30 | Подтверждение прибытия | WhatsApp Image 2026-12-12 at 22.22.33.jpeg | диалог подтверждения arrive (новый) | IMPLEMENTED | — | — |  |
 | 31 | Статус «На месте» | WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg | JobScreen arrived (существ.) | IMPLEMENTED | существующие | — |  |
-| 32 | Начало выполнения работ | WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg | диалог подтверждения start (новый) | IN_PROGRESS | — | — |  |
+| 32 | Начало выполнения работ | WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg | диалог подтверждения start (новый) | IMPLEMENTED | — | — |  |
 | 33 | Статус «В работе» | WhatsApp Image 2026-12-12 at 22.22.32 (2).jpeg | JobScreen in_progress (существ.) | IMPLEMENTED | существующие | — |  |
-| 34 | Информация о клиенте и связь с ним | WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg | карточка клиента в JobScreen (новый, без телефона/имени) | IN_PROGRESS | — | — | Имя/телефон клиента не отдаются Pro по доменному правилу (нет consumer identity); остаются адрес и маршрут. |
-| 35 | Возникла проблема при выполнении заказа | WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg | sheet проблемы POST /pro/jobs/{id}/problem (новый) | IN_PROGRESS | POST /pro/jobs/{id}/problem | backend: ProWorkspaceApiTest |  |
-| 36 | Запрос переноса даты и времени | WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg | sheet запроса переноса (новый) | IN_PROGRESS | POST /pro/jobs/{id}/reschedule-request | backend: ProWorkspaceApiTest |  |
-| 37 | Результат рассмотрения запроса на перенос | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | детали обращения поддержки (новый) | IN_PROGRESS | GET /pro/support-requests/{id} + сообщения | — |  |
-| 38 | Создание сметы | WhatsApp Image 2026-12-12 at 22.22.34 (3).jpeg | EstimateEditor screen (новый) | IN_PROGRESS | POST /pro/jobs/{id}/estimates (lines) | backend: EstimateApiTest + ProWorkspaceApiTest (lines) |  |
-| 39 | Добавление позиции в смету | WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg | строка редактора сметы (новый) | IN_PROGRESS | — | — |  |
-| 40 | Редактирование позиции сметы | WhatsApp Image 2026-12-12 at 22.22.35.jpeg | редактирование строки (новый) | IN_PROGRESS | — | — |  |
-| 41 | Предварительный просмотр сметы | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | preview сметы в редакторе (новый) | IN_PROGRESS | — | — |  |
-| 42 | Отправка сметы клиенту | WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg | отправка из редактора (новый) | IN_PROGRESS | — | — |  |
+| 34 | Информация о клиенте и связь с ним | WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg | карточка клиента в JobScreen (новый, без телефона/имени) | IMPLEMENTED | — | — | Имя/телефон клиента не отдаются Pro по доменному правилу (нет consumer identity); остаются адрес и маршрут. |
+| 35 | Возникла проблема при выполнении заказа | WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg | sheet проблемы POST /pro/jobs/{id}/problem (новый) | IMPLEMENTED | POST /pro/jobs/{id}/problem | backend: ProWorkspaceApiTest |  |
+| 36 | Запрос переноса даты и времени | WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg | sheet запроса переноса (новый) | IMPLEMENTED | POST /pro/jobs/{id}/reschedule-request | backend: ProWorkspaceApiTest |  |
+| 37 | Результат рассмотрения запроса на перенос | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | детали обращения поддержки (новый) | IMPLEMENTED | GET /pro/support-requests/{id} + сообщения | — |  |
+| 38 | Создание сметы | WhatsApp Image 2026-12-12 at 22.22.34 (3).jpeg | EstimateEditor screen (новый) | IMPLEMENTED | POST /pro/jobs/{id}/estimates (lines) | backend: EstimateApiTest + ProWorkspaceApiTest (lines) |  |
+| 39 | Добавление позиции в смету | WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg | строка редактора сметы (новый) | IMPLEMENTED | — | — |  |
+| 40 | Редактирование позиции сметы | WhatsApp Image 2026-12-12 at 22.22.35.jpeg | редактирование строки (новый) | IMPLEMENTED | — | — |  |
+| 41 | Предварительный просмотр сметы | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | preview сметы в редакторе (новый) | IMPLEMENTED | — | — |  |
+| 42 | Отправка сметы клиенту | WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg | отправка из редактора (новый) | IMPLEMENTED | — | — |  |
 | 43 | Ожидание согласования сметы | WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg | бейдж proposed в JobScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 44 | Смета согласована | WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg | бейдж approved (существ.) | IMPLEMENTED | существующие | — |  |
-| 45 | Смета отклонена — редактирование | WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg | новая смета после rejected (новый явный CTA) | IN_PROGRESS | — | — | Отклонённая смета финальна (доменное правило); мастер создаёт новую смету — существующий owner-сценарий. |
+| 45 | Смета отклонена — редактирование | WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg | новая смета после rejected (новый явный CTA) | IMPLEMENTED | — | — | Отклонённая смета финальна (доменное правило); мастер создаёт новую смету — существующий owner-сценарий. |
 | 46 | Фото до начала работ | WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg | PhotosSection before (существ.) | IMPLEMENTED | существующие | — |  |
 | 47 | Камера — фотографирование результата | WhatsApp Image 2026-12-12 at 22.22.36.jpeg | image_picker camera (существ.) | IMPLEMENTED | существующие | — | Камера — системный picker, не кастомная камера макета. |
 | 48 | Выбор фотографий из галереи | WhatsApp Image 2026-12-12 at 22.22.36 (1).jpeg | image_picker gallery (существ.) | IMPLEMENTED | существующие | — |  |
@@ -79,39 +79,39 @@
 | 50 | Загрузка фотографий | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | прогресс загрузки (существ.) | IMPLEMENTED | существующие | — |  |
 | 51 | Ошибка загрузки фотографии | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | ошибка+retry фото (существ.) | IMPLEMENTED | существующие | — |  |
 | 52 | Фото после выполнения работ | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | PhotosSection after (существ.) | IMPLEMENTED | существующие | — |  |
-| 53 | Итоговый отчёт о выполненной работе | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | итоговая сводка перед complete (новый) | TODO | — | — |  |
-| 54 | Подтверждение завершения заказа | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | диалог подтверждения complete (новый) | IN_PROGRESS | — | — |  |
-| 55 | Заказ успешно завершён | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | экран успеха после complete (новый) | TODO | — | — |  |
-| 56 | Календарь заказов | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | Tab Расписание: месяц (новый) | TODO | — | — | Коллажи #056/#057 — не отдельные экраны. |
-| 57 | Расписание на день | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | Tab Расписание: день (новый) | TODO | — | — |  |
-| 58 | Расписание на неделю | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | Tab Расписание: неделя (новый) | TODO | — | — |  |
+| 53 | Итоговый отчёт о выполненной работе | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | итоговая сводка перед complete (новый) | IMPLEMENTED | — | — |  |
+| 54 | Подтверждение завершения заказа | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | диалог подтверждения complete (новый) | IMPLEMENTED | — | — |  |
+| 55 | Заказ успешно завершён | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | экран успеха после complete (новый) | IMPLEMENTED | — | — |  |
+| 56 | Календарь заказов | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | Tab Расписание: месяц (новый) | IN_PROGRESS | — | — | Коллажи #056/#057 — не отдельные экраны. |
+| 57 | Расписание на день | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | Tab Расписание: день (новый) | IMPLEMENTED | — | — |  |
+| 58 | Расписание на неделю | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | Tab Расписание: неделя (новый) | IMPLEMENTED | — | — |  |
 | 59 | Мой рабочий график | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | экран графика компании read-only (новый) | TODO | — | — |  |
-| 60 | Управление доступностью | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | экран доступности (новый, API готов) | IN_PROGRESS | — | — | Рабочие дни/интервалы задаёт компания (Business); мастер меняет только свою доступность. |
-| 61 | Отзывы клиентов | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | ReviewsScreen (новый) | IN_PROGRESS | GET /pro/reviews | backend: ProWorkspaceApiTest |  |
-| 62 | Детали отзыва | WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg | детали отзыва (новый) | IN_PROGRESS | — | — |  |
-| 63 | Рейтинг мастера | WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg | блок рейтинга в профиле/me (новый) | IN_PROGRESS | GET /pro/me (published rating) | — | #063 — повреждённый дубль, пропущен. |
-| 64 | Список споров по моим заказам | WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg | DisputesScreen (новый) | IN_PROGRESS | GET /pro/disputes | backend: ProWorkspaceApiTest |  |
-| 65 | Детали спора | WhatsApp Image 2026-12-12 at 22.22.40.jpeg | детали спора+сообщения (новый) | IN_PROGRESS | GET|POST /pro/disputes/{id}/messages | — | V22 проектировал тред consumer↔Control; по плану владельца Pro — участник треда, решение остаётся за Control (V24). |
-| 66 | Профиль мастера | WhatsApp Image 2026-12-12 at 22.22.40 (5).jpeg | Tab Профиль (расширение существ.) | IN_PROGRESS | — | — |  |
-| 67 | Редактирование личных данных | WhatsApp Image 2026-12-12 at 22.22.41 (2).jpeg | экран личных данных read-only (новый) | TODO | — | — | Имя специалиста ведёт компания (Business/Control); Pro не редактирует линку и компанию. |
-| 68 | Информация о компании | WhatsApp Image 2026-12-12 at 22.22.41 (4).jpeg | экран компании из /pro/me (новый) | IN_PROGRESS | GET /pro/me | — |  |
-| 69 | Моя специализация | WhatsApp Image 2026-12-12 at 22.22.41 (3).jpeg | экран специализации read-only (новый) | TODO | — | — | В модели специалиста нет специализаций/навыков: экран read-only из данных компании, не выдумываем. |
-| 70 | Настройки приложения | WhatsApp Image 2026-12-12 at 22.22.42.jpeg | секция настроек профиля (существ. частично) | IN_PROGRESS | — | — |  |
+| 60 | Управление доступностью | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | экран доступности (новый, API готов) | IMPLEMENTED | — | — | Рабочие дни/интервалы задаёт компания (Business); мастер меняет только свою доступность. |
+| 61 | Отзывы клиентов | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | ReviewsScreen (новый) | IMPLEMENTED | GET /pro/reviews | backend: ProWorkspaceApiTest |  |
+| 62 | Детали отзыва | WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg | детали отзыва (новый) | IMPLEMENTED | — | — |  |
+| 63 | Рейтинг мастера | WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg | блок рейтинга в профиле/me (новый) | IMPLEMENTED | GET /pro/me (published rating) | — | #063 — повреждённый дубль, пропущен. |
+| 64 | Список споров по моим заказам | WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg | DisputesScreen (новый) | IMPLEMENTED | GET /pro/disputes | backend: ProWorkspaceApiTest |  |
+| 65 | Детали спора | WhatsApp Image 2026-12-12 at 22.22.40.jpeg | детали спора+сообщения (новый) | IMPLEMENTED | GET|POST /pro/disputes/{id}/messages | — | V22 проектировал тред consumer↔Control; по плану владельца Pro — участник треда, решение остаётся за Control (V24). |
+| 66 | Профиль мастера | WhatsApp Image 2026-12-12 at 22.22.40 (5).jpeg | Tab Профиль (расширение существ.) | IMPLEMENTED | — | — |  |
+| 67 | Редактирование личных данных | WhatsApp Image 2026-12-12 at 22.22.41 (2).jpeg | экран личных данных read-only (новый) | IMPLEMENTED | — | — | Имя специалиста ведёт компания (Business/Control); Pro не редактирует линку и компанию. |
+| 68 | Информация о компании | WhatsApp Image 2026-12-12 at 22.22.41 (4).jpeg | экран компании из /pro/me (новый) | IMPLEMENTED | GET /pro/me | — |  |
+| 69 | Моя специализация | WhatsApp Image 2026-12-12 at 22.22.41 (3).jpeg | экран специализации read-only (новый) | IMPLEMENTED | — | — | В модели специалиста нет специализаций/навыков: экран read-only из данных компании, не выдумываем. |
+| 70 | Настройки приложения | WhatsApp Image 2026-12-12 at 22.22.42.jpeg | секция настроек профиля (существ. частично) | IMPLEMENTED | — | — |  |
 | 71 | Выбор языка | WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg | выбор языка (существ. сегменты) | IMPLEMENTED | существующие | — |  |
 | 72 | Выбор темы | WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg | выбор темы (существ. сегменты) | IMPLEMENTED | существующие | — |  |
-| 73 | Безопасность аккаунта | WhatsApp Image 2026-12-12 at 22.22.41.jpeg | экран безопасности (новый) | TODO | — | — | Пароли/2FA — Keycloak; приложение не хранит пароль. |
-| 74 | Управление Passkey | WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg | экран Passkey (новый) | TODO | — | — | Passkey — возможности zangar_identity/Keycloak; экран не имитирует ключи при отсутствии API. |
-| 75 | Активные устройства | WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg | экран активных устройств (новый) | TODO | — | — | Список устройств — только если SDK даст сессии; иначе честное состояние текущей сессии. |
-| 76 | Помощь и поддержка | WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg | экран помощи (новый) | TODO | — | — |  |
-| 77 | Создание обращения | WhatsApp Image 2026-12-12 at 22.22.42 (5).jpeg | создание обращения (новый) | IN_PROGRESS | PUT /pro/support-requests/{id} | backend: ProWorkspaceApiTest |  |
-| 78 | Мои обращения | WhatsApp Image 2026-12-12 at 22.22.43.jpeg | список обращений (новый) | IN_PROGRESS | GET /pro/support-requests | — |  |
-| 79 | Детали обращения | WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg | детали обращения+сообщения (новый) | IN_PROGRESS | GET /pro/support-requests/{id}/messages | — |  |
-| 80 | Подтверждение выхода из аккаунта | WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg | диалог подтверждения выхода (новый) | TODO | — | — |  |
-| 81 | Нет назначенных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | empty state сегмента Новые (новый) | TODO | — | — |  |
+| 73 | Безопасность аккаунта | WhatsApp Image 2026-12-12 at 22.22.41.jpeg | экран безопасности (новый) | IMPLEMENTED | — | — | Пароли/2FA — Keycloak; приложение не хранит пароль. |
+| 74 | Управление Passkey | WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg | экран Passkey (новый) | IMPLEMENTED | — | — | Passkey — возможности zangar_identity/Keycloak; экран не имитирует ключи при отсутствии API. |
+| 75 | Активные устройства | WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg | экран активных устройств (новый) | IMPLEMENTED | — | — | Список устройств — только если SDK даст сессии; иначе честное состояние текущей сессии. |
+| 76 | Помощь и поддержка | WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg | экран помощи (новый) | IMPLEMENTED | — | — |  |
+| 77 | Создание обращения | WhatsApp Image 2026-12-12 at 22.22.42 (5).jpeg | создание обращения (новый) | IMPLEMENTED | PUT /pro/support-requests/{id} | backend: ProWorkspaceApiTest |  |
+| 78 | Мои обращения | WhatsApp Image 2026-12-12 at 22.22.43.jpeg | список обращений (новый) | IMPLEMENTED | GET /pro/support-requests | — |  |
+| 79 | Детали обращения | WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg | детали обращения+сообщения (новый) | IMPLEMENTED | GET /pro/support-requests/{id}/messages | — |  |
+| 80 | Подтверждение выхода из аккаунта | WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg | диалог подтверждения выхода (новый) | IMPLEMENTED | — | — |  |
+| 81 | Нет назначенных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | empty state сегмента Новые (новый) | IMPLEMENTED | — | — |  |
 | 82 | Нет активных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg | empty state Активные (существ.) | IMPLEMENTED | существующие | — |  |
 | 83 | История заказов пуста | WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg | empty state История (существ.) | IMPLEMENTED | существующие | — |  |
 | 84 | Нет уведомлений | WhatsApp Image 2026-12-12 at 22.22.44 (4).jpeg | empty notifications (существ.) | IMPLEMENTED | существующие | — |  |
-| 85 | Нет отзывов | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | empty отзывов (новый) | TODO | — | — |  |
+| 85 | Нет отзывов | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | empty отзывов (новый) | IMPLEMENTED | — | — |  |
 | 86 | Нет подключения к интернету | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | offline state (ZOfflineState, новый в местах) | IN_PROGRESS | — | — |  |
 | 87 | Ошибка сервера | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | error state (существ.) | IMPLEMENTED | существующие | — |  |
 | 88 | Skeleton UI | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | ZSkeleton (существ.) | IMPLEMENTED | существующие | — |  |
@@ -215,6 +215,16 @@
 | 81 | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | #093 |  |
 | 88 | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | #094 |  |
 | 87 | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | #095 |  |
+
+## Flutter-срез (PR pro ui)
+
+- Оболочка 4 вкладки (Главная/Заказы/Расписание/Профиль), уведомления за колокольчиком с бейджем непрочитанных.
+- Dashboard: приветствие из /pro/me, доступность (optimistic + rollback), сводка сегодня, ближайший заказ, баннер нового назначения; состояния ожидания подключения и деактивации.
+- Заказы: сегменты Все/Новые/Активные/История со счётчиками, поиск + период (фильтр-sheet), отменённые видны в Истории.
+- Заказ: подтверждения всех действий, экран успеха после complete, баннер отмены, итоги перед завершением (счётчики фото + согласованная смета), строками смета в редакторе (service/material, qty, единица, цена), запрос переноса и репорт проблемы.
+- Расписание: неделя/день по своим заказам + доступность + честная заметка про корпоративный график (Pro его не читает и не меняет).
+- Профиль: серверный заголовок (рейтинг/отзывы/завершённые), отзывы, споры (тред, решение за Control), поддержка (создание/список/тред), компания и личные данные read-only, специализация read-only (в модели нет поля), безопасность/Passkey/устройства — честные инфо-экраны без выдуманных ключей/сессий (SDK не даёт API), помощь-FAQ, выход с подтверждением.
+- Тесты: flutter analyze чист; 48 widget/unit тестов (2 пропуска по умолчанию оптин), включая новый workspace_test (дашборд/доступность/состояния аккаунта/фильтр/расписание/отзывы/споры/поддержка) и обновлённые сценарии сметы/подтверждений.
 
 ## Скриншоты
 
