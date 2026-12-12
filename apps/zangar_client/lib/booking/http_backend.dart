@@ -8,6 +8,7 @@ import '../checkout/checkout_api.dart';
 import '../disputes/threads_api.dart';
 import '../favorites/favorites_api.dart';
 import '../search/search_api.dart';
+import '../security/security_api.dart';
 import '../search/search_models.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
@@ -43,7 +44,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -228,6 +229,35 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
           favorite: j['favorite'] as bool,
         ),
     ];
+  }
+
+  // ---- account security: own sessions and credentials (API 1.33.0) ---------------------------------------------------
+
+  @override
+  Future<List<SecuritySession>> sessions() async {
+    final list = await _json(() => _get(_u('/api/v1/me/security/sessions'))) as List<dynamic>;
+    return [for (final j in list.cast<Map<String, dynamic>>()) SecuritySession.fromJson(j)];
+  }
+
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/security/sessions/$sessionId'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
+
+  @override
+  Future<void> deleteOtherSessions() async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/security/sessions'))..headers['Accept'] = 'application/json', ok: const {200, 204});
+  }
+
+  @override
+  Future<List<SecurityCredential>> credentials() async {
+    final list = await _json(() => _get(_u('/api/v1/me/security/credentials'))) as List<dynamic>;
+    return [for (final j in list.cast<Map<String, dynamic>>()) SecurityCredential.fromJson(j)];
+  }
+
+  @override
+  Future<void> deleteCredential(String credentialId) async {
+    await _json(() => http.Request('DELETE', _u('/api/v1/me/security/credentials/$credentialId'))..headers['Accept'] = 'application/json', ok: const {200, 204});
   }
 
   // ---- full-screen search: services (with sort), masters, companies (API 1.30.0) ------------------------------------
