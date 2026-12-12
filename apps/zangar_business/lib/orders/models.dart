@@ -1,3 +1,16 @@
+import 'dart:async';
+
+/// True when a failure is a connection problem (timeout / socket) rather than a server answer,
+/// so screens can show the honest offline state instead of a generic server error.
+bool isOfflineError(Object error) {
+  if (error is TimeoutException) return true;
+  final text = error.toString();
+  return text.contains('SocketException') ||
+      text.contains('Failed host lookup') ||
+      text.contains('Connection refused') ||
+      text.contains('Network is unreachable');
+}
+
 /// Server state machine as the business sees it (services/home-services/api/openapi.yaml, `PartnerBookingRequest`).
 /// The app never sets a status itself: it calls an action and shows what the server answers.
 enum OrderStatus { pending, confirmed, declined, cancelled, assigned, accepted, enRoute, arrived, inProgress, completed }

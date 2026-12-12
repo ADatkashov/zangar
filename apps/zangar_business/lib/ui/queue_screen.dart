@@ -42,11 +42,43 @@ class QueueScreen extends StatefulWidget {
   State<QueueScreen> createState() => _QueueScreenState();
 }
 
+enum _OrderFilter { all, newOrders, active, completed, cancelled }
+
 class _QueueScreenState extends State<QueueScreen> {
   List<Order>? _orders;
   Object? _error;
   bool _loading = true;
   bool _working = false;
+  _OrderFilter _filter = _OrderFilter.all;
+  String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ?? _filter) {
+        _OrderFilter.all => true,
+        _OrderFilter.newOrders => order.status == OrderStatus.pending,
+        _OrderFilter.active => order.isOpen && order.status != OrderStatus.pending,
+        _OrderFilter.completed => order.status == OrderStatus.completed,
+        _OrderFilter.cancelled =>
+          order.status == OrderStatus.cancelled || order.status == OrderStatus.declined,
+      };
+
+  int _filterCount(List<Order> orders, _OrderFilter filter) =>
+      orders.where((o) => _matchesFilter(o, filter)).length;
+
+  bool _matchesQuery(Order order) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return order.orderNumber.toLowerCase().contains(q) ||
+        order.serviceTitle.toLowerCase().contains(q) ||
+        order.address.toLowerCase().contains(q) ||
+        (order.specialistName?.toLowerCase().contains(q) ?? false);
+  }
 
   @override
   void initState() {
@@ -191,7 +223,54 @@ class _QueueScreenState extends State<QueueScreen> {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
+          if (_orders != null && _orders!.isNotEmpty) _filters(s),
           Expanded(child: _body(s)),
+        ],
+      ),
+    );
+  }
+
+  Widget _filters(Strings s) {
+    final orders = _orders!;
+    final labels = {
+      _OrderFilter.all: s['orderTabAll'],
+      _OrderFilter.newOrders: s['orderTabNew'],
+      _OrderFilter.active: s['orderTabActive'],
+      _OrderFilter.completed: s['orderTabCompleted'],
+      _OrderFilter.cancelled: s['orderTabCancelled'],
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('orders-search'),
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              hintText: s['ordersSearchHint'],
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final filter in _OrderFilter.values) ...[
+                  FilterChip(
+                    key: Key('orders-filter-${filter.name}'),
+                    label: Text('${labels[filter]} (${_filterCount(orders, filter)})'),
+                    selected: _filter == filter,
+                    onSelected: (_) => setState(() => _filter = filter),
+                  ),
+                  const SizedBox(width: ZSpace.xs),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -212,6 +291,15 @@ class _QueueScreenState extends State<QueueScreen> {
     }
     final e = _error;
     if (e != null && _orders == null) {
+      if (isOfflineError(e)) {
+        return ZOfflineState(
+          key: const Key('queue-offline'),
+          title: s['offlineTitle'],
+          message: s['offlineBody'],
+          retryLabel: s['retry'],
+          onRetry: _load,
+        );
+      }
       if (e is OrdersApiException && e.notPartner) {
         return ZStateView(
           key: const Key('not-linked'),
@@ -242,13 +330,23 @@ class _QueueScreenState extends State<QueueScreen> {
         onAction: _load,
       );
     }
+    final visible = orders.where((o) => _matchesFilter(o) && _matchesQuery(o)).toList();
+    if (visible.isEmpty) {
+      return ZEmptyState(
+        key: const Key('orders-no-results'),
+        title: s['ordersNoFilterResults'],
+        message: s['ordersNoFilterBody'],
+        actionLabel: s['refresh'],
+        onAction: _load,
+      );
+    }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
         padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: orders.length,
+        itemCount: visible.length,
         separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-        itemBuilder: (context, i) => _orderCard(s, orders[i]),
+        itemBuilder: (context, i) => _orderCard(s, visible[i]),
       ),
     );
   }

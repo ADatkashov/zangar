@@ -122,6 +122,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
             );
           }
           if (snapshot.hasError || data == null) {
+            if (snapshot.error != null && isOfflineError(snapshot.error!)) {
+              return ZOfflineState(
+                key: const Key('overview-offline'),
+                title: s['offlineTitle'],
+                message: s['offlineBody'],
+                retryLabel: s['retry'],
+                onRetry: _refresh,
+              );
+            }
             return ZErrorState(
               title: s['overviewFailed'],
               message: s['loadFailedBody'],
@@ -135,6 +144,14 @@ class _OverviewScreenState extends State<OverviewScreen> {
           final active = data.orders.where((order) => order.isOpen && !order.canDecide);
           final completed = data.orders.where((order) => order.status == OrderStatus.completed);
           final available = data.team.where((person) => person.linked && person.active && person.available);
+          final now = DateTime.now();
+          final todayOrders = data.orders
+              .where((order) => order.slot.year == now.year && order.slot.month == now.month && order.slot.day == now.day)
+              .length;
+          final needAssignment = data.orders
+              .where((order) => order.status == OrderStatus.confirmed && order.specialistId == null)
+              .length;
+          final needAttention = pending.length + needAssignment;
 
           return RefreshIndicator(
             onRefresh: _refresh,
@@ -142,6 +159,44 @@ class _OverviewScreenState extends State<OverviewScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(ZSpace.md),
               children: [
+                Text(s['homeGreeting'], style: theme.textTheme.titleLarge),
+                const SizedBox(height: ZSpace.sm),
+                Text(s['homeQuickActions'], style: theme.textTheme.titleMedium),
+                const SizedBox(height: ZSpace.sm),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final width = (bounds.maxWidth - ZSpace.sm) / 2;
+                    return Wrap(
+                      spacing: ZSpace.sm,
+                      runSpacing: ZSpace.sm,
+                      children: [
+                        _quickAction(context, width, Icons.add_circle_outline, s['qaAddService'], const Key('qa-add-service'), widget.openServices),
+                        _quickAction(
+                          context,
+                          width,
+                          Icons.calendar_month_outlined,
+                          s['qaSchedule'],
+                          const Key('qa-schedule'),
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => ScheduleScreen(api: widget.api)),
+                          ),
+                        ),
+                        _quickAction(context, width, Icons.groups_outlined, s['team'], const Key('qa-team'), widget.openTeam),
+                        _quickAction(
+                          context,
+                          width,
+                          Icons.insights_outlined,
+                          s['todayTitle'],
+                          const Key('qa-today'),
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => TodayScreen(api: widget.api)),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: ZSpace.lg),
                 Text(s['organizationServices'], style: theme.textTheme.titleLarge),
                 const SizedBox(height: ZSpace.sm),
                 Align(
@@ -163,6 +218,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
                       _metric(context, s['newRequests'], pending.length),
                       _metric(context, s['activeOrders'], active.length),
                       _metric(context, s['completedOrders'], completed.length),
+                      _metric(context, s['ordersToday'], todayOrders),
+                      _metric(context, s['ordersNeedAssignment'], needAssignment),
+                      _metric(context, s['ordersNeedAttention'], needAttention),
                     ],
                   ),
                 ),
@@ -222,6 +280,26 @@ class _OverviewScreenState extends State<OverviewScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _quickAction(BuildContext context, double width, IconData icon, String label, Key key, VoidCallback onTap) {
+    final colors = ZangarColors.of(context);
+    return ZCard(
+      key: key,
+      onTap: onTap,
+      padding: const EdgeInsets.all(ZSpace.sm),
+      child: SizedBox(
+        width: width - ZSpace.md - ZSpace.sm,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: colors.primary),
+            const SizedBox(height: ZSpace.xs),
+            Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ),
       ),
     );
   }
