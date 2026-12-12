@@ -12,7 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -21,7 +20,6 @@ import tools.jackson.databind.ObjectMapper;
  * is for development and light use; production load points {@code zangar.geo.router-url} at a self-hosted OSRM built from the
  * Kazakhstan extract. Failures are reported as 502, never as an empty route.
  */
-@Component
 class OsrmRouteProvider implements RouteProvider {
     private static final Logger log = LoggerFactory.getLogger(OsrmRouteProvider.class);
     private static final int CACHE_SIZE = 500;

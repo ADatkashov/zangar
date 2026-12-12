@@ -28,6 +28,12 @@ zangar:
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
   payments:
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
+  geo:
+    # No kunde-* keys here on purpose: the custom providers activate only when the properties are PRESENT
+    # (env ZANGAR_GEO_KUNDE_SEARCH_URL / ZANGAR_GEO_KUNDE_ROUTING_URL set to the KUNDE Maps platform URLs).
+    # Absent = public OSM providers (Nominatim/OSRM demo, DEV only) — see ADR-010.
+    base-url: ${ZANGAR_GEO_BASE_URL:https://nominatim.openstreetmap.org}
+    router-url: ${ZANGAR_GEO_ROUTER_URL:https://router.project-osrm.org}
 management:
   endpoints:
     web:
