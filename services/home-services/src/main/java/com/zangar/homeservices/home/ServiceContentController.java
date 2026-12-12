@@ -41,6 +41,31 @@ class ServiceContentController {
         return images.prepare("catalog/services/" + id + "/gallery", spec);
     }
 
+    /** One gallery row as the owning partner sees it, including hidden rows (available=false) so they can be told apart. */
+    record GalleryView(UUID id, String url, String revision, int order, boolean available) {}
+
+    /** The own gallery in display order: confirmed uploads only (a reservation alone never becomes a row). */
+    @GetMapping("/partner/services/{id}/gallery")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<GalleryView> gallery(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        images.ownOffer(images.partnerOf(jwt), id);
+        return jdbc.sql("SELECT id, image_key, revision, sort_order, available FROM service_offer_image WHERE offer_id = :o ORDER BY sort_order, id")
+                .param("o", id)
+                .query((rs, i) -> new GalleryView(rs.getObject(1, UUID.class), images.imageUrl(rs.getString(2)), rs.getString(3), rs.getInt(4), rs.getBoolean(5))).list();
+    }
+
+    /** Hides one gallery image without deleting it (the same soft-hide the catalog read side honours). Idempotent. */
+    @DeleteMapping("/partner/services/{id}/gallery/{imageId}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @Transactional
+    ResponseEntity<Void> galleryRemove(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID imageId) {
+        images.ownOffer(images.partnerOf(jwt), id);
+        int updated = jdbc.sql("UPDATE service_offer_image SET available = false WHERE id = :i AND offer_id = :o")
+                .param("i", imageId).param("o", id).update();
+        if (updated == 0) throw new ApiException(HttpStatus.NOT_FOUND, "gallery_image_not_found", "Gallery image not found");
+        return ResponseEntity.noContent().build();
+    }
+
     /** Idempotent per revision: confirming the same upload twice keeps one gallery row. New images go to the end of the gallery. */
     @PostMapping("/partner/services/{id}/gallery/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
