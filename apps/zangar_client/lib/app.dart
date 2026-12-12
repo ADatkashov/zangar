@@ -10,6 +10,8 @@ import 'checkout/checkout_api.dart';
 import 'checkout/location.dart';
 import 'checkout/photo_io.dart';
 import 'checkout/scope.dart';
+import 'disputes/scope.dart';
+import 'disputes/threads_api.dart';
 import 'orders/orders_api.dart';
 import 'orders/orders_controller.dart';
 import 'orders/scope.dart';
@@ -41,6 +43,7 @@ class ZangarApp extends StatefulWidget {
     this.details,
     this.checkout,
     this.orders,
+    this.threads,
     this.ordersPoll,
     this.picker,
     this.uploader,
@@ -73,6 +76,9 @@ class ZangarApp extends StatefulWidget {
 
   /// Orders list, history and review. Defaults to [api] when it implements [OrdersApi] (the real backend does).
   final OrdersApi? orders;
+
+  /// Dispute/support threads. Defaults to [api] when it implements [ThreadsApi] (the real backend does).
+  final ThreadsApi? threads;
 
   /// How often the orders screens refresh themselves (tests pass [Duration.zero] to switch polling off).
   final Duration? ordersPoll;
@@ -159,14 +165,17 @@ class _ZangarAppState extends State<ZangarApp> {
               api: _ordersApi,
               controller: _orders,
               detailPoll: widget.ordersPoll ?? const Duration(seconds: 15),
-              child: CheckoutScope(
+              child: ThreadsScope(
+                api: widget.threads ?? (widget.api is ThreadsApi ? widget.api as ThreadsApi : const NotConnectedBackend()),
+                child: CheckoutScope(
               api: widget.checkout ?? (widget.api is CheckoutApi ? widget.api as CheckoutApi : const NotConnectedBackend()),
               picker: _picker,
               uploader: _uploader,
               location: widget.location ?? const SystemLocationSource(),
               mapBuilder: widget.mapBuilder ?? osmAddressMap,
               child: child!,
-            ),
+                ),
+              ),
             ),
           ),
         ),

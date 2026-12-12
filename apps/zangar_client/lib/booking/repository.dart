@@ -1,4 +1,5 @@
 import '../checkout/checkout_api.dart';
+import '../disputes/threads_api.dart';
 import '../home/home_api.dart';
 import '../home/home_models.dart';
 import '../service_details/details_api.dart';
@@ -45,7 +46,7 @@ abstract interface class BookingApi {
 
 /// Wired into the real app until the backend contract exists: every call reports the missing contract honestly
 /// (the UI shows the "service not connected" state), and no sample data is invented.
-class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CheckoutApi, OrdersApi {
+class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CheckoutApi, OrdersApi, ThreadsApi {
   const NotConnectedBackend();
   static const _e = ContractUnavailable('no booking API in this environment');
 
@@ -135,4 +136,16 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, Servic
   Future<void> deleteReviewPhoto(String id) async => throw _e;
   @override
   Future<String> reviewPhotoUrl(String orderId, String photoId) async => throw _e;
+  @override
+  Future<List<ThreadMessage>> threadMessages(ThreadRef ref) async => throw _e;
+  @override
+  Future<ThreadMessage> postThreadMessage(ThreadRef ref, {required String id, required String body, List<String> photoIds = const []}) async => throw _e;
+  @override
+  Future<String> cancelDispute(String bookingId, String disputeId) async => throw _e;
+  @override
+  Future<PhotoTicket> reserveThreadPhoto(ThreadRef ref, String contentType, int sizeBytes) async => throw _e;
+  @override
+  Future<void> confirmThreadPhoto(ThreadRef ref, String photoId) async => throw _e;
+  @override
+  Future<String> threadPhotoUrl(ThreadRef ref, String photoId) async => throw _e;
 }

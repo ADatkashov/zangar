@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../disputes/thread_screens.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatTime;
 import '../ui/theme.dart';
@@ -42,6 +43,12 @@ class _SupportScreenState extends State<SupportScreen> {
         SupportCategory.app => s['supportCatApp'],
         SupportCategory.other => s['supportCatOther'],
       };
+
+  Future<void> _openThread(SupportRequest r) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SupportThreadScreen(request: r)));
+    // A reply in the thread reopens the request server-side; reload the mirrored status.
+    if (mounted) ShellScope.of(context).support.load();
+  }
 
   Future<void> _send() async {
     final s = Strings.of(context);
@@ -138,9 +145,12 @@ class _SupportScreenState extends State<SupportScreen> {
             for (final r in center.items)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: ZCard(
+                child: InkWell(
                   key: Key('support-request-${r.id}'),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  onTap: () => _openThread(r),
+                  borderRadius: BorderRadius.circular(12),
+                  child: ZCard(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text(_categoryLabel(s, r.category), style: text.titleMedium)),
                       Text(r.answered ? s['supportAnswered'] : s['supportOpen'], style: text.labelMedium?.copyWith(color: r.answered ? z.primary : z.muted)),
@@ -153,7 +163,8 @@ class _SupportScreenState extends State<SupportScreen> {
                       Text(s['supportReply'], style: text.labelLarge),
                       Text(r.reply!, key: Key('support-reply-${r.id}')),
                     ],
-                  ]),
+                    ]),
+                  ),
                 ),
               ),
           ],

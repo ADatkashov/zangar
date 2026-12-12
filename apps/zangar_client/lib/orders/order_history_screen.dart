@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show networkImage;
+import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
@@ -136,6 +137,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
 
+  Future<void> _openDisputeThread(OrderDetailData d) async {
+    final dispute = d.dispute;
+    if (dispute == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => DisputeThreadScreen(bookingId: d.card.id, dispute: dispute, orderNumber: d.card.orderNumber, serviceTitle: d.card.serviceTitle),
+    ));
+    if (mounted) unawaited(_ctl!.load(silent: true));
+  }
+
   Future<void> _openPayment(OrderDetailData d) async {
     final api = OrdersScope.of(context).api;
     final paymentsApi = api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
@@ -218,7 +228,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       _ServiceCard(order: o),
       if (d.master != null) _MasterRow(master: d.master!),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
-        _CompletionBlock(detail: d, busy: ctl.busy, onConfirm: () => _confirm(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d)),
+        _CompletionBlock(detail: d, busy: ctl.busy, onConfirm: () => _confirm(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), onDisputeThread: () => _openDisputeThread(d)),
       OrderSectionTitle(s['orHEvents']),
       _Timeline(events: d.events, current: !terminal),
       OrderSectionTitle(s['orHPhotos']),
@@ -352,13 +362,14 @@ class _MasterRow extends StatelessWidget {
 }
 
 class _CompletionBlock extends StatelessWidget {
-  const _CompletionBlock({required this.detail, required this.busy, required this.onConfirm, required this.onDispute, required this.onEstimate, required this.onPay});
+  const _CompletionBlock({required this.detail, required this.busy, required this.onConfirm, required this.onDispute, required this.onEstimate, required this.onPay, required this.onDisputeThread});
   final OrderDetailData detail;
   final bool busy;
   final VoidCallback onConfirm;
   final VoidCallback onDispute;
   final VoidCallback onEstimate;
   final VoidCallback onPay;
+  final VoidCallback onDisputeThread;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -373,7 +384,25 @@ class _CompletionBlock extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (a.estimatePending) Padding(padding: EdgeInsets.only(bottom: u(14)), child: GradientPill(key: const Key('history-estimate'), label: s['orHEstimate'], compact: true, onPressed: onEstimate)),
           if (detail.completionConfirmedAt != null) Text(s['orHConfirmed'], key: const Key('history-confirmed'), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink)),
-          if (detail.dispute != null && detail.dispute!.status == 'open') Text(s['orHDisputeOpen'], key: const Key('history-dispute-open'), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink)),
+          if (detail.dispute != null) ...[
+            if (detail.completionConfirmedAt != null || detail.actions.confirmCompletion || detail.actions.dispute || detail.actions.estimatePending) SizedBox(height: u(6)),
+            Text(
+              switch (detail.dispute!.status) {
+                'resolved' => s['fbDisputeResolved'],
+                'rejected' => s['fbDisputeRejected'],
+                'cancelled' => s['fbDisputeCancelled'],
+                _ => s['orHDisputeOpen'],
+              },
+              key: const Key('history-dispute-state'),
+              style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink),
+            ),
+            SizedBox(height: u(14)),
+            ZSoftButton(
+              buttonKey: Key(detail.dispute!.status == 'open' ? 'history-dispute-open' : 'history-dispute-thread'),
+              label: s['thOpenThread'],
+              onPressed: onDisputeThread,
+            ),
+          ],
           if (a.confirmCompletion) ...[
             SizedBox(height: u(6)),
             GradientPill(key: const Key('history-confirm'), label: s['orHConfirm'], compact: true, busy: busy, onPressed: onConfirm),

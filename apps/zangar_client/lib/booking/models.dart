@@ -185,7 +185,7 @@ class OrderReview {
 
 enum DisputeReason { price, quality, noShow, damage, other }
 
-enum DisputeStatus { open, resolved, rejected }
+enum DisputeStatus { open, resolved, rejected, cancelled }
 
 /// A complaint about a completed order. The status and resolution are whatever Control decided; the app never sets them.
 class Dispute {
