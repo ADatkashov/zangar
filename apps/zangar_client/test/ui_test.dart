@@ -150,6 +150,14 @@ void main() {
     await t.tap(find.byKey(const Key('logout')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('logout-confirm')));
+    // The SDK sign-out hops through fake-async microtasks: give it real time to land (like the fallback test).
+    for (var i = 0; i < 12; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.pump();
+    }
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('logged-out')), findsOneWidget);
+    await t.tap(find.byKey(const Key('logged-out-signin')));
     await settle(t);
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
     expect(h.idp.logoutCount, 1);

@@ -279,6 +279,9 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('logout-confirm')));
       await pause(t);
+      expect(find.byKey(const Key('logged-out')), findsOneWidget);
+      await t.tap(find.byKey(const Key('logged-out-signin')));
+      await pause(t);
       expect(find.byKey(const Key('phone-field')), findsOneWidget);
       expect(h.controller.phase, isNot(SignInPhase.signedIn));
       expect(book.items, isEmpty);

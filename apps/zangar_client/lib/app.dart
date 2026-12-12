@@ -117,6 +117,17 @@ class _ZangarAppState extends State<ZangarApp> {
   }
 
   @override
+  void didUpdateWidget(ZangarApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      // The harness (and any future controller swap) must not leave _onAuth listening to the old session.
+      oldWidget.controller.removeListener(_onAuth);
+      widget.controller.addListener(_onAuth);
+      _phase = widget.controller.phase;
+    }
+  }
+
+  @override
   void dispose() {
     widget.controller.removeListener(_onAuth);
     _orders.dispose();
