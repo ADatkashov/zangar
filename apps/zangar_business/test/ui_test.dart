@@ -221,20 +221,26 @@ void main() {
     expect(find.text('Новый мастер'), findsOneWidget);
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-name')), findsOneWidget); // the card opens the employee profile
+    await t.tap(find.byKey(const Key('employee-edit')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-available')));
     await t.pump();
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:false'));
     expect(find.text('Не на смене'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
     api.updateError = const OrdersApiException(409, 'has_live_jobs');
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('specialist-active')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.ensureVisible(find.byKey(const Key('employee-toggle')));
+    await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('specialist-error')), findsOneWidget);
+    await t.tap(find.byKey(const Key('employee-toggle-confirm')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-error')), findsOneWidget);
     expect(find.textContaining('текущие заказы'), findsWidgets);
   });
 

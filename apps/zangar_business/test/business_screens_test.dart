@@ -1,0 +1,241 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/services/services_api.dart';
+import 'package:zangar_business/ui/employee_screen.dart';
+import 'package:zangar_business/ui/service_categories_screen.dart';
+import 'package:zangar_business/ui/today_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import 'services_test.dart' show FakeServices;
+import 'ui_test.dart' show FakeApi, erlan;
+
+Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false}) => Order(
+      id: id,
+      status: status,
+      serviceTitle: 'Электрик',
+      slot: slot,
+      street: 'Абая 10',
+      apartment: '25',
+      version: 1,
+      specialistId: specialist,
+      specialistName: specialist == null ? null : 'Ерлан',
+      serviceId: 'svc1',
+      orderNumber: number,
+      urgent: urgent,
+    );
+
+OfferService categoryOffer({required String id, String? category}) => OfferService(
+      id: id,
+      title: 'Электрик',
+      summary: 'На дом',
+      priceFrom: 8000,
+      masterName: 'Ерлан',
+      included: const ['Выезд'],
+      workStart: '09:00',
+      workEnd: '13:00',
+      slotMinutes: 60,
+      active: true,
+      categoryId: category,
+    );
+
+/// Records the category the form sends, so the prefill from the category list is proven end-to-end.
+class CategoryAwareServices extends FakeServices {
+  CategoryAwareServices(super.items);
+  final created = <String?>[];
+  @override
+  Future<OfferService> create(OfferInput input) {
+    created.add(input.categoryId);
+    return super.create(input);
+  }
+}
+
+Future<void> pumpScreen(WidgetTester t, Widget child, {Size size = const Size(400, 900), double textScale = 1, String lang = 'ru', Brightness brightness = Brightness.light}) async {
+  t.view.physicalSize = size * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  t.platformDispatcher.platformBrightnessTestValue = brightness;
+  addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+  t.platformDispatcher.localesTestValue = [Locale(lang)];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: zangarLightTheme(),
+    darkTheme: zangarDarkTheme(),
+    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    localeResolutionCallback: (l, supported) => supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
+    home: child,
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  final today = DateTime(2026, 12, 8, 12);
+
+  testWidgets('today: real counters, completion rate and the orders that need a decision', (t) async {
+    final api = FakeApi([
+      job(OrderStatus.pending, id: 'new', slot: DateTime(2026, 12, 8, 10), number: 'Z-100001', urgent: true),
+      job(OrderStatus.confirmed, id: 'unassigned', slot: DateTime(2026, 12, 8, 11)),
+      job(OrderStatus.confirmed, id: 'assigned', slot: DateTime(2026, 12, 8, 12), specialist: 'sp1'),
+      job(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 8, 13), specialist: 'sp1'),
+      job(OrderStatus.cancelled, id: 'gone', slot: DateTime(2026, 12, 8, 14)),
+      job(OrderStatus.pending, id: 'tomorrow', slot: DateTime(2026, 12, 9, 10)),
+    ]);
+    await pumpScreen(t, TodayScreen(api: api, now: today));
+
+    expect(find.text('8 дек, вт'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('today-orders-count'))).data, '5');
+    expect(t.widget<Text>(find.byKey(const Key('today-completion'))).data, '20%');
+    expect(find.descendant(of: find.byKey(const Key('today-in-work')), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('today-waiting')), matching: find.text('1')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('today-completed')), matching: find.text('1')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('today-cancelled')), matching: find.text('1')), findsOneWidget);
+    // Only the unconfirmed request and the confirmed one without a specialist need a decision; tomorrow is not today.
+    expect(find.byKey(const Key('today-attention-new')), findsOneWidget);
+    expect(find.text('Требуют внимания (2)'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('today-attention-unassigned')), 200);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('today-attention-unassigned')), findsOneWidget);
+    expect(find.byKey(const Key('today-attention-assigned')), findsNothing);
+    expect(find.byKey(const Key('today-attention-tomorrow')), findsNothing);
+
+    await t.tap(find.byKey(const Key('today-attention-unassigned')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('action-assign')), findsOneWidget);
+  });
+
+  testWidgets('today: an empty day is explicit and a failed load retries', (t) async {
+    final api = FakeApi([])..listError = const OrdersApiException(502, 'http_502');
+    await pumpScreen(t, TodayScreen(api: api, now: today));
+    expect(find.byKey(const Key('today-error')), findsOneWidget);
+    api.listError = null;
+    await t.tap(find.text('Повторить'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('today-empty')), findsOneWidget);
+  });
+
+  testWidgets('employee: profile, the specialist orders with real tab counts, and deactivate/activate through the server', (t) async {
+    final api = FakeApi([
+      job(OrderStatus.confirmed, id: 'active', slot: DateTime(2026, 12, 8, 10), specialist: 'sp1', number: 'Z-100002'),
+      job(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 7, 10), specialist: 'sp1'),
+      job(OrderStatus.pending, id: 'other', slot: DateTime(2026, 12, 8, 11), specialist: 'sp2'),
+    ]);
+    await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
+
+    expect(find.byKey(const Key('employee-name')), findsOneWidget);
+    expect(find.text('Ерлан'), findsOneWidget);
+    expect(find.text('Аккаунт привязан'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('employee-orders')));
+    await t.pumpAndSettle();
+    for (final label in ['Все (2)', 'Активные (1)', 'Завершённые (1)', 'Отменённые (0)']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
+    expect(find.byKey(const Key('employee-order-other')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('employee-orders-tab-completed')));
+    await t.tap(find.byKey(const Key('employee-orders-tab-completed')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-order-done')), findsOneWidget);
+    expect(find.byKey(const Key('employee-order-active')), findsNothing);
+
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('employee-toggle')));
+    await t.tap(find.byKey(const Key('employee-toggle')));
+    await t.pumpAndSettle();
+    expect(find.text('Деактивировать сотрудника?'), findsOneWidget);
+    await t.tap(find.byKey(const Key('employee-toggle-confirm')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('updateSpecialist:sp1:Ерлан:false:true'));
+    expect(find.text('Не работает'), findsOneWidget);
+    expect(find.text('Активировать сотрудника'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('employee-toggle')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-toggle-confirm')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:true'));
+    expect(find.text('Не работает'), findsNothing);
+  });
+
+  testWidgets('employee: a live-jobs refusal is explained and the profile keeps the server state', (t) async {
+    final api = FakeApi([], team: [erlan])..updateError = const OrdersApiException(409, 'has_live_jobs');
+    await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
+    await t.ensureVisible(find.byKey(const Key('employee-toggle')));
+    await t.tap(find.byKey(const Key('employee-toggle')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-toggle-confirm')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-error')), findsOneWidget);
+    expect(find.textContaining('текущие заказы'), findsOneWidget);
+    expect(find.text('Не работает'), findsNothing);
+  });
+
+  testWidgets('categories: the real offers grouped by the server categories, search and add inside a category', (t) async {
+    final api = CategoryAwareServices([
+      categoryOffer(id: 'o1', category: 'c1'),
+      categoryOffer(id: 'o2', category: 'c1'),
+      categoryOffer(id: 'o3'),
+    ]);
+    await pumpScreen(t, ServiceCategoriesScreen(api: api));
+
+    expect(find.byKey(const Key('category-c1')), findsOneWidget);
+    expect(find.byKey(const Key('category-none')), findsOneWidget);
+    expect(find.text('2 услуги'), findsOneWidget);
+    expect(find.text('1 услуга'), findsOneWidget);
+
+    await t.enterText(find.byKey(const Key('category-search')), 'электр');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('category-c1')), findsOneWidget);
+    expect(find.byKey(const Key('category-none')), findsNothing);
+    await t.tap(find.byKey(const Key('category-c1')));
+    await t.pumpAndSettle();
+
+    expect(t.widget<Text>(find.byKey(const Key('category-title'))).data, 'Электрика');
+    expect(find.byKey(const Key('category-service-o1')), findsOneWidget);
+    expect(find.byKey(const Key('category-service-o2')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('category-add-service')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('svc-title')), 'Розетки');
+    await t.enterText(find.byKey(const Key('svc-summary')), 'Замена розетки');
+    await t.enterText(find.byKey(const Key('svc-price')), '7000');
+    await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
+    await t.ensureVisible(find.byKey(const Key('svc-save')));
+    await t.tap(find.byKey(const Key('svc-save')));
+    await t.pumpAndSettle();
+    expect(api.created, ['c1']); // the category of the list is prefilled into the form
+  });
+
+  testWidgets('categories: a failed load offers a retry, then the rows appear', (t) async {
+    final api = CategoryAwareServices([categoryOffer(id: 'o1', category: 'c1')])..listError = const ServicesApiException(502, 'http_502');
+    await pumpScreen(t, ServiceCategoriesScreen(api: api));
+    expect(find.byKey(const Key('categories-error')), findsOneWidget);
+    api.listError = null;
+    await t.tap(find.text('Повторить'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('category-c1')), findsOneWidget);
+  });
+
+  for (final lang in ['ru', 'kk', 'en']) {
+    testWidgets('$lang, dark, 320dp at 200% text: no overflow on today, employee and categories', (t) async {
+      final orders = FakeApi([
+        job(OrderStatus.pending, id: 'new', slot: DateTime(2026, 12, 8, 10), number: 'Z-100001', urgent: true),
+        job(OrderStatus.confirmed, id: 'assigned', slot: DateTime(2026, 12, 8, 12), specialist: 'sp1'),
+      ]);
+      await pumpScreen(t, TodayScreen(api: orders, now: today), size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
+      expect(t.takeException(), isNull);
+
+      await pumpScreen(t, EmployeeScreen(api: orders, specialist: erlan), size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
+      expect(t.takeException(), isNull);
+
+      final services = CategoryAwareServices([categoryOffer(id: 'o1', category: 'c1')]);
+      await pumpScreen(t, ServiceCategoriesScreen(api: services), size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
+      expect(t.takeException(), isNull);
+    });
+  }
+}
