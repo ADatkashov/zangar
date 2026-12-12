@@ -217,4 +217,41 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .content("{\"category\":\"order\",\"bookingId\":\"" + id + "\",\"message\":\"Чужой заказ\"}"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test void jobCarriesCustomerMapPointAndCompanyScheduleIsReadable() throws Exception {
+        Team t = team(), other = team();
+        // a booking with a map point: the specialist sees the coordinates to show the address on a map
+        UUID id = UUID.fromString(body(mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(t.client(), "consumer")).header("Idempotency-Key", "k-" + uid())
+                .contentType("application/json")
+                .content("""
+                        {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","latitude":43.24,"longitude":76.89}""".formatted(t.offer(), BookingApiTest.slot(26, 10))))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/confirm").with(BookingApiTest.as(t.business(), "business"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/assign").with(BookingApiTest.as(t.business(), "business")).contentType("application/json")
+                .content("{\"specialistId\":\"" + t.specialist() + "\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].latitude").value(org.hamcrest.Matchers.contains(43.24)))
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].longitude").value(org.hamcrest.Matchers.contains(76.89)));
+        // another specialist never sees it; their list has no such job
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(other.pro(), "pro")))
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')]").isEmpty());
+
+        // the company's working schedule is readable (not writable) by its specialist
+        mvc.perform(put("/api/v1/partner/schedule").with(BookingApiTest.as(t.business(), "business")).contentType("application/json")
+                .content("{\"days\":[{\"weekday\":1,\"start\":\"09:00\",\"end\":\"18:00\"},{\"weekday\":3,\"start\":\"10:00\",\"end\":\"19:00\"}]}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days.length()").value(2))
+                .andExpect(jsonPath("$.days[0].weekday").value(1))
+                .andExpect(jsonPath("$.days[0].start").value("09:00"))
+                .andExpect(jsonPath("$.days[1].end").value("19:00"));
+        // a specialist of a partner without a schedule sees the empty (every-day) schedule
+        mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(other.pro(), "pro")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days.length()").value(0));
+        mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as("pro-unlinked", "pro")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_specialist"));
+        mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(t.client(), "consumer"))).andExpect(status().isForbidden());
+    }
 }
