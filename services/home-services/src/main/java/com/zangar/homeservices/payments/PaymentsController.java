@@ -1,0 +1,101 @@
+package com.zangar.homeservices.payments;
+
+import com.zangar.homeservices.payments.PaymentsService.IntentView;
+import com.zangar.homeservices.payments.PaymentsService.MethodView;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Consumer payments (after completion confirmation) and Control refunds. Amounts are server-computed. */
+@RestController
+@RequestMapping("/api/v1")
+class PaymentsController {
+
+    record ConfirmInput(UUID paymentMethodId, @Size(max = 20) String scenario) {}
+
+    record CreateMethodInput(@NotBlank @Size(max = 40) String brand, @NotBlank @Pattern(regexp = "\\d{4}") String last4) {}
+
+    record RefundInput(@Min(1) Integer amountTenge) {}
+
+    private final PaymentsService service;
+
+    PaymentsController(PaymentsService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/me/orders/{id}/payment-intents")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<IntentView> createIntent(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        PaymentsService.Created created = service.createIntent(jwt.getSubject(), id, idempotencyKey);
+        return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created.view());
+    }
+
+    @GetMapping("/me/orders/{id}/payment")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    IntentView orderPayment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.orderPayment(jwt.getSubject(), id);
+    }
+
+    @PostMapping("/me/payments/{intentId}/confirm")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    IntentView confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId, @Valid @RequestBody(required = false) ConfirmInput in) {
+        return service.confirm(jwt.getSubject(), intentId, in == null ? null : in.paymentMethodId(), in == null ? null : in.scenario());
+    }
+
+    @PostMapping("/me/payments/{intentId}/cancel")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    IntentView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId) {
+        return service.cancel(jwt.getSubject(), intentId);
+    }
+
+    @GetMapping("/me/payments")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<IntentView> mine(@AuthenticationPrincipal Jwt jwt) {
+        return service.mine(jwt.getSubject());
+    }
+
+    @GetMapping("/me/payment-methods")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<MethodView> methods(@AuthenticationPrincipal Jwt jwt) {
+        return service.methods(jwt.getSubject());
+    }
+
+    @PostMapping("/me/payment-methods")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @ResponseStatus(HttpStatus.CREATED)
+    MethodView createMethod(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateMethodInput in) {
+        return service.createMethod(jwt.getSubject(), in.brand(), in.last4());
+    }
+
+    @DeleteMapping("/me/payment-methods/{id}")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteMethod(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        service.deleteMethod(jwt.getSubject(), id);
+    }
+
+    @PostMapping("/control/payments/{intentId}/refund")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    IntentView refund(@PathVariable UUID intentId, @Valid @RequestBody(required = false) RefundInput in) {
+        return service.refund(intentId, in == null ? null : in.amountTenge());
+    }
+}
