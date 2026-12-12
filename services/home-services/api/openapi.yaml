@@ -1781,6 +1781,13 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProReview'}}}}}
         '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/schedule:
+    get:
+      operationId: getProSchedule
+      summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
   /api/v1/pro/disputes:
     get:
       operationId: listProDisputes
@@ -2735,6 +2742,8 @@ components:
         urgent: {type: boolean}
         materialsNeeded: {type: boolean}
         problemPhotoCount: {type: integer}
+        latitude: {type: [number, 'null'], description: Customer-supplied map point latitude, when present}
+        longitude: {type: [number, 'null'], description: Customer-supplied map point longitude, when present}
     ProMe:
       type: object
       description: The calling specialist's profile, resolved server-side from the token subject.

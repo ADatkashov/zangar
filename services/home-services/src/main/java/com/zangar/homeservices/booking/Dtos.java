@@ -149,10 +149,11 @@ public final class Dtos {
     public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
 
 
-    /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed. */
+    /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed.
+     *  Coordinates (when the customer supplied a map point) let the app show the address on a map. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
-                             int problemPhotoCount) {}
+                             int problemPhotoCount, Double latitude, Double longitude) {}
 
     /**
      * The calling specialist's own profile: the company is named by the server (never chosen by the client),

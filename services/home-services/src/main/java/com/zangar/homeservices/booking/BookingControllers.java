@@ -230,6 +230,10 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_pro')")
     List<ProReviewView> proReviews(@AuthenticationPrincipal Jwt jwt) { return service.proReviews(jwt.getSubject()); }
 
+    @GetMapping("/pro/schedule")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    Schedule proSchedule(@AuthenticationPrincipal Jwt jwt) { return service.proSchedule(jwt.getSubject()); }
+
     @GetMapping("/pro/disputes")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     List<ProDisputeView> proDisputes(@AuthenticationPrincipal Jwt jwt) { return service.proDisputes(jwt.getSubject()); }
