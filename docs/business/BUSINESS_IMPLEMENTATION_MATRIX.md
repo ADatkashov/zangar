@@ -211,8 +211,10 @@ clarification" are not counted as work in the queue.
   `mvp_batch_test` cases (order detail price snapshot + cancelled-by + history events; disputes list with
   server-side status filter opening the order). Four existing `ui_test` expectations were updated for the history
   load (`events:<id>` on detail open) and one photos scenario for the error SnackBar covering the chip.
-- **Deployment state: the new endpoints are NOT on DEV yet.** Until the home-services image from this merge is
-  deployed, the app degrades honestly (history/disputes show their error states, price/cancelled-by are absent).
-  No DEV capture of the new screens exists; nothing here is `VERIFIED` until deployment + capture run.
+- **Deployment state (updated 2026-12-12): DEPLOYED.** Image `sha256:451406a151a6762b009faf25041bfb28008b72080bf834fae445a2dfd04de79c`
+  (from `0281bfe`, combined contract API 1.31.0 / 199 operations after #236+#237, drift fixed by #240/#242) deployed
+  by run 49020010617 (no migration); live `v3/api-docs` shows both new partner paths and unauthenticated
+  `/partner/disputes` returns 401. Post-deploy capture 49020328007 (APK run 49019011251) proves app login against
+  the deployed backend; the new screens themselves (history/disputes/price) have **no device capture yet**.
 - Previous batches: full-plan batch 91 passed / 2 skipped at its merge (PR #229); violet accent (PR #232) added the
   theme test (92 passed then). 72-plan reconciliation: `design/business/IMPLEMENTATION_STATUS.md`.
