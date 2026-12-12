@@ -9,7 +9,7 @@ One agent = one lane = one folder set. Claim a lane before starting; release it 
 | A. Client app + DEV emulator | `apps/zangar_client/**`, `scripts/dev-login-capture.py`, `.github/workflows/dev-app-login-capture.yml` | taken — parent session |
 | B. Business app | `apps/zangar_business/**`, `docs/business/**`, `design/home-services/business/**`, `design/business/**` | free — batches merged #229 (`b5d6654`), #231 (`68ffc79`), #232 (`1f8295d`); dashboard DEV capture 49012150430 done; next batch unclaimed |
 | C. Disputes/support threads | `services/home-services/.../disputes/**`, `apps/zangar_client/lib/disputes/**`, migration **V22** | free — backend #225 (`0af2c0e`), client #227 (`064a8ad`), both merged + DEV deployed |
-| D. Account security | `services/home-services/.../account/**`, `apps/zangar_client/lib/security/**`, migration **V25** (V23/V24 were taken by the pro workspace, #228) | free |
+| D. Account security | `platform/identity/**` (account SPI), `packages/zangar_identity/**`, `apps/zangar_client/lib/security/**`; **no HS migration** (design note 2026-12-13 in the client matrix) | taken — account-security-design (design note in flight; SEC-05 delete-account stays blocked on an owner/legal retention decision) |
 | E. Client search/favorites/profile editor | `apps/zangar_client/lib/search|favorites|profile/**` | free — favorites done as #230 (`3f9b057`); search filters/masters-companies and the profile editor remain (coordinate with A on `lib/shell/**`) |
 | F. Pro app + workspace API | `apps/zangar_pro/**`, `services/home-services` pro endpoints, `design/home-services/pro/**`, migrations **V23+V24 (taken by Pro, merged+deployed; lane D must claim V25+)** | taken — this session (PR #228/#233 merged; capture slice in flight) |
 
