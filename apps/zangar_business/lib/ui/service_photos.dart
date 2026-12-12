@@ -106,11 +106,15 @@ class _SessionPhoto {
   _SessionPhoto(this.photo);
   final PickedServicePhoto photo;
   _PhotoStatus status = _PhotoStatus.selected;
+
+  /// Revision of the server row once uploaded; the existing-gallery grid hides
+  /// the matching row so one photo is never shown twice.
+  String? uploadedRevision;
 }
 
-/// Uploads new photos of an existing service and shows only the ones picked in
-/// this session. The partner contract exposes no gallery read side, so photos
-/// uploaded earlier are deliberately not listed here (see the note in the UI).
+/// Uploads new photos of an existing service. Photos uploaded earlier load from
+/// the partner gallery read side (`GET /partner/services/{id}/gallery`) and can
+/// be hidden again from the same section.
 class ServicePhotosSection extends StatefulWidget {
   const ServicePhotosSection({
     super.key,
@@ -137,6 +141,65 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
       widget.uploader ?? HttpServicePhotoUploader();
   bool _busy = false;
   String? _error;
+  List<GalleryImage> _existing = const [];
+  bool _existingLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGallery();
+  }
+
+  Future<void> _loadGallery() async {
+    try {
+      final rows = await widget.api.gallery(widget.serviceId);
+      if (!mounted) return;
+      setState(() {
+        _existing = rows;
+        _existingLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = Strings.of(context)['svcPhotoFailed']);
+    }
+  }
+
+  Future<void> _deleteExisting(GalleryImage image) async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s['svcGalleryDeleteTitle']),
+        content: Text(s['svcGalleryDeleteBody']),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s['back'])),
+          TextButton(
+            key: const Key('svc-gallery-delete-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s['svcGalleryDelete']),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.api.deleteGalleryImage(widget.serviceId, image.id);
+      if (mounted) {
+        setState(() {
+          _existing = [for (final row in _existing) if (row.id != image.id) row];
+          _busy = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = s['svcPhotoFailed'];
+        });
+      }
+    }
+  }
 
   bool get _hasPending => _photos.any(
     (p) => p.status == _PhotoStatus.selected || p.status == _PhotoStatus.failed,
@@ -195,6 +258,7 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
           sizeBytes: item.photo.bytes.length,
           revision: reserved.revision,
         );
+        item.uploadedRevision = reserved.revision;
         if (mounted) setState(() => item.status = _PhotoStatus.uploaded);
       } catch (_) {
         if (mounted) {
@@ -206,6 +270,7 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
       }
     }
     if (mounted) setState(() => _busy = false);
+    await _loadGallery();
   }
 
   void _remove(_SessionPhoto item) {
@@ -223,12 +288,15 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(s['svcPhotosTitle'], style: theme.textTheme.titleMedium),
-        const SizedBox(height: ZSpace.xs),
-        Text(
-          s['svcPhotosReadNote'],
-          style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-        ),
         const SizedBox(height: ZSpace.sm),
+        if (_existingLoaded && _visibleExisting().isNotEmpty) ...[
+          Wrap(
+            spacing: ZSpace.sm,
+            runSpacing: ZSpace.sm,
+            children: [for (final image in _visibleExisting()) _existingTile(s, colors, image)],
+          ),
+          const SizedBox(height: ZSpace.sm),
+        ],
         if (_photos.isNotEmpty) ...[
           Wrap(
             spacing: ZSpace.sm,
@@ -269,6 +337,57 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
               : Text(s['svcPhotosUpload']),
         ),
       ],
+    );
+  }
+
+  List<GalleryImage> _visibleExisting() {
+    final sessionRevisions = {for (final p in _photos) if (p.uploadedRevision != null) p.uploadedRevision!};
+    return [
+      for (final image in _existing)
+        if (image.available && !sessionRevisions.contains(image.revision)) image,
+    ];
+  }
+
+  Widget _existingTile(Strings s, ZangarColors colors, GalleryImage image) {
+    return SizedBox(
+      key: Key('svc-gallery-${image.id}'),
+      width: 104,
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(ZSpace.radius),
+            child: image.url == null
+                ? Container(
+                    width: 104,
+                    height: 104,
+                    color: colors.primaryContainer,
+                    child: Icon(Icons.photo_outlined, color: colors.primary),
+                  )
+                : Image.network(
+                    image.url!,
+                    width: 104,
+                    height: 104,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 104,
+                      height: 104,
+                      color: colors.primaryContainer,
+                      child: Icon(Icons.broken_image_outlined, color: colors.primary),
+                    ),
+                  ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              key: Key('svc-gallery-delete-${image.id}'),
+              tooltip: s['svcGalleryDelete'],
+              onPressed: _busy ? null : () => _deleteExisting(image),
+              icon: const Icon(Icons.delete_outlined),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

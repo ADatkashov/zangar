@@ -45,6 +45,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
+                // Signed PSP webhooks: no JWT exists for a provider callback; HMAC verification inside
+                // the handler is the authentication. Permitted for this path only.
+                .requestMatchers("/api/v1/payments/webhooks/**").permitAll()
                 // Control API (ADR-008): the audience `zangar-control-api` is required IN ADDITION to the role `control`
                 // (@PreAuthorize on each endpoint). A token that only carries `zangar-api` never reaches a control endpoint.
                 .requestMatchers("/api/v1/control/**").access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))

@@ -1,0 +1,204 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/booking/http_backend.dart' show BookingApiException, HttpBackend;
+import 'package:zangar_client/security/security_api.dart';
+import 'package:zangar_client/security/security_controller.dart';
+import 'package:zangar_client/security/security_screen.dart';
+import 'package:zangar_client/ui/theme.dart';
+
+import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
+import 'support_test.dart' show FakeSupport;
+import 'package:zangar_client/shell/support_center.dart';
+
+class FakeSecurityApi implements SecurityApi {
+  List<SecuritySession> sessionList = const [];
+  List<SecurityCredential> credentialList = const [];
+  final terminated = <String>[];
+  final removedCredentials = <String>[];
+  bool othersTerminated = false;
+  Object? loadError;
+  bool unavailable = false;
+
+  Object? _gate() => unavailable ? const BookingApiException(503, 'identity_admin_not_configured') : loadError;
+
+  @override
+  Future<List<SecuritySession>> sessions() async {
+    final e = _gate();
+    if (e != null) throw e;
+    return List.of(sessionList);
+  }
+
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    final e = _gate();
+    if (e != null) throw e;
+    terminated.add(sessionId);
+    sessionList = sessionList.where((s) => s.id != sessionId).toList();
+  }
+
+  @override
+  Future<void> deleteOtherSessions() async {
+    final e = _gate();
+    if (e != null) throw e;
+    othersTerminated = true;
+    sessionList = sessionList.where((s) => s.current).toList();
+  }
+
+  @override
+  Future<List<SecurityCredential>> credentials() async {
+    final e = _gate();
+    if (e != null) throw e;
+    return List.of(credentialList);
+  }
+
+  @override
+  Future<void> deleteCredential(String credentialId) async {
+    final e = _gate();
+    if (e != null) throw e;
+    removedCredentials.add(credentialId);
+    credentialList = credentialList.where((c) => c.id != credentialId).toList();
+  }
+}
+
+final _current = SecuritySession(id: '11111111-1111-4111-8111-111111111111', ipAddress: '1.2.3.4', startedAt: DateTime(2026, 12, 12, 10), lastAccessAt: DateTime(2026, 12, 12, 11), clients: const ['zangar-client'], current: true);
+final _other = SecuritySession(id: '22222222-2222-4222-8222-222222222222', ipAddress: '5.6.7.8', startedAt: DateTime(2026, 12, 11, 10), lastAccessAt: DateTime(2026, 12, 11, 11), clients: const ['zangar-client'], current: false);
+const _passwordCred = SecurityCredential(id: '33333333-3333-4333-8333-333333333333', type: 'password');
+const _passkeyCred = SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn', label: 'Pixel');
+
+void main() {
+  group('SecurityController', () {
+    test('load maps sessions and credentials; terminate-others keeps the current one', () async {
+      final api = FakeSecurityApi()
+        ..sessionList = [_current, _other]
+        ..credentialList = [_passwordCred, _passkeyCred];
+      final ctl = SecurityController(api);
+      await ctl.load();
+      expect(ctl.sessions, hasLength(2));
+      expect(ctl.hasPasskey, isTrue);
+      expect(await ctl.terminateOthers(), isTrue);
+      expect(api.othersTerminated, isTrue);
+      expect(ctl.sessions.single.current, isTrue);
+      expect(await ctl.removeCredential(_passkeyCred.id), isTrue);
+      expect(ctl.hasPasskey, isFalse);
+    });
+
+    test('503 identity_admin_not_configured is its own unavailable state, not a failure', () async {
+      final ctl = SecurityController(FakeSecurityApi()..unavailable = true);
+      await ctl.load();
+      expect(ctl.unavailable, isTrue);
+      expect(ctl.failed, isFalse);
+    });
+
+    test('a generic load failure is an error state with retry', () async {
+      final api = FakeSecurityApi()..loadError = Exception('offline');
+      final ctl = SecurityController(api);
+      await ctl.load();
+      expect(ctl.failed, isTrue);
+      expect(ctl.unavailable, isFalse);
+      api.loadError = null;
+      api.sessionList = [_current];
+      await ctl.load();
+      expect(ctl.failed, isFalse);
+      expect(ctl.sessions, hasLength(1));
+    });
+  });
+
+  group('HttpBackend security wire format', () {
+    test('paths for sessions list/terminate and credentials list/remove', () async {
+      final seen = <String>[];
+      Future<http.Response> send(http.BaseRequest Function() build) async {
+        final r = build();
+        seen.add('${r.method} ${r.url.path}');
+        if (r.url.path.endsWith('/sessions') && r.method == 'GET') {
+          return http.Response(jsonEncode([
+            {'id': _current.id, 'ipAddress': '1.2.3.4', 'startedAt': '2026-12-12T10:00:00Z', 'lastAccessAt': null, 'clients': ['zangar-client'], 'current': true},
+          ]), 200, headers: {'content-type': 'application/json'});
+        }
+        if (r.url.path.endsWith('/credentials') && r.method == 'GET') {
+          return http.Response(jsonEncode([
+            {'id': _passkeyCred.id, 'type': 'webauthn', 'label': 'Pixel', 'createdAt': '2026-12-02T10:00:00Z'},
+          ]), 200, headers: {'content-type': 'application/json'});
+        }
+        return http.Response('', 204);
+      }
+
+      final api = HttpBackend(baseUrl: 'https://x.test', send: send);
+      final sessions = await api.sessions();
+      expect(sessions.single.current, isTrue);
+      expect(sessions.single.clients, ['zangar-client']);
+      expect(sessions.single.startedAt, DateTime.utc(2026, 12, 12, 10).toLocal());
+      await api.deleteOtherSessions();
+      await api.deleteSession(_other.id);
+      final creds = await api.credentials();
+      expect(creds.single.isPasskey, isTrue);
+      await api.deleteCredential(_passkeyCred.id);
+      expect(seen, [
+        'GET /api/v1/me/security/sessions',
+        'DELETE /api/v1/me/security/sessions',
+        'DELETE /api/v1/me/security/sessions/${_other.id}',
+        'GET /api/v1/me/security/credentials',
+        'DELETE /api/v1/me/security/credentials/${_passkeyCred.id}',
+      ]);
+    });
+  });
+
+  group('SecurityScreen', () {
+    Future<void> pumpScreen(WidgetTester t, SecurityApi api) async {
+      t.view.physicalSize = const Size(400, 1100) * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      t.platformDispatcher.localesTestValue = [const Locale('ru')];
+      addTearDown(t.platformDispatcher.clearLocalesTestValue);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: zangarLightTheme(),
+          locale: const Locale('ru'),
+          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: SecurityScreen(api: api),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('sign-in methods and devices render; terminate others asks and acts', (t) async {
+      final api = FakeSecurityApi()
+        ..sessionList = [_current, _other]
+        ..credentialList = [_passwordCred, _passkeyCred];
+      await pumpScreen(t, api);
+      expect(find.byKey(const Key('security-screen')), findsOneWidget);
+      expect(find.text('Телефон (SMS-код)'), findsOneWidget);
+      expect(find.text('Pixel'), findsOneWidget);
+      expect(find.text('Сейчас'), findsOneWidget);
+      expect(find.text('5.6.7.8'), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('security-terminate-others')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('security-confirm')), findsOneWidget);
+      await t.tap(find.byKey(const Key('security-confirm')));
+      await t.pumpAndSettle();
+      expect(api.othersTerminated, isTrue);
+      expect(find.text('5.6.7.8'), findsNothing);
+      expect(find.text('Сейчас'), findsOneWidget);
+    });
+
+    testWidgets('unprovisioned seam shows the honest unavailable state', (t) async {
+      await pumpScreen(t, FakeSecurityApi()..unavailable = true);
+      expect(find.byKey(const Key('security-unavailable')), findsOneWidget);
+      expect(find.textContaining('пока не настроено'), findsOneWidget);
+    });
+
+    testWidgets('profile menu opens security (honest error state without a SecurityApi backend)', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: SupportCenter(remote: FakeSupport()), size: const Size(400, 1100));
+      await t.tap(find.byKey(const Key('tab-profile')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('menu-security')));
+      await pause(t);
+      expect(find.byKey(const Key('security-screen')), findsOneWidget);
+      expect(find.byKey(const Key('security-error')), findsOneWidget);
+    });
+  });
+}

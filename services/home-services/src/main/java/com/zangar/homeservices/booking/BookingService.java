@@ -286,6 +286,22 @@ public class BookingService {
         return repo.partnerBookings(partner(subject), status);
     }
 
+    /** The caller's own company profile; the tenant is the membership-resolved partner, never request input. */
+    public PartnerProfileView partnerProfile(String subject) {
+        return repo.partnerProfile(partner(subject)).orElseThrow(BookingService::notFound);
+    }
+
+    /** Replaces the editable company profile fields. Legal identity (official name, registration, sector) is never accepted here. */
+    @Transactional
+    public PartnerProfileView updatePartnerProfile(String subject, PartnerProfileInput body) {
+        UUID partner = partner(subject);
+        if (!repo.cityActive(body.city())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_city", "This city is unavailable");
+        }
+        repo.updatePartnerProfile(partner, body);
+        return repo.partnerProfile(partner).orElseThrow(BookingService::notFound);
+    }
+
     /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */
     public List<PartnerEventView> partnerTimeline(String subject, UUID id) {
         repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);

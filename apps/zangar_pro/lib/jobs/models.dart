@@ -39,11 +39,12 @@ class Job {
   final String? note;
   final int version;
 
-  /// The customer's map point, when the order carries one (routes to the exact point, not a text search).
+  /// Customer-supplied map point, when the order carries one (the app shows it on a map and routes to the
+  /// exact point, not a text search).
   final double? latitude;
   final double? longitude;
 
-  bool get hasPoint => latitude != null && longitude != null;
+  bool get hasMapPoint => latitude != null && longitude != null;
 
   String get address =>
       apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
@@ -222,6 +223,19 @@ class ThreadMsg {
   final String authorRole;
   final String body;
   final DateTime createdAt;
+}
+
+/// One working day of the employing partner's schedule (weekday 1 = Monday; HH:mm Asia/Almaty).
+/// Read-only for the specialist: the company owns the schedule in ZANGAR Business.
+class ProScheduleDay {
+  const ProScheduleDay({
+    required this.weekday,
+    required this.start,
+    required this.end,
+  });
+  final int weekday;
+  final String start;
+  final String end;
 }
 
 /// A support request of this specialist (status mirrors the server: open / answered).

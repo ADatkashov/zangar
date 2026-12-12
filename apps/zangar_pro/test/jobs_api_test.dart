@@ -38,7 +38,7 @@ void main() {
     expect(jobs.single.slot, DateTime(2026, 12, 8, 10));
     expect(jobs.single.address, 'Абая 10, 25');
     expect(jobs.single.nextActions, [JobAction.accept, JobAction.decline]);
-    expect(jobs.single.hasPoint, isFalse); // no coordinates on this wire body
+    expect(jobs.single.hasMapPoint, isFalse); // no coordinates on this wire body
   });
 
   test('list maps the customer point when the server sends coordinates', () async {
@@ -47,7 +47,7 @@ void main() {
         ])).list();
     expect(jobs.single.latitude, 43.2366);
     expect(jobs.single.longitude, 76.9251);
-    expect(jobs.single.hasPoint, isTrue);
+    expect(jobs.single.hasMapPoint, isTrue);
   });
 
   test('every state of the server state machine is understood and offers only the next step', () async {

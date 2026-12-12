@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.32.0
+  version: 1.36.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -347,6 +347,15 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
   /api/v1/partner/services/{id}/gallery:
+    get:
+      operationId: listPartnerServiceGallery
+      summary: Gallery rows of an own service in display order, including hidden ones (owning partner; read side of the upload flow)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerGalleryImage'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
     post:
       operationId: requestServiceGalleryUpload
       summary: Ask for an upload URL of a new gallery image (owning partner)
@@ -375,6 +384,16 @@ paths:
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/services/{id}/gallery/{imageId}:
+    delete:
+      operationId: hidePartnerServiceGalleryImage
+      summary: Hide one gallery image of an own service (soft; the row stays with available=false). Idempotent.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Done}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
@@ -603,6 +622,24 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerDispute'}}}}}
         '400': {description: validation_failed}
         '403': {description: not_a_partner}
+  /api/v1/partner/profile:
+    get:
+      operationId: getPartnerProfile
+      summary: The caller's company profile (role business; tenant resolved server-side)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerProfile'}}}}
+        '403': {description: not_a_partner}
+    put:
+      operationId: updatePartnerProfile
+      summary: Replace the editable company profile fields (legal identity fields are read-only and never accepted)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PartnerProfileInput'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerProfile'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {description: not_a_partner}
+        '422': {description: invalid_city}
   /api/v1/partner/booking-requests/{id}/confirm:
     post:
       operationId: confirmBookingRequest
@@ -1615,6 +1652,27 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
         '404': {description: payment_not_found}
         '409': {description: invalid_state}
+  /api/v1/control/payments/{intentId}/settlement:
+    get:
+      operationId: getPaymentSettlement
+      summary: Simulated settlement legs for an intent (partner payable, platform commission, clawbacks; role control AND audience zangar-control-api)
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSettlementView'}}}}
+        '404': {description: payment_not_found}
+  /api/v1/payments/webhooks/{provider}:
+    post:
+      operationId: paymentWebhook
+      summary: Signed PSP callback (normalized payload; HMAC header X-Zangar-Signature t=...,v1=...; no JWT)
+      parameters: [{name: provider, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentWebhookInput'}}}}
+      responses:
+        '200': {description: OK (event applied or replayed as a no-op), content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
+        '400': {description: validation_failed}
+        '401': {description: invalid_signature}
+        '404': {description: payment_not_found}
+        '409': {description: invalid_state}
+        '503': {description: "payment_webhook_not_configured | payment_unavailable"}
   /api/v1/me/profile:
     get:
       operationId: getMyProfile
@@ -1644,6 +1702,59 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Home'}}}}
         '400': {description: invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/security/sessions:
+    get:
+      operationId: listMySecuritySessions
+      summary: The signed-in user's active Identity sessions (consumer; 503 identity_admin_not_configured until the admin seam is provisioned)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SecuritySession'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteMyOtherSecuritySessions
+      summary: Ends every session of the signed-in user except the current one (consumer)
+      responses:
+        '204': {description: Ended}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/me/security/sessions/{sessionId}:
+    delete:
+      operationId: deleteMySecuritySession
+      summary: Ends one session of the signed-in user (consumer)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Ended}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/me/security/credentials:
+    get:
+      operationId: listMySecurityCredentials
+      summary: The signed-in user's sign-in credentials metadata (consumer; never credential data)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SecurityCredential'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/me/security/credentials/{credentialId}:
+    delete:
+      operationId: deleteMySecurityCredential
+      summary: Removes one non-password credential of the signed-in user (consumer; the password-type sign-in credential is protected with 409)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '204': {description: Removed}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
   /api/v1/me/favorites:
     get:
       operationId: listMyFavoriteServices
@@ -2282,6 +2393,24 @@ components:
         rating: {type: [number, 'null'], minimum: 1, maximum: 5, multipleOf: 0.1}
         reviewCount: {type: integer, format: int64, minimum: 0}
         imageUrl: {type: [string, 'null'], format: uri}
+    SecuritySession:
+      type: object
+      required: [id, ipAddress, startedAt, lastAccessAt, clients, current]
+      properties:
+        id: {type: string, format: uuid}
+        ipAddress: {type: [string, 'null']}
+        startedAt: {type: [string, 'null'], format: date-time}
+        lastAccessAt: {type: [string, 'null'], format: date-time}
+        clients: {type: array, items: {type: string}}
+        current: {type: boolean}
+    SecurityCredential:
+      type: object
+      required: [id, type, label, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        label: {type: [string, 'null']}
+        createdAt: {type: [string, 'null'], format: date-time}
     ClientCatalogPage:
       type: object
       required: [city, filters, items, hasMore]
@@ -2457,6 +2586,38 @@ components:
     RefundInput:
       type: object
       properties: {amountTenge: {type: [integer, 'null'], minimum: 1}}
+    PaymentSettlementEntryView:
+      type: object
+      required: [id, kind, amountTenge, partnerId, provider, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [partner_payable, partner_clawback, platform_commission]}
+        amountTenge: {type: integer}
+        partnerId: {type: [string, 'null'], format: uuid}
+        provider: {type: string}
+        createdAt: {type: string, format: date-time}
+    PaymentSettlementView:
+      type: object
+      required: [intentId, status, provider, amountTenge, commissionTenge, refundedTenge, partnerPayableTenge, platformCommissionTenge, entries]
+      properties:
+        intentId: {type: string, format: uuid}
+        status: {type: string}
+        provider: {type: string}
+        amountTenge: {type: integer}
+        commissionTenge: {type: integer}
+        refundedTenge: {type: integer}
+        partnerPayableTenge: {type: integer, description: "Net simulated payable to the partner (payable minus clawbacks)"}
+        platformCommissionTenge: {type: integer, description: "Net simulated platform commission"}
+        entries: {type: array, items: {$ref: '#/components/schemas/PaymentSettlementEntryView'}}
+    PaymentWebhookInput:
+      type: object
+      required: [eventId, type, providerRef]
+      properties:
+        eventId: {type: string, maxLength: 128, description: "Provider event id; replays are applied at most once"}
+        type: {type: string, enum: [payment.succeeded, payment.failed, payment.cancelled, payment.processing, payment.refunded]}
+        providerRef: {type: string, description: "Provider reference stored on the intent at creation"}
+        amountTenge: {type: [integer, 'null'], description: "Order amount (must match the intent); for payment.refunded, the refund amount"}
+        commissionTenge: {type: [integer, 'null'], description: "When present, must match the intent commission"}
     ProfileInput:
       type: object
       required: [displayName]
@@ -2552,6 +2713,16 @@ components:
         slotMinutes: {type: integer}
         categoryId: {type: [string, 'null'], format: uuid}
         active: {type: boolean, description: false once the partner removed the offer from the catalog (only the partner's own list shows such offers)}
+        imageUrl: {type: [string, 'null'], description: Short-lived read URL of the cover (first available gallery image, else the legacy cover)}
+    PartnerGalleryImage:
+      type: object
+      required: [id, order, available]
+      properties:
+        id: {type: string, format: uuid}
+        url: {type: [string, 'null'], description: Short-lived read URL; null when storage is not enabled}
+        revision: {type: [string, 'null']}
+        order: {type: integer}
+        available: {type: boolean}
     Category:
       type: object
       required: [id, titleRu, titleKk, titleEn, sortOrder, active]
@@ -2687,6 +2858,29 @@ components:
         toStatus: {type: [string, 'null']}
         actorRole: {type: string, enum: [consumer, business, pro, control, system]}
         at: {type: string, format: date-time}
+    PartnerProfile:
+      type: object
+      required: [status]
+      properties:
+        tradeName: {type: [string, 'null']}
+        legalName: {type: [string, 'null'], description: Official name from the approved application; read-only}
+        city: {type: [string, 'null'], description: City slug}
+        sector: {type: [string, 'null'], description: Sector slug; read-only}
+        description: {type: [string, 'null']}
+        address: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        whatsapp: {type: [string, 'null']}
+        status: {type: string}
+    PartnerProfileInput:
+      type: object
+      required: [tradeName, description, city, address, phone]
+      properties:
+        tradeName: {type: string, maxLength: 120}
+        description: {type: string, maxLength: 300}
+        city: {type: string, maxLength: 40}
+        address: {type: string, maxLength: 240}
+        phone: {type: string, pattern: '^\\+[1-9][0-9]{7,14}$'}
+        whatsapp: {type: [string, 'null'], pattern: '^\\+[1-9][0-9]{7,14}$'}
     PartnerDispute:
       type: object
       required: [id, bookingId, reason, description, status, createdAt]

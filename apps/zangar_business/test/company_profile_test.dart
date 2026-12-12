@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/onboarding/onboarding_api.dart';
 import 'package:zangar_business/shell/app_settings.dart';
+import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -55,7 +56,19 @@ const _setup = {
   },
 };
 
-OnboardingApi _api({bool failSetup = false}) => OnboardingApi(
+const _partnerProfile = {
+  'tradeName': 'Fixture Almaty',
+  'legalName': 'ТОО «Fixture Services»',
+  'city': 'almaty',
+  'sector': 'home-services',
+  'description': 'Сантехника и электрика',
+  'address': 'ул. Fixture, 12',
+  'phone': '+77010000000',
+  'whatsapp': '+77010000001',
+  'status': 'ACTIVE',
+};
+
+OnboardingApi _api({bool failSetup = false, bool failPartnerProfile = false}) => OnboardingApi(
   baseUrl: 'https://onboarding.test',
   send: (build) async {
     final path = build().url.path;
@@ -66,6 +79,11 @@ OnboardingApi _api({bool failSetup = false}) => OnboardingApi(
               503,
             )
           : http.Response.bytes(utf8.encode(jsonEncode(_setup)), 200);
+    }
+    if (path.endsWith('/partner/profile')) {
+      return failPartnerProfile
+          ? http.Response.bytes(utf8.encode(jsonEncode({'code': 'not_found'})), 404)
+          : http.Response.bytes(utf8.encode(jsonEncode(_partnerProfile)), 200);
     }
     return http.Response.bytes(utf8.encode(jsonEncode(_application)), 200);
   },
@@ -90,6 +108,7 @@ Future<void> _pumpProfile(
   double textScale = 1,
   String lang = 'ru',
   Brightness brightness = Brightness.light,
+  Future<bool> Function(CompanyProfile profile)? onEditCompany,
 }) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
@@ -114,6 +133,7 @@ Future<void> _pumpProfile(
         settings: AppSettings(),
         onSignOut: () {},
         companyLoader: loader,
+        onEditCompany: onEditCompany,
       ),
     ),
   );
@@ -121,6 +141,81 @@ Future<void> _pumpProfile(
 }
 
 void main() {
+  test('loadCompanyProfile falls back to the application when the partner profile endpoint is absent', () async {
+    final profile = await loadCompanyProfile(_api(failPartnerProfile: true), 'ru');
+    expect(profile.tradeName, 'Fixture Almaty');
+    expect(profile.citySlug, 'almaty');
+  });
+
+  testWidgets('company hub: the edit button opens the callback with the loaded profile', (t) async {
+    CompanyProfile? opened;
+    await _pumpProfile(
+      t,
+      (_) async => _profile(),
+      onEditCompany: (profile) async {
+        opened = profile;
+        return false;
+      },
+    );
+    expect(find.byKey(const Key('company-edit-blocked')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('company-edit')));
+    await t.tap(find.byKey(const Key('company-edit')));
+    await t.pumpAndSettle();
+    expect(opened?.tradeName, 'Fixture Almaty');
+  });
+
+  testWidgets('company edit screen saves the editable fields only', (t) async {
+    String? putPath;
+    Map<String, dynamic>? putBody;
+    final api = OnboardingApi(
+      baseUrl: 'https://onboarding.test',
+      send: (build) async {
+        final request = build();
+        final path = request.url.path;
+        if (path.endsWith('/setup')) {
+          return http.Response.bytes(utf8.encode(jsonEncode(_setup)), 200);
+        }
+        putPath = path;
+        putBody = jsonDecode(utf8.decode((request as http.Request).bodyBytes)) as Map<String, dynamic>;
+        return http.Response.bytes(utf8.encode(jsonEncode(_partnerProfile)), 200);
+      },
+    );
+    t.view.physicalSize = const Size(400, 1000) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: CompanyEditScreen(
+          api: api,
+          initial: const CompanyProfile(
+            tradeName: 'Fixture Almaty',
+            description: 'Сантехника и электрика',
+            address: 'ул. Fixture, 12',
+            phone: '+77010000000',
+            whatsapp: '+77010000001',
+            status: 'ACTIVE',
+            citySlug: 'almaty',
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('company-trade-name')), 'Новое название');
+    await t.ensureVisible(find.byKey(const Key('company-save')));
+    await t.tap(find.byKey(const Key('company-save')));
+    await t.pumpAndSettle();
+    expect(putPath, '/api/v1/partner/profile');
+    expect(putBody?['tradeName'], 'Новое название');
+    expect(putBody?['city'], 'almaty');
+    expect(putBody!.containsKey('legalName'), isFalse); // legal identity is never sent
+    expect(putBody!.containsKey('sector'), isFalse);
+  });
+
   test('loadCompanyProfile reads the application and resolves city/sector slugs via setup', () async {
     final profile = await loadCompanyProfile(_api(), 'kk');
     expect(profile.tradeName, 'Fixture Almaty');
