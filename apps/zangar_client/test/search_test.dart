@@ -229,11 +229,12 @@ void main() {
       expect(find.byKey(const Key('search-empty')), findsOneWidget);
     });
 
-    testWidgets('catalog header search button opens the full-screen search (honest not-connected state)', (t) async {
+    testWidgets('catalog search submit opens the full-screen search (honest not-connected state)', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: const Size(400, 1000));
       await t.tap(find.byKey(const Key('tab-catalog')));
       await pause(t);
-      await t.tap(find.byKey(const Key('catalog-search-open')));
+      await t.enterText(find.byKey(const Key('catalog-search')), 'кран');
+      await t.testTextInput.receiveAction(TextInputAction.search);
       await pause(t);
       expect(find.byKey(const Key('search-screen')), findsOneWidget);
       // FakeBackend is not a SearchApi: the screen must say so via its error state, never invent rows.

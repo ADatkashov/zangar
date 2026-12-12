@@ -182,16 +182,6 @@ class _CatalogTabState extends State<CatalogTab> {
                         ),
                       ),
                       IconButton(
-                        key: const Key('catalog-search-open'),
-                        tooltip: s['srTitle'],
-                        onPressed: _openSearch,
-                        icon: Icon(
-                          Icons.search_rounded,
-                          color: colors.accent,
-                          size: u(35),
-                        ),
-                      ),
-                      IconButton(
                         key: const Key('catalog-favorites-open'),
                         tooltip: s['homeFavorite'],
                         onPressed: () {
