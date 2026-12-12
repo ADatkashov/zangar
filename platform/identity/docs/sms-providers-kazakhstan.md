@@ -43,7 +43,7 @@ Implemented providers (code merged, **not enabled** — activation needs the own
 | Vonage | SMS, WhatsApp, Verify | KZ SMS price behind JS calculator/dashboard (not publicly quoted 2026-12-13); Verify Conversion **€0.052/$0.06084** per successful verification + messaging rates | Alpha IDs require registration (generic INFO/SMS/NOTICE prohibited); numeric not supported on Beeline; lead time/fee not stated | €2 free credit, ≤5 PIN-verified test numbers, `[FREE SMS DEMO]` suffix | Account + sales for exact KZ pricing |
 | AWS End User Messaging | SMS, WhatsApp | KZ outbound **$0.27771/message** (official CSV); optional AWS OTP feature +$0.045/successful verification | KZ sender-ID registration **free but ~25 days**; form is heavy: company ID, website, address, founding members, **server IP**, proof of brand/IP, opt-in workflow 40–500 chars; long/short codes unsupported in KZ | Sandbox: $1/month spend cap, ≤10 verified destinations (KZ registration still applies) | AWS account + billing + full registration dossier; Pinpoint is end-of-support 2026-10-30 → use EUM/SNS |
 | Firebase Phone Authentication | SMS (as part of Firebase Auth) | Blaze only; KZ **$0.24/SMS**, first 10/day free | Google-managed sender; region allow-list available | Spark (free) plan: Phone Auth **not applicable**; test numbers only | ⚑ Google Cloud Blaze billing account (payment method). **Rejected for ZANGAR**: it is a separate auth system, and the requirement forbids replacing Keycloak; as a pure sender it is also the most expensive option above |
-| SMSC.kz | SMS/Voice/Viber/WhatsApp | Tariff pages exist (per-operator/news items seen 2026-12-13, encoding made exact KZ ₸ figures unreliable in fetch) | Sender-name rules on tariff pages | Demo login advertised | Not evaluated further: AutoCall/Mobizon already cover the local-aggregator slot with verifiable OTP APIs |
+| SMSC.kz | SMS/Voice/Viber/WhatsApp | National route: Kcell 17.6 ₸, Beeline 19.7 ₸, Tele2/Altel service 17.6 ₸ (transactional 12.1 ₸ is banking-specific); shared-name: Kcell 19.6 ₸ / Tele2-Altel 23.5 ₸; "international" reclassification 132–153.5 ₸ | Own sender: same operator fees as Mobizon (Kcell 14 500, Beeline 17 500, Tele2/Altel 20 800 ₸/mo), lead **15–30 calendar days** — fastest stated; full activation needs written contract after company-data check | Demo login from homepage; `cost=1` quote mode without sending; trial credit unverified | Registration form needs no BIN, but contract activation does; API login+password/apikey with IP allow-list, no idempotency (`id` explicitly "not necessarily unique"); history auto-deletion option. Viable own-seller alternative to Mobizon Plan 2; not implemented (same SmsProvider shape if needed later) |
 
 Cross-cutting (verified): KZ operators require pre-registered alphanumeric sender IDs for international CPaaS
 routes (Twilio: 3 weeks; Mobizon own signer: up to 30 days + monthly fees); promotional night curfew does not apply
@@ -62,8 +62,13 @@ Beeline coverage hole.
   Telegram code, KZ company (BIN in footer), API/Home-language support (ru/kk/en), one token for all channels.
   WhatsApp can be switched on later per channel once the owner's Meta number/templates exist (~8.3 ₸/delivered code).
 - **PROD at scale: Mobizon Plan 2 verification tariff (10.4 ₸)** once volume justifies ~52 700 ₸/month of signer fees
-  and the ≤30-day registration, or direct Telegram Gateway ($0.01 headline) if Fragment funding is acceptable.
-  Revisit when monthly OTP volume makes the saving exceed the fixed signer/ops cost.
+  and the ≤30-working-day registration — or the SMSC own-sender equivalent (same operator fees, 15–30 calendar days;
+  OTP/service category to confirm in writing) — or direct Telegram Gateway ($0.01 headline) if Fragment funding is
+  acceptable. Start the own-sender registration early; it is the long pole. Revisit when monthly OTP volume makes the
+  saving exceed the fixed signer/ops cost.
+- AutoCall pricing trap: the plan depends on the **last** payment size, not the balance — a small top-up drops Silver
+  (23.25 ₸) back to Bronze (37.3 ₸). Keep every top-up ≥30 000 ₸ to hold Silver. AutoCall also offers a beta own
+  sender (18 000 ₸/mo per operator group, LLP/SP only, lead unpublished).
 
 ### What the owner must do to activate (nothing autonomous can substitute)
 
