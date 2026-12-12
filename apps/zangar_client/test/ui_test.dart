@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/app.dart';
 import 'package:zangar_client/auth/auth_controller.dart';
+import 'package:zangar_client/shell/splash_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 import 'support.dart';
@@ -34,8 +36,18 @@ void main() {
     final h = await boot(t);
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
+    expect(find.byType(ZangarLogo), findsOneWidget);
+    expect(find.byKey(const Key('safe-login-note')), findsOneWidget);
     expect(find.byKey(const Key('code-field')), findsNothing);
     expect(h.browser.calls, 0);
+  });
+
+  testWidgets('splash shows the brand logo while the session is restoring', (t) async {
+    final h = Harness();
+    await t.pumpWidget(ZangarApp(controller: h.controller));
+    await t.pump();
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.byType(ZangarLogo), findsOneWidget);
   });
 
   testWidgets('code screen: masked number, resend countdown, wrong code message keeps the attempt, "Изменить номер" goes back', (t) async {
