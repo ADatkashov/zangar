@@ -228,9 +228,14 @@ def pro_primary_action(tree):
 
 
 def pro_first_job(tree):
-    """The first fixture job card title in the orders list (titles carry the '· DEV' marker)."""
+    """The first fixture job card title in the orders list (titles carry the '· DEV' marker).
+    Flutter may expose the title as text or merged into the card's content-desc."""
     return next(
-        (node for node in tree if "· DEV" in (node.get("text") or "")),
+        (
+            node
+            for node in tree
+            if "· DEV" in (node.get("text") or "") or "· DEV" in (node.get("content-desc") or "")
+        ),
         None,
     )
 
