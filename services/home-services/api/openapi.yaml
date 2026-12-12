@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.28.0
+  version: 1.29.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1703,6 +1703,128 @@ paths:
       responses:
         '204': {description: Marked}
         '403': {description: not_a_specialist}
+  /api/v1/pro/me:
+    get:
+      operationId: getProMe
+      summary: The calling specialist's profile (company, availability, published-rating stats); 403 not_a_specialist when unlinked, specialist_deactivated when deactivated
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProMe'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/availability:
+    put:
+      operationId: setProAvailability
+      summary: Toggle the specialist's own availability for new assignments (the corporate schedule stays with the partner)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AvailabilityInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProMe'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/reviews:
+    get:
+      operationId: listProReviews
+      summary: Customers' reviews of the calling specialist's completed jobs (newest first, at most 200); no consumer identity
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProReview'}}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/disputes:
+    get:
+      operationId: listProDisputes
+      summary: Disputes on the calling specialist's jobs (newest first, at most 200); no consumer identity
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProDispute'}}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/disputes/{id}/messages:
+    get:
+      operationId: listProDisputeMessages
+      summary: The specialist's dispute thread (oldest first); the decision stays with Control
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "dispute_not_found (also for another specialist's dispute)"}
+    post:
+      operationId: postProDisputeMessage
+      summary: The specialist joins the thread of an open dispute on their job (client-generated id, a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "dispute_not_found (also for another specialist's dispute)"}
+        '409': {description: "invalid_state (already decided, or the message id belongs to another thread)"}
+        '422': {description: "invalid_photos"}
+  /api/v1/pro/support-requests:
+    get:
+      operationId: listProSupportRequests
+      summary: The specialist's own support requests (newest first, at most 50)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupportRequest'}}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/support-requests/{id}:
+    get:
+      operationId: getProSupportRequest
+      summary: One of the specialist's own support requests
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "support_request_not_found"}
+    put:
+      operationId: createProSupportRequest
+      summary: Create by client-generated id (a retry returns the stored request); an attached booking must be the specialist's job; at most 5 open
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequestInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "booking_not_found"}
+        '422': {description: "support_limit"}
+  /api/v1/pro/support-requests/{id}/messages:
+    get:
+      operationId: listProSupportMessages
+      summary: The specialist's support thread (oldest first)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "support_request_not_found"}
+    post:
+      operationId: postProSupportMessage
+      summary: Adds a message to the specialist's support request (reopens it; client-generated id, a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "support_request_not_found"}
+        '409': {description: "invalid_state (message id belongs to another thread)"}
+        '422': {description: "invalid_photos"}
+  /api/v1/pro/jobs/{id}/reschedule-request:
+    post:
+      operationId: proRescheduleRequest
+      summary: Specialist asks the company to move the visit (assigned or accepted); records a support request on the job plus an audit event, the company decides via the normal reschedule endpoints
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RescheduleRequestInput'}}}}
+      responses:
+        '201': {description: Request recorded, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+        '422': {description: "invalid_slot | support_limit"}
+  /api/v1/pro/jobs/{id}/problem:
+    post:
+      operationId: proProblemReport
+      summary: Specialist reports a problem while the job is active; records a support request on the job plus an audit event
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProblemReportInput'}}}}
+      responses:
+        '201': {description: Report recorded, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state"}
+        '422': {description: "support_limit"}
   /api/v1/me/support-requests:
     get:
       operationId: listMySupportRequests
@@ -2479,6 +2601,69 @@ components:
         urgent: {type: boolean}
         materialsNeeded: {type: boolean}
         problemPhotoCount: {type: integer}
+    ProMe:
+      type: object
+      description: The calling specialist's profile, resolved server-side from the token subject.
+      required: [id, name, partnerName, active, available, publishedReviews, totalReviews, completedJobs]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        partnerName: {type: string}
+        active: {type: boolean}
+        available: {type: boolean}
+        ratingAvg: {type: [number, 'null'], description: Mean of Control-published reviews on the specialist's jobs; null when none}
+        publishedReviews: {type: integer}
+        totalReviews: {type: integer}
+        completedJobs: {type: integer}
+    AvailabilityInput:
+      type: object
+      required: [available]
+      properties: {available: {type: boolean}}
+    ProReview:
+      type: object
+      description: A customer's review of one of the calling specialist's completed jobs. No consumer identity.
+      required: [id, bookingId, rating, published, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        orderNumber: {type: [string, 'null']}
+        serviceTitle: {type: string}
+        slot: {type: string, format: date-time}
+        rating: {type: integer, minimum: 1, maximum: 5}
+        comment: {type: [string, 'null']}
+        punctual: {type: [boolean, 'null']}
+        quality: {type: [boolean, 'null']}
+        tidy: {type: [boolean, 'null']}
+        published: {type: boolean}
+        createdAt: {type: string, format: date-time}
+    ProDispute:
+      type: object
+      description: A dispute on one of the calling specialist's jobs. No consumer identity.
+      required: [id, bookingId, reason, description, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        orderNumber: {type: [string, 'null']}
+        serviceTitle: {type: string}
+        slot: {type: string, format: date-time}
+        reason: {type: string, enum: [price, quality, no_show, damage, other]}
+        description: {type: string}
+        status: {type: string, enum: [open, resolved, rejected, cancelled]}
+        resolution: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        resolvedAt: {type: [string, 'null'], format: date-time}
+    RescheduleRequestInput:
+      type: object
+      required: [requestedSlot]
+      properties:
+        requestedSlot: {type: string, format: date-time}
+        reason: {type: string, maxLength: 500}
+    ProblemReportInput:
+      type: object
+      required: [reason, comment]
+      properties:
+        reason: {type: string, pattern: '^[a-z][a-z_]{1,39}$'}
+        comment: {type: string, minLength: 5, maxLength: 900}
     TimelineEntry:
       type: object
       required: [action, status, at]
@@ -2539,6 +2724,29 @@ components:
         status: {type: string, enum: [proposed, approved, rejected, withdrawn]}
         createdAt: {type: string, format: date-time}
         decidedAt: {type: [string, 'null'], format: date-time}
+        lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}, description: Priced positions; empty for a legacy single-amount proposal}
+    EstimateLine:
+      type: object
+      description: One priced position of an estimate (integer tenge; lineTotalTenge = qty * unitPriceTenge).
+      required: [id, kind, title, qty, unit, unitPriceTenge, lineTotalTenge, position]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [service, material]}
+        title: {type: string, maxLength: 120}
+        qty: {type: integer, minimum: 1, maximum: 100000}
+        unit: {type: string, maxLength: 20}
+        unitPriceTenge: {type: integer, minimum: 1, maximum: 10000000}
+        lineTotalTenge: {type: integer, minimum: 1, maximum: 10000000}
+        position: {type: integer}
+    EstimateLineInput:
+      type: object
+      required: [kind, title, qty, unitPriceTenge]
+      properties:
+        kind: {type: string, enum: [service, material]}
+        title: {type: string, maxLength: 120}
+        qty: {type: integer, minimum: 1, maximum: 100000}
+        unit: {type: string, maxLength: 20, default: 'шт'}
+        unitPriceTenge: {type: integer, minimum: 1, maximum: 10000000}
     ProposeEstimate:
       type: object
       required: [kind, title, amountTenge]
@@ -2547,6 +2755,7 @@ components:
         title: {type: string, maxLength: 120}
         amountTenge: {type: integer, minimum: 1, maximum: 10000000}
         note: {type: string, maxLength: 500}
+        lines: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/EstimateLineInput'}, description: When present, amountTenge must equal the sum of qty * unitPriceTenge (422 estimate_amount_mismatch otherwise)}
     RequestPhoto:
       type: object
       required: [kind, contentType, sizeBytes]

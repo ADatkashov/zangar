@@ -33,6 +33,10 @@ class SupportController {
 
     record ReplyInput(@NotBlank @Size(max = 1000) String reply) {}
 
+    record RescheduleRequestInput(@jakarta.validation.constraints.NotNull OffsetDateTime requestedSlot, @Size(max = 500) String reason) {}
+
+    record ProblemReportInput(@NotBlank @Pattern(regexp = "[a-z][a-z_]{1,39}") String reason, @NotBlank @Size(min = 5, max = 900) String comment) {}
+
     @GetMapping("/api/v1/me/support-requests")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<SupportView> mine(@AuthenticationPrincipal Jwt jwt) { return service.mine(jwt.getSubject()); }
@@ -97,5 +101,46 @@ class SupportController {
     @PreAuthorize("hasAuthority('ROLE_control')")
     PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) {
         return service.controlPhotoUrl(id, photoId);
+    }
+
+    // ---- pro (specialist) support ------------------------------------------------------------------------------------
+
+    @GetMapping("/api/v1/pro/support-requests")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<SupportView> proMine(@AuthenticationPrincipal Jwt jwt) { return service.proMine(jwt.getSubject()); }
+
+    /** Same client-generated-id contract as the customer's create (201 first time, 200 on retry). */
+    @PutMapping("/api/v1/pro/support-requests/{id}")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<SupportView> proCreate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody SupportInput in) {
+        var r = service.createPro(jwt.getSubject(), id, in);
+        return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
+    }
+
+    @GetMapping("/api/v1/pro/support-requests/{id}")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    SupportView proRequest(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proRequest(jwt.getSubject(), id); }
+
+    @GetMapping("/api/v1/pro/support-requests/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<ThreadMessageView> proMessages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proMessages(jwt.getSubject(), id); }
+
+    @PostMapping("/api/v1/pro/support-requests/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<ThreadMessageView> proPostMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ThreadMessageInput in) {
+        var r = service.proPostMessage(jwt.getSubject(), id, in);
+        return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
+    }
+
+    @PostMapping("/api/v1/pro/jobs/{id}/reschedule-request")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<SupportView> proRescheduleRequest(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody RescheduleRequestInput in) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.proRescheduleRequest(jwt.getSubject(), id, in));
+    }
+
+    @PostMapping("/api/v1/pro/jobs/{id}/problem")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<SupportView> proProblemReport(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ProblemReportInput in) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.proProblemReport(jwt.getSubject(), id, in));
     }
 }

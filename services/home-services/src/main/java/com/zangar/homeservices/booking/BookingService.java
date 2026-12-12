@@ -364,10 +364,38 @@ public class BookingService {
     // ---- pro (specialist; scope = the specialist row linked to the token subject) ----------------------------------
 
     private UUID specialist(String subject) {
-        return repo.specialistOfSubject(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+        SpecialistView linked = repo.specialistViewOfSubject(subject)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+        if (!linked.active()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
+        }
+        return linked.id();
     }
 
     public List<ProJobView> proJobs(String subject) { return repo.proJobs(specialist(subject)); }
+
+    /** The calling specialist's profile: company name and rating are resolved server-side, never client-chosen. */
+    public ProMeView proMe(String subject) {
+        SpecialistView me = repo.specialistViewOfSubject(subject)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+        if (!me.active()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
+        }
+        var stats = repo.ratingStatsOf(me.id());
+        return new ProMeView(me.id(), me.name(), repo.partnerNameOfSpecialist(me.id()), me.active(), me.available(),
+                stats.publishedAvg(), stats.publishedReviews(), stats.totalReviews(), repo.completedJobsOf(me.id()));
+    }
+
+    @Transactional
+    public ProMeView setProAvailability(String subject, AvailabilityInput req) {
+        UUID sp = specialist(subject);
+        repo.setSpecialistAvailable(sp, req.available());
+        return proMe(subject);
+    }
+
+    public List<ProReviewView> proReviews(String subject) { return repo.proReviews(specialist(subject)); }
+
+    public List<ProDisputeView> proDisputes(String subject) { return repo.proDisputesOf(specialist(subject)); }
 
     /** accept | decline | depart | arrive | start | complete. Unknown actions never reach here (fixed routes). */
     @Transactional
@@ -547,7 +575,8 @@ public class BookingService {
         return repo.estimates(id);
     }
 
-    /** The specialist on site proposes a price (estimate) or additional work (extra). The customer must approve before completion. */
+    /** The specialist on site proposes a price (estimate) or additional work (extra). The customer must approve before completion.
+     *  With line items the server recomputes the total: the announced amount must equal the sum of qty * unit price. */
     @Transactional
     public EstimateView propose(String subject, UUID id, ProposeEstimate req) {
         UUID sp = specialist(subject);
@@ -556,12 +585,23 @@ public class BookingService {
         if (!ESTIMATE_STATUSES.contains(job.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
         }
+        var lines = req.lines() == null ? List.<EstimateLineInput>of() : req.lines();
+        if (!lines.isEmpty()) {
+            long sum = lines.stream().mapToLong(l -> (long) l.qty() * l.unitPriceTenge()).sum();
+            if (sum > 10_000_000L) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_estimate", "The estimate total exceeds the limit");
+            }
+            if (sum != req.amountTenge()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "estimate_amount_mismatch", "The amount must equal the sum of the line items");
+            }
+        }
         UUID eid = UUID.randomUUID();
         try {
             repo.insertEstimate(eid, id, req.kind(), req.title().strip(), req.amountTenge(), req.note(), sp);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "A proposed price is already waiting for the customer");
         }
+        if (!lines.isEmpty()) repo.insertEstimateLines(eid, lines);
         repo.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
         return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
     }
@@ -787,6 +827,20 @@ public class BookingService {
 
     public record PostedMessage(ThreadMessageView view, boolean created) {}
 
+    public List<ThreadMessageView> proDisputeMessages(String subject, UUID disputeId) {
+        repo.disputeForSpecialist(specialist(subject), disputeId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
+        return repo.disputeMessages(disputeId);
+    }
+
+    /** The specialist on the disputed job joins the thread as a participant; deciding stays with Control. */
+    @Transactional
+    public PostedMessage proPostDisputeMessage(String subject, UUID disputeId, ThreadMessageInput req) {
+        var d = repo.disputeForSpecialist(specialist(subject), disputeId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
+        return postToDispute(subject, "pro", disputeId, d, req);
+    }
+
     /**
      * Posts one thread message. The client-generated id makes a retry harmless: the same id replays the stored
      * message, while a fresh message must attach its photos atomically or nothing is kept. Only an open dispute
@@ -795,6 +849,10 @@ public class BookingService {
     @Transactional
     public PostedMessage postDisputeMessage(String author, String role, UUID bookingId, UUID disputeId, ThreadMessageInput req) {
         DisputeView d = "control".equals(role) ? anyDispute(disputeId) : ownDispute(author, bookingId, disputeId);
+        return postToDispute(author, role, disputeId, d, req);
+    }
+
+    private PostedMessage postToDispute(String author, String role, UUID disputeId, DisputeView d, ThreadMessageInput req) {
         String body = req.body().strip();
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {

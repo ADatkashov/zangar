@@ -16,9 +16,13 @@ class ProfileScreen extends StatefulWidget {
     required this.settings,
     required this.onSignOut,
     this.companyLoader,
+    this.onOpenReviews,
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Opens the customer-reviews screen; null hides the entry row (widget-test hosts without an orders API).
+  final VoidCallback? onOpenReviews;
 
   /// Loads the read-only company profile for a language. Null hides the hub
   /// (hosts that have no onboarding API, e.g. older widget tests).
@@ -93,6 +97,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+            if (widget.onOpenReviews != null) ...[
+              const SizedBox(height: ZSpace.lg),
+              ZCard(
+                key: const Key('open-reviews'),
+                onTap: widget.onOpenReviews,
+                child: Row(
+                  children: [
+                    Icon(Icons.star_outline, color: z.primary),
+                    const SizedBox(width: ZSpace.md),
+                    Expanded(child: Text(s['reviewsTitle'], style: t.titleMedium)),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: ZSpace.lg),
             Text(s['theme'], style: t.titleMedium),
             const SizedBox(height: ZSpace.sm),

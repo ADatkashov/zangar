@@ -1,7 +1,7 @@
 import '../booking/models.dart' show ContractUnavailable;
 import '../catalog/catalog_repository.dart' show CatalogService;
 
-/// Server side of the dedicated Favorites screen (Home Services `GET /api/v1/me/favorites`, API 1.28.0).
+/// Server side of the dedicated Favorites screen (Home Services `GET /api/v1/me/favorites`, API 1.29.0).
 /// Implemented by the HTTP backend; failures are `BookingApiException`s.
 abstract interface class FavoritesApi {
   /// The signed-in user's favourite services, newest favourite first, localized by [lang].
