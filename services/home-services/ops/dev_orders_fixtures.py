@@ -2,7 +2,9 @@
 
 Creates, for the fixed DEV client phone only, one order per state through the existing public APIs (no SQL, no DELETE):
   awaiting_master, master_assigned, en_route, working = in progress (before photos + approved estimate), completed_no_review (after photos + estimate),
-  completed_reviewed (review with criteria and a review photo), cancelled (with a reason).
+  completed_reviewed (review with criteria and a review photo), cancelled (with a reason), and payment_ready - a completed,
+  completion-confirmed order with an approved estimate and no payment yet, which is the only state where the Client can pay
+  (the amount is the approved estimate total, so it must be > 0).
 Needs the existing DEV test-phone login (the code is read from the Render environment by dev_device_fixtures and never printed)."""
 import datetime as dt
 import json
@@ -18,6 +20,8 @@ SEED = HERE / "seed"
 ORDERS = [  # key, offer index in df.OFFERS, day offset
     ("awaiting_master", 0, 3), ("master_assigned", 1, 3), ("en_route", 2, 3), ("working", 0, 5),
     ("completed_no_review", 1, 4), ("completed_reviewed", 2, 4), ("cancelled", 0, 5),
+    # The pay flow needs a completed order whose approved estimate makes the server-side amount > 0.
+    ("payment_ready", 0, 6),
 ]
 MARK = "[orders-demo:{}]"
 
@@ -101,7 +105,7 @@ def main():
         if status in ("pending", "confirmed"):
             status = assign(job, offer["id"], days, n)
         order_of = ["assigned", "accepted", "en_route", "arrived", "in_progress", "completed"]
-        done = key.startswith("completed")
+        done = key.startswith("completed") or key == "payment_ready"
 
         def advance(target):
             nonlocal status
@@ -109,17 +113,22 @@ def main():
                 status = call("POST", f"/pro/jobs/{job}/{df.NEXT_JOB_ACTION[status]}", pro)["status"]
 
         advance({"master_assigned": "assigned", "en_route": "en_route"}.get(key, "in_progress"))
-        if key in ("working", "completed_no_review", "completed_reviewed") and status in ("arrived", "in_progress"):
+        if key in ("working", "completed_no_review", "completed_reviewed", "payment_ready") and status in ("arrived", "in_progress"):
             # The API takes the master's photos and estimates only after arrival and before completion.
             if photo_count(job, "before") == 0:
                 work_photo(job, "before", "svc-faucet-repair.jpg")
-            if not call("GET", f"/booking-requests/{job}/estimates", client):
-                est = call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "extra", "title": "Замена прокладок", "amountTenge": 2500}, statuses=(200, 201))
+            estimates = call("GET", f"/booking-requests/{job}/estimates", client)
+            if not any(e.get("status") == "approved" for e in estimates):
+                proposed = next((e for e in estimates if e.get("status") == "proposed"), None)
+                est = proposed or call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "extra", "title": "Замена прокладок", "amountTenge": 2500}, statuses=(200, 201))
                 call("POST", f"/booking-requests/{job}/estimates/{est['id']}/approve", client)
             if done and photo_count(job, "after") == 0 and status == "in_progress":
                 work_photo(job, "after", "faucet.jpg")
         if done:
             advance("completed")
+        if key == "payment_ready":
+            # Payment is only possible after completion confirmation (owner decision); the call is idempotent.
+            call("POST", f"/booking-requests/{job}/confirm-completion", client)
         if key == "completed_reviewed":
             try:
                 call("GET", f"/booking-requests/{job}/review", client)
@@ -132,6 +141,13 @@ def main():
     assert tabs["active"]["counts"]["active"] >= 4 and tabs["completed"]["counts"]["completed"] >= 2 and tabs["cancelled"]["counts"]["cancelled"] >= 1, "orders tabs mismatch"
     detail = call("GET", f"/me/orders/{out['completed_reviewed']['id']}", client)
     assert detail["review"] and detail["review"]["photos"], "review with a photo is expected"
+    payable = call("GET", f"/me/orders/{out['payment_ready']['id']}", client)
+    assert payable["card"]["status"] == "completed", "the payment fixture order must be completed"
+    assert payable["completionConfirmedAt"], "the payment fixture order must have its completion confirmed"
+    assert (payable["card"]["finalPrice"] or 0) > 0, (
+        "the payment fixture order has no approved estimate: the Client only pays the approved estimate total, so this order cannot be paid. "
+        "Recreate it with a fresh marker if it predates the estimate step."
+    )
     print("DEV orders fixtures verified:", json.dumps({k: v["number"] for k, v in out.items()}, ensure_ascii=False))
 
 

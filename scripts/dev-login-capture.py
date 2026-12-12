@@ -328,6 +328,29 @@ def tightest(tree, fragment):
     return min(found, key=area) if found else None
 
 
+def payable_completed_card(tree):
+    """The first completed card that can actually be paid: a server final price and no review yet.
+
+    Cards are grouped by the vertical position of their "Заказ №" header, so a reviewed order with a price and an
+    unpriced order with a rating button are both skipped even when they share a service title."""
+
+    def bounds(node):
+        values = list(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+        return tuple(values[:4]) if len(values) == 4 else (0, 0, 0, 0)
+
+    headers = sorted(
+        ((bounds(n)[1], n) for n in tree if "Заказ №" in (n.get("text", "") + n.get("content-desc", ""))),
+        key=lambda item: item[0],
+    )
+    for index, (top, header) in enumerate(headers):
+        bottom = headers[index + 1][0] if index + 1 < len(headers) else 10 ** 9
+        segment = [n for n in tree if top <= bounds(n)[1] < bottom]
+        labels = [n.get("text", "") + "\n" + n.get("content-desc", "") for n in segment]
+        if any("Итоговая стоимость" in label for label in labels) and any("Оценить мастера" in label for label in labels):
+            return next((n for n in segment if "· DEV" in (n.get("text", "") + n.get("content-desc", ""))), header)
+    return None
+
+
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
@@ -458,10 +481,10 @@ def _orders_flow(package, output, verify_pay=False):
         time.sleep(2)
 
     def pay_flow():
-        # Pay for the unreviewed completed fixture order after confirming completion (mock provider on DEV).
+        # Pay for the completed fixture order with an approved estimate after confirming completion (mock provider on DEV).
         go("Завершённые", "completed tab for payment")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
-        tap(wait_for(package, lambda tree: containing(tree, "Замена розетки"), "completed order card with an approved estimate", 60))
+        tap(wait_for(package, payable_completed_card, "completed payable order card", 60))
         wait_for(package, lambda tree: containing(tree, "История заказа"), "completed order history", 60)
         try:
             tap(wait_for(package, lambda tree: labelled(tree, {"Подтвердить выполнение"}), "confirm completion", 20))
