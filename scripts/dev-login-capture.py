@@ -232,7 +232,9 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             orders_labels,
-            lambda tree: _any_text_startswith(tree, "Все ") is not None or labelled(tree, {"Нет назначенных заказов", "Заказы"}) is not None,
+            lambda tree: _any_text_startswith(tree, "Все ") is not None
+            or _any_text_startswith(tree, "All ") is not None
+            or labelled(tree, {"Нет назначенных заказов", "No assigned jobs", "Тағайындалған тапсырыс жоқ"}) is not None,
             "Pro orders",
         )
         time.sleep(3)
@@ -240,12 +242,19 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             schedule_labels,
-            lambda tree: _any_text_startswith(tree, "Заказы на выбранный день") is not None,
+            lambda tree: _any_text_startswith(tree, "Заказы на выбранный день") is not None
+            or _any_text_startswith(tree, "Jobs on the selected day") is not None
+            or _any_text_startswith(tree, "Таңдалған күннің тапсырыстары") is not None,
             "Pro schedule",
         )
         time.sleep(3)
         capture_png(screen("schedule", dark))
-        _tap_tab(package, profile_labels, lambda tree: labelled(tree, {"Мои данные"}) is not None, "Pro profile")
+        _tap_tab(
+            package,
+            profile_labels,
+            lambda tree: labelled(tree, {"Мои данные", "My data", "Менің деректерім"}) is not None,
+            "Pro profile",
+        )
         time.sleep(3)
         capture_png(screen("profile", dark))
         _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
@@ -782,13 +791,13 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
-        if role == "client":
+        if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
             wait_for(
                 package,
                 lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
-                "Russian Client navigation",
+                "Russian navigation",
             )
 
         if verify_pro:
