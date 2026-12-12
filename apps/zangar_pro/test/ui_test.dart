@@ -172,6 +172,11 @@ class FakeApi implements JobsApi {
     return meData;
   }
 
+  final scheduleData = <ProScheduleDay>[];
+
+  @override
+  Future<List<ProScheduleDay>> companySchedule() async => List.of(scheduleData);
+
   @override
   Future<List<ProReview>> reviews() async => List.of(reviewsData);
 

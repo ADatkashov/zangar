@@ -7,6 +7,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
 import 'estimate_editor_screen.dart';
+import 'job_map_screen.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'photos_section.dart';
 import 'strings.dart';
@@ -392,10 +393,21 @@ class _JobScreenState extends State<JobScreen> {
                   value: formatWhen(s.lang, _job.slot),
                 ),
                 const SizedBox(height: ZSpace.sm),
-                _JobFact(
-                  icon: Icons.location_on_outlined,
-                  value: _job.address,
-                  valueKey: const Key('job-address'),
+                InkWell(
+                  key: const Key('job-map-open'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => JobMapScreen(
+                        job: _job,
+                        onDirections: _openDirections,
+                      ),
+                    ),
+                  ),
+                  child: _JobFact(
+                    icon: Icons.location_on_outlined,
+                    value: _job.address,
+                    valueKey: const Key('job-address'),
+                  ),
                 ),
                 if ((_job.status == JobStatus.accepted ||
                         _job.status == JobStatus.enRoute) &&
@@ -809,7 +821,12 @@ class _ProblemSheetState extends State<_ProblemSheet> {
                 onChanged: (v) => setState(() => _reason = v ?? _reason),
                 child: Column(
                   children: [
-                    for (final code in const ['materials', 'volume', 'access', 'other'])
+                    for (final code in const [
+                      'materials',
+                      'volume',
+                      'access',
+                      'other',
+                    ])
                       RadioListTile<String>(
                         key: Key('problem-reason-$code'),
                         value: code,
