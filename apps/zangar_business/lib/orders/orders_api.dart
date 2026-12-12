@@ -28,6 +28,12 @@ abstract class OrdersApi {
   /// The customer's review and reports of a (completed) order. Read-only for the partner.
   Future<OrderFeedback> feedback(String id);
 
+  /// Partner-visible history of one order (action, from/to status, actor role, time). No subjects or details.
+  Future<List<OrderEvent>> events(String id);
+
+  /// All disputes of the company's bookings, newest first; [status] narrows when given.
+  Future<List<PartnerDisputeItem>> partnerDisputes({String? status});
+
   /// New requests and changes made by others on the partner's requests.
   Future<Feed> notifications();
   Future<void> markNotificationsRead();
@@ -153,15 +159,55 @@ class HttpOrdersApi implements OrdersApi {
         OrderDispute(
           reason: ((j as Map<String, dynamic>)['reason'] as String?) ?? 'other',
           description: (j['description'] as String?) ?? '',
-          status: switch (j['status']) {
-            'resolved' => DisputeStatus.resolved,
-            'rejected' => DisputeStatus.rejected,
-            _ => DisputeStatus.open,
-          },
+          status: _disputeStatus(j['status'] as String?),
           resolution: j['resolution'] as String?,
           createdAt: _wall(j['createdAt'] as String),
         ),
     ]);
+  }
+
+  @override
+  Future<List<OrderEvent>> events(String id) async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/events'));
+    return [
+      for (final j in body as List<dynamic>)
+        OrderEvent(
+          action: (j as Map<String, dynamic>)['action'] as String,
+          fromStatus: j['fromStatus'] as String?,
+          toStatus: j['toStatus'] as String?,
+          actorRole: (j['actorRole'] as String?) ?? '',
+          at: _wall(j['at'] as String),
+        ),
+    ];
+  }
+
+  static DisputeStatus _disputeStatus(String? s) => switch (s) {
+        'resolved' => DisputeStatus.resolved,
+        'rejected' => DisputeStatus.rejected,
+        'cancelled' => DisputeStatus.cancelled,
+        _ => DisputeStatus.open,
+      };
+
+  @override
+  Future<List<PartnerDisputeItem>> partnerDisputes({String? status}) async {
+    final query = status == null ? '' : '?status=$status';
+    final body = await _json(() => _req('GET', '/api/v1/partner/disputes$query'));
+    return [
+      for (final j in body as List<dynamic>)
+        PartnerDisputeItem(
+          id: (j as Map<String, dynamic>)['id'] as String,
+          bookingId: j['bookingId'] as String,
+          orderNumber: (j['orderNumber'] as String?) ?? '',
+          serviceTitle: (j['serviceTitle'] as String?) ?? '',
+          slot: j['slot'] == null ? null : _wall(j['slot'] as String),
+          reason: (j['reason'] as String?) ?? 'other',
+          description: (j['description'] as String?) ?? '',
+          status: _disputeStatus(j['status'] as String?),
+          resolution: j['resolution'] as String?,
+          createdAt: _wall(j['createdAt'] as String),
+          resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
+        ),
+    ];
   }
 
   @override
@@ -245,6 +291,10 @@ class HttpOrdersApi implements OrdersApi {
         urgent: (j['urgent'] as bool?) ?? false,
         materialsNeeded: (j['materialsNeeded'] as bool?) ?? false,
         problemPhotoCount: ((j['problemPhotoCount'] as num?) ?? 0).toInt(),
+        priceType: j['priceType'] as String?,
+        priceFrom: (j['priceFrom'] as num?)?.toInt(),
+        currency: j['currency'] as String?,
+        cancelledBy: j['cancelledBy'] as String?,
       );
 
   static OrderStatus _status(String s) => switch (s) {

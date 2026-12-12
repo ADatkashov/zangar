@@ -95,11 +95,25 @@ public final class Dtos {
 
     public record PartnerView(UUID id, String name) {}
 
-    /** Partner-side view of a request: what the master needs to do the job. No consumer identity is exposed. */
+    /**
+     * Partner-side view of a request: what the master needs to do the job. No consumer identity is exposed.
+     * {@code priceType}/{@code priceFrom}/{@code currency} are the server's creation snapshot of the offer price
+     * (never client-supplied); {@code cancelledBy} is the actor role of the cancelling event (consumer, business,
+     * control or pro), null while not cancelled. The consumer's free-text cancel reason stays consumer-only
+     * by the existing privacy rule and is deliberately not exposed here.
+     */
     public record PartnerBookingView(UUID id, String status, UUID serviceId, String serviceTitle, String slot,
                                      String street, String apartment, String note, String createdAt,
                                      int version, UUID specialistId, String specialistName,
-                                     String orderNumber, boolean urgent, boolean materialsNeeded, int problemPhotoCount) {}
+                                     String orderNumber, boolean urgent, boolean materialsNeeded, int problemPhotoCount,
+                                     String priceType, Integer priceFrom, String currency, String cancelledBy) {}
+
+    /** One partner-visible history entry of a booking: the action and who acted (role only, never a subject). */
+    public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at) {}
+
+    /** A dispute on one of the partner's bookings, newest first (no consumer identity). */
+    public record PartnerDisputeView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, String reason,
+                                     String description, String status, String resolution, String createdAt, String resolvedAt) {}
 
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 

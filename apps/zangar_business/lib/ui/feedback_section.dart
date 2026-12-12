@@ -89,6 +89,7 @@ class _FeedbackSectionState extends State<FeedbackSection> {
                 DisputeStatus.open => s['disputeOpen'],
                 DisputeStatus.resolved => s['disputeResolved'],
                 DisputeStatus.rejected => s['disputeRejected'],
+                DisputeStatus.cancelled => s['disputeCancelled'],
               },
               style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),

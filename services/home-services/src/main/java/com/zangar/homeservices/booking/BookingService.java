@@ -286,6 +286,22 @@ public class BookingService {
         return repo.partnerBookings(partner(subject), status);
     }
 
+    /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */
+    public List<PartnerEventView> partnerTimeline(String subject, UUID id) {
+        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        return repo.partnerTimeline(id);
+    }
+
+    private static final Set<String> DISPUTE_STATUSES = Set.of("open", "resolved", "rejected", "cancelled");
+
+    /** All disputes of the caller's partner bookings; an unknown status filter is a 400, never silently ignored. */
+    public List<PartnerDisputeView> partnerDisputesAll(String subject, String status) {
+        if (status != null && !DISPUTE_STATUSES.contains(status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
+        }
+        return repo.partnerDisputesAll(partner(subject), status);
+    }
+
     @Transactional
     public PartnerBookingView decide(String subject, UUID id, boolean confirm) {
         UUID partner = partner(subject);

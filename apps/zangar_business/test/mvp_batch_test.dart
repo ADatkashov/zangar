@@ -8,7 +8,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'ui_test.dart' show FakeApi, pump;
 
-Order namedOrder(OrderStatus status, String id, String title, {String? specialistId, String number = ''}) => Order(
+Order namedOrder(OrderStatus status, String id, String title,
+        {String? specialistId, String number = '', String? priceType, int? priceFrom, String? cancelledBy}) =>
+    Order(
       id: id,
       status: status,
       serviceTitle: title,
@@ -20,6 +22,10 @@ Order namedOrder(OrderStatus status, String id, String title, {String? specialis
       specialistName: specialistId == null ? null : 'Ерлан',
       serviceId: 'svc1',
       orderNumber: number,
+      priceType: priceType,
+      priceFrom: priceFrom,
+      currency: priceFrom == null ? null : 'KZT',
+      cancelledBy: cancelledBy,
     );
 
 double _contrast(Color a, Color b) {
@@ -158,6 +164,60 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
     expect(find.text('Отзывов пока нет'), findsOneWidget);
+  });
+
+  testWidgets('order detail: price snapshot, cancelled-by and partner history from the server', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.cancelled, 'cx', 'Электрик', number: 'Z-100020', priceType: 'fixed', priceFrom: 8000, cancelledBy: 'consumer'),
+    ]);
+    api.eventData = [
+      OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: DateTime(2026, 12, 8, 9)),
+      OrderEvent(action: 'cancel', fromStatus: 'pending', toStatus: 'cancelled', actorRole: 'consumer', at: DateTime(2026, 12, 8, 11)),
+    ];
+    await pump(t, api, size: const Size(400, 1400));
+    expect(find.text('8000 ₸'), findsOneWidget); // queue card price line
+    await t.tap(find.text('Электрик'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-price')), findsOneWidget);
+    expect(find.byKey(const Key('order-cancelled-by')), findsOneWidget);
+    expect(find.text('Отменён клиентом'), findsWidgets);
+    expect(find.text('История заказа'), findsOneWidget);
+    expect(find.byKey(const Key('history-event-0')), findsOneWidget);
+    expect(find.textContaining('Клиент'), findsWidgets);
+    expect(api.calls, contains('events:cx'));
+  });
+
+  testWidgets('disputes: partner-wide list, status filter reaches the server, tap opens the order', (t) async {
+    final api = FakeApi([namedOrder(OrderStatus.completed, 'done1', 'Электрик', number: 'Z-100030')]);
+    api.disputeListData = [
+      PartnerDisputeItem(
+        id: 'd1',
+        bookingId: 'done1',
+        orderNumber: 'Z-100030',
+        serviceTitle: 'Электрик',
+        reason: 'quality',
+        description: 'Розетка не работает',
+        status: DisputeStatus.open,
+        createdAt: DateTime(2026, 12, 10, 12),
+      ),
+    ];
+    await pump(t, api, openQueue: false, size: const Size(400, 1200));
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('open-disputes')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('dispute-card-d1')), findsOneWidget);
+    expect(find.text('Розетка не работает'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('dispute-filter-resolved')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dispute-filter-resolved')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('partnerDisputes:resolved'));
+    await t.tap(find.byKey(const Key('dispute-filter-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('dispute-card-d1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-status')), findsOneWidget); // the order detail opened
   });
 
   testWidgets('reviews screen lays out at 320 dp / 200% text in dark theme', (t) async {

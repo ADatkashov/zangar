@@ -584,6 +584,25 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}}
         '403': {description: not_a_partner}
+  /api/v1/partner/booking-requests/{id}/events:
+    get:
+      operationId: listPartnerBookingEvents
+      summary: Partner-visible history of an own request (role business; actor roles only, no subjects or event details)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerEvent'}}}}}
+        '403': {description: not_a_partner}
+        '404': {description: booking_not_found (also for another tenant's request)}
+  /api/v1/partner/disputes:
+    get:
+      operationId: listPartnerDisputes
+      summary: Disputes on the caller's partner bookings, newest first (role business; tenant resolved server-side)
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string, enum: [open, resolved, rejected, cancelled]}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerDispute'}}}}}
+        '400': {description: validation_failed}
+        '403': {description: not_a_partner}
   /api/v1/partner/booking-requests/{id}/confirm:
     post:
       operationId: confirmBookingRequest
@@ -2623,6 +2642,34 @@ components:
         urgent: {type: boolean}
         materialsNeeded: {type: boolean}
         problemPhotoCount: {type: integer}
+        priceType: {type: [string, 'null'], description: Server price snapshot type at creation (fixed, from, negotiable, after_diagnostics)}
+        priceFrom: {type: [integer, 'null'], description: Server price snapshot amount in tenge as stored at creation}
+        currency: {type: [string, 'null']}
+        cancelledBy: {type: [string, 'null'], enum: [consumer, business, pro, control, 'null'], description: Actor role of the cancellation event; the consumer free-text reason is never exposed to the partner}
+    PartnerEvent:
+      type: object
+      required: [action, actorRole, at]
+      properties:
+        action: {type: string}
+        fromStatus: {type: [string, 'null']}
+        toStatus: {type: [string, 'null']}
+        actorRole: {type: string, enum: [consumer, business, pro, control, system]}
+        at: {type: string, format: date-time}
+    PartnerDispute:
+      type: object
+      required: [id, bookingId, reason, description, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        orderNumber: {type: [string, 'null']}
+        serviceTitle: {type: [string, 'null']}
+        slot: {type: [string, 'null'], format: date-time}
+        reason: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [open, resolved, rejected, cancelled]}
+        resolution: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        resolvedAt: {type: [string, 'null'], format: date-time}
     Reschedule:
       type: object
       required: [slot]

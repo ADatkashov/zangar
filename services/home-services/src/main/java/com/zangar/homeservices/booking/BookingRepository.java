@@ -361,23 +361,62 @@ class BookingRepository {
                 .param("c", consumer).query(BookingRepository::bookingRow).list().stream().map(Row::view).toList();
     }
 
-    private static PartnerBookingView partnerView(Row r) {
+    private static PartnerBookingView partnerView(Row r, String cancelledBy) {
         BookingView v = r.view();
         return new PartnerBookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(),
                 v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName(),
-                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount());
+                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(),
+                v.priceType(), v.priceFrom(), v.currency(), cancelledBy);
+    }
+
+    /** Actor role of the latest cancellation event per booking, for the rows that were cancelled. */
+    private java.util.Map<UUID, String> cancelledByOf(java.util.Collection<UUID> bookingIds) {
+        if (bookingIds.isEmpty()) return java.util.Map.of();
+        var rows = jdbc.sql("""
+                        SELECT booking_id, actor_role FROM booking_event
+                        WHERE booking_id IN (:ids) AND to_status = 'cancelled' ORDER BY id DESC""")
+                .param("ids", bookingIds)
+                .query((rs, n) -> new java.util.AbstractMap.SimpleEntry<>(rs.getObject(1, UUID.class), rs.getString(2))).list();
+        var byBooking = new java.util.LinkedHashMap<UUID, String>();
+        for (var row : rows) byBooking.putIfAbsent(row.getKey(), row.getValue());
+        return byBooking;
     }
 
     List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
-        return jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
+        var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
                         + "ORDER BY b.urgent DESC, b.slot_start, b.id LIMIT 200")
-                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list().stream()
-                .map(BookingRepository::partnerView).toList();
+                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list();
+        var cancelledBy = cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
+        return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }
 
     Optional<PartnerBookingView> partnerBooking(UUID partnerId, UUID id) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND b.id = :id")
-                .param("p", partnerId).param("id", id).query(BookingRepository::bookingRow).optional().map(BookingRepository::partnerView);
+                .param("p", partnerId).param("id", id).query(BookingRepository::bookingRow).optional()
+                .map(r -> partnerView(r, cancelledByOf(java.util.List.of(id)).get(id)));
+    }
+
+    /** Partner-visible history: action, from/to status and actor role. Subjects and event details never leave the service. */
+    List<PartnerEventView> partnerTimeline(UUID booking) {
+        return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
+                .param("b", booking).query((rs, n) -> new PartnerEventView(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4), iso(rs.getObject(5, OffsetDateTime.class)))).list();
+    }
+
+    /** All disputes of the partner's bookings (newest first); {@code status} narrows the list when given. */
+    List<PartnerDisputeView> partnerDisputesAll(UUID partnerId, String status) {
+        return jdbc.sql("""
+                        SELECT d.id, d.booking_id, b.order_number, o.title, b.slot_start, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at
+                        FROM dispute d
+                        JOIN booking_request b ON b.id = d.booking_id
+                        JOIN service_offer o ON o.id = b.offer_id
+                        WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR d.status = :s)
+                        ORDER BY d.created_at DESC, d.id LIMIT 200""")
+                .param("p", partnerId).param("s", status)
+                .query((rs, n) -> new PartnerDisputeView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
+                        iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
+                        iso(rs.getObject(10, OffsetDateTime.class)),
+                        rs.getObject(11, OffsetDateTime.class) == null ? null : iso(rs.getObject(11, OffsetDateTime.class)))).list();
     }
 
     // ---- lifecycle ---------------------------------------------------------------------------------------------

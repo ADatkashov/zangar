@@ -4,6 +4,9 @@ Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
 UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
+Partner-contracts batch (branch `feat/business-partner-contracts`, Home Services API 1.30.0, 197 operations, no migration):
+B4 partner timeline, B5 cancelled-by (reason stays consumer-only), B6 partner disputes list and B12 price snapshot landed
+end-to-end (backend + Flutter + tests); see rows 11/14/16/24/29/30/31 and the blocker table. Not yet deployed to DEV.
 Full-plan batch (branch `business-mvp-full`, base `main` `baddaf6`, Home Services API 1.27.0, still no backend changes):
 the 5-tab shell now reads Главная/Заказы/Услуги/Команда/Профиль (task §7, resolving D4), the dashboard gained the greeting,
 quick-action tiles and today/assignment/attention metrics (refs 11/14), the orders list gained status filter chips with
@@ -38,10 +41,10 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 24 | 02-10, 15, 16, 18, 21, 22, 25-27, 33, 42, 43, 45, 46, 47, 48 |
-| UI_IMPLEMENTED | 22 | 01, 11, 14, 19, 24, 32, 34-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
-| NOT_STARTED | 4 | 17, 23, 29, 31 |
-| BLOCKED | 8 | 30, 41, 51-53, 63, 65, 68 |
+| BACKEND_INTEGRATED | 28 | 02-10, 15, 16, 18, 21, 22, 24-27, 29-31, 33, 42, 43, 45, 46, 47, 48 |
+| UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 32, 34-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
+| NOT_STARTED | 2 | 17, 23 |
+| BLOCKED | 7 | 41, 51-53, 63, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
 | **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
@@ -87,14 +90,14 @@ clarification" are not counted as work in the queue.
 | 21 | `11.19.34 (3).jpeg` | Assign master | `ui/specialist_picker.dart` | `GET /partner/specialists`, `POST .../assign` | BACKEND_INTEGRATED | `ui_test` assign/busy cases | Unlinked specialists are visibly marked and cannot be picked. |
 | 22 | `11.19.34 (4).jpeg` | Replace master | same picker from the detail screen | same | BACKEND_INTEGRATED | `ui_test` replace case | — |
 | 23 | `11.19.35.jpeg` | Decline order (reasons) | plain confirmation dialog | `POST .../decline` takes no reason | NOT_STARTED | — | BLOCKED: needs a reason taxonomy + optional comment in the decline request, and the consumer-visible reason (blocker B3). |
-| 24 | `11.19.35 (1).jpeg` | Order execution progress | status badge + specialist block on the detail screen | status from the server; Pro drives transitions | UI_IMPLEMENTED | `ui_test` status cases | No stage stepper/timeline from the reference (needs ref 29 events). |
+| 24 | `11.19.35 (1).jpeg` | Order execution progress | status badge + specialist block, plus the history timeline (`ui/history_section.dart`) | `GET /partner/booking-requests/{id}/events` (API 1.30.0); Pro drives transitions | BACKEND_INTEGRATED | `ui_test` status cases; `mvp_batch_test` history case; `PartnerContractsApiTest` | Timeline lists actions with actor roles; no graphical stage stepper (the server events are the source, not a client-side stage model). |
 | 25 | `11.19.35 (2).jpeg` | Estimate for order (approval status) | `ui/estimates_section.dart` | `GET /partner/booking-requests/{id}/estimates` | BACKEND_INTEGRATED | `ui_test` estimate test | Read-only for the partner: the customer decides. |
 | 26 | `11.19.35 (3).jpeg` | Reschedule date/time (business-initiated) | `ui/reschedule_sheet.dart`, slot grid | `GET /services/{id}/slots`, `POST .../reschedule` | BACKEND_INTEGRATED | `ui_test` reschedule test | No reason text (the API takes only a slot) and no "master confirms" note; reference flow differs. |
 | 27 | `11.19.35 (4).jpeg` | Photo report (before/after) | shared `EvidencePhotos` in the detail screen | `GET .../photos`, `GET .../photos/{id}/view` | BACKEND_INTEGRATED | `ui_test` evidence test | Kinds before/after/evidence are labelled; the reference's full-screen gallery is the shared viewer. |
 | 28 | `11.19.36 (4).jpeg` | Complete order (checklist) per README | — | completion is a Pro action; completion confirmation is a consumer action | — | — | Mapping conflict: the file shows a **dispute detail**, and `11.19.36 (5).jpeg` is unmapped. Needs owner clarification (D1/D2). If "complete order" is intended, Business has no completion action by design. |
-| 29 | `11.19.36 (1).jpeg` | Order history (chronology) | — | `GET /booking-requests/{id}/events` is consumer-subject-only; no partner timeline | NOT_STARTED | — | BLOCKED: needs `GET /partner/booking-requests/{id}/events` returning action/status/at (and ideally actor + short text). See blocker B4. |
-| 30 | `11.19.36 (2).jpeg` | Cancelled order (reason, initiator) | cancelled status badge only | partner order exposes neither cancel reason nor initiator | BLOCKED | — | Needs those two fields on the partner order view (blocker B5). |
-| 31 | `11.19.36 (3).jpeg` | Disputes list | per-order feedback only | `GET /partner/booking-requests/{id}/disputes` (per order) | NOT_STARTED | — | BLOCKED: needs a partner-wide list with filters and counts (blocker B6). |
+| 29 | `11.19.36 (1).jpeg` | Order history (chronology) | `ui/history_section.dart` on the order screen (partner-contracts batch) | `GET /partner/booking-requests/{id}/events` → `[{action, fromStatus, toStatus, actorRole, at}]`, tenant-scoped, no subjects/details | BACKEND_INTEGRATED | `PartnerContractsApiTest` (scoped, 404 cross-tenant, no subject/detail); `mvp_batch_test` history case | B4 closed as proposed, minus free-text detail (never leaves the service). |
+| 30 | `11.19.36 (2).jpeg` | Cancelled order (reason, initiator) | `cancelledBy` line on the queue card and order detail (`Отменён клиентом/компанией/…`) | `PartnerBookingView.cancelledBy` (actor role of the cancel event, API 1.30.0) | BACKEND_INTEGRATED | `PartnerContractsApiTest` (business- and consumer-cancelled; reason text absent from partner payload) | B5 half-closed deliberately: the initiator is exposed, the consumer's free-text reason is **not** — the existing server privacy rule shows it only to the consumer. Showing it to the partner needs an explicit owner privacy decision (see blocker table). |
+| 31 | `11.19.36 (3).jpeg` | Disputes list | `ui/disputes_screen.dart` (profile entry, status filter chips) | `GET /partner/disputes?status=` (API 1.30.0), newest first, tenant-scoped | BACKEND_INTEGRATED | `PartnerContractsApiTest` (scoped/filter/400); `mvp_batch_test` disputes cases | B6 closed for the list; counts are derived from the returned list per filter (no separate counts field). Tap opens the order (existing per-order dispute section). |
 | 32 | `11.19.36 (4).jpeg` | Dispute detail (positions of parties) | `ui/feedback_section.dart` inside a completed order | per-order disputes (reason/description/status/resolution) | UI_IMPLEMENTED | `ui_test` feedback test | No dispute number, thread, files, party positions or "add comment" (B6). |
 
 ## Services (refs 33-46)
@@ -172,15 +175,15 @@ clarification" are not counted as work in the queue.
 | B1 | New-order decision deadline (ref 17 timer) | `PartnerBookingRequest.decisionDeadline: date-time`, server auto-decline event; no client-side countdown without a server deadline. |
 | B2 | Customer identity/phone for an incoming order (ref 17-18) | Owner privacy decision first; if approved: masked name + call-through proxy, never a raw phone in the partner view. |
 | B3 | Decline reasons (ref 23) | `POST /partner/booking-requests/{id}/decline {reason: enum(no_specialists, overloaded, out_of_scope, out_of_area, other), comment?}`; expose the reason to the consumer and to Control. |
-| B4 | Partner order timeline (refs 24, 29) | `GET /partner/booking-requests/{id}/events` → `[{action, status, at, actorRole}]`, tenant-scoped (today the timeline is consumer-subject-only). |
-| B5 | Cancellation details (ref 30) | `PartnerBookingRequest.cancelReason`, `.cancelledBy: enum(consumer, partner, control, system)`. |
-| B6 | Partner disputes (refs 31, 32) | `GET /partner/disputes?status=&cursor=` with counts, plus a per-dispute thread/attachments. Today only per-order dispute reads exist. |
+| B4 | Partner order timeline (refs 24, 29) | **Closed (API 1.30.0):** `GET /partner/booking-requests/{id}/events` → `[{action, fromStatus, toStatus, actorRole, at}]`, cross-tenant 404. Event details/subjects never leave the service. |
+| B5 | Cancellation details (ref 30) | **Half-closed (API 1.30.0):** `PartnerBookingRequest.cancelledBy` shipped. `cancelReason` deliberately **not** shipped: the existing server rule keeps the consumer's free-text reason consumer-only; exposing it needs an owner privacy decision, not a coding guess. |
+| B6 | Partner disputes (refs 31, 32) | **List closed (API 1.30.0):** `GET /partner/disputes?status=` (no cursor/counts field; limit 200 like other partner lists). Per-dispute thread/attachments remain consumer/control surfaces; the partner reads them per order. |
 | B7 | Service images read side (refs 37, 46) | `PartnerService.imageUrl`/`gallery: [{id, url}]` (short-lived, like the specialist photo). The upload half (reserve/presigned PUT/confirm) is already wired in the app; only the read side — and a gallery delete — are missing. |
 | B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
 | B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
 | B11 | Specialist aggregates (refs 52, 55) | `Specialist.stats {completed, rating, reviews, onTimePercent}` and/or an aggregate endpoint. |
-| B12 | Order amount in the partner view (refs 14, 54) | `PartnerBookingRequest.priceTenge` (server price snapshot) and, if shown, what the partner may see of payments. Today the partner view has no price. |
+| B12 | Order amount in the partner view (refs 14, 54) | **Contract closed (API 1.30.0):** `PartnerBookingRequest.priceType/priceFrom/currency` (creation snapshot, integer tenge) shown in queue/detail for `fixed`/`from`. Revenue KPI still not rendered: summing mixed `fixed`/`from` snapshots (and excluding negotiable/diagnostics jobs) needs a product decision on what the number means. Payment state remains out of the partner view. |
 | B13 | Employee invite (ref 68) | `POST /partner/specialists/invite {phone, fullName, specialization, employmentType}` + SMS delivery and Pro onboarding. |
 | B14 | Company profile edit after approval (ref 63) | `GET/PUT /partner/profile` (trade name, description, phone, whatsapp, address, city; logo already has upload). `POST /business-onboarding/edit` requires `DRAFT` and returns `409` for `ACTIVE`. |
 
@@ -194,20 +197,22 @@ clarification" are not counted as work in the queue.
 4. **Company profile hub (ref 64)** delivered read-only in this batch; editing still waits for B14 (ref 63).
 5. **Service wizard (refs 34-39)** as a UI-only rework of the existing single form when the owner wants the step
    flow; photo upload exists for existing services, but wizard step ordering and gallery reads wait for B7.
-6. **Order timeline/disputes (refs 29-32)** after B4/B6; the current order screen stays the truth in the meantime.
+6. **Order timeline/disputes (refs 29-32)** closed in the partner-contracts batch (B4/B6); deployed state still owed (see Verification).
 
 ## Verification for this branch
 
-- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found** (2026-12-12, full-plan batch).
-- `flutter test` in `apps/zangar_business`: **91 passed, 2 skipped** (the skips are pre-existing), including the new
-  `test/mvp_batch_test.dart` (7 tests: 5-tab shell labels/order, dashboard greeting/quick actions/attention metrics,
-  queue status filters + search narrowing the server list, queue offline state, reviews aggregation over completed
-  orders only, honest reviews empty state, reviews at 320dp/200% dark). Previous batch was 84 passed, 2 skipped; the
-  prior batch's suites (`business_screens_test`, `services_test` published/deactivate/photos, `company_profile_test`
-  slug resolution and RU/KK/EN dark runs) still pass unchanged.
-- The existing `ui_test` overview scenario now scrolls to the pending order because the dashboard gained the greeting
-  and quick-action sections above it; expectations (totals, open order, empty state) are unchanged.
-- **Not covered:** no DEV capture, no emulator run, no owner device acceptance, no KK/EN visual review beyond the widget tests, no golden
-  images for the new screens. Nothing in this branch may be reported as `TESTED`/`VERIFIED` until the DEV capture lane runs it.
-- 72-plan reconciliation: `design/business/IMPLEMENTATION_STATUS.md` (the plan's 72 numbers mapped to the actual
-  68 mapped references + states; refs 57-62 are Client screens, not Business work).
+- Backend (partner-contracts batch, local PostgreSQL via Testcontainers): full `./gradlew --no-daemon test` —
+  **BUILD SUCCESSFUL** (2026-12-12), including the new `PartnerContractsApiTest` (price snapshot, cancelledBy for
+  business/consumer cancellations with the reason absent from the partner payload, tenant-scoped timeline with
+  404 cross-tenant and no subject/detail leakage, disputes list scoping/filter/400) and `ContractDriftTest` at
+  197 operations (API 1.30.0). `ReviewDisputeApiTest` and `EndpointAuthorizationGuardTest` also pass.
+- `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
+- `flutter test` in `apps/zangar_business`: **94 passed, 2 skipped** (pre-existing skips), including the new
+  `mvp_batch_test` cases (order detail price snapshot + cancelled-by + history events; disputes list with
+  server-side status filter opening the order). Four existing `ui_test` expectations were updated for the history
+  load (`events:<id>` on detail open) and one photos scenario for the error SnackBar covering the chip.
+- **Deployment state: the new endpoints are NOT on DEV yet.** Until the home-services image from this merge is
+  deployed, the app degrades honestly (history/disputes show their error states, price/cancelled-by are absent).
+  No DEV capture of the new screens exists; nothing here is `VERIFIED` until deployment + capture run.
+- Previous batches: full-plan batch 91 passed / 2 skipped at its merge (PR #229); violet accent (PR #232) added the
+  theme test (92 passed then). 72-plan reconciliation: `design/business/IMPLEMENTATION_STATUS.md`.

@@ -7,6 +7,7 @@ import '../services/services_api.dart';
 import '../shell/app_settings.dart';
 import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
+import 'disputes_screen.dart';
 import 'overview_screen.dart';
 import 'queue_screen.dart';
 import 'reviews_screen.dart';
@@ -58,6 +59,7 @@ class _HomeShellState extends State<HomeShell> {
             settings: _settings,
             onSignOut: widget.onSignOut,
             onOpenReviews: _openReviews,
+            onOpenDisputes: _openDisputes,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
           ),
       },
@@ -72,6 +74,12 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
         ],
       ),
+    );
+  }
+
+  Future<void> _openDisputes() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DisputesScreen(api: widget.api)),
     );
   }
 
