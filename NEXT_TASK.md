@@ -1,5 +1,19 @@
 # Next task
 
+## Active claims (parallel agents, updated 2026-12-12)
+
+One agent = one lane = one folder set. Claim a lane before starting; release it in the handoff when the PR is merged. Two agents must never work the same lane, and the shared files below have exactly one writer at a time.
+
+| Lane | Files (owner) | Free? |
+|---|---|---|
+| A. Client app + DEV emulator | `apps/zangar_client/**`, `scripts/dev-login-capture.py`, `.github/workflows/dev-app-login-capture.yml` | taken — parent session |
+| B. Business app | `apps/zangar_business/**`, `docs/business/**`, `design/home-services/business/**` | taken — second session, branch `business-refs-audit`, worktree `business-refs` |
+| C. Disputes/support threads | `services/home-services/.../disputes/**`, `apps/zangar_client/lib/disputes/**`, migration **V22** | free |
+| D. Account security | `services/home-services/.../account/**`, `apps/zangar_client/lib/security/**`, migration **V23** | free |
+| E. Client search/favorites/profile editor | `apps/zangar_client/lib/search|favorites|profile/**` | free (coordinate with A on `lib/shell/**`) |
+
+Shared single-writer files: `services/home-services/api/openapi.yaml` (one PR at a time; new paths land sequentially), `architecture/*registry.yaml`, `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`, `NEXT_TASK.md`. Migration numbers are claimed by creating the branch, not by opening the PR. Only one agent at a time dispatches `dev-app-login-capture.yml`/DEV E2E (OTP limit 5 SMS per phone per hour) and only one deploys `home-services` per wave. Parallel sessions use separate git worktrees, never the shared checkout.
+
 ## Client autonomous MVP program (2026-12-12)
 
 - Owner supplied 50 Client reference images (auth/onboarding, home/catalog/search, checkout, orders lifecycle, payment, disputes/support, notifications, profile/settings/security). Full mapping, statuses, gaps and ordered queue: `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md` (PR #207, main `044e4d4`). Reference originals now live in `design/home-services/client/` (51 files + README mapping, this PR); the sibling `business/` folder was likewise replaced with the owner's actual set (68 JPEGs; per-file mapping in `design/home-services/business/README.md`).
@@ -9,6 +23,7 @@
 - City picker delivered: backend PR #211 (`82d5be5`, API 1.25.0, 155 operations, Flyway V20 six cities with geo boxes; DB run 48913555116, image `sha256:5cf0616a358082fee6cc891b74d58ed3a05fe6ed22faac9047931c2ffda259cd` publish run 48912940884 after a Maven-429 rerun, deploy run 48913673514; live api-docs 136 paths / 155 operations) + client PR #212 (`a8d9ccc`, photo-grid picker from Home/shell headers, `city_picker_test`). Tiles use gradients/icons until licensed city photos are supplied server-side.
 - Payments design landed in `docs/client/PAYMENTS.md` (main `2745ba9`): server `PaymentProvider` seam, DEV/TEST-only mock semantics (success/declined/pending/timeout/cancel/refunds, idempotent), charge **after** completion confirmation (owner decision), proposed V21 schema/API. Implementation is the next stage-9 work.
 - Payments implemented end-to-end (mock): backend PR #216 (`4583194`, Flyway V21, API 1.26.0 / 164 operations; DB run 48946087429, image `sha256:e433ac30995698d0b330eefa6c02130ca3f68c504839a6c0b12844fef5b087c1` publish run 48945681351, deploy run 48946223385 with `ZANGAR_PAYMENTS_PROVIDER=mock` synced by the deploy workflow; live api-docs 144 paths / 164 operations) + client PR #217 (`4a8a6a7`, pay/methods/history screens entered after completion confirmation, RU/KK/EN). Mock is DEV/TEST only; a real PSP replaces `MockPaymentProvider` behind the same API.
+- Authenticated DEV captures (stage 14 started): the city picker is verified on the emulator (run 48953130670, successful: light, switched to Astana, dark; Almaty restored) after PR #218 (`9a3c3c8`) added `--verify-city/--verify-pay`. The first payment capture failed for a real reason — it opened the device-fixture completed order whose estimate is not approved, so the server-correct amount was 0; PR #219 (`dbf3067`) points the capture at the approved-estimate order and hides the order-history pay button while the snapshot total is 0.
 - Local Windows env is ready: Flutter 3.50.1 / Dart 3.14 (User PATH updated — restart terminals to pick it), Docker daemon OK, disk C cleaned to ~34 GB free (recycle bin, npm/old Gradle caches, old pre-2025 Downloads archives/installers per owner permission).
 - Next action: stages 14/15 — visual sweep and E2E (fresh DEV APK from current main, authenticated captures including the pay flow and city picker, owner acceptance for screens 8-10), then dispute/support threads and account-security endpoints per the matrix queue. Welcome carousel/registration stay deferred by decision.
 
