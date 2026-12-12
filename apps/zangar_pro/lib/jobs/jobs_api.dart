@@ -7,7 +7,9 @@ import 'package:zangar_design/zangar_design.dart' show Feed;
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
-typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
+typedef AuthorizedSend = Future<http.Response> Function(
+  http.BaseRequest Function() build,
+);
 
 abstract class JobsApi {
   Future<List<Job>> list();
@@ -20,13 +22,66 @@ abstract class JobsApi {
   Future<void> markNotificationsRead();
 
   Future<List<Estimate>> estimates(String jobId);
-  Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note});
+  Future<Estimate> propose(
+    String jobId, {
+    required EstimateKind kind,
+    required String title,
+    required int amountTenge,
+    String? note,
+    List<EstimateLine> lines = const [],
+  });
   Future<Estimate> withdraw(String jobId, String estimateId);
+
+  // ---- specialist workspace (profile, reviews, disputes, support) ---------------------------------------------------
+
+  Future<ProMe> me();
+  Future<ProMe> setAvailability(bool available);
+  Future<List<ProReview>> reviews();
+  Future<List<ProDispute>> disputes();
+  Future<List<ThreadMsg>> disputeMessages(String disputeId);
+  Future<ThreadMsg> postDisputeMessage(
+    String disputeId,
+    String messageId,
+    String body,
+  );
+
+  Future<List<SupportReq>> supportRequests();
+  Future<SupportReq> createSupport(
+    String id, {
+    required String category,
+    required String message,
+    String? bookingId,
+  });
+  Future<List<ThreadMsg>> supportMessages(String supportId);
+  Future<ThreadMsg> postSupportMessage(
+    String supportId,
+    String messageId,
+    String body,
+  );
+
+  /// Records a reschedule request for the company (the company decides); returns the created support request.
+  Future<SupportReq> rescheduleRequest(
+    String jobId, {
+    required String requestedSlotIso,
+    String? reason,
+  });
+
+  /// Records a problem report for the company; returns the created support request.
+  Future<SupportReq> problemReport(
+    String jobId, {
+    required String reasonCode,
+    required String comment,
+  });
 
   Future<List<JobPhoto>> photos(String jobId);
 
   /// Reserves a slot (arrived or in_progress). 503 while the environment has no object storage; nothing is stored then.
-  Future<PhotoReservation> reservePhoto(String jobId, {required PhotoKind kind, required String contentType, required int sizeBytes});
+  Future<PhotoReservation> reservePhoto(
+    String jobId, {
+    required PhotoKind kind,
+    required String contentType,
+    required int sizeBytes,
+  });
 
   /// Asks the server to verify the object in storage; only then is the photo `uploaded`.
   Future<JobPhoto> confirmPhoto(String jobId, String photoId);
@@ -37,7 +92,11 @@ abstract class JobsApi {
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
 class HttpJobsApi implements JobsApi {
-  HttpJobsApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpJobsApi({
+    required this.baseUrl,
+    required this.send,
+    this.timeout = const Duration(seconds: 100),
+  });
 
   final String baseUrl;
   final AuthorizedSend send;
@@ -52,9 +111,15 @@ class HttpJobsApi implements JobsApi {
     JobAction.complete: 'complete',
   };
 
-  Future<Object?> _json(http.BaseRequest Function() build, {int okStatus = 200}) async {
+  Future<Object?> _json(
+    http.BaseRequest Function() build, {
+    int okStatus = 200,
+    int? alsoOk,
+  }) async {
     final res = await send(build).timeout(timeout);
-    if (res.statusCode == okStatus) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    if (res.statusCode == okStatus || res.statusCode == alsoOk) {
+      return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    }
     var code = 'http_${res.statusCode}';
     String? cid;
     try {
@@ -71,66 +136,354 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<List<Job>> list() async {
-    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs'))..headers['Accept'] = 'application/json');
-    return [for (final j in body as List<dynamic>) _job(j as Map<String, dynamic>)];
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs'))
+            ..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>) _job(j as Map<String, dynamic>),
+    ];
   }
 
   @override
   Future<Object> act(String id, JobAction action) async {
-    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$id/${_paths[action]}'))
-      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
+    final body = await _json(
+      () => http.Request(
+        'POST',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$id/${_paths[action]}'),
+      )..headers['Accept'] = 'application/json',
+    ) as Map<String, dynamic>;
     if (body['status'] == 'declined') return JobHandedBack(id);
     return _job(body);
   }
 
   @override
   Future<Feed> notifications() async {
-    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/notifications'))..headers['Accept'] = 'application/json');
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/notifications'))
+            ..headers['Accept'] = 'application/json',
+    );
     return Feed.fromJson(body as Map<String, dynamic>);
   }
 
   @override
   Future<void> markNotificationsRead() async {
-    final res = await send(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/notifications/read'))..headers['Accept'] = 'application/json').timeout(timeout);
-    if (res.statusCode != 204 && res.statusCode != 200) throw JobsApiException(res.statusCode, 'http_${res.statusCode}');
+    final res = await send(
+      () => http.Request(
+        'POST',
+        Uri.parse('$baseUrl/api/v1/pro/notifications/read'),
+      )..headers['Accept'] = 'application/json',
+    ).timeout(timeout);
+    if (res.statusCode != 204 && res.statusCode != 200) {
+      throw JobsApiException(res.statusCode, 'http_${res.statusCode}');
+    }
   }
 
   @override
   Future<List<Estimate>> estimates(String jobId) async {
-    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'))..headers['Accept'] = 'application/json');
-    return [for (final j in body as List<dynamic>) _estimate(j as Map<String, dynamic>)];
+    final body = await _json(
+      () => http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'),
+      )..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>)
+        _estimate(j as Map<String, dynamic>),
+    ];
   }
 
   @override
-  Future<Estimate> propose(String jobId, {required EstimateKind kind, required String title, required int amountTenge, String? note}) async {
-    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'))
-      ..headers['Accept'] = 'application/json'
-      ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'kind': kind.name, 'title': title, 'amountTenge': amountTenge, if (note != null && note.isNotEmpty) 'note': note}),
-        okStatus: 201);
+  Future<Estimate> propose(
+    String jobId, {
+    required EstimateKind kind,
+    required String title,
+    required int amountTenge,
+    String? note,
+    List<EstimateLine> lines = const [],
+  }) async {
+    final body = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({
+              'kind': kind.name,
+              'title': title,
+              'amountTenge': amountTenge,
+              if (note != null && note.isNotEmpty) 'note': note,
+              if (lines.isNotEmpty)
+                'lines': [
+                  for (final l in lines)
+                    {
+                      'kind': l.kind.name,
+                      'title': l.title,
+                      'qty': l.qty,
+                      'unit': l.unit,
+                      'unitPriceTenge': l.unitPriceTenge,
+                    },
+                ],
+            }),
+      okStatus: 201,
+    );
     return _estimate(body as Map<String, dynamic>);
   }
 
   @override
+  Future<ProMe> me() async {
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/me'))
+            ..headers['Accept'] = 'application/json',
+    );
+    return _me(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<ProMe> setAvailability(bool available) async {
+    final body = await _json(
+      () => http.Request('PUT', Uri.parse('$baseUrl/api/v1/pro/availability'))
+        ..headers['Accept'] = 'application/json'
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode({'available': available}),
+    );
+    return _me(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<ProReview>> reviews() async {
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/reviews'))
+            ..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>) _review(j as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<List<ProDispute>> disputes() async {
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/disputes'))
+            ..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>)
+        _proDispute(j as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<List<ThreadMsg>> disputeMessages(String disputeId) async {
+    final body = await _json(
+      () => http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/v1/pro/disputes/$disputeId/messages'),
+      )..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>)
+        _threadMsg(j as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<ThreadMsg> postDisputeMessage(
+    String disputeId,
+    String messageId,
+    String body,
+  ) async {
+    final r = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse('$baseUrl/api/v1/pro/disputes/$disputeId/messages'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({'id': messageId, 'body': body}),
+      alsoOk: 200,
+    );
+    return _threadMsg(r as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<SupportReq>> supportRequests() async {
+    final body = await _json(
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/support-requests'))
+            ..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>)
+        _support(j as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<SupportReq> createSupport(
+    String id, {
+    required String category,
+    required String message,
+    String? bookingId,
+  }) async {
+    final body = await _json(
+      () =>
+          http.Request(
+              'PUT',
+              Uri.parse('$baseUrl/api/v1/pro/support-requests/$id'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({
+              'category': category,
+              'message': message,
+              'bookingId': ?bookingId,
+            }),
+      okStatus: 201,
+      alsoOk: 200,
+    );
+    return _support(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<ThreadMsg>> supportMessages(String supportId) async {
+    final body = await _json(
+      () => http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/v1/pro/support-requests/$supportId/messages'),
+      )..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>)
+        _threadMsg(j as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<ThreadMsg> postSupportMessage(
+    String supportId,
+    String messageId,
+    String body,
+  ) async {
+    final r = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse(
+                '$baseUrl/api/v1/pro/support-requests/$supportId/messages',
+              ),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({'id': messageId, 'body': body}),
+      alsoOk: 200,
+    );
+    return _threadMsg(r as Map<String, dynamic>);
+  }
+
+  @override
+  Future<SupportReq> rescheduleRequest(
+    String jobId, {
+    required String requestedSlotIso,
+    String? reason,
+  }) async {
+    final body = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/reschedule-request'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({
+              'requestedSlot': requestedSlotIso,
+              if (reason != null && reason.trim().isNotEmpty)
+                'reason': reason.trim(),
+            }),
+      okStatus: 201,
+    );
+    return _support(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<SupportReq> problemReport(
+    String jobId, {
+    required String reasonCode,
+    required String comment,
+  }) async {
+    final body = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/problem'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({
+              'reason': reasonCode,
+              'comment': comment.trim(),
+            }),
+      okStatus: 201,
+    );
+    return _support(body as Map<String, dynamic>);
+  }
+
+  @override
   Future<Estimate> withdraw(String jobId, String estimateId) async {
-    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates/$estimateId/withdraw'))
-      ..headers['Accept'] = 'application/json');
+    final body = await _json(
+      () => http.Request(
+        'POST',
+        Uri.parse(
+          '$baseUrl/api/v1/pro/jobs/$jobId/estimates/$estimateId/withdraw',
+        ),
+      )..headers['Accept'] = 'application/json',
+    );
     return _estimate(body as Map<String, dynamic>);
   }
 
   @override
   Future<List<JobPhoto>> photos(String jobId) async {
-    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos'))..headers['Accept'] = 'application/json');
-    return [for (final j in body as List<dynamic>) _photo(j as Map<String, dynamic>)];
+    final body = await _json(
+      () => http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos'),
+      )..headers['Accept'] = 'application/json',
+    );
+    return [
+      for (final j in body as List<dynamic>) _photo(j as Map<String, dynamic>),
+    ];
   }
 
   @override
-  Future<PhotoReservation> reservePhoto(String jobId, {required PhotoKind kind, required String contentType, required int sizeBytes}) async {
-    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos'))
-      ..headers['Accept'] = 'application/json'
-      ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'kind': kind.name, 'contentType': contentType, 'sizeBytes': sizeBytes}),
-        okStatus: 201) as Map<String, dynamic>;
+  Future<PhotoReservation> reservePhoto(
+    String jobId, {
+    required PhotoKind kind,
+    required String contentType,
+    required int sizeBytes,
+  }) async {
+    final body = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({
+              'kind': kind.name,
+              'contentType': contentType,
+              'sizeBytes': sizeBytes,
+            }),
+      okStatus: 201,
+    ) as Map<String, dynamic>;
     return PhotoReservation(
       photo: _photo(body['photo'] as Map<String, dynamic>),
       uploadUrl: body['uploadUrl'] as String,
@@ -140,59 +493,144 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<JobPhoto> confirmPhoto(String jobId, String photoId) async {
-    final body = await _json(() => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos/$photoId/confirm'))
-      ..headers['Accept'] = 'application/json');
+    final body = await _json(
+      () => http.Request(
+        'POST',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos/$photoId/confirm'),
+      )..headers['Accept'] = 'application/json',
+    );
     return _photo(body as Map<String, dynamic>);
   }
 
   @override
   Future<String> photoViewUrl(String jobId, String photoId) async {
-    final body = await _json(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos/$photoId/view'))
-      ..headers['Accept'] = 'application/json');
+    final body = await _json(
+      () => http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/photos/$photoId/view'),
+      )..headers['Accept'] = 'application/json',
+    );
     return (body as Map<String, dynamic>)['url'] as String;
   }
 
   static JobPhoto _photo(Map<String, dynamic> j) => JobPhoto(
-        id: j['id'] as String,
-        kind: PhotoKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => PhotoKind.evidence),
-        status: j['status'] == 'uploaded' ? PhotoStatus.uploaded : PhotoStatus.requested,
-        sizeBytes: (j['sizeBytes'] as num).toInt(),
-      );
+    id: j['id'] as String,
+    kind: PhotoKind.values.firstWhere(
+      (k) => k.name == j['kind'],
+      orElse: () => PhotoKind.evidence,
+    ),
+    status: j['status'] == 'uploaded'
+        ? PhotoStatus.uploaded
+        : PhotoStatus.requested,
+    sizeBytes: (j['sizeBytes'] as num).toInt(),
+  );
 
   static Estimate _estimate(Map<String, dynamic> j) => Estimate(
-        id: j['id'] as String,
-        kind: j['kind'] == 'extra' ? EstimateKind.extra : EstimateKind.estimate,
-        title: j['title'] as String,
-        amountTenge: (j['amountTenge'] as num).toInt(),
-        note: j['note'] as String?,
-        status: switch (j['status']) {
-          'approved' => EstimateStatus.approved,
-          'rejected' => EstimateStatus.rejected,
-          'withdrawn' => EstimateStatus.withdrawn,
-          _ => EstimateStatus.proposed,
-        },
-      );
+    id: j['id'] as String,
+    kind: j['kind'] == 'extra' ? EstimateKind.extra : EstimateKind.estimate,
+    title: j['title'] as String,
+    amountTenge: (j['amountTenge'] as num).toInt(),
+    note: j['note'] as String?,
+    status: switch (j['status']) {
+      'approved' => EstimateStatus.approved,
+      'rejected' => EstimateStatus.rejected,
+      'withdrawn' => EstimateStatus.withdrawn,
+      _ => EstimateStatus.proposed,
+    },
+    lines: [
+      for (final l in (j['lines'] as List<dynamic>?) ?? const [])
+        _line(l as Map<String, dynamic>),
+    ],
+  );
+
+  static EstimateLine _line(Map<String, dynamic> j) => EstimateLine(
+    id: j['id'] as String?,
+    kind: j['kind'] == 'material'
+        ? EstimateLineKind.material
+        : EstimateLineKind.service,
+    title: j['title'] as String,
+    qty: (j['qty'] as num).toInt(),
+    unit: (j['unit'] as String?) ?? 'шт',
+    unitPriceTenge: (j['unitPriceTenge'] as num).toInt(),
+  );
+
+  static ProMe _me(Map<String, dynamic> j) => ProMe(
+    name: j['name'] as String,
+    partnerName: j['partnerName'] as String,
+    available: j['available'] as bool,
+    ratingAvg: (j['ratingAvg'] as num?)?.toDouble(),
+    publishedReviews: (j['publishedReviews'] as num).toInt(),
+    totalReviews: (j['totalReviews'] as num).toInt(),
+    completedJobs: (j['completedJobs'] as num).toInt(),
+  );
+
+  static ProReview _review(Map<String, dynamic> j) => ProReview(
+    id: j['id'] as String,
+    bookingId: j['bookingId'] as String,
+    orderNumber: j['orderNumber'] as String?,
+    serviceTitle: j['serviceTitle'] as String,
+    rating: (j['rating'] as num).toInt(),
+    comment: j['comment'] as String?,
+    punctual: j['punctual'] as bool?,
+    quality: j['quality'] as bool?,
+    tidy: j['tidy'] as bool?,
+    published: j['published'] as bool,
+    createdAt: DateTime.parse(j['createdAt'] as String),
+  );
+
+  static ProDispute _proDispute(Map<String, dynamic> j) => ProDispute(
+    id: j['id'] as String,
+    bookingId: j['bookingId'] as String,
+    orderNumber: j['orderNumber'] as String?,
+    serviceTitle: j['serviceTitle'] as String,
+    reason: j['reason'] as String,
+    description: j['description'] as String,
+    status: j['status'] as String,
+    resolution: j['resolution'] as String?,
+    createdAt: DateTime.parse(j['createdAt'] as String),
+    resolvedAt: j['resolvedAt'] == null
+        ? null
+        : DateTime.parse(j['resolvedAt'] as String),
+  );
+
+  static ThreadMsg _threadMsg(Map<String, dynamic> j) => ThreadMsg(
+    id: j['id'] as String,
+    authorRole: j['authorRole'] as String,
+    body: j['body'] as String,
+    createdAt: DateTime.parse(j['createdAt'] as String),
+  );
+
+  static SupportReq _support(Map<String, dynamic> j) => SupportReq(
+    id: j['id'] as String,
+    category: j['category'] as String,
+    bookingId: j['bookingId'] as String?,
+    message: j['message'] as String,
+    status: j['status'] as String,
+    reply: j['reply'] as String?,
+    createdAt: DateTime.parse(j['createdAt'] as String),
+  );
 
   static Job _job(Map<String, dynamic> j) => Job(
-        id: j['id'] as String,
-        status: _status(j['status'] as String),
-        serviceTitle: j['serviceTitle'] as String,
-        slot: _wall(j['slot'] as String),
-        street: (j['street'] as String?) ?? '',
-        apartment: (j['apartment'] as String?) ?? '',
-        note: j['note'] as String?,
-        version: (j['version'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String,
+    status: _status(j['status'] as String),
+    serviceTitle: j['serviceTitle'] as String,
+    slot: _wall(j['slot'] as String),
+    street: (j['street'] as String?) ?? '',
+    apartment: (j['apartment'] as String?) ?? '',
+    note: j['note'] as String?,
+    version: (j['version'] as num?)?.toInt() ?? 0,
+  );
 
   static JobStatus _status(String s) => switch (s) {
-        'assigned' => JobStatus.assigned,
-        'accepted' => JobStatus.accepted,
-        'en_route' => JobStatus.enRoute,
-        'arrived' => JobStatus.arrived,
-        'in_progress' => JobStatus.inProgress,
-        'completed' => JobStatus.completed,
-        _ => throw JobsApiException(200, 'unknown_status:$s'),
-      };
+    'assigned' => JobStatus.assigned,
+    'accepted' => JobStatus.accepted,
+    'en_route' => JobStatus.enRoute,
+    'arrived' => JobStatus.arrived,
+    'in_progress' => JobStatus.inProgress,
+    'completed' => JobStatus.completed,
+    'cancelled' => JobStatus.cancelled,
+    _ => throw JobsApiException(200, 'unknown_status:$s'),
+  };
 
   static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
 
@@ -200,6 +638,12 @@ class HttpJobsApi implements JobsApi {
   static DateTime _wall(String iso) {
     final m = _wallRe.firstMatch(iso);
     if (m == null) throw JobsApiException(200, 'bad_time');
-    return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
+    return DateTime(
+      int.parse(m[1]!),
+      int.parse(m[2]!),
+      int.parse(m[3]!),
+      int.parse(m[4]!),
+      int.parse(m[5]!),
+    );
   }
 }

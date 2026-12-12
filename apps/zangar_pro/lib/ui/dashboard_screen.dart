@@ -1,0 +1,319 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../jobs/jobs_api.dart';
+import '../jobs/models.dart';
+import 'availability_card.dart';
+import 'job_screen.dart';
+import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'strings.dart';
+
+/// Home tab: greeting, own availability, today's summary and the next job — all from the server.
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key, required this.api});
+  final JobsApi api;
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  ProMe? _me;
+  List<Job> _jobs = const [];
+  Object? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final me = await widget.api.me();
+      final jobs = await widget.api.list();
+      if (!mounted) return;
+      setState(() {
+        _me = me;
+        _jobs = jobs;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _open(Job job) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JobScreen(job: job, api: widget.api),
+      ),
+    );
+    if (mounted) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    if (_loading && _me == null && _error == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: const [
+          ZSkeleton(height: 96),
+          SizedBox(height: ZSpace.md),
+          ZSkeleton(height: 160),
+        ],
+      );
+    }
+    final e = _error;
+    if (e != null && _me == null) {
+      if (e is JobsApiException && e.deactivated) {
+        return ZStateView(
+          key: const Key('account-deactivated'),
+          icon: Icons.lock_outline,
+          title: s['deactivatedTitle'],
+          message: s['deactivatedBody'],
+        );
+      }
+      if (e is JobsApiException && e.notLinked) {
+        return ZStateView(
+          key: const Key('account-waiting'),
+          icon: Icons.hourglass_empty,
+          title: s['waitingLinkTitle'],
+          message: s['waitingLinkBody'],
+          actionLabel: s['checkAgain'],
+          onAction: _load,
+        );
+      }
+      if (e is JobsApiException && e.status == 403) {
+        return ZStateView(
+          key: const Key('account-restricted'),
+          icon: Icons.gpp_maybe_outlined,
+          title: s['restrictedTitle'],
+          message: s['restrictedBody'],
+          actionLabel: s['retry'],
+          onAction: _load,
+        );
+      }
+      return ZErrorState(
+        key: const Key('dashboard-error'),
+        title: s['loadFailedTitle'],
+        message: s['loadFailedBody'],
+        retryLabel: s['retry'],
+        onRetry: _load,
+      );
+    }
+    final me = _me!;
+    final now = DateTime.now();
+    bool sameDay(DateTime a) =>
+        a.year == now.year && a.month == now.month && a.day == now.day;
+    final today = _jobs.where((j) => sameDay(j.slot)).toList();
+    final assignedToday = today
+        .where((j) => j.status == JobStatus.assigned)
+        .length;
+    final inWorkToday = today
+        .where(
+          (j) =>
+              j.status == JobStatus.accepted ||
+              j.status == JobStatus.enRoute ||
+              j.status == JobStatus.arrived ||
+              j.status == JobStatus.inProgress,
+        )
+        .length;
+    final doneToday = today
+        .where((j) => j.status == JobStatus.completed)
+        .length;
+    final fresh = _jobs.where((j) => j.status == JobStatus.assigned).toList()
+      ..sort((a, b) => a.slot.compareTo(b.slot));
+    final next =
+        _jobs
+            .where(
+              (j) =>
+                  j.status != JobStatus.completed &&
+                  j.status != JobStatus.cancelled,
+            )
+            .toList()
+          ..sort((a, b) => a.slot.compareTo(b.slot));
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          Text(
+            '${s['greeting']}, ${me.name}!',
+            key: const Key('dashboard-greeting'),
+            style: t.headlineSmall,
+          ),
+          Text(me.partnerName, style: t.bodyMedium?.copyWith(color: z.muted)),
+          const SizedBox(height: ZSpace.md),
+          AvailabilityCard(
+            api: widget.api,
+            initialAvailable: me.available,
+            onChanged: (updated) {
+              if (mounted) setState(() => _me = updated);
+            },
+          ),
+          if (fresh.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.md),
+            ZCard(
+              key: const Key('new-job-banner'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.notifications_active_outlined,
+                        color: z.primary,
+                      ),
+                      const SizedBox(width: ZSpace.sm),
+                      Expanded(
+                        child: Text(s['newJobBanner'], style: t.titleMedium),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: ZSpace.xs),
+                  Text(
+                    s['newJobBannerBody'],
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                  const SizedBox(height: ZSpace.sm),
+                  Text(
+                    '${fresh.first.serviceTitle} · ${formatWhen(s.lang, fresh.first.slot)}',
+                    style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: ZSpace.sm),
+                  FilledButton(
+                    key: const Key('new-job-open'),
+                    onPressed: () => _open(fresh.first),
+                    child: Text(s['openJob']),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: ZSpace.lg),
+          Text(s['myJobsToday'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          Row(
+            children: [
+              Expanded(
+                child: _SummaryTile(
+                  key: const Key('summary-assigned'),
+                  icon: Icons.assignment_outlined,
+                  value: assignedToday,
+                  label: s['assignedCount'],
+                ),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                child: _SummaryTile(
+                  key: const Key('summary-inwork'),
+                  icon: Icons.play_circle_outline,
+                  value: inWorkToday,
+                  label: s['inWorkCount'],
+                ),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                child: _SummaryTile(
+                  key: const Key('summary-done'),
+                  icon: Icons.check_circle_outline,
+                  value: doneToday,
+                  label: s['doneTodayCount'],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.lg),
+          Text(s['nextJob'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          if (next.isEmpty)
+            ZCard(
+              child: Text(
+                s['noJobsToday'],
+                style: t.bodyMedium?.copyWith(color: z.muted),
+              ),
+            )
+          else
+            ZCard(
+              key: const Key('next-job-card'),
+              onTap: () => _open(next.first),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: ZSpace.sm,
+                    runSpacing: ZSpace.xs,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Text(next.first.serviceTitle, style: t.titleMedium),
+                      ZStatusBadge(
+                        kind: kindOf(next.first.status),
+                        label: statusLabel(s, next.first.status),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: ZSpace.xs),
+                  Text(
+                    '${next.first.address} · ${formatWhen(s.lang, next.first.slot)}',
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                  const SizedBox(height: ZSpace.sm),
+                  FilledButton.icon(
+                    key: const Key('next-job-open'),
+                    onPressed: () => _open(next.first),
+                    icon: const Icon(Icons.navigation_outlined),
+                    label: Text(s['openJob']),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+  final IconData icon;
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return ZCard(
+      child: Column(
+        children: [
+          Icon(icon, color: z.primary),
+          const SizedBox(height: ZSpace.xs),
+          Text('$value', style: t.titleLarge),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: t.bodySmall?.copyWith(color: z.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}

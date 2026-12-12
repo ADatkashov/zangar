@@ -1,6 +1,15 @@
 /// Server state machine as the specialist sees it (services/home-services/api/openapi.yaml, `ProJob`).
 /// The app never sets a status itself: it calls an action and shows what the server answers.
-enum JobStatus { assigned, accepted, enRoute, arrived, inProgress, completed }
+/// `cancelled` is last on purpose: progress comparisons use enum indexes.
+enum JobStatus {
+  assigned,
+  accepted,
+  enRoute,
+  arrived,
+  inProgress,
+  completed,
+  cancelled,
+}
 
 /// Actions of `/api/v1/pro/jobs/{id}/{action}`.
 enum JobAction { accept, decline, depart, arrive, start, complete }
@@ -28,17 +37,19 @@ class Job {
   final String? note;
   final int version;
 
-  String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
+  String get address =>
+      apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 
   /// What the specialist may do next. Mirrors the server state machine; the server remains the authority (409 invalid_state).
   List<JobAction> get nextActions => switch (status) {
-        JobStatus.assigned => const [JobAction.accept, JobAction.decline],
-        JobStatus.accepted => const [JobAction.depart, JobAction.decline],
-        JobStatus.enRoute => const [JobAction.arrive],
-        JobStatus.arrived => const [JobAction.start],
-        JobStatus.inProgress => const [JobAction.complete],
-        JobStatus.completed => const [],
-      };
+    JobStatus.assigned => const [JobAction.accept, JobAction.decline],
+    JobStatus.accepted => const [JobAction.depart, JobAction.decline],
+    JobStatus.enRoute => const [JobAction.arrive],
+    JobStatus.arrived => const [JobAction.start],
+    JobStatus.inProgress => const [JobAction.complete],
+    JobStatus.completed => const [],
+    JobStatus.cancelled => const [],
+  };
 }
 
 /// The job left this specialist (declined and returned to the business). Not a [JobStatus].
@@ -54,6 +65,11 @@ class JobsApiException implements Exception {
   final String? correlationId;
 
   bool get notLinked => status == 403 && code == 'not_a_specialist';
+  bool get deactivated => status == 403 && code == 'specialist_deactivated';
+  bool get amountMismatch =>
+      status == 422 && code == 'estimate_amount_mismatch';
+  bool get invalidSlot => status == 422 && code == 'invalid_slot';
+  bool get supportLimit => status == 422 && code == 'support_limit';
   bool get invalidState => status == 409 && code == 'invalid_state';
   bool get estimatePending => status == 409 && code == 'estimate_pending';
   bool get notFound => status == 404;
@@ -72,13 +88,152 @@ enum EstimateStatus { proposed, approved, rejected, withdrawn }
 
 /// A price the specialist proposed on site. Only the customer can approve or reject it; the server holds the truth.
 class Estimate {
-  const Estimate({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status});
+  const Estimate({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.amountTenge,
+    this.note,
+    required this.status,
+    this.lines = const [],
+  });
   final String id;
   final EstimateKind kind;
   final String title;
   final int amountTenge;
   final String? note;
   final EstimateStatus status;
+  final List<EstimateLine> lines;
+}
+
+enum EstimateLineKind { service, material }
+
+/// One priced position of an estimate. Whole tenge only: total = qty * unitPriceTenge (checked by the server).
+class EstimateLine {
+  const EstimateLine({
+    required this.kind,
+    required this.title,
+    required this.qty,
+    required this.unit,
+    required this.unitPriceTenge,
+    this.id,
+  });
+  final String? id;
+  final EstimateLineKind kind;
+  final String title;
+  final int qty;
+  final String unit;
+  final int unitPriceTenge;
+
+  int get totalTenge => qty * unitPriceTenge;
+}
+
+/// The calling specialist's own profile as the server resolves it (company included). Rating counts published reviews only.
+class ProMe {
+  const ProMe({
+    required this.name,
+    required this.partnerName,
+    required this.available,
+    this.ratingAvg,
+    required this.publishedReviews,
+    required this.totalReviews,
+    required this.completedJobs,
+  });
+  final String name;
+  final String partnerName;
+  final bool available;
+  final double? ratingAvg;
+  final int publishedReviews;
+  final int totalReviews;
+  final int completedJobs;
+}
+
+/// A customer's review of one of this specialist's completed jobs. No consumer identity is ever exposed.
+class ProReview {
+  const ProReview({
+    required this.id,
+    required this.bookingId,
+    this.orderNumber,
+    required this.serviceTitle,
+    required this.rating,
+    this.comment,
+    this.punctual,
+    this.quality,
+    this.tidy,
+    required this.published,
+    required this.createdAt,
+  });
+  final String id;
+  final String bookingId;
+  final String? orderNumber;
+  final String serviceTitle;
+  final int rating;
+  final String? comment;
+  final bool? punctual;
+  final bool? quality;
+  final bool? tidy;
+  final bool published;
+  final DateTime createdAt;
+}
+
+/// A dispute on one of this specialist's jobs.
+class ProDispute {
+  const ProDispute({
+    required this.id,
+    required this.bookingId,
+    this.orderNumber,
+    required this.serviceTitle,
+    required this.reason,
+    required this.description,
+    required this.status,
+    this.resolution,
+    required this.createdAt,
+    this.resolvedAt,
+  });
+  final String id;
+  final String bookingId;
+  final String? orderNumber;
+  final String serviceTitle;
+  final String reason;
+  final String description;
+  final String status;
+  final String? resolution;
+  final DateTime createdAt;
+  final DateTime? resolvedAt;
+}
+
+/// One message of a dispute or support thread.
+class ThreadMsg {
+  const ThreadMsg({
+    required this.id,
+    required this.authorRole,
+    required this.body,
+    required this.createdAt,
+  });
+  final String id;
+  final String authorRole;
+  final String body;
+  final DateTime createdAt;
+}
+
+/// A support request of this specialist (status mirrors the server: open / answered).
+class SupportReq {
+  const SupportReq({
+    required this.id,
+    required this.category,
+    this.bookingId,
+    required this.message,
+    required this.status,
+    this.reply,
+    required this.createdAt,
+  });
+  final String id;
+  final String category;
+  final String? bookingId;
+  final String message;
+  final String status;
+  final String? reply;
+  final DateTime createdAt;
 }
 
 enum PhotoKind { before, after, evidence }
@@ -87,7 +242,12 @@ enum PhotoStatus { requested, uploaded }
 
 /// Server-side record of a photo of the specialist's job. The bytes live in object storage; only the server marks `uploaded`.
 class JobPhoto {
-  const JobPhoto({required this.id, required this.kind, required this.status, required this.sizeBytes});
+  const JobPhoto({
+    required this.id,
+    required this.kind,
+    required this.status,
+    required this.sizeBytes,
+  });
   final String id;
   final PhotoKind kind;
   final PhotoStatus status;
@@ -96,7 +256,11 @@ class JobPhoto {
 
 /// A reserved slot with the short-lived URL the bytes are sent to with HTTP PUT. The URL is a credential: never log or persist it.
 class PhotoReservation {
-  const PhotoReservation({required this.photo, required this.uploadUrl, required this.expiresAt});
+  const PhotoReservation({
+    required this.photo,
+    required this.uploadUrl,
+    required this.expiresAt,
+  });
   final JobPhoto photo;
   final String uploadUrl;
   final DateTime expiresAt;
