@@ -104,6 +104,18 @@ class BookingControllers {
         return service.partnerDisputesAll(jwt.getSubject(), status);
     }
 
+    @GetMapping("/partner/profile")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerProfileView partnerProfile(@AuthenticationPrincipal Jwt jwt) {
+        return service.partnerProfile(jwt.getSubject());
+    }
+
+    @PutMapping("/partner/profile")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerProfileView updatePartnerProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PartnerProfileInput body) {
+        return service.updatePartnerProfile(jwt.getSubject(), body);
+    }
+
     @PostMapping("/partner/booking-requests/{id}/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerBookingView confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.decide(jwt.getSubject(), id, true); }

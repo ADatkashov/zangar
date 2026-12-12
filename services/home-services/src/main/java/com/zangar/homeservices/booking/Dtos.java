@@ -117,6 +117,22 @@ public final class Dtos {
     public record PartnerDisputeView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, String reason,
                                      String description, String status, String resolution, String createdAt, String resolvedAt) {}
 
+    /**
+     * The caller's company profile as the Business app shows it. Editable fields come from the partner row
+     * (backfilled from the ACTIVE application at V26); legal identity fields stay read-only from the approved
+     * application. {@code city}/{@code sector} are slugs, resolved to labels by the client via setup options.
+     */
+    public record PartnerProfileView(String tradeName, String legalName, String city, String sector,
+                                     String description, String address, String phone, String whatsapp, String status) {}
+
+    /** Editable company profile fields; the same constraints as the onboarding profile step. Legal data never travels here. */
+    public record PartnerProfileInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String tradeName,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 300) String description,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 40) String city,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 240) String address,
+                                      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "\\+[1-9][0-9]{7,14}") String phone,
+                                      @jakarta.validation.constraints.Pattern(regexp = "\\+[1-9][0-9]{7,14}") String whatsapp) {}
+
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 
     public record Assign(@NotNull UUID specialistId) {}

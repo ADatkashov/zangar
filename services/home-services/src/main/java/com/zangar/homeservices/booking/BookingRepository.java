@@ -403,6 +403,40 @@ class BookingRepository {
         return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }
 
+    /** Company profile of one partner: partner columns win, the ACTIVE application backfills the rest. */
+    Optional<PartnerProfileView> partnerProfile(UUID partnerId) {
+        return jdbc.sql("""
+                        SELECT coalesce(p.trade_name, a.trade_name), a.official_name, coalesce(p.city, a.city), a.sector,
+                               coalesce(p.description, a.description), coalesce(p.address, a.address),
+                               coalesce(p.phone, a.phone), coalesce(p.whatsapp, a.whatsapp)
+                        FROM partner p
+                        LEFT JOIN business_application a ON a.partner_id = p.id AND a.status = 'ACTIVE'
+                        WHERE p.id = :p""")
+                .param("p", partnerId)
+                .query((rs, n) -> new PartnerProfileView(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), "ACTIVE")).optional();
+    }
+
+    boolean cityActive(String slug) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :s AND active)").param("s", slug).query(Boolean.class).single();
+    }
+
+    /** Updates the partner profile columns and, when the partner came through onboarding, mirrors them onto the ACTIVE application. */
+    void updatePartnerProfile(UUID partnerId, PartnerProfileInput body) {
+        jdbc.sql("""
+                        UPDATE partner SET trade_name = :tn, description = :d, city = :c, address = :a, phone = :ph, whatsapp = :wa
+                        WHERE id = :p""")
+                .param("tn", body.tradeName().strip()).param("d", body.description().strip()).param("c", body.city())
+                .param("a", body.address().strip()).param("ph", body.phone()).param("wa", body.whatsapp())
+                .param("p", partnerId).update();
+        jdbc.sql("""
+                        UPDATE business_application SET trade_name = :tn, description = :d, city = :c, address = :a, phone = :ph, whatsapp = :wa
+                        WHERE partner_id = :p AND status = 'ACTIVE'""")
+                .param("tn", body.tradeName().strip()).param("d", body.description().strip()).param("c", body.city())
+                .param("a", body.address().strip()).param("ph", body.phone()).param("wa", body.whatsapp())
+                .param("p", partnerId).update();
+    }
+
     Optional<PartnerBookingView> partnerBooking(UUID partnerId, UUID id) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND b.id = :id")
                 .param("p", partnerId).param("id", id).query(BookingRepository::bookingRow).optional()

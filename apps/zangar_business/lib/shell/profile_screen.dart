@@ -6,10 +6,10 @@ import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
 
-/// Company hub (read-only), theme, language, help and sign-out. Shows no tokens and no personal data.
+/// Company hub, theme, language, help and sign-out. Shows no tokens and no personal data.
 ///
-/// The hub is fed by `GET /business-onboarding`; editing an approved company
-/// has no contract yet, so the hub only displays what the server returns.
+/// The hub is fed by the partner profile (falling back to the onboarding application);
+/// editing goes through `PUT /partner/profile` when the host wires [onEditCompany].
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
@@ -18,6 +18,7 @@ class ProfileScreen extends StatefulWidget {
     this.companyLoader,
     this.onOpenReviews,
     this.onOpenDisputes,
+    this.onEditCompany,
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
@@ -27,6 +28,10 @@ class ProfileScreen extends StatefulWidget {
 
   /// Opens the partner disputes list; null hides the entry row.
   final VoidCallback? onOpenDisputes;
+
+  /// Opens the company edit form for the loaded profile; null keeps the honest
+  /// "editing unavailable" note (hosts without an onboarding/partner API).
+  final Future<bool> Function(CompanyProfile profile)? onEditCompany;
 
   /// Loads the read-only company profile for a language. Null hides the hub
   /// (hosts that have no onboarding API, e.g. older widget tests).
@@ -373,11 +378,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         const SizedBox(height: ZSpace.sm),
-        Text(
-          s['companyEditBlocked'],
-          key: const Key('company-edit-blocked'),
-          style: t.bodySmall?.copyWith(color: z.muted),
-        ),
+        if (widget.onEditCompany != null)
+          OutlinedButton.icon(
+            key: const Key('company-edit'),
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(s['companyEdit']),
+            onPressed: () async {
+              final changed = await widget.onEditCompany!(profile);
+              if (changed && mounted) _retry();
+            },
+          )
+        else
+          Text(
+            s['companyEditBlocked'],
+            key: const Key('company-edit-blocked'),
+            style: t.bodySmall?.copyWith(color: z.muted),
+          ),
       ],
     );
   }
