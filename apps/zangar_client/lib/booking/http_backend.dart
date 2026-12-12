@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_repository.dart';
 import '../checkout/checkout_api.dart';
+import '../disputes/threads_api.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_models.dart';
@@ -39,7 +40,7 @@ class BookingApiException implements Exception {
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -633,6 +634,7 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
         status: switch (j['status']) {
           'resolved' => DisputeStatus.resolved,
           'rejected' => DisputeStatus.rejected,
+          'cancelled' => DisputeStatus.cancelled,
           _ => DisputeStatus.open,
         },
         resolution: j['resolution'] as String?,
@@ -791,6 +793,53 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   @override
   Future<String> reviewPhotoUrl(String orderId, String photoId) async {
     final j = await _json(() => _get(_u('/api/v1/booking-requests/$orderId/review/photos/$photoId/view'))) as Map<String, dynamic>;
+    return j['url'] as String;
+  }
+
+  // ---- dispute and support threads (API 1.27.0) -------------------------------------------------------------------
+
+  String _threadBase(ThreadRef ref) => switch (ref) {
+        DisputeThreadRef(:final bookingId, :final disputeId) => '/api/v1/booking-requests/$bookingId/disputes/$disputeId',
+        SupportThreadRef(:final supportId) => '/api/v1/me/support-requests/$supportId',
+      };
+
+  @override
+  Future<List<ThreadMessage>> threadMessages(ThreadRef ref) async {
+    final list = await _json(() => _get(_u('${_threadBase(ref)}/messages'))) as List<dynamic>;
+    return [for (final j in list) ThreadMessage.fromJson(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<ThreadMessage> postThreadMessage(ThreadRef ref, {required String id, required String body, List<String> photoIds = const []}) async {
+    final j = await _json(() => http.Request('POST', _u('${_threadBase(ref)}/messages'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({'id': id, 'body': body, if (photoIds.isNotEmpty) 'photoIds': photoIds})) as Map<String, dynamic>;
+    return ThreadMessage.fromJson(j);
+  }
+
+  @override
+  Future<String> cancelDispute(String bookingId, String disputeId) async {
+    final j = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$bookingId/disputes/$disputeId/cancel'))
+      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
+    return (j['status'] as String?) ?? 'cancelled';
+  }
+
+  @override
+  Future<PhotoTicket> reserveThreadPhoto(ThreadRef ref, String contentType, int sizeBytes) async {
+    final j = await _json(() => http.Request('POST', _u('${_threadBase(ref)}/photos'))
+      ..headers.addAll(_jsonHeaders)
+      ..body = jsonEncode({'contentType': contentType, 'sizeBytes': sizeBytes})) as Map<String, dynamic>;
+    return PhotoTicket(id: (j['photo'] as Map<String, dynamic>)['id'] as String, uploadUrl: j['uploadUrl'] as String);
+  }
+
+  @override
+  Future<void> confirmThreadPhoto(ThreadRef ref, String photoId) async {
+    await _json(() => http.Request('POST', _u('${_threadBase(ref)}/photos/$photoId/confirm'))..headers['Accept'] = 'application/json');
+  }
+
+  @override
+  Future<String> threadPhotoUrl(ThreadRef ref, String photoId) async {
+    final j = await _json(() => _get(_u('${_threadBase(ref)}/photos/$photoId/view'))) as Map<String, dynamic>;
     return j['url'] as String;
   }
 
