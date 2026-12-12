@@ -1,5 +1,11 @@
 package com.zangar.homeservices.support;
 
+import com.zangar.homeservices.booking.Dtos.RequestThreadPhoto;
+import com.zangar.homeservices.booking.Dtos.ThreadMessageInput;
+import com.zangar.homeservices.booking.Dtos.ThreadMessageView;
+import com.zangar.homeservices.booking.Dtos.ThreadPhotoUpload;
+import com.zangar.homeservices.booking.Dtos.ThreadPhotoView;
+import com.zangar.homeservices.booking.Dtos.PhotoViewUrl;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -46,4 +52,50 @@ class SupportController {
     @PostMapping("/api/v1/control/support-requests/{id}/reply")
     @PreAuthorize("hasAuthority('ROLE_control')")
     SupportView reply(@PathVariable UUID id, @Valid @RequestBody ReplyInput in) { return service.reply(id, in.reply()); }
+
+    @GetMapping("/api/v1/me/support-requests/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<ThreadMessageView> messages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.messages(jwt.getSubject(), id); }
+
+    @PostMapping("/api/v1/me/support-requests/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<ThreadMessageView> postMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ThreadMessageInput in) {
+        var r = service.postMessage(jwt.getSubject(), "consumer", id, in);
+        return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
+    }
+
+    @PostMapping("/api/v1/me/support-requests/{id}/photos")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<ThreadPhotoUpload> requestPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody RequestThreadPhoto in) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.requestPhoto(jwt.getSubject(), id, in));
+    }
+
+    @PostMapping("/api/v1/me/support-requests/{id}/photos/{photoId}/confirm")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ThreadPhotoView confirmPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.confirmPhoto(jwt.getSubject(), id, photoId);
+    }
+
+    @GetMapping("/api/v1/me/support-requests/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    PhotoViewUrl photoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.photoUrl(jwt.getSubject(), id, photoId);
+    }
+
+    @GetMapping("/api/v1/control/support-requests/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ThreadMessageView> controlMessages(@PathVariable UUID id) { return service.controlMessages(id); }
+
+    @PostMapping("/api/v1/control/support-requests/{id}/messages")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ResponseEntity<ThreadMessageView> controlPostMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ThreadMessageInput in) {
+        var r = service.postMessage(jwt.getSubject(), "control", id, in);
+        return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
+    }
+
+    @GetMapping("/api/v1/control/support-requests/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) {
+        return service.controlPhotoUrl(id, photoId);
+    }
 }

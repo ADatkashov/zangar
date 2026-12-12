@@ -35,3 +35,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON review_photo TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON payment_intent TO :runtime_role;
 GRANT SELECT, INSERT ON payment_event TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON payment_method TO :runtime_role;
+-- Threads: messages are append-only; thread photos are removed by their owner while unattached to a message.
+GRANT SELECT, INSERT ON dispute_message, support_message TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON thread_photo TO :runtime_role;

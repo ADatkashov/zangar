@@ -116,6 +116,50 @@ class ReviewDisputeApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/partner/booking-requests/" + j.id() + "/disputes").with(BookingApiTest.as(other.business(), "business"))).andExpect(status().isNotFound());
     }
 
+    @Test void disputeThreadMessagesReplayAndCancel() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(43);
+        f.finish(j);
+        String body = mvc.perform(post(path(j, "/disputes")).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(DISPUTE))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String did = BookingApiTest.JSON.readTree(body).get("id").asString();
+        String thread = "/disputes/" + did + "/messages";
+        // empty at first; the consumer posts, a retry with the same client id replays instead of duplicating
+        mvc.perform(get(path(j, thread)).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        java.util.UUID m1 = java.util.UUID.randomUUID();
+        String msg = "{\"id\":\"" + m1 + "\",\"body\":\"Розетка греется\"}";
+        mvc.perform(post(path(j, thread)).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(msg))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.authorRole").value("consumer")).andExpect(jsonPath("$.body").value("Розетка греется"));
+        mvc.perform(post(path(j, thread)).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(msg))
+                .andExpect(status().isOk());
+        mvc.perform(get(path(j, thread)).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(jsonPath("$.length()").value(1));
+        // Control answers in the same thread; the partner role may not post here
+        mvc.perform(post("/api/v1/control/disputes/" + did + "/messages").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"id\":\"" + java.util.UUID.randomUUID() + "\",\"body\":\"Приняли, рассмотрим за 24 часа\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.authorRole").value("control"));
+        mvc.perform(post(path(j, thread)).with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content(msg))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/control/disputes/" + did + "/messages").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[1].authorRole").value("control"));
+        // isolation: another consumer sees neither the thread nor a cancel target (404, not 403)
+        JobFlow.Job other = f.jobAtArrived(44);
+        mvc.perform(get(path(j, thread)).with(BookingApiTest.as(other.client(), "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(post(path(j, "/disputes/" + did + "/cancel")).with(BookingApiTest.as(other.client(), "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/control/disputes/" + java.util.UUID.randomUUID() + "/messages").with(BookingApiTest.control())).andExpect(status().isNotFound());
+        // cancel freezes the thread exactly once, and a cancelled dispute frees the booking for a new one
+        mvc.perform(post(path(j, "/disputes/" + did + "/cancel")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("cancelled"));
+        mvc.perform(post(path(j, "/disputes/" + did + "/cancel")).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+        mvc.perform(post(path(j, thread)).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"id\":\"" + java.util.UUID.randomUUID() + "\",\"body\":\"Ещё сообщение\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+        mvc.perform(post(path(j, "/disputes")).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(DISPUTE))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/events").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$[?(@.action=='dispute_cancelled')]").isNotEmpty());
+    }
+
     @Test void concurrentResolutionHasOneWinner() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(30);

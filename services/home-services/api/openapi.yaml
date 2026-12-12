@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.26.0
+  version: 1.27.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1124,6 +1124,89 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DisputeView'}}}}
         '404': {description: "dispute_not_found"}
         '409': {description: "invalid_state"}
+  /api/v1/booking-requests/{id}/disputes/{disputeId}/messages:
+    get:
+      operationId: listConsumerDisputeMessages
+      summary: The consumer's dispute thread (messages oldest first, with attached photo metadata)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+    post:
+      operationId: postConsumerDisputeMessage
+      summary: Adds a message to an open dispute (client-generated id; a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+        '409': {description: "invalid_state (already decided | message id belongs to another thread)"}
+        '422': {description: "invalid_photos"}
+  /api/v1/booking-requests/{id}/disputes/{disputeId}/cancel:
+    post:
+      operationId: cancelDispute
+      summary: The consumer withdraws an open dispute (exactly once; the thread then freezes)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DisputeView'}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/control/disputes/{id}/messages:
+    get:
+      operationId: listControlDisputeMessages
+      summary: Control - the dispute thread
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '404': {description: "dispute_not_found"}
+    post:
+      operationId: postControlDisputeMessage
+      summary: Control - adds a message to an open dispute (client-generated id; a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '404': {description: "dispute_not_found"}
+        '409': {description: "invalid_state"}
+        '422': {description: "invalid_photos"}
+  /api/v1/booking-requests/{id}/disputes/{disputeId}/photos:
+    post:
+      operationId: reserveDisputeThreadPhoto
+      summary: Reserve a thread photo for this dispute (503 storage_not_configured without a provider)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestThreadPhoto'}}}}
+      responses:
+        '201': {description: reserved, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadPhotoUpload'}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+        '409': {description: "invalid_state | photo_limit"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/confirm:
+    post:
+      operationId: confirmDisputeThreadPhoto
+      summary: Marks the photo uploaded once storage holds an image of the announced size and type (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: uploaded, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadPhotoView'}}}}
+        '404': {description: "booking_not_found | dispute_not_found | photo_not_found"}
+        '409': {description: "not_uploaded"}
+  /api/v1/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/view:
+    get:
+      operationId: viewDisputeThreadPhoto
+      summary: Short-lived read URL of an uploaded dispute thread photo (consumer of the booking)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | dispute_not_found | photo_not_found"}
+  /api/v1/control/disputes/{id}/photos/{photoId}/view:
+    get:
+      operationId: viewControlDisputeThreadPhoto
+      summary: Control - short-lived read URL of an uploaded dispute thread photo
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "dispute_not_found | photo_not_found"}
   /api/v1/me/addresses:
     get:
       operationId: listMyAddresses
@@ -1635,18 +1718,93 @@ paths:
   /api/v1/control/support-requests/{id}/reply:
     post:
       operationId: replySupportRequest
-      summary: Control - answer an open support request once
+      summary: Control - answer an open support request once (also appends the message to its thread)
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SupportReplyInput'}}}}
       responses:
         '200': {description: Answered, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
+  /api/v1/me/support-requests/{id}/messages:
+    get:
+      operationId: listMySupportMessages
+      summary: The customer's support thread (messages oldest first, with attached photo metadata)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '404': {description: "support_request_not_found"}
+    post:
+      operationId: postMySupportMessage
+      summary: Adds a message to the customer's support request (reopens it; client-generated id, a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '404': {description: "support_request_not_found"}
+        '409': {description: "invalid_state (message id belongs to another thread)"}
+        '422': {description: "invalid_photos"}
+  /api/v1/me/support-requests/{id}/photos:
+    post:
+      operationId: reserveSupportThreadPhoto
+      summary: Reserve a thread photo for this support request (503 storage_not_configured without a provider)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestThreadPhoto'}}}}
+      responses:
+        '201': {description: reserved, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadPhotoUpload'}}}}
+        '404': {description: "support_request_not_found"}
+        '409': {description: "photo_limit"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/me/support-requests/{id}/photos/{photoId}/confirm:
+    post:
+      operationId: confirmSupportThreadPhoto
+      summary: Marks the photo uploaded once storage holds an image of the announced size and type (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: uploaded, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadPhotoView'}}}}
+        '404': {description: "support_request_not_found | photo_not_found"}
+        '409': {description: "not_uploaded"}
+  /api/v1/me/support-requests/{id}/photos/{photoId}/view:
+    get:
+      operationId: viewSupportThreadPhoto
+      summary: Short-lived read URL of an uploaded support thread photo (the request's owner)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "support_request_not_found | photo_not_found"}
+  /api/v1/control/support-requests/{id}/messages:
+    get:
+      operationId: listControlSupportMessages
+      summary: Control - the support thread
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '404': {description: "support_request_not_found"}
+    post:
+      operationId: postControlSupportMessage
+      summary: Control - adds a message to the support thread (marks the request answered; a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '404': {description: "support_request_not_found"}
+        '409': {description: "invalid_state"}
+        '422': {description: "invalid_photos"}
+  /api/v1/control/support-requests/{id}/photos/{photoId}/view:
+    get:
+      operationId: viewControlSupportThreadPhoto
+      summary: Control - short-lived read URL of an uploaded support thread photo
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "support_request_not_found | photo_not_found"}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   parameters:
     Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    DisputeId: {name: disputeId, in: path, required: true, schema: {type: string, format: uuid}}
     PhotoId: {name: photoId, in: path, required: true, schema: {type: string, format: uuid}}
     EstimateId: {name: estimateId, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
@@ -2639,7 +2797,45 @@ components:
         bookingId: {type: string, format: uuid}
         reason: {type: string}
         description: {type: string}
-        status: {type: string, enum: [open, resolved, rejected]}
+        status: {type: string, enum: [open, resolved, rejected, cancelled]}
         resolution: {type: [string, "null"]}
         createdAt: {type: string, format: date-time}
         resolvedAt: {type: string, format: date-time, nullable: true}
+    ThreadMessageInput:
+      type: object
+      required: [id, body]
+      properties:
+        id: {type: string, format: uuid, description: "Client-generated; a retry with the same id replays the stored message."}
+        body: {type: string, minLength: 1, maxLength: 1000}
+        photoIds: {type: array, maxItems: 5, items: {type: string, format: uuid}, description: "Own uploaded thread photos of this context (422 invalid_photos otherwise)."}
+    ThreadPhotoView:
+      type: object
+      required: [id, contentType, sizeBytes, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+        status: {type: string, enum: [requested, uploaded]}
+        createdAt: {type: string, format: date-time}
+    ThreadMessageView:
+      type: object
+      required: [id, authorRole, body, photos, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        authorRole: {type: string, enum: [consumer, control]}
+        body: {type: string}
+        photos: {type: array, items: {$ref: '#/components/schemas/ThreadPhotoView'}}
+        createdAt: {type: string, format: date-time}
+    ThreadPhotoUpload:
+      type: object
+      required: [photo, uploadUrl, expiresAt]
+      properties:
+        photo: {$ref: '#/components/schemas/ThreadPhotoView'}
+        uploadUrl: {type: string, description: "Short-lived URL for HTTP PUT of the bytes; never log it."}
+        expiresAt: {type: string, format: date-time}
+    RequestThreadPhoto:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        sizeBytes: {type: integer, minimum: 1, maximum: 10485760}

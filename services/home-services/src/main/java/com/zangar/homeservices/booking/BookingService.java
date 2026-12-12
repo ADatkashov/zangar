@@ -758,4 +758,155 @@ public class BookingService {
         repo.addEvent(d.bookingId(), "control", actor, "dispute_" + req.outcome(), "completed", "completed", null);
         return repo.dispute(disputeId).orElseThrow();
     }
+
+    // ---- dispute threads --------------------------------------------------------------------------------------------
+
+    static final int MAX_THREAD_PHOTOS = 5;
+    private static final Duration THREAD_PHOTO_TTL = Duration.ofHours(24);
+
+    private DisputeView ownDispute(String consumer, UUID bookingId, UUID disputeId) {
+        repo.consumerBooking(consumer, bookingId).orElseThrow(BookingService::notFound);
+        return repo.dispute(disputeId).filter(d -> d.bookingId().equals(bookingId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
+    }
+
+    private DisputeView anyDispute(UUID disputeId) {
+        return repo.dispute(disputeId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
+    }
+
+    public List<ThreadMessageView> consumerDisputeMessages(String consumer, UUID bookingId, UUID disputeId) {
+        ownDispute(consumer, bookingId, disputeId);
+        return repo.disputeMessages(disputeId);
+    }
+
+    public List<ThreadMessageView> controlDisputeMessages(UUID disputeId) {
+        anyDispute(disputeId);
+        return repo.disputeMessages(disputeId);
+    }
+
+    public record PostedMessage(ThreadMessageView view, boolean created) {}
+
+    /**
+     * Posts one thread message. The client-generated id makes a retry harmless: the same id replays the stored
+     * message, while a fresh message must attach its photos atomically or nothing is kept. Only an open dispute
+     * accepts messages; deciding it freezes the thread.
+     */
+    @Transactional
+    public PostedMessage postDisputeMessage(String author, String role, UUID bookingId, UUID disputeId, ThreadMessageInput req) {
+        DisputeView d = "control".equals(role) ? anyDispute(disputeId) : ownDispute(author, bookingId, disputeId);
+        String body = req.body().strip();
+        List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
+        if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
+        }
+        boolean inserted = repo.insertDisputeMessage(req.id(), disputeId, role, author, body);
+        if (!inserted) {
+            var existing = repo.disputeMessage(req.id())
+                    .filter(m -> disputeId.equals(messageDispute(req.id())));
+            if (existing.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "This message id belongs to another thread");
+            }
+            return new PostedMessage(existing.get(), false);
+        }
+        if (!"open".equals(d.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The dispute is already decided");
+        }
+        String owner = "control".equals(role) ? null : author;
+        if (!repo.attachDisputePhotos(disputeId, req.id(), owner, photoIds)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
+        }
+        return new PostedMessage(repo.disputeMessage(req.id()).orElseThrow(), true);
+    }
+
+    private UUID messageDispute(UUID messageId) {
+        return repo.disputeMessageDispute(messageId).orElse(null);
+    }
+
+    /** The consumer withdraws an open dispute; the order timeline records it and the thread freezes. */
+    @Transactional
+    public DisputeView cancelDispute(String consumer, UUID bookingId, UUID disputeId) {
+        var d = ownDispute(consumer, bookingId, disputeId);
+        if (!repo.cancelDispute(disputeId, consumer)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only an open dispute can be cancelled");
+        }
+        repo.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", "completed", "completed", null);
+        return anyDispute(disputeId);
+    }
+
+    // ---- dispute thread photos (own silo, same reserve/confirm contract as the other photo kinds) --------------------
+
+    private ApiException threadPhotoNotFound() { return new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"); }
+
+    private void removeThreadObject(String key, UUID id) {
+        Runnable remove = () -> {
+            try {
+                storage.deleteImage(key);
+            } catch (RuntimeException e) {
+                log.warn("could not remove abandoned thread photo object {}", id);
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() { remove.run(); }
+                    });
+        } else {
+            remove.run();
+        }
+    }
+
+    /** Reserves a thread photo against an open dispute; nothing is stored when no provider is configured (503). */
+    @Transactional
+    public ThreadPhotoUpload requestDisputePhoto(String consumer, UUID bookingId, UUID disputeId, RequestThreadPhoto req) {
+        var d = ownDispute(consumer, bookingId, disputeId);
+        if (!"open".equals(d.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The dispute is already decided");
+        }
+        for (var stale : repo.staleDisputePhotos(consumer, disputeId, clock.instant().minus(THREAD_PHOTO_TTL))) {
+            if (repo.deleteOpenDisputePhoto(consumer, disputeId, stale.id())) removeThreadObject(stale.storageKey(), stale.id());
+        }
+        if (repo.openDisputePhotos(consumer, disputeId) >= MAX_THREAD_PHOTOS) {
+            throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "At most " + MAX_THREAD_PHOTOS + " unattached photos per dispute");
+        }
+        UUID id = UUID.randomUUID();
+        String key = "dispute-photos/" + disputeId + "/" + id;
+        PhotoStorage.UploadTarget target = storage.prepareUpload(key, req.contentType(), req.sizeBytes());
+        repo.insertDisputePhoto(id, consumer, disputeId, req.contentType(), req.sizeBytes(), key);
+        return new ThreadPhotoUpload(BookingRepository.threadPhotoView(repo.disputePhoto(id).orElseThrow()), target.url(), target.expiresAt().toString());
+    }
+
+    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
+    @Transactional
+    public ThreadPhotoView confirmDisputePhoto(String consumer, UUID bookingId, UUID disputeId, UUID photoId) {
+        ownDispute(consumer, bookingId, disputeId);
+        var p = repo.disputePhoto(photoId).filter(x -> x.owner().equals(consumer) && disputeId.equals(photoDispute(x)))
+                .orElseThrow(this::threadPhotoNotFound);
+        if (!"uploaded".equals(p.status())) {
+            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+                throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
+            }
+            repo.markDisputePhotoUploaded(photoId);
+        }
+        return BookingRepository.threadPhotoView(repo.disputePhoto(photoId).orElseThrow());
+    }
+
+    private UUID photoDispute(BookingRepository.ThreadPhoto p) {
+        return repo.disputePhotoDispute(p.id()).orElse(null);
+    }
+
+    /** Short-lived read URL of an uploaded photo of this dispute (own booking for the consumer, any for Control). */
+    public PhotoViewUrl disputePhotoUrl(String consumer, UUID bookingId, UUID disputeId, UUID photoId) {
+        ownDispute(consumer, bookingId, disputeId);
+        String key = repo.uploadedDisputePhotoKey(disputeId, photoId).orElseThrow(this::threadPhotoNotFound);
+        PhotoStorage.UploadTarget t = storage.viewUrl(key);
+        return new PhotoViewUrl(t.url(), t.expiresAt().toString());
+    }
+
+    public PhotoViewUrl controlDisputePhotoUrl(UUID disputeId, UUID photoId) {
+        anyDispute(disputeId);
+        String key = repo.uploadedDisputePhotoKey(disputeId, photoId).orElseThrow(this::threadPhotoNotFound);
+        PhotoStorage.UploadTarget t = storage.viewUrl(key);
+        return new PhotoViewUrl(t.url(), t.expiresAt().toString());
+    }
 }

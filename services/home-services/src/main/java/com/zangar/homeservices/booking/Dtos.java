@@ -185,6 +185,20 @@ public final class Dtos {
     public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
                               String createdAt, String resolvedAt) {}
 
+    /** One message in a dispute or support thread. The client generates {@code id} so a retry replays instead of duplicating. */
+    public record ThreadMessageInput(@NotNull UUID id, @NotBlank @Size(max = 1000) String body,
+                                     @Size(max = 5) List<@NotNull UUID> photoIds) {}
+
+    public record ThreadMessageView(UUID id, String authorRole, String body, List<ThreadPhotoView> photos, String createdAt) {}
+
+    /** A photo reserved for a thread context (one dispute or one support request), attached to a message on send. */
+    public record ThreadPhotoView(UUID id, String contentType, int sizeBytes, String status, String createdAt) {}
+
+    public record ThreadPhotoUpload(ThreadPhotoView photo, String uploadUrl, String expiresAt) {}
+
+    public record RequestThreadPhoto(@NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
+                                     @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
+
     /** The customer's confirmation that the job was completed. */
     public record CompletionView(UUID bookingId, String confirmedAt) {}
 }
