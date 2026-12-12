@@ -436,9 +436,12 @@ def _business_flow(package, output):
     # Company edit form from the hub (prefilled editable fields; legal data is read-only on the server).
     tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit button", 60))
     time.sleep(2)
+    # The field labels are hints inside the text fields and never reach the accessibility
+    # tree as text nodes (run 49037816469 dumped counters but no labels), so the form is
+    # recognized by its Save button instead.
     wait_for(
         package,
-        lambda tree: labelled(tree, {"Trade name", "Торговое название", "Сауда атауы"}) is not None,
+        lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None,
         "Business company edit form",
         60,
     )
