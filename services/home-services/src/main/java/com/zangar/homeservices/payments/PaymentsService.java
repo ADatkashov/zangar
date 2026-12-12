@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -28,6 +29,13 @@ public class PaymentsService {
     public record MethodView(UUID id, String provider, String brand, String last4, boolean isDefault) {}
 
     public record Created(IntentView view, boolean created) {}
+
+    public record SettlementEntryView(UUID id, String kind, int amountTenge, UUID partnerId, String provider, String createdAt) {}
+
+    /** Simulated settlement for one intent: legs plus the net amounts they sum to (see PAYMENTS.md). */
+    public record SettlementView(UUID intentId, String status, String provider, int amountTenge, int commissionTenge,
+                                 int refundedTenge, int partnerPayableTenge, int platformCommissionTenge,
+                                 List<SettlementEntryView> entries) {}
 
     private record IntentRow(UUID id, UUID orderId, String consumer, String provider, String providerRef,
                              int amount, int commission, int refunded, String status, String currency, String idempotencyKey) {}
@@ -52,10 +60,27 @@ public class PaymentsService {
 
     private final JdbcClient jdbc;
     private final PaymentProvider provider;
+    private final int commissionBps;
+    private final String webhookSecret;
+    private final tools.jackson.databind.ObjectMapper json;
 
-    PaymentsService(JdbcClient jdbc, PaymentProvider provider) {
+    PaymentsService(JdbcClient jdbc, PaymentProvider provider,
+                    @Value("${zangar.payments.commission-bps:0}") int commissionBps,
+                    @Value("${zangar.payments.webhook-secret:}") String webhookSecret,
+                    tools.jackson.databind.ObjectMapper json) {
+        if (commissionBps < 0 || commissionBps > 10_000) {
+            throw new IllegalStateException("zangar.payments.commission-bps must be between 0 and 10000");
+        }
         this.jdbc = jdbc;
         this.provider = provider;
+        this.commissionBps = commissionBps;
+        this.webhookSecret = webhookSecret == null ? "" : webhookSecret;
+        this.json = json;
+    }
+
+    /** Platform commission for an intent: bps of the order amount, half-up to whole tenge. */
+    static int commissionFor(int amountTenge, int commissionBps) {
+        return (int) (((long) amountTenge * commissionBps + 5_000) / 10_000);
     }
 
     private static IntentView view(ResultSet rs, int n) throws SQLException {
@@ -84,8 +109,40 @@ public class PaymentsService {
     }
 
     private void event(UUID intentId, String type, String payload) {
-        jdbc.sql("INSERT INTO payment_event(id, intent_id, type, payload) VALUES (:id, :intent, :type, CAST(:payload AS jsonb))")
-                .param("id", UUID.randomUUID()).param("intent", intentId).param("type", type).param("payload", payload).update();
+        event(intentId, type, payload, null);
+    }
+
+    private void event(UUID intentId, String type, String payload, String providerEventId) {
+        jdbc.sql("INSERT INTO payment_event(id, intent_id, type, payload, provider_event_id) VALUES (:id, :intent, :type, CAST(:payload AS jsonb), :eventId)")
+                .param("id", UUID.randomUUID()).param("intent", intentId).param("type", type).param("payload", payload)
+                .param("eventId", providerEventId).update();
+    }
+
+    private UUID partnerOf(UUID orderId) {
+        return jdbc.sql("SELECT partner_id FROM booking_request WHERE id = :id")
+                .param("id", orderId).query(UUID.class).optional()
+                .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
+    }
+
+    private void settlementLeg(UUID intentId, UUID partnerId, String kind, int amountTenge) {
+        jdbc.sql("INSERT INTO payment_settlement(id, intent_id, partner_id, kind, amount_tenge, provider) VALUES (:id, :intent, :partner, :kind, :amount, :provider)")
+                .param("id", UUID.randomUUID()).param("intent", intentId).param("partner", partnerId)
+                .param("kind", kind).param("amount", amountTenge).param("provider", provider.id()).update();
+    }
+
+    /**
+     * Records the settlement legs for a newly succeeded intent, once: the partner's payable leg (the
+     * order amount) and, when configured, the platform commission leg. Simulated accounting only --
+     * a real payout is executed by the PSP/bank outside this ledger (see PAYMENTS.md).
+     */
+    private void recordSettlement(IntentRow in) {
+        boolean exists = jdbc.sql("SELECT 1 FROM payment_settlement WHERE intent_id = :i AND kind = 'partner_payable'")
+                .param("i", in.id()).query(Integer.class).optional().isPresent();
+        if (exists) return;
+        settlementLeg(in.id(), partnerOf(in.orderId()), "partner_payable", in.amount());
+        if (in.commission() > 0) {
+            settlementLeg(in.id(), null, "platform_commission", in.commission());
+        }
     }
 
     private Optional<IntentView> viewWhere(String where, String param, Object value) {
@@ -145,15 +202,17 @@ public class PaymentsService {
         if (active.isPresent()) return new Created(active.get(), false);
 
         UUID id = UUID.randomUUID();
-        PaymentProvider.Outcome outcome = provider.create(new PaymentProvider.IntentDraft(id, orderId, consumer, amount, 0));
+        // Commission is snapshot on the intent at creation: later config changes never rewrite history.
+        int commission = commissionFor(amount, commissionBps);
+        PaymentProvider.Outcome outcome = provider.create(new PaymentProvider.IntentDraft(id, orderId, consumer, amount, commission));
         try {
             jdbc.sql("""
                             INSERT INTO payment_intent(id, order_id, consumer_subject, provider, provider_ref, amount_tenge,
                                                        commission_tenge, status, idempotency_key)
-                            VALUES (:id, :order, :c, :provider, :ref, :amount, 0, 'created', :key)
+                            VALUES (:id, :order, :c, :provider, :ref, :amount, :commission, 'created', :key)
                             """)
                     .param("id", id).param("order", orderId).param("c", consumer).param("provider", provider.id())
-                    .param("ref", outcome.providerRef()).param("amount", amount).param("key", key).update();
+                    .param("ref", outcome.providerRef()).param("amount", amount).param("commission", commission).param("key", key).update();
         } catch (DataIntegrityViolationException e) {
             // A concurrent create won one of the unique indexes: replay that intent instead of failing.
             Optional<IntentView> raced = key == null ? Optional.empty()
@@ -185,6 +244,7 @@ public class PaymentsService {
                 .param("st", outcome.status()).param("id", intentId).update();
         event(intentId, "payment." + outcome.status(),
                 "{\"provider\":" + jsonValue(provider.id()) + ",\"code\":" + jsonValue(outcome.code()) + ",\"scenario\":" + jsonValue(scenario) + "}");
+        if ("succeeded".equals(outcome.status())) recordSettlement(in);
         return viewById(intentId);
     }
 
@@ -305,6 +365,158 @@ public class PaymentsService {
         jdbc.sql("UPDATE payment_intent SET refunded_tenge = :r, status = :st, updated_at = current_timestamp WHERE id = :id")
                 .param("r", refunded).param("st", status).param("id", intentId).update();
         event(intentId, "payment.refunded", "{\"provider\":" + jsonValue(provider.id()) + ",\"amountTenge\":" + amount + "}");
+        // The refunded part of the order amount is clawed back from the partner's payable leg.
+        // The commission leg follows the current contract: it is not refunded (see PAYMENTS.md).
+        settlementLeg(intentId, partnerOf(in.orderId()), "partner_clawback", amount);
         return viewById(intentId);
+    }
+
+    // ---- settlement view (Control) -----------------------------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public SettlementView settlement(UUID intentId) {
+        IntentRow in = jdbc.sql(RAW_SELECT + "WHERE pi.id = :id")
+                .param("id", intentId).query(PaymentsService::raw).optional()
+                .orElseThrow(() -> notFound("payment_not_found", "Payment not found"));
+        List<SettlementEntryView> entries = jdbc.sql("""
+                        SELECT id, kind, amount_tenge, partner_id, provider, created_at FROM payment_settlement
+                        WHERE intent_id = :i ORDER BY created_at,
+                            CASE kind WHEN 'partner_payable' THEN 0 WHEN 'platform_commission' THEN 1 ELSE 2 END, created_at
+                        """)
+                .param("i", intentId)
+                .query((rs, n) -> {
+                    OffsetDateTime created = rs.getObject("created_at", OffsetDateTime.class);
+                    return new SettlementEntryView(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getInt("amount_tenge"),
+                            rs.getObject("partner_id", UUID.class), rs.getString("provider"),
+                            created == null ? null : created.toString());
+                }).list();
+        int payable = 0;
+        int commission = 0;
+        for (SettlementEntryView e : entries) {
+            switch (e.kind()) {
+                case "partner_payable" -> payable += e.amountTenge();
+                case "partner_clawback" -> payable -= e.amountTenge();
+                case "platform_commission" -> commission += e.amountTenge();
+                default -> { }
+            }
+        }
+        return new SettlementView(in.id(), in.status(), in.provider(), in.amount(), in.commission(), in.refunded(),
+                payable, commission, entries);
+    }
+
+    // ---- signed provider webhooks ------------------------------------------------------------------------------------
+    //
+    // Normalized payload (each PSP adapter maps its own callbacks onto this shape):
+    //   {"eventId":"...","type":"payment.succeeded|failed|cancelled|processing|refunded",
+    //    "providerRef":"<provider reference>","amountTenge":<order amount, or refund amount for refunded>,
+    //    "commissionTenge":<optional, must match the intent>}
+    // Amounts are verified against the stored intent; an already-recorded eventId is a no-op replay.
+
+    @Transactional
+    public IntentView applyWebhook(String providerId, String signatureHeader, String rawBody) {
+        if (webhookSecret.isBlank()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "payment_webhook_not_configured",
+                    "Payment webhooks are not configured");
+        }
+        if (!PaymentWebhookSignature.verify(webhookSecret, signatureHeader, rawBody,
+                java.time.Instant.now().getEpochSecond())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_signature", "Invalid webhook signature");
+        }
+        if (!providerId.equals(provider.id()) || "none".equals(provider.id())) {
+            throw notFound("payment_not_found", "Payment not found");
+        }
+        final tools.jackson.databind.JsonNode body;
+        try {
+            body = json.readTree(rawBody);
+        } catch (Exception e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Malformed webhook payload");
+        }
+        String eventId = text(body, "eventId");
+        String type = text(body, "type");
+        String providerRef = text(body, "providerRef");
+        if (eventId == null || type == null || providerRef == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Webhook payload misses eventId, type or providerRef");
+        }
+        IntentRow in = jdbc.sql(RAW_SELECT + "WHERE pi.provider = :p AND pi.provider_ref = :r")
+                .param("p", providerId).param("r", providerRef).query(PaymentsService::raw).optional()
+                .orElseThrow(() -> notFound("payment_not_found", "Payment not found"));
+        boolean seen = jdbc.sql("SELECT 1 FROM payment_event WHERE provider_event_id = :e")
+                .param("e", eventId).query(Integer.class).optional().isPresent();
+        if (seen) return viewById(in.id());
+
+        Integer amount = body.hasNonNull("amountTenge") ? body.get("amountTenge").asInt() : null;
+        Integer commission = body.hasNonNull("commissionTenge") ? body.get("commissionTenge").asInt() : null;
+        if (commission != null && commission != in.commission()) {
+            throw invalidState("Webhook commission does not match the intent");
+        }
+        switch (type) {
+            case "payment.succeeded" -> {
+                requireAmount(in, amount);
+                if ("succeeded".equals(in.status()) || in.status().startsWith("partially") || "refunded".equals(in.status())) {
+                    // Already settled (e.g. synchronous confirm won the race): record the event, change nothing.
+                } else if ("created".equals(in.status()) || "processing".equals(in.status())) {
+                    jdbc.sql("UPDATE payment_intent SET status = 'succeeded', updated_at = current_timestamp WHERE id = :id")
+                            .param("id", in.id()).update();
+                    recordSettlement(in);
+                } else {
+                    throw invalidState("Payment cannot succeed in its current state");
+                }
+            }
+            case "payment.failed" -> {
+                requireAmount(in, amount);
+                if ("created".equals(in.status()) || "processing".equals(in.status())) {
+                    jdbc.sql("UPDATE payment_intent SET status = 'failed', updated_at = current_timestamp WHERE id = :id")
+                            .param("id", in.id()).update();
+                } else if (!"failed".equals(in.status())) {
+                    throw invalidState("Payment cannot fail in its current state");
+                }
+            }
+            case "payment.cancelled" -> {
+                requireAmount(in, amount);
+                if ("created".equals(in.status()) || "processing".equals(in.status())) {
+                    jdbc.sql("UPDATE payment_intent SET status = 'cancelled', updated_at = current_timestamp WHERE id = :id")
+                            .param("id", in.id()).update();
+                } else if (!"cancelled".equals(in.status())) {
+                    throw invalidState("Payment cannot be cancelled in its current state");
+                }
+            }
+            case "payment.processing" -> {
+                requireAmount(in, amount);
+                if ("created".equals(in.status())) {
+                    jdbc.sql("UPDATE payment_intent SET status = 'processing', updated_at = current_timestamp WHERE id = :id")
+                            .param("id", in.id()).update();
+                } else if (!"processing".equals(in.status()) && !"succeeded".equals(in.status())) {
+                    throw invalidState("Payment cannot move to processing in its current state");
+                }
+            }
+            case "payment.refunded" -> {
+                if (!"succeeded".equals(in.status()) && !"partially_refunded".equals(in.status())) {
+                    throw invalidState("Only a succeeded payment can be refunded");
+                }
+                int remaining = in.amount() - in.refunded();
+                int refund = amount == null ? remaining : amount;
+                if (refund < 1 || refund > remaining) {
+                    throw invalidState("Refund exceeds the charged amount");
+                }
+                int refunded = in.refunded() + refund;
+                String status = refunded == in.amount() ? "refunded" : "partially_refunded";
+                jdbc.sql("UPDATE payment_intent SET refunded_tenge = :r, status = :st, updated_at = current_timestamp WHERE id = :id")
+                        .param("r", refunded).param("st", status).param("id", in.id()).update();
+                settlementLeg(in.id(), partnerOf(in.orderId()), "partner_clawback", refund);
+            }
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unknown webhook event type");
+        }
+        event(in.id(), type, rawBody, eventId);
+        return viewById(in.id());
+    }
+
+    private static String text(tools.jackson.databind.JsonNode body, String field) {
+        return body.hasNonNull(field) && body.get(field).isString() ? body.get(field).asString() : null;
+    }
+
+    private static void requireAmount(IntentRow in, Integer amount) {
+        if (amount != null && amount != in.amount()) {
+            throw invalidState("Webhook amount does not match the intent");
+        }
     }
 }

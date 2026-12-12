@@ -38,8 +38,21 @@ Order flow today: `completed` (master) → client confirms completion → review
    seam; the client sees refund status in payment history and order history. Mock refunds adjust ledger
    status only.
 
-Commission: references show "Комиссия сервиса 0 ₸" — the row exists from day one, rate is server config
-(default 0), amount split is recorded on the intent for later settlement.
+Commission: references show "Комиссия сервиса 0 ₸" — the row exists from day one. The rate is server
+config `zangar.payments.commission-bps` (`ZANGAR_PAYMENTS_COMMISSION_BPS`, default 0, valid 0..10000):
+commission = order amount × bps / 10000, rounded half-up to whole tenge, **snapshotted on the intent
+at creation** (later config changes never rewrite existing intents). The client pays
+`amount + commission`; the commission is ZANGAR platform revenue on top of the order amount —
+it is not the PSP acquiring fee (a real PSP's fee, e.g. 2,5–3,9% in published KZ tariffs, is a
+separate cost recorded by the future PSP adapter; see `docs/payments/PSP_SELECTION_KZ.md`).
+Under the current contract a refund returns part of the order amount only; the commission is not
+refunded (owner decision pending if that should change).
+
+Settlement (simulated ledger, Flyway V25): when an intent succeeds, append-only legs are recorded —
+`partner_payable` (+order amount, to the order's partner), `platform_commission` (+commission,
+when > 0) — and a refund adds `partner_clawback`. Net partner payable = payable − clawbacks.
+Control reads it via `GET /control/payments/{id}/settlement`. The ledger moves no money; a real
+PSP/bank payout executes outside it later.
 
 ## Mock provider semantics (deterministic, test-only)
 
@@ -52,6 +65,7 @@ Commission: references show "Комиссия сервиса 0 ₸" — the row 
 | Cancel | cancel before confirm | `CANCELLED` |
 | Refund | Control `refund` (full) | `REFUNDED`; partial amount → `PARTIALLY_REFUNDED` with refunded total |
 | Webhook shape | every transition appends a `payment_event` row mirroring a PSP webhook payload | same handler path a real PSP webhook will use |
+| Signed webhook | `POST /payments/webhooks/{provider}` with HMAC header; replayed `eventId` is a no-op | amounts verified against the intent; bad signature 401, no secret configured 503 |
 
 Saved mock methods are per-consumer rows (`mock` provider only): brand label, last4, default flag.
 They are seeded lazily (Kaspi ••4587-style test entries) so DEV screens render real API data, not fixtures.
@@ -80,6 +94,16 @@ Consumer (`ROLE_consumer`, owns the order):
 
 Control (`ROLE_control` + control audience):
 - `POST /control/payments/{intentId}/refund` `{amountTenge?}` — full (omit) or partial refund; ≤ remaining.
+- `GET /control/payments/{intentId}/settlement` — simulated settlement legs and net totals for an intent.
+
+Provider webhook (machine-to-machine, no JWT): `POST /payments/webhooks/{provider}` under `/api/v1` —
+header `X-Zangar-Signature: t=<unix>,v1=<HMAC-SHA256(secret, t + "." + rawBody)>`, 300 s tolerance,
+constant-time compare. Normalized payload `{eventId, type, providerRef, amountTenge?, commissionTenge?}`
+(`payment.succeeded|failed|cancelled|processing|refunded`; for `refunded`, `amountTenge` is the refund
+amount). Amounts are verified against the stored intent; a replayed `eventId` is a no-op (unique index);
+refunds arriving by webhook claw back the partner leg. Without `ZANGAR_PAYMENTS_WEBHOOK_SECRET` the
+endpoint answers 503 `payment_webhook_not_configured`. A real PSP adapter verifies the PSP's own
+signature first, then maps its callbacks into this shape.
 
 Order/order-history responses gain payment summary fields (`paymentStatus`, `paidAmountTenge`,
 `refundTotalTenge`) from a server aggregate — no client-side money math.
@@ -96,6 +120,9 @@ Order/order-history responses gain payment summary fields (`paymentStatus`, `pai
 
 ## Explicitly out of scope here
 
-- Real PSP contracts, acquiring, Apple/Google Pay certification, fiscal receipts (ОФД), payout settlement
-  to partners, wallet top-up and ZANGAR Plus (business decisions; wallet can reuse intents later).
+- Real PSP contracts, acquiring, Apple/Google Pay certification, fiscal receipts (ОФД), executing real
+  payouts to partners, wallet top-up and ZANGAR Plus (business decisions; wallet can reuse intents later).
+  The simulated settlement ledger above is accounting only. Provider selection research (Kaspi, Halyk
+  ePay, Freedom Pay, Woopkassa, Stripe, PayBox), verified tariffs and the owner action list live in
+  `docs/payments/PSP_SELECTION_KZ.md`.
 - PROD: payments stay unavailable until a real provider is configured and legally cleared.
