@@ -20,6 +20,13 @@ class OnboardingApi {
   final AuthorizedSend send;
 
   Future<OnboardingData> load() => _request('GET', '');
+
+  /// The approved company's editable profile (`GET /partner/profile`); tenant resolved server-side.
+  Future<OnboardingData> partnerProfile() => _request('GET', '/api/v1/partner/profile', absolutePath: true);
+
+  /// Replaces the editable profile fields; legal identity fields are never sent.
+  Future<OnboardingData> savePartnerProfile(Map<String, String?> fields) =>
+      _request('PUT', '/api/v1/partner/profile', absolutePath: true, body: fields);
   Future<OnboardingData> setup() => _request('GET', '/setup');
   Future<OnboardingData> edit() => _request('POST', '/edit');
   Future<OnboardingData> save(String section, Map<String, String?> fields) =>

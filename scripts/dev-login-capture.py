@@ -422,6 +422,18 @@ def _business_flow(package, output):
         "Business profile",
     )
     time.sleep(2)
+    # Company edit form from the hub (prefilled editable fields; legal data is read-only on the server).
+    tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit button", 60))
+    time.sleep(2)
+    wait_for(
+        package,
+        lambda tree: labelled(tree, {"Trade name", "Торговое название", "Сауда атауы"}) is not None,
+        "Business company edit form",
+        60,
+    )
+    time.sleep(2)
+    capture_png(screen("company-edit"))
+    back()
     entry = _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry")
     tap(entry)
     time.sleep(2)
@@ -462,7 +474,7 @@ def _business_flow(package, output):
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
     time.sleep(3)
     capture_png(screen("orders", dark=True))
-    print("Business screens captured (orders, order detail with history, disputes, services, service photos)", flush=True)
+    print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
 def verify_client_favorites(package):
