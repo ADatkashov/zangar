@@ -119,6 +119,15 @@ public final class Dtos {
 
     public record Assign(@NotNull UUID specialistId) {}
 
+    /**
+     * Why the partner declines a pending request (blocker B3, ref 23). Optional for backward compatibility:
+     * older clients send no body. The reason (and optional comment) is stored on the decline audit event and
+     * is visible to the consumer and Control; it never changes who may decide or the resulting status.
+     */
+    public record DeclineRequest(
+            @Pattern(regexp = "^no_specialists|overloaded|out_of_scope|out_of_area|other$") String reason,
+            @Size(max = 240) String comment) {}
+
     public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
 
     public record LinkSpecialist(@NotBlank @Size(max = 128) String memberSubject) {}

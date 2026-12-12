@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'decline_sheet.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'history_section.dart';
@@ -295,15 +296,14 @@ class _OrderScreenState extends State<OrderScreen> {
                         onPressed: _busy
                             ? null
                             : () async {
-                                if (await confirmOrderAction(
-                                      context,
-                                      OrderAction.decline,
-                                    ) &&
-                                    mounted) {
+                                final choice = await showDeclineSheet(context);
+                                if (choice != null && mounted) {
                                   await _guard(
                                     () => widget.api.act(
                                       _order.id,
                                       OrderAction.decline,
+                                      declineReason: choice.reason,
+                                      declineComment: choice.comment,
                                     ),
                                   );
                                 }

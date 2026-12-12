@@ -45,6 +45,16 @@ void main() {
     expect(l.first.slot, DateTime(2026, 12, 8, 10));
   });
 
+  test('decline with a reason sends the taxonomy body', () async {
+    final log = <http.Request>[];
+    final a = api((r) async => json(order('declined')), log);
+    await a.act('o1', OrderAction.decline, declineReason: 'overloaded', declineComment: 'Все заняты');
+    expect(log.single.method, 'POST');
+    expect(log.single.url.path, '/api/v1/partner/booking-requests/o1/decline');
+    expect(jsonDecode(log.single.body), {'reason': 'overloaded', 'comment': 'Все заняты'});
+    expect(log.single.headers['content-type'], contains('application/json'));
+  });
+
   test('confirm, decline and cancel POST to the contract paths', () async {
     final log = <http.Request>[];
     final a = api((r) async => json(order('confirmed')), log);

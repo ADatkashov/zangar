@@ -99,8 +99,8 @@ class FakeApi implements OrdersApi {
   void _put(Order o) => orders = [for (final x in orders) x.id == o.id ? o : x];
 
   @override
-  Future<Order> act(String id, OrderAction a) async {
-    calls.add('${a.name}:$id');
+  Future<Order> act(String id, OrderAction a, {String? declineReason, String? declineComment}) async {
+    calls.add(declineReason != null ? '${a.name}:$id:$declineReason${declineComment != null ? ':$declineComment' : ''}' : '${a.name}:$id');
     if (gate != null) await gate!.future;
     final o = orders.firstWhere((x) => x.id == id);
     if (stale) {
@@ -466,9 +466,14 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
-    expect(api.calls, ['events:o1']); // only the history load; decline is not sent before confirmation
+    expect(api.calls, ['events:o1']); // only the history load; decline is not sent before a reason is chosen
+    expect(t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed, isNull);
+    await t.tap(find.byKey(const Key('decline-reason-overloaded')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('decline-comment')), 'Все заняты');
     await t.tap(find.byKey(const Key('decline-confirm')));
     await t.pumpAndSettle();
+    expect(api.calls, contains('decline:o1:overloaded:Все заняты'));
     expect(find.text('Отклонена'), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();

@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'decline_sheet.dart';
 import 'order_screen.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
@@ -216,9 +217,10 @@ class _QueueScreenState extends State<QueueScreen> {
   }
 
   Future<Order?> _decide(Order order, OrderAction action) async {
-    if (action == OrderAction.decline &&
-        !await confirmOrderAction(context, action)) {
-      return null;
+    if (action == OrderAction.decline) {
+      final choice = await showDeclineSheet(context);
+      if (choice == null || !mounted) return null;
+      return widget.api.act(order.id, action, declineReason: choice.reason, declineComment: choice.comment);
     }
     if (!mounted) return null;
     return widget.api.act(order.id, action);
