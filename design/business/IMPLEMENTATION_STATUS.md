@@ -79,7 +79,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 25 | Active-order detail | ref 24 | `ui/order_screen.dart` | IMPLEMENTED | partner order view | `ui_test` | timeline BLOCKED (B4) |
 | 26 | Reassign specialist | ref 22 | picker from detail | IMPLEMENTED | assign action | `ui_test` | result returns to `assigned`; specialist must accept again |
 | 27 | Specialist refusal handling | ref 23 (decline reasons) | plain decline confirmation | BLOCKED | decline takes no reason | `ui_test` (dialog only) | needs reason taxonomy (B3); Pro-decline returns order to `confirmed` server-side |
-| 28 | Execution status control, estimates, photos, reschedule, cancel | refs 24–29, 31–32 | detail screen sections incl. `HistorySection` timeline | IMPLEMENTED | estimates/photos/reschedule/cancel + `GET /partner/booking-requests/{id}/events`, `GET /partner/disputes` (API 1.30.0) | `ui_test`, `mvp_batch_test`; `PartnerContractsApiTest` | no DEV capture of the new sections yet (needs backend deploy first) |
+| 28 | Execution status control, estimates, photos, reschedule, cancel | refs 24–29, 31–32 | detail screen sections incl. `HistorySection` timeline | VERIFIED_ON_DEV | estimates/photos/reschedule/cancel + `GET /partner/booking-requests/{id}/events`, `GET /partner/disputes` (API 1.30.0) | `ui_test`, `mvp_batch_test`; `PartnerContractsApiTest`; tour capture run 49021967250 at `artifacts/screenshots/home-services/business/light/29-order-history.png` | timeline is a dated list, not a graphical stepper (kept deviation, server events are the source) |
 
 ## Section 4 — Services (plan 29–35 → refs 33–46)
 
@@ -122,7 +122,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 |---|---|---|---|---|---|---|---|
 | 49 | Client info within own orders | refs 18, 54 | order detail / employee orders (no identity by design) | IMPLEMENTED (partial) | partner order view | `ui_test` | consumer identity excluded by contract (B2); no CRM by design |
 | 50 | Reviews list + details | ref 55 | **`ui/reviews_screen.dart` (this batch)**: completed orders → per-order review read, average+count from returned reviews only | IMPLEMENTED | `GET /partner/booking-requests/{id}/review` per order | `mvp_batch_test` | aggregate endpoint still absent (B11) — screen aggregates client-side over existing reads; nothing invented |
-| 51 | Disputes view | refs 31–32 | `ui/disputes_screen.dart` list (profile entry) + per-order feedback section | IMPLEMENTED | `GET /partner/disputes?status=`, `GET .../{id}/disputes` (API 1.30.0) | `ui_test`, `mvp_batch_test`; `PartnerContractsApiTest` | Control decides disputes; partner reads only |
+| 51 | Disputes view | refs 31–32 | `ui/disputes_screen.dart` list (profile entry) + per-order feedback section | VERIFIED_ON_DEV | `GET /partner/disputes?status=`, `GET .../{id}/disputes` (API 1.30.0) | `ui_test`, `mvp_batch_test`; `PartnerContractsApiTest`; tour capture run 49021967250 at `artifacts/screenshots/home-services/business/light/31-disputes.png` | Control decides disputes; partner reads only; status chips scroll horizontally in EN (minor) |
 
 ## Section 8 — Profile & settings (plan 52–66 → refs 63–64 + profile tab)
 
