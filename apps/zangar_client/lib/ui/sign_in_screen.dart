@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 import '../auth/auth_controller.dart';
 import '../auth/phone.dart';
 import 'strings.dart';
-import 'theme.dart';
 
 /// Sign-in, fully inside the app: screen 1 asks for the phone number, screen 2 for the SMS code (ADR-009). The server checks the code and
 /// enforces expiry, attempt and resend limits; this screen only shows what it answered. The system browser is used only as an
@@ -138,22 +138,12 @@ class _SignInScreenState extends State<SignInScreen> {
                       onPressed: c.editPhone,
                     )
                   else
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.apps_rounded,
-                          color: ZangarColors.of(context).primary,
-                        ),
-                        const SizedBox(width: ZSpace.sm),
-                        Text(
-                          'ZANGAR',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: ZangarColors.of(context).primary,
-                          ),
-                          textScaler: TextScaler.noScaling,
-                        ),
-                      ],
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 120),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ZangarLogo(height: 30),
+                      ),
                     ),
                   if (!busyPhase && onLanguage != null)
                     _LanguageSwitch(
@@ -247,7 +237,7 @@ class _SignInScreenState extends State<SignInScreen> {
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.telephoneNumber],
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()\-]'))],
-        decoration: InputDecoration(labelText: s['phoneLabel'], hintText: s['phoneHint'], errorText: error),
+        decoration: InputDecoration(labelText: s['phoneLabel'], hintText: s['phoneHint'], prefixText: '+7 ', errorText: error),
         onSubmitted: (v) => c.submitPhone(v),
       ),
       if (c.browserFallback) ...[
