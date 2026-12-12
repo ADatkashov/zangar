@@ -390,19 +390,48 @@ def day_chips(tree):
 ORDER_NUMBER = re.compile(r"Z-\d{6,}")
 
 
-def capture_client_orders(package, output):
+def capture_client_city(package, output):
+    """Real city-picker E2E on DEV: open the picker from the Home header, switch the fixture account
+    to Astana and back to Almaty (restored at the end), in light and dark."""
+    def shot(name):
+        time.sleep(4)
+        capture_png(output.with_name(f"{output.stem}-{name}{output.suffix}"))
+
+    def open_picker(city_text, description):
+        tap(wait_for(package, lambda tree: containing(tree, city_text), description, 90))
+        wait_for(package, lambda tree: containing(tree, "Выберите город"), "city picker", 60)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(10)  # Home loads the current city from the API
+    open_picker("Алматы", "current city in the Home header")
+    shot("city-light")
+    tap(wait_for(package, lambda tree: containing(tree, "Астана"), "Astana tile", 60))
+    wait_for(package, lambda tree: containing(tree, "Астана"), "home header switched to Astana", 90)
+    time.sleep(3)
+    shot("city-switched")
+    open_picker("Астана", "switched city in the Home header")
+    tap(wait_for(package, lambda tree: containing(tree, "Алматы"), "Almaty tile", 60))
+    wait_for(package, lambda tree: containing(tree, "Алматы"), "home header restored to Almaty", 90)
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(3)
+    open_picker("Алматы", "current city in the Home header (dark)")
+    shot("city-dark")
+    print("City picker captured (light, switched, dark; Almaty restored)", flush=True)
+
+
+def capture_client_orders(package, output, verify_pay=False):
     """Real orders E2E on DEV (needs home-services-dev-orders-fixtures): the Orders tab in all three tabs, search, the order history of
     an active order, the review screen of a completed one and the published-review state, in light and dark. Read-only on the server
     except that no review is sent here (the fixtures hold one reviewed and one unreviewed order)."""
     try:
-        _orders_flow(package, output)
+        _orders_flow(package, output, verify_pay=verify_pay)
     except RuntimeError:
         label_dump(package)
         capture_png(output.with_name(output.stem + "-failure" + output.suffix))
         raise
 
 
-def _orders_flow(package, output):
+def _orders_flow(package, output, verify_pay=False):
     def shot(name):
         time.sleep(4)
         capture_png(output.with_name(f"{output.stem}-{name}{output.suffix}"))
@@ -414,6 +443,28 @@ def _orders_flow(package, output):
     def back():
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(2)
+
+    def pay_flow():
+        # Pay for the unreviewed completed fixture order after confirming completion (mock provider on DEV).
+        go("Завершённые", "completed tab for payment")
+        wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
+        tap(wait_for(package, lambda tree: containing(tree, "Замена"), "completed order card", 60))
+        wait_for(package, lambda tree: containing(tree, "История заказа"), "completed order history", 60)
+        try:
+            tap(wait_for(package, lambda tree: labelled(tree, {"Подтвердить выполнение"}), "confirm completion", 20))
+        except RuntimeError:
+            pass  # already confirmed on a previous capture run
+        go("Оплатить заказ", "pay button in order history")
+        wait_for(package, lambda tree: containing(tree, "Оплата заказа"), "payment screen", 60)
+        shot("pay-light")
+        try:
+            wait_for(package, lambda tree: containing(tree, "Оплата успешна"), "already paid", 15)
+        except RuntimeError:
+            tap(wait_for(package, lambda tree: containing(tree, "Оплатить"), "pay confirm button", 60))
+            wait_for(package, lambda tree: containing(tree, "Оплата успешна"), "payment success", 90)
+        shot("pay-success-light")
+        back()
+        back()
 
     for night in ("no", "yes"):
         adb("shell", "cmd", "uimode", "night", night)
@@ -474,6 +525,8 @@ def _orders_flow(package, output):
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
         shot(f"review-{suffix}")  # nothing is sent: the stars stay empty
         back()
+        if verify_pay and suffix == "light":
+            pay_flow()
         if night == "no":
             print("Orders screens captured (light)", flush=True)
     print("Orders screens captured (light and dark)", flush=True)
@@ -577,7 +630,7 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -633,13 +686,17 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 "Russian Client navigation",
             )
 
+        if verify_city:
+            capture_client_city(package, output.with_name(output.stem.replace("-home", "-city") + output.suffix))
+            return
+
         if verify_catalog:
             adb("shell", "cmd", "uimode", "night", "no")
             capture_client_catalog(package, output.with_name(output.stem.replace("-home", "-catalog") + output.suffix))
             return
 
         if verify_orders:
-            capture_client_orders(package, output.with_name(output.stem.replace("-home", "-orders") + output.suffix))
+            capture_client_orders(package, output.with_name(output.stem.replace("-home", "-orders") + output.suffix), verify_pay=verify_pay)
             return
 
         if verify_checkout:
@@ -679,9 +736,15 @@ if __name__ == "__main__":
     parser.add_argument("--verify-details", action="store_true")
     parser.add_argument("--verify-checkout", action="store_true")
     parser.add_argument("--verify-orders", action="store_true")
+    parser.add_argument("--verify-city", action="store_true")
+    parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
     args = parser.parse_args()
     if args.verify_orders and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout):
         parser.error("--verify-orders requires the Client role and a separate capture")
+    if args.verify_city and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_pay):
+        parser.error("--verify-city requires the Client role and a separate capture")
+    if args.verify_pay and (args.role != "client" or not args.verify_orders):
+        parser.error("--verify-pay requires --verify-orders on the Client role")
     if args.verify_checkout and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details):
         parser.error("--verify-checkout requires the Client role and a separate capture")
     if args.verify_details and (args.role != "client" or args.verify_favorites or args.verify_catalog):
@@ -689,7 +752,7 @@ if __name__ == "__main__":
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
