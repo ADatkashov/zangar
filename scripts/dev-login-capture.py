@@ -448,7 +448,7 @@ def _orders_flow(package, output, verify_pay=False):
         # Pay for the unreviewed completed fixture order after confirming completion (mock provider on DEV).
         go("Завершённые", "completed tab for payment")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
-        tap(wait_for(package, lambda tree: containing(tree, "Замена"), "completed order card", 60))
+        tap(wait_for(package, lambda tree: containing(tree, "Замена розетки"), "completed order card with an approved estimate", 60))
         wait_for(package, lambda tree: containing(tree, "История заказа"), "completed order history", 60)
         try:
             tap(wait_for(package, lambda tree: labelled(tree, {"Подтвердить выполнение"}), "confirm completion", 20))

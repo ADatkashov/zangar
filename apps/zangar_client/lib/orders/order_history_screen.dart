@@ -379,7 +379,7 @@ class _CompletionBlock extends StatelessWidget {
             GradientPill(key: const Key('history-confirm'), label: s['orHConfirm'], compact: true, busy: busy, onPressed: onConfirm),
           ],
           if (a.dispute) ...[SizedBox(height: u(14)), ZSoftButton(buttonKey: const Key('history-dispute'), label: s['orHDispute'], onPressed: onDispute)],
-          if (detail.completionConfirmedAt != null) ...[
+          if (detail.completionConfirmedAt != null && (detail.card.finalPrice ?? 0) > 0) ...[
             SizedBox(height: u(14)),
             GradientPill(key: const Key('history-pay'), label: s['orHPay'], compact: true, onPressed: onPay),
           ],
