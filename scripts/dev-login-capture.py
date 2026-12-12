@@ -507,7 +507,11 @@ def _orders_flow(package, output, verify_pay=False):
         suffix = "dark" if night == "yes" else "light"
         go("Заказы", "Orders navigation")
         wait_for(package, lambda tree: containing(tree, "Мои заказы"), "orders title", 60)
-        wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "active orders", 90)
+        # The restored navigation state may reopen on the previously selected tab (e.g. Completed after the light
+        # iteration), and service titles exist on every tab, so select Active explicitly and wait for a stage label
+        # that only active cards render.
+        go("Активные", "active tab")
+        wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders", 90)
         shot(f"active-{suffix}")
         go("Завершённые", "completed tab")
         wait_for(package, lambda tree: labelled(tree, {"Выполнен"}) or containing(tree, "Итоговая стоимость"), "completed orders", 60)
@@ -516,7 +520,7 @@ def _orders_flow(package, output, verify_pay=False):
         wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
         shot(f"cancelled-{suffix}")
         go("Активные", "active tab")
-        wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "active orders again", 60)
+        wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders again", 60)
         if suffix == "light":
             go("Поиск заказа", "search icon")
             field = wait_for(package, editable, "search field", 30)
