@@ -254,8 +254,14 @@ def capture_pro_lifecycle(package, output):
         or labelled(tree, {"Нет назначенных заказов"}) is not None,
         "Pro E2E orders",
     )
-    time.sleep(3)
-    job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 120)
+    time.sleep(6)
+    try:
+        job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 180)
+    except RuntimeError:
+        capture_png(screen("e2e-debug-orders"))
+        candidates = [n.get("text", "") for n in nodes(package) if "DEV" in (n.get("text") or "")]
+        print(f"Pro E2E debug: DEV-title nodes={candidates[:10]}", flush=True)
+        raise
     tap(job)
     time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E job screen", 90)
