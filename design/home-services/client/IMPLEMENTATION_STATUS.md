@@ -1,0 +1,88 @@
+# ZANGAR Client — implementation status per reference
+
+Last updated: 2026-12-12. Canonical implementation matrix (single writer):
+`docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`. This file is the per-reference view of that matrix
+plus the emulator/owner evidence recorded in `NEXT_TASK.md`; when they disagree, the matrix and
+`NEXT_TASK.md` win.
+
+Paths note: the working brief named `design/client` with an expected 93 layouts. The repository's
+actual owner-supplied set (2026-12-12, replacing the previous set) is the **51 JPEGs in this folder**
+(`design/home-services/client/`), mapped in `README.md`. There is no `design/client` folder; this
+status file therefore lives next to the actual references. Duplicates/variants in the set: orders
+variants (07 vs 23), city-picker variants (29 vs 30), theme variants (36 vs 37); 50 is a collage,
+not a screen. Owner device acceptance for orders screens 8-10 and the pay flow is still pending
+(emulator evidence exists).
+
+Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_DEV` · `BLOCKED`.
+
+| # | Reference (file suffix) | Screen | Flutter implementation | API | Status | Evidence / limitations |
+|---|---|---|---|---|---|---|
+| 01 | `11.09.49.jpeg` | Home | `shell/super_home.dart`, `home/*` | `GET /me/home`, favorites, cities | VERIFIED_ON_DEV | Owner device + emulator light/dark captures; DEV photos are low-res crops (real photography needed before PROD) |
+| 02 | `11.09.49 (1).jpeg` | Catalog with category chips | `shell/catalog_tab.dart`, `catalog/*` | `GET /me/catalog/services` | VERIFIED_ON_DEV | Emulator catalog/search captures + goldens |
+| 03 | `11.09.49 (2).jpeg` | Service details | `service_details/*` | `GET /me/catalog/services/{id}` | VERIFIED_ON_DEV | Owner device screenshots; emulator `verify_details`; no master profile screen (chevron hidden), share is text-only |
+| 04 | `11.09.49 (3).jpeg` | Checkout — details | `checkout/details_screen.dart` | Slots, order photos, server price snapshot | VERIFIED_ON_DEV | Emulator `verify_checkout` reached the placed screen with real order numbers; restart persistence not device-verified |
+| 05 | `11.09.49 (4).jpeg` | Checkout — address (map) | `checkout/address_screen.dart`, `address_map.dart` | Geo reverse/search, city boxes, saved addresses | VERIFIED_ON_DEV | Emulator captures light/dark/KK/EN; Android location-permission prompt not yet exercised on a device; OSM/Nominatim are DEV-grade |
+| 06 | `11.09.49 (5).jpeg` | Order placed | `checkout/order_placed_screen.dart` | Idempotent create, `Z-100001…` numbers | VERIFIED_ON_DEV | Emulator created real orders; opening the order from this screen after an emulator loss was not verified |
+| 07 | `11.09.49 (6).jpeg` | My orders (progress stepper) | `orders/orders_screen.dart` | `GET /me/orders` (tabs/q/cursor/counts) | VERIFIED_ON_DEV | Emulator captures 48835817654 light/dark; owner device acceptance pending |
+| 08 | `11.09.49 (7).jpeg` | Profile (wallet, ZANGAR Plus) | `shell/profile_tab.dart` | Profile load/save | IMPLEMENTED | Wallet/ZANGAR Plus are out of the current MVP scope (no backend); hub shows person card, addresses/settings/support |
+| 09 | `11.09.49 (8).jpeg` | Payment for order | `payments/payment_screen.dart` | Payment intents API 1.27.0 predecessor 1.26.0, mock provider | VERIFIED_ON_DEV | Emulator run 48988446588: pay screen + "Оплата успешна" for a real DEV order; **mock is DEV/TEST only**, real PSP is a separate owner-approved step |
+| 10 | `11.09.49 (9).jpeg` | Review the master | `orders/review_screen.dart` | Review create, criteria, ≤5 photos | VERIFIED_ON_DEV | Emulator pre/post-rate captures; sent/published states not separately captured; KK/EN unreviewed |
+| 11 | `11.09.49 (10).jpeg` | Order history | `orders/order_history_screen.dart` | Order detail/events/actions/documents | VERIFIED_ON_DEV | Emulator history + scrolled captures; completion act always `not_issued` server-side |
+| 12 | `11.09.49 (11).jpeg` | Estimate approval | `orders/estimate_screen.dart` | Estimate propose/approve/reject/withdraw | TESTED | Orders widget tests + emulator fixtures; no estimate comment thread ("discuss" routes to dispute/support) |
+| 13 | `11.09.49 (12).jpeg` | Work result | Completion block in order history + `orders/order_photos.dart` viewer | `confirmCompletion`, work photos | TESTED | Widget tests; full-screen photo viewer exists for work photos |
+| 14 | `11.09.50.jpeg` | Reschedule date/time | Reschedule sheet in `orders/order_sheets.dart` | `POST /booking-requests/{id}/reschedule` | TESTED | Reference is a separate screen with a reason field the API does not have; sheet flow is the implemented equivalent |
+| 15 | `11.09.50 (1).jpeg` | Cancel order | Cancel sheet, `orders/order_sheets.dart` | Cancel with optional reason | VERIFIED_ON_DEV | Emulator captured a cancelled order with reason; reference reason taxonomy vs free text differs |
+| 16 | `11.09.50 (2).jpeg` | Open dispute | `ui/feedback_section.dart` (`DisputeScreen`) | Dispute create; one open per order | TESTED | Orders widget tests; photos/video on open are not in the contract (thread photos attach to messages) |
+| 17 | `11.09.50 (3).jpeg` | Dispute details (message thread) | `disputes/thread_screens.dart` (`DisputeThreadScreen`) | Thread API 1.27.0 (V22): messages, thread photos, cancel | TESTED | `threads_test.dart` (controller/wire/widgets); master messages + 4-step stepper from the reference are deliberately not faked (contract: consumer↔Control only); emulator capture pending the lane-A script |
+| 18 | `11.09.50 (4).jpeg` | Notifications center | `shell/notifications_screen.dart` | Notification feed, read/clear | TESTED | Widget tests (count/list/clear/empty/error); push (FCM) not started (NTF-02 TODO) |
+| 19 | `11.09.50 (5).jpeg` | My addresses | `shell/addresses_screen.dart` | Addresses CRUD with point/labels | TESTED | `address_sync_test`; presentation polish pending visual sweep |
+| 20 | `11.09.50 (6).jpeg` | Edit profile | Name sheet in profile tab | `PUT /me/profile` (name) | IN_PROGRESS | Surname field, verified-phone display and avatar upload not started (no backend fields) |
+| 21 | `11.09.50 (7).jpeg` | Payment methods | `payments/payment_methods_screen.dart` | Mock saved-methods API | TESTED | Widget tests; real wallets need PSP tokenization contracts |
+| 22 | `11.09.51.jpeg` | Favorites | Heart toggles (Home/catalog/details); dedicated screen not built | `PUT|DELETE /me/favorites/{id}`; no list endpoint yet | IN_PROGRESS | Toggle persistence after restart emulator-verified; dedicated Favorites screen + list API are the next slice |
+| 23 | `11.09.51 (1).jpeg` | My orders (variant: All tab, HS-####) | — (variant rejected) | Server `Z-` numbers | IMPLEMENTED | Owner decision recorded: keep the implemented tabs/cards and server numbers, not this variant |
+| 24 | `11.09.51 (2).jpeg` | Splash (dark, sparkle logo) | `shell/splash_screen.dart` | n/a | IMPLEMENTED | Sparkle mark on splash/sign-in; 3-slide carousel not implemented; brand unification pending |
+| 25 | `11.09.51 (3).jpeg` | Welcome onboarding | — | n/a | TODO | Deferred by decision: direct sign-in for MVP, name/city collected post-login |
+| 26 | `11.09.51 (4).jpeg` | Phone sign-in | `ui/sign_in_screen.dart` via `zangar_identity` (ADR-009) | Keycloak phone OTP, PKCE S256 | VERIFIED_ON_DEV | Emulator sign-in captures; no passkey button in the native form (SDK has no passkey API) |
+| 27 | `11.09.51 (5).jpeg` | SMS code entry | `_SmsCodeField` | OTP verify/expiry/resend (server) | VERIFIED_ON_DEV | **6 digits** from the server challenge (reference 4 boxes is a mock — never implemented, see AGENTS.md); paste/autofill/resend covered by tests |
+| 28 | `11.09.51 (6).jpeg` | Registration | Partial (name sheet post-login) | `PUT /me/profile` | TODO | Deferred by the same decision as 25; agreement links need owner legal texts |
+| 29 | `11.09.51 (7).jpeg` | City picker — list variant | — (variant rejected) | `GET /me/geo/cities` | TODO | Owner-selected variant is 30 (photo grid); this variant is not built |
+| 30 | `11.09.51 (8).jpeg` | City picker — photo-grid variant | `shell/city_picker_screen.dart` | `GET /me/geo/cities`, `PUT /me/profile/city` | VERIFIED_ON_DEV | Emulator run 48953130670 (light, switched to Astana, dark, Almaty restored); tiles are gradients/icons until licensed photos are supplied |
+| 31 | `11.09.51 (9).jpeg` | Search results (Services/Masters/Companies) | Service search only (Home/catalog fields) | Catalog/home search | IN_PROGRESS | Masters/companies tabs, filters and sort need consumer read APIs (not started, not faked) |
+| 32 | `11.09.51 (10).jpeg` | Order confirmation | `checkout/confirm_screen.dart` | Draft, idempotent create, server snapshot | TESTED | Goldens light/dark + emulator capture; server price truth kept over the reference variant |
+| 33 | `11.09.52.jpeg` | Add address | Checkout address flow | Geo + address create | TESTED | Standalone add-from-list presentation is partial vs the reference sheet |
+| 34 | `11.09.52 (1).jpeg` | Settings hub | `shell/settings_screen.dart` | Local settings | IMPLEMENTED | Language/theme rows exist; presentation differs from the reference hub |
+| 35 | `11.09.52 (2).jpeg` | Language selection | Segmented control + sign-in switcher | Local settings (keystore) | IMPLEMENTED | Immediate switch; dedicated flag screen is presentation-only |
+| 36 | `11.09.52 (3).jpeg` | Theme selection — multi-service preview | — (preview tiles out of scope) | Local settings | IMPLEMENTED | Theme switching works (light/dark/system); Taxi/Food preview tiles are future verticals |
+| 37 | `11.09.52 (4).jpeg` | Theme selection — list variant | Settings segmented control | Local settings | IMPLEMENTED | Same implementation as 36 |
+| 38 | `11.09.52 (5).jpeg` | Security hub | — | No HS endpoints for sessions/credentials | BLOCKED | Needs Identity-facing backend (lane D, V23); passkey exists only in the browser fallback |
+| 39 | `11.09.52 (6).jpeg` | Passkey list | — | Keycloak WebAuthn exists platform-side | BLOCKED | Same backend dependency as 38 |
+| 40 | `11.09.52 (7).jpeg` | Active devices | — | No session-listing endpoint | BLOCKED | Same dependency; geo/IP would be mock unless derived server-side |
+| 41 | `11.09.52 (8).jpeg` | Support hub | `shell/support_screen.dart` (FAQ + write + list) | Support requests | IMPLEMENTED | Phone/WhatsApp/email quick-help targets are owner-supplied config, not wired |
+| 42 | `11.09.52 (9).jpeg` | Create appeal (attachments) | Support form (text) | Support create | IN_PROGRESS | Attachments work on thread replies (44); creation cannot attach (photos reserve against an existing request); PDF/video unsupported |
+| 43 | `11.09.52 (10).jpeg` | My appeals | Support list in the hub | Support list | TESTED | `support_test`; counts/presentation may differ from the reference (visual sweep) |
+| 44 | `11.09.52 (11).jpeg` | Appeal details (correspondence thread) | `disputes/thread_screens.dart` (`SupportThreadScreen`) | Thread API 1.27.0 (V22) | TESTED | `threads_test.dart` widget (opening + answer + reply); emulator capture pending the lane-A script |
+| 45 | `11.09.52 (12).jpeg` | Logout confirmation | Direct logout in profile | `zangar_identity` logout | IN_PROGRESS | Confirmation dialog not built yet (next small slice) |
+| 46 | `11.09.52 (13).jpeg` | Logged-out screen | — | n/a | TODO | Presentation only; the sign-in screen is what shows after logout |
+| 47 | `11.09.52 (14).jpeg` | Delete account | — | No deletion endpoint | BLOCKED | Owner/legal decision required (order history, reviews, disputes, Identity user retention) — lane D |
+| 48 | `11.09.52 (15).jpeg` | Empty orders state | Orders empty states | Orders list | IMPLEMENTED | Widget tests; "All" tab variant differs (see 23) |
+| 49 | `11.09.52 (16).jpeg` | Offline state | `ZOfflineState` + per-screen honest error/stale states | n/a | IN_PROGRESS | Dedicated full-screen offline presentation not built (minor) |
+| 50 | `11.09.52 (17).jpeg` | Support MVP summary sheet (collage) | — | — | N/A | Landscape collage of support screens, not a screen itself |
+| 51 | `11.09.52 (18).jpeg` | Home wireframe/skeleton variant | Home skeleton/error/stale states | `GET /me/home` | IMPLEMENTED | Skeleton states exist per screen; fidelity to this wireframe is part of the visual sweep |
+
+## Summary counts (51 references)
+
+- VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
+- TESTED: 12 (12, 13, 14, 16, 17, 18, 19, 21, 32, 33, 43, 44)
+- IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
+- IN_PROGRESS: 6 (20, 22, 31, 42, 45, 49)
+- TODO: 4 (25, 28, 29, 46 — 25/28 deferred by decision, 29 rejected variant)
+- BLOCKED: 4 (38, 39, 40, 47 — all lane D / owner-legal decisions)
+- N/A: 1 (50 collage)
+
+## Mock inventory (DEV/TEST only, never PROD)
+
+- Identity SMS: fake provider on DEV; real SMS provider + legal approvals are owner-gated before PROD.
+- Payments: server `MockPaymentProvider` (DEV/TEST + `provider=mock` only); a real PSP replaces it behind the same API.
+- Maps/geocoding: public OSM tiles + Nominatim via the server (rate-limited, cached); a contracted provider is required before PROD.
+- Photography: DEV seed images are low-resolution crops of the design references; licensed photography required before PROD.
+- Push: none; the in-app notification feed from the real backend is the source of truth.
