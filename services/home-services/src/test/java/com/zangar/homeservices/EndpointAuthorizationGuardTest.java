@@ -38,6 +38,9 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             "/api/v1/me/geo/city", "/api/v1/me/geo/cities", "/api/v1/me/geo/search", "/api/v1/me/geo/reverse",
             "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories");
     private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
+    // Multi-role reads (e.g. ETA for both customer and specialist) are explicit too: every listed role must be known.
+    private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
+    private static final Pattern ROLE_TOKEN = Pattern.compile("'([A-Za-z_]+)'");
 
     @Test void everyApiOperationDeclaresExactlyOneKnownRole() {
         List<String> offenders = new ArrayList<>();
@@ -71,10 +74,21 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
                 offenders.add(where + " has no @PreAuthorize");
                 continue;
             }
-            Matcher m = AUTHORITY.matcher(pre.value().strip());
+            String rule = pre.value().strip();
+            Matcher m = AUTHORITY.matcher(rule);
+            Matcher any = ANY_AUTHORITY.matcher(rule);
             boolean applicantPath = info.getPathPatternsCondition().getPatternValues().stream()
                     .allMatch(p -> p.equals("/api/v1/business-onboarding") || p.startsWith("/api/v1/business-onboarding/"));
-            if (!m.matches() || (applicantPath ? !"ROLE_business_applicant".equals(m.group(1)) : !ROLES.contains(m.group(1)))) {
+            boolean ok;
+            if (m.matches()) {
+                ok = applicantPath ? "ROLE_business_applicant".equals(m.group(1)) : ROLES.contains(m.group(1));
+            } else if (any.matches() && !applicantPath) {
+                var tokens = ROLE_TOKEN.matcher(any.group(1)).results().map(r -> r.group(1)).toList();
+                ok = !tokens.isEmpty() && tokens.stream().allMatch(ROLES::contains);
+            } else {
+                ok = false;
+            }
+            if (!ok) {
                 offenders.add(where + " has an unexpected rule: " + pre.value());
             }
         }

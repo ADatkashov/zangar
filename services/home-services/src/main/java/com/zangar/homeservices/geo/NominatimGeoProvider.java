@@ -19,7 +19,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -28,7 +27,6 @@ import tools.jackson.databind.ObjectMapper;
  * allows at most one request per second and requires an identifying User-Agent, so calls are serialised, spaced and cached; for
  * production load a dedicated instance is configured with {@code zangar.geo.base-url}. Failures are reported as 502/503, never as empty results.
  */
-@Component
 class NominatimGeoProvider implements GeoProvider {
     private static final Logger log = LoggerFactory.getLogger(NominatimGeoProvider.class);
     private static final long MIN_GAP_MS = 1100;

@@ -92,6 +92,10 @@ class DeviceCaptureTest(unittest.TestCase):
         )
         self.assertIs(capture_script["pro_first_job"](list(tree)), tree[1])
         self.assertIsNone(capture_script["pro_first_job"]([tree[0]]))
+        merged = ElementTree.fromstring(
+            """<hierarchy><node content-desc="Замена розетки · DEV&#10;10 дек"/></hierarchy>"""
+        )
+        self.assertIs(capture_script["pro_first_job"](list(merged)), merged[0])
 
 
 if __name__ == "__main__":
