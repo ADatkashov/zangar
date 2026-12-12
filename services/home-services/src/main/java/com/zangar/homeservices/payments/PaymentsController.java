@@ -98,4 +98,22 @@ class PaymentsController {
     IntentView refund(@PathVariable UUID intentId, @Valid @RequestBody(required = false) RefundInput in) {
         return service.refund(intentId, in == null ? null : in.amountTenge());
     }
+
+    @GetMapping("/control/payments/{intentId}/settlement")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    PaymentsService.SettlementView settlement(@PathVariable UUID intentId) {
+        return service.settlement(intentId);
+    }
+
+    /**
+     * Signed PSP callback. Deliberately no {@code @PreAuthorize}: the caller is a payment provider,
+     * authenticated by the HMAC signature (see {@link PaymentWebhookSignature}) and permitted only for
+     * this path in {@code SecurityConfig}. The authorization guard test exempts exactly this path.
+     */
+    @PostMapping("/payments/webhooks/{provider}")
+    IntentView webhook(@PathVariable String provider,
+                       @RequestHeader(value = "X-Zangar-Signature", required = false) String signature,
+                       @RequestBody(required = false) String rawBody) {
+        return service.applyWebhook(provider, signature, rawBody == null ? "" : rawBody);
+    }
 }

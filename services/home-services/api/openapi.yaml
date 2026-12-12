@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.33.0
+  version: 1.34.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1598,6 +1598,27 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
         '404': {description: payment_not_found}
         '409': {description: invalid_state}
+  /api/v1/control/payments/{intentId}/settlement:
+    get:
+      operationId: getPaymentSettlement
+      summary: Simulated settlement legs for an intent (partner payable, platform commission, clawbacks; role control AND audience zangar-control-api)
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentSettlementView'}}}}
+        '404': {description: payment_not_found}
+  /api/v1/payments/webhooks/{provider}:
+    post:
+      operationId: paymentWebhook
+      summary: Signed PSP callback (normalized payload; HMAC header X-Zangar-Signature t=...,v1=...; no JWT)
+      parameters: [{name: provider, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentWebhookInput'}}}}
+      responses:
+        '200': {description: OK (event applied or replayed as a no-op), content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
+        '400': {description: validation_failed}
+        '401': {description: invalid_signature}
+        '404': {description: payment_not_found}
+        '409': {description: invalid_state}
+        '503': {description: "payment_webhook_not_configured | payment_unavailable"}
   /api/v1/me/profile:
     get:
       operationId: getMyProfile
@@ -2511,6 +2532,38 @@ components:
     RefundInput:
       type: object
       properties: {amountTenge: {type: [integer, 'null'], minimum: 1}}
+    PaymentSettlementEntryView:
+      type: object
+      required: [id, kind, amountTenge, partnerId, provider, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [partner_payable, partner_clawback, platform_commission]}
+        amountTenge: {type: integer}
+        partnerId: {type: [string, 'null'], format: uuid}
+        provider: {type: string}
+        createdAt: {type: string, format: date-time}
+    PaymentSettlementView:
+      type: object
+      required: [intentId, status, provider, amountTenge, commissionTenge, refundedTenge, partnerPayableTenge, platformCommissionTenge, entries]
+      properties:
+        intentId: {type: string, format: uuid}
+        status: {type: string}
+        provider: {type: string}
+        amountTenge: {type: integer}
+        commissionTenge: {type: integer}
+        refundedTenge: {type: integer}
+        partnerPayableTenge: {type: integer, description: "Net simulated payable to the partner (payable minus clawbacks)"}
+        platformCommissionTenge: {type: integer, description: "Net simulated platform commission"}
+        entries: {type: array, items: {$ref: '#/components/schemas/PaymentSettlementEntryView'}}
+    PaymentWebhookInput:
+      type: object
+      required: [eventId, type, providerRef]
+      properties:
+        eventId: {type: string, maxLength: 128, description: "Provider event id; replays are applied at most once"}
+        type: {type: string, enum: [payment.succeeded, payment.failed, payment.cancelled, payment.processing, payment.refunded]}
+        providerRef: {type: string, description: "Provider reference stored on the intent at creation"}
+        amountTenge: {type: [integer, 'null'], description: "Order amount (must match the intent); for payment.refunded, the refund amount"}
+        commissionTenge: {type: [integer, 'null'], description: "When present, must match the intent commission"}
     ProfileInput:
       type: object
       required: [displayName]
