@@ -1661,7 +1661,7 @@ paths:
   /api/v1/me/home:
     get:
       operationId: getMyHome
-      summary: Client Home in one call - the user's city, unread notifications, active banners, home categories and popular services of that city. Public for guests: anonymous callers get the requested (or default) city with unread 0 and no favourite flags; a consumer token personalizes as before
+      summary: Client Home in one call - the user's city, unread notifications, active banners, home categories and popular services of that city. Public for guests - anonymous callers get the requested (or default) city with unread 0 and no favourite flags; a consumer token personalizes as before
       parameters:
         - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
       responses:
