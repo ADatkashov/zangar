@@ -275,6 +275,43 @@ class BookingApiTest extends IntegrationBase {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test void declineWithReasonIsVisibleToConsumerAndControl() throws Exception {
+        String biz = partner();
+        UUID offer = offer(biz, "almaty", "DeclineReason");
+        String consumer = "c-" + uid();
+        String id = body(book(consumer, "key-" + uid(), offer, slot(10, 9), 201)).get("id").asString();
+
+        // an unknown reason code is refused and changes nothing
+        mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/decline").with(as(biz, "business"))
+                        .contentType("application/json").content("{\"reason\":\"bogus\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("validation_failed"));
+        mvc.perform(get("/api/v1/booking-requests/" + id).with(as(consumer, "consumer"))).andExpect(jsonPath("$.status").value("pending"));
+
+        mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/decline").with(as(biz, "business"))
+                        .contentType("application/json").content("{\"reason\":\"overloaded\",\"comment\":\"Все мастера заняты\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("declined"));
+
+        // the consumer sees the reason on the decline event of their own order history
+        var detail = body(mvc.perform(get("/api/v1/me/orders/" + id).with(as(consumer, "consumer")))
+                .andExpect(status().isOk()).andReturn());
+        boolean sawReason = false;
+        for (var e : detail.get("events")) {
+            if ("decline".equals(e.get("code").asString())) sawReason = "overloaded: Все мастера заняты".equals(e.get("detail").asString());
+        }
+        assertThat(sawReason).as("consumer decline event detail").isTrue();
+
+        // Control audit carries the same detail
+        var audit = body(mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(control()))
+                .andExpect(status().isOk()).andReturn());
+        boolean audited = false;
+        for (var e : audit) if ("decline".equals(e.get("action").asString())) audited = e.get("detail").asString().startsWith("overloaded");
+        assertThat(audited).as("control audit decline detail").isTrue();
+
+        // another tenant cannot read the reason through the partner timeline (404, no leakage)
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/events").with(as(partner(), "business")))
+                .andExpect(status().isNotFound());
+    }
+
     @Test void businessUserWithoutTenantAndDuplicateOnboardingAreRefused() throws Exception {
         mvc.perform(get("/api/v1/partner/booking-requests").with(as("biz-orphan-" + uid(), "business")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));

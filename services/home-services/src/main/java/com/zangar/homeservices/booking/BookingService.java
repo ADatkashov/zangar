@@ -304,9 +304,24 @@ public class BookingService {
 
     @Transactional
     public PartnerBookingView decide(String subject, UUID id, boolean confirm) {
+        return decide(subject, id, confirm, null);
+    }
+
+    @Transactional
+    public PartnerBookingView decide(String subject, UUID id, boolean confirm, DeclineRequest decline) {
         UUID partner = partner(subject);
+        // The decline reason/comment (B3) rides on the audit event detail: "reason" or "reason: comment".
+        // Length is bounded by the DTO (reason ≤14 + comment ≤240 < the 300-char detail check).
+        String detail = null;
+        if (!confirm && decline != null) {
+            String reason = decline.reason() == null ? null : decline.reason().strip();
+            String comment = decline.comment() == null || decline.comment().isBlank() ? null : decline.comment().strip();
+            if (reason != null || comment != null) {
+                detail = (reason == null ? "" : reason) + (comment == null ? "" : (reason == null ? "" : ": ") + comment);
+            }
+        }
         move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, confirm ? "confirm" : "decline", Set.of("pending"),
-                confirm ? "confirmed" : "declined", BookingRepository.KEEP, "Only a pending request can be decided");
+                confirm ? "confirmed" : "declined", BookingRepository.KEEP, "Only a pending request can be decided", detail);
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
@@ -411,6 +426,11 @@ public class BookingService {
 
     public List<ProReviewView> proReviews(String subject) { return repo.proReviews(specialist(subject)); }
 
+    /** The employing partner's working schedule, read-only for the specialist (the company owns it). */
+    public Schedule proSchedule(String subject) {
+        return new Schedule(repo.schedule(repo.partnerOfSpecialist(specialist(subject))));
+    }
+
     public List<ProDisputeView> proDisputes(String subject) { return repo.proDisputesOf(specialist(subject)); }
 
     /** accept | decline | depart | arrive | start | complete. Unknown actions never reach here (fixed routes). */
@@ -435,7 +455,7 @@ public class BookingService {
                 move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
                 return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
-                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount());
+                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude());
             }
             default -> throw new IllegalArgumentException(action);
         }

@@ -119,6 +119,15 @@ public final class Dtos {
 
     public record Assign(@NotNull UUID specialistId) {}
 
+    /**
+     * Why the partner declines a pending request (blocker B3, ref 23). Optional for backward compatibility:
+     * older clients send no body. The reason (and optional comment) is stored on the decline audit event and
+     * is visible to the consumer and Control; it never changes who may decide or the resulting status.
+     */
+    public record DeclineRequest(
+            @Pattern(regexp = "^no_specialists|overloaded|out_of_scope|out_of_area|other$") String reason,
+            @Size(max = 240) String comment) {}
+
     public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
 
     public record LinkSpecialist(@NotBlank @Size(max = 128) String memberSubject) {}
@@ -140,10 +149,11 @@ public final class Dtos {
     public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
 
 
-    /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed. */
+    /** Specialist-side view of a job: what is needed on site. No consumer identity is exposed.
+     *  Coordinates (when the customer supplied a map point) let the app show the address on a map. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
-                             int problemPhotoCount) {}
+                             int problemPhotoCount, Double latitude, Double longitude) {}
 
     /**
      * The calling specialist's own profile: the company is named by the server (never chosen by the client),

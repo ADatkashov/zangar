@@ -132,9 +132,11 @@ class OrdersRepository {
                 WHERE booking_id = :b AND action NOT LIKE 'photo\\_%' ORDER BY id""")
                 .param("b", booking).query((rs, n) -> {
                     String action = rs.getString(1), role = rs.getString(4), detail = rs.getString(5);
-                    // Only what is safe and useful for the customer: the new slot, the master's public name, the customer's own reason.
+                    // Only what is safe and useful for the customer: the new slot, the master's public name, the customer's own reason,
+                    // and the business's decline reason (B3: deliberately consumer-visible).
                     boolean visible = switch (action) {
                         case "reschedule", "assign" -> true;
+                        case "decline" -> "business".equals(role);
                         case "cancel" -> "consumer".equals(role);
                         default -> false;
                     };

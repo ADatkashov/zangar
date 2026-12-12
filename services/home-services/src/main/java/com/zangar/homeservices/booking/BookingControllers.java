@@ -110,7 +110,10 @@ class BookingControllers {
 
     @PostMapping("/partner/booking-requests/{id}/decline")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerBookingView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.decide(jwt.getSubject(), id, false); }
+    PartnerBookingView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                               @RequestBody(required = false) @Valid DeclineRequest body) {
+        return service.decide(jwt.getSubject(), id, false, body);
+    }
 
     @PostMapping("/partner/booking-requests/{id}/assign")
     @PreAuthorize("hasAuthority('ROLE_business')")
@@ -226,6 +229,10 @@ class BookingControllers {
     @GetMapping("/pro/reviews")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     List<ProReviewView> proReviews(@AuthenticationPrincipal Jwt jwt) { return service.proReviews(jwt.getSubject()); }
+
+    @GetMapping("/pro/schedule")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    Schedule proSchedule(@AuthenticationPrincipal Jwt jwt) { return service.proSchedule(jwt.getSubject()); }
 
     @GetMapping("/pro/disputes")
     @PreAuthorize("hasAuthority('ROLE_pro')")

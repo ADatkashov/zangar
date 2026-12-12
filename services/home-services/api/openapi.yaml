@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.32.0
+  version: 1.33.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -615,6 +615,10 @@ paths:
     post:
       operationId: declineBookingRequest
       parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: false
+        description: Optional decline reason (B3); stored on the decline event and visible to the consumer and Control. No body = plain decline (backward compatible).
+        content: {application/json: {schema: {$ref: '#/components/schemas/DeclineRequest'}}}
       responses:
         '200': {description: status declined, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: booking_not_found}
@@ -1830,6 +1834,13 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProReview'}}}}}
         '403': {description: "not_a_specialist | specialist_deactivated"}
+  /api/v1/pro/schedule:
+    get:
+      operationId: getProSchedule
+      summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '403': {description: "not_a_specialist | specialist_deactivated"}
   /api/v1/pro/disputes:
     get:
       operationId: listProDisputes
@@ -2749,6 +2760,12 @@ components:
       type: object
       required: [specialistId]
       properties: {specialistId: {type: string, format: uuid}}
+    DeclineRequest:
+      type: object
+      description: Optional reason taxonomy for a partner decline (B3). Both fields optional; unknown reason codes are refused.
+      properties:
+        reason: {type: [string, 'null'], enum: [no_specialists, overloaded, out_of_scope, out_of_area, other]}
+        comment: {type: [string, 'null'], maxLength: 240}
     CreateSpecialist:
       type: object
       required: [name]
@@ -2796,6 +2813,8 @@ components:
         urgent: {type: boolean}
         materialsNeeded: {type: boolean}
         problemPhotoCount: {type: integer}
+        latitude: {type: [number, 'null'], description: Customer-supplied map point latitude, when present}
+        longitude: {type: [number, 'null'], description: Customer-supplied map point longitude, when present}
     ProMe:
       type: object
       description: The calling specialist's profile, resolved server-side from the token subject.
@@ -3109,7 +3128,7 @@ components:
         status: {type: string}
         at: {type: string, format: date-time}
         role: {type: string, enum: [consumer, business, pro, control, system]}
-        detail: {type: [string, "null"], description: "Only where safe: the new slot (reschedule), the master's public name (assign), the customer's own reason (cancel)."}
+        detail: {type: [string, "null"], description: "Only where safe: the new slot (reschedule), the master's public name (assign), the customer's own reason (cancel), the business decline reason `code: comment` (decline, B3)."}
     OrderActions:
       type: object
       required: [cancel, reschedule, contact, confirmCompletion, dispute, review, estimatePending]

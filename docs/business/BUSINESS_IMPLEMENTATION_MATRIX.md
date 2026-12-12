@@ -41,9 +41,9 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 28 | 02-10, 15, 16, 18, 21, 22, 24-27, 29-31, 33, 42, 43, 45, 46, 47, 48 |
+| BACKEND_INTEGRATED | 29 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 42, 43, 45, 46, 47, 48 |
 | UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 32, 34-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
-| NOT_STARTED | 2 | 17, 23 |
+| NOT_STARTED | 1 | 17 |
 | BLOCKED | 7 | 41, 51-53, 63, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
@@ -89,7 +89,7 @@ clarification" are not counted as work in the queue.
 | 20 | `11.19.34 (2).jpeg` | Order accepted (diptych export) | — | — | — | — | Presentation export graphic, not an app screen. Needs owner clarification whether it is a shareable image feature. |
 | 21 | `11.19.34 (3).jpeg` | Assign master | `ui/specialist_picker.dart` | `GET /partner/specialists`, `POST .../assign` | BACKEND_INTEGRATED | `ui_test` assign/busy cases | Unlinked specialists are visibly marked and cannot be picked. |
 | 22 | `11.19.34 (4).jpeg` | Replace master | same picker from the detail screen | same | BACKEND_INTEGRATED | `ui_test` replace case | — |
-| 23 | `11.19.35.jpeg` | Decline order (reasons) | plain confirmation dialog | `POST .../decline` takes no reason | NOT_STARTED | — | BLOCKED: needs a reason taxonomy + optional comment in the decline request, and the consumer-visible reason (blocker B3). |
+| 23 | `11.19.35.jpeg` | Decline order (reasons) | `ui/decline_sheet.dart` reason picker + optional comment, from queue and order detail | `POST .../decline {reason?, comment?}` (API 1.32.0, optional body) | BACKEND_INTEGRATED | `ui_test` decline-reason flow, `orders_api_test` taxonomy body, backend `BookingApiTest.declineWithReasonIsVisibleToConsumerAndControl` | Reason stored on the decline audit event and visible to the consumer (order history detail) and Control; no body = plain decline (backward compatible). Client-side localized rendering of the reason code is follow-up work (lane A/E). |
 | 24 | `11.19.35 (1).jpeg` | Order execution progress | status badge + specialist block, plus the history timeline (`ui/history_section.dart`) | `GET /partner/booking-requests/{id}/events` (API 1.30.0); Pro drives transitions | BACKEND_INTEGRATED | `ui_test` status cases; `mvp_batch_test` history case; `PartnerContractsApiTest` | Timeline lists actions with actor roles; no graphical stage stepper (the server events are the source, not a client-side stage model). |
 | 25 | `11.19.35 (2).jpeg` | Estimate for order (approval status) | `ui/estimates_section.dart` | `GET /partner/booking-requests/{id}/estimates` | BACKEND_INTEGRATED | `ui_test` estimate test | Read-only for the partner: the customer decides. |
 | 26 | `11.19.35 (3).jpeg` | Reschedule date/time (business-initiated) | `ui/reschedule_sheet.dart`, slot grid | `GET /services/{id}/slots`, `POST .../reschedule` | BACKEND_INTEGRATED | `ui_test` reschedule test | No reason text (the API takes only a slot) and no "master confirms" note; reference flow differs. |
@@ -174,7 +174,7 @@ clarification" are not counted as work in the queue.
 |---|---|---|
 | B1 | New-order decision deadline (ref 17 timer) | `PartnerBookingRequest.decisionDeadline: date-time`, server auto-decline event; no client-side countdown without a server deadline. |
 | B2 | Customer identity/phone for an incoming order (ref 17-18) | Owner privacy decision first; if approved: masked name + call-through proxy, never a raw phone in the partner view. |
-| B3 | Decline reasons (ref 23) | `POST /partner/booking-requests/{id}/decline {reason: enum(no_specialists, overloaded, out_of_scope, out_of_area, other), comment?}`; expose the reason to the consumer and to Control. |
+| B3 | Decline reasons (ref 23) | **Closed (API 1.32.0):** `POST /partner/booking-requests/{id}/decline {reason: enum(no_specialists, overloaded, out_of_scope, out_of_area, other), comment?}` (body optional); reason+comment ride on the decline `booking_event` detail, exposed to the consumer (own order events) and Control (audit). No migration. |
 | B4 | Partner order timeline (refs 24, 29) | **Closed (API 1.30.0):** `GET /partner/booking-requests/{id}/events` → `[{action, fromStatus, toStatus, actorRole, at}]`, cross-tenant 404. Event details/subjects never leave the service. |
 | B5 | Cancellation details (ref 30) | **Half-closed (API 1.30.0):** `PartnerBookingRequest.cancelledBy` shipped. `cancelReason` deliberately **not** shipped: the existing server rule keeps the consumer's free-text reason consumer-only; exposing it needs an owner privacy decision, not a coding guess. |
 | B6 | Partner disputes (refs 31, 32) | **List closed (API 1.30.0):** `GET /partner/disputes?status=` (no cursor/counts field; limit 200 like other partner lists). Per-dispute thread/attachments remain consumer/control surfaces; the partner reads them per order. |
