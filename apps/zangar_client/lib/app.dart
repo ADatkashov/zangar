@@ -205,7 +205,7 @@ class _ZangarAppState extends State<ZangarApp> {
               picker: _picker,
               uploader: _uploader,
               location: widget.location ?? const SystemLocationSource(),
-              mapBuilder: widget.mapBuilder ?? osmAddressMap,
+              mapBuilder: widget.mapBuilder ?? kundeAddressMap,
               child: child!,
                 ),
               ),

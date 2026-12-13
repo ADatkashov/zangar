@@ -21,7 +21,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 02 | `11.09.49 (1).jpeg` | Catalog with category chips | `shell/catalog_tab.dart`, `catalog/*` | `GET /me/catalog/services` | VERIFIED_ON_DEV | Emulator catalog/search captures + goldens |
 | 03 | `11.09.49 (2).jpeg` | Service details | `service_details/*` | `GET /me/catalog/services/{id}` | VERIFIED_ON_DEV | Owner device screenshots; emulator `verify_details`; no master profile screen (chevron hidden), share is text-only |
 | 04 | `11.09.49 (3).jpeg` | Checkout — details | `checkout/details_screen.dart` | Slots, order photos, server price snapshot | VERIFIED_ON_DEV | Emulator `verify_checkout` reached the placed screen with real order numbers; restart persistence not device-verified |
-| 05 | `11.09.49 (4).jpeg` | Checkout — address (map) | `checkout/address_screen.dart`, `address_map.dart` | Geo reverse/search, city boxes, saved addresses | VERIFIED_ON_DEV | Emulator captures light/dark/KK/EN; Android location-permission prompt not yet exercised on a device; OSM/Nominatim are DEV-grade |
+| 05 | `11.09.49 (4).jpeg` | Checkout — address (map) | `checkout/address_screen.dart`, `address_map.dart` | Geo reverse/search, city boxes, saved addresses | VERIFIED_ON_DEV | Emulator captures light/dark/KK/EN; Android location-permission prompt not yet exercised on a device; map tiles now via KUNDE Maps SDK (MapLibre/PMTiles), geo search/reverse behind the server seam (Nominatim default, KUNDE when configured) - production hosting pending |
 | 06 | `11.09.49 (5).jpeg` | Order placed | `checkout/order_placed_screen.dart` | Idempotent create, `Z-100001…` numbers | VERIFIED_ON_DEV | Emulator created real orders; opening the order from this screen after an emulator loss was not verified |
 | 07 | `11.09.49 (6).jpeg` | My orders (progress stepper) | `orders/orders_screen.dart` | `GET /me/orders` (tabs/q/cursor/counts) | VERIFIED_ON_DEV | Emulator captures 48835817654 light/dark; owner device acceptance pending |
 | 08 | `11.09.49 (7).jpeg` | Profile (wallet, ZANGAR Plus) | `shell/profile_tab.dart` | Profile load/save | IMPLEMENTED | Wallet/ZANGAR Plus are out of the current MVP scope (no backend); hub shows person card, addresses/settings/support |
@@ -83,6 +83,6 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 
 - Identity SMS: fake provider on DEV; real SMS provider + legal approvals are owner-gated before PROD.
 - Payments: server `MockPaymentProvider` (DEV/TEST + `provider=mock` only); a real PSP replaces it behind the same API.
-- Maps/geocoding: public OSM tiles + Nominatim via the server (rate-limited, cached); a contracted provider is required before PROD.
+- Maps/geocoding: client map on the KUNDE Maps SDK (MapLibre/PMTiles); search/reverse via the server geo seam (Nominatim default, KUNDE platform when configured; rate-limited, cached); production hosting required before PROD.
 - Photography: DEV seed images are low-resolution crops of the design references; licensed photography required before PROD.
 - Push: none; the in-app notification feed from the real backend is the source of truth.
