@@ -499,30 +499,38 @@ def _business_flow(package, output):
             60,
         )
         employee_opened = True
-        # The statistics card has no title in its error state, and a cold first call can fail
-        # transiently: accept the error text, tap Retry once, then require the loaded card.
+        # The statistics card sits directly under the header (no swiping needed: swiping only
+        # carries it out of the tree). Its error state has no title, and a cold first call on the
+        # free tier can take a minute, so poll in place for up to 150s, tapping Retry at most
+        # every 20s while the error text is visible, until the loaded title appears.
         stats_failed = {"Could not load statistics", "Не удалось загрузить статистику", "Статистиканы жүктеу мүмкін болмады"}
         stats_title = {"Statistics", "Статистика"}
-        node = _swipe_until_found(
-            package,
-            lambda tree: labelled(tree, stats_title | stats_failed),
-            "Business specialist statistics",
-            attempts=6,
-        )
-        if labelled([node], stats_failed) is not None:
-            retry = wait_for(package, lambda tree: labelled(tree, {"Retry", "Повторить", "Қайталау"}), "Business statistics retry", 30)
-            tap(retry)
-            time.sleep(2)
-            _swipe_until_found(
-                package,
-                lambda tree: labelled(tree, stats_title),
-                "Business specialist statistics after retry",
-                attempts=6,
-            )
+        retry_labels = {"Retry", "Повторить", "Қайталау"}
+        deadline = time.monotonic() + 150
+        last_retry_at = 0.0
+        loaded = False
+        while time.monotonic() < deadline:
+            tree = nodes(package)
+            if labelled(tree, stats_title) is not None:
+                loaded = True
+                break
+            retry_node = labelled(tree, retry_labels)
+            if retry_node is not None and labelled(tree, stats_failed) is not None and time.monotonic() - last_retry_at > 20:
+                tap(retry_node)
+                last_retry_at = time.monotonic()
+            time.sleep(3)
+        if not loaded:
+            raise RuntimeError("Business specialist statistics did not load")
         time.sleep(2)
         capture_png(screen("employee"))
     except RuntimeError as error:
         print(f"Business employee step skipped: {error}", flush=True)
+        if employee_opened:
+            label_dump(package)
+            try:
+                capture_png(screen("employee-failed"))
+            except RuntimeError:
+                pass  # diagnostics only; the tour continues best-effort
     finally:
         if employee_opened:
             back()
