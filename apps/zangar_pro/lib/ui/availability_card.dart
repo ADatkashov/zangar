@@ -64,32 +64,70 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ZCard(
+    // Reference 10: one big status card — emerald gradient while available for new jobs,
+    // muted slate on a break. White text throughout; the switch stays a real Switch.
+    return Container(
       key: const Key('availability-card'),
-      child: Row(
+      padding: const EdgeInsets.all(ZSpace.md),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _available
+              ? const [Color(0xFF059669), Color(0xFF047857), Color(0xFF065F46)]
+              : const [Color(0xFF64748B), Color(0xFF475569), Color(0xFF334155)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
         children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: Center(
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: _available ? const Color(0xFF059669) : const Color(0xFF64748B),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: ZSpace.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   _available ? s['availableForOrders'] : s['takeBreak'],
-                  style: t.titleMedium,
+                  style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   _available ? s['availableOn'] : s['availableOff'],
-                  style: t.bodyMedium?.copyWith(color: z.muted),
+                  style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: ZSpace.sm),
           Switch(
             key: const Key('availability-switch'),
             value: _available,
             onChanged: _busy ? null : _toggle,
+            thumbColor: const WidgetStatePropertyAll(Colors.white),
+            trackColor: WidgetStatePropertyAll(
+              _available ? const Color(0xFF34D399) : Colors.white.withValues(alpha: 0.35),
+            ),
+            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
           ),
         ],
+        ),
       ),
     );
   }

@@ -148,6 +148,9 @@ class ProMe {
     required this.publishedReviews,
     required this.totalReviews,
     required this.completedJobs,
+    this.specialtyRu,
+    this.specialtyKk,
+    this.specialtyEn,
   });
   final String name;
   final String partnerName;
@@ -156,6 +159,17 @@ class ProMe {
   final int publishedReviews;
   final int totalReviews;
   final int completedJobs;
+
+  /// Partner-editable specialty lines (API 1.46.0); null on older servers / until the company fills them.
+  final String? specialtyRu;
+  final String? specialtyKk;
+  final String? specialtyEn;
+
+  String? specialtyFor(String lang) => switch (lang) {
+        'kk' => specialtyKk ?? specialtyRu,
+        'en' => specialtyEn ?? specialtyRu,
+        _ => specialtyRu,
+      };
 }
 
 /// A customer's review of one of this specialist's completed jobs. No consumer identity is ever exposed.

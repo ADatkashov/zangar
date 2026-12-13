@@ -8,10 +8,14 @@ import 'job_screen.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 
-/// Home tab: greeting, own availability, today's summary and the next job — all from the server.
+/// Home tab (reference 10): title, master identity, the availability card, today's summary
+/// and the next job — all from the server.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.api});
+  const DashboardScreen({super.key, required this.api, this.openJobs});
   final JobsApi api;
+
+  /// Switches the shell to the Orders tab («Смотреть все»); null hides the link (test hosts).
+  final VoidCallback? openJobs;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -59,6 +63,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
     if (mounted) _load();
+  }
+
+  /// «Мои заказы сегодня» + «Смотреть все». Below 360dp the link drops under the title so
+  /// 320dp/200% text cannot squeeze the title narrower than its first word.
+  Widget _summaryHeader(BuildContext context, Strings s, TextStyle? style) {
+    final title = Text(s['myJobsToday'], style: style?.copyWith(fontWeight: FontWeight.w700));
+    if (widget.openJobs == null) return title;
+    final link = TextButton(
+      key: const Key('summary-view-all'),
+      onPressed: widget.openJobs,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(s['viewAll'], maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
+          const Icon(Icons.chevron_right, size: 16),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 360) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, link]);
+        }
+        return Row(children: [Expanded(child: title), link]);
+      },
+    );
   }
 
   @override
@@ -154,17 +184,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ..sort((a, b) => a.slot.compareTo(b.slot));
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const emerald = Color(0xFF047857);
+    final initials = me.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0].toUpperCase())
+        .join();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          Text(
-            '${s['greeting']}, ${me.name}!',
-            key: const Key('dashboard-greeting'),
-            style: t.headlineSmall,
+          Text(s['tabHome'], style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: ZSpace.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CircleAvatar(
+                radius: 34,
+                backgroundColor: dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
+                child: Text(
+                  initials.isEmpty ? 'Z' : initials,
+                  style: const TextStyle(color: emerald, fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${s['greeting']}, ${me.name}!',
+                      key: const Key('dashboard-greeting'),
+                      style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      me.specialtyFor(s.lang) ?? me.partnerName,
+                      style: t.bodyMedium?.copyWith(color: z.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Text(me.partnerName, style: t.bodyMedium?.copyWith(color: z.muted)),
           const SizedBox(height: ZSpace.md),
           AvailabilityCard(
             api: widget.api,
@@ -213,14 +279,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
           const SizedBox(height: ZSpace.lg),
-          Text(s['myJobsToday'], style: t.titleMedium),
+          _summaryHeader(context, s, t.titleMedium),
           const SizedBox(height: ZSpace.sm),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _SummaryTile(
                   key: const Key('summary-assigned'),
-                  icon: Icons.assignment_outlined,
+                  icon: Icons.calendar_month_outlined,
                   value: assignedToday,
                   label: s['assignedCount'],
                 ),
@@ -229,7 +296,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Expanded(
                 child: _SummaryTile(
                   key: const Key('summary-inwork'),
-                  icon: Icons.play_circle_outline,
+                  icon: Icons.play_circle,
                   value: inWorkToday,
                   label: s['inWorkCount'],
                 ),
@@ -238,7 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Expanded(
                 child: _SummaryTile(
                   key: const Key('summary-done'),
-                  icon: Icons.check_circle_outline,
+                  icon: Icons.check_circle,
                   value: doneToday,
                   label: s['doneTodayCount'],
                 ),
@@ -246,7 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           const SizedBox(height: ZSpace.lg),
-          Text(s['nextJob'], style: t.titleMedium),
+          Text(s['nextJob'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: ZSpace.sm),
           if (next.isEmpty)
             ZCard(
@@ -256,37 +323,102 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             )
           else
-            ZCard(
+            Material(
               key: const Key('next-job-card'),
-              onTap: () => _open(next.first),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    spacing: ZSpace.sm,
-                    runSpacing: ZSpace.xs,
-                    alignment: WrapAlignment.spaceBetween,
+              color: z.card,
+              elevation: 1,
+              shadowColor: Colors.black.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _open(next.first),
+                child: Padding(
+                  padding: const EdgeInsets.all(ZSpace.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(next.first.serviceTitle, style: t.titleMedium),
-                      ZStatusBadge(
-                        kind: kindOf(next.first.status),
-                        label: statusLabel(s, next.first.status),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(Icons.handyman_outlined, color: emerald, size: 24),
+                          ),
+                          const SizedBox(width: ZSpace.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: ZSpace.sm,
+                                  runSpacing: ZSpace.xs,
+                                  alignment: WrapAlignment.spaceBetween,
+                                  children: [
+                                    Text(next.first.serviceTitle, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                                    ZStatusBadge(
+                                      kind: kindOf(next.first.status),
+                                      label: statusLabel(s, next.first.status),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: ZSpace.xs),
+                                Row(
+                                  children: [
+                                    Icon(Icons.location_on_outlined, size: 16, color: z.muted),
+                                    const SizedBox(width: ZSpace.xs),
+                                    Flexible(
+                                      child: Text(
+                                        next.first.address,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.bodyMedium?.copyWith(color: z.muted),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Icon(Icons.schedule_outlined, size: 16, color: z.muted),
+                                    const SizedBox(width: ZSpace.xs),
+                                    Flexible(
+                                      child: Text(
+                                        formatWhen(s.lang, next.first.slot),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.bodyMedium?.copyWith(color: z.muted),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: ZSpace.md),
+                      SizedBox(
+                        height: 48,
+                        child: FilledButton.icon(
+                          key: const Key('next-job-open'),
+                          onPressed: () => _open(next.first),
+                          icon: const Icon(Icons.navigation, size: 18),
+                          label: Text(s['openJob'], style: const TextStyle(fontWeight: FontWeight.w700)),
+                          style: FilledButton.styleFrom(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: ZSpace.xs),
-                  Text(
-                    '${next.first.address} · ${formatWhen(s.lang, next.first.slot)}',
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                  const SizedBox(height: ZSpace.sm),
-                  FilledButton.icon(
-                    key: const Key('next-job-open'),
-                    onPressed: () => _open(next.first),
-                    icon: const Icon(Icons.navigation_outlined),
-                    label: Text(s['openJob']),
-                  ),
-                ],
+                ),
               ),
             ),
         ],
@@ -310,16 +442,39 @@ class _SummaryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return ZCard(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const emerald = Color(0xFF047857);
+    return Container(
+      padding: const EdgeInsets.all(ZSpace.sm),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: z.primary),
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: emerald, size: 20),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Text('$value', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            ],
+          ),
           const SizedBox(height: ZSpace.xs),
-          Text('$value', style: t.titleLarge),
           Text(
             label,
-            textAlign: TextAlign.center,
-            style: t.bodySmall?.copyWith(color: z.muted),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: t.bodyMedium?.copyWith(color: z.muted),
           ),
         ],
       ),
