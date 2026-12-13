@@ -146,6 +146,7 @@ def ensure_dataset(call, tokens, specialist, new_slot):
             order = call("POST", "/booking-requests", client, {
                 "serviceId": offer["id"], "slot": new_slot(offer["id"], index),
                 "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(20 + index), "note": note,
+                "latitude": 43.2389, "longitude": 76.8897,
             }, statuses=(201,), key=f"device-fixture-{secrets.token_hex(8)}")[1]
         jobs.append(order["id"])
         status = order["status"]

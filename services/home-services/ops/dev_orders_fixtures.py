@@ -22,6 +22,9 @@ ORDERS = [  # key, offer index in df.OFFERS, day offset
     ("completed_no_review", 1, 4), ("completed_reviewed", 2, 4), ("cancelled", 0, 5),
     # The pay flow needs a completed order whose approved estimate makes the server-side amount > 0.
     ("payment_ready", 0, 6),
+    # Urgent with a stored customer point: sorts first in the partner queue and exercises the
+    # Business order map (kunde_maps_sdk) and the partner latitude/longitude fields.
+    ("with_point", 0, 1),
 ]
 MARK = "[orders-demo:{}]"
 
@@ -88,10 +91,15 @@ def main():
     for n, (key, index, days) in enumerate(ORDERS):
         title, _desc, _price, _note = df.OFFERS[index]
         offer = offers[title + " · DEV"]
-        order = mine.get(key) or call("POST", "/booking-requests", client, {
+        payload = {
             "serviceId": offer["id"], "slot": slot(offer["id"], days + index, n + 1),
             "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(30 + index), "note": MARK.format(key) + " тестовый заказ",
-        }, statuses=(201,), key="orders-demo-" + secrets.token_hex(8))
+            "latitude": 43.2389, "longitude": 76.8897,
+        }
+        if key == "with_point":
+            payload["urgent"] = True
+        order = mine.get(key) or call("POST", "/booking-requests", client, payload,
+        statuses=(201,), key="orders-demo-" + secrets.token_hex(8))
         job, status = order["id"], order["status"]
         out[key] = {"id": job, "number": order.get("orderNumber")}
         if key == "cancelled":
