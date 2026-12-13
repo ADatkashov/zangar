@@ -244,6 +244,14 @@ jobs:
               r = get("/admin/realms/zangar-dev", pwt)
               return {k: r.get(k) for k in ("enabled", "adminPermissionsEnabled", "bruteForceProtected")}
           attempt("realm flags", realm_flags)
+          # Brute-force lock state of the service-account user (realm bruteForceProtected=true): a locked user
+          # makes even correctly-signed fresh tokens introspect inactive. Read-only probe via the password token.
+          def attack_state():
+              c = get("/admin/realms/zangar-dev/clients?clientId=zangar-api-admin", pwt)[0]
+              sa = get(f"/admin/realms/zangar-dev/clients/{c['id']}/service-account-user", pwt)
+              st = get(f"/admin/realms/zangar-dev/attack-detection/users/{sa['id']}", pwt)
+              return {"numFailures": st.get("numFailures"), "lastFailure": st.get("lastFailure"), "lastTemporaryLock": st.get("lastTemporaryLock"), "lastPermanentLock": st.get("lastPermanentLock")}
+          attempt("attack-detection state", attack_state)
           PY
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
