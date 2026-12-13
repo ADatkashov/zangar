@@ -70,7 +70,8 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id=='" + j.id() + "')].cancelledBy").value(org.hamcrest.Matchers.hasItem("business")))
                 .andReturn().getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat(body).doesNotContain("cancelReason");
+        // the free-text field is absent (the structured category field is the B5 contract, checked below)
+        org.assertj.core.api.Assertions.assertThat(body).doesNotContain("\"cancelReason\":");
         // a pending booking the consumer cancels (with a reason) reports cancelledBy=consumer, still without the reason
         String uid = BookingApiTest.uid();
         String biz = "biz-" + uid, client = "c-" + uid;
@@ -83,6 +84,9 @@ class PartnerContractsApiTest extends IntegrationBase {
                         .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"13:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"name\":\"Мастер " + biz + "\"}"))
+                .andExpect(status().isCreated());
         UUID pendingId = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")
                         .with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid).contentType("application/json")
                         .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(55, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\",\"latitude\":43.24,\"longitude\":76.89}"))
@@ -94,6 +98,8 @@ class PartnerContractsApiTest extends IntegrationBase {
         String partnerBody = mvc.perform(get(partnerListPath() + "?status=cancelled").with(BookingApiTest.as(biz, "business")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].cancelledBy").value(org.hamcrest.Matchers.hasItem("consumer")))
+                // B5: free text without an explicit category surfaces to the partner only as "other"
+                .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].cancelReasonCategory").value(org.hamcrest.Matchers.hasItem("other")))
                 .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].latitude").value(org.hamcrest.Matchers.hasItem(43.24)))
                 .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].longitude").value(org.hamcrest.Matchers.hasItem(76.89)))
                 .andReturn().getResponse().getContentAsString();
@@ -283,6 +289,116 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isCreated());
         mvc.perform(get(schedulePath).with(BookingApiTest.as(otherBiz, "business"))).andExpect(status().isNotFound());
         mvc.perform(get(schedulePath).with(BookingApiTest.as(client, "consumer"))).andExpect(status().isForbidden());
+    }
+
+    @Test void decisionDeadlineIs30MinutesAndExpiryAutoDeclinesAndBlocksLateDecision() throws Exception {
+        String uid = BookingApiTest.uid();
+        String biz = "biz-" + uid, client = "c-" + uid;
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"F " + biz + "\",\"memberSubject\":\"" + biz + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"name\":\"Мастер " + biz + "\"}"))
+                .andExpect(status().isCreated());
+        UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                                + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        String created = mvc.perform(post("/api/v1/booking-requests")
+                        .with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid).contentType("application/json")
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(46, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID booking = java.util.UUID.fromString(BookingApiTest.JSON.readTree(created).get("id").asString());
+        // the partner view carries the server deadline ~30 minutes out
+        String partnerBody = mvc.perform(get(partnerListPath()).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id=='" + booking + "')].status").value(org.hamcrest.Matchers.hasItem("pending")))
+                .andReturn().getResponse().getContentAsString();
+        String deadlineText = null;
+        for (var item : BookingApiTest.JSON.readTree(partnerBody)) {
+            if (booking.toString().equals(item.get("id").asString())) deadlineText = item.get("decisionDeadline").asString();
+        }
+        var deadline = java.time.OffsetDateTime.parse(org.assertj.core.api.Assertions.assertThat(deadlineText).as("decisionDeadline present").isNotNull().actual());
+        var now = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC);
+        org.assertj.core.api.Assertions.assertThat(deadline).isAfter(now.plusMinutes(28)).isBefore(now.plusMinutes(32));
+        // force the window shut: a late decision loses to the expiry deterministically
+        jdbc.sql("UPDATE booking_request SET decision_deadline_at = now() - interval '1 minute' WHERE id = :id")
+                .param("id", booking).update();
+        mvc.perform(post("/api/v1/partner/booking-requests/" + booking + "/confirm").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("decision_deadline_expired"));
+        mvc.perform(get(partnerListPath() + "?status=declined").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id=='" + booking + "')]").isNotEmpty());
+        mvc.perform(get("/api/v1/partner/booking-requests/" + booking + "/events").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.action=='auto_decline')].actorRole").value(org.hamcrest.Matchers.hasItem("system")));
+        // the customer is notified by the system event and sees the declined order
+        mvc.perform(get("/api/v1/booking-requests/" + booking).with(BookingApiTest.as(client, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("declined"));
+        String feed = mvc.perform(get("/api/v1/me/notifications").with(BookingApiTest.as(client, "consumer")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(feed).contains("auto_decline");
+    }
+
+    @Test void slotWithoutAvailableSpecialistIsUnavailableAndUnbookable() throws Exception {
+        String uid = BookingApiTest.uid();
+        String biz = "biz-" + uid, client = "c-" + uid;
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"F " + biz + "\",\"memberSubject\":\"" + biz + "\"}"))
+                .andExpect(status().isCreated());
+        UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                                + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        String day = BookingApiTest.slot(47, 10).substring(0, 10);
+        String slotsPath = "/api/v1/services/" + offer + "/slots?date=" + day;
+        // no specialists at all: every slot is honestly unavailable and booking is refused
+        mvc.perform(get(slotsPath).with(BookingApiTest.as(client, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.start=='" + BookingApiTest.slot(47, 10) + "')].available")
+                        .value(org.hamcrest.Matchers.hasItem(false)));
+        mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(client, "consumer"))
+                        .header("Idempotency-Key", "k-" + uid).contentType("application/json")
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(47, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("no_specialist_available"));
+        // an on-shift specialist without personal hours makes the slot bookable again
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"name\":\"Мастер " + biz + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get(slotsPath).with(BookingApiTest.as(client, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.start=='" + BookingApiTest.slot(47, 10) + "')].available")
+                        .value(org.hamcrest.Matchers.hasItem(true)));
+        mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(client, "consumer"))
+                        .header("Idempotency-Key", "k2-" + uid).contentType("application/json")
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(47, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test void explicitCancelCategoryReachesPartnerWhileFreeTextDoesNot() throws Exception {
+        String uid = BookingApiTest.uid();
+        String biz = "biz-" + uid, client = "c-" + uid;
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"F " + biz + "\",\"memberSubject\":\"" + biz + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"name\":\"Мастер " + biz + "\"}"))
+                .andExpect(status().isCreated());
+        UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                                + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        UUID booking = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")
+                        .with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid).contentType("application/json")
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(48, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        mvc.perform(post("/api/v1/booking-requests/" + booking + "/cancel")
+                        .with(BookingApiTest.as(client, "consumer")).contentType("application/json")
+                        .content("{\"reason\":\"личный секрет клиента\",\"category\":\"changed_plans\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cancelReasonCategory").value("changed_plans"));
+        String body = mvc.perform(get(partnerListPath() + "?status=cancelled").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + booking + "')].cancelReasonCategory").value(org.hamcrest.Matchers.hasItem("changed_plans")))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(body).doesNotContain("личный секрет клиента");
     }
 
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {

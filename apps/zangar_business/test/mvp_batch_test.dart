@@ -11,7 +11,8 @@ import 'package:zangar_design/zangar_design.dart';
 import 'ui_test.dart' show FakeApi, pump;
 
 Order namedOrder(OrderStatus status, String id, String title,
-        {String? specialistId, String number = '', String? priceType, int? priceFrom, String? cancelledBy}) =>
+        {String? specialistId, String number = '', String? priceType, int? priceFrom, String? cancelledBy,
+        DateTime? decisionDeadline, String? cancelReasonCategory}) =>
     Order(
       id: id,
       status: status,
@@ -28,6 +29,8 @@ Order namedOrder(OrderStatus status, String id, String title,
       priceFrom: priceFrom,
       currency: priceFrom == null ? null : 'KZT',
       cancelledBy: cancelledBy,
+      decisionDeadline: decisionDeadline,
+      cancelReasonCategory: cancelReasonCategory,
     );
 
 double _contrast(Color a, Color b) {
@@ -187,6 +190,30 @@ void main() {
     expect(find.byKey(const Key('history-event-0')), findsOneWidget);
     expect(find.textContaining('Клиент'), findsWidgets);
     expect(api.calls, contains('events:cx'));
+  });
+
+  testWidgets('pending order shows the decision countdown; cancelled order shows the reason category only', (t) async {
+    final deadline = DateTime.now().add(const Duration(minutes: 24));
+    final api = FakeApi([
+      namedOrder(OrderStatus.pending, 'fresh', 'Электрик', number: 'Z-100040', decisionDeadline: deadline),
+      namedOrder(OrderStatus.cancelled, 'cx2', 'Сантехник', number: 'Z-100041', cancelledBy: 'consumer', cancelReasonCategory: 'changed_plans'),
+    ]);
+    await pump(t, api, size: const Size(400, 1400));
+    // queue card: live countdown on the pending card, structured category on the cancelled card
+    expect(find.byKey(const Key('order-decision-deadline-fresh')), findsOneWidget);
+    expect(find.textContaining('Остаётся'), findsWidgets);
+    expect(find.byKey(const Key('order-cancel-category-cx2')), findsOneWidget);
+    expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
+    // detail: same countdown and category, no free text anywhere
+    await t.tap(find.text('Электрик'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Сантехник'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-cancel-category')), findsOneWidget);
+    expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
   });
 
   testWidgets('disputes: partner-wide list, status filter reaches the server, tap opens the order', (t) async {

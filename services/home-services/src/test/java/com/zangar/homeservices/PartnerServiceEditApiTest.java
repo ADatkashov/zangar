@@ -32,6 +32,9 @@ class PartnerServiceEditApiTest extends IntegrationBase {
         String sub = "biz-" + UUID.randomUUID().toString().substring(0, 12);
         mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
                 .content("{\"name\":\"Master " + sub + "\",\"memberSubject\":\"" + sub + "\"}")).andExpect(status().isCreated());
+        // Bookable slots need an available specialist (B10 availability).
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(sub, "business")).contentType("application/json")
+                .content("{\"name\":\"Мастер " + sub + "\"}")).andExpect(status().isCreated());
         return sub;
     }
 

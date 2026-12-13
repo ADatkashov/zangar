@@ -38,7 +38,8 @@ public final class Dtos {
                               int version, String specialistName,
                               String orderNumber, boolean urgent, boolean materialsNeeded, String priceType, Integer priceFrom,
                               String currency, Double latitude, Double longitude, String entrance, String floor,
-                              String addressComment, int photoCount, String serviceImageUrl) {}
+                              String addressComment, int photoCount, String serviceImageUrl,
+                              String decisionDeadline, String cancelReasonCategory) {}
 
     public record CreateBooking(
             @NotNull UUID serviceId,
@@ -109,7 +110,7 @@ public final class Dtos {
                                      int version, UUID specialistId, String specialistName,
                                      String orderNumber, boolean urgent, boolean materialsNeeded, int problemPhotoCount,
                                      String priceType, Integer priceFrom, String currency, String cancelledBy,
-                                     Double latitude, Double longitude) {}
+                                     Double latitude, Double longitude, String decisionDeadline, String cancelReasonCategory) {}
 
     /** One partner-visible history entry of a booking: the action and who acted (role only, never a subject). */
     public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at) {}
@@ -196,7 +197,7 @@ public final class Dtos {
      *  Coordinates (when the customer supplied a map point) let the app show the address on a map. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
-                             int problemPhotoCount, Double latitude, Double longitude) {}
+                             int problemPhotoCount, Double latitude, Double longitude, String cancelReasonCategory) {}
 
     /**
      * The calling specialist's own profile: the company is named by the server (never chosen by the client),

@@ -96,6 +96,9 @@ class CheckoutApiTest extends IntegrationBase {
         String sub = "biz-" + uid();
         mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
                 .content("{\"name\":\"M " + sub + "\",\"memberSubject\":\"" + sub + "\"}")).andExpect(status().isCreated());
+        // Bookable slots need an available specialist (B10 availability).
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(sub, "business")).contentType("application/json")
+                .content("{\"name\":\"Мастер " + sub + "\"}")).andExpect(status().isCreated());
         return sub;
     }
 

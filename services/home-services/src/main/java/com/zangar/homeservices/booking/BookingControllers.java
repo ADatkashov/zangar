@@ -68,7 +68,7 @@ class BookingControllers {
     @PostMapping("/booking-requests/{id}/cancel")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     BookingView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody(required = false) OrderDtos.CancelOrder body) {
-        return service.cancel(jwt.getSubject(), id, body == null ? null : body.reason());
+        return service.cancel(jwt.getSubject(), id, body == null ? null : body.reason(), body == null ? null : body.category());
     }
 
     @PostMapping("/booking-requests/{id}/reschedule")
@@ -162,7 +162,10 @@ class BookingControllers {
 
     @PostMapping("/partner/booking-requests/{id}/cancel")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerBookingView partnerCancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerCancel(jwt.getSubject(), id); }
+    PartnerBookingView partnerCancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                     @RequestBody(required = false) @Valid OrderDtos.CancelOrder body) {
+        return service.partnerCancel(jwt.getSubject(), id, body == null ? null : body.category());
+    }
 
     @GetMapping("/partner/specialists")
     @PreAuthorize("hasAuthority('ROLE_business')")

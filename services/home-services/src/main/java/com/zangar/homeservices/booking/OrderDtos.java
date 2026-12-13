@@ -66,7 +66,12 @@ public final class OrderDtos {
     public record EstimateDocument(UUID orderId, String orderNumber, String serviceTitle, String masterName, String issuedAt,
                                    List<EstimateLine> lines, int approvedTotal, String currency) {}
 
-    public record CancelOrder(@Size(max = 300) String reason) {}
+    /**
+     * Cancellation input. {@code category} is the structured reason partners and specialists may see (B5);
+     * the free-text {@code reason} stays visible only to this customer and Control.
+     */
+    public record CancelOrder(@Size(max = 300) String reason,
+                              @Pattern(regexp = "^changed_plans|wrong_time_or_address|price|specialist_request|no_longer_needed|other$") String category) {}
 
     // ---- reviews ------------------------------------------------------------------------------------------------
 

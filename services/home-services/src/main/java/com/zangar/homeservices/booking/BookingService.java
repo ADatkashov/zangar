@@ -30,6 +30,8 @@ public class BookingService {
     private static final Logger log = LoggerFactory.getLogger(BookingService.class);
     static final ZoneId ZONE = BookingRepository.ZONE;
     static final int HORIZON_DAYS = 60;
+    /** B1: a new request must be decided within this window or the server auto-declines it. */
+    static final Duration DECISION_WINDOW = Duration.ofMinutes(30);
     private static final Pattern KEY = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
     private static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted",
             "en_route", "arrived", "in_progress", "completed");
@@ -75,7 +77,10 @@ public class BookingService {
         Instant now = clock.instant();
         List<SlotView> out = new ArrayList<>();
         for (Instant s : grid) {
-            out.add(new SlotView(BookingRepository.iso(s), s.isAfter(now) && !busy.contains(s)));
+            // A slot nobody can actually staff is shown unavailable, never hidden (B10 availability).
+            boolean available = s.isAfter(now) && !busy.contains(s)
+                    && repo.slotHasAvailableSpecialist(offer.partnerId(), s, offer.slotMinutes(), null);
+            out.add(new SlotView(BookingRepository.iso(s), available));
         }
         return out;
     }
@@ -139,12 +144,15 @@ public class BookingService {
         if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
+        if (!repo.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), null)) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
+        }
         checkPoint(offer, req);
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
         }
-        UUID id = repo.insertBooking(offer, consumer, slot, req, key);
+        UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(DECISION_WINDOW));
         if (!repo.attachProblemPhotos(consumer, id, photoIds)) {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
@@ -177,7 +185,7 @@ public class BookingService {
         return new BookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(),
                 v.createdAt(), v.updatedAt(), v.version(), v.specialistName(), v.orderNumber(), v.urgent(), v.materialsNeeded(),
                 v.priceType(), v.priceFrom(), v.currency(), v.latitude(), v.longitude(), v.entrance(), v.floor(), v.addressComment(),
-                v.photoCount(), url);
+                v.photoCount(), url, v.decisionDeadline(), v.cancelReasonCategory());
     }
 
     private Created replayOf(BookingRepository.Row row, CreateBooking req) {
@@ -200,18 +208,60 @@ public class BookingService {
         return new Created(withImage(v), true);
     }
 
-    public List<BookingView> mine(String consumer) { return repo.consumerBookings(consumer); }
+    // ---- B1 decision deadline ----------------------------------------------------------------------------
+    // The deadline is server-owned: the sweeper declines due pendings even when nobody is looking, and the
+    // lazy paths below make a decision attempt lose deterministically instead of racing the sweeper.
 
+    /** CAS-expires one request if its deadline passed; on success the audit event is the system auto-decline. */
+    private boolean expireIfDue(UUID id) {
+        if (!repo.expirePending(id, clock.instant())) return false;
+        repo.addEvent(id, "system", "system", "auto_decline", "pending", "declined", "decision_deadline_expired");
+        return true;
+    }
+
+    private int expireDue(UUID partnerId, String consumer) {
+        int expired = 0;
+        for (UUID id : repo.duePendingIds(clock.instant(), partnerId, consumer, 100)) {
+            if (expireIfDue(id)) expired++;
+        }
+        return expired;
+    }
+
+    /** Sweeper entry point (DecisionDeadlineSweeper): declines every due pending request, bounded per run. */
+    @Transactional
+    public int expireDueDecisions() { return expireDue(null, null); }
+
+    /** Structured B5 category for a cancellation touch: explicit category wins, free text alone reads as "other". */
+    private static String cancelCategory(String category, String reason) {
+        if (category != null && !category.isBlank()) return category.strip();
+        return reason == null || reason.isBlank() ? null : "other";
+    }
+
+    @Transactional
+    public List<BookingView> mine(String consumer) {
+        expireDue(null, consumer);
+        return repo.consumerBookings(consumer);
+    }
+
+    @Transactional
     public BookingView mine(String consumer, UUID id) {
+        repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        expireIfDue(id);
         return withImage(repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound));
     }
 
-    /** The optional reason is kept on the cancel event (at most 300 characters) and shown back to this customer only. */
+    /**
+     * The optional reason is kept on the cancel event (at most 300 characters) and shown back to this customer only;
+     * the structured category (B5) is what the partner and the specialist may see.
+     */
     @Transactional
-    public BookingView cancel(String consumer, UUID id, String reason) {
+    public BookingView cancel(String consumer, UUID id, String reason, String category) {
         var scope = BookingRepository.Scope.ofConsumer(consumer);
+        repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
+        expireIfDue(id);
         String detail = BookingRepository.blankToNull(reason);
         move(scope, id, "consumer", consumer, "cancel", CONSUMER_CANCEL, "cancelled", BookingRepository.KEEP, "The request can no longer be cancelled", detail);
+        repo.setCancelReasonCategory(id, cancelCategory(category, detail));
         return repo.consumerBooking(consumer, id).orElseThrow();
     }
 
@@ -221,8 +271,10 @@ public class BookingService {
         return repo.consumerBooking(consumer, id).orElseThrow();
     }
 
+    @Transactional
     public List<TimelineEntry> timeline(String consumer, UUID id) {
         repo.consumerBooking(consumer, id).orElseThrow(BookingService::notFound);
+        expireIfDue(id);
         return repo.timeline(id);
     }
 
@@ -247,6 +299,8 @@ public class BookingService {
     }
 
     private void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested) {
+        repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
+        expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
         UUID offerId = repo.offerIdOf(id).orElseThrow(BookingService::notFound);
         Offer offer = repo.offerForBooking(offerId)
@@ -256,6 +310,9 @@ public class BookingService {
         LocalDate today = LocalDate.now(clock.withZone(ZONE));
         if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
+        }
+        if (!repo.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
         }
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
@@ -279,11 +336,14 @@ public class BookingService {
         return repo.partnerOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
     }
 
+    @Transactional
     public List<PartnerBookingView> partnerBookings(String subject, String status) {
         if (status != null && !STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
         }
-        return repo.partnerBookings(partner(subject), status);
+        UUID partner = partner(subject);
+        expireDue(partner, null);
+        return repo.partnerBookings(partner, status);
     }
 
     /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
@@ -315,8 +375,10 @@ public class BookingService {
     }
 
     /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */
+    @Transactional
     public List<PartnerEventView> partnerTimeline(String subject, UUID id) {
         repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        expireIfDue(id);
         return repo.partnerTimeline(id);
     }
 
@@ -338,6 +400,10 @@ public class BookingService {
     @Transactional
     public PartnerBookingView decide(String subject, UUID id, boolean confirm, DeclineRequest decline) {
         UUID partner = partner(subject);
+        repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
+        if (expireIfDue(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "decision_deadline_expired", "The decision window has expired");
+        }
         // The decline reason/comment (B3) rides on the audit event detail: "reason" or "reason: comment".
         // Length is bounded by the DTO (reason ≤14 + comment ≤240 < the 300-char detail check).
         String detail = null;
@@ -379,10 +445,15 @@ public class BookingService {
     }
 
     @Transactional
-    public PartnerBookingView partnerCancel(String subject, UUID id) {
+    public PartnerBookingView partnerCancel(String subject, UUID id, String category) {
         UUID partner = partner(subject);
-        move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, "cancel", BUSINESS_CANCEL, "cancelled",
+        var scope = BookingRepository.Scope.ofPartner(partner);
+        repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
+        expireIfDue(id);
+        move(scope, id, "business", subject, "cancel", BUSINESS_CANCEL, "cancelled",
                 BookingRepository.KEEP, "The request can no longer be cancelled");
+        String resolved = cancelCategory(category, null);
+        if (resolved != null) repo.setCancelReasonCategory(id, resolved);
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
@@ -524,7 +595,7 @@ public class BookingService {
                 move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
                 return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
-                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude());
+                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory());
             }
             default -> throw new IllegalArgumentException(action);
         }
