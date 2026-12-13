@@ -102,7 +102,9 @@ jobs:
         run: |
           set -e
           curl -fsS --retry 30 --retry-all-errors --retry-delay 10 "${PUBLIC_URL}/actuator/health/readiness" | jq -e '.status == "UP"' >/dev/null
-          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/api/v1/services"); echo "GET /api/v1/services without token -> $code"; [ "$code" = 401 ]
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/api/v1/services"); echo "GET /api/v1/services without token -> $code"; [ "$code" = 200 ]
+          # Guest Mode: personal endpoints still refuse anonymous callers.
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/api/v1/me/favorites"); echo "GET /api/v1/me/favorites without token -> $code"; [ "$code" = 401 ]
           code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/actuator/prometheus"); echo "/actuator/prometheus -> $code"; [ "$code" != 200 ]
           code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL}/actuator/env"); echo "/actuator/env -> $code"; [ "$code" != 200 ]
       - name: Record
