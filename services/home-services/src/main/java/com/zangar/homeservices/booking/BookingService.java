@@ -48,13 +48,18 @@ public class BookingService {
     private final PhotoStorage storage;
     private final TransactionTemplate tx;
     private final CallProvider calls;
+    private final com.zangar.homeservices.account.IdentityAdminClient identities;
+    private final InviteNotifier invites;
 
-    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls) {
+    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
+                   com.zangar.homeservices.account.IdentityAdminClient identities, InviteNotifier invites) {
         this.repo = repo;
         this.clock = clock;
         this.storage = storage;
         this.tx = new TransactionTemplate(txManager);
         this.calls = calls;
+        this.identities = identities;
+        this.invites = invites;
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
@@ -501,7 +506,75 @@ public class BookingService {
                 blankToNull(req.specialtyEn()), req.experienceYears());
         return new SpecialistView(id, req.name().strip(), false, true, true,
                 blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
-                blankToNull(req.specialtyEn()), req.experienceYears());
+                blankToNull(req.specialtyEn()), req.experienceYears(), null);
+    }
+
+    /** B13 invite validity: a week to confirm the number in ZANGAR Pro. */
+    static final Duration INVITE_WINDOW = Duration.ofDays(7);
+
+    /**
+     * Invites a master by phone (B13): creates the unlinked, off-shift specialist row with a pending
+     * invite and hands delivery to the invite seam (mock on DEV/TEST). The master confirms possession
+     * of the number through the Keycloak phone OTP in Pro; acceptance auto-links (see acceptInvite).
+     * The same phone already present at this partner is a conflict, whatever its link state.
+     */
+    @Transactional
+    public SpecialistView inviteSpecialist(String subject, InviteSpecialist req) {
+        UUID partner = partner(subject);
+        String phone = req.phone().strip();
+        if (repo.specialistWithPhone(partner, phone).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "specialist_already_exists", "A specialist with this phone already exists");
+        }
+        Instant now = clock.instant();
+        UUID id = repo.createInvitedSpecialist(partner, req.name().strip(), phone,
+                blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()), blankToNull(req.specialtyEn()),
+                req.experienceYears(), now.plus(INVITE_WINDOW), now, invites.mode());
+        invites.invited(id, partner);
+        return repo.specialistOf(partner, id).orElseThrow(BookingService::notFound);
+    }
+
+    /** Re-sends an outstanding invite: refreshes expiry and delivery stamp. Linked rows are refused. */
+    @Transactional
+    public SpecialistView resendInvite(String subject, UUID id) {
+        UUID partner = partner(subject);
+        SpecialistView current = repo.specialistOf(partner, id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        if (current.linked()) {
+            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The specialist account is already linked");
+        }
+        if (!current.active()) {
+            throw new ApiException(HttpStatus.CONFLICT, "specialist_deactivated", "The specialist was deactivated by the company");
+        }
+        Instant now = clock.instant();
+        repo.refreshInvite(id, now.plus(INVITE_WINDOW), now, invites.mode());
+        invites.invited(id, partner);
+        return repo.specialistOf(partner, id).orElseThrow(BookingService::notFound);
+    }
+
+    /**
+     * B13 acceptance, called by the Pro app right after sign-in: the token subject's verified phone
+     * (read from Identity, never from the request) auto-links the single outstanding invite for that
+     * number. Already-linked subjects get their profile back idempotently; deactivation loses only
+     * this company's access — the Pro account itself keeps working.
+     */
+    @Transactional
+    public ProMeView acceptInvite(String subject) {
+        if (repo.specialistViewOfSubject(subject).isPresent()) {
+            return proMe(subject);
+        }
+        String phone = identities.verifiedPhone(subject)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "invite_phone_not_verified", "No verified phone on this account"));
+        var pending = repo.pendingInvitesForPhone(phone, clock.instant());
+        if (pending.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No invitation for this phone number");
+        }
+        if (pending.size() > 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "Several invitations match this phone number");
+        }
+        if (repo.linkInvitedSpecialist(pending.get(0).id(), subject).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The invitation was already claimed");
+        }
+        return proMe(subject);
     }
 
     @Transactional
@@ -702,7 +775,7 @@ public class BookingService {
         String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
         try {
             UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
-            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null);
+            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null, null);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
         }

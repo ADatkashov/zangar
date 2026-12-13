@@ -56,6 +56,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// B13: accepts the pending company invitation with this account's verified phone, then reloads.
+  /// When no invitation matches, the reload simply lands back on the waiting state.
+  Future<void> _acceptInvite() async {
+    try {
+      await widget.api.acceptInvite();
+    } catch (_) {
+      // no invitation (or identity unavailable): stay on the waiting state after reload
+    }
+    if (mounted) _load();
+  }
+
   Future<void> _open(Job job) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -129,8 +140,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: Icons.hourglass_empty,
           title: s['waitingLinkTitle'],
           message: s['waitingLinkBody'],
-          actionLabel: s['checkAgain'],
-          onAction: _load,
+          actionLabel: s['acceptInvite'],
+          onAction: _acceptInvite,
         );
       }
       if (e is JobsApiException && e.status == 403) {

@@ -599,6 +599,14 @@ def _business_flow(package, output):
         _tap_tab(package, {"Команда", "Team"}, None, "Business team")
         time.sleep(4)
         capture_png(screen("team"))
+        # B13 invite sheet (best effort: capture only, no submit — the fixture phone stays untouched).
+        try:
+            tap(wait_for(package, lambda tree: labelled(tree, {"Invite specialist", "Пригласить специалиста", "Маманды шақыру"}), "Business invite button", 20))
+            time.sleep(2)
+            capture_png(screen("team-invite"))
+            back()
+        except RuntimeError as error:
+            print(f"Business invite step skipped: {error}", flush=True)
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:

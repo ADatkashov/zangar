@@ -121,6 +121,7 @@ class Specialist {
     required this.linked,
     required this.active,
     this.available = true,
+    this.inviteStatus,
     this.phone,
     this.specialtyRu,
     this.specialtyKk,
@@ -130,8 +131,11 @@ class Specialist {
   final String id;
   final String name;
 
-  /// A Keycloak account is linked (only Control can link); an unlinked specialist cannot see jobs in the Pro app.
+  /// A Keycloak account is linked (by invitation acceptance or by Control); an unlinked specialist cannot see jobs in the Pro app.
   final bool linked;
+
+  /// B13 invitation state while unlinked (`pending` | `expired`), null once linked or never invited.
+  final String? inviteStatus;
   final bool active;
 
   /// On shift: only an active AND available specialist can be assigned new jobs.

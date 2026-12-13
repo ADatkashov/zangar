@@ -58,10 +58,10 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 34 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 41-43, 45, 46, 47, 48, 51, 63, 65 |
+| BACKEND_INTEGRATED | 35 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 41-43, 45, 46, 47, 48, 51, 63, 65, 68 |
 | UI_IMPLEMENTED | 22 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 52-56, 64, 66, 67 |
 | NOT_STARTED | 1 | 17 |
-| BLOCKED | 1 | 68 |
+| BLOCKED | 0 | — |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
 | **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
@@ -153,7 +153,7 @@ clarification" are not counted as work in the queue.
 | 65 | `11.19.45 (3).jpeg` | Employee week schedule (calendar grid) | same editor as ref 51 (`ui/specialist_schedule_screen.dart`, weekday rows) | same as ref 51 | BACKEND_INTEGRATED | same B10 tests as ref 51 | The calendar-grid presentation of the same weekly hours; the editor is a row list (mobile-safe at 320dp), not a 7×24 cell grid. |
 | 66 | `11.19.46.jpeg` | Pro account linking status | linking card in the employee profile (this branch) | `linked` flag on `Specialist`; refresh reloads the list | UI_IMPLEMENTED | `business_screens_test` linking case | No phone, no Pro account status and no link/unlink action (only Control can link); the three-step explanation is rendered as static guidance. |
 | 67 | `11.19.47.jpeg` | Activate employee confirmation | confirmation dialog on the employee profile | `PUT /partner/specialists/{id}` | UI_IMPLEMENTED | `business_screens_test` activate case | — |
-| 68 | `11.19.47 (1).jpeg` | Invite employee | — | no phone/SMS invite; `POST /partner/specialists` takes a name | BLOCKED | — | Needs an invite contract with phone, specialization, employment type and SMS delivery (B13). |
+| 68 | `11.19.47 (1).jpeg` | Invite employee | Team app-bar invite (`SpecialistForm` invite mode) + pending badge + profile resend; Pro waiting state accepts the invite | `POST /partner/specialists/invite`, `POST /partner/specialists/{id}/invite/resend`, `POST /pro/invite/accept` (API 1.47.0, V33) | BACKEND_INTEGRATED | `SpecialistInviteApiTest` (invite/duplicate/auto-link/idempotent/resend/expiry/deactivated); Business invite-form widget test; Pro accept-invite widget test | Invite delivery is a DEV mock behind the `InviteNotifier` seam (prod refuses to start on mock); acceptance proves the phone through Keycloak OTP — no invite code exists. Employment type/role semantics stay out (single «Мастер» role in MVP, owner decision). |
 
 ## Company profile (refs 63-64)
 
@@ -201,7 +201,7 @@ clarification" are not counted as work in the queue.
 | B10 | Per-specialist schedule (refs 51, 65) | **Closed for the weekly grid (combined API 1.42.0, Flyway V30):** `GET/PUT /partner/specialists/{id}/schedule` → `Schedule` (weekday 1–7 start/end, whole replace, `422 invalid_schedule` on duplicate weekday or end≤start; cross-tenant 404 `specialist_not_found`). Empty days = no personal restriction. Assignment to a slot outside the specialist's hours is refused (`409 specialist_not_available`, Almaty wall-clock, slot must fit fully inside the weekday window). Since API 1.43.0 (V31) the grid is availability-aware: slots without an eligible specialist (active, on shift, hours covering, no overlapping live job) are `available=false` and create/reschedule fail `409 no_specialist_available`. Date exceptions remain open (no reference editor). |
 | B11 | Specialist aggregates (refs 52, 55) | **Closed except onTime (API 1.37.0):** `GET /partner/specialists/{id}/stats` → `{completedOrders, activeOrders, publishedReviews, ratingAvg}` from stored rows (published-reviews semantics mirror `ProMeView`). `onTimePercent` deliberately absent: no server definition of on-time exists (slot vs actual start), inventing one is a product decision. Team-wide screen (ref 52) shipped Flutter-only over this endpoint (per-specialist rows sorted by completed orders); on-time semantics remain the open product decision. |
 | B12 | Order amount in the partner view (refs 14, 54) | **Contract closed (API 1.30.0):** `PartnerBookingRequest.priceType/priceFrom/currency` (creation snapshot, integer tenge) shown in queue/detail for `fixed`/`from`. Revenue KPI still not rendered: summing mixed `fixed`/`from` snapshots (and excluding negotiable/diagnostics jobs) needs a product decision on what the number means. Payment state remains out of the partner view. |
-| B13 | Employee invite (ref 68) | `POST /partner/specialists/invite {phone, fullName, specialization, employmentType}` + SMS delivery and Pro onboarding. |
+| B13 | Employee invite (ref 68) | **Closed as invite + verified-phone auto-link (combined API 1.47.0, Flyway V33; owner decision 2026-12-13):** `POST /partner/specialists/invite` creates an unlinked off-shift specialist with a 7-day pending invite (`inviteStatus`, delivery behind the `InviteNotifier` seam — mock on DEV/TEST, fail-fast in prod); `POST .../invite/resend` refreshes it. The master confirms the number via the existing Keycloak phone OTP in Pro and `POST /pro/invite/accept` auto-links by the Identity-verified phone (read via the admin seam, never from the request; idempotent; ambiguous multi-company matches refused `409 invite_conflict`). One role only («Мастер»); deactivation removes company access while the Pro account stays intact. Manual Control linking remains a fallback. |
 | B14 | Company profile edit after approval (ref 63) | **Closed (API 1.36.0, Flyway V26):** `GET/PUT /partner/profile`; partner columns backfilled from the ACTIVE application and mirrored back on update; legal fields stay read-only. Deploy needs the DB workflow (V26) before the image deploy. |
 
 ## Queue (next work, in order)
@@ -218,6 +218,13 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Specialist-invite batch (2026-12-13, branch `feat/business-specialist-invite`, API 1.47.0/221 ops stacked on #350 fields-only 1.46.0, V33):
+  backend full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new `SpecialistInviteApiTest`:
+  invite → verified-phone auto-link → idempotent accept, duplicate-phone conflict, expiry, deactivated,
+  resend, cross-tenant negatives); Business Flutter analyze clean, **111 passed, 2 skipped**; Pro Flutter
+  analyze clean, **52 passed, 2 skipped** (accept-invite waiting-state test). **Not deployed yet** at
+  branch time; DEV proof of the real IdentityAdmin verified-phone read is owed after deploy (the seam
+  answers honest 503/502 until the api-admin client can read users — manual Control linking stays fallback).
 - Call-through batch (2026-12-13, branch `feat/business-call-through`, API 1.45.0/218 ops stacked on
   #345's 1.44.0/217, V32): backend
   full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new masked-name/call tests incl. cross-tenant 404

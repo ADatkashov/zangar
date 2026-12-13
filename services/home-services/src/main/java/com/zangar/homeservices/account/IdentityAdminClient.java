@@ -33,6 +33,14 @@ public interface IdentityAdminClient {
     void deleteSession(String userId, String sessionId);
     List<Credential> credentials(String userId);
     void deleteCredential(String userId, String credentialId);
+
+    /**
+     * The user's verified phone number (B13 invite acceptance), empty when the account has none
+     * or it was never phone-verified. The 503/502 honesty contract of the other methods applies.
+     */
+    default java.util.Optional<String> verifiedPhone(String userId) {
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "identity_admin_not_configured", "Identity administration is not configured");
+    }
 }
 
 @Configuration
@@ -174,6 +182,20 @@ class IdentityAdminClientImpl implements IdentityAdminClient {
     public void deleteCredential(String userId, String credentialId) {
         requireConfigured();
         send(authed(userBase(userId) + "/credentials/" + enc(credentialId)).DELETE().build());
+    }
+
+    @Override
+    public java.util.Optional<String> verifiedPhone(String userId) {
+        requireConfigured();
+        JsonNode user = send(authed(userBase(userId)).GET().build());
+        JsonNode attrs = user.path("attributes");
+        JsonNode verified = attrs.path("phone_number_verified").get(0);
+        JsonNode phone = attrs.path("phone_number").get(0);
+        if (verified == null || !"true".equals(verified.asText(null)) || phone == null || phone.asText(null) == null
+                || phone.asText().isBlank()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(phone.asText().strip());
     }
 
     private static String textOrNull(JsonNode n, String field) {

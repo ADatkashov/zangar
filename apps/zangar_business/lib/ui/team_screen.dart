@@ -51,6 +51,17 @@ class _TeamScreenState extends State<TeamScreen> {
     if (saved == true && mounted) _load();
   }
 
+  Future<void> _invite() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => SpecialistForm(api: widget.api, invite: true),
+    );
+    if (saved == true && mounted) _load();
+  }
+
   /// The card opens the employee profile; editing one field stays a sheet from there.
   Future<void> _openProfile(Specialist person) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EmployeeScreen(api: widget.api, specialist: person)));
@@ -74,6 +85,7 @@ class _TeamScreenState extends State<TeamScreen> {
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScheduleScreen(api: widget.api))),
           icon: const Icon(Icons.calendar_month_outlined),
         ),
+        IconButton(key: const Key('team-invite'), tooltip: s['inviteSpecialist'], onPressed: _invite, icon: const Icon(Icons.mail_outline)),
         IconButton(key: const Key('refresh-team'), tooltip: s['refresh'], onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
       floatingActionButton: FloatingActionButton.extended(key: const Key('add-specialist'), onPressed: () => _edit(), icon: const Icon(Icons.person_add_alt), label: Text(s['addSpecialist'])),
@@ -100,6 +112,10 @@ class _TeamScreenState extends State<TeamScreen> {
           const SizedBox(height: ZSpace.sm),
           Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
             ZStatusBadge(kind: l[i].linked ? ZStatusKind.success : ZStatusKind.neutral, label: l[i].linked ? s['linked'] : s['notLinked']),
+            if (l[i].inviteStatus == 'pending')
+              ZStatusBadge(key: Key('specialist-invite-${l[i].id}'), kind: ZStatusKind.pending, label: s['invitePending'])
+            else if (l[i].inviteStatus == 'expired')
+              ZStatusBadge(key: Key('specialist-invite-${l[i].id}'), kind: ZStatusKind.declined, label: s['inviteExpired']),
             if (!l[i].active)
               ZStatusBadge(kind: ZStatusKind.declined, label: s['inactive'])
             else
@@ -111,11 +127,12 @@ class _TeamScreenState extends State<TeamScreen> {
   }
 }
 
-/// Add (existing == null) or edit one specialist.
+/// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist.
 class SpecialistForm extends StatefulWidget {
-  const SpecialistForm({super.key, required this.api, this.existing});
+  const SpecialistForm({super.key, required this.api, this.existing, this.invite = false});
   final OrdersApi api;
   final Specialist? existing;
+  final bool invite;
 
   @override
   State<SpecialistForm> createState() => _SpecialistFormState();
@@ -156,6 +173,10 @@ class _SpecialistFormState extends State<SpecialistForm> {
       setState(() => _error = s['nameRequired']);
       return;
     }
+    if (widget.invite && _phone.text.trim().isEmpty) {
+      setState(() => _error = s['phoneRequired']);
+      return;
+    }
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -167,7 +188,16 @@ class _SpecialistFormState extends State<SpecialistForm> {
       final specialty = _specialty.text.trim().isEmpty ? null : _specialty.text.trim();
       final experience = int.tryParse(_experience.text.trim());
       final phone = _phone.text.trim().isEmpty ? null : _phone.text.trim();
-      if (e == null) {
+      if (e == null && widget.invite) {
+        await widget.api.inviteSpecialist(
+          _name.text,
+          phone: phone!,
+          specialtyRu: lang == 'ru' ? specialty : null,
+          specialtyKk: lang == 'kk' ? specialty : null,
+          specialtyEn: lang == 'en' ? specialty : null,
+          experienceYears: experience,
+        );
+      } else if (e == null) {
         await widget.api.addSpecialist(
           _name.text,
           phone: phone,
@@ -194,7 +224,11 @@ class _SpecialistFormState extends State<SpecialistForm> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e.hasLiveJobs ? s['hasLiveJobs'] : s['actionFailed'];
+          _error = e.hasLiveJobs
+              ? s['hasLiveJobs']
+              : e.code == 'specialist_already_exists'
+                  ? s['specialistPhoneTaken']
+                  : s['actionFailed'];
         });
       }
     } catch (_) {
@@ -216,7 +250,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
       padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(editing ? s['editSpecialist'] : s['addSpecialist'], style: Theme.of(context).textTheme.titleMedium),
+          Text(editing ? s['editSpecialist'] : widget.invite ? s['inviteSpecialist'] : s['addSpecialist'], style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: ZSpace.md),
           TextField(key: const Key('specialist-name'), controller: _name, maxLength: 120, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: s['specialistName'])),
           const SizedBox(height: ZSpace.md),
@@ -229,7 +263,10 @@ class _SpecialistFormState extends State<SpecialistForm> {
             SwitchListTile(key: const Key('specialist-available'), contentPadding: EdgeInsets.zero, title: Text(s['onShift']), subtitle: Text(s['onShiftHint']), value: _available, onChanged: _active ? (v) => setState(() => _available = v) : null),
             SwitchListTile(key: const Key('specialist-active'), contentPadding: EdgeInsets.zero, title: Text(s['employed']), subtitle: Text(s['employedHint']), value: _active, onChanged: (v) => setState(() => _active = v)),
           ] else
-            Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(s['linkHint'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted))),
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: Text(widget.invite ? s['inviteHint'] : s['linkHint'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
+            ),
           if (_error != null) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(_error!, key: const Key('specialist-error'), style: TextStyle(color: z.danger, fontWeight: FontWeight.w600))),
           FilledButton(key: const Key('specialist-save'), onPressed: _busy ? null : _save, child: Text(_busy ? '…' : s['save'])),
         ]),

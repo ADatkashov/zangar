@@ -71,6 +71,54 @@ class FakeApi implements OrdersApi {
     );
   }
 
+  final invited = <String, String>{};
+
+  @override
+  Future<Specialist> inviteSpecialist(String name,
+      {required String phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
+    calls.add('inviteSpecialist:$phone');
+    if (team.any((person) => person.phone == phone)) {
+      throw const OrdersApiException(409, 'specialist_already_exists');
+    }
+    final sp = Specialist(
+      id: 'sp-inv-${team.length + 1}',
+      name: name.trim(),
+      linked: false,
+      active: true,
+      available: false,
+      inviteStatus: 'pending',
+      phone: phone,
+      specialtyRu: specialtyRu,
+      specialtyKk: specialtyKk,
+      specialtyEn: specialtyEn,
+      experienceYears: experienceYears,
+    );
+    invited[sp.id] = phone;
+    team = [...team, sp];
+    return sp;
+  }
+
+  @override
+  Future<Specialist> resendInvite(String specialistId) async {
+    calls.add('resendInvite:$specialistId');
+    final current = team.firstWhere((person) => person.id == specialistId);
+    final updated = Specialist(
+      id: current.id,
+      name: current.name,
+      linked: current.linked,
+      active: current.active,
+      available: current.available,
+      inviteStatus: 'pending',
+      phone: current.phone,
+      specialtyRu: current.specialtyRu,
+      specialtyKk: current.specialtyKk,
+      specialtyEn: current.specialtyEn,
+      experienceYears: current.experienceYears,
+    );
+    team = [for (final person in team) person.id == specialistId ? updated : person];
+    return updated;
+  }
+
   @override
   Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
     calls.add('addSpecialist:$name');

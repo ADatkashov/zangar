@@ -75,6 +75,30 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     }
   }
 
+  /// B13: re-sends an outstanding invitation (fresh 7-day window), then shows the server row again.
+  Future<void> _resendInvite() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final updated = await widget.api.resendInvite(_specialist.id);
+      if (!mounted) return;
+      setState(() {
+        _specialist = updated;
+        _busy = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = Strings.of(context)['actionFailed'];
+        });
+      }
+    }
+  }
+
   Future<void> _toggle() async {
     if (_busy) return;
     final s = Strings.of(context);
@@ -289,6 +313,21 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           OutlinedButton.icon(key: const Key('employee-activity'), onPressed: _busy ? null : _openActivity, icon: const Icon(Icons.calendar_month_outlined), label: Text(s['employeeActivityTitle'])),
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(key: const Key('employee-schedule'), onPressed: _busy ? null : _openSchedule, icon: const Icon(Icons.schedule_outlined), label: Text(s['specialistScheduleTitle'])),
+          if (_specialist.inviteStatus != null) ...[
+            const SizedBox(height: ZSpace.sm),
+            Text(
+              _specialist.inviteStatus == 'pending' ? s['invitePending'] : s['inviteExpired'],
+              key: const Key('employee-invite-status'),
+              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton.icon(
+              key: const Key('employee-invite-resend'),
+              onPressed: _busy ? null : _resendInvite,
+              icon: const Icon(Icons.mail_outline),
+              label: Text(s['resendInvite']),
+            ),
+          ],
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(
             key: const Key('employee-toggle'),
