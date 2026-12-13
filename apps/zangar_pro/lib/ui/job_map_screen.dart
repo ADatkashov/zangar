@@ -1,13 +1,15 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'dart:async';
+
+import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'strings.dart';
 
-/// The customer's address on a map (OSM tiles, same integration as Client checkout).
-/// Without a customer-supplied map point it says so honestly and offers directions instead.
+/// The customer's address on the KUNDE Maps map (kunde_maps_sdk, PMTiles tiles;
+/// ADR-010 production target). Without a customer-supplied map point it says so
+/// honestly and offers directions instead.
 class JobMapScreen extends StatelessWidget {
   const JobMapScreen({
     super.key,
@@ -17,66 +19,34 @@ class JobMapScreen extends StatelessWidget {
   final Job job;
   final VoidCallback onDirections;
 
-  static const _invert = ColorFilter.matrix(<double>[
-    -0.8, 0, 0, 0, 255, //
-    0, 0, -0.8, 0, 255,
-    0, 0, 0, 1, 0,
-  ]);
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final point = job.hasMapPoint ? GeoPoint(job.latitude!, job.longitude!) : null;
     return Scaffold(
       appBar: AppBar(title: Text(s['mapTitle'])),
       body: job.hasMapPoint
           ? Column(
               children: [
                 Expanded(
-                  child: FlutterMap(
-                    options: MapOptions(
-                      initialCenter: LatLng(job.latitude!, job.longitude!),
-                      initialZoom: 16,
-                      minZoom: 9,
-                      maxZoom: 19,
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                      ),
-                    ),
-                    children: [
-                      Builder(
-                        builder: (context) {
-                          final layer = TileLayer(
-                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'kz.zangar.zangar_pro',
-                            maxNativeZoom: 19,
-                          );
-                          return dark
-                              ? ColorFiltered(
-                                  colorFilter: _invert,
-                                  child: layer,
-                                )
-                              : layer;
-                        },
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: LatLng(job.latitude!, job.longitude!),
-                            width: 44,
-                            height: 44,
-                            child: Icon(
-                              Icons.location_on,
-                              size: 44,
-                              color: z.primary,
-                            ),
+                  child: KundeMapView(
+                    config: MapsConfig.fromEnvironment(language: s.lang),
+                    initialCenter: point!,
+                    initialZoom: 16,
+                    dark: dark,
+                    onReady: (controller) {
+                      unawaited(
+                        controller.markers.setAll([
+                          MapMarker(
+                            id: 'job',
+                            point: point,
+                            color: MapMarker.destination,
                           ),
-                        ],
-                      ),
-                      SimpleAttributionLayer.singleLink(text: '© OpenStreetMap'),
-                    ],
+                        ]),
+                      );
+                    },
                   ),
                 ),
                 SafeArea(

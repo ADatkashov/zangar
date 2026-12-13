@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
@@ -175,12 +175,20 @@ void main() {
         latitude: 43.24,
         longitude: 76.89,
       );
-      await pumpScreen(
-        t,
-        FakeApi([]),
-        JobMapScreen(job: withPoint, onDirections: () {}),
+      // The native MapLibre view never settles in a widget test (style/tile
+      // loading keeps scheduling frames), so pump a bounded number of frames
+      // instead of pumpAndSettle and assert the SDK widget is in the tree.
+      await t.pumpWidget(
+        MaterialApp(
+          theme: zangarLightTheme(),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+          home: JobMapScreen(job: withPoint, onDirections: () {}),
+        ),
       );
-      expect(find.byType(FlutterMap), findsOneWidget);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byType(KundeMapView), findsOneWidget);
       expect(find.byKey(const Key('map-directions')), findsOneWidget);
 
       final withoutPoint = Job(
@@ -198,7 +206,7 @@ void main() {
         JobMapScreen(job: withoutPoint, onDirections: () {}),
       );
       expect(find.byKey(const Key('job-map-nopoint')), findsOneWidget);
-      expect(find.byType(FlutterMap), findsNothing);
+      expect(find.byType(KundeMapView), findsNothing);
     },
   );
 
