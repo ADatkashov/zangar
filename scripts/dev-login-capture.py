@@ -542,6 +542,18 @@ def _business_flow(package, output):
             raise RuntimeError("Business specialist statistics did not load")
         time.sleep(2)
         capture_png(screen("employee"))
+        # Activity calendar of the same specialist (month grid from the partner bookings list).
+        tap(wait_for(package, lambda tree: labelled(tree, {"Activity calendar", "Календарь активности", "Белсенділік күнтізбесі"}), "Business activity calendar button", 45))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, {"Mon", "Пн", "Дс"}) is not None,
+            "Business activity calendar",
+            60,
+        )
+        time.sleep(2)
+        capture_png(screen("employee-activity"))
+        back()
     except RuntimeError as error:
         print(f"Business employee step skipped: {error}", flush=True)
         if employee_opened:

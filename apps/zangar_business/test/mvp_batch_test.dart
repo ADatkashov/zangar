@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/app.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'ui_test.dart' show FakeApi, pump;
@@ -271,6 +272,64 @@ void main() {
     expect(find.text('5,0'), findsOneWidget);
     expect(api.calls, contains('specialistStats:sp1'));
     expect(api.calls, contains('specialistStats:sp2'));
+  });
+
+  testWidgets('employee activity calendar counts orders per day and opens the day list', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.confirmed, 'a1', 'Электрик', specialistId: 'sp1', number: 'Z-200001'),
+      Order(
+        id: 'a2',
+        status: OrderStatus.completed,
+        serviceTitle: 'Сантехник',
+        slot: DateTime(2026, 12, 8, 12),
+        street: 'Абая 10',
+        apartment: '25',
+        version: 1,
+        specialistId: 'sp1',
+        specialistName: 'Ерлан',
+        serviceId: 'svc1',
+        orderNumber: 'Z-200002',
+      ),
+      namedOrder(OrderStatus.pending, 'other', 'Уборка', specialistId: 'sp2'),
+    ]);
+    // namedOrder slots are 2026-12-08 10:00 for a1; a2 is the same day 12:00.
+    await pump(t, api, size: const Size(400, 1400));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-sp1')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('employee-activity')), 100);
+    await t.tap(find.byKey(const Key('employee-activity')));
+    await t.pumpAndSettle();
+    expect(find.text('Календарь активности'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    // Deterministic month: pump the calendar directly in December 2026 (the button flow
+    // above starts at the current month, which depends on the runner's clock).
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: EmployeeActivityScreen(
+        api: api,
+        specialist: const Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: true),
+        initialMonth: DateTime(2026, 12),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-day-2026-12-08')), findsOneWidget);
+    await t.tap(find.byKey(const Key('activity-day-2026-12-08')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-order-a1')), findsOneWidget);
+    expect(find.byKey(const Key('activity-order-a2')), findsOneWidget);
+    await t.tap(find.byKey(const Key('activity-day-2026-12-09')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-empty-day')), findsOneWidget);
+    // month navigation moves the grid away from December
+    await t.tap(find.byKey(const Key('activity-prev-month')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-day-2026-11-30')), findsOneWidget);
+    expect(find.byKey(const Key('activity-day-2026-12-08')), findsNothing);
   });
 
   testWidgets('reviews screen lays out at 320 dp / 200% text in dark theme', (t) async {

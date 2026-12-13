@@ -152,7 +152,11 @@ void main() {
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:false:true'));
+    await t.drag(find.byType(ListView), const Offset(0, 3000));
+    await t.pumpAndSettle();
     expect(find.text('Не работает'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Активировать сотрудника'), 100);
+    await t.pumpAndSettle();
     expect(find.text('Активировать сотрудника'), findsOneWidget);
 
     ScaffoldMessenger.of(t.element(find.byKey(const Key('employee-toggle')))).hideCurrentSnackBar();
