@@ -197,6 +197,25 @@ class PartnerDisputeItem {
   final DateTime? resolvedAt;
 }
 
+/// The company's finance over its settlement legs (`GET /partner/finance/summary`, API 1.44.0):
+/// payable minus clawback (refunds), today in Asia/Almaty and all-time. Simulated-ledger sums until a
+/// real PSP settles for real; always server-computed, never client-supplied.
+class PartnerFinance {
+  const PartnerFinance({
+    required this.currency,
+    required this.todayRevenueTenge,
+    required this.totalPayableTenge,
+    required this.succeededPayments,
+    required this.refundedTenge,
+  });
+
+  final String currency;
+  final int todayRevenueTenge;
+  final int totalPayableTenge;
+  final int succeededPayments;
+  final int refundedTenge;
+}
+
 ///Aggregates of one specialist computed by the server from stored rows (B11):
 /// completed/live jobs and Control-published reviews on completed jobs.
 class SpecialistStats {

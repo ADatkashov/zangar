@@ -73,25 +73,38 @@ void main() {
     expect(find.byKey(const Key('add-service')), findsOneWidget);
   });
 
-  testWidgets('overview: greeting, quick actions and attention metrics from real lists', (t) async {
+  testWidgets('overview: ref-11 hero, quick actions and KPI tiles from real lists', (t) async {
     final api = FakeApi([
       namedOrder(OrderStatus.pending, 'new', 'Электрик'),
       namedOrder(OrderStatus.confirmed, 'unassigned', 'Сантехник'),
       namedOrder(OrderStatus.completed, 'done', 'Уборка'),
     ]);
+    api.financeData = const PartnerFinance(
+      currency: 'KZT',
+      todayRevenueTenge: 156000,
+      totalPayableTenge: 900000,
+      succeededPayments: 12,
+      refundedTenge: 0,
+    );
     await pump(t, api, openQueue: false, size: const Size(400, 1200));
-    expect(find.text('Здравствуйте'), findsOneWidget);
-    expect(find.text('Быстрые действия'), findsOneWidget);
+    expect(find.text('Добро пожаловать!'), findsOneWidget);
+    expect(find.text('Добавить услугу'), findsOneWidget);
+    expect(find.text('График работы'), findsOneWidget);
+    expect(find.text('Специалисты'), findsWidgets);
+    expect(find.text('Аналитика'), findsOneWidget);
     for (final key in ['qa-add-service', 'qa-schedule', 'qa-team', 'qa-today']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    Future<void> metric(String label, String value) async {
-      final row = find.ancestor(of: find.text(label), matching: find.byType(Row));
-      expect(find.descendant(of: row, matching: find.text(value)), findsOneWidget, reason: '$label=$value');
-    }
-
-    await metric('Требуют назначения', '1');
-    await metric('Требуют внимания', '2');
+    // KPI tiles (reference 11): new = pending, in work = open not pending,
+    // waiting = confirmed without a specialist, revenue = the settlement-ledger sum.
+    expect(find.text('Новых заказов'), findsOneWidget);
+    expect(find.text('В работе'), findsWidgets);
+    expect(find.text('Ожидают'), findsOneWidget);
+    expect(find.text('Выручка'), findsOneWidget);
+    expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
+    expect(find.text('Обзор за сегодня'), findsOneWidget);
+    expect(find.text('Развивайте бизнес в ZANGAR'), findsOneWidget);
+    expect(find.text('Последние заказы'), findsWidgets);
     await t.tap(find.byKey(const Key('qa-team')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('add-specialist')), findsOneWidget);
