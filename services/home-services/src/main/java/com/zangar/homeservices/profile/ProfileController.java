@@ -19,34 +19,42 @@ class ProfileController {
 
     ProfileController(JdbcClient jdbc) { this.jdbc = jdbc; }
 
-    /** displayName is null until the user sets one; city falls back to the default city (almaty). */
-    record ProfileView(String displayName, String city) {}
+    /** displayName is null until the user sets one; surname is optional; city falls back to the default city (almaty). */
+    record ProfileView(String displayName, String surname, String city) {}
 
-    record ProfileInput(@NotBlank @Size(max = 60) String displayName) {}
+    record ProfileInput(@NotBlank @Size(max = 60) String displayName, @Size(max = 60) String surname) {}
 
     record CityInput(@NotBlank @Size(max = 40) String city) {}
 
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ProfileView get(@AuthenticationPrincipal Jwt jwt) {
-        return jdbc.sql("SELECT display_name, COALESCE(city, 'almaty') FROM user_profile WHERE subject = :s")
+        return jdbc.sql("SELECT display_name, surname, COALESCE(city, 'almaty') FROM user_profile WHERE subject = :s")
                 .param("s", jwt.getSubject())
-                .query((rs, n) -> new ProfileView(rs.getString(1), rs.getString(2)))
-                .optional().orElseGet(() -> new ProfileView(null, "almaty"));
+                .query((rs, n) -> new ProfileView(rs.getString(1), rs.getString(2), rs.getString(3)))
+                .optional().orElseGet(() -> new ProfileView(null, null, "almaty"));
     }
 
-    /** Create or replace the display name (idempotent). The selected city is kept. */
+    /**
+     * Create or replace the display name (idempotent). The selected city is kept. A blank/absent surname
+     * keeps the stored one (older clients send none); a provided surname replaces it.
+     */
     @PutMapping
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     @ResponseStatus(HttpStatus.OK)
     ProfileView put(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileInput in) {
         String name = in.displayName().strip();
         if (name.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_profile", "Name is required");
-        jdbc.sql("INSERT INTO user_profile(subject, display_name) VALUES (:s, :n) ON CONFLICT (subject) DO UPDATE SET display_name = EXCLUDED.display_name, updated_at = current_timestamp")
-                .param("s", jwt.getSubject()).param("n", name).update();
+        String surname = in.surname() == null || in.surname().isBlank() ? null : in.surname().strip();
+        if (surname == null) {
+            surname = jdbc.sql("SELECT surname FROM user_profile WHERE subject = :s")
+                    .param("s", jwt.getSubject()).query(String.class).optional().orElse(null);
+        }
+        jdbc.sql("INSERT INTO user_profile(subject, display_name, surname) VALUES (:s, :n, :sn) ON CONFLICT (subject) DO UPDATE SET display_name = EXCLUDED.display_name, surname = EXCLUDED.surname, updated_at = current_timestamp")
+                .param("s", jwt.getSubject()).param("n", name).param("sn", surname).update();
         String city = jdbc.sql("SELECT COALESCE(city, 'almaty') FROM user_profile WHERE subject = :s")
                 .param("s", jwt.getSubject()).query(String.class).optional().orElse("almaty");
-        return new ProfileView(name, city);
+        return new ProfileView(name, surname, city);
     }
 
     /** Set the selected city (idempotent). The slug must be an active city; the display name is kept. */
@@ -60,8 +68,9 @@ class ProfileController {
         if (!known) throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         jdbc.sql("INSERT INTO user_profile(subject, city) VALUES (:s, :c) ON CONFLICT (subject) DO UPDATE SET city = EXCLUDED.city, updated_at = current_timestamp")
                 .param("s", jwt.getSubject()).param("c", slug).update();
-        String name = jdbc.sql("SELECT display_name FROM user_profile WHERE subject = :s")
-                .param("s", jwt.getSubject()).query(String.class).optional().orElse(null);
-        return new ProfileView(name, slug);
+        var existing = jdbc.sql("SELECT display_name, surname FROM user_profile WHERE subject = :s")
+                .param("s", jwt.getSubject())
+                .query((rs, n) -> new String[]{rs.getString(1), rs.getString(2)}).optional().orElse(new String[]{null, null});
+        return new ProfileView(existing[0], existing[1], slug);
     }
 }

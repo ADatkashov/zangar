@@ -7,18 +7,21 @@ import 'package:zangar_client/shell/user_profile.dart';
 
 class FakeProfileServer implements ProfileApi {
   String? name;
+  String? surname;
   bool offline = false;
 
   @override
-  Future<String?> getDisplayName() async {
+  Future<ProfileName> getName() async {
     if (offline) throw Exception('offline');
-    return name;
+    return (displayName: name, surname: surname);
   }
 
   @override
-  Future<String> putDisplayName(String n) async {
+  Future<ProfileName> putName(String displayName, String? newSurname) async {
     if (offline) throw Exception('offline');
-    return name = n;
+    name = displayName;
+    if (newSurname != null && newSurname.isNotEmpty) surname = newSurname;
+    return (displayName: name, surname: surname);
   }
 }
 
@@ -33,6 +36,11 @@ void main() {
     expect(await p.save('x' * 61), isFalse);
     expect(await p.save('  Данияр  '), isTrue);
     expect(p.displayName, 'Данияр');
+    expect(await p.save('Данияр', surname: '  Сериков '), isTrue);
+    expect(p.surname, 'Сериков');
+    expect(p.fullName, 'Данияр Сериков');
+    expect(await p.save('Данияр', surname: 'y' * 61), isFalse); // surname validated like the name
+    expect(p.surname, 'Сериков');
     server.offline = true;
     expect(await p.save('Другое'), isFalse);
     expect(p.displayName, 'Данияр');
@@ -48,15 +56,15 @@ void main() {
       final r = build() as http.Request;
       seen.add('${r.method} ${r.url.path}');
       if (r.method == 'PUT') {
-        expect(jsonDecode(r.body), {'displayName': 'Данияр'});
-        return http.Response(jsonEncode({'displayName': 'Данияр'}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+        expect(jsonDecode(r.body), {'displayName': 'Данияр', 'surname': 'Сериков'});
+        return http.Response(jsonEncode({'displayName': 'Данияр', 'surname': 'Сериков'}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
       }
-      return http.Response(jsonEncode({'displayName': null}), 200);
+      return http.Response(jsonEncode({'displayName': null, 'surname': null}), 200);
     }
 
     final api = HttpBackend(baseUrl: 'https://x.test', send: send);
-    expect(await api.getDisplayName(), isNull);
-    expect(await api.putDisplayName('Данияр'), 'Данияр');
+    expect(await api.getName(), (displayName: null, surname: null));
+    expect(await api.putName('Данияр', 'Сериков'), (displayName: 'Данияр', surname: 'Сериков'));
     expect(seen, ['GET /api/v1/me/profile', 'PUT /api/v1/me/profile']);
   });
 }

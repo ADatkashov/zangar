@@ -177,18 +177,18 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   // ---- profile ----------------------------------------------------------------------------------------------------
 
   @override
-  Future<String?> getDisplayName() async {
+  Future<ProfileName> getName() async {
     final j = await _json(() => _get(_u('/api/v1/me/profile'))) as Map<String, dynamic>;
-    return j['displayName'] as String?;
+    return (displayName: j['displayName'] as String?, surname: j['surname'] as String?);
   }
 
   @override
-  Future<String> putDisplayName(String name) async {
+  Future<ProfileName> putName(String displayName, String? surname) async {
     final j = await _json(() => http.Request('PUT', _u('/api/v1/me/profile'))
       ..headers['Content-Type'] = 'application/json'
       ..headers['Accept'] = 'application/json'
-      ..body = jsonEncode({'displayName': name})) as Map<String, dynamic>;
-    return j['displayName'] as String;
+      ..body = jsonEncode({'displayName': displayName, if (surname != null && surname.isNotEmpty) 'surname': surname})) as Map<String, dynamic>;
+    return (displayName: j['displayName'] as String?, surname: j['surname'] as String?);
   }
 
   // ---- support requests -------------------------------------------------------------------------------------------
