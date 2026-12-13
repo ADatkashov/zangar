@@ -147,6 +147,20 @@ jobs:
               claims.get("aud"), claims.get("iss"), (claims.get("exp") or 0) - (claims.get("iat") or 0),
               (claims.get("realm_access") or {}).get("roles"),
               {k: (v or {}).get("roles") for k, v in ra.items()}))
+          # Introspect (client-auth, no token material printed): active=? splits invalid-token from authorization.
+          import base64 as _b64
+          basic = _b64.b64encode(("zangar-api-admin:" + os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"]).encode()).decode()
+          req = urllib.request.Request(base + "/realms/zangar-dev/protocol/openid-connect/token/introspect",
+              data=urllib.parse.urlencode({"token": tok["access_token"]}).encode(), method="POST")
+          req.add_header("X-Zangar-Edge-Secret", edge)
+          req.add_header("Authorization", "Basic " + basic)
+          req.add_header("Content-Type", "application/x-www-form-urlencoded")
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  intro = json.loads(r.read() or b"{}")
+              print("self-check introspect: active=%r azp=%r aud=%r" % (intro.get("active"), intro.get("azp"), intro.get("aud")))
+          except urllib.error.HTTPError as e:
+              print(f"self-check introspect -> HTTP {e.code}")
           _, users = call("GET", base + "/admin/realms/zangar-dev/users?max=1", token=tok["access_token"])
           print(f"self-check OK: fetched {len(users)} user row(s) with the synced secret")
           PY
