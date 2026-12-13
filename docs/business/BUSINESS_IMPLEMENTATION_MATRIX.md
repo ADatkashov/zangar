@@ -58,9 +58,9 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 35 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 41-43, 45, 46, 47, 48, 51, 63, 65, 68 |
+| BACKEND_INTEGRATED | 36 | 02-10, 15, 16, 17, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 41-43, 45, 46, 47, 48, 51, 63, 65, 68 |
 | UI_IMPLEMENTED | 22 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 52-56, 64, 66, 67 |
-| NOT_STARTED | 1 | 17 |
+| NOT_STARTED | 0 | — |
 | BLOCKED | 0 | — |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
@@ -100,7 +100,7 @@ clarification" are not counted as work in the queue.
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
 | 16 | `11.19.33 (3).jpeg` | Orders list | `ui/queue_screen.dart` | `GET /partner/booking-requests` | BACKEND_INTEGRATED | `ui_test` queue cases + 320dp/200% loop; `mvp_batch_test` filters/search/offline; DEV tour capture run 49021967250 light+dark at `artifacts/screenshots/home-services/business/{light,dark}/16-orders.png` | Full-plan batch: status filter chips (Все/Новые/Активные/Завершённые/Отменённые) with counts from the fetched partner list, search by number/service/address/specialist, a distinct no-filter-results state, and the offline state on connection failures. Open orders first, then by time. `orderNumber`, `urgent`, `materialsNeeded` are parsed and shown; the price snapshot line renders on DEV (`from 8500 ₸`). No server-side search endpoint exists; filtering is over the already-fetched partner list. Visual delta vs ref (minor): capture locale is EN (emulator default), chip row scrolls horizontally. |
-| 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | Accept/decline exist in the queue and detail cards; no dedicated incoming screen, no countdown | no decision deadline, no customer identity/phone in the partner contract | NOT_STARTED | — | BLOCKED for parity: needs a partner decision deadline and an owner decision on exposing customer contact. See blockers B1/B2. |
+| 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | `ui/incoming_order_screen.dart` (ref-17 composition: bolt header, countdown chip, number/price, address, slot, masked customer + call, comment, Decline/Accept, assign-later note), opened by tapping a pending queue card; its map button leads to the order detail | `PartnerBookingRequest.decisionDeadline` (API 1.43.0), masked `customerName` + call-through (API 1.45.0) | BACKEND_INTEGRATED | `mvp_batch_test` ref-17 case (composition + server confirm); countdown/category cases | B1+B2 contracts landed earlier (#339/#348); this batch adds the dedicated screen. No DEV frame: the fixture set holds no pending order for the fixture partner (fixtures confirm theirs), so device evidence is the widget test over the real API shapes. |
 | 18 | `11.19.34.jpeg` | Order detail (incoming) | `ui/order_screen.dart` with a KUNDE Maps order-location section (kunde batch) | partner order view (+`latitude`/`longitude`, combined API 1.40.0) | BACKEND_INTEGRATED | `ui_test` detail cases; `mvp_batch_test` map-builder cases; `PartnerContractsApiTest` coords assertion; DEV tour capture run 49111976171 at `artifacts/screenshots/home-services/business/light/29-order-history.png` | Reference shows customer name, call button and map preview; consumer identity stays excluded by design, but the stored customer point is now exposed to the partner (same address they already see as text) and rendered with `kunde_maps_sdk` 0.3.0 (`KundeMapView`, injectable builder seam per ADR-010). On the capture the map widget and destination marker render with attribution; PMTiles graphics stay blank in the CI emulator (GL/tile fetch), so tile painting is not claimed from this capture. |
 | 19 | `11.19.34 (1).jpeg` | Accept order confirmation | `confirmOrderAction` dialog | `POST /partner/booking-requests/{id}/confirm` | UI_IMPLEMENTED | `ui_test` decline/cancel dialog test | Confirm has a dialog; decline does too, but without reasons (ref 23). |
 | 20 | `11.19.34 (2).jpeg` | Order accepted (diptych export) | — | — | — | — | Presentation export graphic, not an app screen. Needs owner clarification whether it is a shareable image feature. |
@@ -218,6 +218,10 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Incoming-order batch (2026-12-13, branch `feat/business-incoming-order`, Flutter-only, no contract change):
+  analyze clean, **114 passed, 2 skipped** (new ref-17 widget test; four pending-flow tests re-routed through
+  the incoming screen's details button). No backend deploy needed; device frame owed (fixtures hold no
+  pending order for the fixture partner).
 - Specialist-invite batch (2026-12-13, branch `feat/business-specialist-invite`, API 1.47.0/221 ops stacked on #350 fields-only 1.46.0, V33):
   backend full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new `SpecialistInviteApiTest`:
   invite → verified-phone auto-link → idempotent accept, duplicate-phone conflict, expiry, deactivated,

@@ -589,6 +589,8 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('incoming-open-map'))); // pending opens the incoming screen; details behind its map button
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('action-assign')), findsNothing); // cannot assign before confirming
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
@@ -627,6 +629,8 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
     expect(api.calls, ['events:o1']); // only the history load; decline is not sent before a reason is chosen
@@ -655,6 +659,8 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pump();
     await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
@@ -668,6 +674,8 @@ void main() {
     final api = FakeApi([order(OrderStatus.pending)])..stale = true;
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();

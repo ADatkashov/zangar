@@ -274,11 +274,14 @@ void main() {
     expect(find.textContaining('Остаётся'), findsWidgets);
     expect(find.byKey(const Key('order-cancel-category-cx2')), findsOneWidget);
     expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
-    // detail: same countdown and category, no free text anywhere
+    // pending opens the incoming screen (ref 17); its map button leads to the detail with the same countdown
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
+    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byType(BackButton)); // detail -> incoming pops itself -> queue
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
@@ -305,6 +308,31 @@ void main() {
     await t.tap(find.text('Закрыть'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('call-session-dialog')), findsNothing);
+  });
+
+  testWidgets('ref 17: pending card opens the incoming-order screen; accept confirms on the server', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.pending, 'in1', 'Сантехник', number: 'Z-100050', priceType: 'fixed', priceFrom: 18000,
+          decisionDeadline: DateTime.now().add(const Duration(minutes: 24)), customerName: 'Айгерим Н.'),
+    ]);
+    await pump(t, api, size: const Size(400, 1400));
+    await t.tap(find.text('Сантехник'));
+    await t.pumpAndSettle();
+    // ref-17 composition: decision header, countdown chip, masked customer, accept/decline
+    expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
+    expect(find.text('Новый заказ'), findsWidgets);
+    expect(find.text('Требуется ваше решение'), findsOneWidget);
+    expect(find.text('№ Z-100050'), findsOneWidget);
+    expect(find.text('18000 ₸'), findsOneWidget);
+    expect(find.text('Айгерим Н.'), findsWidgets);
+    expect(find.byKey(const Key('incoming-call')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-decline')), findsOneWidget);
+    await t.tap(find.byKey(const Key('incoming-accept')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('confirm:in1'));
+    // back in the queue the order is confirmed (assign button appears)
+    expect(find.byKey(const Key('queue-assign-in1')), findsOneWidget);
   });
 
   testWidgets('disputes: partner-wide list, status filter reaches the server, tap opens the order', (t) async {
