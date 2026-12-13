@@ -190,7 +190,7 @@ clarification" are not counted as work in the queue.
 | ID | Need | Proposed contract |
 |---|---|---|
 | B1 | New-order decision deadline (ref 17 timer) | **Closed (combined API 1.43.0, Flyway V31):** `decisionDeadline` on consumer/partner views = creation + 30 min; a 30 s sweeper CAS-declines due pendings (`auto_decline` event, actor `system` — feeds consumer + partner notifications), lazy expiry on reads/decisions makes late confirms fail deterministically (`409 decision_deadline_expired`). Business queue/detail show the countdown. The dedicated incoming screen (ref 17 UI) remains to be built over this contract. |
-| B2 | Customer identity/phone for an incoming order (ref 17-18) | **Closed as DEV-mock call-through (combined API 1.44.0, Flyway V32; owner decision 2026-12-13):** partner/Pro views carry only the masked `customerName` (first name + surname initial); `POST /partner/booking-requests/{id}/call` creates/reuses a `booking_call_session` via the `CallProvider` seam — `mock` mode on DEV/TEST (places no call, labelled honestly in API + UI), fail-fast in prod until a real telephony provider replaces the bean. No phone number is stored or exposed anywhere in partner/Pro payloads (test-asserted). |
+| B2 | Customer identity/phone for an incoming order (ref 17-18) | **Closed as DEV-mock call-through (combined API 1.45.0, Flyway V32; owner decision 2026-12-13):** partner/Pro views carry only the masked `customerName` (first name + surname initial); `POST /partner/booking-requests/{id}/call` creates/reuses a `booking_call_session` via the `CallProvider` seam — `mock` mode on DEV/TEST (places no call, labelled honestly in API + UI), fail-fast in prod until a real telephony provider replaces the bean. No phone number is stored or exposed anywhere in partner/Pro payloads (test-asserted). |
 | B3 | Decline reasons (ref 23) | **Closed (API 1.32.0):** `POST /partner/booking-requests/{id}/decline {reason: enum(no_specialists, overloaded, out_of_scope, out_of_area, other), comment?}` (body optional); reason+comment ride on the decline `booking_event` detail, exposed to the consumer (own order events) and Control (audit). No migration. |
 | B4 | Partner order timeline (refs 24, 29) | **Closed (API 1.30.0):** `GET /partner/booking-requests/{id}/events` → `[{action, fromStatus, toStatus, actorRole, at}]`, cross-tenant 404. Event details/subjects never leave the service. |
 | B5 | Cancellation details (ref 30) | **Closed (combined API 1.43.0, Flyway V31; owner decision 2026-12-13):** structured `cancelReasonCategory` (changed_plans/wrong_time_or_address/price/specialist_request/no_longer_needed/other) on partner + Pro views and the Business UI; cancel inputs accept an optional `category` (free text alone reads as `other`). The consumer free text stays on the cancel event for the consumer and Control only — never in partner/Pro payloads (test-asserted). |
@@ -218,7 +218,8 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
-- Call-through batch (2026-12-13, branch `feat/business-call-through`, API 1.44.0/217 ops, V32): backend
+- Call-through batch (2026-12-13, branch `feat/business-call-through`, API 1.45.0/218 ops stacked on
+  #345's 1.44.0/217, V32): backend
   full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new masked-name/call tests incl. cross-tenant 404
   and session reuse; MigrationRoleIsolation over V32); Flutter analyze clean, **110 passed, 2 skipped**
   (new call-dialog widget test). DEV fixtures now set the demo customer's profile name so `customerName`
