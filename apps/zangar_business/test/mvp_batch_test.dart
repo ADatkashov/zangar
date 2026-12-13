@@ -467,6 +467,34 @@ void main() {
     expect(find.byKey(const Key('fake-order-map')), findsNothing);
   });
 
+  testWidgets('invite form sends a phone invite and the team shows the pending badge', (t) async {
+    final api = FakeApi([]);
+    await pump(t, api, openQueue: false, size: const Size(400, 1000));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('team-invite')));
+    await t.pumpAndSettle();
+    expect(find.text('Пригласить специалиста'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Новый Мастер');
+    // phone is required for an invite
+    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.pumpAndSettle();
+    expect(find.text('Укажите номер телефона'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('specialist-phone')), '+77010000099');
+    await t.tap(find.byKey(const Key('specialist-save')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('inviteSpecialist:+77010000099'));
+    expect(find.text('Приглашение отправлено'), findsOneWidget);
+    // the employee profile offers a resend while the invite is pending
+    await t.tap(find.text('Новый Мастер'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('employee-invite-resend')), 120);
+    expect(find.byKey(const Key('employee-invite-status')), findsOneWidget);
+    await t.tap(find.byKey(const Key('employee-invite-resend')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('resendInvite:sp-inv-3'));
+  });
+
   testWidgets('specialist schedule screen saves personal hours; picker marks outside-hours specialists', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.confirmed, 'c1', 'Электрик')]); // slot 2026-12-08 10:00 (Tuesday)
     // 2026-12-08 is a Tuesday: sp1 works Mondays only, sp2 has no personal restriction.

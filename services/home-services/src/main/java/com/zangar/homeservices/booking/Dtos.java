@@ -168,9 +168,20 @@ public final class Dtos {
 
     public record LinkSpecialist(@NotBlank @Size(max = 128) String memberSubject) {}
 
-    /** Partner-visible specialist: identity/link state plus the partner-editable profile fields (all optional, may be null). */
+    /**
+     * Partner-visible specialist: identity/link state plus the partner-editable profile fields (all optional, may be null).
+     * {@code inviteStatus} is pending/expired while an unlinked invitation is outstanding (B13), null otherwise.
+     */
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
-                                 String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears) {}
+                                 String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
+                                 String inviteStatus) {}
+
+    /** B13 invite input: the partner invites a master by phone; specialty/experience stay optional. */
+    public record InviteSpecialist(@NotBlank @Size(max = 120) String name,
+                                   @NotBlank @Pattern(regexp = "\\+[1-9][0-9]{7,14}") String phone,
+                                   @Size(max = 80) String specialtyRu, @Size(max = 80) String specialtyKk,
+                                   @Size(max = 80) String specialtyEn,
+                                   @Min(0) @Max(60) Integer experienceYears) {}
 
     /** The partner adds a specialist by name; linking a login account stays with Control. Profile fields are optional. */
     public record PartnerCreateSpecialist(@NotBlank @Size(max = 120) String name,

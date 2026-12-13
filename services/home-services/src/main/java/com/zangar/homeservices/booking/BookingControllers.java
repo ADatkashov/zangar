@@ -183,6 +183,18 @@ class BookingControllers {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.partnerCreateSpecialist(jwt.getSubject(), body));
     }
 
+    @PostMapping("/partner/specialists/invite")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<SpecialistView> inviteSpecialist(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody InviteSpecialist body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.inviteSpecialist(jwt.getSubject(), body));
+    }
+
+    @PostMapping("/partner/specialists/{id}/invite/resend")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    SpecialistView resendInvite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.resendInvite(jwt.getSubject(), id);
+    }
+
     @PutMapping("/partner/specialists/{id}")
     @PreAuthorize("hasAuthority('ROLE_business')")
     SpecialistView updateSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateSpecialist body) {
@@ -261,6 +273,11 @@ class BookingControllers {
     @GetMapping("/pro/me")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     ProMeView proMe(@AuthenticationPrincipal Jwt jwt) { return service.proMe(jwt.getSubject()); }
+
+    /** B13: accept a company invitation with the account's verified phone (auto-link, idempotent). */
+    @PostMapping("/pro/invite/accept")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ProMeView acceptInvite(@AuthenticationPrincipal Jwt jwt) { return service.acceptInvite(jwt.getSubject()); }
 
     @PutMapping("/pro/availability")
     @PreAuthorize("hasAuthority('ROLE_pro')")

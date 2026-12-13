@@ -603,7 +603,7 @@ class BookingRepository {
         return jdbc.sql("""
                 UPDATE specialist SET subject = :s
                 WHERE id = :id AND partner_id = :p AND subject IS NULL
-                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years
+                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at
                 """).param("id", id).param("p", partnerId).param("s", subject)
                 .query(BookingRepository::specialistRow).optional();
     }
@@ -633,13 +633,65 @@ class BookingRepository {
     }
 
     private static final String SPECIALIST_COLUMNS =
-            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years";
+            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at";
 
     private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
-        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("subject") != null,
+        var expires = rs.getObject("invite_expires_at", java.time.OffsetDateTime.class);
+        boolean linked = rs.getString("subject") != null;
+        String inviteStatus = linked || expires == null ? null : (expires.toInstant().isAfter(Instant.now()) ? "pending" : "expired");
+        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), linked,
                 rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
                 rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                (Integer) rs.getObject("experience_years"));
+                (Integer) rs.getObject("experience_years"), inviteStatus);
+    }
+
+    /** Creates an invited specialist: unlinked, off shift until the invite is accepted (B13). */
+    UUID createInvitedSpecialist(UUID partnerId, String name, String phone,
+                                 String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
+                                 Instant inviteExpiresAt, Instant inviteDeliveredAt, String inviteProvider) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                        INSERT INTO specialist(id, partner_id, subject, name, phone, specialty_ru, specialty_kk, specialty_en,
+                                               experience_years, available, invite_expires_at, invite_delivered_at, invite_provider)
+                        VALUES (:id, :p, NULL, :n, :ph, :sr, :sk, :se, :ex, false, :exp, :del, :pr)""")
+                .param("id", id).param("p", partnerId).param("n", name).param("ph", phone)
+                .param("sr", specialtyRu).param("sk", specialtyKk).param("se", specialtyEn).param("ex", experienceYears)
+                .param("exp", inviteExpiresAt.atOffset(java.time.ZoneOffset.UTC))
+                .param("del", inviteDeliveredAt.atOffset(java.time.ZoneOffset.UTC)).param("pr", inviteProvider).update();
+        return id;
+    }
+
+    Optional<SpecialistView> specialistWithPhone(UUID partnerId, String phone) {
+        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE partner_id = :p AND phone = :ph")
+                .param("p", partnerId).param("ph", phone).query(BookingRepository::specialistRow).optional();
+    }
+
+    /** Outstanding invites for a verified phone (B13 accept path), oldest first. */
+    List<SpecialistView> pendingInvitesForPhone(String phone, Instant now) {
+        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE phone = :ph AND subject IS NULL AND active "
+                        + "AND invite_expires_at IS NOT NULL AND invite_expires_at > :now ORDER BY invite_expires_at, id")
+                .param("ph", phone).param("now", now.atOffset(java.time.ZoneOffset.UTC))
+                .query(BookingRepository::specialistRow).list();
+    }
+
+    /** CAS link on invite acceptance: fills the subject, puts the master on shift, clears the invite. */
+    Optional<SpecialistView> linkInvitedSpecialist(UUID id, String subject) {
+        return jdbc.sql("""
+                        UPDATE specialist SET subject = :s, available = true,
+                          invite_expires_at = NULL, invite_delivered_at = NULL, invite_provider = NULL
+                        WHERE id = :id AND subject IS NULL
+                        RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en,
+                                  experience_years, invite_expires_at""")
+                .param("id", id).param("s", subject).query(BookingRepository::specialistRow).optional();
+    }
+
+    /** Refreshes an outstanding invite (resend): new expiry + delivery stamp, still unlinked only. */
+    boolean refreshInvite(UUID id, Instant expiresAt, Instant deliveredAt, String provider) {
+        return jdbc.sql("""
+                        UPDATE specialist SET invite_expires_at = :exp, invite_delivered_at = :del, invite_provider = :pr
+                        WHERE id = :id AND subject IS NULL""")
+                .param("id", id).param("exp", expiresAt.atOffset(java.time.ZoneOffset.UTC))
+                .param("del", deliveredAt.atOffset(java.time.ZoneOffset.UTC)).param("pr", provider).update() == 1;
     }
 
     List<SpecialistView> specialistsOf(UUID partnerId) {
@@ -818,7 +870,7 @@ class BookingRepository {
                 .param("s", subject).query((rs, n) -> new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), true,
                         rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
                         rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                        (Integer) rs.getObject("experience_years"))).optional();
+                        (Integer) rs.getObject("experience_years"), null)).optional();
     }
 
     String partnerNameOfSpecialist(UUID specialistId) {

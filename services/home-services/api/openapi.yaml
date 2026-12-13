@@ -842,6 +842,24 @@ paths:
       responses:
         '201': {description: "Created", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
         '403': {description: "not_a_partner"}
+  /api/v1/partner/specialists/invite:
+    post:
+      operationId: invitePartnerSpecialist
+      summary: Business - invite a master by phone (B13). Creates an unlinked off-shift specialist with a 7-day pending invite; delivery runs on the invite seam (mock on DEV/TEST). The master confirms via Keycloak phone OTP in Pro and acceptance auto-links.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/InviteSpecialist'}}}}
+      responses:
+        '201': {description: "Invited (inviteStatus pending)", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '403': {description: "not_a_partner"}
+        '409': {description: "specialist_already_exists (same phone at this partner)"}
+  /api/v1/partner/specialists/{id}/invite/resend:
+    post:
+      operationId: resendSpecialistInvite
+      summary: Business - refresh a pending invitation (new 7-day window); refused once linked
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: "OK", content: {application/json: {schema: {$ref: '#/components/schemas/Specialist'}}}}
+        '404': {description: "specialist_not_found (also another partner's)"}
+        '409': {description: "already_linked | specialist_deactivated"}
   /api/v1/partner/specialists/{id}:
     put:
       operationId: updatePartnerSpecialist
@@ -1945,6 +1963,16 @@ paths:
       responses:
         '204': {description: Marked}
         '403': {description: not_a_specialist}
+  /api/v1/pro/invite/accept:
+    post:
+      operationId: acceptSpecialistInvite
+      summary: Accepts a company invitation with the caller's verified phone (Identity-read, never from the request) and auto-links the specialist; idempotent for already-linked subjects (returns the profile)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProMe'}}}}
+        '403': {description: invite_phone_not_verified | specialist_deactivated}
+        '404': {description: invite_not_found}
+        '409': {description: invite_conflict | already_linked}
+        '503': {description: identity_admin_not_configured}
   /api/v1/pro/me:
     get:
       operationId: getProMe
@@ -3040,6 +3068,17 @@ components:
         specialtyRu: {type: [string, 'null']}
         specialtyKk: {type: [string, 'null']}
         specialtyEn: {type: [string, 'null']}
+        experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
+        inviteStatus: {type: [string, 'null'], enum: [pending, expired, null], description: B13 invitation state while unlinked; null once linked or never invited}
+    InviteSpecialist:
+      type: object
+      required: [name, phone]
+      properties:
+        name: {type: string, maxLength: 120}
+        phone: {type: string, pattern: '^\\+[1-9][0-9]{7,14}$', description: Invited master's phone; confirmed via Keycloak phone OTP at acceptance}
+        specialtyRu: {type: [string, 'null'], maxLength: 80}
+        specialtyKk: {type: [string, 'null'], maxLength: 80}
+        specialtyEn: {type: [string, 'null'], maxLength: 80}
         experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
     PartnerCreateSpecialist:
       type: object

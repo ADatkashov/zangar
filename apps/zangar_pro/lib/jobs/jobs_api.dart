@@ -36,6 +36,10 @@ abstract class JobsApi {
   // ---- specialist workspace (profile, reviews, disputes, support) ---------------------------------------------------
 
   Future<ProMe> me();
+
+  /// B13: accepts a company invitation with this account's verified phone (auto-link).
+  Future<ProMe> acceptInvite();
+
   Future<ProMe> setAvailability(bool available);
 
   /// The employing partner's working schedule (empty = every day within offer hours).
@@ -251,6 +255,15 @@ class HttpJobsApi implements JobsApi {
       () =>
           http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/me'))
             ..headers['Accept'] = 'application/json',
+    );
+    return _me(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<ProMe> acceptInvite() async {
+    final body = await _json(
+      () => http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/invite/accept'))
+        ..headers['Accept'] = 'application/json',
     );
     return _me(body as Map<String, dynamic>);
   }

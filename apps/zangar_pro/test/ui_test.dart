@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/jobs_screen.dart';
 
 Job job(
@@ -154,6 +155,17 @@ class FakeApi implements JobsApi {
   @override
   Future<ProMe> me() async {
     if (meError != null) throw meError!;
+    return meData;
+  }
+
+  bool acceptInviteCalled = false;
+  bool acceptClearsError = false;
+
+  @override
+  Future<ProMe> acceptInvite() async {
+    acceptInviteCalled = true;
+    calls.add('acceptInvite');
+    if (acceptClearsError) meError = null;
     return meData;
   }
 
@@ -487,6 +499,26 @@ void main() {
     await pump(t, offline);
     expect(find.byKey(const Key('jobs-offline')), findsOneWidget);
     expect(find.text('Нет подключения к интернету'), findsOneWidget);
+  });
+
+  testWidgets('waiting dashboard accepts the company invite then loads the profile', (t) async {
+    final api = FakeApi([])
+      ..meError = const JobsApiException(403, 'not_a_specialist')
+      ..acceptClearsError = true;
+    await t.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: DashboardScreen(key: ObjectKey(api), api: api),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('account-waiting')), findsOneWidget);
+    await t.tap(find.text('Принять приглашение компании'));
+    await t.pumpAndSettle();
+    expect(api.acceptInviteCalled, isTrue);
+    expect(api.calls, contains('acceptInvite'));
+    expect(find.byKey(const Key('account-waiting')), findsNothing);
   });
 
   testWidgets(
