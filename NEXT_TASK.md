@@ -15,6 +15,12 @@ One agent = one lane = one folder set. Claim a lane before starting; release it 
 
 Shared single-writer files: `services/home-services/api/openapi.yaml` (one PR at a time; new paths land sequentially), `architecture/*registry.yaml`, `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`, `NEXT_TASK.md`. Migration numbers are claimed by creating the branch, not by opening the PR. Only one agent at a time dispatches `dev-app-login-capture.yml`/DEV E2E (OTP limit 5 SMS per phone per hour) and only one deploys `home-services` per wave. Parallel sessions use separate git worktrees, never the shared checkout.
 
+## Business call-through (B2) live on DEV (2026-12-13, PR #348 `005c22b`)
+
+- Masked `customerName` on partner/Pro views + `POST /partner/booking-requests/{id}/call` behind a `CallProvider` seam (combined API **1.45.0 / 218 ops**, Flyway **V32** `booking_call_session` + grants). Mock places no call and labels `mode=mock` in API/UI; mock bean refuses the `prod` profile; no phone numbers stored or exposed (test-asserted). DEV fixtures set the demo customer profile name.
+- Evidence: backend full suite + bootJar green locally; Flutter **110 passed / 2 skipped**. DEV: DB run 49155756083, deploy 49155896495 (digest `sha256:194c1347…`); live 218 ops + call path verified pre-capture; fixtures 49156354177; tour **49156453275** success with the call-session frame (`light/18-call-session.png`, masked «Демо Т.» + honest mock dialog).
+- Next action: B13 specialist invite + auto-link (verified-phone seam via IdentityAdmin), then the dedicated ref-17 incoming screen; re-verify live api-docs before every deploy/capture.
+
 ## Business deadline/availability/category (B1/B10/B5) live on DEV (2026-12-13, PR #339 `40e39ec`)
 
 - Owner decisions implemented: **B1** 30-min server decision deadline (`decisionDeadline` on consumer/partner views, 30 s sweeper CAS auto-decline with `auto_decline`/`system` event feeding consumer+partner notifications, lazy expiry, late decisions `409 decision_deadline_expired`; Business countdown in queue/detail). **B10 availability**: grid slots without an eligible specialist (active, on shift, personal hours covering, no overlapping live job) are `available=false`; create/reschedule refuse `409 no_specialist_available`. **B5**: structured `cancelReasonCategory` on partner/Pro views + Business UI; cancel accepts optional `category`; free text stays consumer/Control only. Combined API **1.43.0 / 216 ops**, Flyway **V31**.

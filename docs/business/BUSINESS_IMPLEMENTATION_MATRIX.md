@@ -223,7 +223,13 @@ clarification" are not counted as work in the queue.
   full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new masked-name/call tests incl. cross-tenant 404
   and session reuse; MigrationRoleIsolation over V32); Flutter analyze clean, **110 passed, 2 skipped**
   (new call-dialog widget test). DEV fixtures now set the demo customer's profile name so `customerName`
-  renders on device; the tour gained a best-effort call-session step. **Not deployed yet** at branch time.
+  renders on device; the tour gained a best-effort call-session step. PR #348 (`005c22b`; first CI DEV APK
+  job hit Maven 429, rerun green). **Deployed and captured:** DB run 49155756083 (V32), deploy run
+  49155896495 (digest `sha256:194c1347…`); live api-docs re-verified before the capture (**218 ops**, call
+  path present). Fixtures run 49156354177 set the demo customer's profile name; tour **49156453275**
+  success (APK run 49155360875, no skipped steps) at
+  `artifacts/screenshots/home-services/business/light/18-call-session.png` — masked «Демо Т.», call button
+  and the honest mock dialog on the emulator.
 - Deadline/availability/category batch (2026-12-13, PR #339 `40e39ec`, API 1.43.0, V31): backend full
   `./gradlew test` BUILD SUCCESSFUL locally (new deadline-expiry, slot-availability and explicit-category
   tests; other fixtures gained an on-shift specialist), Flutter analyze clean, **109 passed, 2 skipped**
