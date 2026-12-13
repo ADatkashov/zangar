@@ -221,6 +221,29 @@ jobs:
                   jwks = json.loads(urllib.request.urlopen(doc["jwks_uri"], timeout=30).read())
                   return [k.get("kid") for k in jwks.get("keys", [])]
               attempt("realm jwks kids", jwks_kids)
+          # Decisive probe: verify the client token's RS256 signature against the realm JWKS by hand (stdlib RSA):
+          # valid signature + inactive introspection points at Keycloak-side token/user checks, not keypair mismatch.
+          def signature_probe():
+              import hashlib
+              doc = get("/realms/zangar-dev/.well-known/openid-configuration", pwt)
+              jwks = json.loads(urllib.request.urlopen(doc["jwks_uri"], timeout=30).read())
+              h_b64, p_b64, s_b64 = tok["access_token"].split(".")
+              hdr = json.loads(base64.urlsafe_b64decode(h_b64 + "=" * (-len(h_b64) % 4)))
+              key = next(k for k in jwks["keys"] if k.get("kid") == hdr.get("kid"))
+              def num(v):
+                  return int.from_bytes(base64.urlsafe_b64decode(v + "=" * (-len(v) % 4)), "big")
+              n, e = num(key["n"]), key["e"] and num(key["e"])
+              sig = num(s_b64)
+              m = pow(sig, e, n)
+              em = m.to_bytes((n.bit_length() + 7) // 8, "big")
+              digest = hashlib.sha256((h_b64 + "." + p_b64).encode()).digest()
+              expected_tail = bytes.fromhex("3031300d060960864801650304020105000420") + digest
+              return {"kid": hdr.get("kid"), "sig_valid": em.endswith(expected_tail), "key_ops": key.get("use")}
+          attempt("signature probe", signature_probe)
+          def realm_flags():
+              r = get("/admin/realms/zangar-dev", pwt)
+              return {k: r.get(k) for k in ("enabled", "adminPermissionsEnabled", "bruteForceProtected")}
+          attempt("realm flags", realm_flags)
           PY
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
