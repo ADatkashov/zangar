@@ -910,6 +910,9 @@ def payable_completed_card(tree):
 
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
+    # Sign-in lands on the Profile tab (guest-profile entry); go Home first (see _checkout_flow).
+    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
+    time.sleep(3)
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
     tap(card)
 
@@ -1147,6 +1150,9 @@ def capture_client_checkout(package, output):
 
 def _checkout_flow(package, output):
     adb("shell", "cmd", "uimode", "night", "no")
+    # Sign-in now arrives via the guest profile, so the shell opens on the Profile tab (runs 49114022093/
+    # 49114642310 timed out here on Profile). Go Home explicitly first.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads its featured cards from the API
     tap(wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120))
     wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details", 120)
