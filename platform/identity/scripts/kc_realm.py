@@ -320,18 +320,20 @@ def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
                 a.actions.append(f"DRIFT undeclared scope role {n} on {c['clientId']}")
                 print(f"DRIFT undeclared scope role {n} on {c['clientId']}")
         reconcile_mappers(a, f"{R}/clients/{cid}", c["protocolMappers"], have.get("protocolMappers", []), c["clientId"], destructive)
-        # Service-account realm roles (only zangar-api-admin declares them): grant exactly the allowlisted set.
+        # Service-account roles (only zangar-api-admin declares them in its attribute): view-users/manage-users are
+        # roles of Keycloak's built-in realm-management client, so they are granted as client role mappings.
         sa_roles = [r.strip() for r in c.get("attributes", {}).get("zangar.service-account.realm-roles", "").split(",") if r.strip()]
         if sa_roles:
             if a.dry:
                 a.actions.append(f"grant service-account roles {sa_roles} to {c['clientId']}")
             else:
+                rm = next(x for x in a.get(f"{R}/clients?clientId=realm-management") if x["clientId"] == "realm-management")
                 sa_user = a.get(f"{R}/clients/{cid}/service-account-user")
-                have_sa = {r["name"] for r in a.get(f"{R}/users/{sa_user['id']}/role-mappings/realm")}
+                have_sa = {r["name"] for r in a.get(f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}")}
                 missing_sa = [n for n in sa_roles if n not in have_sa]
                 if missing_sa:
-                    reps = [a.get(f"{R}/roles/{n}") for n in missing_sa]
-                    a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/realm", reps, f"grant service-account roles {missing_sa} to {c['clientId']}")
+                    reps = [a.get(f"{R}/clients/{rm['id']}/roles/{n}") for n in missing_sa]
+                    a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}", reps, f"grant service-account roles {missing_sa} to {c['clientId']}")
 
 
 def flow_spec(client):
