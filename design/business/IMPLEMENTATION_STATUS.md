@@ -166,7 +166,7 @@ Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **102 passed, 2 skipped** (pre-existing skips), including 10 tests in
+- `flutter test`: **103 passed, 2 skipped** (pre-existing skips), including 10 tests in
   `test/mvp_batch_test.dart`, the services gallery load/delete cases in `services_test.dart`,
   and the company hub/edit cases in `company_profile_test.dart` (partner-profile fallback,
   edit-button callback, edit-screen save without legal fields).

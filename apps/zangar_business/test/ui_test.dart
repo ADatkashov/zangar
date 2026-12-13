@@ -23,13 +23,16 @@ class FakeApi implements OrdersApi {
   Object? updateError;
 
   SpecialistStats? statsData;
+  final Map<String, SpecialistStats> statsById = {};
   Object? statsError;
 
   @override
   Future<SpecialistStats> specialistStats(String specialistId) async {
     calls.add('specialistStats:$specialistId');
     if (statsError != null) throw statsError!;
-    return statsData ?? SpecialistStats(specialistId: specialistId, completedOrders: 0, activeOrders: 0, publishedReviews: 0);
+    return statsById[specialistId] ??
+        statsData ??
+        SpecialistStats(specialistId: specialistId, completedOrders: 0, activeOrders: 0, publishedReviews: 0);
   }
 
   @override
