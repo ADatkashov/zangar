@@ -351,6 +351,8 @@ class Strings {
       'serviceStatsTitle': 'Статистика услуги',
       'svcStatsTotal': 'Всего заказов',
       'serviceStatsFailed': 'Не удалось загрузить статистику услуги',
+      'specialistSpecialty': 'Специализация',
+      'specialistExperience': 'Опыт работы, лет',
     },
     'kk': {
       'welcomeTagline': 'Бизнесіңізді ZANGAR-мен бірге дамытыңыз',
@@ -690,6 +692,8 @@ class Strings {
       'serviceStatsTitle': 'Қызмет статистикасы',
       'svcStatsTotal': 'Барлық тапсырыстар',
       'serviceStatsFailed': 'Қызмет статистикасын жүктеу мүмкін болмады',
+      'specialistSpecialty': 'Мамандану',
+      'specialistExperience': 'Жұмыс тәжірибесі, жыл',
     },
     'en': {
       'welcomeTagline': 'Grow your business with ZANGAR',
@@ -1029,6 +1033,8 @@ class Strings {
       'serviceStatsTitle': 'Service statistics',
       'svcStatsTotal': 'Total orders',
       'serviceStatsFailed': 'Could not load service statistics',
+      'specialistSpecialty': 'Specialization',
+      'specialistExperience': 'Experience, years',
     },
   };
 }

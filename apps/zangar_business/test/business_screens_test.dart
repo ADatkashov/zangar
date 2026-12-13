@@ -171,6 +171,28 @@ void main() {
     expect(find.text('Не работает'), findsNothing);
   });
 
+  testWidgets('employee: profile fields from the server render in the header', (t) async {
+    final api = FakeApi([]);
+    const specialist = Specialist(
+      id: 'sp1',
+      name: 'Ерлан',
+      linked: true,
+      active: true,
+      phone: '+77015550000',
+      specialtyRu: 'Сантехник',
+      specialtyKk: 'Сантехник',
+      specialtyEn: 'Plumber',
+      experienceYears: 7,
+    );
+    await pumpScreen(t, EmployeeScreen(api: api, specialist: specialist));
+    expect(find.byKey(const Key('employee-phone')), findsOneWidget);
+    expect(find.text('+77015550000'), findsOneWidget);
+    expect(find.byKey(const Key('employee-specialty')), findsOneWidget);
+    expect(find.text('Сантехник'), findsOneWidget);
+    expect(find.byKey(const Key('employee-experience')), findsOneWidget);
+    expect(find.textContaining('7'), findsWidgets);
+  });
+
   testWidgets('employee: a live-jobs refusal is explained and the profile keeps the server state', (t) async {
     final api = FakeApi([], team: [erlan])..updateError = const OrdersApiException(409, 'has_live_jobs');
     await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));

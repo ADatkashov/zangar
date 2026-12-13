@@ -93,7 +93,18 @@ class Order {
 }
 
 class Specialist {
-  const Specialist({required this.id, required this.name, required this.linked, required this.active, this.available = true});
+  const Specialist({
+    required this.id,
+    required this.name,
+    required this.linked,
+    required this.active,
+    this.available = true,
+    this.phone,
+    this.specialtyRu,
+    this.specialtyKk,
+    this.specialtyEn,
+    this.experienceYears,
+  });
   final String id;
   final String name;
 
@@ -103,6 +114,19 @@ class Specialist {
 
   /// On shift: only an active AND available specialist can be assigned new jobs.
   final bool available;
+
+  /// Partner-editable profile fields (all optional, null until filled in).
+  final String? phone;
+  final String? specialtyRu;
+  final String? specialtyKk;
+  final String? specialtyEn;
+  final int? experienceYears;
+
+  String? specialtyFor(String lang) => switch (lang) {
+        'kk' => specialtyKk ?? specialtyRu,
+        'en' => specialtyEn ?? specialtyRu,
+        _ => specialtyRu,
+      };
 }
 
 /// The customer's rating of a completed order. The wire carries no customer identity.

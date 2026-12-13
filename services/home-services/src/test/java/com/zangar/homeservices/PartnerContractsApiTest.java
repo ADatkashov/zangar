@@ -194,6 +194,38 @@ class PartnerContractsApiTest extends IntegrationBase {
         mvc.perform(get(stats).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
     }
 
+    @Test void partnerSpecialistProfileFieldsRoundTripAndStayScoped() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(50);
+        String created = mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(j.business(), "business"))
+                        .contentType("application/json")
+                        .content("{\"name\":\"Новый Мастер\",\"phone\":\"+77015550000\",\"specialtyRu\":\"Сантехник\",\"experienceYears\":7}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phone").value("+77015550000"))
+                .andExpect(jsonPath("$.specialtyRu").value("Сантехник"))
+                .andExpect(jsonPath("$.experienceYears").value(7))
+                .andReturn().getResponse().getContentAsString();
+        String specialistId = BookingApiTest.JSON.readTree(created).get("id").asString();
+        // a null optional field leaves the stored value unchanged
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/specialists/" + specialistId)
+                        .with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                        .content("{\"name\":\"Новый Мастер\",\"active\":true,\"available\":false,\"phone\":\"+77016660000\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").value("+77016660000"))
+                .andExpect(jsonPath("$.specialtyRu").value("Сантехник"))
+                .andExpect(jsonPath("$.experienceYears").value(7))
+                .andExpect(jsonPath("$.available").value(false));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/specialists/" + specialistId)
+                        .with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                        .content("{\"name\":\"Новый Мастер\",\"active\":true,\"available\":true,\"phone\":\"123\"}"))
+                .andExpect(status().isBadRequest());
+        JobFlow.Job other = f.jobAtArrived(47);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/specialists/" + specialistId)
+                        .with(BookingApiTest.as(other.business(), "business")).contentType("application/json")
+                        .content("{\"name\":\"Чужой\",\"active\":true,\"available\":true}"))
+                .andExpect(status().isNotFound());
+    }
+
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(56);

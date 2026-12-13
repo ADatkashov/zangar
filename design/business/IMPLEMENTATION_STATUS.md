@@ -159,14 +159,15 @@ free-text reason stays consumer-only until an owner privacy decision). Closed in
 1.36.0 (V26): B14 partner profile edit. B3 decline reasons landed in parallel (PR #247).
 Closed in API 1.37.0 except on-time percent: B11 specialist aggregates.
 Still open: B1 decision deadline, B2 customer contact privacy,
-B9 specialist profile fields, B10 per-specialist
-schedule, B13 employee invite. B8 half-closed in combined API 1.38.0 (booking counters only; views/conversion/revenue deliberately absent — never tracked server-side).
+B10 per-specialist schedule, B13 employee invite (incl. role semantics).
+B8 half-closed in combined API 1.38.0 (booking counters only; views/conversion/revenue deliberately absent — never tracked server-side).
+B9 closed except role/invite in combined API 1.39.0 (V27 phone; specialty/experience exposed).
 Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **103 passed, 2 skipped** (pre-existing skips), including 10 tests in
+- `flutter test`: **105 passed, 2 skipped** (pre-existing skips), including 10 tests in
   `test/mvp_batch_test.dart`, the services gallery load/delete cases in `services_test.dart`,
   and the company hub/edit cases in `company_profile_test.dart` (partner-profile fallback,
   edit-button callback, edit-screen save without legal fields).

@@ -164,13 +164,23 @@ public final class Dtos {
 
     public record LinkSpecialist(@NotBlank @Size(max = 128) String memberSubject) {}
 
-    public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available) {}
+    /** Partner-visible specialist: identity/link state plus the partner-editable profile fields (all optional, may be null). */
+    public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
+                                 String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears) {}
 
-    /** The partner adds a specialist by name; linking a login account stays with Control. */
-    public record PartnerCreateSpecialist(@NotBlank @Size(max = 120) String name) {}
+    /** The partner adds a specialist by name; linking a login account stays with Control. Profile fields are optional. */
+    public record PartnerCreateSpecialist(@NotBlank @Size(max = 120) String name,
+                                          @Pattern(regexp = "\\+[1-9][0-9]{7,14}") String phone,
+                                          @Size(max = 80) String specialtyRu, @Size(max = 80) String specialtyKk,
+                                          @Size(max = 80) String specialtyEn,
+                                          @Min(0) @Max(60) Integer experienceYears) {}
 
-    /** Full replacement of the editable fields. */
-    public record UpdateSpecialist(@NotBlank @Size(max = 120) String name, @NotNull Boolean active, @NotNull Boolean available) {}
+    /** Editable fields of a specialist. A null optional field leaves the stored value unchanged. */
+    public record UpdateSpecialist(@NotBlank @Size(max = 120) String name, @NotNull Boolean active, @NotNull Boolean available,
+                                   @Pattern(regexp = "\\+[1-9][0-9]{7,14}") String phone,
+                                   @Size(max = 80) String specialtyRu, @Size(max = 80) String specialtyKk,
+                                   @Size(max = 80) String specialtyEn,
+                                   @Min(0) @Max(60) Integer experienceYears) {}
 
     /** One working day; times are HH:mm in Asia/Almaty. */
     public record ScheduleDay(@NotNull @Min(1) @Max(7) Integer weekday,

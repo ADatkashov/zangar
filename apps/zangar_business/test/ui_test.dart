@@ -36,18 +36,48 @@ class FakeApi implements OrdersApi {
   }
 
   @override
-  Future<Specialist> addSpecialist(String name) async {
+  Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
     calls.add('addSpecialist:$name');
-    final sp = Specialist(id: 'sp-${team.length + 1}', name: name.trim(), linked: false, active: true);
+    final sp = Specialist(
+      id: 'sp-${team.length + 1}',
+      name: name.trim(),
+      linked: false,
+      active: true,
+      phone: phone,
+      specialtyRu: specialtyRu,
+      specialtyKk: specialtyKk,
+      specialtyEn: specialtyEn,
+      experienceYears: experienceYears,
+    );
     team = [...team, sp];
     return sp;
   }
 
   @override
-  Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available}) async {
+  Future<Specialist> updateSpecialist(String id,
+      {required String name,
+      required bool active,
+      required bool available,
+      String? phone,
+      String? specialtyRu,
+      String? specialtyKk,
+      String? specialtyEn,
+      int? experienceYears}) async {
     calls.add('updateSpecialist:$id:$name:$active:$available');
     if (updateError != null) throw updateError!;
-    final u = Specialist(id: id, name: name, linked: team.firstWhere((x) => x.id == id).linked, active: active, available: available);
+    final current = team.firstWhere((x) => x.id == id);
+    final u = Specialist(
+      id: id,
+      name: name,
+      linked: current.linked,
+      active: active,
+      available: available,
+      phone: phone ?? current.phone,
+      specialtyRu: specialtyRu ?? current.specialtyRu,
+      specialtyKk: specialtyKk ?? current.specialtyKk,
+      specialtyEn: specialtyEn ?? current.specialtyEn,
+      experienceYears: experienceYears ?? current.experienceYears,
+    );
     team = [for (final x in team) x.id == id ? u : x];
     return u;
   }

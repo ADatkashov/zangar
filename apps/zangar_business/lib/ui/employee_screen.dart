@@ -9,9 +9,10 @@ import 'queue_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 import 'team_screen.dart' show SpecialistForm;
 
-/// One specialist: the real server state, server-computed statistics, the ZANGAR Pro link,
-/// the specialist's orders and the employment actions. Phone, specialization and a personal
-/// schedule from the reference still have no partner contract.
+/// One specialist: the real server state, partner-editable profile fields (phone,
+/// specialization, experience), server-computed statistics, the ZANGAR Pro link, the
+/// specialist's orders and the employment actions. A personal schedule from the
+/// reference still has no partner contract (B10).
 class EmployeeScreen extends StatefulWidget {
   const EmployeeScreen({super.key, required this.api, required this.specialist});
 
@@ -205,6 +206,26 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_specialist.name, key: const Key('employee-name'), style: theme.textTheme.titleLarge),
+                      if (_specialist.phone != null) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Text(_specialist.phone!, key: const Key('employee-phone'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+                      ],
+                      if (_specialist.specialtyFor(s.lang) != null) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Text(
+                          _specialist.specialtyFor(s.lang)!,
+                          key: const Key('employee-specialty'),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+                        ),
+                      ],
+                      if (_specialist.experienceYears != null) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Text(
+                          '${s['specialistExperience']}: ${_specialist.experienceYears}',
+                          key: const Key('employee-experience'),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+                        ),
+                      ],
                       const SizedBox(height: ZSpace.sm),
                       Wrap(
                         spacing: ZSpace.sm,

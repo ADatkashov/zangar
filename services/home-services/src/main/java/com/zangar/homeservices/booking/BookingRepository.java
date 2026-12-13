@@ -586,13 +586,13 @@ class BookingRepository {
         return jdbc.sql("""
                 UPDATE specialist SET subject = :s
                 WHERE id = :id AND partner_id = :p AND subject IS NULL
-                RETURNING id, name, subject, active, available
+                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years
                 """).param("id", id).param("p", partnerId).param("s", subject)
                 .query(BookingRepository::specialistRow).optional();
     }
 
     Optional<SpecialistView> specialistLinkedTo(UUID partnerId, UUID id, String subject) {
-        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE id = :id AND partner_id = :p AND subject = :s")
+        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE id = :id AND partner_id = :p AND subject = :s")
                 .param("id", id).param("p", partnerId).param("s", subject)
                 .query(BookingRepository::specialistRow).optional();
     }
@@ -602,18 +602,31 @@ class BookingRepository {
     }
 
     UUID createSpecialist(UUID partnerId, String name, String subject) {
+        return createSpecialist(partnerId, name, subject, null, null, null, null, null);
+    }
+
+    UUID createSpecialist(UUID partnerId, String name, String subject, String phone,
+                          String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears) {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO specialist(id, partner_id, subject, name) VALUES (:id, :p, :s, :n)")
-                .param("id", id).param("p", partnerId).param("s", subject).param("n", name).update();
+        jdbc.sql("INSERT INTO specialist(id, partner_id, subject, name, phone, specialty_ru, specialty_kk, specialty_en, experience_years)"
+                        + " VALUES (:id, :p, :s, :n, :ph, :sr, :sk, :se, :ex)")
+                .param("id", id).param("p", partnerId).param("s", subject).param("n", name)
+                .param("ph", phone).param("sr", specialtyRu).param("sk", specialtyKk).param("se", specialtyEn).param("ex", experienceYears).update();
         return id;
     }
 
+    private static final String SPECIALIST_COLUMNS =
+            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years";
+
     private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
-        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("subject") != null, rs.getBoolean("active"), rs.getBoolean("available"));
+        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("subject") != null,
+                rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
+                rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
+                (Integer) rs.getObject("experience_years"));
     }
 
     List<SpecialistView> specialistsOf(UUID partnerId) {
-        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE partner_id = :p ORDER BY created_at, id")
+        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE partner_id = :p ORDER BY created_at, id")
                 .param("p", partnerId).query(BookingRepository::specialistRow).list();
     }
 
@@ -622,14 +635,22 @@ class BookingRepository {
                 .param("id", id).param("p", partnerId).query(Integer.class).single() > 0;
     }
 
-    /** Updates a specialist of this partner; false when the specialist is not the partner's. */
-    boolean updateSpecialist(UUID partnerId, UUID id, String name, boolean active, boolean available) {
-        return jdbc.sql("UPDATE specialist SET name = :n, active = :a, available = :v WHERE id = :id AND partner_id = :p")
-                .param("n", name).param("a", active).param("v", available).param("id", id).param("p", partnerId).update() == 1;
+    /** Updates a specialist of this partner; a null optional field leaves the stored value unchanged. False when not theirs. */
+    boolean updateSpecialist(UUID partnerId, UUID id, String name, boolean active, boolean available,
+                             String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears) {
+        return jdbc.sql("""
+                        UPDATE specialist SET name = :n, active = :a, available = :v,
+                          phone = coalesce(:ph, phone), specialty_ru = coalesce(:sr, specialty_ru),
+                          specialty_kk = coalesce(:sk, specialty_kk), specialty_en = coalesce(:se, specialty_en),
+                          experience_years = coalesce(:ex, experience_years)
+                        WHERE id = :id AND partner_id = :p""")
+                .param("n", name).param("a", active).param("v", available)
+                .param("ph", phone).param("sr", specialtyRu).param("sk", specialtyKk).param("se", specialtyEn).param("ex", experienceYears)
+                .param("id", id).param("p", partnerId).update() == 1;
     }
 
     Optional<SpecialistView> specialistOf(UUID partnerId, UUID id) {
-        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE id = :id AND partner_id = :p")
+        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE id = :id AND partner_id = :p")
                 .param("id", id).param("p", partnerId).query(BookingRepository::specialistRow).optional();
     }
 
@@ -661,9 +682,11 @@ class BookingRepository {
 
     /** The specialist row linked to a subject, active or not: the service distinguishes unlinked from deactivated. */
     Optional<SpecialistView> specialistViewOfSubject(String subject) {
-        return jdbc.sql("SELECT id, name, subject, active, available FROM specialist WHERE subject = :s")
+        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE subject = :s")
                 .param("s", subject).query((rs, n) -> new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), true,
-                        rs.getBoolean("active"), rs.getBoolean("available"))).optional();
+                        rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
+                        rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
+                        (Integer) rs.getObject("experience_years"))).optional();
     }
 
     String partnerNameOfSpecialist(UUID specialistId) {
