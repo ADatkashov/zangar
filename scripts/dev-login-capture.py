@@ -1129,14 +1129,13 @@ def _capture_client_guest_inner(package, output):
         tap(wait_for(package, lambda tree: tightest(tree, fragment), description, seconds))
 
     adb("shell", "cmd", "uimode", "night", "no")
-    # The signed-in captures switch the app locale after OTP; guests have no OTP step, so set it up front
-    # (run 49087296984 timed out matching Russian labels on the emulator's default locale).
-    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
+    # The app locale is set before launch in capture() (setting it after the process starts is ignored:
+    # run 49089405068 showed the welcome carousel in English). Accept either language here as a safety net.
     # Fresh installs first meet the welcome carousel (once per install): walk through it if present.
     # Wait for something renderable first: an empty early dump must not break the loop before the app draws.
     wait_for(
         package,
-        lambda tree: labelled(tree, {"Все услуги для вашего дома"}) is not None or labelled(tree, {"Главная"}) is not None,
+        lambda tree: labelled(tree, {"Все услуги для вашего дома", "All home services in one place"}) is not None or labelled(tree, {"Главная", "Home"}) is not None,
         "welcome carousel or guest shell",
         220,
     )
@@ -1188,6 +1187,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("wait-for-device")
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
+    if verify_guest:
+        # Before first launch: set-app-locales after the process starts is ignored (run 49089405068
+        # showed the welcome carousel in English and every Russian wait timed out).
+        adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
     if verify_guest:
         try:
