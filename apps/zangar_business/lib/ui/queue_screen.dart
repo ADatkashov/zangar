@@ -233,6 +233,8 @@ class _QueueScreenState extends State<QueueScreen> {
       context,
       specialists,
       assignedId: order.specialistId,
+      api: widget.api,
+      slot: order.slot,
     );
     if (!mounted || selected == null) return null;
     return widget.api.assign(order.id, selected.id);

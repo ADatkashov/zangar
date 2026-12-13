@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.41.0
+  version: 1.42.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -631,6 +631,27 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceStats'}}}}
         '403': {description: not_a_partner}
         '404': {description: service_not_found (also for another tenant's service)}
+  /api/v1/partner/specialists/{id}/schedule:
+    get:
+      operationId: getPartnerSpecialistSchedule
+      summary: Weekly working hours of an own specialist; empty days means no personal restriction (role business)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: specialist_not_found (also for another tenant's specialist)}
+    put:
+      operationId: replacePartnerSpecialistSchedule
+      summary: Replace the weekly hours of an own specialist as a whole (assignment gate only; slot grid unchanged)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: specialist_not_found}
+        '422': {description: invalid_schedule}
   /api/v1/partner/specialists/{id}/stats:
     get:
       operationId: getPartnerSpecialistStats

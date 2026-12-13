@@ -16,6 +16,8 @@ GRANT SELECT, INSERT, UPDATE ON user_notification_state TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON support_request TO :runtime_role;
 -- partner_schedule is configuration the partner replaces as a whole: DELETE is needed.
 GRANT SELECT, INSERT, UPDATE, DELETE ON partner_schedule TO :runtime_role;
+-- specialist_schedule likewise: per-specialist working hours replaced as a whole.
+GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_schedule TO :runtime_role;
 -- Client Home: cities and banners are configuration (no runtime writes beyond banner image keys); favourites are really deleted by their owner.
 GRANT SELECT ON city TO :runtime_role;
 REVOKE UPDATE ON home_banner FROM :runtime_role;

@@ -107,6 +107,18 @@ class BookingControllers {
         return service.serviceStats(jwt.getSubject(), id);
     }
 
+    @GetMapping("/partner/specialists/{id}/schedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Schedule specialistSchedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.specialistSchedule(jwt.getSubject(), id);
+    }
+
+    @PutMapping("/partner/specialists/{id}/schedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Schedule replaceSpecialistSchedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Schedule body) {
+        return service.replaceSpecialistSchedule(jwt.getSubject(), id, body);
+    }
+
     @GetMapping("/partner/specialists/{id}/stats")
     @PreAuthorize("hasAuthority('ROLE_business')")
     SpecialistStatsView specialistStats(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

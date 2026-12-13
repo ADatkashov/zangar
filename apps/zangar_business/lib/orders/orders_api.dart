@@ -36,6 +36,10 @@ abstract class OrdersApi {
   Future<List<WorkDay>> schedule();
   Future<List<WorkDay>> saveSchedule(List<WorkDay> days);
 
+  /// Weekly hours of one own specialist; empty = no personal restriction.
+  Future<List<WorkDay>> specialistSchedule(String specialistId);
+  Future<List<WorkDay>> saveSpecialistSchedule(String specialistId, List<WorkDay> days);
+
   /// Assigns or replaces the specialist.
   Future<Order> assign(String id, String specialistId);
 
@@ -185,6 +189,16 @@ class HttpOrdersApi implements OrdersApi {
   Future<List<WorkDay>> saveSchedule(List<WorkDay> days) async => _days(await _json(() => _req('PUT', '/api/v1/partner/schedule')
     ..headers['Content-Type'] = 'application/json'
     ..body = jsonEncode({'days': [for (final d in days) {'weekday': d.weekday, 'start': d.start, 'end': d.end}]})));
+
+  @override
+  Future<List<WorkDay>> specialistSchedule(String specialistId) async =>
+      _days(await _json(() => _req('GET', '/api/v1/partner/specialists/$specialistId/schedule')));
+
+  @override
+  Future<List<WorkDay>> saveSpecialistSchedule(String specialistId, List<WorkDay> days) async =>
+      _days(await _json(() => _req('PUT', '/api/v1/partner/specialists/$specialistId/schedule')
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode({'days': [for (final d in days) {'weekday': d.weekday, 'start': d.start, 'end': d.end}]})));
 
   @override
   Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment}) async {

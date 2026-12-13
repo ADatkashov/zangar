@@ -103,7 +103,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 39 | Specialist card | ref 49 | `ui/employee_screen.dart` | IMPLEMENTED (partial) | `GET/PUT /partner/specialists/{id}` + orders | `business_screens_test` | no phone/experience/rating (B9/B11) |
 | 40 | Edit specialist | ref 50 | form sheet from profile | IMPLEMENTED | `PUT /partner/specialists/{id}` | `ui_test` | name/shift/employment only |
 | 41 | Specializations / Pro linking status | refs 66–67 | linking card + activate confirmation | IMPLEMENTED (partial) | `linked` flag; Control links accounts | `business_screens_test` | Business never links/unlinks (Control-only by design) |
-| 42 | Specialist schedule / availability | refs 51, 65 | company schedule screen exists | BLOCKED | schedule is company-level | — | per-specialist schedule needs B10 |
+| 42 | Specialist schedule / availability | refs 51, 65 | `ui/specialist_schedule_screen.dart` + company schedule screen | IMPLEMENTED | `GET/PUT /partner/specialists/{id}/schedule` (API 1.42.0, V30 — B10 batch, pending deploy/capture) | `mvp_batch_test`, `PartnerContractsApiTest` | personal hours gate assignment only; slot grid unchanged |
 | 43 | Activate/deactivate specialist | refs 56, 67 | profile toggle + confirmations | IMPLEMENTED | `PUT /partner/specialists/{id}` | `business_screens_test` | server refuses with live jobs (`409 has_live_jobs`) |
 
 ## Section 6 — Schedule (plan 44–48 → company schedule, no dedicated refs)

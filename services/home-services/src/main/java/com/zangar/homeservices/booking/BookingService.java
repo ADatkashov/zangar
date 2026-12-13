@@ -360,6 +360,15 @@ public class BookingService {
         if (!repo.activeSpecialistOf(partner, specialistId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         }
+        // Personal weekly hours gate assignment only (the slot grid stays bookable by anyone);
+        // an out-of-schedule specialist is refused before any transition is attempted.
+        PartnerBookingView current = repo.partnerBooking(partner, id).orElse(null);
+        if (current != null) {
+            int slotMinutes = repo.offerForBooking(current.serviceId()).map(o -> o.slotMinutes()).orElse(60);
+            if (!repo.specialistWithinSchedule(specialistId, OffsetDateTime.parse(current.slot()), slotMinutes)) {
+                throw new ApiException(HttpStatus.CONFLICT, "specialist_not_available", "The specialist does not work at this time");
+            }
+        }
         try {
             move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, "assign", Set.of("confirmed", "assigned", "accepted"),
                     "assigned", specialistId, "Only a confirmed or assigned request can be assigned", repo.specialistName(specialistId).map(OrdersService::publicName).orElse(null));
@@ -416,18 +425,40 @@ public class BookingService {
 
     public Schedule schedule(String subject) { return new Schedule(repo.schedule(partner(subject))); }
 
-    @Transactional
-    public Schedule replaceSchedule(String subject, Schedule req) {
-        UUID partner = partner(subject);
+    private static void validateScheduleDays(List<ScheduleDay> days) {
         java.util.Set<Integer> seen = new java.util.HashSet<>();
-        for (ScheduleDay d : req.days()) {
+        for (ScheduleDay d : days) {
             if (!seen.add(d.weekday())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_schedule", "A weekday may appear once");
             if (!LocalTime.parse(d.end()).isAfter(LocalTime.parse(d.start()))) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_schedule", "The end must be after the start");
             }
         }
+    }
+
+    @Transactional
+    public Schedule replaceSchedule(String subject, Schedule req) {
+        UUID partner = partner(subject);
+        validateScheduleDays(req.days());
         repo.replaceSchedule(partner, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
         return new Schedule(repo.schedule(partner));
+    }
+
+    /** Weekly hours of one own specialist; empty means no personal restriction. Another tenant's specialist is a 404. */
+    public Schedule specialistSchedule(String subject, UUID specialistId) {
+        UUID partner = partner(subject);
+        repo.specialistOf(partner, specialistId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        return new Schedule(repo.specialistSchedule(specialistId));
+    }
+
+    @Transactional
+    public Schedule replaceSpecialistSchedule(String subject, UUID specialistId, Schedule req) {
+        UUID partner = partner(subject);
+        repo.specialistOf(partner, specialistId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        validateScheduleDays(req.days());
+        repo.replaceSpecialistSchedule(specialistId, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
+        return new Schedule(repo.specialistSchedule(specialistId));
     }
 
     // ---- pro (specialist; scope = the specialist row linked to the token subject) ----------------------------------

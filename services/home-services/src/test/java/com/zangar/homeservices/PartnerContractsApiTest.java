@@ -228,6 +228,63 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isNotFound());
     }
 
+    @Test void specialistScheduleGatesAssignmentButNotTheSlotGrid() throws Exception {
+        String uid = BookingApiTest.uid();
+        String biz = "biz-" + uid, proSub = "pro-" + uid, client = "c-" + uid;
+        UUID partner = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/control/partners")
+                        .with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"F " + biz + "\",\"memberSubject\":\"" + biz + "\"}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        UUID specialist = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/control/partners/" + partner + "/specialists")
+                        .with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"Расписание Мастер\",\"memberSubject\":\"" + proSub + "\"}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                                + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"13:00\",\"slotMinutes\":60}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        String slot = BookingApiTest.slot(44, 10);
+        int slotWeekday = java.time.LocalDate.parse(slot.substring(0, 10)).getDayOfWeek().getValue();
+        UUID booking = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")
+                        .with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid).contentType("application/json")
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + slot + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + booking + "/confirm").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk());
+        String schedulePath = "/api/v1/partner/specialists/" + specialist + "/schedule";
+        // empty schedule: no personal restriction yet (covered by the assign below after a window is set)
+        mvc.perform(get(schedulePath).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days.length()").value(0));
+        int otherWeekday = slotWeekday % 7 + 1;
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(schedulePath)
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"days\":[{\"weekday\":" + otherWeekday + ",\"start\":\"09:00\",\"end\":\"18:00\"}]}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/partner/booking-requests/" + booking + "/assign")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"specialistId\":\"" + specialist + "\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("specialist_not_available"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(schedulePath)
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"days\":[{\"weekday\":" + slotWeekday + ",\"start\":\"09:00\",\"end\":\"18:00\"}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days[0].weekday").value(slotWeekday));
+        mvc.perform(post("/api/v1/partner/booking-requests/" + booking + "/assign")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"specialistId\":\"" + specialist + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("assigned"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(schedulePath)
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"days\":[{\"weekday\":" + slotWeekday + ",\"start\":\"18:00\",\"end\":\"09:00\"}]}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_schedule"));
+        String otherBiz = "biz-" + BookingApiTest.uid();
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"Other " + otherBiz + "\",\"memberSubject\":\"" + otherBiz + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get(schedulePath).with(BookingApiTest.as(otherBiz, "business"))).andExpect(status().isNotFound());
+        mvc.perform(get(schedulePath).with(BookingApiTest.as(client, "consumer"))).andExpect(status().isForbidden());
+    }
+
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(56);
