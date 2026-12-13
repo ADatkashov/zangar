@@ -40,6 +40,8 @@ class Order {
     this.cancelledBy,
     this.latitude,
     this.longitude,
+    this.decisionDeadline,
+    this.cancelReasonCategory,
   });
 
   final String id;
@@ -80,6 +82,14 @@ class Order {
   /// customer did not pin a point. Shown as a map in the order detail when present.
   final double? latitude;
   final double? longitude;
+
+  /// Server decision deadline while pending (creation + 30 minutes, B1); null on older servers
+  /// and once decided. The countdown is display-only — the server auto-declines past it.
+  final DateTime? decisionDeadline;
+
+  /// Structured cancellation category (B5), the only cancellation reason the partner side may see;
+  /// the consumer's free text never reaches this app. Null until cancelled without a category.
+  final String? cancelReasonCategory;
 
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 

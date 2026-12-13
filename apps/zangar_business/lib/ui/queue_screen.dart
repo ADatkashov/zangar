@@ -34,6 +34,46 @@ String? priceText(Strings s, Order order) {
   };
 }
 
+/// Structured cancellation category (B5): the only cancellation reason the partner side may see.
+String? cancelCategoryLabel(Strings s, Order order) {
+  final category = order.cancelReasonCategory;
+  if (category == null) return null;
+  final label = s['cancelCategory_$category'];
+  return '${s['cancelCategoryTitle']}: $label';
+}
+
+/// Countdown to the server decision deadline (B1), computed at build time and refreshed whenever
+/// the list reloads (pull-to-refresh / tab switch). Display only: the server auto-declines past
+/// the deadline regardless of this label.
+class DecisionDeadlineLabel extends StatelessWidget {
+  const DecisionDeadlineLabel({super.key, required this.deadline});
+  final DateTime deadline;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final remaining = deadline.difference(DateTime.now());
+    final expired = remaining.isNegative || remaining == Duration.zero;
+    final colors = ZangarColors.of(context);
+    final urgent = !expired && remaining <= const Duration(minutes: 5);
+    final String text;
+    if (expired) {
+      text = s['decisionExpired'];
+    } else {
+      final mm = remaining.inMinutes.toString().padLeft(2, '0');
+      final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
+      text = '${s['decisionRemaining']} $mm:$ss';
+    }
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: expired || urgent ? colors.danger : colors.muted,
+          ),
+    );
+  }
+}
+
 /// Who cancelled the order, as the server's actor role. The consumer's free-text reason is never shown here.
 String cancelledByLabel(Strings s, Order order) => switch (order.cancelledBy) {
       'consumer' => s['cancelledByConsumer'],
@@ -57,6 +97,7 @@ String eventActionLabel(Strings s, String action) => switch (action) {
       'confirm' => s['ntf_confirm'],
       'decline' => s['ntf_decline'],
       'cancel' => s['ntf_cancel'],
+      'auto_decline' => s['ntf_auto_decline'],
       'assign' => s['ntf_assign'],
       'accept' => s['ntf_accept'],
       'depart' => s['ntf_depart'],
@@ -441,6 +482,13 @@ class _QueueScreenState extends State<QueueScreen> {
             icon: Icons.schedule,
             value: formatWhen(s.lang, order.slot),
           ),
+          if (order.canDecide && order.decisionDeadline != null) ...[
+            const SizedBox(height: ZSpace.xs),
+            DecisionDeadlineLabel(
+              key: Key('order-decision-deadline-${order.id}'),
+              deadline: order.decisionDeadline!,
+            ),
+          ],
           const SizedBox(height: ZSpace.xs),
           _QueueFact(icon: Icons.location_on_outlined, value: order.address),
           if (priceText(s, order) != null) ...[
@@ -453,6 +501,14 @@ class _QueueScreenState extends State<QueueScreen> {
               cancelledByLabel(s, order),
               key: Key('order-cancelled-by-${order.id}'),
               style: TextStyle(color: colors.danger),
+            ),
+          ],
+          if (cancelCategoryLabel(s, order) != null) ...[
+            const SizedBox(height: ZSpace.xs),
+            Text(
+              cancelCategoryLabel(s, order)!,
+              key: Key('order-cancel-category-${order.id}'),
+              style: TextStyle(color: colors.muted),
             ),
           ],
           if (order.specialistName != null) ...[

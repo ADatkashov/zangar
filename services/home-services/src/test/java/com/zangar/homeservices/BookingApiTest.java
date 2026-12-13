@@ -66,6 +66,9 @@ class BookingApiTest extends IntegrationBase {
         String sub = "biz-" + uid();
         mvc.perform(post("/api/v1/control/partners").with(control()).contentType("application/json")
                 .content("{\"name\":\"Master " + sub + "\",\"memberSubject\":\"" + sub + "\"}")).andExpect(status().isCreated());
+        // A bookable slot needs an available specialist (B10 availability): seed one on-shift master.
+        mvc.perform(post("/api/v1/partner/specialists").with(as(sub, "business")).contentType("application/json")
+                .content("{\"name\":\"Мастер " + sub + "\"}")).andExpect(status().isCreated());
         return sub;
     }
 

@@ -33,6 +33,8 @@ class BookingRepository {
 
     static String iso(Instant t) { return iso(t.atOffset(java.time.ZoneOffset.UTC)); }
 
+    static String isoOrNull(OffsetDateTime t) { return t == null ? null : iso(t); }
+
     record Offer(UUID id, UUID partnerId, String title, int slotMinutes, LocalTime workStart, LocalTime workEnd,
                  String city, String priceType, int priceFrom, String currency, String imageKey) {}
 
@@ -230,7 +232,7 @@ class BookingRepository {
             SELECT b.id, b.status, b.offer_id, o.title, b.slot_start, b.street, b.apartment, b.note, b.created_at, b.updated_at,
                    b.partner_id, b.consumer_subject, b.idempotency_key, b.version, b.specialist_id, sp.name AS specialist_name,
                    b.order_number, b.urgent, b.materials_needed, b.price_type, b.price_from, b.currency, b.latitude, b.longitude,
-                   b.entrance, b.floor, b.address_comment,
+                   b.entrance, b.floor, b.address_comment, b.decision_deadline_at, b.cancel_reason_category,
                    (SELECT count(*) FROM order_photo ph WHERE ph.booking_id = b.id AND ph.status = 'uploaded') AS photo_count
             FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
             LEFT JOIN specialist sp ON sp.id = b.specialist_id""";
@@ -246,22 +248,24 @@ class BookingRepository {
                 rs.getString("order_number"), rs.getBoolean("urgent"), rs.getBoolean("materials_needed"), rs.getString("price_type"),
                 (Integer) rs.getObject("price_from"), rs.getString("currency"), (Double) rs.getObject("latitude"),
                 (Double) rs.getObject("longitude"), rs.getString("entrance"), rs.getString("floor"), rs.getString("address_comment"),
-                rs.getInt("photo_count"), null);
+                rs.getInt("photo_count"), null,
+                isoOrNull(rs.getObject("decision_deadline_at", OffsetDateTime.class)), rs.getString("cancel_reason_category"));
         return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"),
                 rs.getObject("specialist_id", UUID.class));
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
-    UUID insertBooking(Offer offer, String consumer, Instant slot, CreateBooking b, String key) {
+    UUID insertBooking(Offer offer, String consumer, Instant slot, CreateBooking b, String key, Instant decisionDeadline) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO booking_request(id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, note, status, idempotency_key,
-                    urgent, materials_needed, price_type, price_from, currency, latitude, longitude, entrance, floor, address_comment)
+                    urgent, materials_needed, price_type, price_from, currency, latitude, longitude, entrance, floor, address_comment, decision_deadline_at)
                 VALUES (:id, :offer, :partner, :c, :slot, :street, :apt, :note, 'pending', :key,
-                    :urgent, :materials, :ptype, :pfrom, :cur, :lat, :lon, :ent, :floor, :acomment)""")
+                    :urgent, :materials, :ptype, :pfrom, :cur, :lat, :lon, :ent, :floor, :acomment, :deadline)""")
                 .param("id", id).param("offer", offer.id()).param("partner", offer.partnerId()).param("c", consumer)
                 .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("street", b.street().strip()).param("apt", b.apartment().strip())
                 .param("note", blankToNull(b.note())).param("key", key)
+                .param("deadline", decisionDeadline.atOffset(java.time.ZoneOffset.UTC))
                 .param("urgent", Boolean.TRUE.equals(b.urgent())).param("materials", Boolean.TRUE.equals(b.materialsNeeded()))
                 .param("ptype", offer.priceType()).param("pfrom", offer.priceFrom()).param("cur", offer.currency())
                 .param("lat", b.latitude()).param("lon", b.longitude()).param("ent", blankToNull(b.entrance()))
@@ -379,7 +383,8 @@ class BookingRepository {
         return new PartnerBookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(),
                 v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(),
-                v.priceType(), v.priceFrom(), v.currency(), cancelledBy, v.latitude(), v.longitude());
+                v.priceType(), v.priceFrom(), v.currency(), cancelledBy, v.latitude(), v.longitude(),
+                v.decisionDeadline(), v.cancelReasonCategory());
     }
 
     /** Actor role of the latest cancellation event per booking, for the rows that were cancelled. */
@@ -702,6 +707,62 @@ class BookingRepository {
                 .param("s", specialistId).param("w", weekday).param("from", from).param("to", to).query(Boolean.class).single();
     }
 
+    /**
+     * Whether at least one specialist of the partner can actually take a job at [slotStart]:
+     * active, on shift, personal weekly hours covering the whole slot (no rows = unrestricted),
+     * and no overlapping live job already assigned to them. [excludeBooking] frees the rescheduling
+     * booking's own specialist. This is availability, not a reservation: unassigned pending
+     * requests deliberately do not block a specialist for other offers.
+     */
+    boolean slotHasAvailableSpecialist(UUID partnerId, Instant slotStart, int slotMinutes, UUID excludeBooking) {
+        var start = slotStart.atOffset(java.time.ZoneOffset.UTC);
+        var end = slotStart.plusSeconds(slotMinutes * 60L).atOffset(java.time.ZoneOffset.UTC);
+        return jdbc.sql("""
+                        SELECT EXISTS (
+                          SELECT 1 FROM specialist s
+                          WHERE s.partner_id = :p AND s.active AND s.available
+                          AND (NOT EXISTS (SELECT 1 FROM specialist_schedule ss0 WHERE ss0.specialist_id = s.id)
+                               OR EXISTS (SELECT 1 FROM specialist_schedule ss
+                                          WHERE ss.specialist_id = s.id
+                                            AND ss.weekday = CAST(EXTRACT(ISODOW FROM (:start AT TIME ZONE 'Asia/Almaty')) AS smallint)
+                                            AND ss.start_time <= CAST(:start AT TIME ZONE 'Asia/Almaty' AS time)
+                                            AND CAST(:start AT TIME ZONE 'Asia/Almaty' AS time) + (:mins || ' minutes')::interval <= ss.end_time))
+                          AND NOT EXISTS (SELECT 1 FROM booking_request b2 JOIN service_offer o2 ON o2.id = b2.offer_id
+                                          WHERE b2.specialist_id = s.id AND b2.id <> :x
+                                            AND b2.status IN ('assigned','accepted','en_route','arrived','in_progress')
+                                            AND b2.slot_start < :end
+                                            AND :start < b2.slot_start + (o2.slot_minutes || ' minutes')::interval))""")
+                .param("p", partnerId).param("start", start).param("end", end).param("mins", slotMinutes)
+                .param("x", excludeBooking == null ? new UUID(0, 0) : excludeBooking)
+                .query(Boolean.class).single();
+    }
+
+    /** Stores the structured cancellation category on the row (B5); the free text never lands here. */
+    void setCancelReasonCategory(UUID bookingId, String category) {
+        jdbc.sql("UPDATE booking_request SET cancel_reason_category = :c WHERE id = :id")
+                .param("c", category).param("id", bookingId).update();
+    }
+
+    /** Pending requests past their decision deadline, oldest first; [partnerId]/[consumer] narrow the sweep. */
+    List<UUID> duePendingIds(Instant now, UUID partnerId, String consumer, int limit) {
+        return jdbc.sql("""
+                        SELECT id FROM booking_request
+                        WHERE status = 'pending' AND decision_deadline_at IS NOT NULL AND decision_deadline_at <= :now
+                          AND (CAST(:p AS uuid) IS NULL OR partner_id = :p)
+                          AND (CAST(:c AS text) IS NULL OR consumer_subject = :c)
+                        ORDER BY decision_deadline_at, id LIMIT :n""")
+                .param("now", now.atOffset(java.time.ZoneOffset.UTC)).param("p", partnerId).param("c", consumer).param("n", limit)
+                .query(UUID.class).list();
+    }
+
+    /** CAS expiry of one pending request (the sweeper and the lazy paths race on this single UPDATE). */
+    boolean expirePending(UUID id, Instant now) {
+        return jdbc.sql("""
+                        UPDATE booking_request SET status = 'declined', version = version + 1, updated_at = current_timestamp
+                        WHERE id = :id AND status = 'pending' AND decision_deadline_at IS NOT NULL AND decision_deadline_at <= :now""")
+                .param("id", id).param("now", now.atOffset(java.time.ZoneOffset.UTC)).update() == 1;
+    }
+
     void replaceSchedule(UUID partnerId, List<ScheduleDay> days) {
         jdbc.sql("DELETE FROM partner_schedule WHERE partner_id = :p").param("p", partnerId).update();
         for (ScheduleDay d : days) {
@@ -784,7 +845,7 @@ class BookingRepository {
     private static ProJobView proView(Row r) {
         BookingView v = r.view();
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
-                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude());
+                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory());
     }
 
     /** The partner that employs the specialist (for read-only schedule lookups). */

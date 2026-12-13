@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.42.0
+  version: 1.43.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -549,7 +549,7 @@ paths:
   /api/v1/services/{id}/slots:
     get:
       operationId: listSlots
-      summary: Every grid slot of a day (Asia/Almaty); busy and past slots have available=false
+      summary: Every grid slot of a day (Asia/Almaty); past, busy and unstaffable slots (no active on-shift specialist whose hours cover the slot and who is free then) have available=false
       parameters:
         - {$ref: '#/components/parameters/Id'}
         - {name: date, in: query, required: true, schema: {type: string, format: date}}
@@ -563,7 +563,7 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/BookingRequest'}}}}}
     post:
       operationId: createBookingRequest
-      summary: Creates a pending request. Idempotent per (caller, Idempotency-Key).
+      summary: Creates a pending request with a server decision deadline 30 minutes out (auto-declined by the system past it). Idempotent per (caller, Idempotency-Key).
       parameters:
         - {name: Idempotency-Key, in: header, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8,64}$'}}
       requestBody:
@@ -574,7 +574,7 @@ paths:
         '200': {description: Replay of an earlier request with the same key, content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
         '400': {description: validation_failed | idempotency_key_required}
         '404': {description: service_not_found}
-        '409': {description: slot_taken}
+        '409': {description: slot_taken | no_specialist_available}
         '422': {description: invalid_slot | idempotency_key_reused}
   /api/v1/booking-requests/{id}:
     get:
@@ -686,7 +686,7 @@ paths:
       responses:
         '200': {description: status confirmed, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: booking_not_found (also for another tenant's request)}
-        '409': {description: invalid_state (only pending can be decided)}
+        '409': {description: invalid_state (only pending can be decided) | decision_deadline_expired}
   /api/v1/partner/booking-requests/{id}/decline:
     post:
       operationId: declineBookingRequest
@@ -698,7 +698,7 @@ paths:
       responses:
         '200': {description: status declined, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: booking_not_found}
-        '409': {description: invalid_state}
+        '409': {description: invalid_state | decision_deadline_expired}
   /api/v1/partner/services:
     get:
       operationId: listPartnerServices
@@ -767,7 +767,7 @@ paths:
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
-        '409': {description: "invalid_state | slot_taken | specialist_busy"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
         '422': {description: "invalid_slot"}
   /api/v1/booking-requests/{id}/events:
     get:
@@ -799,13 +799,16 @@ paths:
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
-        '409': {description: "invalid_state | slot_taken | specialist_busy"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
         '422': {description: "invalid_slot"}
   /api/v1/partner/booking-requests/{id}/cancel:
     post:
       operationId: partnerCancelBookingRequest
-      summary: Business cancels until the specialist has arrived
+      summary: Business cancels until the specialist has arrived; optional structured cancellation category
       parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: false
+        content: {application/json: {schema: {$ref: '#/components/schemas/CancelOrder'}}}
       responses:
         '200': {description: "cancelled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
@@ -2866,6 +2869,8 @@ components:
         addressComment: {type: [string, 'null']}
         photoCount: {type: integer, description: Uploaded problem photos}
         serviceImageUrl: {type: [string, 'null'], description: Short-lived read URL of the service cover}
+        decisionDeadline: {type: [string, 'null'], format: date-time, description: Server decision deadline while pending (creation + 30 minutes); a still-pending request past it is auto-declined by the system}
+        cancelReasonCategory: {type: [string, 'null'], enum: [changed_plans, wrong_time_or_address, price, specialist_request, no_longer_needed, other, null], description: Structured cancellation category (the free-text reason stays visible only to the customer)}
     PartnerBookingRequest:
       type: object
       description: Same as BookingRequest without updatedAt and without any consumer identity.
@@ -2891,6 +2896,8 @@ components:
         priceFrom: {type: [integer, 'null'], description: Server price snapshot amount in tenge as stored at creation}
         currency: {type: [string, 'null']}
         cancelledBy: {type: [string, 'null'], enum: [consumer, business, pro, control, 'null'], description: Actor role of the cancellation event; the consumer free-text reason is never exposed to the partner}
+        decisionDeadline: {type: [string, 'null'], format: date-time, description: Pending requests must be decided by this instant (creation + 30 minutes); past it the system auto-declines and late decisions fail 409 decision_deadline_expired}
+        cancelReasonCategory: {type: [string, 'null'], enum: [changed_plans, wrong_time_or_address, price, specialist_request, no_longer_needed, other, null], description: Structured cancellation category; the consumer free-text reason is never exposed to the partner}
         latitude: {type: [number, 'null'], description: Customer point latitude as stored at creation (city-box checked); pair with longitude}
         longitude: {type: [number, 'null'], description: Customer point longitude as stored at creation (city-box checked); pair with latitude}
     PartnerEvent:
@@ -3047,6 +3054,7 @@ components:
         problemPhotoCount: {type: integer}
         latitude: {type: [number, 'null'], description: Customer-supplied map point latitude, when present}
         longitude: {type: [number, 'null'], description: Customer-supplied map point longitude, when present}
+        cancelReasonCategory: {type: [string, 'null'], enum: [changed_plans, wrong_time_or_address, price, specialist_request, no_longer_needed, other, null], description: Structured cancellation category; the consumer free-text reason is never exposed to the specialist}
     ProMe:
       type: object
       description: The calling specialist's profile, resolved server-side from the token subject.
@@ -3289,7 +3297,8 @@ components:
     CancelOrder:
       type: object
       properties:
-        reason: {type: string, maxLength: 300}
+        reason: {type: string, maxLength: 300, description: Free text; visible only to the other side's customer and Control, never to the partner or the specialist}
+        category: {type: string, enum: [changed_plans, wrong_time_or_address, price, specialist_request, no_longer_needed, other], description: Structured cancellation category visible to the partner and the specialist; free text without a category reads as other}
     OrderMaster:
       type: object
       required: [name, verified, reviewCount]

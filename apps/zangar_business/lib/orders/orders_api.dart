@@ -375,6 +375,8 @@ class HttpOrdersApi implements OrdersApi {
         cancelledBy: j['cancelledBy'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),
         longitude: (j['longitude'] as num?)?.toDouble(),
+        decisionDeadline: j['decisionDeadline'] == null ? null : _wall(j['decisionDeadline'] as String),
+        cancelReasonCategory: j['cancelReasonCategory'] as String?,
       );
 
   static OrderStatus _status(String s) => switch (s) {

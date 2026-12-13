@@ -9,7 +9,7 @@ import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'history_section.dart';
 import 'reschedule_sheet.dart';
-import 'queue_screen.dart' show cancelledByLabel, kindOf, priceText, statusLabel;
+import 'queue_screen.dart' show DecisionDeadlineLabel, cancelCategoryLabel, cancelledByLabel, kindOf, priceText, statusLabel;
 import 'specialist_picker.dart';
 import 'strings.dart';
 
@@ -205,9 +205,17 @@ class _OrderScreenState extends State<OrderScreen> {
                   const SizedBox(height: ZSpace.sm),
                   _OrderFact(key: const Key('order-price'), icon: Icons.payments_outlined, value: priceText(s, _order)!),
                 ],
+                if (_order.canDecide && _order.decisionDeadline != null) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  DecisionDeadlineLabel(key: const Key('order-decision-deadline'), deadline: _order.decisionDeadline!),
+                ],
                 if (_order.cancelledBy != null) ...[
                   const SizedBox(height: ZSpace.sm),
                   _OrderFact(key: const Key('order-cancelled-by'), icon: Icons.cancel_outlined, value: cancelledByLabel(s, _order)),
+                ],
+                if (cancelCategoryLabel(s, _order) != null) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _OrderFact(key: const Key('order-cancel-category'), icon: Icons.label_outline, value: cancelCategoryLabel(s, _order)!),
                 ],
                 if (_order.latitude != null && _order.longitude != null) ...[
                   const SizedBox(height: ZSpace.md),
