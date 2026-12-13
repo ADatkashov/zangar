@@ -37,6 +37,15 @@ public class PaymentsService {
                                  int refundedTenge, int partnerPayableTenge, int platformCommissionTenge,
                                  List<SettlementEntryView> entries) {}
 
+    /**
+     * Partner finance summary over the settlement ledger the service itself wrote: payable legs minus
+     * clawback legs (refunds). "Today" is the Asia/Almaty calendar day of the leg (the business timezone
+     * the slot grid already uses). Simulated accounting only until a real PSP settles for real (see
+     * PAYMENTS.md); the amounts are always sums over stored legs, never client-supplied.
+     */
+    public record PartnerFinanceView(String currency, long todayRevenueTenge, long totalPayableTenge,
+                                     long succeededPayments, long refundedTenge) {}
+
     private record IntentRow(UUID id, UUID orderId, String consumer, String provider, String providerRef,
                              int amount, int commission, int refunded, String status, String currency, String idempotencyKey) {}
 
@@ -402,6 +411,34 @@ public class PaymentsService {
         }
         return new SettlementView(in.id(), in.status(), in.provider(), in.amount(), in.commission(), in.refunded(),
                 payable, commission, entries);
+    }
+
+    // ---- partner finance summary -----------------------------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public PartnerFinanceView partnerFinance(String subject) {
+        UUID partnerId = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s")
+                .param("s", subject).query(UUID.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        record Row(long todayPayable, long todayClawback, long totalPayable, long totalClawback, long payments) {}
+        Row row = jdbc.sql("""
+                        SELECT
+                          COALESCE(SUM(amount_tenge) FILTER (WHERE kind = 'partner_payable'
+                            AND (created_at AT TIME ZONE 'Asia/Almaty')::date
+                                = (now() AT TIME ZONE 'Asia/Almaty')::date), 0) AS today_payable,
+                          COALESCE(SUM(amount_tenge) FILTER (WHERE kind = 'partner_clawback'
+                            AND (created_at AT TIME ZONE 'Asia/Almaty')::date
+                                = (now() AT TIME ZONE 'Asia/Almaty')::date), 0) AS today_clawback,
+                          COALESCE(SUM(amount_tenge) FILTER (WHERE kind = 'partner_payable'), 0) AS total_payable,
+                          COALESCE(SUM(amount_tenge) FILTER (WHERE kind = 'partner_clawback'), 0) AS total_clawback,
+                          COUNT(*) FILTER (WHERE kind = 'partner_payable') AS payments
+                        FROM payment_settlement WHERE partner_id = :p
+                        """)
+                .param("p", partnerId)
+                .query((rs, n) -> new Row(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)))
+                .optional().orElseThrow();
+        return new PartnerFinanceView("KZT", row.todayPayable() - row.todayClawback(),
+                row.totalPayable() - row.totalClawback(), row.payments(), row.totalClawback());
     }
 
     // ---- signed provider webhooks ------------------------------------------------------------------------------------

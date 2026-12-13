@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.43.0
+  version: 1.44.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -661,6 +661,13 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SpecialistStats'}}}}
         '403': {description: not_a_partner}
         '404': {description: specialist_not_found (also for another tenant's specialist)}
+  /api/v1/partner/finance/summary:
+    get:
+      operationId: getPartnerFinanceSummary
+      summary: Finance summary of the caller's own company over its settlement legs (role business; tenant resolved server-side). Today revenue is the Asia/Almaty day's payable minus clawback legs; amounts are simulated-ledger sums until a real PSP settles.
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerFinanceView'}}}}
+        '403': {description: not_a_partner}
   /api/v1/partner/profile:
     get:
       operationId: getPartnerProfile
@@ -2652,6 +2659,15 @@ components:
         partnerPayableTenge: {type: integer, description: "Net simulated payable to the partner (payable minus clawbacks)"}
         platformCommissionTenge: {type: integer, description: "Net simulated platform commission"}
         entries: {type: array, items: {$ref: '#/components/schemas/PaymentSettlementEntryView'}}
+    PartnerFinanceView:
+      type: object
+      required: [currency, todayRevenueTenge, totalPayableTenge, succeededPayments, refundedTenge]
+      properties:
+        currency: {type: string, example: KZT}
+        todayRevenueTenge: {type: integer, description: "Asia/Almaty today's payable legs minus clawback legs for this partner"}
+        totalPayableTenge: {type: integer, description: "All-time payable legs minus clawback legs for this partner"}
+        succeededPayments: {type: integer, description: "Number of partner_payable legs (one per succeeded payment)"}
+        refundedTenge: {type: integer, description: "All-time clawback legs (refunds) for this partner"}
     PaymentWebhookInput:
       type: object
       required: [eventId, type, providerRef]

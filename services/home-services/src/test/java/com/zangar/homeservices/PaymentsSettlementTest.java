@@ -100,4 +100,41 @@ class PaymentsSettlementTest extends IntegrationBase {
         // Commission is not refunded under the current contract (see PAYMENTS.md).
         assertThat(after.get("platformCommissionTenge").asInt()).isEqualTo(1500);
     }
+
+    @Test void partnerFinanceSummarySumsOwnSettlementLegsOnly() throws Exception {
+        JobFlow.Job j = completedConfirmed(42);
+        JsonNode intent = body(mvc.perform(post("/api/v1/me/orders/" + j.id() + "/payment-intents")
+                        .with(BookingApiTest.as(j.client(), "consumer")).header("Idempotency-Key", "finance-1"))
+                .andExpect(status().isCreated()).andReturn());
+        mvc.perform(post("/api/v1/me/payments/" + intent.get("id").asString() + "/confirm")
+                        .with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content("{}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("succeeded"));
+
+        // The fulfilling company sees its own ledger sums; "today" is the Asia/Almaty day of the legs.
+        JsonNode own = body(mvc.perform(get("/api/v1/partner/finance/summary")
+                        .with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(own.get("currency").asString()).isEqualTo("KZT");
+        assertThat(own.get("todayRevenueTenge").asLong()).isEqualTo(15000);
+        assertThat(own.get("totalPayableTenge").asLong()).isEqualTo(15000);
+        assertThat(own.get("succeededPayments").asLong()).isEqualTo(1);
+        assertThat(own.get("refundedTenge").asLong()).isEqualTo(0);
+
+        // Another company never sees this partner's money.
+        JobFlow.Job other = new JobFlow(mvc).jobAtArrived(43);
+        JsonNode theirs = body(mvc.perform(get("/api/v1/partner/finance/summary")
+                        .with(BookingApiTest.as(other.business(), "business")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(theirs.get("todayRevenueTenge").asLong()).isEqualTo(0);
+        assertThat(theirs.get("totalPayableTenge").asLong()).isEqualTo(0);
+        assertThat(theirs.get("succeededPayments").asLong()).isEqualTo(0);
+
+        // A business-role token without a linked company is refused, and a consumer is refused by role.
+        mvc.perform(get("/api/v1/partner/finance/summary")
+                        .with(BookingApiTest.as("finance-outsider", "business")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
+        mvc.perform(get("/api/v1/partner/finance/summary")
+                        .with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isForbidden());
+    }
 }

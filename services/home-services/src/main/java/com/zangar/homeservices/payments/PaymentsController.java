@@ -93,6 +93,13 @@ class PaymentsController {
         service.deleteMethod(jwt.getSubject(), id);
     }
 
+    /** The caller's own company finance over its settlement legs (today + all time); tenant resolved server-side. */
+    @GetMapping("/partner/finance/summary")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PaymentsService.PartnerFinanceView partnerFinance(@AuthenticationPrincipal Jwt jwt) {
+        return service.partnerFinance(jwt.getSubject());
+    }
+
     @PostMapping("/control/payments/{intentId}/refund")
     @PreAuthorize("hasAuthority('ROLE_control')")
     IntentView refund(@PathVariable UUID intentId, @Valid @RequestBody(required = false) RefundInput in) {
