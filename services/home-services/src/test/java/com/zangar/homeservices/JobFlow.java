@@ -34,7 +34,7 @@ final class JobFlow {
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         UUID id = UUID.fromString(body(mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid)
                 .contentType("application/json").content("""
-                        {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","note":"x"}""".formatted(offer, BookingApiTest.slot(day, 10))))
+                        {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","note":"x","latitude":43.24,"longitude":76.89}""".formatted(offer, BookingApiTest.slot(day, 10))))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/confirm").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
         mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/assign").with(BookingApiTest.as(biz, "business")).contentType("application/json")

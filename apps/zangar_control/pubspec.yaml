@@ -46,6 +46,12 @@ dependencies:
     path: ../../packages/zangar_phone_signin
   flutter_localizations:
     sdk: flutter
+  # Owner's KUNDE Maps Flutter SDK (separate repo, ADR-010): order-location map over self-hosted PMTiles.
+  kunde_maps_sdk:
+    git:
+      url: https://github.com/ADatkashov/kunde-maps.git
+      path: packages/kunde_maps_sdk
+      ref: 74afd2fce8e444e39764e87700a377943a94eb12
 
 dev_dependencies:
   flutter_test:

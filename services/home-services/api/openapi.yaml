@@ -3127,6 +3127,8 @@ components:
         street: {type: string}
         apartment: {type: string}
         createdAt: {type: string, format: date-time}
+        latitude: {type: [number, 'null'], description: Customer-supplied map point latitude, when present}
+        longitude: {type: [number, 'null'], description: Customer-supplied map point longitude, when present}
     AuditEntry:
       type: object
       required: [id, action, actorRole, actorSubject, toStatus, at]
