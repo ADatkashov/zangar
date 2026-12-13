@@ -6,6 +6,7 @@ import '../orders/orders_api.dart';
 import 'employee_screen.dart';
 import 'schedule_screen.dart';
 import 'strings.dart';
+import 'team_stats_screen.dart';
 
 /// The company's specialists. The partner adds a specialist, renames, switches the shift and ends the employment; the server enforces the
 /// rules (e.g. no deactivation with live jobs). Linking a login account stays with ZANGAR.
@@ -61,6 +62,12 @@ class _TeamScreenState extends State<TeamScreen> {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s['team']), actions: [
+        IconButton(
+          key: const Key('open-team-stats'),
+          tooltip: s['teamStatsTitle'],
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TeamStatsScreen(api: widget.api))),
+          icon: const Icon(Icons.insights_outlined),
+        ),
         IconButton(
           key: const Key('open-schedule'),
           tooltip: s['scheduleTitle'],

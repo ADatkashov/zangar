@@ -490,6 +490,25 @@ def _business_flow(package, output):
         _tap_tab(package, {"Команда", "Team"}, None, "Business team")
         time.sleep(4)
         capture_png(screen("team"))
+        # Team statistics (per-specialist aggregates), then back to the list for the employee step.
+        stats_opened = False
+        try:
+            tap(wait_for(package, lambda tree: labelled(tree, {"Team statistics", "Статистика команды", "Команда статистикасы"}), "Business team statistics button", 45))
+            stats_opened = True
+            time.sleep(2)
+            wait_for(
+                package,
+                lambda tree: labelled(tree, {"Completed orders", "Завершённые заказы", "Аяқталған тапсырыстар"}) is not None,
+                "Business team statistics rows",
+                90,
+            )
+            time.sleep(2)
+            capture_png(screen("team-stats"))
+        except RuntimeError as error:
+            print(f"Business team statistics step skipped: {error}", flush=True)
+        finally:
+            if stats_opened:
+                back()
         tap(wait_for(package, lambda tree: containing(tree, "Ерлан"), "a Business specialist card", 45))
         time.sleep(2)
         wait_for(

@@ -250,6 +250,29 @@ void main() {
     expect(find.byKey(const Key('employee-stats')), findsOneWidget);
   });
 
+  testWidgets('team statistics: per-specialist rows sorted by completed orders', (t) async {
+    final api = FakeApi([]);
+    api.statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 3, activeOrders: 1, publishedReviews: 2, ratingAvg: 4.5);
+    api.statsById['sp2'] = const SpecialistStats(specialistId: 'sp2', completedOrders: 9, activeOrders: 0, publishedReviews: 7, ratingAvg: 5);
+    await pump(t, api, size: const Size(400, 1400));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('open-team-stats')));
+    await t.pumpAndSettle();
+    expect(find.text('Статистика команды'), findsOneWidget);
+    expect(find.byKey(const Key('team-stat-sp1')), findsOneWidget);
+    expect(find.byKey(const Key('team-stat-sp2')), findsOneWidget);
+    // sp2 (9 completed) sorts above sp1 (3 completed)
+    expect(
+      t.getTopLeft(find.byKey(const Key('team-stat-sp2'))).dy,
+      lessThan(t.getTopLeft(find.byKey(const Key('team-stat-sp1'))).dy),
+    );
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('5,0'), findsOneWidget);
+    expect(api.calls, contains('specialistStats:sp1'));
+    expect(api.calls, contains('specialistStats:sp2'));
+  });
+
   testWidgets('reviews screen lays out at 320 dp / 200% text in dark theme', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.completed, 'done1', 'Электрик', number: 'Z-100010')]);
     api.feedbackById['done1'] = OrderFeedback(
