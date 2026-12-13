@@ -51,9 +51,9 @@ Honesty rules applied here:
 | Status | Count | Which references |
 |---|---|---|
 | BACKEND_INTEGRATED | 32 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 41-43, 45, 46, 47, 48, 63 |
-| UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 52, 54, 55, 56, 64, 66, 67 |
+| UI_IMPLEMENTED | 22 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 52-56, 64, 66, 67 |
 | NOT_STARTED | 1 | 17 |
-| BLOCKED | 4 | 51, 53, 65, 68 |
+| BLOCKED | 3 | 51, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
 | **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
@@ -137,8 +137,8 @@ clarification" are not counted as work in the queue.
 | 49 | `11.19.40 (2).jpeg` | Employee profile | `ui/employee_screen.dart` + statistics card (stats batch) | `GET/PUT /partner/specialists/{id}`, `GET /partner/booking-requests`, `GET /partner/specialists/{id}/stats` (combined API 1.37.0) | UI_IMPLEMENTED | `business_screens_test` employee cases; `mvp_batch_test` stats cases; DEV tour capture run 49092626252 at `artifacts/screenshots/home-services/business/light/49-employee.png` (real DEV values: 9 completed / 3 active / 0 published / —) | Real: name, linked/unlinked, active, on/off shift, orders, edit, deactivate/activate, and server statistics. Still missing from the reference: phone, specialization, experience, on-time percent, individual schedule (B9/B10/B11-rest). |
 | 50 | `11.19.40 (3).jpeg` | Edit employee profile | `SpecialistForm` sheet opened from the employee profile | `PUT /partner/specialists/{id}` | UI_IMPLEMENTED | `ui_test` team test | Name, shift and employment only; the server refuses deactivation with live jobs (`409 has_live_jobs`). |
 | 51 | `11.19.40 (4).jpeg` | Employee work schedule (weekly) | — | the schedule endpoint is company-level (`GET/PUT /partner/schedule`); no per-specialist schedule | BLOCKED | — | Needs per-specialist schedule storage/endpoint (B10). The company schedule screen exists (`ui/schedule_screen.dart`). |
-| 52 | `11.19.41 (1).jpeg` | Team statistics | `ui/team_stats_screen.dart` from the Team tab (stats batch follow-up) | `GET /partner/specialists/{id}/stats` per specialist (API 1.37.0, deployed) | UI_IMPLEMENTED | `mvp_batch_test` team-statistics case (sorting by completed orders) | Rows are specialist aggregates sorted by completed orders; a failing specialist stays listed with an inline failure. On-time percent remains absent (no server definition exists). Device capture owed via the tour's new team-statistics step. |
-| 53 | `11.19.41.jpeg` | Employee activity calendar | — | no per-specialist calendar/events | BLOCKED | — | Same as B10/B11. |
+| 52 | `11.19.41 (1).jpeg` | Team statistics | `ui/team_stats_screen.dart` from the Team tab (stats batch follow-up) | `GET /partner/specialists/{id}/stats` per specialist (API 1.37.0, deployed) | UI_IMPLEMENTED | `mvp_batch_test` team-statistics case (sorting by completed orders); DEV tour capture run 49098898902 at `artifacts/screenshots/home-services/business/light/52-team-stats.png` | Rows are specialist aggregates sorted by completed orders (real DEV values); a failing specialist stays listed with an inline failure. On-time percent remains absent (no server definition exists). |
+| 53 | `11.19.41.jpeg` | Employee activity calendar | `ui/employee_activity_screen.dart` from the employee profile (activity batch) | `GET /partner/booking-requests` filtered by `specialistId` client-side (existing contract, no new endpoint) | UI_IMPLEMENTED | `mvp_batch_test` activity case (day counts, day list, empty day, month navigation) | Month grid with per-day order counts from real bookings; tapping a day lists its orders into the existing order screen. Shift/schedule semantics remain B10 — the calendar shows worked days, it does not define availability. Device capture owed via the tour's new activity step. |
 | 54 | `11.19.41 (1).jpeg` | Employee orders | `ui/employee_screen.dart` orders screen (this branch) | `GET /partner/booking-requests` filtered by `specialistId` | UI_IMPLEMENTED | `business_screens_test` employee orders | Tabs All/Active/Completed/Cancelled with real counts; cards show order number, status, service, time, address. No price and no rating in the partner contract (B12), so those reference elements are absent. |
 | 55 | `11.19.41 (2).jpeg` | Employee reviews (rating breakdown) | `ui/reviews_screen.dart` (full-plan batch), entered from the profile tab; aggregates reviews of the company's completed orders from the existing per-order reads, average and count computed only from returned reviews | `GET /partner/booking-requests`, then `GET /partner/booking-requests/{id}/review` per completed order | UI_IMPLEMENTED | `mvp_batch_test` reviews cases (aggregation over completed only, honest empty state, 320dp/200% dark) | The aggregate/breakdown endpoint (B11) is still absent and the per-specialist breakdown of the reference is not shown; a card tap opens the order, whose detail carries the per-order review section. No DEV capture. |
 | 56 | `11.19.41 (3).jpeg` | Employee actions + deactivate sheet | employee profile actions: edit, deactivate/activate with confirmation | `PUT /partner/specialists/{id}` (`active`) | UI_IMPLEMENTED | `business_screens_test` deactivate case | Reference shows extra actions (call, invite, schedule) that have no contract. |
@@ -210,6 +210,9 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Activity-calendar batch (2026-12-13): Flutter-only over the existing partner bookings list — analyze clean,
+  `flutter test` **104 passed, 2 skipped** (activity day counts/empty day/month navigation; employee flows adapted
+  to the taller profile). Tour gains a best-effort activity-calendar step after the employee capture.
 - Team-statistics batch (2026-12-13): Flutter-only over the deployed B11 endpoint — analyze clean, new
   `mvp_batch_test` team-statistics case (sorting + per-specialist calls); full suite count in the PR. Tour gains a
   best-effort team-statistics step before the employee step.
