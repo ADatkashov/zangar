@@ -432,7 +432,12 @@ def _business_flow(package, output):
         )
 
     def open_first_order():
-        card = wait_for(package, lambda tree: containing(tree, "Z-"), "a Business order card", 60)
+        # The with_point fixture is urgent and carries coordinates (the map carrier), but the queue
+        # sorts by slot time, so prefer the Urgent badge card when one is listed.
+        try:
+            card = wait_for(package, lambda tree: containing(tree, "Urgent"), "the urgent Business order card", 20)
+        except RuntimeError:
+            card = wait_for(package, lambda tree: containing(tree, "Z-"), "a Business order card", 60)
         tap(card)
         time.sleep(2)
         wait_for(
