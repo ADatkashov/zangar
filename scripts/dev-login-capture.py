@@ -718,7 +718,13 @@ def capture_client_new_screens(package, output):
     time.sleep(1)
     wait_for(
         package,
-        lambda tree: containing(tree, "Активные устройства") is not None or containing(tree, "не настроено") is not None or containing(tree, "not configured") is not None,
+        lambda tree: containing(tree, "Активные устройства") is not None
+        or containing(tree, "Способ входа") is not None
+        or containing(tree, "Активных сессий нет") is not None
+        or containing(tree, "Не удалось загрузить данные безопасности") is not None
+        or containing(tree, "Could not load security data") is not None
+        or containing(tree, "не настроено") is not None
+        or containing(tree, "not configured") is not None,
         "Security screen",
         60,
     )
