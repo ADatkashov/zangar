@@ -169,6 +169,31 @@ class PartnerContractsApiTest extends IntegrationBase {
         mvc.perform(get(stats).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
     }
 
+    @Test void serviceStatsCountStoredBookingsByStatus() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(45);
+        String services = mvc.perform(get("/api/v1/partner/services").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String offerId = BookingApiTest.JSON.readTree(services).get(0).get("id").asString();
+        String stats = "/api/v1/partner/services/" + offerId + "/stats";
+        mvc.perform(get(stats).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ordersTotal").value(1))
+                .andExpect(jsonPath("$.activeOrders").value(1))
+                .andExpect(jsonPath("$.completedOrders").value(0))
+                .andExpect(jsonPath("$.cancelledOrders").value(0))
+                .andExpect(jsonPath("$.declinedOrders").value(0));
+        f.finish(j);
+        mvc.perform(get(stats).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedOrders").value(1))
+                .andExpect(jsonPath("$.activeOrders").value(0));
+        JobFlow.Job other = f.jobAtArrived(46);
+        mvc.perform(get(stats).with(BookingApiTest.as(other.business(), "business")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("service_not_found"));
+        mvc.perform(get(stats).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
+    }
+
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(56);

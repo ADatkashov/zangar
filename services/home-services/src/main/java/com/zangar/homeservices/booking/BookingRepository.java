@@ -437,6 +437,23 @@ class BookingRepository {
                 .param("p", partnerId).update();
     }
 
+    /** Order counters of one offer of [partnerId]; empty when the offer is not theirs. */
+    Optional<ServiceStatsView> serviceStats(UUID partnerId, UUID offerId) {
+        boolean own = jdbc.sql("SELECT EXISTS (SELECT 1 FROM service_offer WHERE id = :o AND partner_id = :p)")
+                .param("o", offerId).param("p", partnerId).query(Boolean.class).single();
+        if (!own) return Optional.empty();
+        return jdbc.sql("""
+                        SELECT count(*),
+                               count(*) FILTER (WHERE status = 'completed'),
+                               count(*) FILTER (WHERE status IN ('pending','confirmed','assigned','accepted','en_route','arrived','in_progress')),
+                               count(*) FILTER (WHERE status = 'cancelled'),
+                               count(*) FILTER (WHERE status = 'declined')
+                        FROM booking_request WHERE offer_id = :o""")
+                .param("o", offerId)
+                .query((rs, n) -> new ServiceStatsView(offerId, rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)))
+                .optional();
+    }
+
     Optional<PartnerBookingView> partnerBooking(UUID partnerId, UUID id) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND b.id = :id")
                 .param("p", partnerId).param("id", id).query(BookingRepository::bookingRow).optional()

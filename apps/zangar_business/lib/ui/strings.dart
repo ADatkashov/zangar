@@ -345,6 +345,9 @@ class Strings {
       'employeeStatsTitle': 'Статистика',
       'employeePublishedReviews': 'Опубликованные отзывы',
       'employeeStatsFailed': 'Не удалось загрузить статистику',
+      'serviceStatsTitle': 'Статистика услуги',
+      'svcStatsTotal': 'Всего заказов',
+      'serviceStatsFailed': 'Не удалось загрузить статистику услуги',
     },
     'kk': {
       'welcomeTagline': 'Бизнесіңізді ZANGAR-мен бірге дамытыңыз',
@@ -678,6 +681,9 @@ class Strings {
       'employeeStatsTitle': 'Статистика',
       'employeePublishedReviews': 'Жарияланған пікірлер',
       'employeeStatsFailed': 'Статистиканы жүктеу мүмкін болмады',
+      'serviceStatsTitle': 'Қызмет статистикасы',
+      'svcStatsTotal': 'Барлық тапсырыстар',
+      'serviceStatsFailed': 'Қызмет статистикасын жүктеу мүмкін болмады',
     },
     'en': {
       'welcomeTagline': 'Grow your business with ZANGAR',
@@ -1011,6 +1017,9 @@ class Strings {
       'employeeStatsTitle': 'Statistics',
       'employeePublishedReviews': 'Published reviews',
       'employeeStatsFailed': 'Could not load statistics',
+      'serviceStatsTitle': 'Service statistics',
+      'svcStatsTotal': 'Total orders',
+      'serviceStatsFailed': 'Could not load service statistics',
     },
   };
 }

@@ -4,6 +4,8 @@ Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
 UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
+Service-stats batch (branch `feat/business-service-stats`, combined API 1.38.0, 214 operations, no migration): B8
+half-closed — real booking counters per service (views/conversion/revenue deliberately absent, never tracked).
 Stats batch (branch `feat/business-specialist-stats`, API 1.37.0, 212 operations, no migration): B11 closed for the
 employee profile (server-computed completed/active/published-review aggregates).
 Profile-edit batch (branch `feat/business-profile-edit`, API 1.36.0, 211 operations, Flyway V26): B14 closed — partner
@@ -48,10 +50,10 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 31 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 42, 43, 45, 46, 47, 48, 63 |
+| BACKEND_INTEGRATED | 32 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 41-43, 45, 46, 47, 48, 63 |
 | UI_IMPLEMENTED | 20 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
 | NOT_STARTED | 1 | 17 |
-| BLOCKED | 6 | 41, 51-53, 65, 68 |
+| BLOCKED | 5 | 51-53, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
 | **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
@@ -119,7 +121,7 @@ clarification" are not counted as work in the queue.
 | 38 | `11.19.38.jpeg` | Add service — step 5: review & publish | form save | `POST /partner/services` | UI_IMPLEMENTED | `services_test` | No separate review step; the form is the review. |
 | 39 | `11.19.38 (1).jpeg` | Service published (success) | `ServicePublishedScreen` pushed by the services list and the category list after `POST /partner/services` returns the created row | server-created `Service` (title/summary/price/active) | UI_IMPLEMENTED | `services_test` create case; `business_screens_test` categories case | Confirmation shows the server row (no gallery/master card, B7) with "back to services" and "edit" actions; the list reloads underneath. The reference file itself shows the published service details. No DEV capture. |
 | 40 | `11.19.38 (2).jpeg` | Service details | card + edit form | partner service view | UI_IMPLEMENTED | `services_test` | No gallery, no master card, no rating; reference file mapping in the 40-42 range is ambiguous (D3). |
-| 41 | `11.19.38 (3).jpeg` | Service statistics | — | no service-level statistics in the contract | BLOCKED | — | Needs views/orders/conversion aggregates (B8). |
+| 41 | `11.19.38 (3).jpeg` | Service statistics | statistics card in the edit form (`_serviceStatsCard`, stats batch) | `GET /partner/services/{id}/stats` (combined API 1.38.0): `{ordersTotal, completedOrders, activeOrders, cancelledOrders, declinedOrders}` from stored bookings | BACKEND_INTEGRATED | `PartnerContractsApiTest.serviceStatsCountStoredBookingsByStatus`; `services_test` counters + retry cases | B8 half-closed by design: views/conversion/revenue are deliberately absent — the service records no view events and no price-of-completed-orders aggregate may be invented; only real booking counters are shown. Not deployed yet. |
 | 42 | `11.19.38 (4).jpeg` | Edit service | `ServiceFormScreen(existing:)` | `PUT /partner/services/{id}` | BACKEND_INTEGRATED | `services_test` update test | Hours are locked while future requests hold slots (server `409 schedule_locked`), explained in the form. |
 | 43 | `11.19.39.jpeg` | Service status (activate/deactivate) | status badge + toggle on card and form | `POST /partner/services/{id}/activate|deactivate` | BACKEND_INTEGRATED | `services_test` visibility test | — |
 | 44 | `11.19.39 (1).jpeg` | Deactivate service confirmation | `_DeactivateServiceSheet` (pause icon, reference copy, confirm/cancel) opened from the service card and the edit-form toggle before any API call | `POST /partner/services/{id}/deactivate` (unchanged) | UI_IMPLEMENTED | `services_test` visibility and form-toggle cases (cancel sends nothing, confirm calls the API) | Reactivation stays one tap (no sheet); deactivation remains reversible from the card/form. No DEV capture. |
@@ -186,7 +188,7 @@ clarification" are not counted as work in the queue.
 | B5 | Cancellation details (ref 30) | **Half-closed (API 1.30.0):** `PartnerBookingRequest.cancelledBy` shipped. `cancelReason` deliberately **not** shipped: the existing server rule keeps the consumer's free-text reason consumer-only; exposing it needs an owner privacy decision, not a coding guess. |
 | B6 | Partner disputes (refs 31, 32) | **List closed (API 1.30.0):** `GET /partner/disputes?status=` (no cursor/counts field; limit 200 like other partner lists). Per-dispute thread/attachments remain consumer/control surfaces; the partner reads them per order. |
 | B7 | Service images read side (refs 37, 46) | **Closed (combined API 1.35.0):** `Service.imageUrl` cover on service views + `GET /partner/services/{id}/gallery` → `[{id,url,revision,order,available}]` + `DELETE .../gallery/{imageId}` soft-hide. Consumer catalog invisibility of hidden rows verified in tests. |
-| B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
+| B8 | Service statistics (ref 41) | **Half-closed (combined API 1.38.0):** `GET /partner/services/{id}/stats` returns booking counters only. `views`/`conversion`/`revenue` stay absent by design — no view tracking exists server-side and inventing counters would be fabrication; adding view tracking is a separate product/instrumentation decision. |
 | B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
 | B11 | Specialist aggregates (refs 52, 55) | **Closed except onTime (API 1.37.0):** `GET /partner/specialists/{id}/stats` → `{completedOrders, activeOrders, publishedReviews, ratingAvg}` from stored rows (published-reviews semantics mirror `ProMeView`). `onTimePercent` deliberately absent: no server definition of on-time exists (slot vs actual start), inventing one is a product decision. Team-wide statistics screen (ref 52) still needs a product decision on aggregation. |
@@ -208,6 +210,10 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Service-stats batch (2026-12-12): backend full gradle suite **BUILD SUCCESSFUL** locally (new
+  `serviceStatsCountStoredBookingsByStatus`: counters follow the lifecycle arrived→completed, cross-tenant 404,
+  consumer 403; `ContractDriftTest` 214 / combined API 1.38.0). Flutter: analyze clean, **102 passed, 2 skipped**
+  (counters card render + failure/retry; existing form flows adapted to the taller form). Not deployed yet.
 - Stats batch (2026-12-12): backend full gradle suite **BUILD SUCCESSFUL** locally (new
   `specialistStatsAggregateCompletedAndPublishedReviewsOnly`, `ContractDriftTest` 213 / combined API 1.37.0);
   Flutter analyze clean, **100 passed, 2 skipped**. **Deployed and device-verified 2026-12-13:** first deploy reached
