@@ -2,6 +2,7 @@ package com.zangar.homeservices.booking;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -10,7 +11,10 @@ import org.springframework.stereotype.Component;
  * opens the app. The lazy expiry on the read/decision paths covers the gaps between runs;
  * the CAS in {@code expirePending} makes the two paths race safely (exactly one event).
  */
+// Disabled in the one-shot migrate profile: a non-daemon scheduler thread would keep that JVM alive
+// after Flyway finishes and hang the job (the container smoke caught exactly this).
 @Component
+@ConditionalOnProperty(name = "zangar.booking.deadline-sweeper-enabled", havingValue = "true", matchIfMissing = true)
 class DecisionDeadlineSweeper {
     private static final Logger log = LoggerFactory.getLogger(DecisionDeadlineSweeper.class);
 
