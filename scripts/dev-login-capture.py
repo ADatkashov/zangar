@@ -1223,6 +1223,18 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                     break
                 tap(nxt)
                 time.sleep(2)
+            # Guest Mode: after the carousel the app lands on the guest shell, not the phone form.
+            # Reach sign-in through the guest profile invitation, like a real guest would.
+            if form(nodes(package), code_labels) is None:
+                tap(wait_for(package, lambda tree: labelled(tree, {"Профиль", "Profile"}), "guest profile tab", 90))
+                time.sleep(2)
+                tap(wait_for(
+                    package,
+                    lambda tree: labelled(tree, {"Войти или зарегистрироваться", "Sign in or register"}),
+                    "guest login button",
+                    90,
+                ))
+                time.sleep(2)
         field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
         tap(field)
         time.sleep(1)
