@@ -109,6 +109,16 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertIs(contains(list(tree), "Адрес на карте"), tree[1])
         self.assertIsNone(contains(list(tree), "нет такой строки"))
 
+    def test_any_node_contains_prefers_the_smallest_matching_node(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node text="Карточка целиком (тестовый адрес)" bounds="[0,0][900,1200]"/>
+              <node text="Учебный проезд, 12 (тестовый адрес), 21" bounds="[180,600][900,660]"/>
+            </hierarchy>"""
+        )
+        contains = capture_script["_any_node_contains"]
+        self.assertIs(contains(list(tree), "(тестовый адрес)"), tree[1])
+
     def test_bounds_point_interpolates_within_bounds(self):
         point = capture_script["_bounds_point"]
         self.assertEqual(point("[100,200][300,400]", 0.5, 0.5), (200, 300))

@@ -220,15 +220,24 @@ def _any_text_startswith(tree, prefix):
     )
 
 
+def _bounds_area(bounds):
+    nums = [int(v) for v in re.findall(r"\d+", bounds or "")]
+    if len(nums) != 4:
+        return float("inf")
+    return max(0, nums[2] - nums[0]) * max(0, nums[3] - nums[1])
+
+
 def _any_node_contains(tree, needle):
-    return next(
-        (
-            node
-            for node in tree
-            if needle in (node.get("text") or "") or needle in (node.get("content-desc") or "")
-        ),
-        None,
-    )
+    # The smallest matching node: merged semantics nodes can span a whole
+    # card, and tapping their centre would miss the actual tappable row.
+    matches = [
+        node
+        for node in tree
+        if needle in (node.get("text") or "") or needle in (node.get("content-desc") or "")
+    ]
+    if not matches:
+        return None
+    return min(matches, key=lambda n: _bounds_area(n.get("bounds", "")))
 
 
 def _tap_tab(package, labels, ready, description, seconds=90):
