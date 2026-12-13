@@ -140,6 +140,7 @@ class _ProAppState extends State<ProApp> {
               api: widget.api,
               settings: _settings,
               onSignOut: auth.signOut,
+              autoRefreshInterval: const Duration(seconds: 45),
             ),
             _ => SignInScreen(auth: auth),
           },

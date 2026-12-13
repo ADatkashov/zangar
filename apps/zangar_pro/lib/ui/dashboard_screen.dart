@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -11,33 +13,63 @@ import 'strings.dart';
 /// Home tab (reference 10): title, master identity, the availability card, today's summary
 /// and the next job — all from the server.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.api, this.openJobs});
+  const DashboardScreen({super.key, required this.api, this.openJobs, this.autoRefreshInterval});
   final JobsApi api;
 
   /// Switches the shell to the Orders tab («Смотреть все»); null hides the link (test hosts).
   final VoidCallback? openJobs;
 
+  /// Interim instead of push: silent reload on this interval + on app resume when the
+  /// entrypoint sets it. Null (tests) = manual pull-to-refresh only.
+  final Duration? autoRefreshInterval;
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
   ProMe? _me;
   List<Job> _jobs = const [];
   Object? _error;
   bool _loading = true;
+  Timer? _autoTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final interval = widget.autoRefreshInterval;
+    if (interval != null && interval > Duration.zero) {
+      _autoTimer = Timer.periodic(interval, (_) => _silentLoad());
+    }
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentLoad();
+  }
+
+  /// Timer/resume reload: data stays visible; a failure keeps the current dashboard.
+  void _silentLoad() {
+    if (_me == null || _loading) return;
+    _load(silent: true);
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
@@ -46,9 +78,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _me = me;
         _jobs = jobs;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = e;
         _loading = false;

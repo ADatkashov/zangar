@@ -18,10 +18,14 @@ class ProShell extends StatefulWidget {
     required this.api,
     required this.settings,
     required this.onSignOut,
+    this.autoRefreshInterval,
   });
   final JobsApi api;
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Silent reload cadence for dashboard/jobs (set by the app entrypoint; null in tests).
+  final Duration? autoRefreshInterval;
 
   @override
   State<ProShell> createState() => _ProShellState();
@@ -81,8 +85,8 @@ class _ProShellState extends State<ProShell> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final body = switch (_tab) {
-      0 => DashboardScreen(key: const Key('tab-body-home'), api: widget.api, openJobs: () => _select(1)),
-      1 => JobsScreen(key: const Key('tab-body-orders'), api: widget.api),
+      0 => DashboardScreen(key: const Key('tab-body-home'), api: widget.api, openJobs: () => _select(1), autoRefreshInterval: widget.autoRefreshInterval),
+      1 => JobsScreen(key: const Key('tab-body-orders'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
       2 => ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
       _ => ProfileScreen(
         key: const Key('tab-body-profile'),
