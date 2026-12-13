@@ -654,7 +654,13 @@ def capture_client_new_screens(package, output):
         seen_orders.add(target[0])
         tap(target[1])
         time.sleep(2)
-        wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 60)
+        try:
+            wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 120)
+        except RuntimeError:
+            # Show what the tap actually opened before failing the hunt (run 49096330017).
+            capture_png(screen("thread-diagnostic"))
+            label_dump(package)
+            raise
         # The completion block (and its thread button) can sit below the fold: scroll the history too.
         entry = None
         for _scroll in range(4):
