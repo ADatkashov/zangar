@@ -71,6 +71,34 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_PAYMENTS_PROVIDER)
           echo "ZANGAR_PAYMENTS_PROVIDER before: ${have:-<unset>}"
           if [ "$have" != "mock" ]; then printf '%s' "mock" | python3 platform/identity/scripts/render_env.py put ZANGAR_PAYMENTS_PROVIDER; echo "ZANGAR_PAYMENTS_PROVIDER now: mock"; fi
+      - name: Sync Identity admin client env (account-security seam; secret read from Keycloak at deploy time, never stored in GitHub)
+        run: |
+          set +e
+          id_svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          id_id=$(echo "$id_svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          id_url=$(echo "$id_svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); id_url=${id_url%/}
+          [ -n "$id_id" ] && [ -n "$id_url" ] || { echo "::warning::identity service not found; KC_ADMIN_* not synced"; exit 0; }
+          for i in $(seq 1 30); do curl -fsS -m 15 "$id_url/health/ready" >/dev/null 2>&1 && break; sleep 10; done
+          curl -fsS -m 15 "$id_url/health/ready" >/dev/null 2>&1 || { echo "::warning::identity not ready; KC_ADMIN_* not synced"; exit 0; }
+          user=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)
+          pwt=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_PASSWORD)
+          edge=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET)
+          for v in "$pwt" "$edge"; do [ -n "$v" ] && echo "::add-mask::$v"; done
+          { [ -n "$user" ] && [ -n "$pwt" ] && [ -n "$edge" ]; } || { echo "::warning::identity admin credentials or edge secret missing; KC_ADMIN_* not synced"; exit 0; }
+          token=$(curl -fsS -X POST "$id_url/realms/master/protocol/openid-connect/token" -H "X-Zangar-Edge-Secret: $edge" -d grant_type=password -d client_id=admin-cli --data-urlencode "username=$user" --data-urlencode "password=$pwt" | jq -r .access_token)
+          { [ -n "$token" ] && [ "$token" != null ]; } || { echo "::warning::admin token request failed; KC_ADMIN_* not synced"; exit 0; }
+          echo "::add-mask::$token"
+          uuid=$(curl -fsS -H "Authorization: Bearer $token" -H "X-Zangar-Edge-Secret: $edge" "$id_url/admin/realms/zangar-dev/clients?clientId=zangar-api-admin" | jq -r '.[0].id // empty')
+          [ -n "$uuid" ] || { echo "::warning::zangar-api-admin client not found (run Identity Realm Apply first); KC_ADMIN_* not synced"; exit 0; }
+          secret=$(curl -fsS -H "Authorization: Bearer $token" -H "X-Zangar-Edge-Secret: $edge" "$id_url/admin/realms/zangar-dev/clients/$uuid/client-secret" | jq -r .value)
+          { [ -n "$secret" ] && [ "$secret" != null ]; } || { echo "::warning::client secret unreadable; KC_ADMIN_* not synced"; exit 0; }
+          echo "::add-mask::$secret"
+          export SID="$RENDER_SERVICE_ID"
+          for kv in "KC_BASE_URL=$id_url" "KC_REALM=zangar-dev" "KC_ADMIN_CLIENT_ID=zangar-api-admin" "KC_ADMIN_CLIENT_SECRET=$secret" "KC_EDGE_SECRET=$edge"; do
+            k=${kv%%=*}; v=${kv#*=}
+            have=$(python3 platform/identity/scripts/render_env.py get "$k")
+            if [ "$have" != "$v" ]; then printf '%s' "$v" | python3 platform/identity/scripts/render_env.py put "$k"; echo "$k synced"; else echo "$k already in sync"; fi
+          done
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
