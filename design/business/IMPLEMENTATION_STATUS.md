@@ -91,7 +91,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | 32 | Add service (main info) | ref 35 | same form | IMPLEMENTED | same | `services_test` | — |
 | 33 | Add service (price & options) | ref 36 | same form (integer KZT) | IMPLEMENTED | same | `services_test` | «тип услуги» has no backend field |
 | 34 | Add service (photos) | ref 37 | `ui/service_photos.dart` on existing service: existing gallery + delete, session uploads deduped by revision | IMPLEMENTED | gallery reserve/PUT/confirm + `GET`/`DELETE /partner/services/{id}/gallery[/{imageId}]` (combined API 1.35.0) | `services_test`; `ServiceDetailsApiTest` | photos only after creation (no service id before); no unhide endpoint (re-upload instead); not yet deployed/captured |
-| 35 | Review & publish / published / edit / deactivate | refs 38–44 | form + `ServicePublishedScreen` + deactivate sheet | IMPLEMENTED | create/update/activate/deactivate | `services_test` | service statistics BLOCKED (B8); moderation status has no backend field |
+| 35 | Review & publish / published / edit / deactivate | refs 38–44 | form + `ServicePublishedScreen` + deactivate sheet + order-counters card in the edit form | IMPLEMENTED | create/update/activate/deactivate + `GET /partner/services/{id}/stats` (combined API 1.38.0) | `services_test`; `PartnerContractsApiTest` | booking counters only — views/conversion/revenue are not tracked server-side and are never invented; moderation status has no backend field |
 
 ## Section 5 — Team (plan 36–43 → refs 47–56, 65–68)
 
@@ -159,14 +159,14 @@ free-text reason stays consumer-only until an owner privacy decision). Closed in
 1.36.0 (V26): B14 partner profile edit. B3 decline reasons landed in parallel (PR #247).
 Closed in API 1.37.0 except on-time percent: B11 specialist aggregates.
 Still open: B1 decision deadline, B2 customer contact privacy,
-B8 service stats, B9 specialist profile fields, B10 per-specialist
-schedule, B13 employee invite.
+B9 specialist profile fields, B10 per-specialist
+schedule, B13 employee invite. B8 half-closed in combined API 1.38.0 (booking counters only; views/conversion/revenue deliberately absent — never tracked server-side).
 Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **100 passed, 2 skipped** (pre-existing skips), including 10 tests in
+- `flutter test`: **102 passed, 2 skipped** (pre-existing skips), including 10 tests in
   `test/mvp_batch_test.dart`, the services gallery load/delete cases in `services_test.dart`,
   and the company hub/edit cases in `company_profile_test.dart` (partner-profile fallback,
   edit-button callback, edit-screen save without legal fields).

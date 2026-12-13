@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.37.0
+  version: 1.38.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -622,6 +622,15 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerDispute'}}}}}
         '400': {description: validation_failed}
         '403': {description: not_a_partner}
+  /api/v1/partner/services/{id}/stats:
+    get:
+      operationId: getPartnerServiceStats
+      summary: Order counters of an own service (role business; views are not tracked and never reported)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceStats'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: service_not_found (also for another tenant's service)}
   /api/v1/partner/specialists/{id}/stats:
     get:
       operationId: getPartnerSpecialistStats
@@ -2867,6 +2876,16 @@ components:
         toStatus: {type: [string, 'null']}
         actorRole: {type: string, enum: [consumer, business, pro, control, system]}
         at: {type: string, format: date-time}
+    ServiceStats:
+      type: object
+      required: [serviceId, ordersTotal, completedOrders, activeOrders, cancelledOrders, declinedOrders]
+      properties:
+        serviceId: {type: string, format: uuid}
+        ordersTotal: {type: integer, format: int64}
+        completedOrders: {type: integer, format: int64}
+        activeOrders: {type: integer, format: int64, description: Live requests (pending through in_progress)}
+        cancelledOrders: {type: integer, format: int64}
+        declinedOrders: {type: integer, format: int64}
     SpecialistStats:
       type: object
       required: [specialistId, completedOrders, activeOrders, publishedReviews]

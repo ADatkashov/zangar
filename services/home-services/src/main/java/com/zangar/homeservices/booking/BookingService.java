@@ -292,6 +292,12 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
     }
 
+    /** Order counters of one own service; another tenant's service is indistinguishable from a missing one. */
+    public ServiceStatsView serviceStats(String subject, UUID offerId) {
+        return repo.serviceStats(partner(subject), offerId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+    }
+
     /** The caller's own company profile; the tenant is the membership-resolved partner, never request input. */
     public PartnerProfileView partnerProfile(String subject) {
         return repo.partnerProfile(partner(subject)).orElseThrow(BookingService::notFound);

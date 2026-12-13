@@ -140,6 +140,13 @@ public final class Dtos {
     public record SpecialistStatsView(UUID specialistId, long completedOrders, long activeOrders,
                                       long publishedReviews, java.math.BigDecimal ratingAvg) {}
 
+    /**
+     * Order counters of one own service, computed from stored bookings only. Views/conversion are
+     * deliberately absent: the service records no view events, so there is nothing honest to count.
+     */
+    public record ServiceStatsView(UUID serviceId, long ordersTotal, long completedOrders, long activeOrders,
+                                   long cancelledOrders, long declinedOrders) {}
+
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 
     public record Assign(@NotNull UUID specialistId) {}

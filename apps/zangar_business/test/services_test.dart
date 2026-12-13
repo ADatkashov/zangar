@@ -81,6 +81,15 @@ class FakeServices implements ServicesApi {
     galleryData = [for (final g in galleryData) if (g.id != imageId) g];
   }
 
+  ServiceStats? statsData;
+  Object? statsError;
+
+  @override
+  Future<ServiceStats> serviceStats(String serviceId) async {
+    if (statsError != null) throw statsError!;
+    return statsData ?? ServiceStats(serviceId: serviceId, ordersTotal: 0, completedOrders: 0, activeOrders: 0, cancelledOrders: 0, declinedOrders: 0);
+  }
+
   @override
   Future<OfferService> setActive(String id, {required bool active}) async {
     calls.add('active:$id:$active');
@@ -213,7 +222,8 @@ void main() {
     expect(find.textContaining('Часы работы нельзя менять'), findsOneWidget);
     api.saveError = null;
     await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
-    await t.ensureVisible(find.byKey(const Key('svc-toggle')));
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     // Ref 44: cancelling the confirmation sheet sends nothing to the server.
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
@@ -221,16 +231,22 @@ void main() {
     await t.tap(find.byKey(const Key('svc-deactivate-cancel')));
     await t.pumpAndSettle();
     expect(api.calls, isNot(contains('active:o1:false')));
-    await t.ensureVisible(find.byKey(const Key('svc-toggle')));
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     await confirmDeactivate(t);
     expect(api.calls.last, 'active:o1:false');
+    await t.scrollUntilVisible(find.text('Вернуть в каталог'), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     expect(find.text('Вернуть в каталог'), findsOneWidget);
-    await t.ensureVisible(find.byKey(const Key('svc-toggle')));
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     expect(api.calls.last, 'active:o1:true');
+    await t.scrollUntilVisible(find.text('Убрать из каталога'), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     expect(find.text('Убрать из каталога'), findsOneWidget);
   });
 
@@ -343,6 +359,50 @@ void main() {
     await t.pumpAndSettle();
     expect(api.galleryDeleted, ['o1:g1']);
     expect(find.byKey(const Key('svc-gallery-g1')), findsNothing);
+  });
+
+  testWidgets('service form shows server order counters; a failure retries without blocking the form', (t) async {
+    final api = FakeServices([offer()])
+      ..statsData = const ServiceStats(serviceId: 'o1', ordersTotal: 14, completedOrders: 9, activeOrders: 3, cancelledOrders: 1, declinedOrders: 1);
+    t.view.physicalSize = const Size(400, 1400) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: FakePhotoUploader()),
+    ));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 100, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Статистика услуги'), findsOneWidget);
+    expect(find.text('14'), findsOneWidget);
+    expect(find.text('9'), findsOneWidget);
+  });
+
+  testWidgets('service form: a failed statistics load retries without blocking the form', (t) async {
+    final failing = FakeServices([offer()])..statsError = const ServicesApiException(502, 'http_502');
+    t.view.physicalSize = const Size(400, 1400) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: ServiceFormScreen(api: failing, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: FakePhotoUploader()),
+    ));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 100, scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('service-stats-failed')), findsOneWidget);
+    failing.statsError = null;
+    await t.tap(find.byKey(const Key('service-stats-retry')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('service-stats')), findsOneWidget);
+    expect(find.byKey(const Key('svc-save')), findsOneWidget); // the form itself was never blocked
   });
 
   testWidgets('photos: an invalid pick is rejected locally and a failed PUT explains itself', (t) async {

@@ -502,6 +502,9 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   String? _error;
   Set<String> _invalid = {};
 
+  ServiceStats? _stats;
+  bool _statsFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -510,6 +513,20 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     }).catchError((_) {
       // the category is optional: the form stays usable without the list
     });
+    if (widget.existing != null) _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final stats = await widget.api.serviceStats(widget.existing!.id);
+      if (!mounted) return;
+      setState(() {
+        _stats = stats;
+        _statsFailed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _statsFailed = true);
+    }
   }
 
   @override
@@ -518,6 +535,52 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// Server order counters of this service. Views/conversion are not tracked server-side,
+  /// so only real booking counters are shown; a load failure never blocks saving the form.
+  Widget _serviceStatsCard(Strings s) {
+    final theme = Theme.of(context);
+    if (_statsFailed) {
+      return ZCard(
+        key: const Key('service-stats'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(s['serviceStatsFailed'], key: const Key('service-stats-failed'), style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).danger)),
+            ),
+            TextButton(key: const Key('service-stats-retry'), onPressed: _loadStats, child: Text(s['retry'])),
+          ],
+        ),
+      );
+    }
+    final stats = _stats;
+    if (stats == null) return const ZSkeleton(key: Key('service-stats-loading'), height: 120);
+    Widget metric(String label, int value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
+          child: Row(
+            children: [
+              Expanded(child: Text(label)),
+              const SizedBox(width: ZSpace.sm),
+              Text('$value', style: theme.textTheme.titleMedium),
+            ],
+          ),
+        );
+    return ZCard(
+      key: const Key('service-stats'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s['serviceStatsTitle'], style: theme.textTheme.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          metric(s['svcStatsTotal'], stats.ordersTotal),
+          metric(s['activeOrders'], stats.activeOrders),
+          metric(s['completedOrders'], stats.completedOrders),
+          metric(s['orderTabCancelled'], stats.cancelledOrders),
+          metric(s['sDeclined'], stats.declinedOrders),
+        ],
+      ),
+    );
   }
 
   OfferInput? _validated() {
@@ -656,8 +719,11 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
           onChanged: (v) => setState(() => _slot = v ?? _slot),
         ),
         const SizedBox(height: ZSpace.lg),
-        if (widget.existing != null)
-          ServicePhotosSection(api: widget.api, serviceId: widget.existing!.id, picker: widget.photoPicker, uploader: widget.photoUploader)
+        if (widget.existing != null) ...[
+          _serviceStatsCard(s),
+          const SizedBox(height: ZSpace.lg),
+          ServicePhotosSection(api: widget.api, serviceId: widget.existing!.id, picker: widget.photoPicker, uploader: widget.photoUploader),
+        ]
         else ...[
           Text(s['svcPhotosTitle'], style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: ZSpace.xs),
