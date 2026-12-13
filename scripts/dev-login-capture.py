@@ -1116,6 +1116,9 @@ def capture_client_guest(package, output):
         tap(wait_for(package, lambda tree: tightest(tree, fragment), description, seconds))
 
     adb("shell", "cmd", "uimode", "night", "no")
+    # The signed-in captures switch the app locale after OTP; guests have no OTP step, so set it up front
+    # (run 49087296984 timed out matching Russian labels on the emulator's default locale).
+    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
     # Fresh installs first meet the welcome carousel (once per install): walk through it if present.
     # Wait for something renderable first: an empty early dump must not break the loop before the app draws.
     wait_for(
