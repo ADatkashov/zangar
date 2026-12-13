@@ -105,9 +105,10 @@ class HomeApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.code").value("invalid_language"));
     }
 
-    @Test void homeOnlyForConsumers() throws Exception {
-        mvc.perform(get("/api/v1/me/home")).andExpect(status().isUnauthorized());
-        for (String role : new String[] {"business", "pro"}) mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
+    @Test void homeIsPublicForGuestsAndRoles() throws Exception {
+        // Guest Mode: Home is a public read; a consumer token personalizes it (covered elsewhere).
+        mvc.perform(get("/api/v1/me/home")).andExpect(status().isOk());
+        for (String role : new String[] {"business", "pro"}) mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as("x-" + role, role))).andExpect(status().isOk());
     }
 
     @Test void popularServicesAreRankedAndFilteredByCityWithRealPriceAndPersistentFavourites() throws Exception {
@@ -301,8 +302,9 @@ class HomeApiTest extends IntegrationBase {
 
     @Test
     void catalogEnforcesRolesAndValidatedParameters() throws Exception {
-        mvc.perform(get(CATALOG)).andExpect(status().isUnauthorized());
-        mvc.perform(get(CATALOG).with(BookingApiTest.as("catalog-business", "business"))).andExpect(status().isForbidden());
+        // Guest Mode: the catalog list is a public read for anonymous and any signed-in role.
+        mvc.perform(get(CATALOG)).andExpect(status().isOk());
+        mvc.perform(get(CATALOG).with(BookingApiTest.as("catalog-business", "business"))).andExpect(status().isOk());
         var consumer = BookingApiTest.as("catalog-consumer", "consumer");
         mvc.perform(get(CATALOG).param("size", "0").with(consumer)).andExpect(status().isBadRequest());
         mvc.perform(get(CATALOG).param("categoryId", "bad").with(consumer)).andExpect(status().isBadRequest());

@@ -128,33 +128,3 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
   }
 }
-
-/// Ref 46: shown right after sign-out ("До новых встреч") with a way back to sign-in.
-class LoggedOutScreen extends StatelessWidget {
-  const LoggedOutScreen({super.key, required this.onSignIn});
-  final VoidCallback onSignIn;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
-    return Scaffold(
-      key: const Key('logged-out'),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(ZSpace.lg),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Center(child: ZangarSparkleMark(size: 72)),
-            const SizedBox(height: ZSpace.lg),
-            Text(s['loggedOutTitle'], key: const Key('logged-out-title'), textAlign: TextAlign.center, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: ZSpace.sm),
-            Text(s['loggedOutBody'], textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: z.muted)),
-            const SizedBox(height: ZSpace.lg),
-            FilledButton(key: const Key('logged-out-signin'), onPressed: onSignIn, child: Text(s['loggedOutButton'])),
-          ]),
-        ),
-      ),
-    );
-  }
-}

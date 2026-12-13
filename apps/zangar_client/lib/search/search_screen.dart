@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../auth/auth_guard.dart';
 import '../catalog/catalog_repository.dart' show CatalogService;
 import '../checkout/scope.dart' show CheckoutScope;
 import '../orders/orders_widgets.dart' show GradientPill;
@@ -396,7 +397,7 @@ class _ServiceCard extends StatelessWidget {
             IconButton(
               key: Key('search-favorite-${item.id}'),
               tooltip: s['homeFavorite'],
-              onPressed: () => ctl.toggleFavorite(item.id),
+              onPressed: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () => ctl.toggleFavorite(item.id)),
               icon: Icon(item.favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: item.favorite ? const Color(0xFFE5393B) : c.accent, size: u(52)),
             ),
           ]),

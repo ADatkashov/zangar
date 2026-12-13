@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +45,6 @@ class ServiceDetailsController {
 
 
     @GetMapping("/api/v1/me/catalog/services/{id}")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     @Transactional(readOnly = true)
     Details details(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                     @RequestParam(required = false) String city, @RequestParam(defaultValue = "ru") String lang) {
@@ -54,7 +52,7 @@ class ServiceDetailsController {
         if (city != null && !city.matches("[a-z][a-z-]{1,39}")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid city");
         }
-        String me = jwt.getSubject();
+        String me = jwt == null ? "" : jwt.getSubject();
         String selected = city == null ? home.citySlug(me) : city;
         City selectedCity = jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE slug = :c AND active").param("c", selected)
                 .query((rs, i) -> new City(rs.getString(1), rs.getString(2))).optional()

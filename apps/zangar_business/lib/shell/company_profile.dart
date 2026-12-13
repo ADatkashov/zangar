@@ -1,7 +1,7 @@
 import '../onboarding/onboarding_api.dart';
 
-/// Read-only company data from `GET /business-onboarding` (`BusinessApplication`).
-/// Editing an approved company has no contract yet, so nothing here is editable.
+/// Company data for the hub: the editable partner profile (`GET /partner/profile`),
+/// falling back to the onboarding application view on older servers.
 class CompanyProfile {
   const CompanyProfile({
     this.tradeName,
@@ -13,6 +13,7 @@ class CompanyProfile {
     this.phone,
     this.whatsapp,
     this.status = '',
+    this.citySlug,
   });
 
   final String? tradeName;
@@ -28,6 +29,9 @@ class CompanyProfile {
 
   /// Server status enum (`ACTIVE`, `DRAFT`, ...), shown as returned.
   final String status;
+
+  /// The stored city slug behind [city], for prefilling the edit form's city picker.
+  final String? citySlug;
 
   static String? _text(Object? value) {
     final text = value?.toString().trim();
@@ -58,6 +62,30 @@ class CompanyProfile {
       phone: _text(profile?['phone']),
       whatsapp: _text(profile?['whatsapp']),
       status: _text(data['status']) ?? '',
+      citySlug: citySlug,
+    );
+  }
+
+  /// Parses one flat `PartnerProfile` payload; slugs resolve through setup the same way.
+  factory CompanyProfile.fromPartnerProfile(
+    OnboardingData data, {
+    String lang = 'ru',
+    String? Function(String slug)? resolveCity,
+    String? Function(String slug)? resolveSector,
+  }) {
+    final citySlug = _text(data['city']);
+    final sectorSlug = _text(data['sector']);
+    return CompanyProfile(
+      tradeName: _text(data['tradeName']),
+      legalName: _text(data['legalName']),
+      city: citySlug == null ? null : (resolveCity?.call(citySlug) ?? citySlug),
+      sector: sectorSlug == null ? null : (resolveSector?.call(sectorSlug) ?? sectorSlug),
+      description: _text(data['description']),
+      address: _text(data['address']),
+      phone: _text(data['phone']),
+      whatsapp: _text(data['whatsapp']),
+      status: _text(data['status']) ?? '',
+      citySlug: citySlug,
     );
   }
 
@@ -93,13 +121,13 @@ String? _optionName(
   return null;
 }
 
-/// Loads the application and best-effort resolves city/sector slugs through
-/// `GET /business-onboarding/setup`; a setup failure keeps the stored values.
+/// Loads the company profile, preferring the partner profile endpoint and falling
+/// back to the onboarding application on older servers. City/sector slugs resolve
+/// best-effort through `GET /business-onboarding/setup`; failure keeps stored values.
 Future<CompanyProfile> loadCompanyProfile(
   OnboardingApi api,
   String lang,
 ) async {
-  final data = await api.load();
   String? Function(String)? resolveCity;
   String? Function(String)? resolveSector;
   try {
@@ -109,6 +137,20 @@ Future<CompanyProfile> loadCompanyProfile(
   } catch (_) {
     // the labels stay unresolved; the stored slugs are still shown
   }
+  try {
+    final partner = await api.partnerProfile();
+    if (partner['profile'] is! Map) {
+      return CompanyProfile.fromPartnerProfile(
+        partner,
+        lang: lang,
+        resolveCity: resolveCity,
+        resolveSector: resolveSector,
+      );
+    }
+  } catch (_) {
+    // older server without the partner profile endpoint: the application view below is the source
+  }
+  final data = await api.load();
   return CompanyProfile.fromApplication(
     data,
     lang: lang,

@@ -4,6 +4,11 @@ Last updated: 2026-12-12. Audited against `origin/main` `9a3c3c8` (Home Services
 `f81a921` before opening the PR; no Business app, `packages/**` or API changes landed on main in between.
 Next batch (branch `business-next-batch`, still on API 1.26.0, no backend changes): refs 37, 39, 44 and 64 implemented as
 UI-only/read-only slices described in their rows; everything else BLOCKED stays BLOCKED.
+Profile-edit batch (branch `feat/business-profile-edit`, API 1.36.0, 211 operations, Flyway V26): B14 closed — partner
+profile columns + `GET/PUT /partner/profile` (mirrored onto the ACTIVE onboarding application), hub edit screen.
+Gallery batch (branch `feat/business-gallery-read`, combined API 1.35.0, 209 operations after #246/#249/#251/#255, no migration): B7 closed — partner
+gallery read side (`GET /partner/services/{id}/gallery`), soft-hide delete, and `ServiceView.imageUrl` cover on
+partner/consumer service views (see rows 33/37/40/46).
 Partner-contracts batch (branch `feat/business-partner-contracts`, Home Services API 1.30.0, 197 operations, no migration):
 B4 partner timeline, B5 cancelled-by (reason stays consumer-only), B6 partner disputes list and B12 price snapshot landed
 end-to-end (backend + Flutter + tests); see rows 11/14/16/24/29/30/31 and the blocker table. Not yet deployed to DEV.
@@ -41,10 +46,10 @@ Honesty rules applied here:
 
 | Status | Count | Which references |
 |---|---|---|
-| BACKEND_INTEGRATED | 29 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 42, 43, 45, 46, 47, 48 |
-| UI_IMPLEMENTED | 21 | 01, 11, 14, 19, 32, 34-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
+| BACKEND_INTEGRATED | 31 | 02-10, 15, 16, 18, 21, 22, 23, 24-27, 29-31, 33, 37, 42, 43, 45, 46, 47, 48, 63 |
+| UI_IMPLEMENTED | 20 | 01, 11, 14, 19, 32, 34-36, 38-40, 44, 49, 50, 54, 55, 56, 64, 66, 67 |
 | NOT_STARTED | 1 | 17 |
-| BLOCKED | 7 | 41, 51-53, 63, 65, 68 |
+| BLOCKED | 6 | 41, 51-53, 65, 68 |
 | IN_PROGRESS | 0 | — |
 | Not a Business screen / duplicate variant / presentation graphic / mapping conflict | 10 | 12, 13, 20, 28, 57-62 |
 | **Total reference files mapped** | **68** (+1 unmapped file, see D2) |
@@ -104,11 +109,11 @@ clarification" are not counted as work in the queue.
 
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
-| 33 | `11.19.37.jpeg` | My services list | `ui/services_screen.dart` | `GET /partner/services` | BACKEND_INTEGRATED | `services_test` | No cover photos in the cards (partner `Service` exposes no image URL) and no category grouping in this list. |
+| 33 | `11.19.37.jpeg` | My services list | `ui/services_screen.dart` (cover image on the card since the gallery batch) | `GET /partner/services` (`Service.imageUrl`, combined API 1.35.0) | BACKEND_INTEGRATED | `services_test`; DEV tour capture run 49031954644 at `artifacts/screenshots/home-services/business/light/33-services.png` | Cover is the first available gallery image (else the legacy cover), short-lived URL, null without storage — the fixture services carry no gallery rows, so the capture honestly shows no covers. No category grouping in this list (categories browser is ref 45). |
 | 34 | `11.19.37 (1).jpeg` | Add service — step 1: category | `ServiceFormScreen` category dropdown; new categories browser (ref 45) | `GET /partner/categories` | UI_IMPLEMENTED | `services_test` category test; `business_screens_test` categories | Single-form flow, not the 5-step wizard. Category icons are generic. |
 | 35 | `11.19.37 (2).jpeg` | Add service — step 2: main info | same form | `POST /partner/services` | UI_IMPLEMENTED | `services_test` create test | Wizard steps are collapsed into one form. |
 | 36 | `11.19.37 (3).jpeg` | Add service — step 3: price & options | same form (price, included, hours, slot, master name) | same | UI_IMPLEMENTED | `services_test` | "Тип услуги" (at home / in salon) has no backend field. |
-| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | `ui/service_photos.dart` section in the edit form of an existing service (local previews of this session's picks, upload button); the add form only notes that photos follow creation | `POST /partner/services/{id}/gallery` (reserve) + presigned PUT + `POST .../gallery/confirm`, JPEG/PNG/WebP ≤ 2 MiB (`ImageSpec`); partner `Service` view still exposes no image URL | UI_IMPLEMENTED | `services_test` photos cases (pick/reserve/PUT/confirm, invalid pick, failed PUT) + gallery wire-format and unauthenticated-PUT unit tests | Upload half only: a service id exists only after creation, so wizard step-4 ordering is not implemented; earlier gallery photos are not listed (read side BLOCKED, B7) and uploaded tiles cannot be removed (no delete endpoint). No DEV capture. |
+| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos | `ui/service_photos.dart` section in the edit form of an existing service: existing gallery loads with thumbnails and soft-hide delete (confirmation dialog), session picks upload as before; a just-uploaded photo is deduped against the server rows by revision | `POST .../gallery` reserve + presigned PUT + `POST .../gallery/confirm`; **read side closed (combined API 1.35.0):** `GET /partner/services/{id}/gallery` (all rows incl. hidden, short-lived URLs) + `DELETE .../gallery/{imageId}` (soft-hide, idempotent); `Service.imageUrl` cover | BACKEND_INTEGRATED | `services_test` photos cases incl. existing-gallery load/delete-after-confirm; `ServiceDetailsApiTest.partnerGalleryReadSideListsCoverAndHidesImages`; DEV tour capture run 49031954644 at `artifacts/screenshots/home-services/business/light/37-service-photos.png` | A service id exists only after creation, so wizard step-4 ordering is still not implemented; hidden rows stay hidden in the UI (no unhide/restore endpoint — re-upload to bring a photo back). The captured fixture service has no gallery rows, so tiles/delete are proven by API+widget tests, not by the capture. |
 | 38 | `11.19.38.jpeg` | Add service — step 5: review & publish | form save | `POST /partner/services` | UI_IMPLEMENTED | `services_test` | No separate review step; the form is the review. |
 | 39 | `11.19.38 (1).jpeg` | Service published (success) | `ServicePublishedScreen` pushed by the services list and the category list after `POST /partner/services` returns the created row | server-created `Service` (title/summary/price/active) | UI_IMPLEMENTED | `services_test` create case; `business_screens_test` categories case | Confirmation shows the server row (no gallery/master card, B7) with "back to services" and "edit" actions; the list reloads underneath. The reference file itself shows the published service details. No DEV capture. |
 | 40 | `11.19.38 (2).jpeg` | Service details | card + edit form | partner service view | UI_IMPLEMENTED | `services_test` | No gallery, no master card, no rating; reference file mapping in the 40-42 range is ambiguous (D3). |
@@ -142,8 +147,8 @@ clarification" are not counted as work in the queue.
 
 | # | File | Screen | Implementation | API / backend | UI | Tests | Remarks |
 |---|---|---|---|---|---|---|---|
-| 63 | `11.19.45 (1).jpeg` | Edit company | — | `POST /business-onboarding/edit` requires `DRAFT`; an `ACTIVE` partner gets `409` | BLOCKED | — | Needs a partner-profile update endpoint (trade name, description, phone/WhatsApp, address, logo). Legal data stays Control-owned, as the reference itself says. See B14. |
-| 64 | `11.19.45 (2).jpeg` | Company profile hub | read-only hub at the top of the profile tab (`shell/profile_screen.dart` + `shell/company_profile.dart`, wired through `HomeShell`/`BusinessApp` when an onboarding API is present) | `GET /business-onboarding` (trade name, legal name, city, address, phone, WhatsApp, description, status, sector) with city/sector slugs resolved via `GET /business-onboarding/setup` (fallback: stored slug) | UI_IMPLEMENTED | `company_profile_test` (parsing/slug resolution, hub content, error+retry, RU/KK/EN dark 320dp 200%) | Editing stays BLOCKED (ref 63/B14) and the hub says so; the reference e-mail row is not shown (company profile has no e-mail field; the representative's address is not company contact data). Notification/security rows of the reference still need product decisions. No DEV capture. |
+| 63 | `11.19.45 (1).jpeg` | Edit company | `shell/company_edit_screen.dart` from the hub edit button (B14 batch) | `PUT /partner/profile` (API 1.36.0): partner columns + ACTIVE application mirrored in one transaction; legal data (official name, registration, sector) is read-only and never accepted | BACKEND_INTEGRATED | `PartnerContractsApiTest.partnerProfileStartsEmptyUpdatesAndStaysTenantScoped`; `company_profile_test` edit-save case (legal fields absent from the PUT body); DEV tour capture run 49038729966 at `artifacts/screenshots/home-services/business/light/63-company-edit.png` | B14 closed and deployed (DB V26 run 49036859938, deploy 49037132768). Logo editing keeps the existing onboarding logo endpoints (unchanged). The captured fixture partner has empty profile fields (created by Control without an application) — the form renders them honestly empty. |
+| 64 | `11.19.45 (2).jpeg` | Company profile hub | hub at the top of the profile tab (`shell/profile_screen.dart` + `shell/company_profile.dart`, wired through `HomeShell`/`BusinessApp` when an onboarding API is present); edit button opens ref 63 when the host provides the callback | `GET /partner/profile` preferred (fallback `GET /business-onboarding` on older servers), slugs resolved via `GET /business-onboarding/setup` | UI_IMPLEMENTED | `company_profile_test` (parsing/slug resolution incl. partner-profile fallback, hub content, edit-button callback, error+retry, RU/KK/EN dark 320dp 200%) | The hub now edits (ref 63); the "editing unavailable" note remains only for hosts without the partner API. The reference e-mail row is not shown (company profile has no e-mail field; the representative's address is not company contact data). Notification/security rows of the reference still need product decisions. No DEV capture of the hub yet. |
 
 ## Consumer catalog views (refs 57-62)
 
@@ -178,14 +183,14 @@ clarification" are not counted as work in the queue.
 | B4 | Partner order timeline (refs 24, 29) | **Closed (API 1.30.0):** `GET /partner/booking-requests/{id}/events` → `[{action, fromStatus, toStatus, actorRole, at}]`, cross-tenant 404. Event details/subjects never leave the service. |
 | B5 | Cancellation details (ref 30) | **Half-closed (API 1.30.0):** `PartnerBookingRequest.cancelledBy` shipped. `cancelReason` deliberately **not** shipped: the existing server rule keeps the consumer's free-text reason consumer-only; exposing it needs an owner privacy decision, not a coding guess. |
 | B6 | Partner disputes (refs 31, 32) | **List closed (API 1.30.0):** `GET /partner/disputes?status=` (no cursor/counts field; limit 200 like other partner lists). Per-dispute thread/attachments remain consumer/control surfaces; the partner reads them per order. |
-| B7 | Service images read side (refs 37, 46) | `PartnerService.imageUrl`/`gallery: [{id, url}]` (short-lived, like the specialist photo). The upload half (reserve/presigned PUT/confirm) is already wired in the app; only the read side — and a gallery delete — are missing. |
+| B7 | Service images read side (refs 37, 46) | **Closed (combined API 1.35.0):** `Service.imageUrl` cover on service views + `GET /partner/services/{id}/gallery` → `[{id,url,revision,order,available}]` + `DELETE .../gallery/{imageId}` soft-hide. Consumer catalog invisibility of hidden rows verified in tests. |
 | B8 | Service statistics (ref 41) | `GET /partner/services/{id}/stats?from=&to=` → `{views, orders, completed, conversion, revenue}`. |
 | B9 | Specialist phone/profile fields (refs 49, 68) | `Specialist.phone`, `.specialization`, `.experienceYears`, `.employmentType`, edited by the partner. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
 | B11 | Specialist aggregates (refs 52, 55) | `Specialist.stats {completed, rating, reviews, onTimePercent}` and/or an aggregate endpoint. |
 | B12 | Order amount in the partner view (refs 14, 54) | **Contract closed (API 1.30.0):** `PartnerBookingRequest.priceType/priceFrom/currency` (creation snapshot, integer tenge) shown in queue/detail for `fixed`/`from`. Revenue KPI still not rendered: summing mixed `fixed`/`from` snapshots (and excluding negotiable/diagnostics jobs) needs a product decision on what the number means. Payment state remains out of the partner view. |
 | B13 | Employee invite (ref 68) | `POST /partner/specialists/invite {phone, fullName, specialization, employmentType}` + SMS delivery and Pro onboarding. |
-| B14 | Company profile edit after approval (ref 63) | `GET/PUT /partner/profile` (trade name, description, phone, whatsapp, address, city; logo already has upload). `POST /business-onboarding/edit` requires `DRAFT` and returns `409` for `ACTIVE`. |
+| B14 | Company profile edit after approval (ref 63) | **Closed (API 1.36.0, Flyway V26):** `GET/PUT /partner/profile`; partner columns backfilled from the ACTIVE application and mirrored back on update; legal fields stay read-only. Deploy needs the DB workflow (V26) before the image deploy. |
 
 ## Queue (next work, in order)
 
@@ -201,6 +206,25 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Profile-edit batch (2026-12-12): backend full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (incl.
+  `MigrationRoleIsolationTest` over V26 and the new profile test: empty→update→get, invalid city 422, invalid
+  phone 400, tenant isolation, consumer 403, not_a_partner 403; `ContractDriftTest` 211 / API 1.36.0).
+  Flutter: analyze clean, `flutter test` **99 passed, 2 skipped** (partner-profile loader fallback, hub edit-button
+  callback, edit-screen save body without legal fields). **Deployed 2026-12-12:** DB run 49036859938 (V26),
+  image `sha256:8fc556eb309232e9af1ad5dea9404b1fbbfed15de3527655e64beb458b7003e3` (from `9a15eeb`), deploy run
+  49037132768 success; live api-docs = 211 operations. Tour (with the new company-edit step, PR #268/#272):
+  attempt 49037382666 lost the emulator at the OTP stage (infra), attempt 49037816469 timed out on a hint-label
+  predicate while its failure PNG already proved the form renders (fixed by #272 — recognized by the Save button),
+  clean run **49038729966 success** on APK run 49036090463 — `63-company-edit.png` committed.
+- Gallery batch (2026-12-12): backend full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (incl. new
+  `partnerGalleryReadSideListsCoverAndHidesImages`: partner list/get/delete, cover falls back correctly, hidden
+  rows invisible to consumers, cross-tenant 404, consumer 403; `ContractDriftTest` at 209 / combined API 1.35.0).
+  Flutter: `flutter analyze --fatal-infos` clean, `flutter test` **95 passed, 2 skipped** (existing-gallery load +
+  delete-after-confirmation widget case). **Deployed 2026-12-12:** image run 49031108040 (digest
+  `sha256:dba532e6d1a0370e27b7211ed7bed23cb8bdce0f2cb3d7e83fca5f9bcbeb2f68` from `40a426b`), deploy run 49031546008
+  success (no migration); live api-docs = 209 operations. Tour extended with services/photos steps (PR #264
+  `efda8df`) and re-run clean: **49031954644 success** — services list and the service-photos section render on
+  the deployed backend (fixture services carry no gallery rows, so no tiles/covers in the captures).
 - Backend (partner-contracts batch, local PostgreSQL via Testcontainers): full `./gradlew --no-daemon test` —
   **BUILD SUCCESSFUL** (2026-12-12), including the new `PartnerContractsApiTest` (price snapshot, cancelledBy for
   business/consumer cancellations with the reason absent from the partner payload, tenant-scoped timeline with

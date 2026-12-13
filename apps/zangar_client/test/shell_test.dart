@@ -278,7 +278,11 @@ void main() {
       await t.tap(find.byKey(const Key('logout')));
       await pause(t);
       await t.tap(find.byKey(const Key('logout-confirm')));
-      await pause(t);
+      for (var i = 0; i < 12; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await t.pump();
+      }
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('logged-out')), findsOneWidget);
       await t.tap(find.byKey(const Key('logged-out-signin')));
       await pause(t);

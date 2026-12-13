@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/shell/app_settings.dart';
+import 'package:zangar_client/shell/logged_out_screen.dart';
 import 'package:zangar_client/shell/welcome_screen.dart';
 import 'package:zangar_client/ui/theme.dart';
 
@@ -90,7 +91,7 @@ void main() {
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: LoggedOutScreen(onSignIn: () => tapped = true),
+        home: LoggedOutScreen(onSignIn: () => tapped = true, onContinueAsGuest: () {}),
       ),
     );
     await t.pumpAndSettle();

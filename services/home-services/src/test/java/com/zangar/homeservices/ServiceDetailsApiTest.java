@@ -269,6 +269,50 @@ class ServiceDetailsApiTest extends IntegrationBase {
                 .content("{\"contentType\":\"image/gif\",\"sizeBytes\":10}")).andExpect(status().isBadRequest());
     }
 
+    @Test void partnerGalleryReadSideListsCoverAndHidesImages() throws Exception {
+        String biz = partner(), city = isolatedCity(), me = consumerIn(city);
+        String offer = offer(biz, city, "Партнёрская галерея", 1000);
+        JsonNode up = body(mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")).contentType(JSON).content(IMAGE))
+                .andExpect(status().isOk()).andReturn());
+        String revision = up.get("revision").asString();
+        STORED.add("catalog/services/" + offer + "/gallery/" + revision);
+        mvc.perform(post("/api/v1/partner/services/" + offer + "/gallery/confirm").with(BookingApiTest.as(biz, "business")).contentType(JSON)
+                        .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":1000,\"revision\":\"" + revision + "\"}"))
+                .andExpect(status().isNoContent());
+        // read side: the owning partner lists the confirmed row with a short-lived URL
+        JsonNode gallery = body(mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(gallery.size()).isEqualTo(1);
+        assertThat(gallery.get(0).get("available").asBoolean()).isTrue();
+        assertThat(gallery.get(0).get("url").asString()).isEqualTo("https://storage.test/view/catalog/services/" + offer + "/gallery/" + revision);
+        String imageId = gallery.get(0).get("id").asString();
+        // the partner service list carries the same cover
+        JsonNode services = body(mvc.perform(get("/api/v1/partner/services").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk()).andReturn());
+        assertThat(services).anySatisfy(s -> {
+            if (s.get("id").asString().equals(offer)) {
+                assertThat(s.get("imageUrl").asString()).isEqualTo("https://storage.test/view/catalog/services/" + offer + "/gallery/" + revision);
+            }
+        });
+        // isolation: another partner gets 404, a consumer 403
+        String intruder = partner();
+        mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(intruder, "business"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isForbidden());
+        // soft-hide: consumer details no longer show it, the partner row stays with available=false; repeat is idempotent
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + imageId).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + imageId).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isNoContent());
+        assertThat(details(me, offer, "").get("gallery").size()).isZero();
+        JsonNode after = body(mvc.perform(get("/api/v1/partner/services/" + offer + "/gallery").with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(after.size()).isEqualTo(1);
+        assertThat(after.get(0).get("available").asBoolean()).isFalse();
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + UUID.randomUUID()).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("gallery_image_not_found"));
+        mvc.perform(delete("/api/v1/partner/services/" + offer + "/gallery/" + imageId).with(BookingApiTest.as(intruder, "business")))
+                .andExpect(status().isNotFound());
+    }
+
     @Test void legacyCoverBecomesTheSingleGalleryImage() throws Exception {
         String biz = partner(), city = isolatedCity(), me = consumerIn(city);
         String offer = offer(biz, city, "Обложка", 1000);
@@ -298,9 +342,10 @@ class ServiceDetailsApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/me/catalog/services/" + UUID.randomUUID()).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
 
-        mvc.perform(get("/api/v1/me/catalog/services/" + offer)).andExpect(status().isUnauthorized());
+        // Guest Mode: details are a public read; the offer above is inactive, so every caller sees the same 404.
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer)).andExpect(status().isNotFound());
         for (String role : new String[] {"business", "pro"}) {
-            mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as("x-" + role, role))).andExpect(status().isNotFound());
         }
         mvc.perform(put("/api/v1/partner/services/" + offer + "/content").with(BookingApiTest.as(me, "consumer")).contentType(JSON).content(FULL)).andExpect(status().isForbidden());
     }
@@ -367,8 +412,8 @@ class ServiceDetailsApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/catalog/services?sort=nope").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/me/catalog/services?size=101").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/me/catalog/services?city=nowhere-city").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
-        mvc.perform(get("/api/v1/me/catalog/services").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/me/catalog/services")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me/catalog/services").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/catalog/services")).andExpect(status().isOk());
     }
 
     @Test void mastersAndCompaniesSearchUsesPublicNamesAndPublishedRatings() throws Exception {
@@ -397,8 +442,8 @@ class ServiceDetailsApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/catalog/masters?query=не-тaк").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0));
         mvc.perform(get("/api/v1/me/catalog/masters?city=nowhere-city").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNotFound());
-        mvc.perform(get("/api/v1/me/catalog/masters").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/me/catalog/masters")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me/catalog/masters").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/catalog/masters")).andExpect(status().isOk());
 
         // deactivated specialists disappear from search
         jdbc.sql("UPDATE specialist SET active = false WHERE id = CAST(:id AS uuid)").param("id", master).update();
@@ -415,7 +460,7 @@ class ServiceDetailsApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.items[0].reviewCount").value(1));
         mvc.perform(get("/api/v1/me/catalog/companies?query=nomatch-zzz").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0));
-        mvc.perform(get("/api/v1/me/catalog/companies").with(BookingApiTest.as(biz, "business"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/catalog/companies").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
         // the same partner in almaty (where otherCityOffer lives) appears there with its own count
         mvc.perform(get("/api/v1/me/catalog/companies?city=almaty&query=" + biz).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))

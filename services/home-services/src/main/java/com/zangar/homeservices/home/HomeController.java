@@ -68,12 +68,23 @@ class HomeController {
                 .param("s", subject).query(String.class).optional().orElse(DEFAULT_CITY);
     }
 
+    /**
+     * Public guest read: anonymous callers get the default (or requested) city with unread 0 and no
+     * favourite flags; a consumer token personalizes city, unread count and favourite flags as before.
+     */
     @GetMapping("/me/home")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
-    HomeView home(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "ru") String lang) {
+    HomeView home(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "ru") String lang,
+                  @RequestParam(name = "city", required = false) String cityParam) {
         String l = lang(lang);
-        String me = jwt.getSubject();
-        String slug = citySlug(me);
+        String me = jwt == null ? "" : jwt.getSubject();
+        if (cityParam != null && !cityParam.matches("[a-z][a-z-]{1,39}")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid city");
+        }
+        String slug = cityParam == null ? citySlug(me) : cityParam;
+        if (cityParam != null && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :c AND active)")
+                .param("c", slug).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
+        }
         // The language is validated against a fixed set above, so the column suffix is never user text.
         City city = jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE slug = :c").param("c", slug)
                 .query((rs, i) -> new City(rs.getString(1), rs.getString(2))).optional()

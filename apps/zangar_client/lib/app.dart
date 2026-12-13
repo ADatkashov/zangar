@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'auth/auth_controller.dart';
@@ -19,6 +21,7 @@ import 'service_details/details_api.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
 import 'shell/home_shell.dart';
+import 'shell/logged_out_screen.dart';
 import 'shell/notification_center.dart';
 import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
@@ -108,6 +111,7 @@ class _ZangarAppState extends State<ZangarApp> {
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   SignInPhase? _phase;
   bool _showLoggedOut = false;
+  bool _showSignIn = false;
 
   @override
   void initState() {
@@ -145,12 +149,19 @@ class _ZangarAppState extends State<ZangarApp> {
       setState(() => _showLoggedOut = false);
     }
     if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) {
+      if ((_showLoggedOut || _showSignIn) && mounted) setState(() { _showLoggedOut = false; _showSignIn = false; });
       _addresses.sync();
       _profile.load();
       _notifications.load();
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
+      // Guest Mode starts here (sign-out or expiry): no personal data may survive into the guest shell.
       _home.clear(); // the next account must never see this account's favourites
       _orders.clear(); // nor this account's orders
+      _profile.clear();
+      _notifications.clear();
+      _support.clear();
+      unawaited(_addresses.clear());
+      if (mounted) setState(() => _showLoggedOut = true);
     }
     _phase = phase;
   }
@@ -177,6 +188,7 @@ class _ZangarAppState extends State<ZangarApp> {
           notifications: _notifications,
           support: _support,
           home: _home,
+          auth: widget.controller,
           details: widget.details ?? (widget.api is ServiceDetailsApi ? widget.api as ServiceDetailsApi : const NotConnectedBackend()),
           child: BookingScope(
             catalog: widget.catalog,
@@ -202,10 +214,16 @@ class _ZangarAppState extends State<ZangarApp> {
         ),
         home: ListenableBuilder(
           listenable: widget.controller,
+          // Guest Mode: no session lands on the shell (public browsing); sign-in is asked for only by
+          // protected actions (AuthGuard). A real sign-out first shows the logged-out screen once.
           builder: (context, _) => switch (widget.controller.phase) {
             SignInPhase.restoring => const SplashScreen(),
             SignInPhase.signedIn => HomeShell(controller: widget.controller),
-            _ when _showLoggedOut => LoggedOutScreen(onSignIn: () => setState(() => _showLoggedOut = false)),
+            _ when _showLoggedOut => LoggedOutScreen(
+                onSignIn: () => setState(() { _showLoggedOut = false; _showSignIn = true; }),
+                onContinueAsGuest: () => setState(() => _showLoggedOut = false),
+              ),
+            _ when _showSignIn => SignInScreen(controller: widget.controller, onLanguage: _settings.setLanguage),
             _ when _settings.hasStore && !_settings.welcomeSeen => WelcomeScreen(
                 langCode: Strings.of(context).lang,
                 onLanguage: _settings.setLanguage,
@@ -214,7 +232,7 @@ class _ZangarAppState extends State<ZangarApp> {
                   if (mounted) setState(() {});
                 },
               ),
-            _ => SignInScreen(controller: widget.controller, onLanguage: _settings.setLanguage),
+            _ => HomeShell(controller: widget.controller),
           },
         ),
       ),

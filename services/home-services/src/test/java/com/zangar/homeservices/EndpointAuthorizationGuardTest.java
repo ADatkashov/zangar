@@ -30,7 +30,17 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mapping;
 
     private static final Set<String> ROLES = Set.of("ROLE_consumer", "ROLE_business", "ROLE_pro", "ROLE_control");
+
+    private static final Set<String> PUBLIC_READS = Set.of(
+            "/api/v1/me/home",
+            "/api/v1/me/catalog/categories", "/api/v1/me/catalog/services", "/api/v1/me/catalog/services/{id}",
+            "/api/v1/me/catalog/masters", "/api/v1/me/catalog/companies",
+            "/api/v1/me/geo/city", "/api/v1/me/geo/cities", "/api/v1/me/geo/search", "/api/v1/me/geo/reverse",
+            "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories");
     private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
+    // Multi-role reads (e.g. ETA for both customer and specialist) are explicit too: every listed role must be known.
+    private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
+    private static final Pattern ROLE_TOKEN = Pattern.compile("'([A-Za-z_]+)'");
 
     @Test void everyApiOperationDeclaresExactlyOneKnownRole() {
         List<String> offenders = new ArrayList<>();
@@ -52,14 +62,33 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
                 if (pre != null) offenders.add(where + " is the signed webhook and must not declare a role");
                 continue;
             }
+            // Guest Mode exception: the public catalog reads are anonymous GETs (permitAll in SecurityConfig);
+            // a role annotation there would 403 guests, so they must declare none.
+            boolean publicRead = info.getPathPatternsCondition().getPatternValues().stream().allMatch(PUBLIC_READS::contains)
+                    && info.getMethodsCondition().getMethods().stream().allMatch(m -> m == org.springframework.web.bind.annotation.RequestMethod.GET);
+            if (publicRead) {
+                if (pre != null) offenders.add(where + " is a public guest read and must not declare a role");
+                continue;
+            }
             if (pre == null) {
                 offenders.add(where + " has no @PreAuthorize");
                 continue;
             }
-            Matcher m = AUTHORITY.matcher(pre.value().strip());
+            String rule = pre.value().strip();
+            Matcher m = AUTHORITY.matcher(rule);
+            Matcher any = ANY_AUTHORITY.matcher(rule);
             boolean applicantPath = info.getPathPatternsCondition().getPatternValues().stream()
                     .allMatch(p -> p.equals("/api/v1/business-onboarding") || p.startsWith("/api/v1/business-onboarding/"));
-            if (!m.matches() || (applicantPath ? !"ROLE_business_applicant".equals(m.group(1)) : !ROLES.contains(m.group(1)))) {
+            boolean ok;
+            if (m.matches()) {
+                ok = applicantPath ? "ROLE_business_applicant".equals(m.group(1)) : ROLES.contains(m.group(1));
+            } else if (any.matches() && !applicantPath) {
+                var tokens = ROLE_TOKEN.matcher(any.group(1)).results().map(r -> r.group(1)).toList();
+                ok = !tokens.isEmpty() && tokens.stream().allMatch(ROLES::contains);
+            } else {
+                ok = false;
+            }
+            if (!ok) {
                 offenders.add(where + " has an unexpected rule: " + pre.value());
             }
         }

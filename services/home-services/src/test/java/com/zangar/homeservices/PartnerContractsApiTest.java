@@ -98,6 +98,40 @@ class PartnerContractsApiTest extends IntegrationBase {
         org.assertj.core.api.Assertions.assertThat(partner).isNotNull();
     }
 
+    @Test void partnerProfileStartsEmptyUpdatesAndStaysTenantScoped() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(58);
+        mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.tradeName").doesNotExist());
+        String body = "{\"tradeName\":\"Fixture Almaty\",\"description\":\"Сантехника и электрика\",\"city\":\"almaty\","
+                + "\"address\":\"ул. Fixture, 12\",\"phone\":\"+77010000000\",\"whatsapp\":\"+77010000001\"}";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/profile")
+                        .with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tradeName").value("Fixture Almaty"))
+                .andExpect(jsonPath("$.city").value("almaty"))
+                .andExpect(jsonPath("$.phone").value("+77010000000"));
+        mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Сантехника и электрика"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/profile")
+                        .with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                        .content(body.replace("\"almaty\"", "\"no-such-city\"")))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_city"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/profile")
+                        .with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                        .content(body.replace("+77010000000", "123")))
+                .andExpect(status().isBadRequest());
+        JobFlow.Job other = f.jobAtArrived(59);
+        mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(other.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tradeName").doesNotExist());
+        mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as("biz-nolink-" + BookingApiTest.uid(), "business")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
+    }
+
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(56);

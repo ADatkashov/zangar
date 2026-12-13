@@ -63,8 +63,9 @@ jobs:
           port=$(docker port zhs-app 8080/tcp | head -1 | cut -d: -f2)
           curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 "http://127.0.0.1:$port/actuator/health/readiness"
           curl --fail --max-time 5 "http://127.0.0.1:$port/actuator/health/liveness"
-          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/services"); test "$code" = 401
-          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/services"); test "$code" = 401
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/services"); test "$code" = 200
+          # Guest Mode: catalog reads are public, but personal endpoints still refuse anonymous callers.
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/me/favorites"); test "$code" = 401
           docker stop -t 30 zhs-app
           rc=$(docker inspect zhs-app --format '{{.State.ExitCode}}'); echo "exit code after SIGTERM: $rc"; test "$rc" = 0 -o "$rc" = 143
       - name: Runtime role least privilege and DB order (role -> Flyway as owner -> grants -> verify; twice)

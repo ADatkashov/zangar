@@ -78,7 +78,12 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _openDirections() async {
     const channel = MethodChannel('kz.zangar.zangar_pro/directions');
     try {
-      await channel.invokeMethod<void>('openDirections', _job.street.trim());
+      // The exact customer point wins; the street text is the fallback for orders without one.
+      await channel.invokeMethod<void>('openDirections', {
+        'street': _job.street.trim(),
+        'latitude': _job.latitude,
+        'longitude': _job.longitude,
+      });
       return;
     } on PlatformException {
       // Android could not open a supported application.
@@ -703,7 +708,7 @@ class _JobProgress extends StatelessWidget {
       key: const Key('job-progress'),
       child: Column(
         children: [
-          for (final step in JobStatus.values.skip(1))
+          for (final step in JobStatus.values.where((s) => s != JobStatus.cancelled).skip(1))
             Semantics(
               key: Key('job-step-${step.name}'),
               selected: step == status,

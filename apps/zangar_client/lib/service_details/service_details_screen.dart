@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../auth/auth_guard.dart';
 import '../shell/scope.dart';
 import '../checkout/details_screen.dart';
 import '../ui/strings.dart';
@@ -146,14 +147,18 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                   favoriteLabel: s['detailsFavorite'],
                   shareLabel: s['detailsShare'],
                   onBack: () => Navigator.of(context).maybePop(),
-                  onFavorite: d == null ? null : ctl.toggleFavorite,
+                  onFavorite: d == null
+                      ? null
+                      : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: ctl.toggleFavorite),
                   onShare: d == null ? null : () => _share(s, d),
                 ),
                 Expanded(child: _body(context, s, ctl, d, u)),
                 ZServiceOrderBar(
                   label: s['detailsOrder'],
                   busy: _ordering,
-                  onPressed: d != null && d.orderAvailable ? () => _order(s, d) : null,
+                  onPressed: d != null && d.orderAvailable
+                      ? () => AuthGuard.require(context, reasonKey: 'authGuardOrder', action: () => _order(s, d))
+                      : null,
                 ),
               ]),
             );
