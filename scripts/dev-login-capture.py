@@ -1090,6 +1090,16 @@ def capture_client_guest(package, output):
         tap(wait_for(package, lambda tree: tightest(tree, fragment), description, seconds))
 
     adb("shell", "cmd", "uimode", "night", "no")
+    # Fresh installs first meet the welcome carousel (once per install): walk through it if present.
+    for _welcome_step in range(4):
+        tree = nodes(package)
+        if labelled(tree, {"Все услуги для вашего дома"}) is None and labelled(tree, {"Главная"}) is not None:
+            break
+        nxt = labelled(tree, {"Продолжить", "Continue"})
+        if nxt is None:
+            break
+        tap(nxt)
+        time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None, "guest shell navigation", 220)
     time.sleep(8)  # public home content loads from the API (free tier may need to wake first)
     shot("home")
