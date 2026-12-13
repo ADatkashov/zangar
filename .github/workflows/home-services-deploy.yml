@@ -85,13 +85,22 @@ jobs:
           edge=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET)
           for v in "$pwt" "$edge"; do [ -n "$v" ] && echo "::add-mask::$v"; done
           { [ -n "$user" ] && [ -n "$pwt" ] && [ -n "$edge" ]; } || { echo "::warning::identity admin credentials or edge secret missing; KC_ADMIN_* not synced"; exit 0; }
-          token=$(curl -fsS -X POST "$id_url/realms/master/protocol/openid-connect/token" -H "X-Zangar-Edge-Secret: $edge" -d grant_type=password -d client_id=admin-cli --data-urlencode "username=$user" --data-urlencode "password=$pwt" | jq -r .access_token)
-          { [ -n "$token" ] && [ "$token" != null ]; } || { echo "::warning::admin token request failed; KC_ADMIN_* not synced"; exit 0; }
-          echo "::add-mask::$token"
-          uuid=$(curl -fsS -H "Authorization: Bearer $token" -H "X-Zangar-Edge-Secret: $edge" "$id_url/admin/realms/zangar-dev/clients?clientId=zangar-api-admin" | jq -r '.[0].id // empty')
-          [ -n "$uuid" ] || { echo "::warning::zangar-api-admin client not found (run Identity Realm Apply first); KC_ADMIN_* not synced"; exit 0; }
-          secret=$(curl -fsS -H "Authorization: Bearer $token" -H "X-Zangar-Edge-Secret: $edge" "$id_url/admin/realms/zangar-dev/clients/$uuid/client-secret" | jq -r .value)
-          { [ -n "$secret" ] && [ "$secret" != null ]; } || { echo "::warning::client secret unreadable; KC_ADMIN_* not synced"; exit 0; }
+          export KC_URL="$id_url" KC_ADMIN_USER="$user" KC_ADMIN_PASSWORD="$pwt" KC_EDGE_SECRET="$edge"
+          unset KC_ADMIN_CLIENT_ID KC_ADMIN_CLIENT_SECRET
+          # Reuse kc_realm.Admin (the exact auth path realm-apply uses: password grant, edge header, trimmed-retry).
+          secret=$(python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "platform/identity/scripts")
+          import kc_realm
+          a = kc_realm.Admin(os.environ["KC_URL"], dry=False)
+          found = a.get("/admin/realms/zangar-dev/clients?clientId=zangar-api-admin")
+          if not found:
+              sys.exit(3)
+          s = a.get(f"/admin/realms/zangar-dev/clients/{found[0]['id']}/client-secret")
+          sys.stdout.write(s["value"])
+          PY
+          ) || secret=""
+          { [ -n "$secret" ]; } || { echo "::warning::zangar-api-admin secret unreadable via Admin REST (run Identity Realm Apply first); KC_ADMIN_* not synced"; exit 0; }
           echo "::add-mask::$secret"
           export SID="$RENDER_SERVICE_ID"
           for kv in "KC_BASE_URL=$id_url" "KC_REALM=zangar-dev" "KC_ADMIN_CLIENT_ID=zangar-api-admin" "KC_ADMIN_CLIENT_SECRET=$secret" "KC_EDGE_SECRET=$edge"; do
