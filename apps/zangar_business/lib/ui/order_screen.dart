@@ -107,6 +107,8 @@ class _OrderScreenState extends State<OrderScreen> {
         context,
         specialists,
         assignedId: _order.specialistId,
+        api: widget.api,
+        slot: _order.slot,
       );
     } catch (_) {
       if (mounted) setState(() => _message = s['actionFailed']);

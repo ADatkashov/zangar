@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import '../orders/orders_api.dart';
 import 'strings.dart';
 
 Future<Specialist?> pickSpecialist(
   BuildContext context,
   List<Specialist> specialists, {
   String? assignedId,
+  OrdersApi? api,
+  DateTime? slot,
 }) {
   return showModalBottomSheet<Specialist>(
     context: context,
@@ -19,15 +22,22 @@ Future<Specialist?> pickSpecialist(
           .where((specialist) => specialist.active && specialist.available)
           .toList(),
       assignedId: assignedId,
+      api: api,
+      slot: slot,
     ),
   );
 }
 
 class _SpecialistPicker extends StatefulWidget {
-  const _SpecialistPicker({required this.specialists, this.assignedId});
+  const _SpecialistPicker({required this.specialists, this.assignedId, this.api, this.slot});
 
   final List<Specialist> specialists;
   final String? assignedId;
+  final OrdersApi? api;
+
+  /// Order slot used to mark specialists whose personal hours do not cover it.
+  /// Advisory only: the server refuses such an assignment regardless.
+  final DateTime? slot;
 
   @override
   State<_SpecialistPicker> createState() => _SpecialistPickerState();
@@ -35,6 +45,37 @@ class _SpecialistPicker extends StatefulWidget {
 
 class _SpecialistPickerState extends State<_SpecialistPicker> {
   Specialist? _selected;
+  final Set<String> _outsideSchedule = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final api = widget.api;
+    final slot = widget.slot;
+    if (api != null && slot != null) _loadSchedules(api, slot);
+  }
+
+  Future<void> _loadSchedules(OrdersApi api, DateTime slot) async {
+    // A failed schedule load leaves the candidate selectable; the server gate stays authoritative.
+    final results = await Future.wait(widget.specialists.map((person) async {
+      try {
+        final days = await api.specialistSchedule(person.id);
+        return (person.id, days.isNotEmpty && !_within(days, slot));
+      } catch (_) {
+        return (person.id, false);
+      }
+    }));
+    if (!mounted) return;
+    setState(() => _outsideSchedule.addAll([for (final (id, outside) in results) if (outside) id]));
+  }
+
+  static bool _within(List<WorkDay> days, DateTime slot) {
+    final rows = days.where((d) => d.weekday == slot.weekday);
+    if (rows.isEmpty) return false;
+    final t = '${slot.hour.toString().padLeft(2, '0')}:${slot.minute.toString().padLeft(2, '0')}';
+    final w = rows.first;
+    return t.compareTo(w.start) >= 0 && t.compareTo(w.end) < 0;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,13 +124,15 @@ class _SpecialistPickerState extends State<_SpecialistPicker> {
                           selected: specialist == _selected,
                           title: Text(specialist.name),
                           subtitle: Text(
-                            specialist.id == widget.assignedId
+                            _outsideSchedule.contains(specialist.id)
+                                ? s['specialistOutsideSchedule']
+                                : specialist.id == widget.assignedId
                                 ? s['currentlyAssigned']
                                 : specialist.linked
                                 ? s['linked']
                                 : s['notLinked'],
                           ),
-                          onTap: () => setState(() => _selected = specialist),
+                          onTap: _outsideSchedule.contains(specialist.id) ? null : () => setState(() => _selected = specialist),
                         ),
                       ),
                     ),

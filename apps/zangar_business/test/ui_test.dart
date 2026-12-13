@@ -35,6 +35,23 @@ class FakeApi implements OrdersApi {
         SpecialistStats(specialistId: specialistId, completedOrders: 0, activeOrders: 0, publishedReviews: 0);
   }
 
+  final Map<String, List<WorkDay>> specialistScheduleData = {};
+  final specialistScheduleSaves = <String, List<WorkDay>>{};
+
+  @override
+  Future<List<WorkDay>> specialistSchedule(String specialistId) async {
+    calls.add('specialistSchedule:$specialistId');
+    return specialistScheduleData[specialistId] ?? const [];
+  }
+
+  @override
+  Future<List<WorkDay>> saveSpecialistSchedule(String specialistId, List<WorkDay> days) async {
+    calls.add('saveSpecialistSchedule:$specialistId');
+    specialistScheduleSaves[specialistId] = days;
+    specialistScheduleData[specialistId] = days;
+    return days;
+  }
+
   @override
   Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
     calls.add('addSpecialist:$name');
@@ -445,11 +462,11 @@ void main() {
     expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNull);
     await t.tap(find.byKey(const Key('pick-sp2')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1']);
+    expect(api.calls, ['confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2']);
     expect(find.text('Аккаунт не привязан'), findsOneWidget);
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1', 'assign:o1:sp2']);
+    expect(api.calls, ['confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp2']);
     expect(find.text('Мастер назначен'), findsOneWidget);
   });
 
@@ -488,7 +505,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['events:o1', 'confirm:o1', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // history loads on open; the photo list loads once a specialist is assigned
+    expect(api.calls, ['events:o1', 'confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // history loads on open, picker schedules load with it, the photo list loads once a specialist is assigned
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
     expect(find.text('Заменить мастера'), findsOneWidget);

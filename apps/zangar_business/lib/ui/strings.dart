@@ -353,6 +353,9 @@ class Strings {
       'serviceStatsFailed': 'Не удалось загрузить статистику услуги',
       'specialistSpecialty': 'Специализация',
       'specialistExperience': 'Опыт работы, лет',
+      'specialistScheduleTitle': 'Рабочее расписание',
+      'specialistScheduleHint': 'Часы, в которые мастеру можно назначать заказы. Если все дни выключены, личного ограничения нет — действуют расписание компании и переключатель смены.',
+      'specialistOutsideSchedule': 'Не работает в это время',
     },
     'kk': {
       'welcomeTagline': 'Бизнесіңізді ZANGAR-мен бірге дамытыңыз',
@@ -694,6 +697,9 @@ class Strings {
       'serviceStatsFailed': 'Қызмет статистикасын жүктеу мүмкін болмады',
       'specialistSpecialty': 'Мамандану',
       'specialistExperience': 'Жұмыс тәжірибесі, жыл',
+      'specialistScheduleTitle': 'Жұмыс кестесі',
+      'specialistScheduleHint': 'Шеберге тапсырыс тағайындауға болатын сағаттар. Барлық күндер өшірулі болса, жеке шектеу жоқ — компания кестесі мен ауысым қосқышы қолданылады.',
+      'specialistOutsideSchedule': 'Бұл уақытта жұмыс істемейді',
     },
     'en': {
       'welcomeTagline': 'Grow your business with ZANGAR',
@@ -1035,6 +1041,9 @@ class Strings {
       'serviceStatsFailed': 'Could not load service statistics',
       'specialistSpecialty': 'Specialization',
       'specialistExperience': 'Experience, years',
+      'specialistScheduleTitle': 'Working schedule',
+      'specialistScheduleHint': 'Hours when this specialist can be assigned orders. With every day off there is no personal restriction — the company schedule and the on-shift switch apply.',
+      'specialistOutsideSchedule': 'Off at this time',
     },
   };
 }

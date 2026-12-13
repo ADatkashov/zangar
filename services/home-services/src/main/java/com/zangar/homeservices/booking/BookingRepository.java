@@ -668,6 +668,40 @@ class BookingRepository {
                         rs.getObject(3, LocalTime.class).toString().substring(0, 5))).list();
     }
 
+    List<ScheduleDay> specialistSchedule(UUID specialistId) {
+        return jdbc.sql("SELECT weekday, start_time, end_time FROM specialist_schedule WHERE specialist_id = :s ORDER BY weekday")
+                .param("s", specialistId)
+                .query((rs, n) -> new ScheduleDay((int) rs.getShort(1), rs.getObject(2, LocalTime.class).toString().substring(0, 5),
+                        rs.getObject(3, LocalTime.class).toString().substring(0, 5))).list();
+    }
+
+    void replaceSpecialistSchedule(UUID specialistId, List<ScheduleDay> days) {
+        jdbc.sql("DELETE FROM specialist_schedule WHERE specialist_id = :s").param("s", specialistId).update();
+        for (ScheduleDay d : days) {
+            jdbc.sql("INSERT INTO specialist_schedule(specialist_id, weekday, start_time, end_time) VALUES (:s, :w, :st, :en)")
+                    .param("s", specialistId).param("w", d.weekday().shortValue())
+                    .param("st", LocalTime.parse(d.start())).param("en", LocalTime.parse(d.end())).update();
+        }
+    }
+
+    /**
+     * Whether [slotStart] (+[slotMinutes]) fits the specialist's own weekly hours in Almaty wall-clock time.
+     * No schedule rows means no personal restriction. The slot must lie fully inside the weekday window.
+     */
+    boolean specialistWithinSchedule(UUID specialistId, java.time.OffsetDateTime slotStart, int slotMinutes) {
+        var local = slotStart.atZoneSameInstant(ZONE);
+        int weekday = local.getDayOfWeek().getValue();
+        java.time.LocalTime from = local.toLocalTime();
+        java.time.LocalTime to = from.plusMinutes(slotMinutes);
+        Boolean hasRows = jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist_schedule WHERE specialist_id = :s)")
+                .param("s", specialistId).query(Boolean.class).single();
+        if (!hasRows) return true;
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM specialist_schedule
+                        WHERE specialist_id = :s AND weekday = :w AND start_time <= :from AND :to <= end_time)""")
+                .param("s", specialistId).param("w", weekday).param("from", from).param("to", to).query(Boolean.class).single();
+    }
+
     void replaceSchedule(UUID partnerId, List<ScheduleDay> days) {
         jdbc.sql("DELETE FROM partner_schedule WHERE partner_id = :p").param("p", partnerId).update();
         for (ScheduleDay d : days) {

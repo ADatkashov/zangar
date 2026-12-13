@@ -616,6 +616,18 @@ def _business_flow(package, output):
         time.sleep(2)
         capture_png(screen("employee-activity"))
         back()
+        # Personal weekly schedule editor of the same specialist.
+        tap(wait_for(package, lambda tree: labelled(tree, {"Working schedule", "Рабочее расписание", "Жұмыс кестесі"}), "Business specialist schedule button", 45))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, {"Mon", "Пн", "Дс"}) is not None,
+            "Business specialist schedule screen",
+            60,
+        )
+        time.sleep(2)
+        capture_png(screen("employee-schedule"))
+        back()
     except RuntimeError as error:
         print(f"Business employee step skipped: {error}", flush=True)
         if employee_opened:

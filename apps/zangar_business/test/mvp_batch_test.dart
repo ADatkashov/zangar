@@ -405,6 +405,51 @@ void main() {
     expect(find.byKey(const Key('fake-order-map')), findsNothing);
   });
 
+  testWidgets('specialist schedule screen saves personal hours; picker marks outside-hours specialists', (t) async {
+    final api = FakeApi([namedOrder(OrderStatus.confirmed, 'c1', 'Электрик')]); // slot 2026-12-08 10:00 (Tuesday)
+    // 2026-12-08 is a Tuesday: sp1 works Mondays only, sp2 has no personal restriction.
+    api.specialistScheduleData['sp1'] = [WorkDay(weekday: 1, start: '09:00', end: '18:00')];
+    await pump(t, api, size: const Size(400, 1400));
+
+    // employee profile -> personal schedule editor
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('specialist-sp1')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('employee-schedule')), 100);
+    await t.tap(find.byKey(const Key('employee-schedule')));
+    await t.pumpAndSettle();
+    expect(find.text('Рабочее расписание'), findsOneWidget);
+    await t.tap(find.byKey(const Key('spec-day-on-2')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('spec-schedule-save')));
+    await t.pumpAndSettle();
+    expect(api.specialistScheduleSaves['sp1']?.map((d) => d.weekday), [1, 2]);
+    expect(find.text('График сохранён.'), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(BackButton)); // back from the employee profile to the shell tabs
+    await t.pumpAndSettle();
+
+    // picker: sp1 is outside his hours for the Tuesday slot and cannot be picked
+    // (the save above added Tuesday to the fake's data; restore the Monday-only restriction)
+    api.specialistScheduleData['sp1'] = [WorkDay(weekday: 1, start: '09:00', end: '18:00')];
+    await t.tap(find.byKey(const Key('tab-queue')));
+    await t.pumpAndSettle();
+    // scrollUntilVisible fails here: the queue has two Scrollables (horizontal filters + list).
+    await t.ensureVisible(find.byKey(const Key('queue-assign-c1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('queue-assign-c1')));
+    await t.pumpAndSettle();
+    expect(find.text('Не работает в это время'), findsOneWidget);
+    await t.tap(find.byKey(const Key('pick-sp1')));
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNull);
+    await t.tap(find.byKey(const Key('pick-sp2')));
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNotNull);
+  });
+
   testWidgets('reviews screen lays out at 320 dp / 200% text in dark theme', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.completed, 'done1', 'Электрик', number: 'Z-100010')]);
     api.feedbackById['done1'] = OrderFeedback(

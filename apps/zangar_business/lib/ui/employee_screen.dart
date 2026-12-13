@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'employee_activity_screen.dart';
 import 'order_screen.dart';
+import 'specialist_schedule_screen.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 import 'team_screen.dart' show SpecialistForm;
@@ -130,6 +131,12 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   Future<void> _openActivity() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => EmployeeActivityScreen(api: widget.api, specialist: _specialist)),
+    );
+  }
+
+  Future<void> _openSchedule() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => SpecialistScheduleScreen(api: widget.api, specialist: _specialist)),
     );
   }
 
@@ -280,6 +287,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           OutlinedButton.icon(key: const Key('employee-orders'), onPressed: _busy ? null : _openOrders, icon: const Icon(Icons.receipt_long_outlined), label: Text(s['employeeOrders'])),
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(key: const Key('employee-activity'), onPressed: _busy ? null : _openActivity, icon: const Icon(Icons.calendar_month_outlined), label: Text(s['employeeActivityTitle'])),
+          const SizedBox(height: ZSpace.sm),
+          OutlinedButton.icon(key: const Key('employee-schedule'), onPressed: _busy ? null : _openSchedule, icon: const Icon(Icons.schedule_outlined), label: Text(s['specialistScheduleTitle'])),
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(
             key: const Key('employee-toggle'),
