@@ -79,6 +79,7 @@ class JobsApiException implements Exception {
       status == 422 && code == 'estimate_amount_mismatch';
   bool get invalidSlot => status == 422 && code == 'invalid_slot';
   bool get supportLimit => status == 422 && code == 'support_limit';
+  bool get offline => status == 0 && code == 'offline';
   bool get invalidState => status == 409 && code == 'invalid_state';
   bool get estimatePending => status == 409 && code == 'estimate_pending';
   bool get notFound => status == 404;

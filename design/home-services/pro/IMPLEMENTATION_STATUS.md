@@ -112,7 +112,7 @@
 | 83 | История заказов пуста | WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg | empty state История (существ.) | IMPLEMENTED | существующие | — |  |
 | 84 | Нет уведомлений | WhatsApp Image 2026-12-12 at 22.22.44 (4).jpeg | empty notifications (существ.) | IMPLEMENTED | существующие | — |  |
 | 85 | Нет отзывов | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | empty отзывов (новый) | IMPLEMENTED | — | — |  |
-| 86 | Нет подключения к интернету | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | offline state (ZOfflineState, новый в местах) | IN_PROGRESS | — | — |  |
+| 86 | Нет подключения к интернету | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | offline state (ZOfflineState, новый в местах) | IMPLEMENTED | — | — |  |
 | 87 | Ошибка сервера | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | error state (существ.) | IMPLEMENTED | существующие | — |  |
 | 88 | Skeleton UI | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | ZSkeleton (существ.) | IMPLEMENTED | существующие | — |  |
 
