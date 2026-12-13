@@ -295,8 +295,15 @@ def capture_pro_lifecycle(package, output):
     addr = wait_for(package, lambda tree: _any_node_contains(tree, "(тестовый адрес)"), "Pro E2E job address", 60)
     tap(addr)
     time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, {"Адрес на карте"}), "Pro E2E map screen", 90)
-    time.sleep(4)
+    try:
+        wait_for(package, lambda tree: labelled(tree, {"Адрес на карте"}), "Pro E2E map screen", 180)
+    except RuntimeError:
+        capture_png(screen("e2e-debug-map"))
+        dump = nodes(package)
+        samples = [(n.get("text") or n.get("content-desc") or "")[:40] for n in dump if (n.get("text") or n.get("content-desc"))][:15]
+        print(f"Pro E2E map debug: nodes={len(dump)} samples={samples}", flush=True)
+        raise
+    time.sleep(6)
     capture_png(screen("e2e-map"))
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
