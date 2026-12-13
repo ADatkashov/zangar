@@ -424,6 +424,8 @@ BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
 BUSINESS_ORDER_DETAILS = {"Request", "Заявка", "Өтінім"}
 BUSINESS_HOME_TAB = {"Home", "Главная", "Басты бет"}
 BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
+# todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
+BUSINESS_TODAY_ORDERS = {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"}
 # Post-sign-in locale switch for the Business tour (--business-locale): Android locale tag + the
 # orders-tab label proving the shell re-rendered in the target language.
 BUSINESS_LOCALES = {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")}
@@ -491,16 +493,25 @@ def _business_flow(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
-    # Today summary (ref 14) on the overview tab; best effort like the team steps below.
+    # Today summary (ref 14): the overview tile pushes TodayScreen; best effort like the team steps.
     try:
         _tap_tab(
             package,
             BUSINESS_HOME_TAB,
             lambda tree: labelled(tree, BUSINESS_TODAY_TITLES) is not None,
-            "Business today summary",
+            "Business today summary tile",
+        )
+        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_TODAY_TITLES), "Business today tile", 45))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS) is not None,
+            "Business today summary screen",
+            60,
         )
         time.sleep(2)
         capture_png(screen("today-summary"))
+        back()
     except RuntimeError as error:
         print(f"Business today-summary step skipped: {error}", flush=True)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
