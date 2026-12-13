@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.38.0
+  version: 1.39.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2557,8 +2557,8 @@ components:
       properties: {reply: {type: string, minLength: 1, maxLength: 1000}}
     ProfileView:
       type: object
-      required: [displayName, city]
-      properties: {displayName: {type: [string, "null"]}, city: {type: string}}
+      required: [displayName, surname, city]
+      properties: {displayName: {type: [string, "null"]}, surname: {type: [string, "null"]}, city: {type: string}}
     CityListView:
       type: object
       required: [slug, name]
@@ -2639,7 +2639,9 @@ components:
     ProfileInput:
       type: object
       required: [displayName]
-      properties: {displayName: {type: string, minLength: 1, maxLength: 60}}
+      properties:
+        displayName: {type: string, minLength: 1, maxLength: 60}
+        surname: {type: [string, "null"], maxLength: 60, description: 'Optional; blank/absent keeps the stored surname'}
     AddressView:
       type: object
       required: [id, label, street, apartment]

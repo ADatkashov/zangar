@@ -19,9 +19,17 @@ import 'support_screen.dart';
 import 'user_profile.dart';
 
 /// Account hub: addresses, settings, support, sign-out. Shows no tokens and no personal data.
-class ProfileTab extends StatelessWidget {
+class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key, required this.controller});
   final AuthController controller;
+
+  @override
+  State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<ProfileTab> {
+  AuthController get controller => widget.controller;
+  bool _autoOpened = false;
 
   void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
@@ -88,7 +96,14 @@ class ProfileTab extends StatelessWidget {
             listenable: ShellScope.of(context).profile,
             builder: (context, _) {
               final profile = ShellScope.of(context).profile;
-              final name = profile.displayName;
+              final name = profile.fullName;
+              if (!_autoOpened && profile.needsCompletion) {
+                // First signed-in visit without a name: offer the completion form once (post-login registration).
+                _autoOpened = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _editName(context, profile);
+                });
+              }
               return ZCard(
                 key: const Key('profile-card'),
                 onTap: () => _editName(context, profile),
@@ -174,12 +189,14 @@ class _NameForm extends StatefulWidget {
 
 class _NameFormState extends State<_NameForm> {
   late final _name = TextEditingController(text: widget.profile.displayName ?? '');
+  late final _surname = TextEditingController(text: widget.profile.surname ?? '');
   bool _failed = false;
   bool _busy = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _surname.dispose();
     super.dispose();
   }
 
@@ -188,7 +205,7 @@ class _NameFormState extends State<_NameForm> {
       _busy = true;
       _failed = false;
     });
-    final ok = await widget.profile.save(_name.text);
+    final ok = await widget.profile.save(_name.text, surname: _surname.text);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -214,9 +231,17 @@ class _NameFormState extends State<_NameForm> {
             controller: _name,
             autofocus: true,
             maxLength: UserProfile.maxLength,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(labelText: s['profileNameLabel']),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          TextField(
+            key: const Key('profile-surname'),
+            controller: _surname,
+            maxLength: UserProfile.maxLength,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _busy ? null : _save(),
-            decoration: InputDecoration(labelText: s['profileNameLabel']),
+            decoration: InputDecoration(labelText: s['profileSurnameLabel']),
           ),
           if (_failed)
             Padding(

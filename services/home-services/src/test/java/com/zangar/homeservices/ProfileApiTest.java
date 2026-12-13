@@ -43,6 +43,27 @@ class ProfileApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/profile").with(as(b, "consumer"))).andExpect(jsonPath("$.displayName").doesNotExist());
     }
 
+    @Test void surnameIsStoredKeptWhenOmittedAndIsolated() throws Exception {
+        String a = user(), b = user();
+        mvc.perform(put("/api/v1/me/profile").with(as(a, "consumer")).contentType("application/json")
+                        .content("{\"displayName\":\"Данияр\",\"surname\":\"  Сериков  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Данияр"))
+                .andExpect(jsonPath("$.surname").value("Сериков"));
+        // A later name-only update (older client) keeps the stored surname.
+        mvc.perform(put("/api/v1/me/profile").with(as(a, "consumer")).contentType("application/json").content("{\"displayName\":\"Данияр Б.\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.surname").value("Сериков"));
+        mvc.perform(get("/api/v1/me/profile").with(as(a, "consumer")))
+                .andExpect(jsonPath("$.surname").value("Сериков"));
+        mvc.perform(get("/api/v1/me/profile").with(as(b, "consumer"))).andExpect(jsonPath("$.surname").doesNotExist());
+        // City change keeps both name parts; an oversized surname is refused.
+        mvc.perform(put("/api/v1/me/profile/city").with(as(a, "consumer")).contentType("application/json").content("{\"city\":\"astana\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.surname").value("Сериков"));
+        mvc.perform(put("/api/v1/me/profile").with(as(a, "consumer")).contentType("application/json")
+                        .content("{\"displayName\":\"Данияр\",\"surname\":\"" + "y".repeat(61) + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test void validationAndRoles() throws Exception {
         String a = user();
         for (String bad : List.of("{\"displayName\":\"   \"}", "{\"displayName\":\"" + "x".repeat(61) + "\"}", "{}"))

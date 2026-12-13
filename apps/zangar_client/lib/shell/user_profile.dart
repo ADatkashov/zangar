@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart';
 
+/// The signed-in user's name parts, as the server holds them (surname optional, API 1.39.0).
+typedef ProfileName = ({String? displayName, String? surname});
+
 /// Server side of the profile (implemented by the Home Services HTTP backend, `/api/v1/me/profile`).
 abstract interface class ProfileApi {
-  /// The display name, or null until the user sets one.
-  Future<String?> getDisplayName();
-  Future<String> putDisplayName(String name);
+  Future<ProfileName> getName();
+  Future<ProfileName> putName(String displayName, String? surname);
 }
 
-/// The signed-in user's display name. The server is the only store: nothing is kept on the phone, so there is nothing to wipe on sign-out
+/// The signed-in user's name. The server is the only store: nothing is kept on the phone, so there is nothing to wipe on sign-out
 /// other than this in-memory value.
 class UserProfile extends ChangeNotifier {
   UserProfile({this._remote});
@@ -16,12 +18,23 @@ class UserProfile extends ChangeNotifier {
 
   final ProfileApi? _remote;
   String? _name;
+  String? _surname;
   bool _loading = false;
   bool _failed = false;
+  bool _loaded = false;
 
   String? get displayName => _name;
+  String? get surname => _surname;
+
+  /// "Имя Фамилия" when both parts are set, else whichever part exists.
+  String? get fullName => [_name, _surname].where((p) => p != null && p.isNotEmpty).join(' ');
+
   bool get loading => _loading;
   bool get loadFailed => _failed;
+
+  /// True once a load finished and the user has no name yet (the completion form should open itself).
+  /// A remote-less profile (tests) never loads, so it never triggers the auto-open.
+  bool get needsCompletion => _loaded && !_loading && !_failed && _name == null;
 
   Future<void> load() async {
     final remote = _remote;
@@ -29,7 +42,10 @@ class UserProfile extends ChangeNotifier {
     _loading = true;
     notifyListeners();
     try {
-      _name = await remote.getDisplayName();
+      final name = await remote.getName();
+      _name = name.displayName;
+      _surname = name.surname;
+      _loaded = true;
       _failed = false;
     } on Object {
       _failed = true;
@@ -39,13 +55,23 @@ class UserProfile extends ChangeNotifier {
     }
   }
 
-  /// Returns false when the name is empty/too long or the server could not be reached; the shown name changes only after the server accepted it.
-  Future<bool> save(String name) async {
+  /// Returns false when the name is empty/too long (or surname too long) or the server could not be reached;
+  /// the shown name changes only after the server accepted it. A blank surname keeps the stored one server-side.
+  Future<bool> save(String name, {String? surname}) async {
     final clean = name.trim();
+    final cleanSurname = surname?.trim();
     if (clean.isEmpty || clean.length > maxLength) return false;
+    if (cleanSurname != null && cleanSurname.length > maxLength) return false;
     final remote = _remote;
     try {
-      _name = remote == null ? clean : await remote.putDisplayName(clean);
+      if (remote == null) {
+        _name = clean;
+        if (cleanSurname != null && cleanSurname.isNotEmpty) _surname = cleanSurname;
+      } else {
+        final saved = await remote.putName(clean, cleanSurname);
+        _name = saved.displayName;
+        _surname = saved.surname;
+      }
     } on Object {
       return false;
     }
@@ -55,6 +81,8 @@ class UserProfile extends ChangeNotifier {
 
   void clear() {
     _name = null;
+    _surname = null;
+    _loaded = false;
     _failed = false;
     notifyListeners();
   }
