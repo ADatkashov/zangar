@@ -143,10 +143,13 @@ jobs:
           payload = tok["access_token"].split(".")[1]
           claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
           ra = claims.get("resource_access") or {}
-          print("self-check claims: aud=%r iss=%r exp-iat=%r realm_access=%r resource_access=%r" % (
+          print("self-check claims: aud=%r iss=%r exp-iat=%r realm_access=%r resource_access=%r sub=%r azp=%r scope=%r" % (
               claims.get("aud"), claims.get("iss"), (claims.get("exp") or 0) - (claims.get("iat") or 0),
               (claims.get("realm_access") or {}).get("roles"),
-              {k: (v or {}).get("roles") for k, v in ra.items()}))
+              {k: (v or {}).get("roles") for k, v in ra.items()},
+              claims.get("sub"), claims.get("azp"), claims.get("scope")))
+          header = json.loads(base64.urlsafe_b64decode(tok["access_token"].split(".")[0] + "=="))
+          print("self-check header: alg=%r kid=%r typ=%r" % (header.get("alg"), header.get("kid"), header.get("typ")))
           import base64 as _b64
           # Probes (statuses only, no token material): password-grant baseline + userinfo + live client/user state.
           # Fresh client token introspected inactive (run 49139711171) while realm-apply's password token works.
@@ -195,6 +198,13 @@ jobs:
                   sa = get(f"/admin/realms/zangar-dev/clients/{c['id']}/service-account-user", pwt)
                   return {"clientEnabled": c.get("enabled"), "publicClient": c.get("publicClient"), "serviceAccountsEnabled": c.get("serviceAccountsEnabled"), "fullScopeAllowed": c.get("fullScopeAllowed"), "saUserEnabled": sa.get("enabled"), "saUsername": sa.get("username")}
               attempt("live client/service-user state", client_state)
+              attempt("admin-token introspect of client token", lambda: introspect(tok["access_token"], "admin-cli", os.environ["KC_ADMIN_PASSWORD"]))
+              attempt("password-token userinfo keys", lambda: list(get("/realms/zangar-dev/protocol/openid-connect/userinfo", pwt).keys()))
+              def jwks_kids():
+                  doc = get("/realms/zangar-dev/.well-known/openid-configuration", pwt)
+                  jwks = json.loads(urllib.request.urlopen(doc["jwks_uri"], timeout=30).read())
+                  return [k.get("kid") for k in jwks.get("keys", [])]
+              attempt("realm jwks kids", jwks_kids)
           PY
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
