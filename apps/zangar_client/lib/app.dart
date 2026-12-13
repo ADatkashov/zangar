@@ -27,7 +27,9 @@ import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
 import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
+import 'shell/welcome_screen.dart';
 import 'ui/sign_in_screen.dart';
+import 'ui/strings.dart';
 import 'ui/theme.dart';
 
 class ZangarApp extends StatefulWidget {
@@ -122,6 +124,7 @@ class _ZangarAppState extends State<ZangarApp> {
   void didUpdateWidget(ZangarApp oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      // The harness (and any future controller swap) must not leave _onAuth listening to the old session.
       oldWidget.controller.removeListener(_onAuth);
       widget.controller.addListener(_onAuth);
       _phase = widget.controller.phase;
@@ -138,6 +141,13 @@ class _ZangarAppState extends State<ZangarApp> {
   /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
   void _onAuth() {
     final phase = widget.controller.phase;
+    // A real sign-out (signedIn -> signedOut) lands on the logged-out screen once, not straight on sign-in.
+    if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn && mounted) {
+      setState(() => _showLoggedOut = true);
+    }
+    if (phase == SignInPhase.signedIn && _showLoggedOut && mounted) {
+      setState(() => _showLoggedOut = false);
+    }
     if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) {
       if ((_showLoggedOut || _showSignIn) && mounted) setState(() { _showLoggedOut = false; _showSignIn = false; });
       _addresses.sync();
@@ -214,6 +224,14 @@ class _ZangarAppState extends State<ZangarApp> {
                 onContinueAsGuest: () => setState(() => _showLoggedOut = false),
               ),
             _ when _showSignIn => SignInScreen(controller: widget.controller, onLanguage: _settings.setLanguage),
+            _ when _settings.hasStore && !_settings.welcomeSeen => WelcomeScreen(
+                langCode: Strings.of(context).lang,
+                onLanguage: _settings.setLanguage,
+                onDone: () async {
+                  await _settings.setWelcomeSeen();
+                  if (mounted) setState(() {});
+                },
+              ),
             _ => HomeShell(controller: widget.controller),
           },
         ),
