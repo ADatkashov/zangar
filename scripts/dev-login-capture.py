@@ -605,6 +605,9 @@ def capture_client_new_screens(package, output):
     tap(wait_for(package, lambda tree: tightest(tree, "Компании"), "Companies tab", 60))
     time.sleep(3)
     capture_png(screen("search-companies"))
+    # The keyboard is still up over the search screen: the first BACK only dismisses it (run 49093466633
+    # timed out here still on the search route). Close the IME explicitly, then pop the route.
+    hide_keyboard()
     back()
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "catalog after search", 60)
     # --- Favorites screen from the profile menu. ---
