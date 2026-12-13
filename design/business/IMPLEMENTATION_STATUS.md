@@ -161,7 +161,7 @@ Closed in API 1.37.0 except on-time percent: B11 specialist aggregates.
 Still open: B1 decision deadline, B2 customer contact privacy,
 B10 per-specialist schedule, B13 employee invite (incl. role semantics).
 B8 half-closed in combined API 1.38.0 (booking counters only; views/conversion/revenue deliberately absent — never tracked server-side).
-B9 closed except role/invite in combined API 1.39.0 (V27 phone; specialty/experience exposed).
+B9 closed except role/invite in combined API 1.39.0 (V28 phone; specialty/experience exposed).
 Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)

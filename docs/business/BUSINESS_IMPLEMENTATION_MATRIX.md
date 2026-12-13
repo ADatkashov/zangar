@@ -10,7 +10,7 @@ Stats batch (branch `feat/business-specialist-stats`, API 1.37.0, 212 operations
 employee profile (server-computed completed/active/published-review aggregates).
 Profile-edit batch (branch `feat/business-profile-edit`, API 1.36.0, 211 operations, Flyway V26): B14 closed — partner
 profile columns + `GET/PUT /partner/profile` (mirrored onto the ACTIVE onboarding application), hub edit screen.
-Specialist-fields batch (branch `feat/business-specialist-fields`, combined API 1.39.0, Flyway V27): B9 phone +
+Specialist-fields batch (branch `feat/business-specialist-fields`, combined API 1.39.0, Flyway V28): B9 phone +
 specialty/experience exposure (role/invite remain open decisions).
 Gallery batch (branch `feat/business-gallery-read`, combined API 1.35.0, 209 operations after #246/#249/#251/#255, no migration): B7 closed — partner
 gallery read side (`GET /partner/services/{id}/gallery`), soft-hide delete, and `ServiceView.imageUrl` cover on
@@ -191,7 +191,7 @@ clarification" are not counted as work in the queue.
 | B6 | Partner disputes (refs 31, 32) | **List closed (API 1.30.0):** `GET /partner/disputes?status=` (no cursor/counts field; limit 200 like other partner lists). Per-dispute thread/attachments remain consumer/control surfaces; the partner reads them per order. |
 | B7 | Service images read side (refs 37, 46) | **Closed (combined API 1.35.0):** `Service.imageUrl` cover on service views + `GET /partner/services/{id}/gallery` → `[{id,url,revision,order,available}]` + `DELETE .../gallery/{imageId}` soft-hide. Consumer catalog invisibility of hidden rows verified in tests. |
 | B8 | Service statistics (ref 41) | **Half-closed (combined API 1.38.0):** `GET /partner/services/{id}/stats` returns booking counters only. `views`/`conversion`/`revenue` stay absent by design — no view tracking exists server-side and inventing counters would be fabrication; adding view tracking is a separate product/instrumentation decision. |
-| B9 | Specialist phone/profile fields (refs 49, 68) | **Closed except role/invite (combined API 1.39.0, Flyway V27):** `phone` column added with the `+` pattern check; `specialtyRu/Kk/En` + `experienceYears` (existing V16 columns) exposed on `SpecialistView` and writable via partner create/update (null = unchanged). `employmentType`/role (master/foreman/manager) and Pro invite remain open: role semantics for assignment and account provisioning are product/identity decisions (B13), not guessed here. |
+| B9 | Specialist phone/profile fields (refs 49, 68) | **Closed except role/invite (combined API 1.39.0, Flyway V28):** `phone` column added with the `+` pattern check; `specialtyRu/Kk/En` + `experienceYears` (existing V16 columns) exposed on `SpecialistView` and writable via partner create/update (null = unchanged). `employmentType`/role (master/foreman/manager) and Pro invite remain open: role semantics for assignment and account provisioning are product/identity decisions (B13), not guessed here. |
 | B10 | Per-specialist schedule (refs 51, 65) | `GET/PUT /partner/specialists/{id}/schedule` (weekday start/end + exceptions). Today the schedule is company-wide. |
 | B11 | Specialist aggregates (refs 52, 55) | **Closed except onTime (API 1.37.0):** `GET /partner/specialists/{id}/stats` → `{completedOrders, activeOrders, publishedReviews, ratingAvg}` from stored rows (published-reviews semantics mirror `ProMeView`). `onTimePercent` deliberately absent: no server definition of on-time exists (slot vs actual start), inventing one is a product decision. Team-wide screen (ref 52) shipped Flutter-only over this endpoint (per-specialist rows sorted by completed orders); on-time semantics remain the open product decision. |
 | B12 | Order amount in the partner view (refs 14, 54) | **Contract closed (API 1.30.0):** `PartnerBookingRequest.priceType/priceFrom/currency` (creation snapshot, integer tenge) shown in queue/detail for `fixed`/`from`. Revenue KPI still not rendered: summing mixed `fixed`/`from` snapshots (and excluding negotiable/diagnostics jobs) needs a product decision on what the number means. Payment state remains out of the partner view. |
@@ -212,9 +212,9 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
-- Specialist-fields batch (2026-12-13): backend full gradle suite **BUILD SUCCESSFUL** locally (incl. `MigrationRoleIsolationTest` over V27 and the
+- Specialist-fields batch (2026-12-13): backend full gradle suite **BUILD SUCCESSFUL** locally (incl. `MigrationRoleIsolationTest` over V28 and the
   new profile-fields round-trip test, `ContractDriftTest` unchanged count (fields only, combined API 1.39.0);
-  Flutter analyze clean, **105 passed, 2 skipped**. **Not deployed yet:** DB workflow (V27) → image → deploy owed;
+  Flutter analyze clean, **105 passed, 2 skipped**. **Not deployed yet:** DB workflow (V28) → image → deploy owed;
   the app degrades honestly on the old backend (new fields absent/null).
 - Activity-calendar batch (2026-12-13): Flutter-only over the existing partner bookings list — analyze clean,
   `flutter test` **104 passed, 2 skipped** (activity day counts/empty day/month navigation; employee flows adapted
