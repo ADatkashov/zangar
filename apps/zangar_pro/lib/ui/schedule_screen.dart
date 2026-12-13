@@ -263,6 +263,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }
     final e = _error;
     if (e != null && _me == null) {
+      if (e is JobsApiException && e.offline) {
+        return ZOfflineState(
+          key: const Key('schedule-offline'),
+          title: s['offlineTitle'],
+          message: s['offlineBody'],
+          retryLabel: s['retry'],
+          onRetry: _load,
+        );
+      }
       if (e is JobsApiException && e.deactivated) {
         return ZStateView(
           key: const Key('schedule-deactivated'),

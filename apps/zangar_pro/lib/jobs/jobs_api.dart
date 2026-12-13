@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -119,7 +120,14 @@ class HttpJobsApi implements JobsApi {
     int okStatus = 200,
     int? alsoOk,
   }) async {
-    final res = await send(build).timeout(timeout);
+    final http.Response res;
+    try {
+      res = await send(build).timeout(timeout);
+    } on SocketException {
+      // IOClient wraps socket failures into a ClientException that implements
+      // SocketException, so this one clause covers raw and wrapped failures.
+      throw const JobsApiException(0, 'offline');
+    }
     if (res.statusCode == okStatus || res.statusCode == alsoOk) {
       return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
     }

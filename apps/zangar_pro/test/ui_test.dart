@@ -389,7 +389,10 @@ Future<void> _dragIntoView(WidgetTester t, Finder finder) async {
     final found = finder.evaluate();
     if (found.isNotEmpty) {
       final center = t.getCenter(finder);
-      if (center.dy >= 0 && center.dy < t.view.physicalSize.height / t.view.devicePixelRatio) return;
+      if (center.dy >= 0 &&
+          center.dy < t.view.physicalSize.height / t.view.devicePixelRatio) {
+        return;
+      }
     }
     if (find.byType(ListView).evaluate().isEmpty) return;
     await t.drag(find.byType(ListView).first, const Offset(0, -200));
@@ -398,35 +401,40 @@ Future<void> _dragIntoView(WidgetTester t, Finder finder) async {
 }
 
 void main() {
-  testWidgets('directions open after acceptance with the street and null coordinates', (
-    t,
-  ) async {
-    final api = FakeApi([job(JobStatus.assigned)]);
-    const channel = MethodChannel('kz.zangar.zangar_pro/directions');
-    final messenger = t.binding.defaultBinaryMessenger;
-    MethodCall? request;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      request = call;
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  testWidgets(
+    'directions open after acceptance with the street and null coordinates',
+    (t) async {
+      final api = FakeApi([job(JobStatus.assigned)]);
+      const channel = MethodChannel('kz.zangar.zangar_pro/directions');
+      final messenger = t.binding.defaultBinaryMessenger;
+      MethodCall? request;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        request = call;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    await pump(t, api);
-    await t.tap(find.byKey(const Key('job-j1')));
-    await t.pumpAndSettle();
-    final directions = find.byKey(const Key('job-directions'));
-    expect(directions, findsNothing);
+      await pump(t, api);
+      await t.tap(find.byKey(const Key('job-j1')));
+      await t.pumpAndSettle();
+      final directions = find.byKey(const Key('job-directions'));
+      expect(directions, findsNothing);
 
-    await t.tap(find.byKey(const Key('action-accept')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('action-confirm')));
-    await t.pumpAndSettle();
-    await t.ensureVisible(directions);
-    await t.tap(directions);
-    await t.pumpAndSettle();
-    expect(request?.method, 'openDirections');
-    expect(request?.arguments, {'street': 'Абая 10', 'latitude': null, 'longitude': null});
-  });
+      await t.tap(find.byKey(const Key('action-accept')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(directions);
+      await t.tap(directions);
+      await t.pumpAndSettle();
+      expect(request?.method, 'openDirections');
+      expect(request?.arguments, {
+        'street': 'Абая 10',
+        'latitude': null,
+        'longitude': null,
+      });
+    },
+  );
 
   testWidgets(
     'lists jobs from the server, active first, finished last, with status text',
@@ -473,6 +481,12 @@ void main() {
     await pump(t, unlinked);
     expect(find.byKey(const Key('not-linked')), findsOneWidget);
     expect(find.text('Ожидание подключения'), findsOneWidget);
+
+    final offline = FakeApi([])
+      ..listError = const JobsApiException(0, 'offline');
+    await pump(t, offline);
+    expect(find.byKey(const Key('jobs-offline')), findsOneWidget);
+    expect(find.text('Нет подключения к интернету'), findsOneWidget);
   });
 
   testWidgets(

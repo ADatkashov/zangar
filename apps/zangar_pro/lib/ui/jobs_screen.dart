@@ -273,6 +273,15 @@ class _JobsScreenState extends State<JobsScreen> {
     }
     final e = _error;
     if (e != null && _jobs == null) {
+      if (e is JobsApiException && e.offline) {
+        return ZOfflineState(
+          key: const Key('jobs-offline'),
+          title: s['offlineTitle'],
+          message: s['offlineBody'],
+          retryLabel: s['retry'],
+          onRetry: _load,
+        );
+      }
       if (e is JobsApiException && e.deactivated) {
         return ZStateView(
           key: const Key('deactivated'),

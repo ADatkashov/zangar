@@ -353,6 +353,8 @@ class Strings {
       'mapNoPoint': 'У адреса нет точки на карте',
       'mapOpen': 'Показать на карте',
       'customer': 'Клиент',
+      'offlineTitle': 'Нет подключения к интернету',
+      'offlineBody': 'Проверьте соединение с сетью и попробуйте ещё раз.',
       'disputeDecidedByControl': 'Решение по спору принимает поддержка ZANGAR после рассмотрения материалов.',
     },
     'kk': {
@@ -695,6 +697,8 @@ class Strings {
       'mapNoPoint': 'Мекенжайда карта нүктесі жоқ',
       'mapOpen': 'Картада көрсету',
       'customer': 'Клиент',
+      'offlineTitle': 'Интернет байланысы жоқ',
+      'offlineBody': 'Желі байланысын тексеріп, қайталап көріңіз.',
       'disputeDecidedByControl': 'Дау бойынша шешімді ZANGAR қолдауы материалдарды қарағаннан кейін қабылдайды.',
     },
     'en': {
@@ -1037,6 +1041,8 @@ class Strings {
       'mapNoPoint': 'No map point for this address',
       'mapOpen': 'Show on map',
       'customer': 'Customer',
+      'offlineTitle': 'No internet connection',
+      'offlineBody': 'Check your network connection and try again.',
       'disputeDecidedByControl':
           'ZANGAR support decides the dispute after reviewing the materials.',
     },
