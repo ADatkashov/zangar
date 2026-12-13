@@ -78,6 +78,8 @@ def validate(env, realm, clients):
                 errors.append("zangar-api-admin: service clients have no redirect URIs")
             if c.get("fullScopeAllowed"):
                 errors.append("zangar-api-admin: fullScopeAllowed must stay false (roles enter its token only via the scope mappings reconcile adds)")
+            if set(c.get("defaultClientScopes") or []) != {"basic", "roles"}:
+                errors.append("zangar-api-admin: default scopes must be exactly basic+roles (the roles scope carries the realm/client role mappers; without it the token has no roles at all)")
             for role in (r.strip() for r in c["attributes"].get("zangar.service-account.realm-roles", "").split(",")):
                 if role not in ("view-users", "manage-users"):
                     errors.append(f"zangar-api-admin: realm role {role!r} is outside the account-security allowlist (view-users, manage-users)")
