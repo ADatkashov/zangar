@@ -129,7 +129,8 @@ class PolicyTest(unittest.TestCase):
         self.bad("dev", clients=c)
 
     def test_session_policy_differs_per_application(self):
-        # Browser clients only: the service-account client (zangar-api-admin) has no user session policy.\n        idle = {c["clientId"]: int(c["attributes"]["client.session.idle.timeout"]) for c in self.clients if "client.session.idle.timeout" in c["attributes"]}
+        # Browser clients only: the service-account client (zangar-api-admin) has no user session policy.
+        idle = {c["clientId"]: int(c["attributes"]["client.session.idle.timeout"]) for c in self.clients if "client.session.idle.timeout" in c["attributes"]}
         self.assertEqual(4, len(set(idle.values())))
         self.assertEqual("zangar-control", min(idle, key=idle.get))
 
