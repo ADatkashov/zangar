@@ -17,6 +17,14 @@ class PolicyTest(unittest.TestCase):
         kc_realm.desired_state("local")
         kc_realm.desired_state("dev")
 
+    def test_differs_treats_keycloak_empty_as_missing(self):
+        """Keycloak returns null for an empty redirectUris and drops empty-string attributes (service clients):
+        an empty want must match missing, a non-empty want must not."""
+        self.assertFalse(kc_realm.differs({"redirectUris": []}, {"redirectUris": None}))
+        self.assertFalse(kc_realm.differs({"attributes": {"post.logout.redirect.uris": ""}}, {"attributes": {}}))
+        self.assertTrue(kc_realm.differs({"redirectUris": ["https://app.example/cb"]}, {"redirectUris": None}))
+        self.assertTrue(kc_realm.differs({"rootUrl": "https://app.example"}, {}))
+
     def test_wildcard_redirect_rejected(self):
         c = copy.deepcopy(self.clients)
         c[0]["redirectUris"].append("https://app.example/*")

@@ -178,6 +178,8 @@ class Admin:
 def norm(v):
     if isinstance(v, bool):
         return str(v).lower()
+    if v is None:
+        return ""
     return str(v) if isinstance(v, (int, float)) else v
 
 
@@ -187,7 +189,8 @@ def differs(want, have):
         return not isinstance(have, dict) or any(differs(v, have.get(k)) for k, v in want.items())
     if isinstance(want, list):
         if not isinstance(have, list):
-            return True
+            # Keycloak returns null for an empty redirectUris (service clients): an empty want matches missing.
+            return bool(want)
         if want and isinstance(want[0], dict):
             return len(want) != len(have) or any(differs(w, h) for w, h in zip(want, have))
         return sorted(map(str, want)) != sorted(map(str, have))
@@ -324,16 +327,14 @@ def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
         # roles of Keycloak's built-in realm-management client, so they are granted as client role mappings.
         sa_roles = [r.strip() for r in c.get("attributes", {}).get("zangar.service-account.realm-roles", "").split(",") if r.strip()]
         if sa_roles:
-            if a.dry:
-                a.actions.append(f"grant service-account roles {sa_roles} to {c['clientId']}")
-            else:
-                rm = next(x for x in a.get(f"{R}/clients?clientId=realm-management") if x["clientId"] == "realm-management")
-                sa_user = a.get(f"{R}/clients/{cid}/service-account-user")
-                have_sa = {r["name"] for r in a.get(f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}")}
-                missing_sa = [n for n in sa_roles if n not in have_sa]
-                if missing_sa:
-                    reps = [a.get(f"{R}/clients/{rm['id']}/roles/{n}") for n in missing_sa]
-                    a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}", reps, f"grant service-account roles {missing_sa} to {c['clientId']}")
+            # Read-only GETs are safe in dry/check mode too: only a real gap counts as drift (CI runs check after apply).
+            rm = next(x for x in a.get(f"{R}/clients?clientId=realm-management") if x["clientId"] == "realm-management")
+            sa_user = a.get(f"{R}/clients/{cid}/service-account-user")
+            have_sa = {r["name"] for r in a.get(f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}")}
+            missing_sa = [n for n in sa_roles if n not in have_sa]
+            if missing_sa:
+                reps = [a.get(f"{R}/clients/{rm['id']}/roles/{n}") for n in missing_sa]
+                a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}", reps, f"grant service-account roles {missing_sa} to {c['clientId']}")
 
 
 def flow_spec(client):
