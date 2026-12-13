@@ -85,7 +85,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         UUID pendingId = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")
                         .with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid).contentType("application/json")
-                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(55, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(55, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\",\"latitude\":43.24,\"longitude\":76.89}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         mvc.perform(post("/api/v1/booking-requests/" + pendingId + "/cancel")
                         .with(BookingApiTest.as(client, "consumer")).contentType("application/json")
@@ -94,6 +94,8 @@ class PartnerContractsApiTest extends IntegrationBase {
         String partnerBody = mvc.perform(get(partnerListPath() + "?status=cancelled").with(BookingApiTest.as(biz, "business")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].cancelledBy").value(org.hamcrest.Matchers.hasItem("consumer")))
+                .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].latitude").value(org.hamcrest.Matchers.hasItem(43.24)))
+                .andExpect(jsonPath("$[?(@.id=='" + pendingId + "')].longitude").value(org.hamcrest.Matchers.hasItem(76.89)))
                 .andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(partnerBody).doesNotContain("секретная причина клиента");
         org.assertj.core.api.Assertions.assertThat(partner).isNotNull();

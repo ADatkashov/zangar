@@ -95,7 +95,7 @@ clarification" are not counted as work in the queue.
 |---|---|---|---|---|---|---|---|
 | 16 | `11.19.33 (3).jpeg` | Orders list | `ui/queue_screen.dart` | `GET /partner/booking-requests` | BACKEND_INTEGRATED | `ui_test` queue cases + 320dp/200% loop; `mvp_batch_test` filters/search/offline; DEV tour capture run 49021967250 light+dark at `artifacts/screenshots/home-services/business/{light,dark}/16-orders.png` | Full-plan batch: status filter chips (Все/Новые/Активные/Завершённые/Отменённые) with counts from the fetched partner list, search by number/service/address/specialist, a distinct no-filter-results state, and the offline state on connection failures. Open orders first, then by time. `orderNumber`, `urgent`, `materialsNeeded` are parsed and shown; the price snapshot line renders on DEV (`from 8500 ₸`). No server-side search endpoint exists; filtering is over the already-fetched partner list. Visual delta vs ref (minor): capture locale is EN (emulator default), chip row scrolls horizontally. |
 | 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | Accept/decline exist in the queue and detail cards; no dedicated incoming screen, no countdown | no decision deadline, no customer identity/phone in the partner contract | NOT_STARTED | — | BLOCKED for parity: needs a partner decision deadline and an owner decision on exposing customer contact. See blockers B1/B2. |
-| 18 | `11.19.34.jpeg` | Order detail (incoming) | `ui/order_screen.dart` | partner order view | BACKEND_INTEGRATED | `ui_test` detail cases | Reference shows customer name, call button and map preview; the contract deliberately excludes consumer identity and geo of the address. |
+| 18 | `11.19.34.jpeg` | Order detail (incoming) | `ui/order_screen.dart` with a KUNDE Maps order-location section (kunde batch) | partner order view (+`latitude`/`longitude`, combined API 1.40.0) | BACKEND_INTEGRATED | `ui_test` detail cases; `mvp_batch_test` map-builder cases; `PartnerContractsApiTest` coords assertion | Reference shows customer name, call button and map preview; consumer identity stays excluded by design, but the stored customer point is now exposed to the partner (same address they already see as text) and rendered with `kunde_maps_sdk` 0.3.0 (`KundeMapView`, injectable builder seam per ADR-010). |
 | 19 | `11.19.34 (1).jpeg` | Accept order confirmation | `confirmOrderAction` dialog | `POST /partner/booking-requests/{id}/confirm` | UI_IMPLEMENTED | `ui_test` decline/cancel dialog test | Confirm has a dialog; decline does too, but without reasons (ref 23). |
 | 20 | `11.19.34 (2).jpeg` | Order accepted (diptych export) | — | — | — | — | Presentation export graphic, not an app screen. Needs owner clarification whether it is a shareable image feature. |
 | 21 | `11.19.34 (3).jpeg` | Assign master | `ui/specialist_picker.dart` | `GET /partner/specialists`, `POST .../assign` | BACKEND_INTEGRATED | `ui_test` assign/busy cases | Unlinked specialists are visibly marked and cannot be picked. |
@@ -212,6 +212,11 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- KUNDE map batch (2026-12-13): backend targeted suite incl. `ContractDriftTest` (fields only, combined API 1.40.0)
+  and the coords assertion in `PartnerContractsApiTest`; Flutter analyze clean, **107 passed, 2 skipped**
+  (map-builder seam: present with a point, absent without). `flutter pub get` resolves `kunde_maps_sdk` 0.3.0
+  pinned by git commit `74afd2f…`. **Not deployed yet:** deploy image → tour detail shot should show the map
+  (emulator GL rendering to be confirmed by capture, not assumed).
 - Specialist-fields batch (2026-12-13): backend full gradle suite **BUILD SUCCESSFUL** locally (incl. `MigrationRoleIsolationTest` over V28 and the
   new profile-fields round-trip test, `ContractDriftTest` unchanged count (fields only, combined API 1.39.0);
   Flutter analyze clean, **105 passed, 2 skipped**. **Not deployed yet:** DB workflow (V28) → image → deploy owed;

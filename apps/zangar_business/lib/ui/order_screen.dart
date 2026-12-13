@@ -1,3 +1,4 @@
+import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -12,11 +13,18 @@ import 'queue_screen.dart' show cancelledByLabel, kindOf, priceText, statusLabel
 import 'specialist_picker.dart';
 import 'strings.dart';
 
+/// Builds the order-location map. Injectable so widget tests substitute a harmless
+/// container for the platform map view (the Client `AddressMapBuilder` pattern, ADR-010).
+typedef OrderMapBuilder = Widget Function(BuildContext context, double latitude, double longitude);
+
 /// One order. Every press goes to the server and the screen shows the server's answer; the business never edits a status locally.
 class OrderScreen extends StatefulWidget {
-  const OrderScreen({super.key, required this.order, required this.api});
+  const OrderScreen({super.key, required this.order, required this.api, this.orderMapBuilder});
   final Order order;
   final OrdersApi api;
+
+  /// Null in the real app builds a KUNDE Maps view from the stored customer point.
+  final OrderMapBuilder? orderMapBuilder;
 
   @override
   State<OrderScreen> createState() => _OrderScreenState();
@@ -199,6 +207,17 @@ class _OrderScreenState extends State<OrderScreen> {
                   const SizedBox(height: ZSpace.sm),
                   _OrderFact(key: const Key('order-cancelled-by'), icon: Icons.cancel_outlined, value: cancelledByLabel(s, _order)),
                 ],
+                if (_order.latitude != null && _order.longitude != null) ...[
+                  const SizedBox(height: ZSpace.md),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(ZSpace.radius),
+                    child: SizedBox(
+                      key: const Key('order-map'),
+                      height: 200,
+                      child: (widget.orderMapBuilder ?? _kundeOrderMap)(context, _order.latitude!, _order.longitude!),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -340,6 +359,24 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
     );
   }
+}
+
+/// The real map: the owner's KUNDE Maps SDK over the self-hosted PMTiles stack
+/// (ADR-010). `fromEnvironment` supplies the DEV platform URLs by default; builds
+/// for other environments pass the same dart-defines the KUNDE app uses. No API
+/// key belongs in a mobile build.
+Widget _kundeOrderMap(BuildContext context, double latitude, double longitude) {
+  final point = GeoPoint(latitude, longitude);
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return KundeMapView(
+    config: MapsConfig.fromEnvironment(language: Strings.of(context).lang),
+    initialCenter: point,
+    initialZoom: 15,
+    dark: dark,
+    onReady: (controller) => controller.markers.setAll([
+      MapMarker(id: 'order', point: point, color: MapMarker.destination),
+    ]),
+  );
 }
 
 /// Shared confirmation for request decisions from the queue and detail.

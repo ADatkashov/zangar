@@ -359,6 +359,8 @@ class HttpOrdersApi implements OrdersApi {
         priceFrom: (j['priceFrom'] as num?)?.toInt(),
         currency: j['currency'] as String?,
         cancelledBy: j['cancelledBy'] as String?,
+        latitude: (j['latitude'] as num?)?.toDouble(),
+        longitude: (j['longitude'] as num?)?.toDouble(),
       );
 
   static OrderStatus _status(String s) => switch (s) {

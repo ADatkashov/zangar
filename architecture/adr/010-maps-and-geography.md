@@ -163,6 +163,14 @@ production use can be cut off without notice, and attribution/ODbL applies.
   plus manual pin entry (already shipped in Client checkout) remains the
   safety net, and any production search launch needs a house-number audit per
   city against ground truth.
+- Implementation update (2026-12-13): Business order detail consumes the Flutter
+  SDK seam from decision 1 — `kunde_maps_sdk` 0.3.0 (pinned by git commit
+  `74afd2f`) renders the stored customer point via `KundeMapView` behind an
+  injectable builder, fed by additive `latitude`/`longitude` on the partner
+  booking view (combined API 1.40.0). The backend DEV geo/routing provider
+  switch to kunde-maps remains config-gated and blocked on the three search
+  gaps above; tiles render from the DEV PMTiles defaults until dart-defines
+  say otherwise.
 
 ## Verification
 
