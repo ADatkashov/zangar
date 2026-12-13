@@ -2962,15 +2962,40 @@ components:
     Specialist:
       type: object
       required: [id, name, linked, active, available]
-      properties: {id: {type: string, format: uuid}, name: {type: string}, linked: {type: boolean}, active: {type: boolean}, available: {type: boolean}}
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        linked: {type: boolean}
+        active: {type: boolean}
+        available: {type: boolean}
+        phone: {type: [string, 'null'], description: Partner-visible contact phone; null until filled in}
+        specialtyRu: {type: [string, 'null']}
+        specialtyKk: {type: [string, 'null']}
+        specialtyEn: {type: [string, 'null']}
+        experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
     PartnerCreateSpecialist:
       type: object
       required: [name]
-      properties: {name: {type: string, maxLength: 120}}
+      properties:
+        name: {type: string, maxLength: 120}
+        phone: {type: [string, 'null'], pattern: '^\\+[1-9][0-9]{7,14}$'}
+        specialtyRu: {type: [string, 'null'], maxLength: 80}
+        specialtyKk: {type: [string, 'null'], maxLength: 80}
+        specialtyEn: {type: [string, 'null'], maxLength: 80}
+        experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
     UpdateSpecialist:
       type: object
       required: [name, active, available]
-      properties: {name: {type: string, maxLength: 120}, active: {type: boolean}, available: {type: boolean}}
+      description: Optional profile fields left null keep their stored value.
+      properties:
+        name: {type: string, maxLength: 120}
+        active: {type: boolean}
+        available: {type: boolean}
+        phone: {type: [string, 'null'], pattern: '^\\+[1-9][0-9]{7,14}$'}
+        specialtyRu: {type: [string, 'null'], maxLength: 80}
+        specialtyKk: {type: [string, 'null'], maxLength: 80}
+        specialtyEn: {type: [string, 'null'], maxLength: 80}
+        experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
     ScheduleDay:
       type: object
       required: [weekday, start, end]

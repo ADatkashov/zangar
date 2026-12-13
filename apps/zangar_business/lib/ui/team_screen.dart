@@ -123,14 +123,30 @@ class SpecialistForm extends StatefulWidget {
 
 class _SpecialistFormState extends State<SpecialistForm> {
   late final TextEditingController _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final TextEditingController _phone = TextEditingController(text: widget.existing?.phone ?? '');
+  late final TextEditingController _specialty = TextEditingController();
+  late final TextEditingController _experience = TextEditingController(text: widget.existing?.experienceYears?.toString() ?? '');
   late bool _active = widget.existing?.active ?? true;
   late bool _available = widget.existing?.available ?? true;
   bool _busy = false;
+  bool _prefilled = false;
   String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_prefilled) {
+      _prefilled = true;
+      _specialty.text = widget.existing?.specialtyFor(Strings.of(context).lang) ?? '';
+    }
+  }
 
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
+    _specialty.dispose();
+    _experience.dispose();
     super.dispose();
   }
 
@@ -147,10 +163,31 @@ class _SpecialistFormState extends State<SpecialistForm> {
     });
     try {
       final e = widget.existing;
+      final lang = s.lang;
+      final specialty = _specialty.text.trim().isEmpty ? null : _specialty.text.trim();
+      final experience = int.tryParse(_experience.text.trim());
+      final phone = _phone.text.trim().isEmpty ? null : _phone.text.trim();
       if (e == null) {
-        await widget.api.addSpecialist(_name.text);
+        await widget.api.addSpecialist(
+          _name.text,
+          phone: phone,
+          specialtyRu: lang == 'ru' ? specialty : null,
+          specialtyKk: lang == 'kk' ? specialty : null,
+          specialtyEn: lang == 'en' ? specialty : null,
+          experienceYears: experience,
+        );
       } else {
-        await widget.api.updateSpecialist(e.id, name: _name.text, active: _active, available: _available);
+        await widget.api.updateSpecialist(
+          e.id,
+          name: _name.text,
+          active: _active,
+          available: _available,
+          phone: phone,
+          specialtyRu: lang == 'ru' ? specialty : null,
+          specialtyKk: lang == 'kk' ? specialty : null,
+          specialtyEn: lang == 'en' ? specialty : null,
+          experienceYears: experience,
+        );
       }
       if (mounted) Navigator.pop(context, true);
     } on OrdersApiException catch (e) {
@@ -182,6 +219,12 @@ class _SpecialistFormState extends State<SpecialistForm> {
           Text(editing ? s['editSpecialist'] : s['addSpecialist'], style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: ZSpace.md),
           TextField(key: const Key('specialist-name'), controller: _name, maxLength: 120, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: s['specialistName'])),
+          const SizedBox(height: ZSpace.md),
+          TextField(key: const Key('specialist-phone'), controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s['companyPhone'])),
+          const SizedBox(height: ZSpace.md),
+          TextField(key: const Key('specialist-specialty'), controller: _specialty, maxLength: 80, decoration: InputDecoration(labelText: s['specialistSpecialty'])),
+          const SizedBox(height: ZSpace.md),
+          TextField(key: const Key('specialist-experience'), controller: _experience, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s['specialistExperience'])),
           if (editing) ...[
             SwitchListTile(key: const Key('specialist-available'), contentPadding: EdgeInsets.zero, title: Text(s['onShift']), subtitle: Text(s['onShiftHint']), value: _available, onChanged: _active ? (v) => setState(() => _available = v) : null),
             SwitchListTile(key: const Key('specialist-active'), contentPadding: EdgeInsets.zero, title: Text(s['employed']), subtitle: Text(s['employedHint']), value: _active, onChanged: (v) => setState(() => _active = v)),

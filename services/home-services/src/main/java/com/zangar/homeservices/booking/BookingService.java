@@ -386,11 +386,19 @@ public class BookingService {
 
     public List<SpecialistView> specialists(String subject) { return repo.specialistsOf(partner(subject)); }
 
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
     @Transactional
     public SpecialistView partnerCreateSpecialist(String subject, PartnerCreateSpecialist req) {
         UUID partner = partner(subject);
-        UUID id = repo.createSpecialist(partner, req.name().strip(), null);
-        return new SpecialistView(id, req.name().strip(), false, true, true);
+        UUID id = repo.createSpecialist(partner, req.name().strip(), null,
+                blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
+                blankToNull(req.specialtyEn()), req.experienceYears());
+        return new SpecialistView(id, req.name().strip(), false, true, true,
+                blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
+                blankToNull(req.specialtyEn()), req.experienceYears());
     }
 
     @Transactional
@@ -400,8 +408,10 @@ public class BookingService {
         if (current.active() && !req.active() && repo.liveJobsOf(id) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "has_live_jobs", "Reassign the specialist's current jobs first");
         }
-        repo.updateSpecialist(partner, id, req.name().strip(), req.active(), req.available());
-        return new SpecialistView(id, req.name().strip(), current.linked(), req.active(), req.available());
+        repo.updateSpecialist(partner, id, req.name().strip(), req.active(), req.available(),
+                blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
+                blankToNull(req.specialtyEn()), req.experienceYears());
+        return repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
     }
 
     public Schedule schedule(String subject) { return new Schedule(repo.schedule(partner(subject))); }
@@ -566,7 +576,7 @@ public class BookingService {
         String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
         try {
             UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
-            return new SpecialistView(id, req.name().strip(), sub != null, true, true);
+            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
         }

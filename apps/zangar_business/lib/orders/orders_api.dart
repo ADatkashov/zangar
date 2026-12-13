@@ -20,9 +20,17 @@ abstract class OrdersApi {
   /// Aggregates of one own specialist (completed/live orders, published reviews); 404 for another tenant's.
   Future<SpecialistStats> specialistStats(String specialistId);
 
-  /// Adds a specialist by name (the login account is linked by ZANGAR).
-  Future<Specialist> addSpecialist(String name);
-  Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available});
+  /// Adds a specialist by name (the login account is linked by ZANGAR). Profile fields are optional.
+  Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears});
+  Future<Specialist> updateSpecialist(String id,
+      {required String name,
+      required bool active,
+      required bool available,
+      String? phone,
+      String? specialtyRu,
+      String? specialtyKk,
+      String? specialtyEn,
+      int? experienceYears});
 
   /// Working days; empty = no schedule (every day within each service's hours).
   Future<List<WorkDay>> schedule();
@@ -105,6 +113,11 @@ class HttpOrdersApi implements OrdersApi {
         linked: (j['linked'] as bool?) ?? false,
         active: (j['active'] as bool?) ?? true,
         available: (j['available'] as bool?) ?? true,
+        phone: j['phone'] as String?,
+        specialtyRu: j['specialtyRu'] as String?,
+        specialtyKk: j['specialtyKk'] as String?,
+        specialtyEn: j['specialtyEn'] as String?,
+        experienceYears: (j['experienceYears'] as num?)?.toInt(),
       );
 
   @override
@@ -119,19 +132,44 @@ class HttpOrdersApi implements OrdersApi {
     );
   }
 
+  static Map<String, Object?> _specialistBody(String name,
+      {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) {
+    String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    return {
+      'name': name.trim(),
+      'phone': ?clean(phone),
+      'specialtyRu': ?clean(specialtyRu),
+      'specialtyKk': ?clean(specialtyKk),
+      'specialtyEn': ?clean(specialtyEn),
+      'experienceYears': ?experienceYears,
+    };
+  }
+
   @override
-  Future<Specialist> addSpecialist(String name) async {
+  Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
     final body = await _json(() => _req('POST', '/api/v1/partner/specialists')
       ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'name': name.trim()}), ok: const {200, 201});
+      ..body = jsonEncode(_specialistBody(name, phone: phone, specialtyRu: specialtyRu, specialtyKk: specialtyKk, specialtyEn: specialtyEn, experienceYears: experienceYears)), ok: const {200, 201});
     return _specialist(body as Map<String, dynamic>);
   }
 
   @override
-  Future<Specialist> updateSpecialist(String id, {required String name, required bool active, required bool available}) async {
+  Future<Specialist> updateSpecialist(String id,
+      {required String name,
+      required bool active,
+      required bool available,
+      String? phone,
+      String? specialtyRu,
+      String? specialtyKk,
+      String? specialtyEn,
+      int? experienceYears}) async {
     final body = await _json(() => _req('PUT', '/api/v1/partner/specialists/$id')
       ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'name': name.trim(), 'active': active, 'available': available}));
+      ..body = jsonEncode({
+        ..._specialistBody(name, phone: phone, specialtyRu: specialtyRu, specialtyKk: specialtyKk, specialtyEn: specialtyEn, experienceYears: experienceYears),
+        'active': active,
+        'available': available,
+      }));
     return _specialist(body as Map<String, dynamic>);
   }
 
