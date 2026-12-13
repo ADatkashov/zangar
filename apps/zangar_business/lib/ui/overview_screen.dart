@@ -29,6 +29,7 @@ class OverviewScreen extends StatefulWidget {
     required this.openProfile,
     required this.openNotifications,
     this.companyLoader,
+    this.autoRefreshInterval,
   });
 
   final OrdersApi api;
@@ -41,6 +42,10 @@ class OverviewScreen extends StatefulWidget {
 
   /// Company identity for the hero (trade name + status); null hides it (widget-test hosts).
   final Future<CompanyProfile> Function(String lang)? companyLoader;
+
+  /// Interim instead of push: when set by the app entrypoint, the snapshot silently reloads
+  /// on this interval and on app resume (data stays visible, no skeleton). Null = manual only.
+  final Duration? autoRefreshInterval;
 
   @override
   State<OverviewScreen> createState() => _OverviewScreenState();
@@ -60,10 +65,46 @@ const _violet = Color(0xFF7025EF);
 const _violetDeep = Color(0xFF5B21B6);
 const _violetSoft = Color(0xFF8B5CF6);
 
-class _OverviewScreenState extends State<OverviewScreen> {
+class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObserver {
   Future<_Overview>? _snapshot;
   String? _snapshotLang;
   bool _promoDismissed = false;
+  Timer? _autoTimer;
+  bool _refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final interval = widget.autoRefreshInterval;
+    if (interval != null && interval > Duration.zero) {
+      _autoTimer = Timer.periodic(interval, (_) => _silentRefresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentRefresh();
+  }
+
+  /// Timer/resume reload: replaces the snapshot future; FutureBuilder keeps the previous
+  /// data visible while waiting (no skeleton flash, stale data only on failure).
+  Future<void> _silentRefresh() async {
+    if (_refreshing || !mounted) return;
+    _refreshing = true;
+    try {
+      await _refresh();
+    } finally {
+      _refreshing = false;
+    }
+  }
 
   Future<T?> _best<T>(Future<T> Function() load) async {
     try {

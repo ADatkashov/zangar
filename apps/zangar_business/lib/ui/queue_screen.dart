@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -131,8 +133,12 @@ String statusLabel(Strings s, OrderStatus st) => switch (st) {
 
 /// The company's request queue, read from the server (tenant resolved server-side). Open orders first, ordered by time.
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({super.key, required this.api});
+  const QueueScreen({super.key, required this.api, this.autoRefreshInterval});
   final OrdersApi api;
+
+  /// Interim instead of push: when set by the app entrypoint, the list silently reloads on
+  /// this interval and on app resume. Null (widget-test hosts) means manual refresh only.
+  final Duration? autoRefreshInterval;
 
   @override
   State<QueueScreen> createState() => _QueueScreenState();
@@ -140,7 +146,8 @@ class QueueScreen extends StatefulWidget {
 
 enum _OrderFilter { all, newOrders, active, completed, cancelled }
 
-class _QueueScreenState extends State<QueueScreen> {
+class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
+  Timer? _autoTimer;
   List<Order>? _orders;
   Object? _error;
   bool _loading = true;
@@ -151,8 +158,22 @@ class _QueueScreenState extends State<QueueScreen> {
 
   @override
   void dispose() {
+    _autoTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentLoad();
+  }
+
+  /// Timer/resume reload: keeps the current list on screen; a failure keeps the old data too
+  /// (the next tick or a manual pull-to-refresh surfaces the honest error state).
+  void _silentLoad() {
+    if (_working || _orders == null) return;
+    _load(silent: true);
   }
 
   bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ?? _filter) {
@@ -179,15 +200,22 @@ class _QueueScreenState extends State<QueueScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final interval = widget.autoRefreshInterval;
+    if (interval != null && interval > Duration.zero) {
+      _autoTimer = Timer.periodic(interval, (_) => _silentLoad());
+    }
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
     if (_working) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final orders = await widget.api.list();
       if (!mounted) return;
@@ -196,7 +224,7 @@ class _QueueScreenState extends State<QueueScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return; // silent reload failure: keep showing the current list
       setState(() {
         _error = e;
         _loading = false;

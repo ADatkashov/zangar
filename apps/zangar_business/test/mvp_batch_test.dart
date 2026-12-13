@@ -6,8 +6,11 @@ import 'package:zangar_business/app.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_business/ui/overview_screen.dart';
+import 'package:zangar_business/ui/queue_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'services_test.dart' show FakeServices;
 import 'ui_test.dart' show FakeApi, pump;
 
 Order namedOrder(OrderStatus status, String id, String title,
@@ -108,6 +111,59 @@ void main() {
     await t.tap(find.byKey(const Key('qa-team')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('add-specialist')), findsOneWidget);
+  });
+
+  Widget hostApp(Widget child) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: child,
+      );
+
+  testWidgets('overview auto-refresh: the interval reloads silently and data stays visible', (t) async {
+    final api = FakeApi([namedOrder(OrderStatus.pending, 'new', 'Электрик', number: 'Z-100001')]);
+    await t.pumpWidget(hostApp(OverviewScreen(
+      api: api,
+      services: FakeServices(),
+      openQueue: () {},
+      openServices: () {},
+      openTeam: () {},
+      openProfile: () {},
+      openNotifications: () {},
+      autoRefreshInterval: const Duration(seconds: 5),
+    )));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(api.listCalls, 1);
+    expect(find.text('Добро пожаловать!'), findsOneWidget);
+
+    api.orders = [namedOrder(OrderStatus.completed, 'new', 'Уборка', number: 'Z-100001')];
+    await t.pump(const Duration(seconds: 5));
+    await t.pump();
+    await t.pump();
+    expect(api.listCalls, 2, reason: 'the timer fired exactly one silent reload');
+    expect(find.text('Добро пожаловать!'), findsOneWidget, reason: 'no skeleton/error flash during silent reload');
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
+  });
+
+  testWidgets('queue auto-refresh: the interval reloads without clearing the list', (t) async {
+    final api = FakeApi([namedOrder(OrderStatus.pending, 'new', 'Электрик', number: 'Z-100001')]);
+    await t.pumpWidget(hostApp(QueueScreen(api: api, autoRefreshInterval: const Duration(seconds: 5))));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(api.listCalls, 1);
+    expect(find.text('Электрик'), findsWidgets);
+    await t.pump(const Duration(seconds: 5));
+    await t.pump();
+    await t.pump();
+    expect(api.listCalls, 2);
+    expect(find.text('Электрик'), findsWidgets);
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
   });
 
   testWidgets('queue: status filters with counts and search narrow the server list', (t) async {
