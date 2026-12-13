@@ -559,7 +559,11 @@ class _ThreadViewState extends State<_ThreadView> {
                                           ),
                                         ),
                                       ),
-                                    if (widget.opening != null)
+                                    // Attachments at creation (API 1.41.0): the server stores the opening
+                                    // message (same body, with photos) as the first thread row; the synthesized
+                                    // opening would duplicate it, so it yields to that first row.
+                                    if (widget.opening != null &&
+                                        (ctl.messages.isEmpty || ctl.messages.first.body != widget.opening!.body))
                                       _MessageBubble(
                                         message: widget.opening!,
                                         ctl: ctl,

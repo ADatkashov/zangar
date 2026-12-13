@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.40.0
+  version: 1.41.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2551,6 +2551,7 @@ components:
         category: {type: string, enum: [order, payment, app, other]}
         bookingId: {type: [string, 'null'], format: uuid}
         message: {type: string, minLength: 5, maxLength: 1000}
+        photoIds: {type: [array, 'null'], maxItems: 5, items: {type: string, format: uuid}, description: 'Own uploaded thread photos reserved against this (client-generated) request id before creation; attached to the opening message atomically (422 invalid_photos rolls creation back)'}
     SupportReplyInput:
       type: object
       required: [reply]

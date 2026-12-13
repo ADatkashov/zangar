@@ -24,7 +24,9 @@ class SupportLimitReached implements Exception {
 /// Server side (implemented by the Home Services HTTP backend, `/api/v1/me/support-requests`).
 abstract interface class SupportApi {
   Future<List<SupportRequest>> listSupportRequests();
-  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message);
+
+  /// [photoIds] are own thread photos already uploaded against [id] (attachments at creation, API 1.41.0).
+  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []});
 }
 
 enum SupportSend { sent, tooShort, limit, failed }
@@ -62,13 +64,14 @@ class SupportCenter extends ChangeNotifier {
     }
   }
 
-  Future<SupportSend> send(SupportCategory category, String message) async {
+  /// [requestId] lets the caller reserve thread photos against the id before creation (same id is then used here).
+  Future<SupportSend> send(SupportCategory category, String message, {String? requestId, List<String> photoIds = const []}) async {
     final text = message.trim();
     if (text.length < minLength || text.length > maxLength) return SupportSend.tooShort;
     final remote = _remote;
     if (remote == null) return SupportSend.failed;
     try {
-      final created = await remote.createSupportRequest(AddressBook.newId(), category, text);
+      final created = await remote.createSupportRequest(requestId ?? AddressBook.newId(), category, text, photoIds: photoIds);
       _items = [created, ..._items.where((r) => r.id != created.id)];
     } on SupportLimitReached {
       return SupportSend.limit;

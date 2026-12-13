@@ -299,12 +299,12 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   }
 
   @override
-  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message) async {
+  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []}) async {
     try {
       final j = await _json(() => http.Request('PUT', _u('/api/v1/me/support-requests/$id'))
         ..headers['Content-Type'] = 'application/json'
         ..headers['Accept'] = 'application/json'
-        ..body = jsonEncode({'category': category.name, 'message': message})) as Map<String, dynamic>;
+        ..body = jsonEncode({'category': category.name, 'message': message, if (photoIds.isNotEmpty) 'photoIds': photoIds})) as Map<String, dynamic>;
       return _support(j);
     } on BookingApiException catch (e) {
       if (e.status == 422 && e.code == 'support_limit') throw const SupportLimitReached();
