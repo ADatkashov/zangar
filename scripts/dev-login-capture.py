@@ -1207,6 +1207,22 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                     print(f"cleanup skipped: {error}", flush=True)
     code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role == "business" else GET_CODE
     try:
+        if role == "client":
+            # Fresh installs meet the welcome carousel before the phone form (once per install; pm clear
+            # resets it). Walk through it when present; harmless when the phone form is already up.
+            wait_for(
+                package,
+                lambda tree: form(tree, code_labels) is not None
+                or labelled(tree, {"Все услуги для вашего дома", "All home services in one place"}) is not None,
+                "phone form or welcome carousel",
+                120,
+            )
+            for _welcome_step in range(4):
+                nxt = labelled(nodes(package), {"Продолжить", "Continue"})
+                if nxt is None:
+                    break
+                tap(nxt)
+                time.sleep(2)
         field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
         tap(field)
         time.sleep(1)
