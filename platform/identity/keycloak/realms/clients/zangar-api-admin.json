@@ -17,7 +17,8 @@
     "zangar.service-account.realm-roles": "view-users,manage-users"
   },
   "defaultClientScopes": [
-    "basic"
+    "basic",
+    "roles"
   ],
   "optionalClientScopes": [],
   "protocolMappers": [],
