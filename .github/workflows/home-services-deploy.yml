@@ -112,15 +112,32 @@ jobs:
             if [ "$have" != "$v" ]; then printf '%s' "$v" | python3 platform/identity/scripts/render_env.py put "$k"; echo "$k synced"; else echo "$k already in sync"; fi
           done
           # Self-check (diagnostic, run 49117506419 showed the app in load-failed state): prove the synced
-          # secret works as client_credentials from here before HS relies on it. Status only, never values.
-          export KC_ADMIN_CLIENT_ID="zangar-api-admin" KC_ADMIN_CLIENT_SECRET="$secret"
+          # secret works as client_credentials against the REALM token endpoint (kc_realm.Admin's token()
+          # posts client_credentials to the master realm, where this client does not exist: run 49118450668
+          # failed there with HTTP 401 for that reason alone). Status only, never values.
+          export KC_ADMIN_CLIENT_SECRET_SYNC="$secret"
           python3 - <<'PY' || echo "::warning::client-credentials self-check FAILED (see line above)"
-          import os, sys
-          sys.path.insert(0, "platform/identity/scripts")
-          import kc_realm
-          a = kc_realm.Admin(os.environ["KC_URL"], dry=False)
-          users = a.get("/admin/realms/zangar-dev/users?max=1")
-          print(f"client-credentials self-check OK: fetched {len(users)} user row(s)")
+          import json, os, urllib.error, urllib.parse, urllib.request
+          base = os.environ["KC_URL"].rstrip("/")
+          edge = os.environ["KC_EDGE_SECRET"]
+          def call(method, url, data=None, token=None):
+              req = urllib.request.Request(url, data=data, method=method)
+              req.add_header("X-Zangar-Edge-Secret", edge)
+              if token:
+                  req.add_header("Authorization", "Bearer " + token)
+              if data is not None:
+                  req.add_header("Content-Type", "application/x-www-form-urlencoded")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, json.loads(r.read() or b"{}")
+              except urllib.error.HTTPError as e:
+                  print(f"self-check: {method} {url[len(base):].split('?')[0]} -> HTTP {e.code}")
+                  raise SystemExit(1)
+          form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": "zangar-api-admin", "client_secret": os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"]}).encode()
+          _, tok = call("POST", base + "/realms/zangar-dev/protocol/openid-connect/token", data=form)
+          print("self-check: client_credentials token OK")
+          _, users = call("GET", base + "/admin/realms/zangar-dev/users?max=1", token=tok["access_token"])
+          print(f"self-check OK: fetched {len(users)} user row(s) with the synced secret")
           PY
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
