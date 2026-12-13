@@ -81,7 +81,7 @@ class _ProShellState extends State<ProShell> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final body = switch (_tab) {
-      0 => DashboardScreen(key: const Key('tab-body-home'), api: widget.api),
+      0 => DashboardScreen(key: const Key('tab-body-home'), api: widget.api, openJobs: () => _select(1)),
       1 => JobsScreen(key: const Key('tab-body-orders'), api: widget.api),
       2 => ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
       _ => ProfileScreen(
@@ -93,30 +93,57 @@ class _ProShellState extends State<ProShell> {
     };
     return Scaffold(
       appBar: AppBar(
+        // Reference 10 header: emerald sparkle + ZANGAR + PRO pill, bell with a red dot.
         title: Row(
           children: [
-            const ZangarSparkleMark(size: 28),
+            const ZangarSparkleMark(
+              size: 28,
+              colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)],
+            ),
             const SizedBox(width: ZSpace.sm),
-            Expanded(
+            Flexible(
               child: Text(
-                s['appName'],
+                'ZANGAR',
+                maxLines: 1,
+                softWrap: false,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(width: ZSpace.xs),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFF047857),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'PRO',
+                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6),
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            key: const Key('open-notifications'),
-            tooltip: s['notificationsTitle'],
-            onPressed: _openNotifications,
-            icon: Badge(
-              isLabelVisible: _unread > 0,
-              label: Text('$_unread'),
-              child: const Icon(Icons.notifications_none_outlined),
-            ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                key: const Key('open-notifications'),
+                tooltip: s['notificationsTitle'],
+                onPressed: _openNotifications,
+                icon: const Icon(Icons.notifications_none_outlined),
+              ),
+              if (_unread > 0)
+                const Positioned(
+                  top: 8,
+                  right: 8,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: Color(0xFFFF4D4F), shape: BoxShape.circle),
+                    child: SizedBox(width: 10, height: 10),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

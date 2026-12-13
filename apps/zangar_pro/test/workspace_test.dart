@@ -67,6 +67,7 @@ void main() {
       expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
       expect(find.textContaining('Тестовый мастер'), findsOneWidget);
       expect(find.byKey(const Key('new-job-banner')), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const Key('next-job-card')), 120);
       expect(find.byKey(const Key('next-job-card')), findsOneWidget);
       await t.tap(find.byKey(const Key('availability-switch')));
       await t.pumpAndSettle();

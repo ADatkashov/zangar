@@ -573,6 +573,9 @@ class HttpJobsApi implements JobsApi {
     publishedReviews: (j['publishedReviews'] as num).toInt(),
     totalReviews: (j['totalReviews'] as num).toInt(),
     completedJobs: (j['completedJobs'] as num).toInt(),
+    specialtyRu: j['specialtyRu'] as String?,
+    specialtyKk: j['specialtyKk'] as String?,
+    specialtyEn: j['specialtyEn'] as String?,
   );
 
   static ProReview _review(Map<String, dynamic> j) => ProReview(
