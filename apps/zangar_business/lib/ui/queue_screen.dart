@@ -491,6 +491,10 @@ class _QueueScreenState extends State<QueueScreen> {
           ],
           const SizedBox(height: ZSpace.xs),
           _QueueFact(icon: Icons.location_on_outlined, value: order.address),
+          if (order.customerName != null) ...[
+            const SizedBox(height: ZSpace.xs),
+            _QueueFact(icon: Icons.person_outline, value: order.customerName!),
+          ],
           if (priceText(s, order) != null) ...[
             const SizedBox(height: ZSpace.xs),
             _QueueFact(icon: Icons.payments_outlined, value: priceText(s, order)!),

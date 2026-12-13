@@ -401,6 +401,51 @@ class PartnerContractsApiTest extends IntegrationBase {
         org.assertj.core.api.Assertions.assertThat(body).doesNotContain("личный секрет клиента");
     }
 
+    @Test void maskedCustomerNameAndMockCallSessionNeverExposePhone() throws Exception {
+        String uid = BookingApiTest.uid();
+        String biz = "biz-" + uid, client = "c-" + uid;
+        jdbc.sql("INSERT INTO user_profile(subject, display_name, surname) VALUES (:s, 'Айгерим Нурланова', 'Нурланова')")
+                .param("s", client).update();
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"F " + biz + "\",\"memberSubject\":\"" + biz + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"name\":\"Мастер " + biz + "\"}"))
+                .andExpect(status().isCreated());
+        UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                                + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        UUID booking = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")
+                        .with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + uid).contentType("application/json")
+                        .content("{\"serviceId\":\"" + offer + "\",\"slot\":\"" + BookingApiTest.slot(49, 10) + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"25\",\"note\":\"x\"}"))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        String listBody = mvc.perform(get(partnerListPath()).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + booking + "')].customerName").value(org.hamcrest.Matchers.hasItem("Айгерим Н.")))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(listBody).doesNotContain("+7").doesNotContain(client);
+        String callPath = "/api/v1/partner/booking-requests/" + booking + "/call";
+        String first = mvc.perform(post(callPath).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bookingId").value(booking.toString()))
+                .andExpect(jsonPath("$.customerName").value("Айгерим Н."))
+                .andExpect(jsonPath("$.status").value("requested")).andExpect(jsonPath("$.mode").value("mock"))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(first).doesNotContain("+7").doesNotContain(client);
+        // a second request inside the validity window reuses the same session instead of minting another
+        mvc.perform(post(callPath).with(BookingApiTest.as(biz, "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(BookingApiTest.JSON.readTree(first).get("id").asString()));
+        // another tenant gets the indistinguishable 404; the consumer role is refused outright
+        String otherBiz = "biz-" + BookingApiTest.uid();
+        mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"name\":\"Other " + otherBiz + "\",\"memberSubject\":\"" + otherBiz + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post(callPath).with(BookingApiTest.as(otherBiz, "business"))).andExpect(status().isNotFound());
+        mvc.perform(post(callPath).with(BookingApiTest.as(client, "consumer"))).andExpect(status().isForbidden());
+    }
+
     @Test void partnerDisputesListIsScopedFilterableAndValidated() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(56);

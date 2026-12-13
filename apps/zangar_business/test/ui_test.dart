@@ -52,6 +52,25 @@ class FakeApi implements OrdersApi {
     return days;
   }
 
+  Object? callError;
+  String? lastCallOrderId;
+
+  @override
+  Future<CallSession> requestCall(String orderId) async {
+    calls.add('requestCall:$orderId');
+    lastCallOrderId = orderId;
+    if (callError != null) throw callError!;
+    final order = orders.firstWhere((o) => o.id == orderId);
+    return CallSession(
+      id: 'call-1',
+      bookingId: orderId,
+      customerName: order.customerName,
+      status: 'requested',
+      mode: 'mock',
+      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+    );
+  }
+
   @override
   Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
     calls.add('addSpecialist:$name');

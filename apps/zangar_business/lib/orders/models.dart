@@ -42,6 +42,7 @@ class Order {
     this.longitude,
     this.decisionDeadline,
     this.cancelReasonCategory,
+    this.customerName,
   });
 
   final String id;
@@ -90,6 +91,10 @@ class Order {
   /// Structured cancellation category (B5), the only cancellation reason the partner side may see;
   /// the consumer's free text never reaches this app. Null until cancelled without a category.
   final String? cancelReasonCategory;
+
+  /// Masked customer display name (B2: first name + surname initial), null when the customer
+  /// set no profile name. A phone number is never part of the partner contract.
+  final String? customerName;
 
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 
@@ -267,6 +272,18 @@ class OrderSlot {
   final String start;
   final DateTime at;
   final bool available;
+}
+
+/// A platform-mediated call session (B2). [mode] is the provider honesty label: `mock` on DEV
+/// means no real call was placed. No phone number exists on this type by design.
+class CallSession {
+  const CallSession({required this.id, required this.bookingId, this.customerName, required this.status, required this.mode, required this.expiresAt});
+  final String id;
+  final String bookingId;
+  final String? customerName;
+  final String status;
+  final String mode;
+  final DateTime expiresAt;
 }
 
 /// One working day of the partner (1 = Monday .. 7 = Sunday); times are HH:mm in Asia/Almaty.

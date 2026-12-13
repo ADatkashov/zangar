@@ -34,6 +34,41 @@ class _OrderScreenState extends State<OrderScreen> {
   late Order _order = widget.order;
   bool _busy = false;
   String? _message;
+  String? _callMessage;
+
+  /// B2 call-through: the platform connects us without exposing the customer's number.
+  /// On DEV the provider is a mock that places no call — the dialog says so honestly.
+  Future<void> _callCustomer() async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    setState(() {
+      _busy = true;
+      _callMessage = null;
+    });
+    try {
+      final session = await widget.api.requestCall(_order.id);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const Key('call-session-dialog'),
+          title: Text(session.customerName ?? s['customer']),
+          content: Text('${s['callCustomer']}: ${session.mode} — ${s['callMockNote']}'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close'])),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _callMessage = s['actionFailed'];
+        });
+      }
+    }
+  }
 
   Future<void> _guard(Future<Order> Function() call) async {
     if (_busy) return; // one request at a time: a double tap must not send the action twice
@@ -197,6 +232,21 @@ class _OrderScreenState extends State<OrderScreen> {
                   icon: Icons.location_on_outlined,
                   value: _order.address,
                 ),
+                if (_order.customerName != null) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _OrderFact(key: const Key('order-customer'), icon: Icons.person_outline, value: _order.customerName!),
+                  const SizedBox(height: ZSpace.sm),
+                  OutlinedButton.icon(
+                    key: const Key('order-call-customer'),
+                    onPressed: _busy ? null : _callCustomer,
+                    icon: const Icon(Icons.call_outlined),
+                    label: Text(s['callCustomer']),
+                  ),
+                  if (_callMessage != null) ...[
+                    const SizedBox(height: ZSpace.sm),
+                    Text(_callMessage!, key: const Key('order-call-message'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  ],
+                ],
                 if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: ZSpace.sm),
                   _OrderFact(icon: Icons.notes, value: _order.note!),
