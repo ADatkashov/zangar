@@ -8,9 +8,9 @@ import 'package:zangar_business/orders/orders_api.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-Order order(OrderStatus s, {String id = 'o1', DateTime? slot, String? sp}) => Order(
-    id: id, status: s, serviceTitle: 'Электрик', slot: slot ?? DateTime(2026, 12, 8, 10), street: 'Абая 10', apartment: '25', note: 'Домофон 25', version: 1,
-    specialistId: sp, specialistName: sp == null ? null : 'Ерлан', serviceId: 'svc1');
+Order order(OrderStatus s, {String id = 'o1', DateTime? slot, String? sp, String title = 'Электрик', String number = ''}) => Order(
+    id: id, status: s, serviceTitle: title, slot: slot ?? DateTime(2026, 12, 8, 10), street: 'Абая 10', apartment: '25', note: 'Домофон 25', version: 1,
+    specialistId: sp, specialistName: sp == null ? null : 'Ерлан', serviceId: 'svc1', orderNumber: number);
 
 const erlan = Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: true);
 const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true);
@@ -125,6 +125,23 @@ class FakeApi implements OrdersApi {
   Future<List<WorkDay>> saveSchedule(List<WorkDay> d) async {
     calls.add('saveSchedule:${d.map((x) => '${x.weekday}@${x.start}-${x.end}').join(',')}');
     return days = d;
+  }
+
+  PartnerFinance financeData = const PartnerFinance(
+    currency: 'KZT',
+    todayRevenueTenge: 0,
+    totalPayableTenge: 0,
+    succeededPayments: 0,
+    refundedTenge: 0,
+  );
+  Object? financeError;
+
+  @override
+  Future<PartnerFinance> financeSummary() async {
+    // Not recorded in calls: the tile fetch is best-effort background load (like notifications()),
+    // and exact-call assertions elsewhere describe user actions, not tile loads.
+    if (financeError != null) throw financeError!;
+    return financeData;
   }
 
   @override
@@ -282,23 +299,32 @@ Future<void> pump(WidgetTester t, FakeApi api, {Size size = const Size(400, 800)
 void main() {
   testWidgets('overview shows real request totals and opens the existing order', (t) async {
     final api = FakeApi([
-      order(OrderStatus.pending, id: 'new'),
-      order(OrderStatus.confirmed, id: 'active'),
-      order(OrderStatus.completed, id: 'done'),
-      order(OrderStatus.cancelled, id: 'cancelled'),
+      order(OrderStatus.pending, id: 'new', title: 'Замена смесителя', number: 'Z-100001'),
+      order(OrderStatus.confirmed, id: 'active', title: 'Установка розетки', number: 'Z-100002'),
+      order(OrderStatus.completed, id: 'done', title: 'Покраска стен', number: 'Z-100003'),
+      order(OrderStatus.cancelled, id: 'cancelled', title: 'Уборка', number: 'Z-100004'),
     ]);
+    api.financeData = const PartnerFinance(
+      currency: 'KZT',
+      todayRevenueTenge: 156000,
+      totalPayableTenge: 156000,
+      succeededPayments: 3,
+      refundedTenge: 0,
+    );
     await pump(t, api, openQueue: false);
-    for (final label in ['Новые заявки', 'Активные заказы', 'Завершённые заказы']) {
-      final metric = find.ancestor(of: find.text(label), matching: find.byType(Row));
-      expect(find.descendant(of: metric, matching: find.text('1')), findsOneWidget);
+    for (final label in ['Новых заказов', 'В работе', 'Ожидают']) {
+      final tile = find.ancestor(of: find.text(label), matching: find.byType(Container));
+      expect(find.descendant(of: tile, matching: find.text('1')), findsWidgets, reason: label);
     }
-    final pendingOrder = find.text('Электрик');
+    expect(find.text('Выручка'), findsOneWidget);
+    expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
+    final pendingOrder = find.text('№Z-100001');
     await t.scrollUntilVisible(pendingOrder, 100);
     await t.pumpAndSettle();
     await t.tap(pendingOrder);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-confirm')), findsOneWidget);
-    api.orders = [order(OrderStatus.completed, id: 'new')];
+    api.orders = [];
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     expect(find.text('Новых заявок нет'), findsOneWidget);

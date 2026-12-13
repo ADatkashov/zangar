@@ -52,6 +52,7 @@ class _HomeShellState extends State<HomeShell> {
             openServices: () => _select(2),
             openProfile: () => _select(4),
             openNotifications: () => _openNotifications(s),
+            companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
           ),
         1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api),
         2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),

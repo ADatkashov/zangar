@@ -5,10 +5,16 @@ import 'package:material_ui/material_ui.dart';
 /// The sparkle brand mark used on the splash and sign-in surfaces (owner-selected
 /// from the login references). Drawn, not an image; the slanted-Z `ZangarLogo`
 /// remains the in-app header mark until the brand is unified.
+///
+/// [colors] overrides the default violet gradient so per-app headers can carry the
+/// mark in their reference color (white on the Business violet hero, emerald in Pro).
 class ZangarSparkleMark extends StatelessWidget {
-  const ZangarSparkleMark({super.key, this.size = 48});
+  const ZangarSparkleMark({super.key, this.size = 48, this.colors});
 
   final double size;
+
+  /// Petal gradient stops; null keeps the default violet brand gradient.
+  final List<Color>? colors;
 
   @override
   Widget build(BuildContext context) {
@@ -16,14 +22,16 @@ class ZangarSparkleMark extends StatelessWidget {
       label: 'ZANGAR',
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(painter: const _SparklePainter()),
+        child: CustomPaint(painter: _SparklePainter(colors)),
       ),
     );
   }
 }
 
 class _SparklePainter extends CustomPainter {
-  const _SparklePainter();
+  const _SparklePainter([this.colors]);
+
+  final List<Color>? colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -33,7 +41,7 @@ class _SparklePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: const [Color(0xFFB388FF), Color(0xFF7C4DFF), Color(0xFF4F46E5)],
+        colors: colors ?? const [Color(0xFFB388FF), Color(0xFF7C4DFF), Color(0xFF4F46E5)],
       ).createShader(Offset.zero & size)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
@@ -55,5 +63,5 @@ class _SparklePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SparklePainter oldDelegate) => oldDelegate.colors != colors;
 }

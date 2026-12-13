@@ -52,6 +52,9 @@ abstract class OrdersApi {
   /// All disputes of the company's bookings, newest first; [status] narrows when given.
   Future<List<PartnerDisputeItem>> partnerDisputes({String? status});
 
+  /// The company's own finance over its settlement legs (today + all-time payable net of refunds).
+  Future<PartnerFinance> financeSummary();
+
   /// New requests and changes made by others on the partner's requests.
   Future<Feed> notifications();
   Future<void> markNotificationsRead();
@@ -290,6 +293,19 @@ class HttpOrdersApi implements OrdersApi {
           resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
         ),
     ];
+  }
+
+  @override
+  Future<PartnerFinance> financeSummary() async {
+    final j = await _json(() => _req('GET', '/api/v1/partner/finance/summary')) as Map<String, dynamic>;
+    int amount(String key) => (j[key] as num?)?.toInt() ?? 0;
+    return PartnerFinance(
+      currency: (j['currency'] as String?) ?? 'KZT',
+      todayRevenueTenge: amount('todayRevenueTenge'),
+      totalPayableTenge: amount('totalPayableTenge'),
+      succeededPayments: amount('succeededPayments'),
+      refundedTenge: amount('refundedTenge'),
+    );
   }
 
   @override
