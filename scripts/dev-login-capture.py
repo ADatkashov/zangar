@@ -209,6 +209,17 @@ def _any_text_startswith(tree, prefix):
     )
 
 
+def _any_node_contains(tree, needle):
+    return next(
+        (
+            node
+            for node in tree
+            if needle in (node.get("text") or "") or needle in (node.get("content-desc") or "")
+        ),
+        None,
+    )
+
+
 def _tap_tab(package, labels, ready, description, seconds=90):
     node = wait_for(package, lambda tree: labelled(tree, labels), description + " tab", seconds)
     tap(node)
@@ -277,6 +288,19 @@ def capture_pro_lifecycle(package, output):
     time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E job screen", 90)
     capture_png(screen("e2e-job"))
+
+    # Map detour: tap the address row into the KUNDE map screen and back.
+    # Fixture jobs currently carry no coordinates, so today this proves the
+    # honest no-point state; with a point it shows the SDK map itself.
+    addr = wait_for(package, lambda tree: _any_node_contains(tree, "(тестовый адрес)"), "Pro E2E job address", 60)
+    tap(addr)
+    time.sleep(2)
+    wait_for(package, lambda tree: labelled(tree, {"Адрес на карте"}), "Pro E2E map screen", 90)
+    time.sleep(4)
+    capture_png(screen("e2e-map"))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E back to job", 60)
 
     completed = False
     for step in range(1, 7):

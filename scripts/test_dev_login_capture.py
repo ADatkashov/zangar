@@ -97,6 +97,18 @@ class DeviceCaptureTest(unittest.TestCase):
         )
         self.assertIs(capture_script["pro_first_job"](list(merged)), merged[0])
 
+    def test_any_node_contains_matches_text_and_content_desc(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node text="Учебный проезд, 12 (тестовый адрес), 21"/>
+              <node content-desc="Адрес на карте"/>
+            </hierarchy>"""
+        )
+        contains = capture_script["_any_node_contains"]
+        self.assertIs(contains(list(tree), "(тестовый адрес)"), tree[0])
+        self.assertIs(contains(list(tree), "Адрес на карте"), tree[1])
+        self.assertIsNone(contains(list(tree), "нет такой строки"))
+
 
 if __name__ == "__main__":
     unittest.main()
