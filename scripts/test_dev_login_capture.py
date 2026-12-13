@@ -37,6 +37,17 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertTrue(check([field], "+77019990001"))
         self.assertFalse(check([field], "+77019990002"))
 
+    def test_business_locale_switches_to_known_android_locales(self):
+        # --business-locale maps to (Android locale tag, orders-tab label proving the re-render).
+        self.assertEqual(
+            capture_script["BUSINESS_LOCALES"],
+            {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")},
+        )
+        self.assertIn("Главная", capture_script["BUSINESS_HOME_TAB"])
+        self.assertIn("Басты бет", capture_script["BUSINESS_HOME_TAB"])
+        self.assertIn("Сводка за сегодня", capture_script["BUSINESS_TODAY_TITLES"])
+        self.assertIn("Бүгінгі қорытынды", capture_script["BUSINESS_TODAY_TITLES"])
+
     def test_missing_secret_stops_before_running_adb(self):
         with patch.dict(os.environ, {}, clear=True), patch("subprocess.run") as adb:
             with self.assertRaisesRegex(RuntimeError, "DEV_TEST_LOGIN_CODE"):

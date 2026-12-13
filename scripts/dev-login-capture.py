@@ -421,6 +421,11 @@ BUSINESS_SEARCH_HINTS = {
 BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет"}
 BUSINESS_HISTORY = {"Order history", "История заказа", "Тапсырыс тарихы"}
 BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
+BUSINESS_HOME_TAB = {"Home", "Главная", "Басты бет"}
+BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
+# Post-sign-in locale switch for the Business tour (--business-locale): Android locale tag + the
+# orders-tab label proving the shell re-rendered in the target language.
+BUSINESS_LOCALES = {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")}
 
 
 def _swipe_until_found(package, match, description, attempts=8):
@@ -479,6 +484,18 @@ def _business_flow(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
+    # Today summary (ref 14) on the overview tab; best effort like the team steps below.
+    try:
+        _tap_tab(
+            package,
+            BUSINESS_HOME_TAB,
+            lambda tree: labelled(tree, BUSINESS_TODAY_TITLES) is not None,
+            "Business today summary",
+        )
+        time.sleep(2)
+        capture_png(screen("today-summary"))
+    except RuntimeError as error:
+        print(f"Business today-summary step skipped: {error}", flush=True)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
@@ -1327,7 +1344,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -1424,6 +1441,17 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
                 "Russian navigation",
             )
+        if role == "business" and business_locale:
+            # Same post-sign-in switch for RU/KK Business captures: sign-in stays on the known-good
+            # emulator locale, then the shell re-renders in the target language for the whole tour.
+            locale_code, orders_label = BUSINESS_LOCALES[business_locale]
+            adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", locale_code)
+            wait_for(
+                package,
+                lambda tree: labelled(tree, {orders_label}) is not None,
+                f"Business {business_locale} navigation",
+                120,
+            )
 
         if verify_pro_lifecycle:
             capture_pro_lifecycle(package, output)
@@ -1496,12 +1524,15 @@ if __name__ == "__main__":
     parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
+    parser.add_argument("--business-locale", choices=sorted(BUSINESS_LOCALES), help="Business role: switch the signed-in shell to this locale before capturing (default keeps the emulator locale)")
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
     args = parser.parse_args()
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-business requires the Business role and a separate capture")
+    if args.business_locale and args.role != "business":
+        parser.error("--business-locale requires the Business role")
     if args.verify_pro_lifecycle and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_business or args.verify_pro or args.verify_new_screens):
         parser.error("--verify-pro-lifecycle requires the Pro role and a separate capture")
     if args.verify_pro and (args.role != "pro" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_business or args.verify_pro_lifecycle or args.verify_new_screens):
@@ -1523,7 +1554,7 @@ if __name__ == "__main__":
     if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
