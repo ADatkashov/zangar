@@ -89,7 +89,8 @@ def main():
     result["wake_seconds"] = round(time.time() - t0, 1)
     step("ready", seconds=result["wake_seconds"])
 
-    expect(call("GET", "/api/v1/services")[0] == 401, "no token must be 401")
+    # The consumer catalog is public in guest mode; authentication is enforced on partner routes instead.
+    expect(call("GET", "/api/v1/partner/booking-requests")[0] == 401, "no token on partner API must be 401")
 
     # --- identities -------------------------------------------------------------------------------------------------
     phoneA, tokA = ds.signin("zangar-client"); a = tokA["access_token"]
@@ -178,6 +179,11 @@ def main():
         step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)
         s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5, "comment": "DEV smoke"}); expect(s in (200, 201) and rv["rating"] == 5, f"review {s} {rv}")
         s, rv2 = call("GET", f"/api/v1/partner/booking-requests/{jid}/review", p); expect(s == 200 and rv2["rating"] == 5, "partner must see the review")
+        s, stats = call("GET", f"/api/v1/partner/specialists/{sp['id']}/stats", p)
+        expect(s == 200 and stats.get("completedOrders", -1) >= 1 and stats.get("activeOrders") == 0
+               and stats.get("publishedReviews") == 0 and stats.get("ratingAvg") is None,
+               f"specialist stats after completion {s} {stats}")
+        step("specialist_stats", completed=stats["completedOrders"], active=stats["activeOrders"], published=stats["publishedReviews"])
         s, cf = call("GET", f"/api/v1/booking-requests/{jid}/completion", a); expect(s == 404 and cf["code"] == "completion_not_confirmed", f"completion before confirmation {s} {cf}")
         # The Pro test user also holds the default `consumer` role, so the role check passes and the foreign request is simply not found.
         s, _ = call("POST", f"/api/v1/booking-requests/{jid}/confirm-completion", pt); expect(s in (403, 404), f"Pro must not confirm a customer's completion, got {s}")
