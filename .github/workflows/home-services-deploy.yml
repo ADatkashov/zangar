@@ -71,21 +71,24 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_PAYMENTS_PROVIDER)
           echo "ZANGAR_PAYMENTS_PROVIDER before: ${have:-<unset>}"
           if [ "$have" != "mock" ]; then printf '%s' "mock" | python3 platform/identity/scripts/render_env.py put ZANGAR_PAYMENTS_PROVIDER; echo "ZANGAR_PAYMENTS_PROVIDER now: mock"; fi
-      - name: Sync Identity admin client env (account-security seam; secret read from Keycloak at deploy time, never stored in GitHub)
+      - name: Resolve Identity admin credentials (masked; password via envfile so a trailing newline survives, like realm-apply)
         run: |
           set +e
           id_svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
           id_id=$(echo "$id_svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
           id_url=$(echo "$id_svc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); id_url=${id_url%/}
-          [ -n "$id_id" ] && [ -n "$id_url" ] || { echo "::warning::identity service not found; KC_ADMIN_* not synced"; exit 0; }
-          for i in $(seq 1 30); do curl -fsS -m 15 "$id_url/health/ready" >/dev/null 2>&1 && break; sleep 10; done
-          curl -fsS -m 15 "$id_url/health/ready" >/dev/null 2>&1 || { echo "::warning::identity not ready; KC_ADMIN_* not synced"; exit 0; }
+          [ -n "$id_id" ] && [ -n "$id_url" ] || { echo "::warning::identity service not found; KC_ADMIN_* not synced"; echo "KC_SYNC=0" >> "$GITHUB_ENV"; exit 0; }
           user=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)
-          pwt=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_PASSWORD)
           edge=$(SID="$id_id" python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET)
-          for v in "$pwt" "$edge"; do [ -n "$v" ] && echo "::add-mask::$v"; done
-          { [ -n "$user" ] && [ -n "$pwt" ] && [ -n "$edge" ]; } || { echo "::warning::identity admin credentials or edge secret missing; KC_ADMIN_* not synced"; exit 0; }
-          export KC_URL="$id_url" KC_ADMIN_USER="$user" KC_ADMIN_PASSWORD="$pwt" KC_EDGE_SECRET="$edge"
+          [ -n "$edge" ] && echo "::add-mask::$edge"
+          { [ -n "$user" ] && [ -n "$edge" ]; } || { echo "::warning::identity admin user or edge secret missing; KC_ADMIN_* not synced"; echo "KC_SYNC=0" >> "$GITHUB_ENV"; exit 0; }
+          { echo "KC_SYNC=1"; echo "KC_URL=$id_url"; echo "KC_ADMIN_USER=$user"; echo "KC_EDGE_SECRET=$edge"; SID="$id_id" python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+      - name: Sync Identity admin client env (account-security seam; secret read from Keycloak at deploy time, never stored in GitHub)
+        run: |
+          set +e
+          [ "${KC_SYNC:-0}" = "1" ] || { echo "::warning::identity credentials unresolved; KC_ADMIN_* not synced"; exit 0; }
+          for i in $(seq 1 30); do curl -fsS -m 15 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 10; done
+          curl -fsS -m 15 "$KC_URL/health/ready" >/dev/null 2>&1 || { echo "::warning::identity not ready; KC_ADMIN_* not synced"; exit 0; }
           unset KC_ADMIN_CLIENT_ID KC_ADMIN_CLIENT_SECRET
           # Reuse kc_realm.Admin (the exact auth path realm-apply uses: password grant, edge header, trimmed-retry).
           secret=$(python3 - <<'PY'
@@ -103,7 +106,7 @@ jobs:
           { [ -n "$secret" ]; } || { echo "::warning::zangar-api-admin secret unreadable via Admin REST (run Identity Realm Apply first); KC_ADMIN_* not synced"; exit 0; }
           echo "::add-mask::$secret"
           export SID="$RENDER_SERVICE_ID"
-          for kv in "KC_BASE_URL=$id_url" "KC_REALM=zangar-dev" "KC_ADMIN_CLIENT_ID=zangar-api-admin" "KC_ADMIN_CLIENT_SECRET=$secret" "KC_EDGE_SECRET=$edge"; do
+          for kv in "KC_BASE_URL=$KC_URL" "KC_REALM=zangar-dev" "KC_ADMIN_CLIENT_ID=zangar-api-admin" "KC_ADMIN_CLIENT_SECRET=$secret" "KC_EDGE_SECRET=$KC_EDGE_SECRET"; do
             k=${kv%%=*}; v=${kv#*=}
             have=$(python3 platform/identity/scripts/render_env.py get "$k")
             if [ "$have" != "$v" ]; then printf '%s' "$v" | python3 platform/identity/scripts/render_env.py put "$k"; echo "$k synced"; else echo "$k already in sync"; fi
