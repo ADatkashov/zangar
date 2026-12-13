@@ -418,9 +418,10 @@ BUSINESS_SEARCH_HINTS = {
     "Поиск по номеру, услуге или адресу",
     "Нөмір, қызмет немесе мекенжай бойынша іздеу",
 }
-BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет"}
+BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет", "Әзірге өтінім жоқ"}
 BUSINESS_HISTORY = {"Order history", "История заказа", "Тапсырыс тарихы"}
 BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
+BUSINESS_ORDER_DETAILS = {"Request", "Заявка", "Өтінім"}
 BUSINESS_HOME_TAB = {"Home", "Главная", "Басты бет"}
 BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
 # Post-sign-in locale switch for the Business tour (--business-locale): Android locale tag + the
@@ -465,15 +466,21 @@ def _business_flow(package, output):
     def open_first_order():
         # The with_point fixture is urgent and carries coordinates (the map carrier), but the queue
         # sorts by slot time, so prefer the Urgent badge card when one is listed.
-        try:
-            card = wait_for(package, lambda tree: containing(tree, "Urgent"), "the urgent Business order card", 20)
-        except RuntimeError:
+        card = None
+        for urgent_label in ("Urgent", "Срочный", "Шұғыл"):
+            try:
+                card = wait_for(package, lambda tree: containing(tree, urgent_label), "the urgent Business order card", 15)
+                break
+            except RuntimeError:
+                pass
+        if card is None:
             card = wait_for(package, lambda tree: containing(tree, "Z-"), "a Business order card", 60)
         tap(card)
         time.sleep(2)
         wait_for(
             package,
-            lambda tree: labelled(tree, {"Request", "Заказ", "Тапсырыс"}),
+            # orderDetails title per locale (was "Заказ"/"Тапсырыс" guesses; RU run 49128032094 timed out on them).
+            lambda tree: labelled(tree, BUSINESS_ORDER_DETAILS),
             "Business order details",
             60,
         )
@@ -534,6 +541,7 @@ def _business_flow(package, output):
         package,
         lambda tree: _any_text_startswith(tree, "All") is not None
         or _any_text_startswith(tree, "Все") is not None
+        or _any_text_startswith(tree, "Барл") is not None
         or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}) is not None,
         "Business disputes screen",
         60,
