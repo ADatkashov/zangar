@@ -136,6 +136,15 @@ jobs:
           form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": "zangar-api-admin", "client_secret": os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"]}).encode()
           _, tok = call("POST", base + "/realms/zangar-dev/protocol/openid-connect/token", data=form)
           print("self-check: client_credentials token OK")
+          # Claims shape only (no token material): Admin REST 401s when realm-management roles are absent from
+          # resource_access or the audience does not cover the admin plane (deploy runs 49119060531/49120153989).
+          import base64
+          payload = tok["access_token"].split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+          ra = claims.get("resource_access") or {}
+          print("self-check claims: aud=%r realm_access=%r resource_access=%r" % (
+              claims.get("aud"), (claims.get("realm_access") or {}).get("roles"),
+              {k: (v or {}).get("roles") for k, v in ra.items()}))
           _, users = call("GET", base + "/admin/realms/zangar-dev/users?max=1", token=tok["access_token"])
           print(f"self-check OK: fetched {len(users)} user row(s) with the synced secret")
           PY
