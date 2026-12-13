@@ -36,7 +36,7 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 17 | `11.09.50 (3).jpeg` | Dispute details (message thread) | `disputes/thread_screens.dart` (`DisputeThreadScreen`) | Thread API 1.27.0 (V22): messages, thread photos, cancel | TESTED | `threads_test.dart` (controller/wire/widgets); master messages + 4-step stepper from the reference are deliberately not faked (contract: consumer↔Control only); emulator capture pending the lane-A script |
 | 18 | `11.09.50 (4).jpeg` | Notifications center | `shell/notifications_screen.dart` | Notification feed, read/clear | TESTED | Widget tests (count/list/clear/empty/error); push (FCM) not started (NTF-02 TODO) |
 | 19 | `11.09.50 (5).jpeg` | My addresses | `shell/addresses_screen.dart` | Addresses CRUD with point/labels | TESTED | `address_sync_test`; presentation polish pending visual sweep |
-| 20 | `11.09.50 (6).jpeg` | Edit profile | Name sheet in profile tab | `PUT /me/profile` (name) | IN_PROGRESS | Surname field, verified-phone display and avatar upload not started (no backend fields) |
+| 20 | `11.09.50 (6).jpeg` | Edit profile | Name sheet in profile tab (name + surname since API 1.39.0/V27, auto-opens once after first sign-in when no name is stored) | `PUT /me/profile` (name, surname) | IN_PROGRESS | Verified-phone display (phone claim deliberately absent from default tokens — PII; needs a scope/Admin-REST decision) and avatar upload (no media storage) not built; city editing exists |
 | 21 | `11.09.50 (7).jpeg` | Payment methods | `payments/payment_methods_screen.dart` | Mock saved-methods API | TESTED | Widget tests; real wallets need PSP tokenization contracts |
 | 22 | `11.09.51.jpeg` | Favorites | `favorites/favorites_screen.dart` (service cards, optimistic heart removal with rollback, empty/error/retry) from the catalog header heart and the profile menu; toggles in Home/catalog/details via `home_controller` | `GET /me/favorites` (API 1.29.0), `PUT|DELETE /me/favorites/{id}` | TESTED | Backend `HomeApiTest` + client `favorites_test.dart`; toggle persistence after restart emulator-verified earlier; Masters/Discounts tabs from the reference are not built (no such data in the contract — not faked); emulator capture of the new screen pending the lane-A script |
 | 23 | `11.09.51 (1).jpeg` | My orders (variant: All tab, HS-####) | — (variant rejected) | Server `Z-` numbers | IMPLEMENTED | Owner decision recorded: keep the implemented tabs/cards and server numbers, not this variant |
@@ -54,9 +54,9 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 | 35 | `11.09.52 (2).jpeg` | Language selection | Segmented control + sign-in switcher | Local settings (keystore) | IMPLEMENTED | Immediate switch; dedicated flag screen is presentation-only |
 | 36 | `11.09.52 (3).jpeg` | Theme selection — multi-service preview | — (preview tiles out of scope) | Local settings | IMPLEMENTED | Theme switching works (light/dark/system); Taxi/Food preview tiles are future verticals |
 | 37 | `11.09.52 (4).jpeg` | Theme selection — list variant | Settings segmented control | Local settings | IMPLEMENTED | Same implementation as 36 |
-| 38 | `11.09.52 (5).jpeg` | Security hub | `security/security_screen.dart` from the profile menu (sign-in methods, devices; honest unavailable state) | `GET /me/security/credentials` (API 1.33.0 interim seam; Identity SPI is the design-note target transport) | TESTED | `security_test.dart` + backend `AccountSecurityApiTest`; seam disabled (503) until the service-account client is provisioned; phone change stays in the browser required-action flow |
-| 39 | `11.09.52 (6).jpeg` | Passkey list | Passkey rows with remove (confirm) in the hub; empty state honest | `GET|DELETE /me/security/credentials` (password credential protected server-side) | TESTED | Add-passkey is Phase 2 (browser fallback; no SDK WebAuthn) |
-| 40 | `11.09.52 (7).jpeg` | Active devices | Session rows (current badge, clients, IP as returned, started/last-access), terminate one/others with confirmation | `GET|DELETE /me/security/sessions` | TESTED | No geo derived from IP (mock locations never shown); emulator capture pending lane A |
+| 38 | `11.09.52 (5).jpeg` | Security hub | `security/security_screen.dart` from the profile menu (sign-in methods, devices) | `GET /me/security/credentials` (API 1.33.0 seam, live since lane-D provisioning: `zangar-api-admin` service client + deploy-time KC env sync) | VERIFIED_ON_DEV | Emulator capture (run 49144887997) shows the real hub against DEV Keycloak; `security_test.dart` + backend `AccountSecurityApiTest`; phone change stays in the browser required-action flow |
+| 39 | `11.09.52 (6).jpeg` | Passkey list | Passkey rows with remove (confirm) in the hub; empty state honest (live-verified empty on DEV) | `GET|DELETE /me/security/credentials` (password credential protected server-side) | TESTED | Add-passkey is Phase 2 (browser fallback; no SDK WebAuthn; account console is locked down by realm design) |
+| 40 | `11.09.52 (7).jpeg` | Active devices | Session rows (current badge, clients, IP as returned, started/last-access), terminate one/others with confirmation | `GET|DELETE /me/security/sessions` | VERIFIED_ON_DEV | Emulator capture (run 49144887997) lists real Keycloak sessions of the fixture user with terminate actions; no geo derived from IP (mock locations never shown) |
 | 41 | `11.09.52 (8).jpeg` | Support hub | `shell/support_screen.dart` (FAQ + write + list) | Support requests | IMPLEMENTED | Phone/WhatsApp/email quick-help targets are owner-supplied config, not wired |
 | 42 | `11.09.52 (9).jpeg` | Create appeal (attachments) | Support form with photo drafts (reserve/upload against the client-generated request id, API 1.41.0 + V29) | Support create | TESTED | Creation attaches atomically to the opening message (422 rolls back); thread screen suppresses the synthesized opening when the server row exists; PDF/video unsupported (images only, as everywhere) |
 | 43 | `11.09.52 (10).jpeg` | My appeals | Support list in the hub | Support list | TESTED | `support_test`; counts/presentation may differ from the reference (visual sweep) |
@@ -71,10 +71,10 @@ Statuses: `TODO` · `IN_PROGRESS` · `IMPLEMENTED` · `TESTED` · `VERIFIED_ON_D
 
 ## Summary counts (51 references)
 
-- VERIFIED_ON_DEV: 14 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30)
-- TESTED: 20 (12, 13, 14, 16, 17, 18, 19, 21, 22, 25, 31, 32, 33, 38, 39, 40, 43, 44, 45, 46)
+- VERIFIED_ON_DEV: 16 (01, 02, 03, 04, 05, 06, 07, 09, 10, 11, 15, 26, 27, 30, 38, 40)
+- TESTED: 19 (12, 13, 14, 16, 17, 18, 19, 21, 22, 25, 31, 32, 33, 39, 42, 43, 44, 45, 46)
 - IMPLEMENTED: 10 (08, 23, 24, 34, 35, 36, 37, 41, 48, 51 — 23/36/37 are variants sharing one implementation each)
-- IN_PROGRESS: 3 (20, 42, 49)
+- IN_PROGRESS: 2 (20, 49)
 - TODO: 2 (28 deferred pre-auth flow — post-login profile completion exists instead, 29 rejected variant)
 - BLOCKED: 1 (47 — owner/legal retention decision)
 - N/A: 1 (50 collage)
