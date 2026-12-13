@@ -162,8 +162,11 @@ class FakeApi implements OrdersApi {
   Object? feedbackError;
   final calls = <String>[];
 
+  int listCalls = 0;
+
   @override
   Future<List<Order>> list() async {
+    listCalls++;
     if (listError != null) throw listError!;
     return orders;
   }

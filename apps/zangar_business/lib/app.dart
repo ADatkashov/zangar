@@ -105,7 +105,7 @@ class _BusinessAppState extends State<BusinessApp> {
   @override
   Widget build(BuildContext context) {
     final auth = widget.auth;
-    Widget cabinet(BuildContext _) => HomeShell(api: widget.api, services: widget.services, onSignOut: auth.signOut, settings: _settings, onboarding: widget.onboarding);
+    Widget cabinet(BuildContext _) => HomeShell(api: widget.api, services: widget.services, onSignOut: auth.signOut, settings: _settings, onboarding: widget.onboarding, autoRefreshInterval: const Duration(seconds: 45));
     final onboarding = widget.onboarding;
     return ListenableBuilder(
       listenable: _settings,

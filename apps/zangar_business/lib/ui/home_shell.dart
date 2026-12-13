@@ -17,7 +17,7 @@ import 'strings.dart';
 import 'team_screen.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.api, required this.services, required this.onSignOut, this.settings, this.onboarding});
+  const HomeShell({super.key, required this.api, required this.services, required this.onSignOut, this.settings, this.onboarding, this.autoRefreshInterval});
   final OrdersApi api;
   final ServicesApi services;
   final VoidCallback onSignOut;
@@ -27,6 +27,9 @@ class HomeShell extends StatefulWidget {
 
   /// Theme/language owned by the app; in-memory when absent (tests).
   final AppSettings? settings;
+
+  /// Silent reload cadence for the overview/queue tabs (set by the app entrypoint; null in tests).
+  final Duration? autoRefreshInterval;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -53,8 +56,9 @@ class _HomeShellState extends State<HomeShell> {
             openProfile: () => _select(4),
             openNotifications: () => _openNotifications(s),
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
+            autoRefreshInterval: widget.autoRefreshInterval,
           ),
-        1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api),
+        1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
         2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
         3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api),
         _ => ProfileScreen(
