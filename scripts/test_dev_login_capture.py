@@ -47,6 +47,10 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertIn("Басты бет", capture_script["BUSINESS_HOME_TAB"])
         self.assertIn("Сводка за сегодня", capture_script["BUSINESS_TODAY_TITLES"])
         self.assertIn("Бүгінгі қорытынды", capture_script["BUSINESS_TODAY_TITLES"])
+        self.assertEqual(
+            capture_script["BUSINESS_TODAY_ORDERS"],
+            {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"},
+        )
         # orderDetails titles actually shipped by the app (RU run 49128032094 timed out on guesses).
         self.assertEqual(capture_script["BUSINESS_ORDER_DETAILS"], {"Request", "Заявка", "Өтінім"})
         self.assertIn("Әзірге өтінім жоқ", capture_script["BUSINESS_EMPTY_ORDERS"])
