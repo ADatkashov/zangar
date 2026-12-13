@@ -108,7 +108,8 @@ public final class Dtos {
                                      String street, String apartment, String note, String createdAt,
                                      int version, UUID specialistId, String specialistName,
                                      String orderNumber, boolean urgent, boolean materialsNeeded, int problemPhotoCount,
-                                     String priceType, Integer priceFrom, String currency, String cancelledBy) {}
+                                     String priceType, Integer priceFrom, String currency, String cancelledBy,
+                                     Double latitude, Double longitude) {}
 
     /** One partner-visible history entry of a booking: the action and who acted (role only, never a subject). */
     public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at) {}

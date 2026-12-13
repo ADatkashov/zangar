@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/app.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
+import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'ui_test.dart' show FakeApi, pump;
@@ -330,6 +331,78 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('activity-day-2026-11-30')), findsOneWidget);
     expect(find.byKey(const Key('activity-day-2026-12-08')), findsNothing);
+  });
+
+  testWidgets('order detail renders the injected map builder only when the order carries a point', (t) async {
+    final api = FakeApi([]);
+    double? seenLat;
+    double? seenLng;
+    Order withPoint(double? lat, double? lng) => Order(
+          id: 'm1',
+          status: OrderStatus.confirmed,
+          serviceTitle: 'Электрик',
+          slot: DateTime(2026, 12, 8, 10),
+          street: 'Абая 10',
+          apartment: '25',
+          version: 1,
+          serviceId: 'svc1',
+          orderNumber: 'Z-300001',
+          latitude: lat,
+          longitude: lng,
+        );
+    Future<void> pumpDetail(Order order) => t.pumpWidget(
+          MaterialApp(
+            theme: zangarLightTheme(),
+            supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: OrderScreen(
+              order: order,
+              api: api,
+              orderMapBuilder: (context, lat, lng) {
+                seenLat = lat;
+                seenLng = lng;
+                return Container(key: const Key('fake-order-map'), color: const Color(0xFFEEEEEE));
+              },
+            ),
+          ),
+        );
+
+    await pumpDetail(withPoint(43.24, 76.89));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-map')), findsOneWidget);
+    expect(find.byKey(const Key('fake-order-map')), findsOneWidget);
+    expect(seenLat, 43.24);
+    expect(seenLng, 76.89);
+
+  });
+
+  testWidgets('order detail without a stored point renders no map section', (t) async {
+    final api = FakeApi([]);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: OrderScreen(
+          order: Order(
+            id: 'm2',
+            status: OrderStatus.confirmed,
+            serviceTitle: 'Электрик',
+            slot: DateTime(2026, 12, 8, 10),
+            street: 'Абая 10',
+            apartment: '25',
+            version: 1,
+            serviceId: 'svc1',
+            orderNumber: 'Z-300002',
+          ),
+          api: api,
+          orderMapBuilder: (context, lat, lng) => Container(key: const Key('fake-order-map')),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-map')), findsNothing);
+    expect(find.byKey(const Key('fake-order-map')), findsNothing);
   });
 
   testWidgets('reviews screen lays out at 320 dp / 200% text in dark theme', (t) async {

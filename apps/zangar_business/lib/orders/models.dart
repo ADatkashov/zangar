@@ -38,6 +38,8 @@ class Order {
     this.priceFrom,
     this.currency,
     this.cancelledBy,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -73,6 +75,11 @@ class Order {
   /// Actor role of the cancellation event (`consumer` | `business` | `pro` | `control`), null until cancelled.
   /// The consumer's free-text reason is never exposed to the partner (server-side privacy rule).
   final String? cancelledBy;
+
+  /// Customer point as stored at creation (city-box checked server-side); both null when the
+  /// customer did not pin a point. Shown as a map in the order detail when present.
+  final double? latitude;
+  final double? longitude;
 
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 

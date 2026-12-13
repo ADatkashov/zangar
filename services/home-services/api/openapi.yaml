@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.39.0
+  version: 1.40.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2869,6 +2869,8 @@ components:
         priceFrom: {type: [integer, 'null'], description: Server price snapshot amount in tenge as stored at creation}
         currency: {type: [string, 'null']}
         cancelledBy: {type: [string, 'null'], enum: [consumer, business, pro, control, 'null'], description: Actor role of the cancellation event; the consumer free-text reason is never exposed to the partner}
+        latitude: {type: [number, 'null'], description: Customer point latitude as stored at creation (city-box checked); pair with longitude}
+        longitude: {type: [number, 'null'], description: Customer point longitude as stored at creation (city-box checked); pair with latitude}
     PartnerEvent:
       type: object
       required: [action, actorRole, at]

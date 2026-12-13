@@ -46,6 +46,14 @@ dependencies:
     path: ../../packages/zangar_identity
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
+  # Owner's KUNDE Maps Flutter SDK (separate repo, ADR-010): map view over the
+  # self-hosted PMTiles stack, configured by dart-define URLs with DEV defaults
+  # and no API key in mobile builds. Pinned by commit; bump deliberately.
+  kunde_maps_sdk:
+    git:
+      url: https://github.com/ADatkashov/kunde-maps.git
+      path: packages/kunde_maps_sdk
+      ref: 74afd2fce8e444e39764e87700a377943a94eb12
   flutter_localizations:
     sdk: flutter
 

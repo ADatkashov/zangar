@@ -379,7 +379,7 @@ class BookingRepository {
         return new PartnerBookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(),
                 v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(),
-                v.priceType(), v.priceFrom(), v.currency(), cancelledBy);
+                v.priceType(), v.priceFrom(), v.currency(), cancelledBy, v.latitude(), v.longitude());
     }
 
     /** Actor role of the latest cancellation event per booking, for the rows that were cancelled. */
