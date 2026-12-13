@@ -68,6 +68,18 @@ def validate(env, realm, clients):
             errors.append("Business enrollment is enabled only on the Business client in DEV/local")
         if "{{" in json.dumps(c):
             errors.append(f"{cid}: unresolved placeholder")
+        if cid == "zangar-api-admin":
+            # The single service-account exception (lane D account-security seam in Home Services): a
+            # confidential client-credentials client with no user flows and no API audience. Its shape is
+            # asserted narrowly here; every other client stays public/code-flow-only below.
+            if c.get("publicClient") or not c.get("serviceAccountsEnabled") or c.get("standardFlowEnabled") or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled"):
+                errors.append("zangar-api-admin: must be confidential, service-account-only (no user flows)")
+            if c.get("redirectUris"):
+                errors.append("zangar-api-admin: service clients have no redirect URIs")
+            for role in (r.strip() for r in c["attributes"].get("zangar.service-account.realm-roles", "").split(",")):
+                if role not in ("view-users", "manage-users"):
+                    errors.append(f"zangar-api-admin: realm role {role!r} is outside the account-security allowlist (view-users, manage-users)")
+            continue
         if not c.get("publicClient") or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled") or c.get("serviceAccountsEnabled"):
             errors.append(f"{cid}: must be a public, code-flow-only client (no direct grants/implicit/service account)")
         if c["attributes"].get("pkce.code.challenge.method") != "S256":
@@ -166,6 +178,8 @@ class Admin:
 def norm(v):
     if isinstance(v, bool):
         return str(v).lower()
+    if v is None:
+        return ""
     return str(v) if isinstance(v, (int, float)) else v
 
 
@@ -175,7 +189,8 @@ def differs(want, have):
         return not isinstance(have, dict) or any(differs(v, have.get(k)) for k, v in want.items())
     if isinstance(want, list):
         if not isinstance(have, list):
-            return True
+            # Keycloak returns null for an empty redirectUris (service clients): an empty want matches missing.
+            return bool(want)
         if want and isinstance(want[0], dict):
             return len(want) != len(have) or any(differs(w, h) for w, h in zip(want, have))
         return sorted(map(str, want)) != sorted(map(str, have))
@@ -308,6 +323,18 @@ def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
                 a.actions.append(f"DRIFT undeclared scope role {n} on {c['clientId']}")
                 print(f"DRIFT undeclared scope role {n} on {c['clientId']}")
         reconcile_mappers(a, f"{R}/clients/{cid}", c["protocolMappers"], have.get("protocolMappers", []), c["clientId"], destructive)
+        # Service-account roles (only zangar-api-admin declares them in its attribute): view-users/manage-users are
+        # roles of Keycloak's built-in realm-management client, so they are granted as client role mappings.
+        sa_roles = [r.strip() for r in c.get("attributes", {}).get("zangar.service-account.realm-roles", "").split(",") if r.strip()]
+        if sa_roles:
+            # Read-only GETs are safe in dry/check mode too: only a real gap counts as drift (CI runs check after apply).
+            rm = next(x for x in a.get(f"{R}/clients?clientId=realm-management") if x["clientId"] == "realm-management")
+            sa_user = a.get(f"{R}/clients/{cid}/service-account-user")
+            have_sa = {r["name"] for r in a.get(f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}")}
+            missing_sa = [n for n in sa_roles if n not in have_sa]
+            if missing_sa:
+                reps = [a.get(f"{R}/clients/{rm['id']}/roles/{n}") for n in missing_sa]
+                a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}", reps, f"grant service-account roles {missing_sa} to {c['clientId']}")
 
 
 def flow_spec(client):
@@ -315,7 +342,9 @@ def flow_spec(client):
     consumer: phone OTP, self-registration allowed, no gate (every user is a consumer).
     business/pro: SSO + phone OTP WITHOUT self-registration (accounts must exist and hold the role) + role gate.
     control: NO SSO, password + TOTP (MFA) every time, role gate; accounts are provisioned by an identity admin."""
-    role = client["x-zangar"]["requiredRole"]
+    role = client.get("x-zangar", {}).get("requiredRole")
+    if not role:
+        return None  # service-account client (zangar-api-admin): no browser flow exists to bind
     enrollment = role == "business" and client.get("attributes", {}).get("zangar.business.enrollment") == "true"
     alias = "zangar-browser-business-enrollment" if enrollment else f"zangar-browser-{role}"
 

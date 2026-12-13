@@ -614,6 +614,29 @@ class RealmAsCode(Base):
         for env in ("local", "dev"):
             self.assertEqual(0, subprocess.run([sys.executable, str(SCRIPT), "validate", "--env", env]).returncode)
 
+    def test_service_account_client_shape_is_narrowly_validated(self):
+        """zangar-api-admin is the one service-account exception: confidential, no flows, no redirects,
+        realm roles limited to the account-security allowlist; weakening any of it must fail validation."""
+        import copy
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kc_realm", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        realm, clients = mod.desired_state("dev")
+        admin = next(c for c in clients if c["clientId"] == "zangar-api-admin")
+        self.assertFalse(admin["publicClient"])
+        self.assertTrue(admin["serviceAccountsEnabled"])
+        for mutate in (
+            lambda c: c.update(publicClient=True),
+            lambda c: c.update(standardFlowEnabled=True),
+            lambda c: c.update(redirectUris=["https://example.test/cb"]),
+            lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users,admin"}),
+        ):
+            bad = copy.deepcopy(clients)
+            mutate(next(c for c in bad if c["clientId"] == "zangar-api-admin"))
+            with self.assertRaises(SystemExit):
+                mod.validate("dev", realm, bad)
+
 
 if __name__ == "__main__":
     unittest.main()

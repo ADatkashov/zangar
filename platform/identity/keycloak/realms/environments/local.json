@@ -36,6 +36,10 @@
       "postLogoutRedirectUris": [
         "zangar-control://logout"
       ]
+    },
+    "zangar-api-admin": {
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
     }
   },
   "otp": {
