@@ -79,6 +79,60 @@ void main() {
     },
   );
 
+  testWidgets('dashboard auto-refresh: the interval reloads silently, data stays visible', (t) async {
+    final now = DateTime.now();
+    final api = FakeApi([job(JobStatus.assigned, id: 'fresh', slot: DateTime(now.year, now.month, now.day, 14))]);
+    // pumpScreen settles with pumpAndSettle, which cannot be used with a periodic timer: host manually.
+    t.view.physicalSize = const Size(400, 800) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: DashboardScreen(api: api, autoRefreshInterval: const Duration(seconds: 5)),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(api.listCalls, 1);
+    expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pump();
+    await t.pump();
+    expect(api.listCalls, 2, reason: 'the timer fired exactly one silent reload');
+    expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget, reason: 'no skeleton flash during silent reload');
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
+  });
+
+  testWidgets('jobs auto-refresh: the interval reloads without clearing the list', (t) async {
+    final api = FakeApi([job(JobStatus.assigned, id: 'j1')]);
+    t.view.physicalSize = const Size(400, 800) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: JobsScreen(api: api, autoRefreshInterval: const Duration(seconds: 5)),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(api.listCalls, 1);
+    await t.pump(const Duration(seconds: 5));
+    await t.pump();
+    await t.pump();
+    expect(api.listCalls, 2);
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
+  });
+
   testWidgets(
     'dashboard: unlinked shows waiting state, deactivated shows its own state',
     (t) async {

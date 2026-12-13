@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -68,9 +70,14 @@ class JobsScreen extends StatefulWidget {
     required this.api,
     this.onSignOut,
     this.initialSegment,
+    this.autoRefreshInterval,
   });
   final JobsApi api;
   final VoidCallback? onSignOut;
+
+  /// Interim instead of push: silent reload on this interval + on app resume when the
+  /// entrypoint sets it. Null (tests) = manual pull-to-refresh only.
+  final Duration? autoRefreshInterval;
 
   /// Segment shown first (‘all’ by default; the dashboard may deep-link to ‘fresh’ or ‘active’ later).
   final String? initialSegment;
@@ -79,16 +86,40 @@ class JobsScreen extends StatefulWidget {
   State<JobsScreen> createState() => _JobsScreenState();
 }
 
-class _JobsScreenState extends State<JobsScreen> {
+class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   List<Job>? _jobs;
   Object? _error;
   bool _loading = true;
   _Seg _seg = _Seg.all;
   _Filter _filter = const _Filter();
+  Timer? _autoTimer;
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentLoad();
+  }
+
+  /// Timer/resume reload: the current list stays visible; a failure keeps it too.
+  void _silentLoad() {
+    if (_jobs == null || _loading) return;
+    _load(silent: true);
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final interval = widget.autoRefreshInterval;
+    if (interval != null && interval > Duration.zero) {
+      _autoTimer = Timer.periodic(interval, (_) => _silentLoad());
+    }
     _seg = switch (widget.initialSegment) {
       'fresh' => _Seg.fresh,
       'active' => _Seg.active,
@@ -98,20 +129,23 @@ class _JobsScreenState extends State<JobsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final jobs = await widget.api.list();
       if (!mounted) return;
       setState(() {
         _jobs = jobs;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = e;
         _loading = false;
