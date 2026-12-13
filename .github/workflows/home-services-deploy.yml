@@ -143,11 +143,11 @@ jobs:
           payload = tok["access_token"].split(".")[1]
           claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
           ra = claims.get("resource_access") or {}
-          print("self-check claims: aud=%r iss=%r exp-iat=%r realm_access=%r resource_access=%r sub=%r azp=%r scope=%r" % (
+          print("self-check claims: aud=%r iss=%r exp-iat=%r realm_access=%r resource_access=%r sub=%r azp=%r scope=%r session_state=%r typ=%r" % (
               claims.get("aud"), claims.get("iss"), (claims.get("exp") or 0) - (claims.get("iat") or 0),
               (claims.get("realm_access") or {}).get("roles"),
               {k: (v or {}).get("roles") for k, v in ra.items()},
-              claims.get("sub"), claims.get("azp"), claims.get("scope")))
+              claims.get("sub"), claims.get("azp"), claims.get("scope"), claims.get("session_state"), claims.get("typ")))
           header = json.loads(base64.urlsafe_b64decode(tok["access_token"].split(".")[0] + "=="))
           print("self-check header: alg=%r kid=%r typ=%r" % (header.get("alg"), header.get("kid"), header.get("typ")))
           import base64 as _b64
