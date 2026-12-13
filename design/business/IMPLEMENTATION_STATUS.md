@@ -129,7 +129,7 @@ This batch added to the dashboard: greeting header, 4-tile quick actions
 | Plan | Screen | Reference | Route / UI state | Status | API | Tests | Limitations |
 |---|---|---|---|---|---|---|---|
 | 52–53 | Representative profile / edit personal data | — | account card in profile tab | IMPLEMENTED (partial) | onboarding representative (draft flow) | `onboarding_flow_test` | approved representative has no edit endpoint |
-| 54–57 | Company profile / contacts / address | ref 64 | read-only company hub (this + previous batch) | IMPLEMENTED (read) | `GET /business-onboarding` | `company_profile_test` | **edit BLOCKED (B14)** — needs `PUT /partner/profile` |
+| 54–57 | Company profile / contacts / address | refs 63–64 | company hub + `CompanyEditScreen` (B14 batch) | IMPLEMENTED | `GET/PUT /partner/profile` (API 1.36.0, V26; fallback `GET /business-onboarding`) | `company_profile_test`; `PartnerContractsApiTest` | legal fields read-only; deploy (DB V26 + image) still owed |
 | 58 | App settings | — | profile tab | IMPLEMENTED | local `AppSettings` | `shell_test` | — |
 | 59 | Notification settings | ref 64 row | notifications feed (read/read-marker) | IMPLEMENTED (partial) | partner notifications | `ui_test` | no per-type preferences contract |
 | 60 | Language RU/KK/EN | — | segmented control | IMPLEMENTED | local | `ui_test`, `company_profile_test` | KK strings unreviewed by native speaker |
@@ -155,20 +155,20 @@ Closed in API 1.30.0: B4 partner timeline (`GET /partner/booking-requests/{id}/e
 B6 partner disputes list (`GET /partner/disputes`), B12 price snapshot fields on the
 partner view. Closed in combined API 1.35.0: B7 service gallery read side + soft-hide delete +
 `Service.imageUrl` cover. Half-closed by deliberate privacy rule: B5 (initiator shipped, consumer
-free-text reason stays consumer-only until an owner privacy decision). Still open:
-B1 decision deadline, B2 customer contact privacy, B3 decline reasons,
+free-text reason stays consumer-only until an owner privacy decision). Closed in API
+1.36.0 (V26): B14 partner profile edit. B3 decline reasons landed in parallel (PR #247).
+Still open: B1 decision deadline, B2 customer contact privacy,
 B8 service stats, B9 specialist profile fields, B10 per-specialist
-schedule, B11 specialist aggregates, B13 employee invite, B14 partner profile edit.
+schedule, B11 specialist aggregates, B13 employee invite.
 Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **95 passed, 2 skipped** (pre-existing skips), including 10 tests in
-  `test/mvp_batch_test.dart` (5-tab shell, dashboard quick actions/metrics, queue
-  filters+search, offline state, reviews aggregation/empty, 320dp/200% dark layout,
-  Business violet theme AA pairs, order price/cancelled-by/history, disputes list/filter)
-  and the services gallery load/delete cases in `services_test.dart`.
+- `flutter test`: **99 passed, 2 skipped** (pre-existing skips), including 10 tests in
+  `test/mvp_batch_test.dart`, the services gallery load/delete cases in `services_test.dart`,
+  and the company hub/edit cases in `company_profile_test.dart` (partner-profile fallback,
+  edit-button callback, edit-screen save without legal fields).
 - Backend: full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (Testcontainers
   PostgreSQL), including new `PartnerContractsApiTest` and `ContractDriftTest` at 197
   operations / API 1.30.0. No migration in this batch. **Not deployed to DEV yet** — the

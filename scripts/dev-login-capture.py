@@ -228,9 +228,14 @@ def pro_primary_action(tree):
 
 
 def pro_first_job(tree):
-    """The first fixture job card title in the orders list (titles carry the '· DEV' marker)."""
+    """The first fixture job card title in the orders list (titles carry the '· DEV' marker).
+    Flutter may expose the title as text or merged into the card's content-desc."""
     return next(
-        (node for node in tree if "· DEV" in (node.get("text") or "")),
+        (
+            node
+            for node in tree
+            if "· DEV" in (node.get("text") or "") or "· DEV" in (node.get("content-desc") or "")
+        ),
         None,
     )
 
@@ -254,8 +259,20 @@ def capture_pro_lifecycle(package, output):
         or labelled(tree, {"Нет назначенных заказов"}) is not None,
         "Pro E2E orders",
     )
-    time.sleep(3)
-    job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 120)
+    time.sleep(6)
+    try:
+        job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 180)
+    except RuntimeError:
+        capture_png(screen("e2e-debug-orders"))
+        dump = nodes(package)
+        candidates = [
+            n.get("text", "") or n.get("content-desc", "")
+            for n in dump
+            if "DEV" in (n.get("text") or "") or "DEV" in (n.get("content-desc") or "")
+        ]
+        samples = [(n.get("text") or n.get("content-desc") or "")[:40] for n in dump if (n.get("text") or n.get("content-desc"))][:15]
+        print(f"Pro E2E debug: nodes={len(dump)} DEV-title nodes={candidates[:10]} samples={samples}", flush=True)
+        raise
     tap(job)
     time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E job screen", 90)
@@ -416,6 +433,21 @@ def _business_flow(package, output):
         "Business profile",
     )
     time.sleep(2)
+    # Company edit form from the hub (prefilled editable fields; legal data is read-only on the server).
+    tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit button", 60))
+    time.sleep(2)
+    # The field labels are hints inside the text fields and never reach the accessibility
+    # tree as text nodes (run 49037816469 dumped counters but no labels), so the form is
+    # recognized by its Save button instead.
+    wait_for(
+        package,
+        lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None,
+        "Business company edit form",
+        60,
+    )
+    time.sleep(2)
+    capture_png(screen("company-edit"))
+    back()
     entry = _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry")
     tap(entry)
     time.sleep(2)
@@ -456,7 +488,7 @@ def _business_flow(package, output):
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
     time.sleep(3)
     capture_png(screen("orders", dark=True))
-    print("Business screens captured (orders, order detail with history, disputes, services, service photos)", flush=True)
+    print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
 def verify_client_favorites(package):
@@ -510,7 +542,8 @@ def capture_client_new_screens(package, output):
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
     wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
     time.sleep(4)
-    hide_keyboard()
+    # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
+    # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
     capture_png(screen("search-services"))
     # Clear the query so the Masters/Companies tabs show the seeded fixture rows, not an empty result.
     tap(wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear search query", 60))

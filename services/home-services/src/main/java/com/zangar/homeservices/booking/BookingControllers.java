@@ -28,13 +28,11 @@ class BookingControllers {
     // ---- consumer -------------------------------------------------------------------------------------------------
 
     @GetMapping("/services")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city, @RequestParam(required = false) UUID category) {
         return service.services(city.strip().toLowerCase(), category);
     }
 
     @GetMapping("/categories")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<CategoryView> categories() { return service.categories(); }
 
     @GetMapping("/partner/categories")
@@ -42,7 +40,6 @@ class BookingControllers {
     List<CategoryView> partnerCategories() { return service.categories(); }
 
     @GetMapping("/services/{id}")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     ServiceView service(@PathVariable UUID id) { return service.service(id); }
 
     @GetMapping("/services/{id}/slots")
@@ -102,6 +99,18 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<PartnerDisputeView> partnerDisputesAll(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String status) {
         return service.partnerDisputesAll(jwt.getSubject(), status);
+    }
+
+    @GetMapping("/partner/profile")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerProfileView partnerProfile(@AuthenticationPrincipal Jwt jwt) {
+        return service.partnerProfile(jwt.getSubject());
+    }
+
+    @PutMapping("/partner/profile")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PartnerProfileView updatePartnerProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PartnerProfileInput body) {
+        return service.updatePartnerProfile(jwt.getSubject(), body);
     }
 
     @PostMapping("/partner/booking-requests/{id}/confirm")

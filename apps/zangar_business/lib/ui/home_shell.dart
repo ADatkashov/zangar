@@ -5,6 +5,7 @@ import '../onboarding/onboarding_api.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import '../shell/app_settings.dart';
+import '../shell/company_edit_screen.dart';
 import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
 import 'disputes_screen.dart';
@@ -60,6 +61,7 @@ class _HomeShellState extends State<HomeShell> {
             onSignOut: widget.onSignOut,
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,
+            onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
           ),
       },
@@ -81,6 +83,13 @@ class _HomeShellState extends State<HomeShell> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => DisputesScreen(api: widget.api)),
     );
+  }
+
+  Future<bool> _openCompanyEdit(CompanyProfile profile) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => CompanyEditScreen(api: widget.onboarding!, initial: profile)),
+    );
+    return changed ?? false;
   }
 
   Future<void> _openReviews() async {
