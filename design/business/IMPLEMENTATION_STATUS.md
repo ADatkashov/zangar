@@ -157,15 +157,16 @@ partner view. Closed in combined API 1.35.0: B7 service gallery read side + soft
 `Service.imageUrl` cover. Half-closed by deliberate privacy rule: B5 (initiator shipped, consumer
 free-text reason stays consumer-only until an owner privacy decision). Closed in API
 1.36.0 (V26): B14 partner profile edit. B3 decline reasons landed in parallel (PR #247).
+Closed in API 1.37.0 except on-time percent: B11 specialist aggregates.
 Still open: B1 decision deadline, B2 customer contact privacy,
 B8 service stats, B9 specialist profile fields, B10 per-specialist
-schedule, B11 specialist aggregates, B13 employee invite.
+schedule, B13 employee invite.
 Exact contracts in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md`.
 
 ## Batch verification (2026-12-12, local; no DEV capture claimed)
 
 - `flutter analyze --fatal-infos` in `apps/zangar_business`: **No issues found**.
-- `flutter test`: **99 passed, 2 skipped** (pre-existing skips), including 10 tests in
+- `flutter test`: **100 passed, 2 skipped** (pre-existing skips), including 10 tests in
   `test/mvp_batch_test.dart`, the services gallery load/delete cases in `services_test.dart`,
   and the company hub/edit cases in `company_profile_test.dart` (partner-profile fallback,
   edit-button callback, edit-screen save without legal fields).

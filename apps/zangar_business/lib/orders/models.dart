@@ -151,6 +151,19 @@ class PartnerDisputeItem {
   final DateTime? resolvedAt;
 }
 
+///Aggregates of one specialist computed by the server from stored rows (B11):
+/// completed/live jobs and Control-published reviews on completed jobs.
+class SpecialistStats {
+  const SpecialistStats({required this.specialistId, required this.completedOrders, required this.activeOrders, required this.publishedReviews, this.ratingAvg});
+  final String specialistId;
+  final int completedOrders;
+  final int activeOrders;
+  final int publishedReviews;
+
+  /// Mean of published reviews rounded to one decimal; null without any.
+  final double? ratingAvg;
+}
+
 enum DisputeStatus { open, resolved, rejected, cancelled }
 
 /// A customer report on a completed order and Control's decision, as the partner sees it (no customer identity).

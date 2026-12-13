@@ -8,8 +8,9 @@ import 'queue_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 import 'team_screen.dart' show SpecialistForm;
 
-/// One specialist: the real server state, the ZANGAR Pro link, the specialist's orders and the employment actions.
-/// The phone, specialization, rating and personal schedule from the reference have no partner contract yet.
+/// One specialist: the real server state, server-computed statistics, the ZANGAR Pro link,
+/// the specialist's orders and the employment actions. Phone, specialization and a personal
+/// schedule from the reference still have no partner contract.
 class EmployeeScreen extends StatefulWidget {
   const EmployeeScreen({super.key, required this.api, required this.specialist});
 
@@ -24,6 +25,27 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   late Specialist _specialist = widget.specialist;
   bool _busy = false;
   String? _error;
+  SpecialistStats? _stats;
+  bool _statsFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final stats = await widget.api.specialistStats(widget.specialist.id);
+      if (!mounted) return;
+      setState(() {
+        _stats = stats;
+        _statsFailed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _statsFailed = true);
+    }
+  }
 
   Future<void> _edit() async {
     if (_busy) return;
@@ -103,6 +125,53 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     );
   }
 
+  Widget _statsCard(Strings s) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    if (_statsFailed) {
+      return ZCard(
+        key: const Key('employee-stats'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(s['employeeStatsFailed'], key: const Key('employee-stats-failed'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger)),
+            ),
+            TextButton(key: const Key('employee-stats-retry'), onPressed: _loadStats, child: Text(s['retry'])),
+          ],
+        ),
+      );
+    }
+    final stats = _stats;
+    if (stats == null) return const ZSkeleton(key: Key('employee-stats-loading'), height: 96);
+    Widget metric(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
+          child: Row(
+            children: [
+              Expanded(child: Text(label)),
+              const SizedBox(width: ZSpace.sm),
+              Text(value, style: theme.textTheme.titleMedium),
+            ],
+          ),
+        );
+    final rating = stats.ratingAvg == null
+        ? '—'
+        : stats.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+    return ZCard(
+      key: const Key('employee-stats'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s['employeeStatsTitle'], style: theme.textTheme.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          metric(s['completedOrders'], '${stats.completedOrders}'),
+          metric(s['activeOrders'], '${stats.activeOrders}'),
+          metric(s['employeePublishedReviews'], '${stats.publishedReviews}'),
+          metric(s['reviewsAverage'], rating),
+        ],
+      ),
+    );
+  }
+
   String get _initial {
     final name = _specialist.name.trim();
     return name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase();
@@ -147,6 +216,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
               ],
             ),
           ),
+          const SizedBox(height: ZSpace.md),
+          _statsCard(s),
           const SizedBox(height: ZSpace.md),
           ZCard(
             child: Column(

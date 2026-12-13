@@ -342,6 +342,9 @@ class Strings {
       'disputesFailed': 'Не удалось загрузить споры',
       'disputeCancelled': 'Спор отменён',
       'disputeAll': 'Все',
+      'employeeStatsTitle': 'Статистика',
+      'employeePublishedReviews': 'Опубликованные отзывы',
+      'employeeStatsFailed': 'Не удалось загрузить статистику',
     },
     'kk': {
       'welcomeTagline': 'Бизнесіңізді ZANGAR-мен бірге дамытыңыз',
@@ -672,6 +675,9 @@ class Strings {
       'disputesFailed': 'Дауларды жүктеу мүмкін болмады',
       'disputeCancelled': 'Дау болдырылды',
       'disputeAll': 'Барлығы',
+      'employeeStatsTitle': 'Статистика',
+      'employeePublishedReviews': 'Жарияланған пікірлер',
+      'employeeStatsFailed': 'Статистиканы жүктеу мүмкін болмады',
     },
     'en': {
       'welcomeTagline': 'Grow your business with ZANGAR',
@@ -1002,6 +1008,9 @@ class Strings {
       'disputesFailed': 'Could not load disputes',
       'disputeCancelled': 'Dispute cancelled',
       'disputeAll': 'All',
+      'employeeStatsTitle': 'Statistics',
+      'employeePublishedReviews': 'Published reviews',
+      'employeeStatsFailed': 'Could not load statistics',
     },
   };
 }

@@ -286,6 +286,12 @@ public class BookingService {
         return repo.partnerBookings(partner(subject), status);
     }
 
+    /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
+    public SpecialistStatsView specialistStats(String subject, UUID specialistId) {
+        return repo.specialistStats(partner(subject), specialistId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+    }
+
     /** The caller's own company profile; the tenant is the membership-resolved partner, never request input. */
     public PartnerProfileView partnerProfile(String subject) {
         return repo.partnerProfile(partner(subject)).orElseThrow(BookingService::notFound);
