@@ -132,7 +132,7 @@ clarification" are not counted as work in the queue.
 |---|---|---|---|---|---|---|---|
 | 47 | `11.19.40.jpeg` | Team (employees list) | `ui/team_screen.dart` | `GET /partner/specialists` | BACKEND_INTEGRATED | `ui_test` team test | Card now opens the employee profile (ref 49); the edit sheet moved behind it. |
 | 48 | `11.19.40 (1).jpeg` | Add employee | `SpecialistForm` sheet (name only) | `POST /partner/specialists` | BACKEND_INTEGRATED | `ui_test` add test | No phone, specialization, employment type or invite: the API accepts a name, Control links the account (ref 68 is blocked). |
-| 49 | `11.19.40 (2).jpeg` | Employee profile | `ui/employee_screen.dart` + statistics card (stats batch) | `GET/PUT /partner/specialists/{id}`, `GET /partner/booking-requests`, `GET /partner/specialists/{id}/stats` (API 1.37.0) | UI_IMPLEMENTED | `business_screens_test` employee cases; `mvp_batch_test` stats cases | Real: name, linked/unlinked, active, on/off shift, orders, edit, deactivate/activate, and server statistics (completed/active orders, published reviews, rounded average). Still missing from the reference: phone, specialization, experience, on-time percent, individual schedule (B9/B10/B11-rest). |
+| 49 | `11.19.40 (2).jpeg` | Employee profile | `ui/employee_screen.dart` + statistics card (stats batch) | `GET/PUT /partner/specialists/{id}`, `GET /partner/booking-requests`, `GET /partner/specialists/{id}/stats` (combined API 1.37.0) | UI_IMPLEMENTED | `business_screens_test` employee cases; `mvp_batch_test` stats cases; DEV tour capture run 49092626252 at `artifacts/screenshots/home-services/business/light/49-employee.png` (real DEV values: 9 completed / 3 active / 0 published / —) | Real: name, linked/unlinked, active, on/off shift, orders, edit, deactivate/activate, and server statistics. Still missing from the reference: phone, specialization, experience, on-time percent, individual schedule (B9/B10/B11-rest). |
 | 50 | `11.19.40 (3).jpeg` | Edit employee profile | `SpecialistForm` sheet opened from the employee profile | `PUT /partner/specialists/{id}` | UI_IMPLEMENTED | `ui_test` team test | Name, shift and employment only; the server refuses deactivation with live jobs (`409 has_live_jobs`). |
 | 51 | `11.19.40 (4).jpeg` | Employee work schedule (weekly) | — | the schedule endpoint is company-level (`GET/PUT /partner/schedule`); no per-specialist schedule | BLOCKED | — | Needs per-specialist schedule storage/endpoint (B10). The company schedule screen exists (`ui/schedule_screen.dart`). |
 | 52 | `11.19.41 (1).jpeg` | Team statistics | — | no team/specialist aggregates | BLOCKED | — | Needs per-specialist order/rating/on-time aggregates (B11). |
@@ -208,10 +208,16 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
-- Stats batch (2026-12-12): backend targeted suite incl. new `specialistStatsAggregateCompletedAndPublishedReviewsOnly`
-  (empty→arrived→completed transitions, unpublished review excluded, cross-tenant 404, consumer 403) and
-  `ContractDriftTest` at 212 / API 1.37.0; full gradle suite run before PR. Flutter: analyze clean, employee
-  statistics widget cases (render + failure/retry). Tour gains a best-effort team→employee step.
+- Stats batch (2026-12-12): backend full gradle suite **BUILD SUCCESSFUL** locally (new
+  `specialistStatsAggregateCompletedAndPublishedReviewsOnly`, `ContractDriftTest` 213 / combined API 1.37.0);
+  Flutter analyze clean, **100 passed, 2 skipped**. **Deployed and device-verified 2026-12-13:** first deploy reached
+  Render but a parallel lane's older image then overwrote DEV (live api-docs dropped to 212 ops without the stats
+  path — that rollback, not app code, caused the device statistics-card error in tours 49047017021/49090068868;
+  DEV smoke step added by PR #285 proved it with a 404 `not_found`). Re-deployed current-main image
+  `sha256:55e5b8bb…78625` (from `e064b59`, run 49092409376 success; live 213 ops incl. stats path). Tour employee
+  step hardened (poll in place + throttled Retry, PR #278/#280); clean tour **49092626252** captured
+  `49-employee.png` with real fixture values (9 completed / 3 active / 0 published / —). Lesson: re-verify the
+  live api-docs operation count after any parallel deploy, before capturing.
 - Profile-edit batch (2026-12-12): backend full `./gradlew --no-daemon test` **BUILD SUCCESSFUL** locally (incl.
   `MigrationRoleIsolationTest` over V26 and the new profile test: empty→update→get, invalid city 422, invalid
   phone 400, tenant isolation, consumer 403, not_a_partner 403; `ContractDriftTest` 211 / API 1.36.0).
