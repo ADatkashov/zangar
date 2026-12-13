@@ -222,9 +222,17 @@ clarification" are not counted as work in the queue.
   backend full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new `SpecialistInviteApiTest`:
   invite → verified-phone auto-link → idempotent accept, duplicate-phone conflict, expiry, deactivated,
   resend, cross-tenant negatives); Business Flutter analyze clean, **111 passed, 2 skipped**; Pro Flutter
-  analyze clean, **52 passed, 2 skipped** (accept-invite waiting-state test). **Not deployed yet** at
-  branch time; DEV proof of the real IdentityAdmin verified-phone read is owed after deploy (the seam
-  answers honest 503/502 until the api-admin client can read users — manual Control linking stays fallback).
+  analyze clean, **52 passed, 2 skipped** (accept-invite waiting-state test). PR #353 (`9826af3`; first
+  main image build hit Maven 429, rerun published). **Deployed:** DB run 49162723275 (V33), deploy run
+  49162818336 (digest `sha256:b09dd4a1…`); live api-docs re-verified (**221 ops**, invite + accept paths
+  present). The deploy self-check proves the load-bearing Admin REST read works with the service token
+  (token OK, `GET users: 1`, realm-management view/query-users present) — the same permission
+  `verifiedPhone` uses — but a live end-to-end auto-link with a brand-new phone is **not** claimed: it
+  needs a fresh fixture user through the Pro tour. Business tour **49164670865** success (APK run
+  49163203393 on `0a89ea0`; three earlier attempts died with emulator ColorBuffer crashes right after
+  the OTP submit — infra, recorded) at
+  `artifacts/screenshots/home-services/business/light/68-invite-specialist.png`. That run's today-summary
+  step skipped (overview changed by the parallel #355 auto-refresh batch; RU/KK ref-14 frames stand).
 - Call-through batch (2026-12-13, branch `feat/business-call-through`, API 1.45.0/218 ops stacked on
   #345's 1.44.0/217, V32): backend
   full `./gradlew test bootJar` BUILD SUCCESSFUL locally (new masked-name/call tests incl. cross-tenant 404
