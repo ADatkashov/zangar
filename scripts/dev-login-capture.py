@@ -641,7 +641,9 @@ def _business_flow(package, output):
         time.sleep(2)
         capture_png(screen("employee"))
         # Activity calendar of the same specialist (month grid from the partner bookings list).
-        tap(wait_for(package, lambda tree: labelled(tree, {"Activity calendar", "Календарь активности", "Белсенділік күнтізбесі"}), "Business activity calendar button", 45))
+        # Swipe-search: KK labels are long and push these buttons below the fold (KK run 49129665074
+        # timed out on the schedule button below the activity button).
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Activity calendar", "Календарь активности", "Белсенділік күнтізбесі"}), "Business activity calendar button", attempts=8))
         time.sleep(2)
         wait_for(
             package,
@@ -653,7 +655,7 @@ def _business_flow(package, output):
         capture_png(screen("employee-activity"))
         back()
         # Personal weekly schedule editor of the same specialist.
-        tap(wait_for(package, lambda tree: labelled(tree, {"Working schedule", "Рабочее расписание", "Жұмыс кестесі"}), "Business specialist schedule button", 45))
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Working schedule", "Рабочее расписание", "Жұмыс кестесі"}), "Business specialist schedule button", attempts=8))
         time.sleep(2)
         wait_for(
             package,
