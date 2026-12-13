@@ -147,22 +147,54 @@ jobs:
               claims.get("aud"), claims.get("iss"), (claims.get("exp") or 0) - (claims.get("iat") or 0),
               (claims.get("realm_access") or {}).get("roles"),
               {k: (v or {}).get("roles") for k, v in ra.items()}))
-          # Introspect (client-auth, no token material printed): active=? splits invalid-token from authorization.
           import base64 as _b64
-          basic = _b64.b64encode(("zangar-api-admin:" + os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"]).encode()).decode()
-          req = urllib.request.Request(base + "/realms/zangar-dev/protocol/openid-connect/token/introspect",
-              data=urllib.parse.urlencode({"token": tok["access_token"]}).encode(), method="POST")
-          req.add_header("X-Zangar-Edge-Secret", edge)
-          req.add_header("Authorization", "Basic " + basic)
-          req.add_header("Content-Type", "application/x-www-form-urlencoded")
-          try:
+          # Probes (statuses only, no token material): password-grant baseline + userinfo + live client/user state.
+          # Fresh client token introspected inactive (run 49139711171) while realm-apply's password token works.
+          def attempt(label, fn):
+              try:
+                  print(f"self-check {label}: {fn()}")
+                  return True
+              except SystemExit:
+                  print(f"self-check {label}: FAILED (see above)")
+                  return False
+          def get(path, token):
+              return call("GET", base + path, token=token)[1]
+          def introspect(token_value, client_id, client_secret):
+              basic = _b64.b64encode((client_id + ":" + client_secret).encode()).decode()
+              req = urllib.request.Request(base + "/realms/zangar-dev/protocol/openid-connect/token/introspect",
+                  data=urllib.parse.urlencode({"token": token_value}).encode(), method="POST")
+              req.add_header("X-Zangar-Edge-Secret", edge)
+              req.add_header("Authorization", "Basic " + basic)
+              req.add_header("Content-Type", "application/x-www-form-urlencoded")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      intro = json.loads(r.read() or b"{}")
+                  return {"active": intro.get("active"), "azp": intro.get("azp"), "aud": intro.get("aud")}
+              except urllib.error.HTTPError as e:
+                  return {"http": e.code}
+          attempt("client-token introspect", lambda: introspect(tok["access_token"], "zangar-api-admin", os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"]))
+          attempt("client-token userinfo", lambda: list(get("/realms/zangar-dev/protocol/openid-connect/userinfo", tok["access_token"]).keys()))
+          attempt("client-token GET users", lambda: len(get("/admin/realms/zangar-dev/users?max=1", tok["access_token"])))
+          pw_form = urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli", "username": os.environ["KC_ADMIN_USER"], "password": os.environ["KC_ADMIN_PASSWORD"]}).encode()
+          def pw_token():
+              req = urllib.request.Request(base + "/realms/master/protocol/openid-connect/token", data=pw_form, method="POST")
+              req.add_header("X-Zangar-Edge-Secret", edge)
+              req.add_header("Content-Type", "application/x-www-form-urlencoded")
               with urllib.request.urlopen(req, timeout=30) as r:
-                  intro = json.loads(r.read() or b"{}")
-              print("self-check introspect: active=%r azp=%r aud=%r" % (intro.get("active"), intro.get("azp"), intro.get("aud")))
-          except urllib.error.HTTPError as e:
-              print(f"self-check introspect -> HTTP {e.code}")
-          _, users = call("GET", base + "/admin/realms/zangar-dev/users?max=1", token=tok["access_token"])
-          print(f"self-check OK: fetched {len(users)} user row(s) with the synced secret")
+                  return json.loads(r.read())["access_token"]
+          try:
+              pwt = pw_token()
+              print("self-check password token OK")
+          except Exception:
+              pwt = None
+              print("self-check password token FAILED")
+          if pwt:
+              attempt("password-token GET users", lambda: len(get("/admin/realms/zangar-dev/users?max=1", pwt)))
+              def client_state():
+                  c = get("/admin/realms/zangar-dev/clients?clientId=zangar-api-admin", pwt)[0]
+                  sa = get(f"/admin/realms/zangar-dev/clients/{c['id']}/service-account-user", pwt)
+                  return {"clientEnabled": c.get("enabled"), "publicClient": c.get("publicClient"), "serviceAccountsEnabled": c.get("serviceAccountsEnabled"), "fullScopeAllowed": c.get("fullScopeAllowed"), "saUserEnabled": sa.get("enabled"), "saUsername": sa.get("username")}
+              attempt("live client/service-user state", client_state)
           PY
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
