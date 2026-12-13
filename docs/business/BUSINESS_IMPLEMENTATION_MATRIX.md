@@ -218,6 +218,17 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
+- Deadline/availability/category batch (2026-12-13, PR #339 `40e39ec`, API 1.43.0, V31): backend full
+  `./gradlew test` BUILD SUCCESSFUL locally (new deadline-expiry, slot-availability and explicit-category
+  tests; other fixtures gained an on-shift specialist), Flutter analyze clean, **109 passed, 2 skipped**
+  (new countdown/category widget test). CI: first `home-services` job timed out in the container smoke —
+  root cause was the new non-daemon scheduler thread keeping the one-shot migrate JVM alive; fixed by
+  disabling the sweeper in the migrate profile, rerun green incl. smoke (4m39s). **Deployed and captured:**
+  DB run 49149201710 (V31), deploy run 49149297951 (digest `sha256:56933815…`); live api-docs re-verified
+  before the capture. Business tours **49149778421** and **49150675635** success (APK run 49148776270), no
+  skipped steps; the DEV fixture set currently holds no pending order for the fixture partner (earlier
+  pendings auto-declined after their grace window), so the countdown is evidenced by backend + widget
+  tests rather than a device frame.
 - Locale-captures batch (2026-12-13, script-only PRs #326/#327/#328/#329): `--business-locale ru|kk` switches
   the signed-in shell post-login; the tour gained the ref-14 today-summary step. **RU tour 49128797948 success**
   (first RU attempt 49128032094 timed out on guessed order-details labels — shipped titles are
