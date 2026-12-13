@@ -1079,9 +1079,53 @@ def _checkout_flow(package, output):
     return
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False):
+def capture_client_guest(package, output):
+    """Guest Mode on a fresh install: no sign-in at all — public home/catalog/details, the order guard
+    sheet (cancelled, nothing submitted), the guest profile invitation and the sign-in form on demand."""
+    def shot(name):
+        time.sleep(3)
+        capture_png(output.with_name(f"{output.stem}-{name}{output.suffix}"))
+
+    def tap_text(fragment, description, seconds=90):
+        tap(wait_for(package, lambda tree: tightest(tree, fragment), description, seconds))
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    wait_for(package, lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None, "guest shell navigation", 220)
+    time.sleep(8)  # public home content loads from the API (free tier may need to wake first)
+    shot("home")
+    tap_text("Услуги", "Services tab")
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
+    time.sleep(4)
+    shot("catalog")
+    tap_text("Установка смесителя", "seeded faucet service card", 90)
+    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "guest service details", 120)
+    time.sleep(6)
+    shot("details")
+    tap_text("Заказать услугу", "order button as guest", 60)
+    wait_for(package, lambda tree: containing(tree, "Войдите, чтобы оформить заказ"), "auth guard sheet", 60)
+    time.sleep(2)
+    shot("guard-order")
+    tap_text("Не сейчас", "guard not-now button", 60)
+    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details after guard cancel", 60)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    tap_text("Профиль", "Profile tab")
+    wait_for(package, lambda tree: containing(tree, "Войдите в аккаунт"), "guest profile", 90)
+    time.sleep(3)
+    shot("profile")
+    tap_text("Войти или зарегистрироваться", "guest login button", 60)
+    wait_for(package, lambda tree: editable(tree), "phone sign-in form", 60)
+    time.sleep(2)
+    shot("signin")
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(3)
+    shot("signin-dark")
+    print("Guest Mode captured (home, catalog, details, order guard, guest profile, sign-in)", flush=True)
+
+
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
-    if not re.fullmatch(r"[0-9]{6}", otp):
+    if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
 
     package = f"kz.zangar.zangar_{role}"
@@ -1089,6 +1133,16 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+    if verify_guest:
+        try:
+            capture_client_guest(package, output.with_name(output.stem.replace("-home", "-guest") + output.suffix))
+            return
+        finally:
+            for cleanup in (("shell", "cmd", "uimode", "night", "auto"), ("shell", "pm", "clear", package)):
+                try:
+                    adb(*cleanup)
+                except Exception as error:
+                    print(f"cleanup skipped: {error}", flush=True)
     code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role == "business" else GET_CODE
     try:
         field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
@@ -1207,6 +1261,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
+    parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
     args = parser.parse_args()
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
@@ -1227,10 +1282,12 @@ if __name__ == "__main__":
         parser.error("--verify-details requires the Client role and a separate capture")
     if args.verify_catalog and (args.role != "client" or args.verify_favorites):
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
-    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle):
+    if args.verify_guest and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_new_screens):
+        parser.error("--verify-guest requires the Client role and a separate capture")
+    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
