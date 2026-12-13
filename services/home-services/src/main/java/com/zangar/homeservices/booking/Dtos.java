@@ -213,7 +213,8 @@ public final class Dtos {
      * {@code ratingAvg} is the mean of Control-published reviews on the specialist's completed jobs (null without any).
      */
     public record ProMeView(UUID id, String name, String partnerName, boolean active, boolean available,
-                            BigDecimal ratingAvg, int publishedReviews, int totalReviews, int completedJobs) {}
+                            BigDecimal ratingAvg, int publishedReviews, int totalReviews, int completedJobs,
+                            String specialtyRu, String specialtyKk, String specialtyEn) {}
 
     /** The specialist toggles only their own availability for new assignments. */
     public record AvailabilityInput(@NotNull Boolean available) {}

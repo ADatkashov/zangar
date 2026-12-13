@@ -577,7 +577,8 @@ public class BookingService {
         }
         var stats = repo.ratingStatsOf(me.id());
         return new ProMeView(me.id(), me.name(), repo.partnerNameOfSpecialist(me.id()), me.active(), me.available(),
-                stats.publishedAvg(), stats.publishedReviews(), stats.totalReviews(), repo.completedJobsOf(me.id()));
+                stats.publishedAvg(), stats.publishedReviews(), stats.totalReviews(), repo.completedJobsOf(me.id()),
+                me.specialtyRu(), me.specialtyKk(), me.specialtyEn());
     }
 
     @Transactional
