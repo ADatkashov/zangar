@@ -296,7 +296,7 @@ class CheckoutApiTest extends IntegrationBase {
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("address_not_found"));
         mvc.perform(get("/api/v1/me/geo/reverse").param("lat", "51.1").param("lon", "71.4").with(BookingApiTest.as(c, "consumer")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("address_outside_city"));
-        mvc.perform(get("/api/v1/me/geo/search").param("q", "Сатпаева").with(BookingApiTest.as(c, "business"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/geo/search").param("q", "Сатпаева").with(BookingApiTest.as(c, "business"))).andExpect(status().isOk()); // geo reads are public in Guest Mode
     }
 
     @Test void routingIsLimitedToTheCityAndOpenToConsumerAndSpecialist() throws Exception {

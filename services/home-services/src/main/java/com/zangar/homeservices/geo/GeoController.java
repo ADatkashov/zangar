@@ -51,12 +51,10 @@ class GeoController {
 
     /** The map's starting point and bounds for a city. */
     @GetMapping("/city")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     CityView cityOf(@RequestParam(defaultValue = "almaty") String city) { return city(city.strip().toLowerCase()); }
 
     /** Active cities with a geo box, for the city selector; the default city (almaty) is listed first. */
     @GetMapping("/cities")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<CityListView> cities(@RequestParam(defaultValue = "ru") String lang) {
         String l = lang(lang);
         return jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE active AND south IS NOT NULL ORDER BY (slug = 'almaty') DESC, slug")
@@ -65,7 +63,6 @@ class GeoController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<PlaceView> search(@RequestParam String q, @RequestParam(defaultValue = "almaty") String city, @RequestParam(defaultValue = "ru") String lang) {
         String query = q.strip();
         if (query.length() < 3 || query.length() > 120) throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Query must be 3 to 120 characters");
@@ -77,7 +74,6 @@ class GeoController {
 
     /** The address at a point inside the city; 404 `address_not_found` when the point has none. */
     @GetMapping("/reverse")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     PlaceView reverse(@RequestParam double lat, @RequestParam double lon, @RequestParam(defaultValue = "almaty") String city,
                       @RequestParam(defaultValue = "ru") String lang) {
         CityView c = city(city.strip().toLowerCase());

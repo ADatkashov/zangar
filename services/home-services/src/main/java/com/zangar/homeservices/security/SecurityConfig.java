@@ -45,6 +45,11 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
+                // Guest mode: public catalog reads are anonymous (GET only). A valid consumer token still
+                // personalizes them (favourite flags, profile city); personal endpoints stay authenticated.
+                .requestMatchers(org.springframework.http.HttpMethod.GET,
+                        "/api/v1/me/home", "/api/v1/me/catalog/**", "/api/v1/me/geo/**",
+                        "/api/v1/services", "/api/v1/services/*", "/api/v1/categories").permitAll()
                 // Signed PSP webhooks: no JWT exists for a provider callback; HMAC verification inside
                 // the handler is the authentication. Permitted for this path only.
                 .requestMatchers("/api/v1/payments/webhooks/**").permitAll()

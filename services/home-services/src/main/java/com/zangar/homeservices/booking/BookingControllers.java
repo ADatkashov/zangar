@@ -28,13 +28,11 @@ class BookingControllers {
     // ---- consumer -------------------------------------------------------------------------------------------------
 
     @GetMapping("/services")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city, @RequestParam(required = false) UUID category) {
         return service.services(city.strip().toLowerCase(), category);
     }
 
     @GetMapping("/categories")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<CategoryView> categories() { return service.categories(); }
 
     @GetMapping("/partner/categories")
@@ -42,7 +40,6 @@ class BookingControllers {
     List<CategoryView> partnerCategories() { return service.categories(); }
 
     @GetMapping("/services/{id}")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
     ServiceView service(@PathVariable UUID id) { return service.service(id); }
 
     @GetMapping("/services/{id}/slots")
