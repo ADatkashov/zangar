@@ -1109,11 +1109,15 @@ def capture_client_guest(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     # Fresh installs first meet the welcome carousel (once per install): walk through it if present.
+    # Wait for something renderable first: an empty early dump must not break the loop before the app draws.
+    wait_for(
+        package,
+        lambda tree: labelled(tree, {"Все услуги для вашего дома"}) is not None or labelled(tree, {"Главная"}) is not None,
+        "welcome carousel or guest shell",
+        220,
+    )
     for _welcome_step in range(4):
-        tree = nodes(package)
-        if labelled(tree, {"Все услуги для вашего дома"}) is None and labelled(tree, {"Главная"}) is not None:
-            break
-        nxt = labelled(tree, {"Продолжить", "Continue"})
+        nxt = labelled(nodes(package), {"Продолжить", "Continue"})
         if nxt is None:
             break
         tap(nxt)
