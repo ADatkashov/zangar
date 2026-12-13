@@ -160,6 +160,12 @@ class BookingControllers {
         return service.partnerReschedule(jwt.getSubject(), id, body.slot());
     }
 
+    @PostMapping("/partner/booking-requests/{id}/call")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    CallSessionView requestCall(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return service.requestCall(jwt.getSubject(), id);
+    }
+
     @PostMapping("/partner/booking-requests/{id}/cancel")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerBookingView partnerCancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,

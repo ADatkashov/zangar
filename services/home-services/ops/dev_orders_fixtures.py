@@ -42,6 +42,8 @@ def main():
     business = tok("zangar-business", "zangar-demo-business", df.BUSINESS_PHONE)
     pro = tok("zangar-pro", "zangar-demo-pro", df.PRO_PHONE)
     client = tok("zangar-client", "zangar-demo-client", df.CLIENT_PHONE)
+    # B2: the fixture customer carries a profile name so partner/Pro views show the masked customerName.
+    sm.call("PUT", "/api/v1/me/profile", client, {"displayName": "Демо Клиент", "surname": "Тестова"})
 
     def call(method, path, token, data=None, *, statuses=(200,), key=None):
         status, response = sm.call(method, "/api/v1" + path, token, data, key)

@@ -99,7 +99,8 @@ public final class Dtos {
     public record PartnerView(UUID id, String name) {}
 
     /**
-     * Partner-side view of a request: what the master needs to do the job. No consumer identity is exposed.
+     * Partner-side view of a request: what the master needs to do the job. The only consumer identity is the
+     * masked display name (B2, owner decision 2026-12-13); no phone number or subject ever leaves the service.
      * {@code priceType}/{@code priceFrom}/{@code currency} are the server's creation snapshot of the offer price
      * (never client-supplied); {@code cancelledBy} is the actor role of the cancelling event (consumer, business,
      * control or pro), null while not cancelled. The consumer's free-text cancel reason stays consumer-only
@@ -110,7 +111,8 @@ public final class Dtos {
                                      int version, UUID specialistId, String specialistName,
                                      String orderNumber, boolean urgent, boolean materialsNeeded, int problemPhotoCount,
                                      String priceType, Integer priceFrom, String currency, String cancelledBy,
-                                     Double latitude, Double longitude, String decisionDeadline, String cancelReasonCategory) {}
+                                     Double latitude, Double longitude, String decisionDeadline, String cancelReasonCategory,
+                                     String customerName) {}
 
     /** One partner-visible history entry of a booking: the action and who acted (role only, never a subject). */
     public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at) {}
@@ -197,7 +199,14 @@ public final class Dtos {
      *  Coordinates (when the customer supplied a map point) let the app show the address on a map. */
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
-                             int problemPhotoCount, Double latitude, Double longitude, String cancelReasonCategory) {}
+                             int problemPhotoCount, Double latitude, Double longitude, String cancelReasonCategory,
+                             String customerName) {}
+
+    /**
+     * A platform-mediated call session (B2). {@code mode} is the provider's honesty label: {@code mock} on
+     * DEV/TEST means no real call was placed. Neither side's phone number ever appears here.
+     */
+    public record CallSessionView(UUID id, UUID bookingId, String customerName, String status, String mode, String expiresAt) {}
 
     /**
      * The calling specialist's own profile: the company is named by the server (never chosen by the client),

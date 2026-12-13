@@ -233,11 +233,22 @@ class BookingRepository {
                    b.partner_id, b.consumer_subject, b.idempotency_key, b.version, b.specialist_id, sp.name AS specialist_name,
                    b.order_number, b.urgent, b.materials_needed, b.price_type, b.price_from, b.currency, b.latitude, b.longitude,
                    b.entrance, b.floor, b.address_comment, b.decision_deadline_at, b.cancel_reason_category,
+                   up.display_name AS customer_display_name, up.surname AS customer_surname,
                    (SELECT count(*) FROM order_photo ph WHERE ph.booking_id = b.id AND ph.status = 'uploaded') AS photo_count
             FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
-            LEFT JOIN specialist sp ON sp.id = b.specialist_id""";
+            LEFT JOIN specialist sp ON sp.id = b.specialist_id
+            LEFT JOIN user_profile up ON up.subject = b.consumer_subject""";
 
-    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId) {}
+    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName) {}
+
+    /** B2 masked customer name for partner/Pro views: first name + surname initial ("Айгерим Н."), never more. */
+    static String maskedCustomerName(String displayName, String surname) {
+        if (displayName == null || displayName.isBlank()) return null;
+        String first = displayName.strip().split("\\s+")[0];
+        if (surname == null || surname.isBlank()) return first;
+        String initial = surname.strip().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        return first + " " + initial + ".";
+    }
 
     private static Row bookingRow(ResultSet rs, int n) throws SQLException {
         OffsetDateTime slot = rs.getObject("slot_start", OffsetDateTime.class);
@@ -251,7 +262,8 @@ class BookingRepository {
                 rs.getInt("photo_count"), null,
                 isoOrNull(rs.getObject("decision_deadline_at", OffsetDateTime.class)), rs.getString("cancel_reason_category"));
         return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"),
-                rs.getObject("specialist_id", UUID.class));
+                rs.getObject("specialist_id", UUID.class),
+                maskedCustomerName(rs.getString("customer_display_name"), rs.getString("customer_surname")));
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
@@ -384,7 +396,7 @@ class BookingRepository {
                 v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(),
                 v.priceType(), v.priceFrom(), v.currency(), cancelledBy, v.latitude(), v.longitude(),
-                v.decisionDeadline(), v.cancelReasonCategory());
+                v.decisionDeadline(), v.cancelReasonCategory(), r.customerName());
     }
 
     /** Actor role of the latest cancellation event per booking, for the rows that were cancelled. */
@@ -763,6 +775,31 @@ class BookingRepository {
                 .param("id", id).param("now", now.atOffset(java.time.ZoneOffset.UTC)).update() == 1;
     }
 
+    // ---- B2 call sessions ----------------------------------------------------------------------------------------
+
+    record CallSessionRow(UUID id, UUID bookingId, String status, String provider, OffsetDateTime expiresAt) {}
+
+    /** The newest still-valid call session for this partner+booking, if any (reused instead of spamming new ones). */
+    Optional<CallSessionRow> activeCallSession(UUID partnerId, UUID bookingId, Instant now) {
+        return jdbc.sql("""
+                        SELECT id, booking_id, status, provider, expires_at FROM booking_call_session
+                        WHERE partner_id = :p AND booking_id = :b AND expires_at > :now
+                        ORDER BY created_at DESC, id DESC LIMIT 1""")
+                .param("p", partnerId).param("b", bookingId).param("now", now.atOffset(java.time.ZoneOffset.UTC))
+                .query((rs, n) -> new CallSessionRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getObject(5, OffsetDateTime.class))).optional();
+    }
+
+    UUID insertCallSession(UUID bookingId, UUID partnerId, String initiatedBy, String provider, Instant expiresAt) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                        INSERT INTO booking_call_session(id, booking_id, partner_id, initiated_by, provider, status, expires_at)
+                        VALUES (:id, :b, :p, :by, :pr, 'requested', :exp)""")
+                .param("id", id).param("b", bookingId).param("p", partnerId).param("by", initiatedBy)
+                .param("pr", provider).param("exp", expiresAt.atOffset(java.time.ZoneOffset.UTC)).update();
+        return id;
+    }
+
     void replaceSchedule(UUID partnerId, List<ScheduleDay> days) {
         jdbc.sql("DELETE FROM partner_schedule WHERE partner_id = :p").param("p", partnerId).update();
         for (ScheduleDay d : days) {
@@ -845,7 +882,8 @@ class BookingRepository {
     private static ProJobView proView(Row r) {
         BookingView v = r.view();
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
-                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory());
+                v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory(),
+                r.customerName());
     }
 
     /** The partner that employs the specialist (for read-only schedule lookups). */

@@ -70,6 +70,10 @@ abstract class OrdersApi {
 
   /// A fresh short-lived read URL of one photo. A credential: ask on every view, never store or log it.
   Future<String> photoViewUrl(String id, String photoId);
+
+  /// Asks the platform to connect us with this order's customer (B2 call-through).
+  /// No phone number crosses this API; on DEV the provider is a mock that places no call.
+  Future<CallSession> requestCall(String orderId);
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
@@ -348,6 +352,19 @@ class HttpOrdersApi implements OrdersApi {
   }
 
   @override
+  Future<CallSession> requestCall(String orderId) async {
+    final j = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$orderId/call')) as Map<String, dynamic>;
+    return CallSession(
+      id: j['id'] as String,
+      bookingId: j['bookingId'] as String,
+      customerName: j['customerName'] as String?,
+      status: j['status'] as String,
+      mode: j['mode'] as String,
+      expiresAt: _wall(j['expiresAt'] as String),
+    );
+  }
+
+  @override
   Future<String> photoViewUrl(String id, String photoId) async {
     final j = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/photos/$photoId/view')) as Map<String, dynamic>;
     return j['url'] as String;
@@ -377,6 +394,7 @@ class HttpOrdersApi implements OrdersApi {
         longitude: (j['longitude'] as num?)?.toDouble(),
         decisionDeadline: j['decisionDeadline'] == null ? null : _wall(j['decisionDeadline'] as String),
         cancelReasonCategory: j['cancelReasonCategory'] as String?,
+        customerName: j['customerName'] as String?,
       );
 
   static OrderStatus _status(String s) => switch (s) {

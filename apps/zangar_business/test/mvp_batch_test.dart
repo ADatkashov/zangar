@@ -12,7 +12,7 @@ import 'ui_test.dart' show FakeApi, pump;
 
 Order namedOrder(OrderStatus status, String id, String title,
         {String? specialistId, String number = '', String? priceType, int? priceFrom, String? cancelledBy,
-        DateTime? decisionDeadline, String? cancelReasonCategory}) =>
+        DateTime? decisionDeadline, String? cancelReasonCategory, String? customerName}) =>
     Order(
       id: id,
       status: status,
@@ -31,6 +31,7 @@ Order namedOrder(OrderStatus status, String id, String title,
       cancelledBy: cancelledBy,
       decisionDeadline: decisionDeadline,
       cancelReasonCategory: cancelReasonCategory,
+      customerName: customerName,
     );
 
 double _contrast(Color a, Color b) {
@@ -214,6 +215,27 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-cancel-category')), findsOneWidget);
     expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
+  });
+
+  testWidgets('order detail shows the masked customer name and honest mock call dialog', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.confirmed, 'call1', 'Электрик', number: 'Z-100042', customerName: 'Айгерим Н.'),
+    ]);
+    await pump(t, api, size: const Size(400, 1400));
+    expect(find.text('Айгерим Н.'), findsWidgets); // queue card fact
+    await t.tap(find.text('Электрик'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('order-customer')), findsOneWidget);
+    expect(find.byKey(const Key('order-call-customer')), findsOneWidget);
+    await t.tap(find.byKey(const Key('order-call-customer')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('requestCall:call1'));
+    expect(find.byKey(const Key('call-session-dialog')), findsOneWidget);
+    expect(find.textContaining('mock'), findsWidgets);
+    expect(find.textContaining('тестовый режим'), findsWidgets);
+    await t.tap(find.text('Закрыть'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('call-session-dialog')), findsNothing);
   });
 
   testWidgets('disputes: partner-wide list, status filter reaches the server, tap opens the order', (t) async {

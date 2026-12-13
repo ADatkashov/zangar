@@ -808,6 +808,15 @@ paths:
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
         '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
         '422': {description: "invalid_slot"}
+  /api/v1/partner/booking-requests/{id}/call:
+    post:
+      operationId: requestBookingCall
+      summary: Asks the platform to connect this partner with the booking customer (call-through; no phone number is exposed or stored). DEV/TEST run on a mock provider that places no call (mode=mock).
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: Call session (an existing still-valid session for this booking is reused), content: {application/json: {schema: {$ref: '#/components/schemas/CallSession'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: "booking_not_found (also for another tenant's request)"}
   /api/v1/partner/booking-requests/{id}/cancel:
     post:
       operationId: partnerCancelBookingRequest
@@ -2914,8 +2923,20 @@ components:
         cancelledBy: {type: [string, 'null'], enum: [consumer, business, pro, control, 'null'], description: Actor role of the cancellation event; the consumer free-text reason is never exposed to the partner}
         decisionDeadline: {type: [string, 'null'], format: date-time, description: Pending requests must be decided by this instant (creation + 30 minutes); past it the system auto-declines and late decisions fail 409 decision_deadline_expired}
         cancelReasonCategory: {type: [string, 'null'], enum: [changed_plans, wrong_time_or_address, price, specialist_request, no_longer_needed, other, null], description: Structured cancellation category; the consumer free-text reason is never exposed to the partner}
+        customerName: {type: [string, 'null'], description: "Masked customer display name (first name + surname initial, e.g. Айгерим Н.); null when the customer set no profile name. Phone numbers never appear in partner views"}
         latitude: {type: [number, 'null'], description: Customer point latitude as stored at creation (city-box checked); pair with longitude}
         longitude: {type: [number, 'null'], description: Customer point longitude as stored at creation (city-box checked); pair with latitude}
+    CallSession:
+      type: object
+      description: A platform-mediated call session (B2). mode=mock on DEV/TEST means no real call was placed; neither side's phone number appears here or anywhere in partner views.
+      required: [id, bookingId, status, mode, expiresAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        customerName: {type: [string, 'null']}
+        status: {type: string, enum: [requested]}
+        mode: {type: string, enum: [mock], description: Provider honesty label; a real telephony provider replaces the mock behind the same contract}
+        expiresAt: {type: string, format: date-time}
     PartnerEvent:
       type: object
       required: [action, actorRole, at]
@@ -3071,6 +3092,7 @@ components:
         latitude: {type: [number, 'null'], description: Customer-supplied map point latitude, when present}
         longitude: {type: [number, 'null'], description: Customer-supplied map point longitude, when present}
         cancelReasonCategory: {type: [string, 'null'], enum: [changed_plans, wrong_time_or_address, price, specialist_request, no_longer_needed, other, null], description: Structured cancellation category; the consumer free-text reason is never exposed to the specialist}
+        customerName: {type: [string, 'null'], description: "Masked customer display name (first name + surname initial); null when unset. No phone numbers in specialist views"}
     ProMe:
       type: object
       description: The calling specialist's profile, resolved server-side from the token subject.

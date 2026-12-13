@@ -47,12 +47,14 @@ public class BookingService {
     private final Clock clock;
     private final PhotoStorage storage;
     private final TransactionTemplate tx;
+    private final CallProvider calls;
 
-    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager) {
+    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls) {
         this.repo = repo;
         this.clock = clock;
         this.storage = storage;
         this.tx = new TransactionTemplate(txManager);
+        this.calls = calls;
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
@@ -444,6 +446,27 @@ public class BookingService {
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
+    /**
+     * B2: asks the call provider to connect this partner with the booking's customer. No phone number
+     * crosses this API in either direction. A still-valid session for the same booking is reused.
+     */
+    @Transactional
+    public CallSessionView requestCall(String subject, UUID id) {
+        UUID partner = partner(subject);
+        PartnerBookingView view = repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
+        Instant now = clock.instant();
+        var active = repo.activeCallSession(partner, id, now);
+        if (active.isPresent()) {
+            var s = active.get();
+            return new CallSessionView(s.id(), s.bookingId(), view.customerName(), s.status(), s.provider(),
+                    BookingRepository.iso(s.expiresAt()));
+        }
+        Instant expires = now.plus(Duration.ofMinutes(10));
+        UUID sessionId = repo.insertCallSession(id, partner, subject, calls.mode(), expires);
+        return new CallSessionView(sessionId, id, view.customerName(), "requested", calls.mode(),
+                BookingRepository.iso(expires.atOffset(java.time.ZoneOffset.UTC)));
+    }
+
     @Transactional
     public PartnerBookingView partnerCancel(String subject, UUID id, String category) {
         UUID partner = partner(subject);
@@ -595,7 +618,7 @@ public class BookingService {
                 move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
                 return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
-                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory());
+                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory(), before.customerName());
             }
             default -> throw new IllegalArgumentException(action);
         }

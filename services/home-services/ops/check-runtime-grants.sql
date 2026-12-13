@@ -72,6 +72,11 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on specialist_schedule';
   END IF;
 
+  IF NOT has_table_privilege(app, 'booking_call_session', 'SELECT,INSERT') OR
+     has_table_privilege(app, 'booking_call_session', 'UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on booking_call_session';
+  END IF;
+
   IF NOT has_table_privilege(app, 'support_request', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'support_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on support_request';

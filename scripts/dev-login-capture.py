@@ -522,6 +522,17 @@ def _business_flow(package, output):
     _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history")
     time.sleep(2)
     capture_png(screen("order-detail"))
+    # B2 call-through (mock on DEV): the button exists only when the customer has a masked name.
+    # The history swipe above may have scrolled it away, so scroll back toward the facts first.
+    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+    time.sleep(1)
+    try:
+        tap(wait_for(package, lambda tree: labelled(tree, {"Call customer", "Позвонить клиенту", "Клиентке қоңырау шалу"}), "Business call customer button", 20))
+        time.sleep(2)
+        capture_png(screen("call-session"))
+        back()  # dismiss the dialog
+    except RuntimeError as error:
+        print(f"Business call-through step skipped: {error}", flush=True)
     back()
     _tap_tab(
         package,
