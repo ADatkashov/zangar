@@ -148,6 +148,9 @@ jobs:
               (claims.get("realm_access") or {}).get("roles"),
               {k: (v or {}).get("roles") for k, v in ra.items()},
               claims.get("sub"), claims.get("azp"), claims.get("scope"), claims.get("session_state"), claims.get("typ")))
+          # Token-context shortcut prefix of jti (st+tt+gt, 6 chars before ':'): Keycloak 26.8 routes validation
+          # by it (tr=transient, nt=online+transient-client, on=online). jti prefix only, no token material.
+          print("self-check jti prefix: %r sid=%r" % ((claims.get("jti") or "").split(":", 1)[0], claims.get("sid")))
           header = json.loads(base64.urlsafe_b64decode(tok["access_token"].split(".")[0] + "=="))
           print("self-check header: alg=%r kid=%r typ=%r" % (header.get("alg"), header.get("kid"), header.get("typ")))
           import base64 as _b64
