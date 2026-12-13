@@ -1,6 +1,7 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../ui/strings.dart';
 
 /// Moves the map from outside (search result, my location, saved address).
 class AddressMapController extends ChangeNotifier {
@@ -34,9 +35,10 @@ typedef AddressMapBuilder = Widget Function(
   required bool dark,
 });
 
-/// OpenStreetMap tiles through flutter_map. The public tile server is for development and light use; production needs a ZANGAR tile
-/// provider (recorded as a gap in NEXT_TASK.md).
-Widget osmAddressMap(
+/// The checkout map on the KUNDE Maps SDK (MapLibre over self-hosted PMTiles, ADR-010): no public raster tile server,
+/// attribution drawn by the SDK, labels in the app language. URLs come from the SDK's `KUNDE_*_URL` dart-defines
+/// (DEV platform by default); address search/reverse stays on the Home Services geo seam (city-box limited).
+Widget kundeAddressMap(
   BuildContext context, {
   required AddressMapController controller,
   required double initialLat,
@@ -45,22 +47,23 @@ Widget osmAddressMap(
   required void Function(double lat, double lon, bool byUser) onCenter,
   required bool dark,
 }) =>
-    _OsmMap(controller: controller, lat: initialLat, lon: initialLon, zoom: initialZoom, onCenter: onCenter, dark: dark);
+    _KundeMap(controller: controller, lat: initialLat, lon: initialLon, zoom: initialZoom, onCenter: onCenter, dark: dark);
 
-class _OsmMap extends StatefulWidget {
-  const _OsmMap({required this.controller, required this.lat, required this.lon, required this.zoom, required this.onCenter, required this.dark});
+class _KundeMap extends StatefulWidget {
+  const _KundeMap({required this.controller, required this.lat, required this.lon, required this.zoom, required this.onCenter, required this.dark});
   final AddressMapController controller;
   final double lat, lon, zoom;
   final void Function(double, double, bool) onCenter;
   final bool dark;
 
   @override
-  State<_OsmMap> createState() => _OsmMapState();
+  State<_KundeMap> createState() => _KundeMapState();
 }
 
-class _OsmMapState extends State<_OsmMap> {
-  final _map = MapController();
-  int _seen = 0;
+class _KundeMapState extends State<_KundeMap> {
+  KundeMapController? _map;
+  int _appliedStamp = 0;
+  bool _byUserGesture = false;
 
   @override
   void initState() {
@@ -71,45 +74,39 @@ class _OsmMapState extends State<_OsmMap> {
   @override
   void dispose() {
     widget.controller.removeListener(_move);
-    _map.dispose();
     super.dispose();
   }
 
   void _move() {
     final c = widget.controller;
-    if (c.stamp == _seen || c.targetLat == null) return;
-    _seen = c.stamp;
-    _map.move(LatLng(c.targetLat!, c.targetLon!), c.targetZoom);
+    if (c.stamp == _appliedStamp || c.targetLat == null) return;
+    _appliedStamp = c.stamp;
+    // Not ready yet (style still loading): onReady re-applies the latest target.
+    _map?.camera.moveTo(GeoPoint(c.targetLat!, c.targetLon!), zoom: c.targetZoom);
   }
 
-  static const _invert = ColorFilter.matrix(<double>[
-    -0.8, 0, 0, 0, 255, //
-    0, -0.8, 0, 0, 255,
-    0, 0, -0.8, 0, 255,
-    0, 0, 0, 1, 0,
-  ]);
+  void _ready(KundeMapController controller) {
+    _map = controller;
+    final c = widget.controller;
+    if (_appliedStamp > 0 && c.targetLat != null) {
+      controller.camera.moveTo(GeoPoint(c.targetLat!, c.targetLon!), zoom: c.targetZoom);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final layer = TileLayer(
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      userAgentPackageName: 'kz.zangar.client',
-      maxNativeZoom: 19,
-    );
-    return FlutterMap(
-      mapController: _map,
-      options: MapOptions(
-        initialCenter: LatLng(widget.lat, widget.lon),
-        initialZoom: widget.zoom,
-        minZoom: 9,
-        maxZoom: 19,
-        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-        onPositionChanged: (camera, hasGesture) => widget.onCenter(camera.center.latitude, camera.center.longitude, hasGesture),
-      ),
-      children: [
-        widget.dark ? ColorFiltered(colorFilter: _invert, child: layer) : layer,
-        SimpleAttributionLayer.singleLink(text: '© OpenStreetMap'),
-      ],
+    return KundeMapView(
+      config: MapsConfig.fromEnvironment(language: Strings.of(context).sdkLocale),
+      initialCenter: GeoPoint(widget.lat, widget.lon),
+      initialZoom: widget.zoom,
+      dark: widget.dark,
+      onReady: _ready,
+      onGestureStart: () => _byUserGesture = true,
+      onCenterChanged: (center) {
+        final byUser = _byUserGesture;
+        _byUserGesture = false;
+        widget.onCenter(center.lat, center.lon, byUser);
+      },
     );
   }
 }

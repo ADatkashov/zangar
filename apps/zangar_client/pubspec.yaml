@@ -47,8 +47,13 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   image_picker: ^1.2.4
-  flutter_map: ^8.4.0
-  latlong2: ^0.10.1
+  # KUNDE Maps SDK (MapLibre + self-hosted PMTiles), pinned by full commit SHA per kunde-maps ADR-0007;
+  # version 0.3.0 at this ref. Replaces flutter_map + the public OSM raster tile server (ADR-010).
+  kunde_maps_sdk:
+    git:
+      url: https://github.com/ADatkashov/kunde-maps.git
+      path: packages/kunde_maps_sdk
+      ref: 74afd2fce8e444e39764e87700a377943a94eb12
   geolocator: ^14.2.0
 
 dev_dependencies:

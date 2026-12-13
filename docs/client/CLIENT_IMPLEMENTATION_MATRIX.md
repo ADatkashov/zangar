@@ -57,7 +57,7 @@ alone. Mock data in owner screenshots is a separate artifact in `%TEMP%` during 
 
 | ID | Screen | Implementation | API / backend | UI | Tests / screenshots | Remarks |
 |---|---|---|---|---|---|---|
-| CO-01 | Details (date/time slots, description, photos, urgent, materials) | `checkout/details_screen.dart` + controller | Slots, order photos (presigned, ≤5, 24h purge), server price snapshot | BACKEND_INTEGRATED | Emulator `verify_checkout` reached placed screen over multiple runs | OSM tiles + Nominatim are DEV-grade only (provider needed before PROD) |
+| CO-01 | Details (date/time slots, description, photos, urgent, materials) | `checkout/details_screen.dart` + controller | Slots, order photos (presigned, ≤5, 24h purge), server price snapshot | BACKEND_INTEGRATED | Emulator `verify_checkout` reached placed screen over multiple runs | Client tiles now KUNDE Maps SDK (MapLibre/PMTiles); geo search/reverse Nominatim-or-KUNDE behind the server seam - production hosting needed before PROD |
 | CO-02 | Address (map point, entrance/floor/apartment, comment, save) | `checkout/address_screen.dart`, `address_map.dart` | Geo reverse/search, city boxes, saved addresses with point | BACKEND_INTEGRATED | Widget/controller/wire tests incl. goldens | Android location-permission prompt not yet exercised on a device |
 | CO-03 | Confirmation (summary rows, editable description/photos, price note) | `checkout/confirm_screen.dart` | Draft (`order_draft`), idempotent create | BACKEND_INTEGRATED | Goldens light/dark | Reference variant shows category-level "from ₸5 000, exact price after inspection"; implemented flow uses service snapshot — keep server truth |
 | CO-04 | Order placed (next steps timeline) | `checkout/order_placed_screen.dart` | Order number `Z-100001…` sequence | BACKEND_INTEGRATED | Emulator reached placed with real numbers | Restart persistence + open-order-from-placed not device-verified (CI emulator losses, see NEXT_TASK) |
@@ -163,7 +163,7 @@ Acceptance for Phase 1 (when scheduled): SPI unit + real-Keycloak integration te
 ## Mock inventory (explicit, DEV/TEST only)
 
 - Identity SMS: fake SMS provider on DEV (fixed test numbers/code via `DEV_TEST_LOGIN_CODE` in workflows only).
-- Maps/geocoding: public OSM tiles + Nominatim via server (rate-limited, cached) — production provider required before PROD.
+- Maps/geocoding: client map renders on the KUNDE Maps SDK (`kunde_maps_sdk`, MapLibre + self-hosted KZ PMTiles, DEV platform URLs by default; production URLs via `KUNDE_*_URL` dart-defines). Address search/reverse stays behind the Home Services geo seam (city-box limited, rate-limited, cached): public Nominatim/OSRM demo by default, KUNDE platform when `ZANGAR_GEO_KUNDE_*_URL` env is set (ADR-010, PR #260). Production tile/search hosting (self-hosted, benchmarked) is still required before PROD.
 - Photography: DEV seed images are low-resolution crops of design references — real licensed photos required before PROD.
 - Payments: none yet; stage 9 adds a server-side mock provider usable only when environment is DEV/TEST and provider=mock is configured. PROD must refuse to simulate charges.
 - Push: none; in-app notification feed from the real backend is the current source of truth.

@@ -15,7 +15,7 @@ class CheckoutScope extends InheritedWidget {
     required this.picker,
     required this.uploader,
     required this.location,
-    this.mapBuilder = osmAddressMap,
+    this.mapBuilder = kundeAddressMap,
     required super.child,
   });
 
