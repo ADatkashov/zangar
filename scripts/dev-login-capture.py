@@ -637,12 +637,32 @@ def capture_client_new_screens(package, output):
     tap(wait_for(package, lambda tree: tightest(tree, "Завершённые"), "Completed tab", 60))
     time.sleep(3)
     opened = False
-    for _attempt in range(5):
-        card = wait_for(package, lambda tree: containing(tree, "Z-"), "a completed order card", 60)
-        tap(card)
+    seen_orders = set()
+    for _attempt in range(10):
+        target = None
+        tree = nodes(package)
+        for node in tree:
+            label = node.get("text", "") + node.get("content-desc", "")
+            found = re.search(r"Z-\d+", label)
+            if found and found.group(0) not in seen_orders:
+                target = (found.group(0), node)
+                break
+        if target is None:
+            adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+            time.sleep(2)
+            continue
+        seen_orders.add(target[0])
+        tap(target[1])
         time.sleep(2)
         wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 60)
-        entry = tightest(nodes(package), "Открыть переписку")
+        # The completion block (and its thread button) can sit below the fold: scroll the history too.
+        entry = None
+        for _scroll in range(4):
+            entry = tightest(nodes(package), "Открыть переписку")
+            if entry is not None:
+                break
+            adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+            time.sleep(1)
         if entry is not None:
             tap(entry)
             opened = True
