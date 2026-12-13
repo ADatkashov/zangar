@@ -10,6 +10,7 @@ import 'booking_test.dart' show FakeBackend, electrician, signedIn;
 
 class FakeSupport implements SupportApi {
   final List<SupportRequest> stored = [];
+  final List<({String id, List<String> photoIds})> created = [];
   bool offline = false;
   bool limit = false;
 
@@ -20,9 +21,10 @@ class FakeSupport implements SupportApi {
   }
 
   @override
-  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message) async {
+  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []}) async {
     if (offline) throw Exception('offline');
     if (limit) throw const SupportLimitReached();
+    created.add((id: id, photoIds: List.of(photoIds)));
     final r = SupportRequest(id: id, category: category, message: message, answered: false, createdAt: DateTime(2026, 12, 7, 10));
     stored.insert(0, r);
     return r;
@@ -66,6 +68,8 @@ void main() {
     expect(list.single.reply, 'Ответ');
     await api.createSupportRequest('a1', SupportCategory.order, 'Вопрос');
     expect(seen, ['GET /api/v1/me/support-requests ', 'PUT /api/v1/me/support-requests/a1 {"category":"order","message":"Вопрос"}']);
+    await api.createSupportRequest('a3', SupportCategory.app, 'Вопрос с фото', photoIds: ['tp1', 'tp2']);
+    expect(seen.last, 'PUT /api/v1/me/support-requests/a3 {"category":"app","message":"Вопрос с фото","photoIds":["tp1","tp2"]}');
     limit = true;
     await expectLater(api.createSupportRequest('a2', SupportCategory.app, 'Вопрос'), throwsA(isA<SupportLimitReached>()));
   });

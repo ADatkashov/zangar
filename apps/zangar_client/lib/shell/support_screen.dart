@@ -1,9 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../checkout/photo_io.dart' show PhotoSource;
+import '../checkout/scope.dart' show CheckoutScope;
+import '../disputes/scope.dart' show ThreadsScope;
+import '../disputes/thread_controller.dart';
 import '../disputes/thread_screens.dart';
+import '../disputes/threads_api.dart' show SupportThreadRef;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatTime;
 import '../ui/theme.dart';
+import 'address_book.dart';
 import 'scope.dart';
 import 'support_center.dart';
 
@@ -23,6 +29,35 @@ class _SupportScreenState extends State<SupportScreen> {
   bool _sending = false;
   String? _error;
 
+  // Attachments at creation (ref 42): photos are reserved/uploaded against the client-generated request
+  // id (the same id the creation PUT uses) through a throwaway thread controller for that future thread.
+  ThreadController? _drafts;
+  String? _pendingId;
+
+  void _onDrafts() {
+    if (mounted) setState(() {});
+  }
+
+  ThreadController _draftController() {
+    final existing = _drafts;
+    if (existing != null) return existing;
+    final id = _pendingId ??= AddressBook.newId();
+    final checkout = CheckoutScope.of(context);
+    return _drafts = ThreadController(
+      ThreadsScope.of(context).api,
+      SupportThreadRef(id),
+      picker: checkout.picker,
+      uploader: checkout.uploader,
+    )..addListener(_onDrafts);
+  }
+
+  void _resetDrafts() {
+    _drafts?.removeListener(_onDrafts);
+    _drafts?.dispose();
+    _drafts = null;
+    _pendingId = null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +68,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
   @override
   void dispose() {
+    _resetDrafts();
     _text.dispose();
     super.dispose();
   }
@@ -53,11 +89,21 @@ class _SupportScreenState extends State<SupportScreen> {
   Future<void> _send() async {
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final drafts = _drafts;
+    if (drafts != null && drafts.photosBusy) {
+      setState(() => _error = s['thPhotosBusy']);
+      return;
+    }
+    if (drafts != null && drafts.photosFailed) {
+      setState(() => _error = s['thPhotosFailed']);
+      return;
+    }
+    final photoIds = [for (final p in drafts?.photos ?? const <ThreadDraftPhoto>[]) if (p.serverId != null) p.serverId!];
     setState(() {
       _sending = true;
       _error = null;
     });
-    final result = await ShellScope.of(context).support.send(_category, _text.text);
+    final result = await ShellScope.of(context).support.send(_category, _text.text, requestId: _pendingId, photoIds: photoIds);
     if (!mounted) return;
     setState(() {
       _sending = false;
@@ -70,8 +116,79 @@ class _SupportScreenState extends State<SupportScreen> {
     });
     if (result == SupportSend.sent) {
       _text.clear();
+      _resetDrafts();
       messenger.showSnackBar(SnackBar(content: Text(s['supportSent'])));
     }
+  }
+
+  Widget _attachRow(Strings s, ZangarColors z) {
+    final drafts = _drafts;
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        IconButton(
+          key: const Key('support-photo-camera'),
+          tooltip: s['thPhotoFromCamera'],
+          onPressed: _sending ? null : () => _draftController().addPhoto(PhotoSource.camera),
+          icon: Icon(Icons.photo_camera_outlined, color: z.primary),
+        ),
+        IconButton(
+          key: const Key('support-photo-gallery'),
+          tooltip: s['thPhotoFromGallery'],
+          onPressed: _sending ? null : () => _draftController().addPhoto(PhotoSource.gallery),
+          icon: Icon(Icons.photo_library_outlined, color: z.primary),
+        ),
+        Expanded(child: Text(s['thAttach'], style: text.bodySmall?.copyWith(color: z.muted))),
+      ]),
+      if (drafts != null && drafts.photos.isNotEmpty)
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var i = 0; i < drafts.photos.length; i++) _draftThumb(drafts, i),
+          ],
+        ),
+      if (drafts?.notice != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(s[drafts!.notice!], style: text.bodySmall?.copyWith(color: z.muted)),
+        ),
+    ]);
+  }
+
+  Widget _draftThumb(ThreadController drafts, int i) {
+    final p = drafts.photos[i];
+    return Stack(children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.memory(p.bytes, width: 56, height: 56, fit: BoxFit.cover, key: Key('support-draft-photo-$i')),
+      ),
+      if (p.state == ThreadPhotoState.uploading)
+        const Positioned.fill(child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))),
+      if (p.state == ThreadPhotoState.failed)
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(8)),
+            child: IconButton(
+              key: Key('support-draft-retry-$i'),
+              icon: const Icon(Icons.error_outline, color: Colors.white),
+              onPressed: () => drafts.retryPhoto(p),
+            ),
+          ),
+        ),
+      Positioned(
+        top: 0,
+        right: 0,
+        child: IconButton(
+          key: Key('support-draft-remove-$i'),
+          iconSize: 18,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          icon: const Icon(Icons.close, color: Colors.white),
+          onPressed: _sending ? null : () => drafts.removePhoto(p),
+        ),
+      ),
+    ]);
   }
 
   @override
@@ -130,6 +247,7 @@ class _SupportScreenState extends State<SupportScreen> {
               maxLength: SupportCenter.maxLength,
               decoration: InputDecoration(labelText: s['supportMessage'], errorText: _error),
             ),
+            _attachRow(s, z),
             const SizedBox(height: ZSpace.sm),
             FilledButton(key: const Key('support-send'), onPressed: _sending ? null : _send, child: Text(s['supportSend'])),
             const SizedBox(height: ZSpace.sm),

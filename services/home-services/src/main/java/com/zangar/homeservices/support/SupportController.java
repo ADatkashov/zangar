@@ -29,7 +29,8 @@ class SupportController {
 
     record SupportView(UUID id, String category, UUID bookingId, String message, String status, String reply, OffsetDateTime createdAt, OffsetDateTime repliedAt) {}
 
-    record SupportInput(@NotBlank @Pattern(regexp = "order|payment|app|other") String category, UUID bookingId, @NotBlank @Size(min = 5, max = 1000) String message) {}
+    record SupportInput(@NotBlank @Pattern(regexp = "order|payment|app|other") String category, UUID bookingId, @NotBlank @Size(min = 5, max = 1000) String message,
+                        @Size(max = 5) List<@jakarta.validation.constraints.NotNull UUID> photoIds) {}
 
     record ReplyInput(@NotBlank @Size(max = 1000) String reply) {}
 

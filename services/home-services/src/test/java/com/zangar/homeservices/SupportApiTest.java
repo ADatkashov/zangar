@@ -170,4 +170,40 @@ class SupportApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/control/support-requests/" + id + "/photos/" + pid + "/view").with(BookingApiTest.control())).andExpect(status().isOk());
         mvc.perform(get("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/view").with(BookingApiTest.as(user(), "consumer"))).andExpect(status().isNotFound());
     }
+
+    @Test void creationAttachesPhotosReservedBeforeCreateAtomically() throws Exception {
+        String u = user();
+        UUID id = UUID.randomUUID();
+        // Reserve + confirm against the client-generated id BEFORE the request exists (attachments at creation).
+        var r = mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos").with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String pid = BookingApiTest.JSON.readTree(r).get("photo").get("id").asString();
+        STORED.add("support-photos/" + id + "/" + pid);
+        mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/confirm").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("uploaded"));
+        String withPhoto = "{\"category\":\"app\",\"message\":\"Сломался экран при оплате\",\"photoIds\":[\"" + pid + "\"]}";
+        mvc.perform(put("/api/v1/me/support-requests/" + id).with(BookingApiTest.as(u, "consumer")).contentType("application/json").content(withPhoto))
+                .andExpect(status().isCreated());
+        // The opening message carries the photo; a replayed create does not duplicate it.
+        mvc.perform(get("/api/v1/me/support-requests/" + id + "/messages").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].body").value("Сломался экран при оплате"))
+                .andExpect(jsonPath("$[0].photos.length()").value(1)).andExpect(jsonPath("$[0].photos[0].id").value(pid));
+        mvc.perform(put("/api/v1/me/support-requests/" + id).with(BookingApiTest.as(u, "consumer")).contentType("application/json").content(withPhoto))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/support-requests/" + id + "/messages").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(jsonPath("$.length()").value(1));
+        // Reserving against somebody else's existing request is indistinguishable from a missing one.
+        mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos").with(BookingApiTest.as(user(), "consumer")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isNotFound());
+        // A bogus photo id rolls the whole creation back: no request is persisted and a fixed retry works.
+        UUID id2 = UUID.randomUUID();
+        String bad = "{\"category\":\"app\",\"message\":\"Не работает кнопка\",\"photoIds\":[\"" + UUID.randomUUID() + "\"]}";
+        mvc.perform(put("/api/v1/me/support-requests/" + id2).with(BookingApiTest.as(u, "consumer")).contentType("application/json").content(bad))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_photos"));
+        mvc.perform(get("/api/v1/me/support-requests/" + id2 + "/messages").with(BookingApiTest.as(u, "consumer"))).andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/me/support-requests/" + id2).with(BookingApiTest.as(u, "consumer")).contentType("application/json")
+                .content(body("app", "Не работает кнопка"))).andExpect(status().isCreated());
+    }
 }

@@ -34,6 +34,7 @@ class SupportService {
     private static final Logger log = LoggerFactory.getLogger(SupportService.class);
     static final int MAX_OPEN_PER_USER = 5;
     static final int MAX_THREAD_PHOTOS = 5;
+    private static final int MAX_PENDING_PHOTOS_PER_OWNER = 25;
     private static final Duration THREAD_PHOTO_TTL = Duration.ofHours(24);
     private static final String COLS = "id, category, booking_id, message, status, reply, created_at, replied_at";
 
@@ -89,8 +90,24 @@ class SupportService {
         }
         long open = jdbc.sql("SELECT count(*) FROM support_request WHERE owner_subject = :o AND status = 'open'").param("o", owner).query(Long.class).single();
         if (open >= MAX_OPEN_PER_USER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "support_limit", "At most " + MAX_OPEN_PER_USER + " open requests");
+        List<UUID> photoIds = in.photoIds() == null ? List.of() : in.photoIds().stream().distinct().toList();
+        if (in.photoIds() != null && photoIds.size() != in.photoIds().size()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
+        }
         jdbc.sql("INSERT INTO support_request(id, owner_subject, category, booking_id, message) VALUES (:id, :o, :c, :b, :m)")
                 .param("id", id).param("o", owner).param("c", in.category()).param("b", in.bookingId()).param("m", message).update();
+        if (!photoIds.isEmpty()) {
+            // Attachments at creation (ref 42): the opening message carries the photos atomically with the
+            // request, so a bad photo id rolls the whole creation back. The id is deterministic per request.
+            UUID openingId = UUID.nameUUIDFromBytes(("support-opening:" + id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            jdbc.sql("INSERT INTO support_message(id, support_id, author_role, author_subject, body) VALUES (:id, :s, :r, :a, :b)")
+                    .param("id", openingId).param("s", id).param("r", proScope ? "pro" : "consumer").param("a", owner).param("b", message).update();
+            int attached = jdbc.sql("UPDATE thread_photo SET support_message_id = :m WHERE support_request_id = :s AND support_message_id IS NULL AND status = 'uploaded' AND owner_subject = :o AND id IN (:ids)")
+                    .param("m", openingId).param("s", id).param("o", owner).param("ids", photoIds).update();
+            if (attached != photoIds.size()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
+            }
+        }
         return new Result(get(id), true);
     }
 
@@ -119,6 +136,17 @@ class SupportService {
     private SupportView own(String owner, UUID id) {
         return jdbc.sql("SELECT " + COLS + " FROM support_request WHERE id = :id AND owner_subject = :o")
                 .param("id", id).param("o", owner).query((rs, n) -> map(rs)).optional().orElseThrow(SupportService::notFound);
+    }
+
+    /**
+     * For photo reservations only: true when the request does not exist yet, so photos can be uploaded
+     * against the client-generated id before creation (attachments at creation). An existing request owned
+     * by someone else is indistinguishable from a missing one (404), exactly like own().
+     */
+    private boolean ownOrPending(String owner, UUID supportId) {
+        var existing = jdbc.sql("SELECT owner_subject FROM support_request WHERE id = :id").param("id", supportId).query(String.class).optional();
+        if (existing.isPresent() && !existing.get().equals(owner)) throw notFound();
+        return existing.isEmpty();
     }
 
     private static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "support_request_not_found", "Request not found"); }
@@ -238,11 +266,12 @@ class SupportService {
         }
     }
 
-    /** Reserves a thread photo against the caller's own support request; nothing stored without a provider (503). */
+    /** Reserves a thread photo against the caller's own support request (or its client-generated id before creation); nothing stored without a provider (503). */
     @Transactional
     ThreadPhotoUpload requestPhoto(String owner, UUID supportId, RequestThreadPhoto req) {
-        own(owner, supportId);
-        var stale = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE owner_subject = :o AND support_request_id = :s AND support_message_id IS NULL AND status = 'requested' AND created_at < :before")
+        boolean pending = ownOrPending(owner, supportId);
+        var stale = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE owner_subject = :o AND support_request_id = :s AND support_message_id IS NULL "
+                        + (pending ? "" : "AND status = 'requested' ") + "AND created_at < :before")
                 .param("o", owner).param("s", supportId).param("before", java.sql.Timestamp.from(clock.instant().minus(THREAD_PHOTO_TTL)))
                 .query((rs, n) -> photoRow(rs)).list();
         for (var p : stale) {
@@ -254,6 +283,14 @@ class SupportService {
                 .param("o", owner).param("s", supportId).query(Long.class).single();
         if (open >= MAX_THREAD_PHOTOS) {
             throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "At most " + MAX_THREAD_PHOTOS + " unattached photos per request");
+        }
+        if (pending) {
+            // Reserve-before-create must not become unbounded storage: cap the owner's unattached support reservations.
+            long mine = jdbc.sql("SELECT count(*) FROM thread_photo WHERE owner_subject = :o AND support_message_id IS NULL AND dispute_message_id IS NULL")
+                    .param("o", owner).query(Long.class).single();
+            if (mine >= MAX_PENDING_PHOTOS_PER_OWNER) {
+                throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "Too many unattached photos; finish or abandon the current appeal first");
+            }
         }
         UUID id = UUID.randomUUID();
         String key = "support-photos/" + supportId + "/" + id;
@@ -272,7 +309,7 @@ class SupportService {
     /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
     @Transactional
     ThreadPhotoView confirmPhoto(String owner, UUID supportId, UUID photoId) {
-        own(owner, supportId);
+        ownOrPending(owner, supportId);
         var p = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE id = :id AND owner_subject = :o AND support_request_id = :s")
                 .param("id", photoId).param("o", owner).param("s", supportId).query((rs, n) -> photoRow(rs)).optional()
                 .orElseThrow(this::photoNotFound);
@@ -288,7 +325,7 @@ class SupportService {
     }
 
     PhotoViewUrl photoUrl(String owner, UUID supportId, UUID photoId) {
-        own(owner, supportId);
+        ownOrPending(owner, supportId);
         String key = jdbc.sql("SELECT storage_key FROM thread_photo WHERE id = :id AND support_request_id = :s AND status = 'uploaded'")
                 .param("id", photoId).param("s", supportId).query(String.class).optional().orElseThrow(this::photoNotFound);
         PhotoStorage.UploadTarget t = storage.viewUrl(key);
@@ -353,7 +390,7 @@ class SupportService {
         }
         String reason = in.reason() == null ? "" : in.reason().strip();
         String message = "RESCHEDULE_REQUESTED " + in.requestedSlot() + (reason.isEmpty() ? "" : " Reason: " + reason);
-        SupportView created = createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message), true).view();
+        SupportView created = createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message, null), true).view();
         jdbc.sql("INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail) VALUES (:b, 'pro', :o, 'reschedule_requested', :st, :st, :d)")
                 .param("b", bookingId).param("o", owner).param("st", status).param("d", in.requestedSlot().toString()).update();
         return created;
@@ -368,7 +405,7 @@ class SupportService {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A problem can be reported only while the job is active");
         }
         String message = "PROBLEM_REPORTED reason=" + in.reason() + " " + in.comment().strip();
-        SupportView created = createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message), true).view();
+        SupportView created = createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message, null), true).view();
         jdbc.sql("INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail) VALUES (:b, 'pro', :o, 'problem_reported', :st, :st, :d)")
                 .param("b", bookingId).param("o", owner).param("st", status).param("d", in.reason()).update();
         return created;

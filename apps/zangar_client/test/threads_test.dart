@@ -332,6 +332,50 @@ void main() {
       expect(find.byKey(const Key('support-request-s1')), findsOneWidget); // back on the hub, status reloaded
     });
 
+    testWidgets('creating an appeal attaches photos uploaded against the future request id', (t) async {
+      final supportApi = FakeSupport();
+      final center = SupportCenter(remote: supportApi);
+      final threads = FakeThreadsApi();
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: center, threads: threads);
+      await t.tap(find.byKey(const Key('tab-profile')));
+      await pause(t);
+      await tapKey(t, 'menu-support');
+      await tapKey(t, 'support-photo-gallery');
+      await pause(t);
+      expect(find.byKey(const Key('support-draft-photo-0')), findsOneWidget);
+      expect(threads.reserved, ['tp1']);
+      expect(threads.confirmed, ['tp1']);
+      await t.enterText(find.byKey(const Key('support-message')), 'Сломался экран при оплате');
+      await tapKey(t, 'support-send');
+      expect(supportApi.created.single.photoIds, ['tp1']);
+      expect(find.byKey(const Key('support-draft-photo-0')), findsNothing); // drafts reset after a successful send
+    });
+
+    testWidgets('a server opening row (attachments at creation) is not duplicated by the synthesized opening', (t) async {
+      final supportApi = FakeSupport();
+      final request = SupportRequest(id: 's1', category: SupportCategory.order, message: 'Не назначен мастер', answered: false, createdAt: DateTime(2026, 12, 6, 14, 20));
+      supportApi.stored.add(request);
+      final center = SupportCenter(remote: supportApi);
+      final threads = FakeThreadsApi()
+        ..seed(_supportRef, [
+          ThreadMessage(
+            id: 'opening-row',
+            authorRole: 'consumer',
+            body: 'Не назначен мастер',
+            photos: const [ThreadPhotoRef(id: 'tp1', contentType: 'image/png', sizeBytes: 100, status: 'uploaded')],
+            createdAt: DateTime(2026, 12, 6, 14, 20),
+          ),
+        ]);
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: center, threads: threads);
+      await t.tap(find.byKey(const Key('tab-profile')));
+      await pause(t);
+      await tapKey(t, 'menu-support');
+      await tapKey(t, 'support-request-s1');
+      await pause(t);
+      expect(find.byKey(const Key('thread-message-opening-row')), findsOneWidget);
+      expect(find.text('Не назначен мастер'), findsOneWidget); // once: the real row, not the synthesized opening too
+    });
+
     testWidgets('a resolved dispute shows the resolution and no composer', (t) async {
       final threads = FakeThreadsApi();
       final backend = FakeBackend(services: [electrician])
