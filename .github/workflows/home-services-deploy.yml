@@ -176,6 +176,22 @@ jobs:
               except urllib.error.HTTPError as e:
                   return {"http": e.code}
           attempt("client-token introspect", lambda: introspect(tok["access_token"], "zangar-api-admin", os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"]))
+          # Hypothesis (run 49140591059): client token scope='' empty yet introspects inactive. Fetch a second
+          # token with explicit scope=roles and compare introspection + Admin REST acceptance.
+          def scoped_token():
+              f2 = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": "zangar-api-admin", "client_secret": os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"], "scope": "roles"}).encode()
+              return call("POST", base + "/realms/zangar-dev/protocol/openid-connect/token", data=f2)[1]["access_token"]
+          def scoped_probe():
+              t2 = scoped_token()
+              p2 = t2.split(".")[1]
+              c2 = json.loads(base64.urlsafe_b64decode(p2 + "=" * (-len(p2) % 4)))
+              out = {"scope": c2.get("scope"), "introspect": introspect(t2, "zangar-api-admin", os.environ["KC_ADMIN_CLIENT_SECRET_SYNC"])}
+              try:
+                  out["users"] = len(call("GET", base + "/admin/realms/zangar-dev/users?max=1", token=t2)[1])
+              except SystemExit:
+                  out["users"] = "FAILED (see above)"
+              return out
+          attempt("scoped-token probe", scoped_probe)
           attempt("client-token userinfo", lambda: list(get("/realms/zangar-dev/protocol/openid-connect/userinfo", tok["access_token"]).keys()))
           attempt("client-token GET users", lambda: len(get("/admin/realms/zangar-dev/users?max=1", tok["access_token"])))
           pw_form = urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli", "username": os.environ["KC_ADMIN_USER"], "password": os.environ["KC_ADMIN_PASSWORD"]}).encode()
