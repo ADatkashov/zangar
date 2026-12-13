@@ -629,6 +629,7 @@ class RealmAsCode(Base):
         for mutate in (
             lambda c: c.update(publicClient=True),
             lambda c: c.update(standardFlowEnabled=True),
+            lambda c: c.update(fullScopeAllowed=True),
             lambda c: c.update(redirectUris=["https://example.test/cb"]),
             lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users,admin"}),
         ):

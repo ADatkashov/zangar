@@ -76,6 +76,8 @@ def validate(env, realm, clients):
                 errors.append("zangar-api-admin: must be confidential, service-account-only (no user flows)")
             if c.get("redirectUris"):
                 errors.append("zangar-api-admin: service clients have no redirect URIs")
+            if c.get("fullScopeAllowed"):
+                errors.append("zangar-api-admin: fullScopeAllowed must stay false (roles enter its token only via the scope mappings reconcile adds)")
             for role in (r.strip() for r in c["attributes"].get("zangar.service-account.realm-roles", "").split(",")):
                 if role not in ("view-users", "manage-users"):
                     errors.append(f"zangar-api-admin: realm role {role!r} is outside the account-security allowlist (view-users, manage-users)")
@@ -335,6 +337,14 @@ def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
             if missing_sa:
                 reps = [a.get(f"{R}/clients/{rm['id']}/roles/{n}") for n in missing_sa]
                 a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/clients/{rm['id']}", reps, f"grant service-account roles {missing_sa} to {c['clientId']}")
+            # fullScopeAllowed=false (least privilege): the same roles must ALSO be mapped ON the client, or
+            # they never enter its client-credentials token and Admin REST rejects the call (401, deploy run
+            # 49119060531 self-check: token OK, GET users -> 401).
+            have_cm = {r["name"] for r in a.get(f"{R}/clients/{cid}/scope-mappings/clients/{rm['id']}")}
+            missing_cm = [n for n in sa_roles if n not in have_cm]
+            if missing_cm:
+                reps = [a.get(f"{R}/clients/{rm['id']}/roles/{n}") for n in missing_cm]
+                a.write("POST", f"{R}/clients/{cid}/scope-mappings/clients/{rm['id']}", reps, f"map service-account roles {missing_cm} on {c['clientId']}")
 
 
 def flow_spec(client):
