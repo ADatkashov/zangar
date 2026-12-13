@@ -396,6 +396,9 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   await t.pumpAndSettle();
   await beforeSignIn?.call();
   await nativeSignIn(t);
+  // Guest Mode sign-in lands back on the profile tab it was pushed from; legacy flows expect Home.
+  await t.tap(find.byKey(const Key('tab-home')));
+  await pause(t);
   if (openServices) await openHomeServices(t);
   return h;
 }

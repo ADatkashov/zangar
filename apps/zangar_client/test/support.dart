@@ -148,6 +148,16 @@ class Harness {
 
 /// Types the number, taps "Получить код", types the SMS code and confirms: the whole native sign-in through the real screens.
 Future<void> nativeSignIn(WidgetTester t, {String phone = '701 999 00 01', String code = '123456'}) async {
+  // Guest Mode: a signed-out app lands on the shell; reach the phone form through the guest profile.
+  if (find.byKey(const Key('phone-field')).evaluate().isEmpty) {
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    final scrollable = find.descendant(of: find.byKey(const Key('guest-profile')), matching: find.byType(Scrollable)).first;
+    await t.scrollUntilVisible(find.byKey(const Key('guest-login')), 200, scrollable: scrollable);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('guest-login')));
+    await t.pumpAndSettle();
+  }
   await t.ensureVisible(find.byKey(const Key('phone-field')));
   await t.enterText(find.byKey(const Key('phone-field')), phone);
   await t.ensureVisible(find.byKey(const Key('sign-in')));

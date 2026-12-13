@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../auth/auth_guard.dart';
 import '../checkout/scope.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
@@ -88,10 +89,10 @@ class ShellHeader extends StatelessWidget {
                 label: Text('$unread'),
                 child: const Icon(Icons.notifications_none),
               ),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const NotificationsScreen(),
-                ),
+              onPressed: () => AuthGuard.require(
+                context,
+                reasonKey: 'authGuardNotifications',
+                action: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
               ),
             );
           },

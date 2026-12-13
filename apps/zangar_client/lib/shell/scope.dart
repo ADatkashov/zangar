@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../auth/auth_controller.dart';
 import '../booking/repository.dart';
 import '../home/home_controller.dart';
 import '../service_details/details_api.dart';
@@ -11,7 +12,7 @@ import 'user_profile.dart';
 
 /// Gives the shell screens the user's settings and local address book.
 class ShellScope extends InheritedWidget {
-  const ShellScope({super.key, required this.settings, required this.addresses, required this.profile, required this.notifications, required this.support, required this.home, this.details = const NotConnectedBackend(), required super.child});
+  const ShellScope({super.key, required this.settings, required this.addresses, required this.profile, required this.notifications, required this.support, required this.home, this.details = const NotConnectedBackend(), this.auth, required super.child});
 
   final AppSettings settings;
   final AddressBook addresses;
@@ -23,8 +24,11 @@ class ShellScope extends InheritedWidget {
   /// Server side of the service details screen.
   final ServiceDetailsApi details;
 
+  /// Auth state for guest-mode guards (null in legacy harnesses: treated as signed-in).
+  final AuthController? auth;
+
   static ShellScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellScope>()!;
 
   @override
-  bool updateShouldNotify(ShellScope old) => settings != old.settings || addresses != old.addresses || profile != old.profile || notifications != old.notifications || support != old.support || home != old.home || details != old.details;
+  bool updateShouldNotify(ShellScope old) => settings != old.settings || addresses != old.addresses || profile != old.profile || notifications != old.notifications || support != old.support || home != old.home || details != old.details || auth != old.auth;
 }

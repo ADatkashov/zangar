@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_controller.dart';
+import '../auth/auth_guard.dart';
 import '../booking/scope.dart';
 import '../catalog/catalog_repository.dart';
 import '../checkout/scope.dart' show HomeNavigation;
@@ -55,6 +56,11 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _go(int i) {
+    if (i == 2 && !AuthGuard.isSignedIn(context)) {
+      // Guest Mode: My Orders is personal — ask at the moment of need and resume into the tab after sign-in.
+      AuthGuard.require(context, reasonKey: 'authGuardOrders', action: () => _go(2));
+      return;
+    }
     if (_tab == i) return;
     if (_tab == 1) FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
