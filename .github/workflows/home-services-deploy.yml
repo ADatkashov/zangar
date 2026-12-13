@@ -252,6 +252,48 @@ jobs:
               st = get(f"/admin/realms/zangar-dev/attack-detection/users/{sa['id']}", pwt)
               return {"numFailures": st.get("numFailures"), "lastFailure": st.get("lastFailure"), "lastTemporaryLock": st.get("lastTemporaryLock"), "lastPermanentLock": st.get("lastPermanentLock")}
           attempt("attack-detection state", attack_state)
+          # Decisive probe: an ephemeral twin of zangar-api-admin (same shape + roles granted the same way),
+          # created and deleted in-run. If the twin's token also introspects inactive/401s, the cause is
+          # environmental (this Keycloak's client-credentials validation), not our client's config.
+          def ephemeral_probe():
+              cid = "zangar-selfcheck-tmp"
+              def adm(method, path, body=None):
+                  data = json.dumps(body).encode() if body is not None else None
+                  req = urllib.request.Request(base + path, data=data, method=method)
+                  req.add_header("X-Zangar-Edge-Secret", edge)
+                  req.add_header("Authorization", "Bearer " + pwt)
+                  if data is not None:
+                      req.add_header("Content-Type", "application/json")
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          raw = r.read()
+                          return r.status, (json.loads(raw) if raw else {})
+                  except urllib.error.HTTPError as e:
+                      return e.code, {}
+              for stale in adm("GET", f"/admin/realms/zangar-dev/clients?clientId={cid}")[1] or []:
+                  adm("DELETE", f"/admin/realms/zangar-dev/clients/{stale['id']}")
+              st, _ = adm("POST", "/admin/realms/zangar-dev/clients", {"clientId": cid, "enabled": True, "publicClient": False, "serviceAccountsEnabled": True, "standardFlowEnabled": False, "directAccessGrantsEnabled": False, "implicitFlowEnabled": False, "fullScopeAllowed": False, "defaultClientScopes": ["basic", "roles"], "optionalClientScopes": []})
+              if st not in (201, 204):
+                  return {"create": st}
+              c = adm("GET", f"/admin/realms/zangar-dev/clients?clientId={cid}")[1][0]
+              try:
+                  rm = next(x for x in adm("GET", "/admin/realms/zangar-dev/clients?clientId=realm-management")[1] if x["clientId"] == "realm-management")
+                  sa = adm("GET", f"/admin/realms/zangar-dev/clients/{c['id']}/service-account-user")[1]
+                  role = adm("GET", f"/admin/realms/zangar-dev/clients/{rm['id']}/roles/view-users")[1]
+                  adm("POST", f"/admin/realms/zangar-dev/users/{sa['id']}/role-mappings/clients/{rm['id']}", [role])
+                  adm("POST", f"/admin/realms/zangar-dev/clients/{c['id']}/scope-mappings/clients/{rm['id']}", [role])
+                  secret = adm("GET", f"/admin/realms/zangar-dev/clients/{c['id']}/client-secret")[1]["value"]
+                  f = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": secret}).encode()
+                  token = call("POST", base + "/realms/zangar-dev/protocol/openid-connect/token", data=f)[1]["access_token"]
+                  out = {"introspect": introspect(token, cid, secret)}
+                  try:
+                      out["users"] = len(call("GET", base + "/admin/realms/zangar-dev/users?max=1", token=token)[1])
+                  except SystemExit:
+                      out["users"] = "FAILED"
+                  return out
+              finally:
+                  adm("DELETE", f"/admin/realms/zangar-dev/clients/{c['id']}")
+          attempt("ephemeral twin probe", ephemeral_probe)
           PY
       - uses: sigstore/cosign-installer@v3
       - name: Verify signature, provenance identity and commit binding of the digest
