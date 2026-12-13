@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.45.0
+  version: 1.46.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3107,6 +3107,9 @@ components:
         publishedReviews: {type: integer}
         totalReviews: {type: integer}
         completedJobs: {type: integer}
+        specialtyRu: {type: [string, 'null'], description: "Partner-editable specialty in Russian; null until filled"}
+        specialtyKk: {type: [string, 'null'], description: "Partner-editable specialty in Kazakh; null until filled"}
+        specialtyEn: {type: [string, 'null'], description: "Partner-editable specialty in English; null until filled"}
     AvailabilityInput:
       type: object
       required: [available]

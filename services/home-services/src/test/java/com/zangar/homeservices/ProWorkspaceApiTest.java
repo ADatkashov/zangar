@@ -75,6 +75,12 @@ class ProWorkspaceApiTest extends IntegrationBase {
 
     @Test void meAvailabilityAndDeactivation() throws Exception {
         Team t = team();
+        // The company fills the partner-editable specialty; the specialist reads it on /pro/me.
+        mvc.perform(put("/api/v1/partner/specialists/" + t.specialist()).with(BookingApiTest.as(t.business(), "business"))
+                .contentType("application/json")
+                .content("{\"name\":\"Мастер " + t.pro() + "\",\"active\":true,\"available\":true,"
+                        + "\"specialtyRu\":\"Сантехник\",\"specialtyKk\":\"Сантехник\",\"specialtyEn\":\"Plumber\"}"))
+                .andExpect(status().isOk());
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Мастер " + t.pro()))
@@ -83,7 +89,10 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.available").value(true))
                 .andExpect(jsonPath("$.publishedReviews").value(0))
                 .andExpect(jsonPath("$.ratingAvg").value(org.hamcrest.Matchers.nullValue()))
-                .andExpect(jsonPath("$.completedJobs").value(0));
+                .andExpect(jsonPath("$.completedJobs").value(0))
+                .andExpect(jsonPath("$.specialtyRu").value("Сантехник"))
+                .andExpect(jsonPath("$.specialtyKk").value("Сантехник"))
+                .andExpect(jsonPath("$.specialtyEn").value("Plumber"));
         mvc.perform(put("/api/v1/pro/availability").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
                 .content("{\"available\":false}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.available").value(false));
