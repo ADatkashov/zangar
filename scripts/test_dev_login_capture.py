@@ -109,6 +109,12 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertIs(contains(list(tree), "Адрес на карте"), tree[1])
         self.assertIsNone(contains(list(tree), "нет такой строки"))
 
+    def test_bounds_point_interpolates_within_bounds(self):
+        point = capture_script["_bounds_point"]
+        self.assertEqual(point("[100,200][300,400]", 0.5, 0.5), (200, 300))
+        self.assertEqual(point("[100,200][300,400]", 0.15, 0.85), (130, 370))
+        self.assertEqual(point("[0,0][10,10]", 0.85, 0.5), (8, 5))
+
 
 if __name__ == "__main__":
     unittest.main()

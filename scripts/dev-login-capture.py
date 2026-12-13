@@ -97,6 +97,17 @@ def tap(node):
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 
 
+def _bounds_point(bounds, fx, fy):
+    """A point at fractions (fx, fy) of an accessibility bounds string like '[x1,y1][x2,y2]'."""
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds or ""))
+    return int(x1 + (x2 - x1) * fx), int(y1 + (y2 - y1) * fy)
+
+
+def tap_at(node, fx, fy):
+    x, y = _bounds_point(node.get("bounds", ""), fx, fy)
+    adb("shell", "input", "tap", str(x), str(y))
+
+
 def enter(text):
     # Callers pass validated phone or OTP digits, or a fixed ASCII search word.
     adb("shell", "sh", "-s", payload=f"input text {text}\n".encode())
@@ -293,8 +304,14 @@ def capture_pro_lifecycle(package, output):
     # Fixture jobs currently carry no coordinates, so today this proves the
     # honest no-point state; with a point it shows the SDK map itself.
     addr = wait_for(package, lambda tree: _any_node_contains(tree, "(тестовый адрес)"), "Pro E2E job address", 60)
-    tap(addr)
-    time.sleep(2)
+    # The found node may be a merged semantics node spanning more than the
+    # tappable address row, so tap several points across its bounds until
+    # the map screen appears (the InkWell row is somewhere inside them).
+    for fx in (0.5, 0.15, 0.85):
+        tap_at(addr, fx, 0.5)
+        time.sleep(3)
+        if labelled(nodes(package), {"Адрес на карте"}) is not None:
+            break
     try:
         wait_for(package, lambda tree: labelled(tree, {"Адрес на карте"}), "Pro E2E map screen", 180)
     except RuntimeError:
