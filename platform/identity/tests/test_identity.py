@@ -631,6 +631,7 @@ class RealmAsCode(Base):
             lambda c: c.update(standardFlowEnabled=True),
             lambda c: c.update(fullScopeAllowed=True),
             lambda c: c.update(defaultClientScopes=["basic"]),
+            lambda c: c.update(defaultClientScopes=["basic", "roles"]),
             lambda c: c.update(redirectUris=["https://example.test/cb"]),
             lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users,admin"}),
         ):
