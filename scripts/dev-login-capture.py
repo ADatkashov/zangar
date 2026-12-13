@@ -485,6 +485,7 @@ def _business_flow(package, output):
     back()
     # Team list and the first specialist's profile with its server statistics card (best effort:
     # fixture specialist names are seed data, so a miss skips the step instead of failing the tour).
+    employee_opened = False
     try:
         _tap_tab(package, {"Команда", "Team"}, None, "Business team")
         time.sleep(4)
@@ -497,17 +498,34 @@ def _business_flow(package, output):
             "Business employee profile",
             60,
         )
-        _swipe_until_found(
+        employee_opened = True
+        # The statistics card has no title in its error state, and a cold first call can fail
+        # transiently: accept the error text, tap Retry once, then require the loaded card.
+        stats_failed = {"Could not load statistics", "Не удалось загрузить статистику", "Статистиканы жүктеу мүмкін болмады"}
+        stats_title = {"Statistics", "Статистика"}
+        node = _swipe_until_found(
             package,
-            lambda tree: labelled(tree, {"Statistics", "Статистика"}),
+            lambda tree: labelled(tree, stats_title | stats_failed),
             "Business specialist statistics",
             attempts=6,
         )
+        if labelled([node], stats_failed) is not None:
+            retry = wait_for(package, lambda tree: labelled(tree, {"Retry", "Повторить", "Қайталау"}), "Business statistics retry", 30)
+            tap(retry)
+            time.sleep(2)
+            _swipe_until_found(
+                package,
+                lambda tree: labelled(tree, stats_title),
+                "Business specialist statistics after retry",
+                attempts=6,
+            )
         time.sleep(2)
         capture_png(screen("employee"))
-        back()
     except RuntimeError as error:
         print(f"Business employee step skipped: {error}", flush=True)
+    finally:
+        if employee_opened:
+            back()
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
