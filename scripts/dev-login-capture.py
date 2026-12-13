@@ -1152,6 +1152,9 @@ def _capture_client_guest_inner(package, output):
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
     time.sleep(4)
     shot("catalog")
+    # The catalog opens on categories; the concrete services appear after the category chip/card tap.
+    tap_text("Сантехника", "plumbing category", 60)
+    time.sleep(3)
     tap_text("Установка смесителя", "seeded faucet service card", 90)
     wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "guest service details", 120)
     time.sleep(6)
