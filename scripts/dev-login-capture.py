@@ -1106,6 +1106,19 @@ def _checkout_flow(package, output):
 
 
 def capture_client_guest(package, output):
+    try:
+        _capture_client_guest_inner(package, output)
+    except RuntimeError:
+        # No sign-in happened in this mode, so a diagnostic screenshot + label dump cannot leak an OTP.
+        try:
+            capture_png(output.with_name(output.stem + "-diagnostic" + output.suffix))
+            label_dump(package)
+        except Exception:
+            pass
+        raise
+
+
+def _capture_client_guest_inner(package, output):
     """Guest Mode on a fresh install: no sign-in at all — public home/catalog/details, the order guard
     sheet (cancelled, nothing submitted), the guest profile invitation and the sign-in form on demand."""
     def shot(name):
