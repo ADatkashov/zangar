@@ -1,0 +1,27 @@
+{
+  "clientId": "zangar-api-admin",
+  "name": "ZANGAR API admin (Home Services account security)",
+  "description": "Confidential service-account client used only by the Home Services backend to list/revoke the caller's own sessions and credentials via Admin REST (lane D). No user flows, no redirects, no zangar-api audience: its token is never accepted by business APIs.",
+  "enabled": true,
+  "publicClient": false,
+  "standardFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "implicitFlowEnabled": false,
+  "serviceAccountsEnabled": true,
+  "fullScopeAllowed": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "rootUrl": "",
+  "frontchannelLogout": false,
+  "attributes": {
+    "zangar.service-account.realm-roles": "view-users,manage-users"
+  },
+  "defaultClientScopes": [
+    "basic"
+  ],
+  "optionalClientScopes": [],
+  "protocolMappers": [],
+  "x-zangar": {
+    "scopeRoles": []
+  }
+}
