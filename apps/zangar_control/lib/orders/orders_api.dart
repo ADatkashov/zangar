@@ -4,7 +4,19 @@ import '../disputes/disputes_api.dart';
 
 /// One order as Control sees it: every partner, no customer identity.
 class ControlOrder {
-  const ControlOrder({required this.id, required this.status, required this.serviceTitle, required this.partnerName, this.specialistName, required this.slot, required this.street, required this.apartment, required this.createdAt});
+  const ControlOrder({
+    required this.id,
+    required this.status,
+    required this.serviceTitle,
+    required this.partnerName,
+    this.specialistName,
+    required this.slot,
+    required this.street,
+    required this.apartment,
+    required this.createdAt,
+    this.latitude,
+    this.longitude,
+  });
   final String id;
 
   /// Wire value: pending | confirmed | declined | cancelled | assigned | accepted | en_route | arrived | in_progress | completed.
@@ -17,13 +29,28 @@ class ControlOrder {
   final String apartment;
   final DateTime createdAt;
 
-  String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
-  bool get isOpen => !const {'declined', 'cancelled', 'completed'}.contains(status);
+  /// The customer's map point, when the order carries one (shown on the KUNDE map in the detail screen).
+  final double? latitude;
+  final double? longitude;
+
+  bool get hasMapPoint => latitude != null && longitude != null;
+
+  String get address =>
+      apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
+  bool get isOpen =>
+      !const {'declined', 'cancelled', 'completed'}.contains(status);
 }
 
 /// One row of the order's audit trail. The actor's subject is never shown, only the role.
 class AuditEvent {
-  const AuditEvent({required this.action, required this.actorRole, this.fromStatus, required this.toStatus, this.detail, required this.at});
+  const AuditEvent({
+    required this.action,
+    required this.actorRole,
+    this.fromStatus,
+    required this.toStatus,
+    this.detail,
+    required this.at,
+  });
   final String action;
   final String actorRole;
   final String? fromStatus;
@@ -33,7 +60,11 @@ class AuditEvent {
 }
 
 class ControlPhoto {
-  const ControlPhoto({required this.id, required this.kind, required this.sizeBytes});
+  const ControlPhoto({
+    required this.id,
+    required this.kind,
+    required this.sizeBytes,
+  });
   final String id;
   final String kind;
   final int sizeBytes;
@@ -50,18 +81,29 @@ abstract class ControlOrdersApi {
 }
 
 class HttpControlOrdersApi implements ControlOrdersApi {
-  HttpControlOrdersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpControlOrdersApi({
+    required this.baseUrl,
+    required this.send,
+    this.timeout = const Duration(seconds: 100),
+  });
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;
 
-  Future<Object?> _get(String path) => controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json');
+  Future<Object?> _get(String path) => controlJson(
+    send,
+    timeout,
+    () => http.Request('GET', Uri.parse('$baseUrl$path'))
+      ..headers['Accept'] = 'application/json',
+  );
 
   static DateTime _w(String iso) => HttpDisputesApi.wall(iso);
 
   @override
   Future<List<ControlOrder>> list({String? status}) async {
-    final body = await _get('/api/v1/control/booking-requests${status == null ? '' : '?status=$status'}');
+    final body = await _get(
+      '/api/v1/control/booking-requests${status == null ? '' : '?status=$status'}',
+    );
     return [
       for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
         ControlOrder(
@@ -74,6 +116,8 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           street: (j['street'] as String?) ?? '',
           apartment: (j['apartment'] as String?) ?? '',
           createdAt: _w(j['createdAt'] as String),
+          latitude: (j['latitude'] as num?)?.toDouble(),
+          longitude: (j['longitude'] as num?)?.toDouble(),
         ),
     ];
   }
@@ -99,10 +143,18 @@ class HttpControlOrdersApi implements ControlOrdersApi {
     final body = await _get('/api/v1/control/booking-requests/$id/photos');
     return [
       for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
-        if (j['status'] == 'uploaded') ControlPhoto(id: j['id'] as String, kind: (j['kind'] as String?) ?? 'evidence', sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt()),
+        if (j['status'] == 'uploaded')
+          ControlPhoto(
+            id: j['id'] as String,
+            kind: (j['kind'] as String?) ?? 'evidence',
+            sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt(),
+          ),
     ];
   }
 
   @override
-  Future<String> photoViewUrl(String id, String photoId) async => ((await _get('/api/v1/control/booking-requests/$id/photos/$photoId/view')) as Map<String, dynamic>)['url'] as String;
+  Future<String> photoViewUrl(String id, String photoId) async =>
+      ((await _get('/api/v1/control/booking-requests/$id/photos/$photoId/view'))
+              as Map<String, dynamic>)['url']
+          as String;
 }

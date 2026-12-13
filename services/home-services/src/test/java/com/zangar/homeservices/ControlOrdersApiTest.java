@@ -29,7 +29,9 @@ class ControlOrdersApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].status").value("arrived"))
                 .andExpect(jsonPath("$[?(@.id=='" + b.id() + "')]").isNotEmpty())
                 .andExpect(jsonPath("$[0].partnerName").isNotEmpty())
-                .andExpect(jsonPath("$[0].consumerSubject").doesNotExist());
+                .andExpect(jsonPath("$[0].consumerSubject").doesNotExist())
+                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].latitude").value(org.hamcrest.Matchers.hasItem(43.24)))
+                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].longitude").value(org.hamcrest.Matchers.hasItem(76.89)));
         flow.finish(a);
         mvc.perform(get("/api/v1/control/booking-requests?status=completed").with(BookingApiTest.control())).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')]").isNotEmpty())

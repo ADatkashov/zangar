@@ -217,9 +217,10 @@ public final class Dtos {
                                  String description, String status, String resolution, String createdAt, String resolvedAt) {}
 
     /** Consumer-visible timeline entry: no actor identity. */
-    /** Control's order list: every tenant, no customer identity. */
+    /** Control's order list: every tenant, no customer identity. Coordinates are the customer map point, when present. */
     public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
-                                   String slot, String street, String apartment, String createdAt) {}
+                                   String slot, String street, String apartment, String createdAt,
+                                   Double latitude, Double longitude) {}
 
     public record TimelineEntry(String action, String status, String at) {}
 
