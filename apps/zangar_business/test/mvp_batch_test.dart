@@ -256,7 +256,7 @@ void main() {
       OrderEvent(action: 'cancel', fromStatus: 'pending', toStatus: 'cancelled', actorRole: 'consumer', at: DateTime(2026, 12, 8, 11)),
     ];
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.text('8000 ₸'), findsOneWidget); // queue card price line
+    expect(find.text('8 000 ₸'), findsOneWidget); // queue card price line, grouped like formatPrice
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-price')), findsOneWidget);
@@ -326,10 +326,12 @@ void main() {
     await t.pumpAndSettle();
     // ref-17 composition: decision header, countdown chip, masked customer, accept/decline
     expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-when')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-note')), findsNothing); // namedOrder carries no note
     expect(find.text('Новый заказ'), findsWidgets);
     expect(find.text('Требуется ваше решение'), findsOneWidget);
     expect(find.text('№ Z-100050'), findsOneWidget);
-    expect(find.text('18000 ₸'), findsOneWidget);
+    expect(find.text('18 000 ₸'), findsOneWidget);
     expect(find.text('Айгерим Н.'), findsWidgets);
     expect(find.byKey(const Key('incoming-call')), findsOneWidget);
     expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
@@ -387,6 +389,10 @@ void main() {
     expect(find.text('Статистика'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('4,8'), findsOneWidget);
+    expect(find.byKey(const Key('employee-stat-completed')), findsOneWidget);
+    expect(find.byKey(const Key('employee-stat-rating')), findsOneWidget);
+    // on-time has no server definition (B11): honest em dash tile, never a fabricated %
+    expect((t.widget(find.byKey(const Key('employee-stat-ontime'))) as Text).data, '—');
     expect(api.calls, contains('specialistStats:sp1'));
 
     final failing = FakeApi([])..statsError = const OrdersApiException(502, 'http_502');

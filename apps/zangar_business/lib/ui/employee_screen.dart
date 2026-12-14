@@ -33,6 +33,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   String? _error;
   SpecialistStats? _stats;
   bool _statsFailed = false;
+  List<WorkDay>? _schedule;
 
   @override
   void initState() {
@@ -51,6 +52,30 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     } catch (_) {
       if (mounted) setState(() => _statsFailed = true);
     }
+    // Effective schedule subtitle (ref 49 «График работы» row): personal hours
+    // when set, else the partner schedule; best-effort, absence hides the subtitle.
+    try {
+      final own = await widget.api.specialistSchedule(widget.specialist.id);
+      final effective = own.isNotEmpty ? own : await widget.api.schedule();
+      if (mounted) setState(() => _schedule = effective.isEmpty ? null : effective);
+    } catch (_) {
+      // subtitle stays hidden
+    }
+  }
+
+  /// «Пн – Сб, 09:00 – 19:00» when every working day shares the hours (ref 49);
+  /// null without a schedule or with mixed hours (no fabricated range).
+  String? _scheduleSubtitle(Strings s) {
+    final days = _schedule;
+    if (days == null || days.isEmpty) return null;
+    final sorted = <WorkDay>[...days]..sort((a, b) => a.weekday.compareTo(b.weekday));
+    if (!sorted.every((d) => d.start == sorted.first.start && d.end == sorted.first.end)) return null;
+    final labels = [s['mon'], s['tue'], s['wed'], s['thu'], s['fri'], s['sat'], s['sun']];
+    final contiguous = sorted.every((d) => d.weekday == sorted.first.weekday + sorted.indexOf(d));
+    final range = contiguous
+        ? (sorted.length == 1 ? labels[sorted.first.weekday - 1] : '${labels[sorted.first.weekday - 1]} – ${labels[sorted.last.weekday - 1]}')
+        : [for (final d in sorted) labels[d.weekday - 1]].join(', ');
+    return '$range, ${sorted.first.start} – ${sorted.first.end}';
   }
 
   Future<void> _edit() async {
@@ -191,30 +216,47 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     }
     final stats = _stats;
     if (stats == null) return const ZSkeleton(key: Key('employee-stats-loading'), height: 96);
-    Widget metric(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-          child: Row(
-            children: [
-              Expanded(child: Text(label)),
-              const SizedBox(width: ZSpace.sm),
-              Text(value, style: theme.textTheme.titleMedium),
-            ],
-          ),
-        );
     final rating = stats.ratingAvg == null
         ? '—'
         : stats.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
-    return ZCard(
+    Widget tile(String value, String label, Key key) => Expanded(
+          child: Column(
+            children: [
+              Text(value, key: key, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: ZSpace.xs),
+              Text(label, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+            ],
+          ),
+        );
+    // Ref 49 statistics card: three tiles. The on-time tile has no server
+    // definition (B11) and renders an honest em dash, never a fabricated %.
+    // Active/published counts remain in the identity rating line and orders.
+    return _RefCard(
       key: const Key('employee-stats'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s['employeeStatsTitle'], style: theme.textTheme.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          metric(s['completedOrders'], '${stats.completedOrders}'),
-          metric(s['activeOrders'], '${stats.activeOrders}'),
-          metric(s['employeePublishedReviews'], '${stats.publishedReviews}'),
-          metric(s['reviewsAverage'], rating),
+          Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.bar_chart_outlined, color: Color(0xFF7025EF), size: 22),
+            ),
+            const SizedBox(width: ZSpace.sm),
+            Text(s['employeeStatsTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: ZSpace.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              tile('${stats.completedOrders}', s['statsCompletedShort'], const Key('employee-stat-completed')),
+              Container(width: 1, height: 44, color: Theme.of(context).dividerColor),
+              tile(rating, s['statsRatingShort'], const Key('employee-stat-rating')),
+              Container(width: 1, height: 44, color: Theme.of(context).dividerColor),
+              tile('—', s['statsOnTime'], const Key('employee-stat-ontime')),
+            ],
+          ),
         ],
       ),
     );
@@ -236,13 +278,10 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         ]),
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.md),
-      child: Row(children: [
+    return Row(children: [
         if (_specialist.phone != null) ...[chip(Icons.phone_outlined, _specialist.phone!, key: const Key('employee-phone-chip'), textKey: const Key('employee-phone')), const SizedBox(width: ZSpace.sm)],
         chip(Icons.smartphone_outlined, s['teamInPro'], key: const Key('employee-pro-chip'), trailing: Icon(_specialist.linked ? Icons.check_circle : Icons.info_outline, size: 20, color: _specialist.linked ? const Color(0xFF16A34A) : z.muted)),
-      ]),
-    );
+      ]);
   }
 
   Widget _navRows(Strings s) {
@@ -272,17 +311,57 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         ]),
       ),
     );
+    // Ref 49: each navigation row is its own card.
+    Widget card(Widget child) => DecoratedBox(
+          decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))]),
+          child: child,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.md),
+      child: Column(children: [
+        card(row(Icons.work_outline, s['teamMainInfo'], _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}', _edit, const Key('employee-row-info'), subKey: const Key('employee-experience'))),
+        const SizedBox(height: ZSpace.md),
+        // No subtitle: the identity card already shows the specialty (ref 49),
+        // and the contract has no separate specialization description to repeat it.
+        card(row(Icons.handyman_outlined, s['teamSpecializations'], null, _edit, const Key('employee-row-spec'))),
+      ]),
+    );
+  }
+
+  /// «График работы» row (ref 49, after the statistics card): opens the personal
+  /// schedule editor; the subtitle is the effective uniform range when known.
+  Widget _scheduleCard(Strings s) {
+    final theme = Theme.of(context);
+    final z = ZangarColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: ZSpace.md),
       child: DecoratedBox(
         decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))]),
-        child: Column(children: [
-          row(Icons.work_outline, s['teamMainInfo'], _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}', _edit, const Key('employee-row-info'), subKey: const Key('employee-experience')),
-          // No subtitle: the identity card already shows the specialty (ref 49),
-          // and the contract has no separate specialization description to repeat it.
-          row(Icons.handyman_outlined, s['teamSpecializations'], null, _edit, const Key('employee-row-spec')),
-          row(Icons.calendar_month_outlined, s['specialistScheduleTitle'], null, _openSchedule, const Key('employee-row-schedule')),
-        ]),
+        child: InkWell(
+          key: const Key('employee-row-schedule'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: _busy ? null : _openSchedule,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+            child: Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF)),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s['workScheduleTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  if (_scheduleSubtitle(s) != null)
+                    Text(_scheduleSubtitle(s)!, key: const Key('employee-row-schedule-sub'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
+                ]),
+              ),
+              const Icon(Icons.chevron_right, color: Color(0xFF7025EF)),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -307,7 +386,10 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
               padding: const EdgeInsets.all(ZSpace.md),
               children: [
           _RefCard(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+              Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
@@ -345,28 +427,47 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                         ]),
                       ],
                       const SizedBox(height: ZSpace.sm),
-                      Wrap(
-                        spacing: ZSpace.sm,
-                        runSpacing: ZSpace.xs,
-                        children: [
-                          // The link state lives on the подключение card below (ref 49 pill);
-                          // the identity card carries the activity/shift state only.
-                          if (!_specialist.active)
-                            ZStatusBadge(kind: ZStatusKind.declined, label: s['inactive'])
-                          else
-                            ZStatusBadge(kind: _specialist.available ? ZStatusKind.confirmed : ZStatusKind.pending, label: _specialist.available ? s['onShift'] : s['offShift']),
-                        ],
+                      // Ref 49 pill: mint «Активен» while active and on shift; an
+                      // active but off-shift specialist honestly reads «Не на смене»
+                      // instead of looking available for assignment.
+                      Container(
+                        key: const Key('employee-activity-pill'),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _specialist.active && _specialist.available ? const Color(0xFFD9FBE7) : colors.skeleton,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: _specialist.active && _specialist.available ? const Color(0xFF16A34A) : colors.muted)),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                !_specialist.active ? s['inactive'] : _specialist.available ? s['employeeActive'] : s['offShift'],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(color: _specialist.active && _specialist.available ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: ZSpace.md),
+            _contactChips(s),
+              ],
+            ),
           ),
           const SizedBox(height: ZSpace.md),
-          _contactChips(s),
           _navRows(s),
           _statsCard(s),
+          const SizedBox(height: ZSpace.md),
+          _scheduleCard(s),
           const SizedBox(height: ZSpace.md),
           _RefCard(
             child: Column(
@@ -500,7 +601,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
 
 /// White reference card (20dp radius) over the page background; theme-aware surface.
 class _RefCard extends StatelessWidget {
-  const _RefCard({required this.child});
+  const _RefCard({super.key, required this.child});
 
   final Widget child;
   static const _padding = EdgeInsets.all(ZSpace.md);

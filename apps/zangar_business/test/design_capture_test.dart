@@ -25,7 +25,7 @@ FakeApi _api() {
     Order(id: 'o2', status: OrderStatus.confirmed, serviceTitle: 'Установка розетки', slot: DateTime(2026, 12, 15, 10), street: 'ул. Достык, 5', apartment: '3', note: 'Второй подъезд', version: 1),
     Order(id: 'o3', status: OrderStatus.assigned, serviceTitle: 'Прочистка засора', slot: DateTime(2026, 12, 16, 14), street: 'ул. Сатпаева, 20', apartment: '7', specialistId: 'sp1', specialistName: 'Ерлан', version: 2),
   ], team: const [
-    Specialist(id: 'sp1', name: 'Ерлан Нурланов', linked: true, active: true, specialtyRu: 'Сантехник', experienceYears: 7),
+    Specialist(id: 'sp1', name: 'Ерлан Нурланов', linked: true, active: true, phone: '+7 700 123 45 67', specialtyRu: 'Сантехник', experienceYears: 7),
     Specialist(id: 'sp2', name: 'Айдар Серик', linked: true, active: true, specialtyRu: 'Электрик', experienceYears: 4),
   ]);
   return a;
@@ -59,13 +59,31 @@ void main() {
 
   testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
     final a = _api();
-    final o = Order(id: 'o9', status: OrderStatus.assigned, serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 15), street: 'Алматы, ул. Абая, 150', apartment: '32', note: 'Старый смеситель течёт, нужно заменить на новый.', version: 2, specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'FIXED', priceFrom: 18000, currency: 'KZT', customerName: 'Ануар М.');
+    final o = Order(id: 'o9', status: OrderStatus.assigned, serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 15), slotMinutes: 120, street: 'Алматы, ул. Абая, 150', apartment: '32', note: 'Старый смеситель течёт, нужно заменить на новый.', version: 2, specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'FIXED', priceFrom: 18000, currency: 'KZT', customerName: 'Ануар М.');
     await captureScreen(t, 'order_detail', OrderScreen(order: o, api: a));
   });
 
   testWidgets('capture incoming order', skip: !shotsEnabled, (t) async {
     final a = _api();
-    await captureScreen(t, 'order_incoming', IncomingOrderScreen(order: (await a.list())[0], api: a));
+    final rich = Order(
+      id: 'o17',
+      status: OrderStatus.pending,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      note: 'Старый смеситель течёт, нужно заменить на новый.',
+      version: 1,
+      serviceId: 's1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+      decisionDeadline: DateTime.now().add(const Duration(minutes: 2, seconds: 57)),
+      customerName: 'Ануар М.',
+    );
+    await captureScreen(t, 'order_incoming', IncomingOrderScreen(order: rich, api: a));
   });
 
   testWidgets('capture team stats', skip: !shotsEnabled, (t) async {
@@ -89,6 +107,7 @@ void main() {
 
   testWidgets('capture employee', skip: !shotsEnabled, (t) async {
     final a = _api();
+    a.days = [for (var weekday = 1; weekday <= 6; weekday++) WorkDay(weekday: weekday, start: '09:00', end: '19:00')];
     a.statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 342, activeOrders: 2, publishedReviews: 126, ratingAvg: 4.9);
     final sp = (await a.specialists()).first;
     await captureScreen(t, 'employee', EmployeeScreen(api: a, specialist: sp));
