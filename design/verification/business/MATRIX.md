@@ -1,6 +1,6 @@
 # ZANGAR Business pixel-perfect design audit matrix
 
-Reference set: 68 JPEGs in `design/home-services/business/` (800x1600 px). **Numbering here = the sorted file order (the true screen index).** The README table is wrong from ref 33: it omits `36 (5)` (the services list, ref 33), lists wizard steps 34-38 one file late and a non-existent `38 (4)`. Source of truth = JPEGs only. Capture harness: `apps/zangar_business/test/support/shot.dart` + `test/design_capture_test.dart` (env-gated; 512x1024 dp logical canvas = 800x1600 px, same calibration as Pro), compare: `scripts/design_compare.py`.
+Reference set of 68 JPEGs in `design/home-services/business/` ordered by timestamp and numeric suffix. Check the individual dimensions (65 at 800×1600, two at 1024×1536 and one at 1199×1312). Capture harness: `apps/zangar_business/test/support/shot.dart` + `test/design_capture_test.dart` (env-gated; 512x1024 dp logical canvas = 800x1600 px, same calibration as Pro), compare: `scripts/design_compare.py`.
 
 Status legend: DESIGN_LOCAL_VERIFIED = headless harness compared against the JPEG (not device); DESIGN_IN_PROGRESS = rebuilt, remaining diffs listed; NOT_AUDITED = no design comparison yet (functional status in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md` does NOT imply design match).
 
