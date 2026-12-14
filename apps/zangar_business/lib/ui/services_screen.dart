@@ -632,7 +632,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
     final colors = ZangarColors.of(context);
     final offer = widget.offer;
     return Scaffold(
-      appBar: AppBar(title: Text(s['svcPublishedTitle'])),
+      appBar: BizAppBar(title: Text(s['svcPublishedTitle'])),
       body: ListView(
         key: const Key('svc-published'),
         padding: const EdgeInsets.all(ZSpace.md),
@@ -1012,7 +1012,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     final z = ZangarColors.of(context);
     String? err(String k, String key) => _invalid.contains(k) ? s[key] : null;
     return Scaffold(
-      appBar: AppBar(
+      appBar: BizAppBar(
         title: Text(widget.existing == null ? s['svcAdd'] : s['svcEdit']),
       ),
       body: ListView(

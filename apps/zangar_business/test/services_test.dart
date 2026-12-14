@@ -308,7 +308,7 @@ void main() {
   testWidgets('photos of an existing service: pick, reserve, PUT and confirm with a local preview', (t) async {
     final api = FakeServices([offer()]);
     final uploader = FakePhotoUploader();
-    t.view.physicalSize = const Size(400, 1000) * 2;
+    t.view.physicalSize = const Size(400, 1800) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -347,7 +347,7 @@ void main() {
         GalleryImage(id: 'g1', url: 'https://storage.test/view/g1', revision: 'bbbbbbbbbbbb', order: 0, available: true),
         GalleryImage(id: 'g2', revision: 'cccccccccccc', order: 1, available: false),
       ];
-    t.view.physicalSize = const Size(400, 1000) * 2;
+    t.view.physicalSize = const Size(400, 1800) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -380,7 +380,7 @@ void main() {
   testWidgets('service form shows server order counters; a failure retries without blocking the form', (t) async {
     final api = FakeServices([offer()])
       ..statsData = const ServiceStats(serviceId: 'o1', ordersTotal: 14, completedOrders: 9, activeOrders: 3, cancelledOrders: 1, declinedOrders: 1);
-    t.view.physicalSize = const Size(400, 1400) * 2;
+    t.view.physicalSize = const Size(400, 1900) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -400,7 +400,7 @@ void main() {
 
   testWidgets('service form: a failed statistics load retries without blocking the form', (t) async {
     final failing = FakeServices([offer()])..statsError = const ServicesApiException(502, 'http_502');
-    t.view.physicalSize = const Size(400, 1400) * 2;
+    t.view.physicalSize = const Size(400, 1900) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -426,7 +426,7 @@ void main() {
     final uploader = FakePhotoUploader()..error = StateError('offline');
 
     Future<void> pumpForm(Uint8List bytes) async {
-      t.view.physicalSize = const Size(400, 1000) * 2;
+      t.view.physicalSize = const Size(400, 1800) * 2;
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
       t.platformDispatcher.localesTestValue = [const Locale('ru')];

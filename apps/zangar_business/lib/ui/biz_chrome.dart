@@ -124,6 +124,7 @@ class BizHeader extends StatelessWidget {
     this.trailing,
     this.bottom,
     this.leftTitle = false,
+    this.compactTitle = false,
   });
   final String? title;
   final String? subtitle;
@@ -133,6 +134,19 @@ class BizHeader extends StatelessWidget {
 
   /// Left-aligned bold title (home variants) instead of centered.
   final bool leftTitle;
+
+  /// One line, scaled down instead of wrapping (fixed-height app bars).
+  final bool compactTitle;
+
+  Widget _titleText(BuildContext context) {
+    final text = Text(
+      title!,
+      maxLines: compactTitle ? 1 : null,
+      textAlign: leftTitle ? TextAlign.start : TextAlign.center,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+    );
+    return compactTitle ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,15 +198,7 @@ class BizHeader extends StatelessWidget {
                   const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(
-                      title!,
-                      textAlign: leftTitle ? TextAlign.start : TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
+                    child: _titleText(context),
                   ),
                 ],
                 if (subtitle != null)
@@ -343,4 +349,41 @@ IconData serviceGlyph(String title) {
     return Icons.chair_outlined;
   }
   return Icons.build_outlined;
+}
+
+/// Drop-in replacement for a plain [AppBar] on pushed screens: the violet [BizHeader]
+/// (back arrow when the route can pop, brand lockup, centered title, trailing actions).
+class BizAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const BizAppBar({super.key, this.title, this.actions, this.subtitle});
+  final Widget? title;
+  final String? subtitle;
+  final List<Widget>? actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(subtitleHeight);
+  static const subtitleHeight = 118.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = title is Text ? (title! as Text).data : null;
+    return ClipRect(
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: 400,
+          child: SizedBox(
+            height: preferredSize.height + MediaQuery.paddingOf(context).top,
+            child: BizHeader(
+              title: text,
+              compactTitle: true,
+              subtitle: subtitle,
+              onBack: Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null,
+              trailing: actions == null ? null : [IconTheme(data: const IconThemeData(color: Colors.white), child: Row(mainAxisSize: MainAxisSize.min, children: actions!))],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

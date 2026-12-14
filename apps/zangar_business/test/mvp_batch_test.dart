@@ -287,7 +287,7 @@ void main() {
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
-    await t.tap(find.byType(BackButton)); // detail -> incoming pops itself -> queue
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back'))); // detail -> incoming pops itself -> queue
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
@@ -457,7 +457,7 @@ void main() {
     await t.tap(find.byKey(const Key('employee-activity')));
     await t.pumpAndSettle();
     expect(find.text('Календарь активности'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     // Deterministic month: pump the calendar directly in December 2026 (the button flow
     // above starts at the current month, which depends on the runner's clock).
@@ -610,9 +610,9 @@ void main() {
     await t.pumpAndSettle();
     expect(api.specialistScheduleSaves['sp1']?.map((d) => d.weekday), [1, 2]);
     expect(find.text('График сохранён.'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
-    await t.tap(find.byType(BackButton)); // back from the employee profile to the shell tabs
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back'))); // back from the employee profile to the shell tabs
     await t.pumpAndSettle();
 
     // picker: sp1 is outside his hours for the Tuesday slot and cannot be picked

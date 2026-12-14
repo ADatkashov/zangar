@@ -7,6 +7,8 @@ import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_business/ui/incoming_order_screen.dart';
+import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 
@@ -51,6 +53,17 @@ void main() {
       });
     });
   }
+
+  testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final o = Order(id: 'o9', status: OrderStatus.assigned, serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 15), street: 'Алматы, ул. Абая, 150', apartment: '32', note: 'Старый смеситель течёт, нужно заменить на новый.', version: 2, specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'FIXED', priceFrom: 18000, currency: 'KZT', customerName: 'Ануар М.');
+    await captureScreen(t, 'order_detail', OrderScreen(order: o, api: a));
+  });
+
+  testWidgets('capture incoming order', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    await captureScreen(t, 'order_incoming', IncomingOrderScreen(order: (await a.list())[0], api: a));
+  });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'today', TodayScreen(api: _api(), now: DateTime(2026, 12, 14, 12)));
