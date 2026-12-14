@@ -8,6 +8,7 @@ import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
+import 'package:zangar_business/ui/today_screen.dart';
 
 import 'services_test.dart' show FakeServices;
 import 'support/shot.dart';
@@ -50,6 +51,10 @@ void main() {
       });
     });
   }
+
+  testWidgets('capture today', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'today', TodayScreen(api: _api(), now: DateTime(2026, 12, 14, 12)));
+  });
 
   testWidgets('capture company hub', skip: !shotsEnabled, (t) async {
     final screen = ProfileScreen(
