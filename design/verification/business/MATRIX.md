@@ -1,6 +1,6 @@
 # ZANGAR Business pixel-perfect design audit matrix
 
-Reference set: 68 JPEGs in `design/home-services/business/` (800x1600 px). **Numbering here = the sorted file order (the true screen index).** The README table is wrong from ref 33: it omits `36 (5)` (the services list, ref 33), lists wizard steps 34-38 one file late and a non-existent `38 (4)`. Source of truth = JPEGs only. Capture harness: `apps/zangar_business/test/support/shot.dart` + `test/design_capture_test.dart` (env-gated; 512x1024 dp logical canvas = 800x1600 px, same calibration as Pro), compare: `scripts/design_compare.py`.
+Reference set of 68 JPEGs in `design/home-services/business/` ordered by timestamp and numeric suffix. Check the individual dimensions (65 at 800×1600, two at 1024×1536 and one at 1199×1312). Capture harness: `apps/zangar_business/test/support/shot.dart` + `test/design_capture_test.dart` (env-gated; 512x1024 dp logical canvas = 800x1600 px, same calibration as Pro), compare: `scripts/design_compare.py`.
 
 Status legend: DESIGN_LOCAL_VERIFIED = headless harness compared against the JPEG (not device); DESIGN_IN_PROGRESS = rebuilt, remaining diffs listed; NOT_AUDITED = no design comparison yet (functional status in `docs/business/BUSINESS_IMPLEMENTATION_MATRIX.md` does NOT imply design match).
 
@@ -54,7 +54,7 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 44 | `WhatsApp Image 2026-12-12 at 11.19.39 (1).jpeg` | Deactivate service confirmation | `` | NOT_AUDITED | - | - | - | - |
 | 45 | `WhatsApp Image 2026-12-12 at 11.19.39 (2).jpeg` | Categories list | `` | NOT_AUDITED | - | - | - | - |
 | 46 | `WhatsApp Image 2026-12-12 at 11.19.39 (3).jpeg` | Services in category | `` | NOT_AUDITED | - | - | - | - |
-| 47 | `WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg` | Team | `` | NOT_AUDITED | - | - | - | - |
+| 47 | `WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg` | Team | `lib/ui/team_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar + list cards + FAB, action icons | violet header with ... menu, search + add button row, filter pills with counts, employee cards (initials tile, specialty, rating from real stats, status, Pro link state, chevron) | ref47_cmp.jpg | no photos (no backend field, no fake people); shift flag means off shift, not busy; previous capture predates the label correction; ref sheet white container behind controls not reproduced |
 | 48 | `WhatsApp Image 2026-12-12 at 11.19.40.jpeg` | Add employee | `` | NOT_AUDITED | - | - | - | - |
 | 49 | `WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg` | Employee profile | `` | NOT_AUDITED | - | - | - | - |
 | 50 | `WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg` | Edit employee | `` | NOT_AUDITED | - | - | - | - |

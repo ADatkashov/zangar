@@ -70,7 +70,7 @@ void main() {
         FakeOrder('a2', number: 'ZG-2'),
       ]);
       expect(find.descendant(of: find.byKey(const Key('orders-active-count')), matching: find.text('2')), findsOneWidget);
-      expect(find.text('Заказ № ZG-1'), findsOneWidget);
+      expect(find.text('№ ZG-1'), findsOneWidget);
       expect(find.text('Мастер в пути'), findsWidgets);
       expect(find.text('Ожидает подтверждения'), findsOneWidget);
       expect(find.text('Электрика'), findsWidgets);
