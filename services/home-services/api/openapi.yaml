@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.52.0
+  version: 1.53.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -505,6 +505,22 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialists/{id}/restriction:
+    put:
+      operationId: setSpecialistRestriction
+      summary: Temporarily restrict or unrestrict a specialist account (Control only; ref 8, ADR-011 — support stays available while restricted)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [restricted], properties: {restricted: {type: boolean}}}
+      responses:
+        '204': {description: Done}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
   /api/v1/control/reviews/{id}/publication:
     put:
       operationId: setReviewPublication
@@ -892,7 +908,7 @@ paths:
       summary: Jobs assigned to the calling specialist (role pro)
       responses:
         '200': {description: "OK", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProJob'}}}}}
-        '403': {description: "not_a_specialist"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/jobs/{id}/accept:
     post:
       operationId: proAcceptJob
@@ -1988,10 +2004,10 @@ paths:
   /api/v1/pro/me:
     get:
       operationId: getProMe
-      summary: The calling specialist's profile (company, availability, published-rating stats); 403 not_a_specialist when unlinked, specialist_deactivated when deactivated
+      summary: The calling specialist's profile (company, availability, published-rating stats); 403 not_a_specialist when unlinked, specialist_deactivated when deactivated, account_restricted while temporarily restricted (support stays available)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProMe'}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/availability:
     put:
       operationId: setProAvailability
@@ -1999,28 +2015,28 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AvailabilityInput'}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProMe'}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/reviews:
     get:
       operationId: listProReviews
       summary: Customers' reviews of the calling specialist's completed jobs (newest first, at most 200); no consumer identity
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProReview'}}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/schedule:
     get:
       operationId: getProSchedule
       summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/disputes:
     get:
       operationId: listProDisputes
       summary: Disputes on the calling specialist's jobs (newest first, at most 200); no consumer identity
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProDispute'}}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/disputes/{id}/messages:
     get:
       operationId: listProDisputeMessages
@@ -2028,7 +2044,7 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
         '404': {description: "dispute_not_found (also for another specialist's dispute)"}
     post:
       operationId: postProDisputeMessage
@@ -2038,7 +2054,7 @@ paths:
       responses:
         '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
         '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
         '404': {description: "dispute_not_found (also for another specialist's dispute)"}
         '409': {description: "invalid_state (already decided, or the message id belongs to another thread)"}
         '422': {description: "invalid_photos"}
@@ -2098,7 +2114,7 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RescheduleRequestInput'}}}}
       responses:
         '201': {description: Request recorded, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state"}
         '422': {description: "invalid_slot | support_limit"}
@@ -2110,7 +2126,7 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProblemReportInput'}}}}
       responses:
         '201': {description: Report recorded, content: {application/json: {schema: {$ref: '#/components/schemas/SupportRequest'}}}}
-        '403': {description: "not_a_specialist | specialist_deactivated"}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state"}
         '422': {description: "support_limit"}
@@ -3083,6 +3099,7 @@ components:
         experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
         inviteStatus: {type: [string, 'null'], enum: [pending, expired, null], description: B13 invitation state while unlinked; null once linked or never invited}
         verified: {type: boolean, description: "Profile verified by Control (PUT /control/specialists/{id}/verification)"}
+        restricted: {type: boolean, description: "Temporarily restricted by Control (ref 8, ADR-011): Pro endpoints answer 403 account_restricted except support"}
     InviteSpecialist:
       type: object
       required: [name, phone]

@@ -195,4 +195,21 @@ class ServiceContentController {
         }
         return ResponseEntity.noContent().build();
     }
+
+    record Restriction(@NotNull Boolean restricted) {}
+
+    /**
+     * Only Control can temporarily restrict a specialist account (ref 8, ADR-011): every Pro
+     * endpoint except support answers 403 account_restricted while set. Idempotent; distinct
+     * from the company's own deactivation (active=false).
+     */
+    @PutMapping("/control/specialists/{id}/restriction")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    @Transactional
+    ResponseEntity<Void> restrict(@PathVariable UUID id, @Valid @RequestBody Restriction body) {
+        if (jdbc.sql("UPDATE specialist SET restricted = :r WHERE id = :id").param("r", body.restricted()).param("id", id).update() == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+        }
+        return ResponseEntity.noContent().build();
+    }
 }

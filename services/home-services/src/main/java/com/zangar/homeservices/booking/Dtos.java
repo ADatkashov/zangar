@@ -171,10 +171,11 @@ public final class Dtos {
     /**
      * Partner-visible specialist: identity/link state plus the partner-editable profile fields (all optional, may be null).
      * {@code inviteStatus} is pending/expired while an unlinked invitation is outstanding (B13), null otherwise.
+     * {@code restricted} is the platform-level temporary restriction (ref 8, ADR-011), set only by Control.
      */
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
                                  String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
-                                 String inviteStatus, boolean verified) {}
+                                 String inviteStatus, boolean verified, boolean restricted) {}
 
     /** B13 invite input: the partner invites a master by phone; specialty/experience stay optional. */
     public record InviteSpecialist(@NotBlank @Size(max = 120) String name,

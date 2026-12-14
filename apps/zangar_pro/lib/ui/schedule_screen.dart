@@ -6,6 +6,7 @@ import '../jobs/models.dart';
 import 'availability_card.dart';
 import 'job_screen.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'restricted_state.dart';
 import 'strings.dart';
 
 /// Schedule tab: own assigned jobs by week/month plus the availability switch.
@@ -536,6 +537,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           actionLabel: s['checkAgain'],
           onAction: _load,
         );
+      }
+      if (e is JobsApiException && e.restricted) {
+        return RestrictedState(api: widget.api, onRetry: _load);
       }
       return ZErrorState(
         key: const Key('schedule-error'),

@@ -603,7 +603,7 @@ class BookingRepository {
         return jdbc.sql("""
                 UPDATE specialist SET subject = :s
                 WHERE id = :id AND partner_id = :p AND subject IS NULL
-                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified
+                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified, restricted
                 """).param("id", id).param("p", partnerId).param("s", subject)
                 .query(BookingRepository::specialistRow).optional();
     }
@@ -633,7 +633,7 @@ class BookingRepository {
     }
 
     private static final String SPECIALIST_COLUMNS =
-            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified";
+            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified, restricted";
 
     private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
         var expires = rs.getObject("invite_expires_at", java.time.OffsetDateTime.class);
@@ -642,7 +642,7 @@ class BookingRepository {
         return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), linked,
                 rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
                 rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                (Integer) rs.getObject("experience_years"), inviteStatus, rs.getBoolean("verified"));
+                (Integer) rs.getObject("experience_years"), inviteStatus, rs.getBoolean("verified"), rs.getBoolean("restricted"));
     }
 
     /** Creates an invited specialist: unlinked, off shift until the invite is accepted (B13). */
@@ -681,7 +681,7 @@ class BookingRepository {
                           invite_expires_at = NULL, invite_delivered_at = NULL, invite_provider = NULL
                         WHERE id = :id AND subject IS NULL
                         RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en,
-                                  experience_years, invite_expires_at, verified""")
+                                  experience_years, invite_expires_at, verified, restricted""")
                 .param("id", id).param("s", subject).query(BookingRepository::specialistRow).optional();
     }
 
@@ -870,7 +870,7 @@ class BookingRepository {
                 .param("s", subject).query((rs, n) -> new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), true,
                         rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
                         rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                        (Integer) rs.getObject("experience_years"), null, rs.getBoolean("verified"))).optional();
+                        (Integer) rs.getObject("experience_years"), null, rs.getBoolean("verified"), rs.getBoolean("restricted"))).optional();
     }
 
     String partnerNameOfSpecialist(UUID specialistId) {

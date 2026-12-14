@@ -147,6 +147,31 @@ void main() {
       await pumpScreen(t, deactivated, DashboardScreen(api: deactivated));
       expect(find.byKey(const Key('account-deactivated')), findsOneWidget);
       expect(find.text('Аккаунт деактивирован компанией'), findsOneWidget);
+
+      // ref 8: restricted is its own full state with a working support CTA and retry
+      final restricted = FakeApi([])
+        ..meError = const JobsApiException(403, 'account_restricted');
+      await pumpScreen(t, restricted, DashboardScreen(api: restricted));
+      expect(find.byKey(const Key('account-restricted')), findsOneWidget);
+      expect(find.text('Доступ к аккаунту ограничен'), findsOneWidget);
+      expect(find.text('Что делать?'), findsOneWidget);
+      expect(find.textContaining('проверкой данных'), findsOneWidget);
+      await t.tap(find.byKey(const Key('account-restricted-support')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('support-empty')), findsOneWidget);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      restricted.meError = null;
+      await t.scrollUntilVisible(find.byKey(const Key('account-restricted-retry')), 120);
+      await t.tap(find.byKey(const Key('account-restricted-retry')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('account-restricted')), findsNothing);
+
+      // the jobs tab shows the same state instead of a generic load error
+      final restrictedJobs = FakeApi([])
+        ..listError = const JobsApiException(403, 'account_restricted');
+      await pumpScreen(t, restrictedJobs, JobsScreen(api: restrictedJobs));
+      expect(find.byKey(const Key('account-restricted')), findsOneWidget);
     },
   );
 
