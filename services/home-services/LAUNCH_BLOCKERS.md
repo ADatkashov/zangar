@@ -16,7 +16,7 @@ Each line has its evidence level: **verified** (proven by a CI or DEV run), **re
 - Control signs in by phone and a fixed test code on DEV (ADR-007 amendment). That exception must not exist on PROD; Control needs password plus TOTP there.
 - No external security review or penetration test.
 - Write-side abuse limits: anonymous public reads are rate-limited per IP, OTP issuance is limited in Identity (5/phone/hour, 20/IP/hour, 5 attempts), and authenticated writes now have a token-keyed budget plus a global ceiling (`WriteRateLimitFilter`, 300/min/token and 5000/min global by default, configurable). Remaining: per-endpoint stricter budgets for the most abusable creates (orders/reviews) before PROD.
-- `/v3/api-docs` is publicly reachable on DEV. Acceptable on DEV, must be closed in PROD.
+- `/v3/api-docs` is gated by `ZANGAR_API_DOCS_PUBLIC` (default `true` for DEV deploy verification). PROD must set it to `false` so the schema requires a valid token (gate implemented + tested; the PROD env value is part of the launch checklist).
 
 ## Product gaps
 - Payments are **mock-only on DEV**: the full intent/confirm/cancel/refund lifecycle, a simulated settlement ledger (V25), partner finance summary (API 1.44.0) and a signed PSP webhook endpoint exist, but no real PSP is connected. A pilot PSP needs an owner TOO/IP, bank account, contract and merchant keys (selection research: `docs/payments/PSP_SELECTION_KZ.md`). The provider seam means DEV stays mock and PROD swaps the adapter. **owner**.

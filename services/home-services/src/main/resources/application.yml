@@ -26,6 +26,9 @@ zangar:
     audience: ${OIDC_AUDIENCE}
     jwk-set-uri: ${OIDC_JWK_SET_URI}
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
+    # /v3/api-docs is public on DEV (deploy verification reads it anonymously). PROD MUST set
+    # ZANGAR_API_DOCS_PUBLIC=false so the schema requires a valid token (audit P2-7).
+    api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
   payments:
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
     # Platform commission in basis points of the order amount (100 bps = 1%), snapshot on each intent.
