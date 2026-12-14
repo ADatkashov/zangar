@@ -47,6 +47,21 @@ jobs:
       - run: flutter pub get
       - name: Static analysis (infos are failures)
         run: flutter analyze --fatal-infos
+      - name: Capture Pro job states with isolated fixtures
+        if: github.event_name == 'pull_request'
+        run: |
+          export ZANGAR_SHOTS="$RUNNER_TEMP/pro-shots"
+          export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
+          export ZANGAR_FONTS="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
+          flutter test test/design_shots_test.dart --plain-name 'capture job screens' --reporter expanded
+          test -s "$ZANGAR_SHOTS/pro29_320.png"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: pro-job-states-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/pro-shots/*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Unit and widget tests (real shared SDK, fake browser/network)
         run: flutter test --reporter expanded
       - name: The app must not ship secrets, WebViews or insecure storage

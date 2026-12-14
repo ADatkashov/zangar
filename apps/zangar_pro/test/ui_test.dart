@@ -773,7 +773,9 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('withdraw-e1')));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Отозвано'), -100);
       expect(find.text('Отозвано'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 100);
       expect(find.byKey(const Key('propose-price')), findsOneWidget);
       await t.tap(find.byKey(const Key('action-complete')));
       await t.pumpAndSettle();
