@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'decline_sheet.dart';
+import 'incoming_order_screen.dart';
 import 'order_screen.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
@@ -234,9 +235,11 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
 
   Future<void> _open(Order o) async {
     if (_working) return;
+    // Pending requests open the dedicated incoming-order decision screen (ref 17);
+    // everything else opens the order detail as before.
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => OrderScreen(order: o, api: widget.api),
+        builder: (_) => o.canDecide ? IncomingOrderScreen(order: o, api: widget.api) : OrderScreen(order: o, api: widget.api),
       ),
     );
     if (mounted) _load(); // the list always reflects the server
