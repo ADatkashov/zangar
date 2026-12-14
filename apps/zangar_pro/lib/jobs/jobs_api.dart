@@ -18,6 +18,9 @@ abstract class JobsApi {
   /// Returns the updated job, or [JobHandedBack] after `decline`.
   Future<Object> act(String id, JobAction action);
 
+  /// B2: opens (or reuses) a platform-mediated call session to this job's customer.
+  Future<CallSession> requestCall(String jobId);
+
   /// Assignments and changes made by others on the specialist's jobs.
   Future<Feed> notifications();
   Future<void> markNotificationsRead();
@@ -171,6 +174,24 @@ class HttpJobsApi implements JobsApi {
     ) as Map<String, dynamic>;
     if (body['status'] == 'declined') return JobHandedBack(id);
     return _job(body);
+  }
+
+  @override
+  Future<CallSession> requestCall(String jobId) async {
+    final body = await _json(
+      () => http.Request(
+        'POST',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/call'),
+      )..headers['Accept'] = 'application/json',
+    ) as Map<String, dynamic>;
+    return CallSession(
+      id: body['id'] as String,
+      bookingId: body['bookingId'] as String,
+      customerName: body['customerName'] as String?,
+      status: body['status'] as String,
+      mode: body['mode'] as String,
+      expiresAt: body['expiresAt'] as String?,
+    );
   }
 
   @override
@@ -669,6 +690,8 @@ class HttpJobsApi implements JobsApi {
     longitude: (j['longitude'] as num?)?.toDouble(),
     customerName: j['customerName'] as String?,
     cancelReasonCategory: j['cancelReasonCategory'] as String?,
+    orderNumber: j['orderNumber'] as String?,
+    materialsNeeded: j['materialsNeeded'] as bool? ?? false,
   );
 
   static JobStatus _status(String s) => switch (s) {

@@ -353,6 +353,19 @@ class FakeApi implements JobsApi {
     jobs = [...jobs]..[i] = upd;
     return upd;
   }
+
+  @override
+  Future<CallSession> requestCall(String jobId) async {
+    calls.add('call:$jobId');
+    final j = jobs.firstWhere((x) => x.id == jobId);
+    return CallSession(
+      id: 'call-$jobId',
+      bookingId: jobId,
+      customerName: j.customerName,
+      status: 'requested',
+      mode: 'mock',
+    );
+  }
 }
 
 Future<void> pump(
@@ -704,6 +717,9 @@ void main() {
       await pump(t, api);
       await t.tap(find.byKey(const Key('job-j1')));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 120);
+      await Scrollable.ensureVisible(t.element(find.byKey(const Key('propose-price'))), alignment: 0.25);
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('propose-price')), findsOneWidget);
 
       await t.tap(find.byKey(const Key('propose-price')));
@@ -748,6 +764,7 @@ void main() {
         ),
         findsOneWidget,
       );
+      await t.scrollUntilVisible(find.byKey(const Key('job-status')), -200);
       expect(find.byKey(const Key('job-status')), findsOneWidget);
 
       await t.scrollUntilVisible(find.byKey(const Key('withdraw-e1')), 100);
@@ -771,6 +788,9 @@ void main() {
       final api = FakeApi([job(JobStatus.inProgress)])..proposeFails = true;
       await pump(t, api);
       await t.tap(find.byKey(const Key('job-j1')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 120);
+      await Scrollable.ensureVisible(t.element(find.byKey(const Key('propose-price'))), alignment: 0.25);
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('propose-price')));
       await t.pumpAndSettle();

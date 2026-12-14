@@ -42,6 +42,21 @@ class _JobScreenState extends State<JobScreen> {
 
   bool get _priceStage =>
       _job.status == JobStatus.arrived || _job.status == JobStatus.inProgress;
+
+  /// The customer may be called while the job is live (not completed/cancelled).
+  bool get _callable => _job.status.index <= JobStatus.inProgress.index;
+
+  String _dateLine(Strings s) {
+    final now = DateTime.now();
+    final day = formatDay(s.lang, _job.slot);
+    final isToday = _job.slot.year == now.year && _job.slot.month == now.month && _job.slot.day == now.day;
+    return isToday ? '${s['today']}, $day' : day;
+  }
+
+  String _timeLine() {
+    String p(int n) => n.toString().padLeft(2, '0');
+    return '${p(_job.slot.hour)}:${p(_job.slot.minute)}';
+  }
   bool get _hasOpen =>
       _estimates.any((e) => e.status == EstimateStatus.proposed);
 
@@ -74,6 +89,37 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   String _label(Strings s, JobAction a) => s[a.name];
+
+  /// B2: opens a platform-mediated call session; the dialog never shows a phone number.
+  Future<void> _callCustomer() async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    setState(() => _busy = true);
+    CallSession? session;
+    try {
+      session = await widget.api.requestCall(_job.id);
+    } catch (_) {
+      session = null;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('job-call-dialog'),
+        title: Text(s['callCustomer']),
+        content: Text(
+          session == null
+              ? s['callFailed']
+              : '${session.customerName ?? s['customer']}\n${s['callMockNote']}',
+          key: const Key('job-call-message'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
+        ],
+      ),
+    );
+  }
 
   Future<void> _openDirections() async {
     const channel = MethodChannel('kz.zangar.zangar_pro/directions');
@@ -387,59 +433,214 @@ class _JobScreenState extends State<JobScreen> {
                 ),
               ),
             ),
-          ZCard(
+          _JobRefCard(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ZStatusBadge(
-                  key: const Key('job-status'),
-                  kind: kindOf(_job.status),
-                  label: statusLabel(s, _job.status),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                Text(_job.serviceTitle, style: t.titleLarge),
-                const Divider(height: ZSpace.lg),
-                _JobFact(
-                  icon: Icons.schedule,
-                  value: formatWhen(s.lang, _job.slot),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                InkWell(
-                  key: const Key('job-map-open'),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => JobMapScreen(
-                        job: _job,
-                        onDirections: _openDirections,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _job.orderNumber == null
+                            ? _job.serviceTitle
+                            : s['orderNumberTitle'].replaceAll('{n}', _job.orderNumber!),
+                        key: const Key('job-order-number'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
-                  ),
-                  child: _JobFact(
-                    icon: Icons.location_on_outlined,
-                    value: _job.address,
-                    valueKey: const Key('job-address'),
-                  ),
+                    const SizedBox(width: ZSpace.sm),
+                    Flexible(
+                      child: ZStatusBadge(
+                        key: const Key('job-status'),
+                        kind: kindOf(_job.status),
+                        label: statusLabel(s, _job.status),
+                      ),
+                    ),
+                  ],
                 ),
-                if ((_job.status == JobStatus.accepted ||
-                        _job.status == JobStatus.enRoute) &&
-                    _job.street.trim().isNotEmpty)
-                  TextButton.icon(
-                    key: const Key('job-directions'),
-                    onPressed: _openDirections,
-                    icon: const Icon(Icons.directions_outlined),
-                    label: Text(s['openDirections']),
-                  ),
-                if (_job.customerName != null) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  _JobFact(valueKey: const Key('job-customer'), icon: Icons.person_outline, value: '${s['customer']}: ${_job.customerName!}'),
-                ],
-                if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  _JobFact(icon: Icons.notes, value: _job.note!),
-                ],
+                const SizedBox(height: ZSpace.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.handyman_outlined, color: Color(0xFF047857), size: 24),
+                    ),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Text(
+                        _job.serviceTitle,
+                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.md),
+                Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
+                const SizedBox(height: ZSpace.md),
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_month_outlined, color: Color(0xFF047857), size: 24),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _dateLine(s),
+                            style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            _timeLine(),
+                            style: t.bodyMedium?.copyWith(color: z.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
+          const SizedBox(height: ZSpace.md),
+          _JobRefCard(
+            padding: EdgeInsets.zero,
+            child: InkWell(
+              key: const Key('job-map-open'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => JobMapScreen(
+                    job: _job,
+                    onDirections: _openDirections,
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(ZSpace.md),
+                child: Row(
+                  children: [
+                    const Icon(Icons.location_on_outlined, color: Color(0xFF047857), size: 24),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Text(
+                        _job.address,
+                        key: const Key('job-address'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: ZSpace.xs),
+                    Icon(Icons.chevron_right, color: z.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if ((_job.status == JobStatus.accepted || _job.status == JobStatus.enRoute) && _job.street.trim().isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('job-directions'),
+                onPressed: _openDirections,
+                icon: const Icon(Icons.directions_outlined),
+                label: Text(s['openDirections']),
+              ),
+            ),
+          if (_job.customerName != null) ...[
+            const SizedBox(height: ZSpace.md),
+            _JobRefCard(
+              child: Row(
+                children: [
+                  const Icon(Icons.person_outline, color: Color(0xFF047857), size: 24),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['customer'], style: t.bodySmall?.copyWith(color: z.muted)),
+                        Text(
+                          _job.customerName!,
+                          key: const Key('job-customer'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_callable) ...[
+                    const SizedBox(width: ZSpace.sm),
+                    IconButton(
+                      key: const Key('job-call'),
+                      tooltip: s['callCustomer'],
+                      onPressed: _busy ? null : _callCustomer,
+                      icon: const Icon(Icons.call_outlined, color: Color(0xFF047857)),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
+            const SizedBox(height: ZSpace.md),
+            _JobRefCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.description_outlined, color: Color(0xFF047857), size: 24),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['jobDescriptionTitle'], style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: ZSpace.xs),
+                        Text(_job.note!, style: t.bodyMedium?.copyWith(color: z.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_job.materialsNeeded) ...[
+            const SizedBox(height: ZSpace.md),
+            _JobRefCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.layers_outlined, color: Color(0xFF047857), size: 24),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['materialsTitle'], style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: ZSpace.xs),
+                        Text(
+                          _job.note != null && _job.note!.trim().isNotEmpty ? _job.note! : s['materialsClarify'],
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (_job.status != JobStatus.assigned) ...[
             const SizedBox(height: ZSpace.md),
             _JobProgress(status: _job.status, strings: s),
@@ -678,11 +879,30 @@ class _JobScreenState extends State<JobScreen> {
   }
 }
 
+/// White reference card (20dp radius) over the page background; theme-aware surface.
+class _JobRefCard extends StatelessWidget {
+  const _JobRefCard({required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Material(
+      color: z.card,
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
 class _JobFact extends StatelessWidget {
-  const _JobFact({required this.icon, required this.value, this.valueKey});
+  const _JobFact({required this.icon, required this.value});
   final IconData icon;
   final String value;
-  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -699,7 +919,7 @@ class _JobFact extends StatelessWidget {
           child: Icon(icon, size: 20, color: colors.onPrimaryContainer),
         ),
         const SizedBox(width: ZSpace.sm),
-        Expanded(child: Text(value, key: valueKey)),
+        Expanded(child: Text(value)),
       ],
     );
   }

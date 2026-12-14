@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.49.0
+  version: 1.50.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -944,6 +944,15 @@ paths:
         '403': {description: "not_a_specialist"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price)"}
+  /api/v1/pro/jobs/{id}/call:
+    post:
+      operationId: proRequestCall
+      summary: Platform-mediated call to the booking's customer (B2; masked name only, no phone numbers in either direction; an active session for the booking is reused)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CallSession'}}}}
+        '403': {description: "not_a_specialist"}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
   /api/v1/control/partners/{id}/specialists:
     get:
       operationId: controlListSpecialists

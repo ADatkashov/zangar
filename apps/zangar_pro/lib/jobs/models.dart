@@ -28,6 +28,8 @@ class Job {
     this.longitude,
     this.customerName,
     this.cancelReasonCategory,
+    this.orderNumber,
+    this.materialsNeeded = false,
   });
 
   final String id;
@@ -52,6 +54,12 @@ class Job {
   /// Structured cancellation category (B5); the consumer free text never reaches Pro.
   final String? cancelReasonCategory;
 
+  /// Human order number (`Z-100001…`), shown in the job header; null on older servers.
+  final String? orderNumber;
+
+  /// The customer flagged that materials/work steps were noted (ref: материалы со слов клиента).
+  final bool materialsNeeded;
+
   bool get hasMapPoint => latitude != null && longitude != null;
 
   String get address =>
@@ -67,6 +75,27 @@ class Job {
     JobStatus.completed => const [],
     JobStatus.cancelled => const [],
   };
+}
+
+/// A platform-mediated call session (B2): neither side's phone number crosses the API.
+class CallSession {
+  const CallSession({
+    required this.id,
+    required this.bookingId,
+    this.customerName,
+    required this.status,
+    required this.mode,
+    this.expiresAt,
+  });
+
+  final String id;
+  final String bookingId;
+  final String? customerName;
+  final String status;
+
+  /// Provider honesty label: `mock` on DEV/TEST means no real call was placed.
+  final String mode;
+  final String? expiresAt;
 }
 
 /// The job left this specialist (declined and returned to the business). Not a [JobStatus].
