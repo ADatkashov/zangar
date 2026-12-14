@@ -462,7 +462,7 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('estimate-e1')));
+    await t.scrollUntilVisible(find.byKey(const Key('estimate-e1')), 120);
     expect(find.text('Замена розетки'), findsOneWidget);
     expect(find.text('Согласовано на сумму: 5000 ₸'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('action-reschedule')));
@@ -485,6 +485,7 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('feedback-review')), 120);
     expect(find.byKey(const Key('feedback-review')), findsOneWidget);
     expect(find.text('Быстро и аккуратно'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsNWidgets(4));
@@ -603,7 +604,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['events:o1', 'confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // history loads on open, picker schedules load with it, the photo list loads once a specialist is assigned
+    await t.scrollUntilVisible(find.byKey(const ValueKey('photos-o1')), 120);
+    await t.pumpAndSettle();
+    expect(api.calls, ['events:o1', 'events:o1', 'confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // history + stepper timeline load on open, picker schedules load with it, the photo list loads once a specialist is assigned
+    await t.scrollUntilVisible(find.byKey(const Key('order-status')), -200);
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
     expect(find.text('Заменить мастера'), findsOneWidget);
@@ -620,6 +624,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('order-message')), 120);
     expect(find.text('Мастер занят в это время. Выберите другого.'), findsOneWidget);
     expect(find.text('Подтверждена'), findsOneWidget);
   });
@@ -633,7 +638,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
-    expect(api.calls, ['events:o1']); // only the history load; decline is not sent before a reason is chosen
+    expect(api.calls, ['events:o1', 'events:o1']); // only the history + stepper timeline loads; decline is not sent before a reason is chosen
     expect(t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed, isNull);
     await t.tap(find.byKey(const Key('decline-reason-overloaded')));
     await t.pumpAndSettle();
@@ -665,7 +670,7 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
     await t.pump();
-    expect(api.calls, ['events:o1', 'confirm:o1']);
+    expect(api.calls, ['events:o1', 'events:o1', 'confirm:o1']);
     api.gate!.complete();
     await t.pumpAndSettle();
   });
