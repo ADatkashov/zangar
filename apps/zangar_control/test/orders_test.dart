@@ -109,7 +109,8 @@ void main() {
       expect(find.text('Мастер ТОО · 08.12.2026, 10:00'), findsOneWidget);
       await t.tap(find.byKey(const Key('filter-pending')));
       await t.pumpAndSettle();
-      expect(orders.calls, ['list:all', 'list:pending']);
+      // First list:all is the dashboard overview fetch, second is this screen.
+      expect(orders.calls, ['list:all', 'list:all', 'list:pending']);
       expect(find.byKey(const Key('orders-empty')), findsOneWidget);
       await t.tap(find.byKey(const Key('filter-all')));
       await t.pumpAndSettle();

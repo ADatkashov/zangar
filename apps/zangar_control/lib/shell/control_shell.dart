@@ -142,8 +142,12 @@ class _ControlShellState extends State<ControlShell> {
         _Section.overview => OverviewScreen(
             disputes: widget.api,
             support: widget.support,
+            orders: widget.orders,
+            partners: widget.partners,
+            catalog: widget.catalog,
             onDisputes: () => _openDisputesSupport(0),
             onSupport: () => _openDisputesSupport(1),
+            onOrders: () => _select(_Section.orders),
           ),
         _Section.clients => DirectoryScreen(
             key: const Key('section-clients'),

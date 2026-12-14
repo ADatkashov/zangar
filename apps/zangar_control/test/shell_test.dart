@@ -201,6 +201,26 @@ void main() {
     expect(find.byKey(const Key('tab-body-support')), findsOneWidget);
   });
 
+  testWidgets('dashboard renders KPI, dynamics, statuses and latest orders from control lists', (t) async {
+    await shell(t, size: const Size(1440, 900), withCatalog: true, withOrders: true);
+    expect(find.byKey(const Key('dash-dynamics')), findsOneWidget);
+    expect(find.byKey(const Key('dash-statuses')), findsOneWidget);
+    expect(find.byKey(const Key('dash-latest')), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.byKey(const Key('dash-latest')),
+      200,
+      scrollable: find.descendant(of: find.byKey(const Key('overview-scroll')), matching: find.byType(Scrollable)).first,
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Все заказы'), findsOneWidget);
+    await t.tap(find.byKey(const Key('period-month')));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await t.tap(find.text('Все заказы'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('section-orders')), findsOneWidget);
+  });
+
   test('settings persist and ignore unknown values', () async {
     final store = InMemoryStore();
     final a = AppSettings(store: store);
