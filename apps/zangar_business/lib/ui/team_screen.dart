@@ -24,6 +24,9 @@ enum _TeamFilter { all, active, inactive }
 class _TeamScreenState extends State<TeamScreen> {
   List<Specialist>? _list;
   final Map<String, SpecialistStats> _stats = {};
+  int _generation = 0;
+  int _inFlight = 0;
+  Iterator<Specialist>? _pending;
   bool _failed = false;
   _TeamFilter _filter = _TeamFilter.all;
   final _search = TextEditingController();
@@ -41,27 +44,48 @@ class _TeamScreenState extends State<TeamScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _failed = false);
+    final generation = ++_generation;
+    _pending = null;
+    setState(() {
+      _failed = false;
+      _stats.clear();
+    });
     try {
-      final l = await widget.api.specialists();
-      if (!mounted) return;
-      setState(() => _list = l);
-      for (final p in l) {
-        _loadStats(p.id);
-      }
+      final team = await widget.api.specialists();
+      if (!mounted || generation != _generation) return;
+      setState(() => _list = team);
+      _pending = team.iterator;
+      _drainStats();
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _failed = true);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _list = null;
+        _failed = true;
+      });
     }
   }
 
-  /// Ratings are decoration: a failed stats call leaves the card without a rating.
-  Future<void> _loadStats(String id) async {
+  // Share the request budget across refreshes, including outstanding calls.
+  void _drainStats() {
+    final pending = _pending;
+    if (!mounted || pending == null) return;
+    while (_inFlight < 4 && pending.moveNext()) {
+      _inFlight++;
+      _loadStats(pending.current.id, _generation);
+    }
+  }
+
+  Future<void> _loadStats(String id, int generation) async {
     try {
       final st = await widget.api.specialistStats(id);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() => _stats[id] = st);
-    } catch (_) {}
+    } catch (_) {
+      // Ratings are optional. Never substitute a previous refresh's value.
+    } finally {
+      _inFlight--;
+      _drainStats();
+    }
   }
 
   Future<void> _edit([Specialist? existing]) async {
@@ -94,12 +118,12 @@ class _TeamScreenState extends State<TeamScreen> {
 
   void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  List<Specialist> _visible(List<Specialist> all) {
+  List<Specialist> _visible(List<Specialist> all, String lang) {
     final q = _search.text.trim().toLowerCase();
     return [
       for (final p in all)
         if ((_filter == _TeamFilter.all || (_filter == _TeamFilter.active) == p.active) &&
-            (q.isEmpty || p.name.toLowerCase().contains(q) || (p.specialtyRu ?? '').toLowerCase().contains(q)))
+            (q.isEmpty || p.name.toLowerCase().contains(q) || (p.specialtyFor(lang) ?? '').toLowerCase().contains(q)))
           p,
     ];
   }
@@ -230,7 +254,7 @@ class _TeamScreenState extends State<TeamScreen> {
     if (l.isEmpty) {
       return [ZEmptyState(key: const Key('team-empty'), title: s['teamEmptyTitle'], message: s['teamEmptyBody'], actionLabel: s['addSpecialist'], onAction: _edit)];
     }
-    final v = _visible(l);
+    final v = _visible(l, s.lang);
     if (v.isEmpty) {
       return [Padding(padding: const EdgeInsets.all(ZSpace.xl), child: Center(child: Text(s['teamNoMatch'], key: const Key('team-no-match'))))];
     }
@@ -246,14 +270,13 @@ class _TeamScreenState extends State<TeamScreen> {
   Widget _card(Strings s, Specialist p) {
     final z = ZangarColors.of(context);
     final theme = Theme.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
     final stats = _stats[p.id];
-    final specialty = p.specialtyFor(lang);
+    final specialty = p.specialtyFor(s.lang);
     final (stKind, stLabel) = !p.active
         ? (ZStatusKind.neutral, s['teamStInactive'])
         : p.available
         ? (ZStatusKind.confirmed, s['teamStActive'])
-        : (ZStatusKind.pending, s['teamStBusy']);
+        : (ZStatusKind.pending, s['offShift']);
     final initials = p.name.trim().isEmpty ? '?' : p.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
     return Material(
       color: Colors.transparent,
