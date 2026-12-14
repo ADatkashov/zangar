@@ -270,6 +270,11 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_pro')")
     ProJobView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "complete"); }
 
+    /** B2: platform-mediated call to the booking's customer (masked name only, no phone numbers). */
+    @PostMapping("/pro/jobs/{id}/call")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    CallSessionView proRequestCall(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.requestProCall(jwt.getSubject(), id); }
+
     @GetMapping("/pro/me")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     ProMeView proMe(@AuthenticationPrincipal Jwt jwt) { return service.proMe(jwt.getSubject()); }

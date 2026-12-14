@@ -459,16 +459,29 @@ public class BookingService {
     public CallSessionView requestCall(String subject, UUID id) {
         UUID partner = partner(subject);
         PartnerBookingView view = repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
+        return openCallSession(partner, id, subject, view.customerName());
+    }
+
+    /** B2 from the specialist side: same mediated session, scoped to the specialist's own job. */
+    @Transactional
+    public CallSessionView requestProCall(String subject, UUID id) {
+        UUID specialistId = specialist(subject);
+        ProJobView view = repo.proJob(specialistId, id).orElseThrow(BookingService::notFound);
+        UUID partner = repo.partnerOfSpecialist(specialistId);
+        return openCallSession(partner, id, subject, view.customerName());
+    }
+
+    private CallSessionView openCallSession(UUID partner, UUID id, String initiatedBy, String customerName) {
         Instant now = clock.instant();
         var active = repo.activeCallSession(partner, id, now);
         if (active.isPresent()) {
             var s = active.get();
-            return new CallSessionView(s.id(), s.bookingId(), view.customerName(), s.status(), s.provider(),
+            return new CallSessionView(s.id(), s.bookingId(), customerName, s.status(), s.provider(),
                     BookingRepository.iso(s.expiresAt()));
         }
         Instant expires = now.plus(Duration.ofMinutes(10));
-        UUID sessionId = repo.insertCallSession(id, partner, subject, calls.mode(), expires);
-        return new CallSessionView(sessionId, id, view.customerName(), "requested", calls.mode(),
+        UUID sessionId = repo.insertCallSession(id, partner, initiatedBy, calls.mode(), expires);
+        return new CallSessionView(sessionId, id, customerName, "requested", calls.mode(),
                 BookingRepository.iso(expires.atOffset(java.time.ZoneOffset.UTC)));
     }
 

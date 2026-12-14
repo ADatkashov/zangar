@@ -50,7 +50,7 @@
 | 21 | Детали нового заказа | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | JobScreen assigned (существ.) | IMPLEMENTED | существующие | — |  |
 | 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IMPLEMENTED | — | — |  |
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | диалог decline (существ.) | IMPLEMENTED | существующие | — |  |
-| 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — |  |
+| 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. |
 | 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  |
 | 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IMPLEMENTED | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | кнопка маршрута/intent (частично существ.) | IN_PROGRESS | — | — |  |
@@ -60,7 +60,7 @@
 | 31 | Статус «На месте» | WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg | JobScreen arrived (существ.) | IMPLEMENTED | существующие | — |  |
 | 32 | Начало выполнения работ | WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg | диалог подтверждения start (новый) | IMPLEMENTED | — | — |  |
 | 33 | Статус «В работе» | WhatsApp Image 2026-12-12 at 22.22.32 (2).jpeg | JobScreen in_progress (существ.) | IMPLEMENTED | существующие | — |  |
-| 34 | Информация о клиенте и связь с ним | WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg | карточка клиента в JobScreen (новый, без телефона/имени) | IMPLEMENTED | — | — | Имя/телефон клиента не отдаются Pro по доменному правилу (нет consumer identity); остаются адрес и маршрут. |
+| 34 | Информация о клиенте и связь с ним | WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg | карточка клиента в JobScreen (новый, без телефона/имени) | IMPLEMENTED | POST /pro/jobs/{id}/call (API 1.50.0) | backend: ProWorkspaceApiTest.proCanRequestCallForOwnJobOnly | Телефон по-прежнему не экспонируется Pro (доменное правило); вместо номера — маскированное имя (B2) и call-through сессия `POST /pro/jobs/{id}/call` (mock на DEV). Кнопка чата из референса не построена: чат-контракта consumer↔Pro нет, треды — consumer↔Control. |
 | 35 | Возникла проблема при выполнении заказа | WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg | sheet проблемы POST /pro/jobs/{id}/problem (новый) | IMPLEMENTED | POST /pro/jobs/{id}/problem | backend: ProWorkspaceApiTest |  |
 | 36 | Запрос переноса даты и времени | WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg | sheet запроса переноса (новый) | IMPLEMENTED | POST /pro/jobs/{id}/reschedule-request | backend: ProWorkspaceApiTest |  |
 | 37 | Результат рассмотрения запроса на перенос | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | детали обращения поддержки (новый) | IMPLEMENTED | GET /pro/support-requests/{id} + сообщения | — |  |

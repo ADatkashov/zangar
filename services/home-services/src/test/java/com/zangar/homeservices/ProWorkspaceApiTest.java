@@ -1,5 +1,6 @@
 package com.zangar.homeservices;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -113,6 +114,28 @@ class ProWorkspaceApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/pro/availability").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
                 .content("{\"available\":true}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("specialist_deactivated"));
+    }
+
+    @Test void proCanRequestCallForOwnJobOnly() throws Exception {
+        Team t = team();
+        UUID id = assignedJob(t, 44, 10);
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookingId").value(id.toString()))
+                .andExpect(jsonPath("$.status").value("requested"))
+                .andExpect(jsonPath("$.mode").value("mock"));
+        // a still-valid session is reused, not duplicated
+        String first = body(mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk()).andReturn()).get("id").asString();
+        String again = body(mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk()).andReturn()).get("id").asString();
+        assertThat(again).isEqualTo(first);
+        // another specialist cannot open a call session on someone else's job; consumers are refused by role
+        Team other = team();
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(other.pro(), "pro")))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.client(), "consumer")))
+                .andExpect(status().isForbidden());
     }
 
     private static final String LINES = """
