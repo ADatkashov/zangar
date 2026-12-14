@@ -27,7 +27,7 @@
 
 | № | Экран | Референс | Route / UI state | Статус | API | Тесты | Ограничения |
 |---|---|---|---|---|---|---|---|
-| 1 | Splash Screen | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | SplashScreen (существ.) | IMPLEMENTED | существующие | — |  |
+| 1 | Splash Screen | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | SplashScreen (существ.) | IMPLEMENTED | существующие | — Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED (`design/verification/pro/ref01-splash.jpg`). |
 | 2 | Вход по номеру телефона | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | SignInScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 3 | Подтверждение шестизначного SMS-кода | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | phone_signin OTP 6 цифр (существ.) | IMPLEMENTED | существующие | — | В референсе 4 цифры — ошибка макета; используется серверная длина 6 (ADR-009). |
 | 4 | Регистрация профиля мастера | — | состояние sign-in (аккаунт создаётся Keycloak) | IMPLEMENTED | существующие | — | Аккаунт создаёт Keycloak при первом входе; отдельного экрана регистрации в Identity нет. |
@@ -42,7 +42,7 @@
 | 13 | Мастер недоступен для новых заказов | WhatsApp Image 2026-12-12 at 22.22.29.jpeg | state доступности Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 14 | Новый назначенный заказ — уведомление | WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg | баннер нового заказа Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 15 | Центр уведомлений | WhatsApp Image 2026-12-12 at 22.22.29 (3).jpeg | NotificationsScreen route из шапки (существ. view) | IMPLEMENTED | GET /pro/notifications | — |  |
-| 16 | Все заказы | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | Tab Заказы сегмент Все (новый) | IMPLEMENTED | GET /pro/jobs | — |  |
+| 16 | Все заказы | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | Tab Заказы сегмент Все (новый) | IMPLEMENTED | GET /pro/jobs | — Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED (`design/verification/pro/ref16-orders.jpg`); refs 17/18/19 card variants DESIGN_IN_PROGRESS. |
 | 17 | Новые назначенные заказы | WhatsApp Image 2026-12-12 at 22.22.31.jpeg | сегмент Новые (новый) | IMPLEMENTED | — | — |  |
 | 18 | Активные заказы | WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg | сегмент Активные (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
 | 19 | История заказов | WhatsApp Image 2026-12-12 at 22.22.31 (1).jpeg | сегмент История (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
@@ -50,7 +50,7 @@
 | 21 | Детали нового заказа | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | JobScreen assigned (существ.) | IMPLEMENTED | существующие | — |  |
 | 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IMPLEMENTED | — | — |  |
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | диалог decline (существ.) | IMPLEMENTED | существующие | — |  |
-| 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. |
+| 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED top part (`design/verification/pro/ref24-job.jpg`). |
 | 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  |
 | 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IMPLEMENTED | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | JobMapScreen: карта + маршрут SDK + чип расстояния + карточка заказа + «Начать маршрут» | IMPLEMENTED (DESIGN_LOCAL_VERIFIED) | device GPS + KUNDE Maps routing | workspace_test | Кнопка «слои» не воспроизведена (в SDK нет слоёв); маркер назначения — нативный круг SDK, а не пин-дом. См. design/verification/VISUAL_MATRIX.md |

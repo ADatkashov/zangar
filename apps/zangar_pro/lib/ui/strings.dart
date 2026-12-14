@@ -59,7 +59,7 @@ class Strings {
       'supportBody': 'По вопросам заказов и привязки аккаунта обратитесь к администратору вашей компании. Чат поддержки пока не подключён.',
       'environment': 'Окружение',
       'appName': 'ZANGAR Pro',
-      'signInTitle': 'Вход для мастеров',
+      'signInTitle': 'Вход в аккаунт',
       'signInBody':
           'Войдите аккаунтом мастера, чтобы видеть назначенные заказы.',
       'signIn': 'Войти',
@@ -446,7 +446,7 @@ class Strings {
       'supportBody': 'Тапсырыс және аккаунтты байланыстыру мәселелері бойынша компания әкімшісіне хабарласыңыз. Қолдау чаты әзірге қосылмаған.',
       'environment': 'Орта',
       'appName': 'ZANGAR Pro',
-      'signInTitle': 'Шеберлерге арналған кіру',
+      'signInTitle': 'Аккаунтқа кіру',
       'signInBody':
           'Тағайындалған тапсырыстарды көру үшін шебер аккаунтымен кіріңіз.',
       'signIn': 'Кіру',
@@ -833,7 +833,7 @@ class Strings {
       'supportBody': 'For questions about jobs or account linking, contact your company administrator. Support chat is not connected yet.',
       'environment': 'Environment',
       'appName': 'ZANGAR Pro',
-      'signInTitle': 'Sign in for specialists',
+      'signInTitle': 'Sign in to your account',
       'signInBody':
           'Sign in with your specialist account to see assigned jobs.',
       'signIn': 'Sign in',
