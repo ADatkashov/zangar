@@ -122,10 +122,13 @@ void main() {
       await t.pumpAndSettle();
       await tab(t, 'tab-schedule');
     });
-    await captureScreen(t, 'pro66', shell(api), settle: (t) async {
+    Future<void> toProfile(WidgetTester t) async {
       await t.pumpAndSettle();
       await tab(t, 'tab-profile');
-    });
+    }
+    await captureScreen(t, 'pro66', shell(api), settle: toProfile);
+    await captureScreen(t, 'pro66_dark', shell(api), mode: ThemeMode.dark, settle: toProfile);
+    await captureScreen(t, 'pro66_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: toProfile);
   });
 
   testWidgets('capture orders segments', skip: !shotsEnabled, (t) async {
