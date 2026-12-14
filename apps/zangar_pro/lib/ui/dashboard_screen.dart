@@ -269,14 +269,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           ..sort((a, b) => a.slot.compareTo(b.slot));
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final initials = me.name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
     final heading = TextStyle(
       fontFamily: 'Manrope',
       fontWeight: FontWeight.w800,
@@ -300,20 +292,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // No licensed/real photo exists for a master (no photo API): initials avatar, same 97dp circle.
+                // No licensed/real photo exists for a master (no photo API, no fake people): neutral silhouette, same 97dp circle.
                 Container(
                   width: MediaQuery.sizeOf(context).width < 360 ? 64 : 97,
                   height: MediaQuery.sizeOf(context).width < 360 ? 64 : 97,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(dark),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    initials.isEmpty ? 'Z' : initials,
-                    textScaler: TextScaler.noScaling,
-                    style: heading.copyWith(color: z.primary, fontSize: 32),
-                  ),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(shape: BoxShape.circle),
+                  child: const ProAvatarSilhouette(),
                 ),
                 const SizedBox(width: 15),
                 Expanded(

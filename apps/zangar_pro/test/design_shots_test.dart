@@ -8,7 +8,9 @@ import 'package:zangar_pro/ui/estimate_line_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
+import 'package:zangar_design/zangar_design.dart' show Feed, FeedItem;
 import 'package:zangar_pro/ui/availability_screen.dart';
+import 'package:zangar_pro/ui/notifications_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 
 import 'support/shot.dart';
@@ -123,10 +125,13 @@ void main() {
       await t.pumpAndSettle();
       await tab(t, 'tab-schedule');
     });
-    await captureScreen(t, 'pro66', shell(api), settle: (t) async {
+    Future<void> toProfile(WidgetTester t) async {
       await t.pumpAndSettle();
       await tab(t, 'tab-profile');
-    });
+    }
+    await captureScreen(t, 'pro66', shell(api), settle: toProfile);
+    await captureScreen(t, 'pro66_dark', shell(api), mode: ThemeMode.dark, settle: toProfile);
+    await captureScreen(t, 'pro66_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: toProfile);
   });
 
   testWidgets('capture orders segments', skip: !shotsEnabled, (t) async {
@@ -209,6 +214,22 @@ void main() {
       await captureScreen(t, '${name}_dark', shell(data()), mode: ThemeMode.dark, settle: go);
       await captureScreen(t, '${name}_320', shell(data()), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: go);
     }
+  });
+
+  testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    FeedItem item(int id, String action, String title, DateTime at, {bool read = false}) =>
+        FeedItem(id: id, bookingId: 'b$id', serviceTitle: title, action: action, status: 'x', at: at, read: read);
+    DateTime at(int d, int h, int m) => DateTime(now.year, now.month, now.day - d, h, m);
+    final feed = Feed(unread: 2, items: [
+      item(1, 'assign', 'Ремонт сантехники', at(0, 14, 32)),
+      item(2, 'reschedule', 'Установка розетки', at(0, 12, 18)),
+      item(3, 'accept', 'Замена смесителя', at(0, 10, 0), read: true),
+      item(4, 'complete', 'Прочистка канализации', at(1, 18, 47), read: true),
+      item(5, 'review', 'Ремонт унитаза', at(1, 11, 6), read: true),
+    ]);
+    await trio(t, 'pro15', () => ProNotificationsScreen(load: () async => feed, markRead: () async {}));
+    await trio(t, 'pro84', () => ProNotificationsScreen(load: () async => const Feed(unread: 0, items: []), markRead: () async {}));
   });
 
   testWidgets('capture job screens', skip: !shotsEnabled, (t) async {

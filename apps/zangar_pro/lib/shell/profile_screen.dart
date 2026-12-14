@@ -1,3 +1,5 @@
+import '../ui/pro_chrome.dart';
+import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -73,22 +75,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _openNotifications() async {
-    final s = Strings.of(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(s['notificationsTitle'])),
-          body: NotificationsView(
-            load: widget.api.notifications,
-            markRead: widget.api.markNotificationsRead,
-            title: s['notificationsTitle'],
-            describe: (n) => describeFeedItem(n, (k) => s[k]),
-            formatWhen: (t) => formatWhen(s.lang, t),
-            emptyTitle: s['notificationsEmptyTitle'],
-            emptyBody: s['notificationsEmptyBody'],
-            failedText: s['notificationsFailed'],
-            retryLabel: s['retry'],
-          ),
+        builder: (_) => ProNotificationsScreen(
+          load: widget.api.notifications,
+          markRead: widget.api.markNotificationsRead,
         ),
       ),
     );
@@ -350,7 +341,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Emerald identity band (ref 66): centered title, avatar, name, specialty, rating pill.
   Widget _headerBand(Strings s, ProMe? me) {
     final t = Theme.of(context).textTheme;
-    final initials = (me?.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join()) ?? '';
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -362,26 +352,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.lg),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, 2, ZSpace.md, ZSpace.md),
           child: Column(
             children: [
               Text(
                 s['tabProfile'],
                 textAlign: TextAlign.center,
-                style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3),
               ),
-              const SizedBox(height: ZSpace.md),
+              const SizedBox(height: 10),
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 34,
-                    backgroundColor: Colors.white,
-                    child: Text(
-                      initials.isEmpty ? 'Z' : initials,
-                      style: const TextStyle(color: Color(0xFF047857), fontSize: 22, fontWeight: FontWeight.w800),
+                  // No licensed photo exists (no photo API, no fake people): a neutral silhouette in the ring of the mock.
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFFE3F6EB),
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                    child: ClipOval(
+                      child: const ProAvatarSilhouette(),
                     ),
                   ),
-                  const SizedBox(width: ZSpace.md),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,7 +386,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           key: const Key('account'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                          style: const TextStyle(fontFamily: 'Manrope', fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white, height: 1.25),
                         ),
                         Text(
                           me?.specialtyFor(s.lang) ?? me?.partnerName ?? s['signedInBody'],
@@ -462,6 +457,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ),
                   ),
+                  if (me != null)
+                    IconButton(
+                      key: const Key('profile-header-open'),
+                      tooltip: s['myData'],
+                      onPressed: () => _push(_MyDataScreen(api: widget.api)),
+                      icon: const Icon(Icons.chevron_right, color: Colors.white, size: 28),
+                    ),
                 ],
               ),
             ],
@@ -514,17 +516,24 @@ class _MenuCard extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ZCard(
-    padding: EdgeInsets.zero,
-    child: Column(
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const Divider(height: 1),
-          children[i],
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Material(
+      color: z.card,
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 54, endIndent: 14, color: z.outline.withValues(alpha: 0.6)),
+            children[i],
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _MenuRow extends StatelessWidget {
@@ -547,36 +556,46 @@ class _MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
-    return ListTile(
-      leading: Icon(icon, color: const Color(0xFF047857)),
-      title: Text(label, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 190),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (pill != null) Flexible(fit: FlexFit.loose, child: pill!),
-            if (pill != null && value != null) const SizedBox(width: ZSpace.xs),
-            if (value != null)
-              Flexible(
-                fit: FlexFit.loose,
-                child: Text(
-                  value!,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodyMedium?.copyWith(color: z.muted),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 28),
+          child: Row(
+            children: [
+              Icon(icon, color: const Color(0xFF047857), size: 25),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: z.ink, height: 1.25)),
+                    if (subtitle != null)
+                      Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: z.muted, height: 1.2)),
+                  ],
                 ),
               ),
-            if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
-          ],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (pill != null) Flexible(fit: FlexFit.loose, child: pill!),
+                    if (pill != null && value != null) const SizedBox(width: ZSpace.xs),
+                    if (value != null)
+                      Flexible(
+                        fit: FlexFit.loose,
+                        child: Text(value!, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: z.muted)),
+                      ),
+                    if (onTap != null) Icon(Icons.chevron_right, color: z.ink.withValues(alpha: 0.6), size: 24),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      onTap: onTap,
     );
   }
 }
