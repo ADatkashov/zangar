@@ -34,7 +34,8 @@ public final class OrderDtos {
     public record OrderCard(UUID id, String orderNumber, String status, String tab, UUID serviceId, String serviceTitle, String category,
                             String imageUrl, String slot, String slotEnd, String street, String apartment, String priceType,
                             Integer priceFrom, String currency, Integer finalPrice, String createdAt, String completedAt,
-                            String cancelledAt, String cancelReason, String masterName, ReviewBrief review, List<Stage> stages) {}
+                            String cancelledAt, String cancelReason, String masterName, ReviewBrief review, List<Stage> stages,
+                            String decisionDeadline, boolean autoDeclined) {}
 
     public record OrderCounts(int active, int completed, int cancelled) {}
 

@@ -24,6 +24,8 @@ class FakeOrder {
     this.estimateLines = const [],
     this.confirmed = false,
     this.disputeOpen = false,
+    this.decisionDeadline,
+    this.autoDeclined = false,
   })  : slot = slot ?? DateTime(2026, 12, 7, 14),
         events = events ?? ['create'];
   final String id;
@@ -41,6 +43,8 @@ class FakeOrder {
   List<EstimateLineData> estimateLines;
   bool confirmed;
   bool disputeOpen;
+  DateTime? decisionDeadline;
+  bool autoDeclined;
 }
 
 BookingStatus _s(String s) => orderStatus(s);
@@ -117,6 +121,8 @@ class FakeOrdersApi implements OrdersApi {
         masterName: o.master,
         review: o.review == null ? null : OrderReviewBrief(o.review!.rating, o.review!.published),
         stages: _stages(o.status),
+        decisionDeadline: o.decisionDeadline,
+        autoDeclined: o.autoDeclined,
       );
 
   @override
@@ -191,11 +197,11 @@ class FakeOrdersApi implements OrdersApi {
   }
 
   @override
-  Future<void> cancelOrder(String id, {String? reason}) async {
+  Future<void> cancelOrder(String id, {String? reason, String? category}) async {
     if (actionError != null) throw actionError!;
     final o = _one(id);
     if (!{BookingStatus.pending, BookingStatus.confirmed, BookingStatus.assigned, BookingStatus.accepted}.contains(o.status)) throw const BookingApiException(409, 'invalid_state');
-    cancels.add('$id:${reason ?? ''}');
+    cancels.add(category == null ? '$id:${reason ?? ''}' : '$id:${reason ?? ''}:$category');
     o.status = BookingStatus.cancelled;
     o.cancelReason = reason == null || reason.trim().isEmpty ? null : reason.trim();
     o.events.add('cancel');

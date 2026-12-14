@@ -108,9 +108,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _cancel(OrderDetailData d) async {
     final s = Strings.of(context);
     final api = OrdersScope.of(context).api;
-    final reason = await showCancelSheet(context);
-    if (reason == null || !mounted) return;
-    final err = await _ctl!.act(() => api.cancelOrder(d.card.id, reason: reason));
+    final choice = await showCancelSheet(context);
+    if (choice == null || !mounted) return;
+    final err = await _ctl!.act(() => api.cancelOrder(d.card.id, reason: choice.reason, category: choice.category));
     if (!mounted) return;
     if (err != null) {
       _report(err);

@@ -53,6 +53,8 @@ class OrdersApiTest extends IntegrationBase {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    @Autowired com.zangar.homeservices.booking.BookingService bookings;
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 
@@ -498,5 +500,31 @@ class OrdersApiTest extends IntegrationBase {
                 .content("{\"outcome\":\"resolved\",\"resolution\":\"Мастер устранит\"}")).andExpect(status().isOk());
         mvc.perform(post(base + "/photos").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
                 .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isConflict());
+    }
+
+    @Test void pendingCardCarriesDecisionDeadlineAndAutoDeclinedAfterExpiry() throws Exception {
+        String biz = business();
+        UUID offer = offer(biz, "Дедлайн " + uid());
+        String client = "c-" + uid();
+        JsonNode created = order(client, offer, 6, 9);
+        String id = created.get("id").asString();
+        JsonNode item = null;
+        for (JsonNode it : list(client, "?tab=active").get("items")) {
+            if (id.equals(it.get("id").asString())) item = it;
+        }
+        assertThat(item).as("pending card found").isNotNull();
+        assertThat(item.get("decisionDeadline").isNull()).isFalse();
+        assertThat(item.get("autoDeclined").asBoolean()).isFalse();
+        jdbc.sql("UPDATE booking_request SET decision_deadline_at = now() - interval '1 minute' WHERE id = :id")
+                .param("id", UUID.fromString(id)).update();
+        bookings.expireDueDecisions();
+        JsonNode cancelledItem = null;
+        for (JsonNode it : list(client, "?tab=cancelled").get("items")) {
+            if (id.equals(it.get("id").asString())) cancelledItem = it;
+        }
+        assertThat(cancelledItem).as("cancelled card found").isNotNull();
+        assertThat(cancelledItem.get("status").asString()).isEqualTo("declined");
+        assertThat(cancelledItem.get("autoDeclined").asBoolean()).isTrue();
+        assertThat(cancelledItem.get("decisionDeadline").isNull()).isTrue();
     }
 }

@@ -60,8 +60,12 @@ Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions
       );
     });
 
-/// Asks for an optional reason and confirms. Returns null when the user keeps the order, else the reason ('' when none).
-Future<String?> showCancelSheet(BuildContext context) => _sheet<String>(context, (context) => const _CancelSheet());
+/// Structured cancellation categories the partner may see (B5 server taxonomy).
+const cancelCategories = ['changed_plans', 'wrong_time_or_address', 'price', 'specialist_request', 'no_longer_needed', 'other'];
+
+/// Asks for an optional category + reason and confirms. Returns null when the user keeps the order.
+Future<({String reason, String? category})?> showCancelSheet(BuildContext context) =>
+    _sheet<({String reason, String? category})>(context, (context) => const _CancelSheet());
 
 class _CancelSheet extends StatefulWidget {
   const _CancelSheet();
@@ -71,6 +75,7 @@ class _CancelSheet extends StatefulWidget {
 
 class _CancelSheetState extends State<_CancelSheet> {
   final _reason = TextEditingController();
+  String? _category;
   @override
   void dispose() {
     _reason.dispose();
@@ -92,6 +97,16 @@ class _CancelSheetState extends State<_CancelSheet> {
           SizedBox(height: u(26)),
           Text(s['orCancelReason'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink)),
           SizedBox(height: u(10)),
+          Wrap(spacing: u(12), runSpacing: u(12), children: [
+            for (final code in cancelCategories)
+              ChoiceChip(
+                key: Key('cancel-category-$code'),
+                label: Text(s['orCancelCategory_$code'], style: zHomeText(size: u(26), color: c.ink)),
+                selected: _category == code,
+                onSelected: (v) => setState(() => _category = v ? code : null),
+              ),
+          ]),
+          SizedBox(height: u(16)),
           TextField(
             key: const Key('cancel-reason'),
             controller: _reason,
@@ -108,7 +123,7 @@ class _CancelSheetState extends State<_CancelSheet> {
           Center(
             child: TextButton(
               key: const Key('cancel-confirm'),
-              onPressed: () => Navigator.of(context).pop(_reason.text.trim()),
+              onPressed: () => Navigator.of(context).pop((reason: _reason.text.trim(), category: _category)),
               child: Text(s['orCancelConfirm'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: const Color(0xFFD93A3A))),
             ),
           ),

@@ -26,6 +26,8 @@ class Job {
     required this.version,
     this.latitude,
     this.longitude,
+    this.customerName,
+    this.cancelReasonCategory,
   });
 
   final String id;
@@ -43,6 +45,12 @@ class Job {
   /// exact point, not a text search).
   final double? latitude;
   final double? longitude;
+
+  /// Masked customer display name (B2: first name + surname initial), null when unset.
+  final String? customerName;
+
+  /// Structured cancellation category (B5); the consumer free text never reaches Pro.
+  final String? cancelReasonCategory;
 
   bool get hasMapPoint => latitude != null && longitude != null;
 

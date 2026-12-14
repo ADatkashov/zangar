@@ -38,7 +38,8 @@ class OrdersRepository {
                int slotMinutes, String street, String apartment, String priceType, Integer priceFrom, String currency, int approvedTotal,
                int approvedCount, OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt, String cancelReason,
                int version, UUID specialistId, String specialistName, Integer reviewRating, Boolean reviewPublished, String note, boolean urgent,
-               boolean materialsNeeded, String entrance, String floor, String addressComment, OffsetDateTime sortKey) {}
+               boolean materialsNeeded, String entrance, String floor, String addressComment, OffsetDateTime sortKey,
+               OffsetDateTime decisionDeadline, boolean autoDeclined) {}
 
     private static String select(String l) {
         return """
@@ -54,7 +55,9 @@ class OrdersRepository {
                        (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status IN ('cancelled', 'declined') ORDER BY ev.id DESC LIMIT 1) AS cancelled_at,
                        (SELECT ev.detail FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'cancel' AND ev.actor_role = 'consumer' AND ev.to_status = 'cancelled' ORDER BY ev.id DESC LIMIT 1) AS cancel_reason,
                        b.version, b.specialist_id, sp.name AS specialist_name, r.rating, r.published,
-                       b.note, b.urgent, b.materials_needed, b.entrance, b.floor, b.address_comment, b.created_at AS sort_key
+                       b.note, b.urgent, b.materials_needed, b.entrance, b.floor, b.address_comment, b.created_at AS sort_key,
+                       b.decision_deadline_at,
+                       EXISTS (SELECT 1 FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'auto_decline') AS auto_declined
                 FROM booking_request b
                 JOIN service_offer o ON o.id = b.offer_id
                 LEFT JOIN service_category c ON c.id = o.category_id
@@ -71,7 +74,8 @@ class OrdersRepository {
                 rs.getObject("cancelled_at", OffsetDateTime.class), rs.getString("cancel_reason"), rs.getInt("version"),
                 rs.getObject("specialist_id", UUID.class), rs.getString("specialist_name"), (Integer) rs.getObject("rating"),
                 (Boolean) rs.getObject("published"), rs.getString("note"), rs.getBoolean("urgent"), rs.getBoolean("materials_needed"),
-                rs.getString("entrance"), rs.getString("floor"), rs.getString("address_comment"), rs.getObject("sort_key", OffsetDateTime.class));
+                rs.getString("entrance"), rs.getString("floor"), rs.getString("address_comment"), rs.getObject("sort_key", OffsetDateTime.class),
+                rs.getObject("decision_deadline_at", OffsetDateTime.class), rs.getBoolean("auto_declined"));
     }
 
     /** Escapes LIKE wildcards of a user's search text. */

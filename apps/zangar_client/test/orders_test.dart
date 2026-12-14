@@ -340,6 +340,29 @@ void main() {
       expect(find.byKey(const Key('history-manage')), findsNothing); // the server no longer allows it
     });
 
+    testWidgets('pending card shows the decision countdown; auto-declined card explains itself', (t) async {
+      final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: DateTime.now().add(const Duration(minutes: 24)));
+      final expired = FakeOrder('dl2', number: 'ZG-8', status: BookingStatus.declined, autoDeclined: true);
+      await openOrders(t, [pending, expired]);
+      expect(find.textContaining('Остаётся 2'), findsWidgets); // ~24 minutes left at pump time
+      await tapKey(t, 'orders-tab-cancelled');
+      expect(find.byKey(const Key('order-auto-declined')), findsOneWidget);
+      expect(find.textContaining('автоматически отклонён'), findsWidgets);
+    });
+
+    testWidgets('cancel sheet sends the picked category with the reason', (t) async {
+      final api = await openOrders(t, [FakeOrder('k9', number: 'ZG-9')]);
+      await openHistory(t, 'k9');
+      await tapKey(t, 'history-manage');
+      await tapKey(t, 'manage-cancel');
+      await t.tap(find.byKey(const Key('cancel-category-price')));
+      await pause(t);
+      await t.enterText(find.byKey(const Key('cancel-reason')), 'Дорого');
+      await t.tap(find.byKey(const Key('cancel-confirm')));
+      await pause(t);
+      expect(api.cancels, ['k9:Дорого:price']);
+    });
+
     testWidgets('"Оставить заказ" sends nothing', (t) async {
       final api = await openOrders(t, [FakeOrder('k2')]);
       await openHistory(t, 'k2');

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.48.0
+  version: 1.49.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3428,6 +3428,8 @@ components:
         masterName: {type: [string, "null"]}
         review: {oneOf: [{$ref: '#/components/schemas/ReviewBrief'}, {type: "null"}]}
         stages: {type: array, items: {$ref: '#/components/schemas/OrderStage'}, description: "Empty for cancelled and declined orders."}
+        decisionDeadline: {type: [string, "null"], format: date-time, description: "Server decision deadline while pending (creation + 30 minutes); null otherwise"}
+        autoDeclined: {type: boolean, description: "True when the system auto-declined this order past its decision deadline"}
     OrderCounts:
       type: object
       required: [active, completed, cancelled]
