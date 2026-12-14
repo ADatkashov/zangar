@@ -1,0 +1,243 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+/// Pro design-reference palette (owner JPEGs in design/home-services/pro). App-local on purpose:
+/// shared tokens and the other apps keep their themes.
+class ProPalette {
+  const ProPalette._();
+
+  static const emerald = Color(0xFF047857);
+  static const emeraldBright = Color(0xFF0A8A5C);
+  static const tileLight = Color(0xFFE7F4EA);
+  static const tileDark = Color(0xFF173325);
+  static const navIndicatorLight = Color(0xFFD7F2E1);
+  static const navIndicatorDark = Color(0xFF14412E);
+  static const switchTrack = Color(0xFF41C95A);
+  static const badgeRed = Color(0xFFFF3B30);
+
+  static Color tile(bool dark) => dark ? tileDark : tileLight;
+}
+
+/// The Pro brand mark of the references: four rounded squares in a diamond, emerald gradient.
+class ProBrandMark extends StatelessWidget {
+  const ProBrandMark({super.key, this.size = 36});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'ZANGAR',
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _MarkPainter()),
+    ),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final cell = s * 0.36;
+    final r = Radius.circular(cell * 0.38);
+    final paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF22B573), Color(0xFF0E9A63)],
+      ).createShader(Offset.zero & size);
+    final c = s / 2;
+    for (final o in [
+      Offset(c, cell / 2),
+      Offset(c, s - cell / 2),
+      Offset(cell / 2, c),
+      Offset(s - cell / 2, c),
+    ]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: o, width: cell, height: cell),
+          r,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
+}
+
+/// ZANGAR wordmark + PRO pill next to the mark (header of every tab).
+class ProBrandRow extends StatelessWidget {
+  const ProBrandRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const ProBrandMark(size: 36),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            'ZANGAR',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.1,
+              color: ink,
+              height: 1.1,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+          decoration: BoxDecoration(
+            color: ProPalette.emerald,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Text(
+            'PRO',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Manrope',
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.4,
+              height: 1.25,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ProNavItem {
+  const ProNavItem({
+    required this.itemKey,
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+  final Key itemKey;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+/// Bottom navigation of the references: white bar, the selected tab is a rounded pastel pill
+/// around icon + label, bold emerald label. Exactly the items it is given (Pro: four).
+class ProBottomNav extends StatelessWidget {
+  const ProBottomNav({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+  });
+  final List<ProNavItem> items;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final z = ZangarColors.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Material(
+        color: z.card,
+        elevation: 0,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: z.outline.withValues(alpha: 0.35),
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: Semantics(
+                        selected: i == selected,
+                        button: true,
+                        label: items[i].label,
+                        child: ExcludeSemantics(
+                          child: InkWell(
+                            key: items[i].itemKey,
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => onSelected(i),
+                            child: Container(
+                              constraints: BoxConstraints(
+                                minHeight: 60 + (scale - 1).clamp(0, 1) * 16,
+                              ),
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6,
+                                horizontal: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: i == selected
+                                    ? (dark
+                                          ? ProPalette.navIndicatorDark
+                                          : ProPalette.navIndicatorLight)
+                                    : null,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    i == selected
+                                        ? items[i].selectedIcon
+                                        : items[i].icon,
+                                    size: 30,
+                                    color: i == selected ? z.primary : z.ink,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    items[i].label,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      height: 1.15,
+                                      fontWeight: i == selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: i == selected ? z.primary : z.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

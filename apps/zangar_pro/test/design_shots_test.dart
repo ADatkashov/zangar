@@ -5,6 +5,10 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 
 import 'support/shot.dart';
+import 'ui_test.dart' as ui show FakeApi, job;
+import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/shell/pro_shell.dart';
+import 'package:zangar_pro/shell/splash.dart';
 
 /// Neutral stand-in for the native map (the real MapLibre view cannot render
 /// in a headless test). Used only by design captures.
@@ -63,5 +67,26 @@ void main() {
             CustomPaint(painter: _FakeMapPainter()),
       ),
     );
+  });
+
+  ProShell shell(ui.FakeApi api) => ProShell(api: api, settings: AppSettings(), onSignOut: () {});
+
+  testWidgets('capture pro 1 splash', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'pro01', const SplashScreen(), settle: (t) => t.pump(const Duration(milliseconds: 300)));
+  });
+
+  testWidgets('capture pro 10 home', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    final api = ui.FakeApi([
+      ui.job(JobStatus.assigned, id: 'a', slot: DateTime(now.year, now.month, now.day, 14), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.assigned, id: 'b', slot: DateTime(now.year, now.month, now.day, 15)),
+      ui.job(JobStatus.assigned, id: 'c', slot: DateTime(now.year, now.month, now.day, 17)),
+      ui.job(JobStatus.inProgress, id: 'd', slot: DateTime(now.year, now.month, now.day, 16)),
+      ui.job(JobStatus.completed, id: 'e', slot: DateTime(now.year, now.month, now.day, 8)),
+      ui.job(JobStatus.completed, id: 'f', slot: DateTime(now.year, now.month, now.day, 7)),
+    ]);
+    await captureScreen(t, 'pro10', shell(api));
+    await captureScreen(t, 'pro10_dark', shell(api), mode: ThemeMode.dark);
+    await captureScreen(t, 'pro10_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
   });
 }
