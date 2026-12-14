@@ -1,5 +1,9 @@
 # Next task
 
+## PIXEL-PERFECT DESIGN AUDIT (owner requirement 2026-12-14) — read first
+
+The owner reassigned development to Claude Code because the shipped screens drift from the reference JPEGs. **Functional statuses do not prove visual conformance.** Source of truth = original JPEGs in `design/home-services/{client,business,pro}`. Process, local capture harness (`apps/zangar_pro/test/support/shot.dart`, `scripts/design_compare.py`, Flutter 3.50.1 installable locally, no emulator needed) and the visual matrix: `design/verification/VISUAL_MATRIX.md`. Reference canvas = 1024×1536 px = 512×768 dp @2x. Done: Pro ref 27 (DESIGN_LOCAL_VERIFIED). Next: audit every reference against a headless capture, starting with the priority screens in the owner brief (Client splash/home/catalog/checkout/orders/profile; Business splash/auth/home/orders/service wizard/team/calendar; Pro splash/auth/home/job/schedule/profile), then W2–W10 below.
+
 ## Active claims (parallel agents, updated 2026-12-12)
 
 One agent = one lane = one folder set. Claim a lane before starting; release it in the handoff when the PR is merged. Two agents must never work the same lane, and the shared files below have exactly one writer at a time.
