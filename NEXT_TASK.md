@@ -5,6 +5,7 @@
 - Merged after the wave plan below: W1 #378, Pro #380, Business W2 and W5 #379. Repeat visual checks, including all five wizard states. W3 and W4 are separate backend workstreams. W6–W10 remain open pending evidence.
 - Claude's #381 (Business team), #382 (Client foundation), #383 (Pro job states) were drafts at takeover. Review each current head before squash. Preserve the additional Client welcome commit 893008d on claude/client-design-auth-1797264570 when integrating #382.
 - Original JPEG inventory decoded 51 Client + 68 Business + 95 Pro files on 65087c7. Four comparator tests passed locally. See design/verification/VISUAL_MATRIX.md for per-file geometry. No visual or DEV status raised by this inventory.
+- Reference index audit after #384. Contact sheets reviewed across all three apps. Corrected Business filenames (including 28, 33–42 and 47–51) and Pro intake #056, #057, #063. Client ref 50 is a summary sheet. Render comparisons still required.
 - Next capture Business statistics ref 52 on the old screen and compare the W3 replacement at the same geometry. Single-order DEV E2E and final four APKs outstanding.
 
 ## PIXEL-PERFECT DESIGN AUDIT (owner requirement 2026-12-14) — read first
