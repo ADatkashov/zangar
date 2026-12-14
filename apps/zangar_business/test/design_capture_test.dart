@@ -9,6 +9,7 @@ import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
@@ -83,6 +84,13 @@ void main() {
       inactive: 1,
     );
     await captureScreen(t, 'team_stats', TeamStatsScreen(api: a, now: DateTime(2026, 12, 16)));
+  });
+
+  testWidgets('capture employee', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    a.statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 342, activeOrders: 2, publishedReviews: 126, ratingAvg: 4.9);
+    final sp = (await a.specialists()).first;
+    await captureScreen(t, 'employee', EmployeeScreen(api: a, specialist: sp));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {
