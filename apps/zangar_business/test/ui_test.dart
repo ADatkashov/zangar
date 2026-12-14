@@ -376,7 +376,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-confirm')), findsOneWidget);
     api.orders = [];
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     expect(find.text('Новых заявок нет'), findsOneWidget);
 
@@ -412,7 +412,7 @@ void main() {
     await t.drag(find.byType(ListView), const Offset(0, 3000));
     await t.pumpAndSettle();
     expect(find.text('Не на смене'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     api.updateError = const OrdersApiException(409, 'has_live_jobs');
     await t.tap(find.byKey(const Key('specialist-sp2')));
@@ -649,7 +649,7 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('decline:o1:overloaded:Все заняты'));
     expect(find.text('Отклонена'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('order-o2')));
     await t.pumpAndSettle();
@@ -714,7 +714,7 @@ void main() {
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
       final assign = find.byKey(const Key('action-assign'));
-      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')), findsOneWidget);
       await t.scrollUntilVisible(assign, 100);
       await t.ensureVisible(assign);
       await t.pumpAndSettle();
@@ -724,7 +724,7 @@ void main() {
       expect(t.takeException(), isNull);
       await t.tap(find.byKey(const Key('pick-cancel')));
       await t.pumpAndSettle();
-      await t.tap(find.byType(BackButton));
+      await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('tab-team')));
       await t.pumpAndSettle();

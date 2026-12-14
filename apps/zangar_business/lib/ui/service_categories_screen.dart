@@ -1,3 +1,4 @@
+import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -86,7 +87,7 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: BizAppBar(
         title: Text(s['svcCategories']),
         actions: [IconButton(key: const Key('refresh-categories'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh))],
       ),
@@ -220,7 +221,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: BizAppBar(
         title: Text(s['svcTitle']),
         actions: [IconButton(key: const Key('refresh-category-services'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh))],
       ),

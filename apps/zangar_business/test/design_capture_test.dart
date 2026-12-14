@@ -2,9 +2,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/services/services_api.dart';
+import 'package:zangar_business/shell/app_settings.dart';
+import 'package:zangar_business/shell/company_profile.dart';
+import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_business/ui/incoming_order_screen.dart';
+import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
+import 'package:zangar_business/ui/today_screen.dart';
 
 import 'services_test.dart' show FakeServices;
 import 'support/shot.dart';
@@ -47,6 +53,44 @@ void main() {
       });
     });
   }
+
+  testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final o = Order(id: 'o9', status: OrderStatus.assigned, serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 15), street: 'Алматы, ул. Абая, 150', apartment: '32', note: 'Старый смеситель течёт, нужно заменить на новый.', version: 2, specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'FIXED', priceFrom: 18000, currency: 'KZT', customerName: 'Ануар М.');
+    await captureScreen(t, 'order_detail', OrderScreen(order: o, api: a));
+  });
+
+  testWidgets('capture incoming order', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    await captureScreen(t, 'order_incoming', IncomingOrderScreen(order: (await a.list())[0], api: a));
+  });
+
+  testWidgets('capture today', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'today', TodayScreen(api: _api(), now: DateTime(2026, 12, 14, 12)));
+  });
+
+  testWidgets('capture company hub', skip: !shotsEnabled, (t) async {
+    final screen = ProfileScreen(
+      settings: AppSettings(),
+      onSignOut: () {},
+      onOpenNotifications: () {},
+      onOpenReviews: () {},
+      onOpenDisputes: () {},
+      onEditCompany: (_) async => false,
+      companyLoader: (_) async => const CompanyProfile(
+        tradeName: 'ZANGAR Services',
+        legalName: 'ТОО «ZANGAR Services»',
+        sector: 'Бытовые услуги',
+        description: 'Сантехника, электрика, ремонт',
+        city: 'Алматы',
+        phone: '+7 701 123 45 67',
+        address: 'г. Алматы, ул. Толе би, 123',
+        status: 'ACTIVE',
+      ),
+      scheduleLoader: () async => [for (var d = 1; d <= 6; d++) WorkDay(weekday: d, start: '09:00', end: '19:00')],
+    );
+    await captureScreen(t, 'company_hub', screen);
+  });
 
   for (var step = 0; step < 5; step++) {
     testWidgets('capture wizard step ${step + 1}', skip: !shotsEnabled, (t) async {
