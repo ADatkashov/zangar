@@ -136,8 +136,8 @@ class _HomeShellState extends State<HomeShell> {
             ),
             ZHomeNavItem(
               key: const Key('tab-requests'),
-              icon: Icons.event_available_outlined,
-              activeIcon: Icons.event_available_rounded,
+              icon: Icons.calendar_today_outlined,
+              activeIcon: Icons.calendar_today_rounded,
               label: s['tabRequests'],
             ),
             ZHomeNavItem(

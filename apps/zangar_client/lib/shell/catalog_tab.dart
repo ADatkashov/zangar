@@ -176,7 +176,7 @@ class _CatalogTabState extends State<CatalogTab> {
                         child: Text(
                           s['tabCatalog'],
                           style: zHomeText(
-                            size: u(32),
+                            size: u(30.5),
                             weight: FontWeight.w800,
                             color: colors.ink,
                           ),
@@ -199,7 +199,7 @@ class _CatalogTabState extends State<CatalogTab> {
                     ],
                   ),
                 ),
-                SizedBox(height: u(8)),
+                SizedBox(height: u(2)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: u(23)),
                   child: ValueListenableBuilder(
@@ -212,14 +212,14 @@ class _CatalogTabState extends State<CatalogTab> {
                       onSubmitted: (_) => _openSearch(),
                       maxLength: 120,
                       textInputAction: TextInputAction.search,
-                      style: zHomeText(size: u(22), color: colors.ink),
+                      style: zHomeText(size: u(20), color: colors.ink),
                       decoration: InputDecoration(
                         counterText: '',
                         isDense: true,
                         prefixIconConstraints: const BoxConstraints(),
-                        contentPadding: EdgeInsets.symmetric(vertical: u(12)),
+                        contentPadding: EdgeInsets.symmetric(vertical: u(10.5)),
                         hintText: s['searchHome'],
-                        hintStyle: zHomeText(size: u(22), color: colors.ink),
+                        hintStyle: zHomeText(size: u(20), color: colors.ink),
                         prefixIcon: Padding(
                           padding: EdgeInsets.symmetric(horizontal: u(20)),
                           child: Icon(
@@ -264,7 +264,7 @@ class _CatalogTabState extends State<CatalogTab> {
                   children: [
                     _chip(context, null, s['homeAll']),
                     for (final filter in _catalog.filters) ...[
-                      SizedBox(width: u(6)),
+                      SizedBox(width: u(8)),
                       _chip(context, filter.id, filter.title),
                     ],
                   ],
@@ -354,14 +354,14 @@ class _CatalogTabState extends State<CatalogTab> {
               constraints: BoxConstraints(minWidth: u(92), minHeight: 28),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: u(21),
-                  vertical: u(10),
+                  horizontal: u(26),
+                  vertical: u(11),
                 ),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
                   style: zHomeText(
-                    size: u(18),
+                    size: u(15.5),
                     weight: FontWeight.w700,
                     color: selected ? Colors.white : colors.ink,
                   ),
