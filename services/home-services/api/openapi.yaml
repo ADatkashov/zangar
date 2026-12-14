@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.54.0
+  version: 1.55.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2971,13 +2971,18 @@ components:
     PartnerBookingRequest:
       type: object
       description: Same as BookingRequest without updatedAt and without any consumer identity.
-      required: [id, status, serviceId, serviceTitle, slot, street, apartment, createdAt]
+      required: [id, status, serviceId, serviceTitle, slot, slotMinutes, street, apartment, createdAt]
       properties:
         id: {type: string, format: uuid}
         status: {$ref: '#/components/schemas/Status'}
         serviceId: {type: string, format: uuid}
         serviceTitle: {type: string}
         slot: {type: string, format: date-time}
+        slotMinutes:
+          type: integer
+          minimum: 15
+          maximum: 480
+          description: Duration captured at booking creation, preserved across rescheduling and offer edits. Older bookings use the duration at migration.
         street: {type: string}
         apartment: {type: string}
         note: {type: [string, 'null']}

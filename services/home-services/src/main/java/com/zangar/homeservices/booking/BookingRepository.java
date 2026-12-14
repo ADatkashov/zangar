@@ -203,10 +203,24 @@ class BookingRepository {
     Optional<Offer> offerForBooking(UUID id) {
         return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, price_from, currency, image_key "
                         + "FROM service_offer WHERE active AND id = :id")
-                .param("id", id).query((rs, n) -> new Offer(rs.getObject("id", UUID.class), rs.getObject("partner_id", UUID.class),
-                        rs.getString("title"), rs.getInt("slot_minutes"), rs.getObject("work_start", LocalTime.class),
-                        rs.getObject("work_end", LocalTime.class), rs.getString("city"), rs.getString("price_type"),
-                        rs.getInt("price_from"), rs.getString("currency"), rs.getString("image_key"))).optional();
+                .param("id", id).query(BookingRepository::bookingOfferRow).optional();
+    }
+
+    /** After the booking scope check, keep the original duration when validating the new time. */
+    Optional<Offer> offerForReschedule(UUID bookingId) {
+        return jdbc.sql("""
+                SELECT o.id, o.partner_id, o.title, b.slot_minutes, o.work_start, o.work_end, o.city, o.price_type,
+                       o.price_from, o.currency, o.image_key
+                FROM service_offer o JOIN booking_request b ON b.offer_id = o.id
+                WHERE o.active AND b.id = :id""")
+                .param("id", bookingId).query(BookingRepository::bookingOfferRow).optional();
+    }
+
+    private static Offer bookingOfferRow(ResultSet rs, int n) throws SQLException {
+        return new Offer(rs.getObject("id", UUID.class), rs.getObject("partner_id", UUID.class),
+                rs.getString("title"), rs.getInt("slot_minutes"), rs.getObject("work_start", LocalTime.class),
+                rs.getObject("work_end", LocalTime.class), rs.getString("city"), rs.getString("price_type"),
+                rs.getInt("price_from"), rs.getString("currency"), rs.getString("image_key"));
     }
 
     Optional<CityBox> cityBox(String slug) {
@@ -229,7 +243,7 @@ class BookingRepository {
     // ---- bookings ----------------------------------------------------------------------------------------------
 
     private static final String BOOKING_SELECT = """
-            SELECT b.id, b.status, b.offer_id, o.title, b.slot_start, b.street, b.apartment, b.note, b.created_at, b.updated_at,
+            SELECT b.id, b.status, b.offer_id, o.title, b.slot_start, b.slot_minutes, b.street, b.apartment, b.note, b.created_at, b.updated_at,
                    b.partner_id, b.consumer_subject, b.idempotency_key, b.version, b.specialist_id, sp.name AS specialist_name,
                    b.order_number, b.urgent, b.materials_needed, b.price_type, b.price_from, b.currency, b.latitude, b.longitude,
                    b.entrance, b.floor, b.address_comment, b.decision_deadline_at, b.cancel_reason_category,
@@ -239,7 +253,7 @@ class BookingRepository {
             LEFT JOIN specialist sp ON sp.id = b.specialist_id
             LEFT JOIN user_profile up ON up.subject = b.consumer_subject""";
 
-    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName) {}
+    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes) {}
 
     /** B2 masked customer name for partner/Pro views: first name + surname initial ("Айгерим Н."), never more. */
     static String maskedCustomerName(String displayName, String surname) {
@@ -263,7 +277,7 @@ class BookingRepository {
                 isoOrNull(rs.getObject("decision_deadline_at", OffsetDateTime.class)), rs.getString("cancel_reason_category"));
         return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"),
                 rs.getObject("specialist_id", UUID.class),
-                maskedCustomerName(rs.getString("customer_display_name"), rs.getString("customer_surname")));
+                maskedCustomerName(rs.getString("customer_display_name"), rs.getString("customer_surname")), rs.getInt("slot_minutes"));
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
@@ -271,13 +285,13 @@ class BookingRepository {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO booking_request(id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, note, status, idempotency_key,
-                    urgent, materials_needed, price_type, price_from, currency, latitude, longitude, entrance, floor, address_comment, decision_deadline_at)
+                    urgent, materials_needed, price_type, price_from, currency, latitude, longitude, entrance, floor, address_comment, decision_deadline_at, slot_minutes)
                 VALUES (:id, :offer, :partner, :c, :slot, :street, :apt, :note, 'pending', :key,
-                    :urgent, :materials, :ptype, :pfrom, :cur, :lat, :lon, :ent, :floor, :acomment, :deadline)""")
+                    :urgent, :materials, :ptype, :pfrom, :cur, :lat, :lon, :ent, :floor, :acomment, :deadline, :duration)""")
                 .param("id", id).param("offer", offer.id()).param("partner", offer.partnerId()).param("c", consumer)
                 .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("street", b.street().strip()).param("apt", b.apartment().strip())
                 .param("note", blankToNull(b.note())).param("key", key)
-                .param("deadline", decisionDeadline.atOffset(java.time.ZoneOffset.UTC))
+                .param("deadline", decisionDeadline.atOffset(java.time.ZoneOffset.UTC)).param("duration", offer.slotMinutes())
                 .param("urgent", Boolean.TRUE.equals(b.urgent())).param("materials", Boolean.TRUE.equals(b.materialsNeeded()))
                 .param("ptype", offer.priceType()).param("pfrom", offer.priceFrom()).param("cur", offer.currency())
                 .param("lat", b.latitude()).param("lon", b.longitude()).param("ent", blankToNull(b.entrance()))
@@ -396,7 +410,7 @@ class BookingRepository {
                 v.apartment(), v.note(), v.createdAt(), v.version(), r.specialistId(), v.specialistName(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(),
                 v.priceType(), v.priceFrom(), v.currency(), cancelledBy, v.latitude(), v.longitude(),
-                v.decisionDeadline(), v.cancelReasonCategory(), r.customerName());
+                v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
     /** Actor role of the latest cancellation event per booking, for the rows that were cancelled. */
@@ -791,11 +805,11 @@ class BookingRepository {
                                             AND ss.weekday = CAST(EXTRACT(ISODOW FROM (:start AT TIME ZONE 'Asia/Almaty')) AS smallint)
                                             AND ss.start_time <= CAST(:start AT TIME ZONE 'Asia/Almaty' AS time)
                                             AND CAST(:start AT TIME ZONE 'Asia/Almaty' AS time) + (:mins || ' minutes')::interval <= ss.end_time))
-                          AND NOT EXISTS (SELECT 1 FROM booking_request b2 JOIN service_offer o2 ON o2.id = b2.offer_id
+                          AND NOT EXISTS (SELECT 1 FROM booking_request b2
                                           WHERE b2.specialist_id = s.id AND b2.id <> :x
                                             AND b2.status IN ('assigned','accepted','en_route','arrived','in_progress')
                                             AND b2.slot_start < :end
-                                            AND :start < b2.slot_start + (o2.slot_minutes || ' minutes')::interval))""")
+                                            AND :start < b2.slot_start + (b2.slot_minutes || ' minutes')::interval))""")
                 .param("p", partnerId).param("start", start).param("end", end).param("mins", slotMinutes)
                 .param("x", excludeBooking == null ? new UUID(0, 0) : excludeBooking)
                 .query(Boolean.class).single();

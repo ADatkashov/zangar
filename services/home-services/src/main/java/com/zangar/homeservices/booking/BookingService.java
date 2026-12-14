@@ -309,8 +309,7 @@ public class BookingService {
         repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
         expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
-        UUID offerId = repo.offerIdOf(id).orElseThrow(BookingService::notFound);
-        Offer offer = repo.offerForBooking(offerId)
+        Offer offer = repo.offerForReschedule(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
         LocalDate day = slot.atZone(ZONE).toLocalDate();
@@ -454,7 +453,7 @@ public class BookingService {
         // an out-of-schedule specialist is refused before any transition is attempted.
         PartnerBookingView current = repo.partnerBooking(partner, id).orElse(null);
         if (current != null) {
-            int slotMinutes = repo.offerForBooking(current.serviceId()).map(o -> o.slotMinutes()).orElse(60);
+            int slotMinutes = current.slotMinutes();
             if (!repo.specialistWithinSchedule(specialistId, OffsetDateTime.parse(current.slot()), slotMinutes)) {
                 throw new ApiException(HttpStatus.CONFLICT, "specialist_not_available", "The specialist does not work at this time");
             }
