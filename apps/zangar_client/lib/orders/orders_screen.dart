@@ -128,7 +128,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       color: colors.page,
       child: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
+          unit: ZHomeScale.unitFor(box.maxWidth, density: 0.9),
           child: Builder(builder: (context) {
             final u = context.hpx;
             final s = Strings.of(context);

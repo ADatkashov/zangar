@@ -3,8 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 
-/// Shown while the stored session is restored (reference 24: deep-violet waves, sparkle mark,
-/// wordmark, tagline). No network is needed for this step, so it is brief.
+/// Shown while the stored session is restored (reference 24: deep-indigo waves with glowing ribbons, the gem mark,
+/// ZANGAR wordmark and tagline). No network is needed for this step, so it is brief. The reference's pager dots are not drawn:
+/// the splash is not a carousel, so they would be decoration that implies navigation.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -12,83 +13,36 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF2A0A5E),
-      body: Container(
+      backgroundColor: const Color(0xFF14085E),
+      body: ZangarWaves.dark(
         key: const Key('splash'),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF1E0648), Color(0xFF3B0F7A), Color(0xFF5B21B6)],
-          ),
-        ),
-        child: Stack(
-          children: [
-            // Soft light waves sweeping the corners (reference 24 backdrop).
-            Positioned(
-              top: -140,
-              left: -160,
-              child: Transform.rotate(
-                angle: -0.5,
-                child: Container(
-                  width: 420,
-                  height: 420,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(210),
-                    gradient: RadialGradient(
-                      colors: [Colors.white.withValues(alpha: 0.20), Colors.white.withValues(alpha: 0)],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -180,
-              right: -140,
-              child: Transform.rotate(
-                angle: -0.5,
-                child: Container(
-                  width: 460,
-                  height: 460,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(230),
-                    gradient: RadialGradient(
-                      colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0)],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Center(
+        child: SafeArea(
+          child: Align(
+            alignment: const Alignment(0, 0.04),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const ZangarSparkleMark(
-                    size: 84,
-                    colors: [Color(0xFFF472B6), Color(0xFFA855F7), Color(0xFF6366F1)],
-                  ),
-                  const SizedBox(height: ZSpace.lg),
+                  const ZangarGemMark(size: 150),
+                  const SizedBox(height: 10),
                   Text(
                     'ZANGAR',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 2),
                     textScaler: TextScaler.noScaling,
+                    style: zHomeText(size: 52, weight: FontWeight.w800, color: Colors.white, letterSpacing: 1.2, height: 1.1),
                   ),
-                  const SizedBox(height: ZSpace.md),
+                  const SizedBox(height: 22),
                   Text(
                     s['splashTagline'],
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.75)),
+                    style: zHomeText(size: 15, weight: FontWeight.w500, color: Colors.white.withValues(alpha: 0.78), height: 1.35),
                   ),
-                  const SizedBox(height: ZSpace.xl),
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                  ),
+                  const SizedBox(height: 64),
+                  const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white70)),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

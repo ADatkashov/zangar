@@ -8,10 +8,21 @@ const _headline = 'Manrope';
 const _body = 'Inter';
 const _fallback = <String>['Inter'];
 
-ThemeData zangarLightTheme() => _build(ZangarColors.light, Brightness.light);
-ThemeData zangarDarkTheme() => _build(ZangarColors.dark, Brightness.dark);
+/// Family names of the fonts bundled in THIS package. Flutter registers package fonts under `packages/<package>/<family>`, so the plain
+/// `Manrope`/`Inter` names above only resolve in an app that declares the fonts itself; without that the platform default font
+/// (Roboto) is rendered. Apps that rely on the bundled fonts pass `bundledFonts: true`.
+const _pkgManrope = 'packages/zangar_design/Manrope';
+const _pkgFallback = <String>['packages/zangar_design/Inter'];
 
-ThemeData _build(ZangarColors z, Brightness brightness) {
+/// [bundledFonts] (default false: unchanged for existing apps) resolves Manrope (all text) and Inter (Kazakh letters, tenge sign
+/// fallback) from this package, so every Material text style renders in the brand typeface instead of the platform default.
+ThemeData zangarLightTheme({bool bundledFonts = false}) => _build(ZangarColors.light, Brightness.light, bundledFonts);
+ThemeData zangarDarkTheme({bool bundledFonts = false}) => _build(ZangarColors.dark, Brightness.dark, bundledFonts);
+
+ThemeData _build(ZangarColors z, Brightness brightness, bool bundledFonts) {
+  final headline = bundledFonts ? _pkgManrope : _headline;
+  final bodyFamily = bundledFonts ? _pkgManrope : _body;
+  final fallback = bundledFonts ? _pkgFallback : _fallback;
   final scheme =
       ColorScheme.fromSeed(
         seedColor: ZangarColors.light.primary,
@@ -38,13 +49,13 @@ ThemeData _build(ZangarColors z, Brightness brightness) {
     scaffoldBackgroundColor: z.background,
   );
   TextStyle? head(TextStyle? s, FontWeight w) => s?.copyWith(
-    fontFamily: _headline,
-    fontFamilyFallback: _fallback,
+    fontFamily: headline,
+    fontFamilyFallback: fallback,
     fontWeight: w,
     color: z.ink,
   );
   final body = base.textTheme.apply(
-    fontFamily: _body,
+    fontFamily: bodyFamily,
     bodyColor: z.ink,
     displayColor: z.ink,
   );
@@ -69,23 +80,23 @@ ThemeData _build(ZangarColors z, Brightness brightness) {
     bodyLarge: body.bodyLarge?.copyWith(
       fontSize: 16,
       height: 24 / 16,
-      fontFamilyFallback: _fallback,
+      fontFamilyFallback: fallback,
     ),
     bodyMedium: body.bodyMedium?.copyWith(
       fontSize: 14,
       height: 20 / 14,
-      fontFamilyFallback: _fallback,
+      fontFamilyFallback: fallback,
     ),
     bodySmall: body.bodySmall?.copyWith(
       fontSize: 13,
       height: 18 / 13,
       color: z.muted,
-      fontFamilyFallback: _fallback,
+      fontFamilyFallback: fallback,
     ),
     labelLarge: body.labelLarge?.copyWith(
       fontSize: 16,
       fontWeight: FontWeight.w600,
-      fontFamilyFallback: _fallback,
+      fontFamilyFallback: fallback,
     ),
   );
   return base.copyWith(
