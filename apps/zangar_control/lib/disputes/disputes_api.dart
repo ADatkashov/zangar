@@ -71,6 +71,7 @@ class HttpDisputesApi implements DisputesApi {
 Future<Object?> controlJson(AuthorizedSend send, Duration timeout, http.BaseRequest Function() build) async {
   final res = await send(build).timeout(timeout);
   if (res.statusCode == 200 || res.statusCode == 201) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+  if (res.statusCode == 204) return null;
   var code = 'http_${res.statusCode}';
   String? cid;
   try {
