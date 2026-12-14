@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR Control — этап 1 аудит (2026-12-15)
+
+- Полный аудит пакета `design/home-services/control/` (102 кандидата + 2 легаси CTRL; контактные листы просмотрены, OCR-классификация всех файлов, SHA-256 манифеста 102/102) и текущей реализации `apps/zangar_control` + control API (openapi 1.55.0). Итог: `docs/control/CONTROL_IMPLEMENTATION_MATRIX.md` — 117 канонических слотов со статусами, маршрутами, API и блокерами; `VISUAL_VERIFIED`/`DONE` пока 0 (скриншотов по новому пакету ещё нет). Ключевые блокеры: нет backend для финансов-списков, отзывов-модерации (список), маркетинга, аналитики, географии, администраторов; тонкая RBAC-модель отсутствует (одна роль `control`); auth-отклонения зафиксированы в матрице §6 (Keycloak password+TOTP вместо SMS-мокапов, food-delivery ref-060 не канон).
+- Next action: этап 2 — дизайн-система и навигация Control (тёмный фиолетовый sidebar по канону `ref-001`, header с поиском/профилем, 14 разделов, breadcrumbs; web deep links), затем Главная с реальными KPI. Известный фон: main app-CI для Client/Business/Pro красный после merge PR-волны 2026-12-15 (см. секцию ниже) — Control CI на момент аудита зелёный.
+
 ## All open PRs merged - 2026-12-15
 
 - Per owner instruction all 8 open draft PRs were squash-merged to `main`; 0 open PRs remain. Clean at merge: #402 `b1dc80c`, #396 `8aa2b5e`. Merged as-is with red PR-head checks (owner-directed): #389 `14b4aa5` (DEV APK failure on PR head), #400 `724e1c9` and #401 `95c4eda` (Analyze and test failures on PR heads, WIP code). Conflicted branches first updated from `main`, conflicts resolved by union (#403 MATRIX rows 39/40 + 56-58; #399 pro_chrome/strings/design_shots/MATRIX; #397 pro_chrome ProHouseIllustration + MATRIX 39/40 from main), `flutter analyze` clean locally on resolved Pro files, then merged: #403 `b2a8ddb`, #399 `9ddf4ae`, #397 `7fb80ca` (empty net tree - content already in main via #399).
