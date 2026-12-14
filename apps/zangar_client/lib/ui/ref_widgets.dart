@@ -143,7 +143,8 @@ class RefGradientButton extends StatelessWidget {
 
 /// Secondary action: lavender stadium with indigo/ink label.
 class RefSoftButton extends StatelessWidget {
-  const RefSoftButton({super.key, this.buttonKey, required this.label, required this.onPressed, this.icon, this.height = 50});
+  const RefSoftButton({super.key, this.buttonKey, this.ink = false, required this.label, required this.onPressed, this.icon, this.height = 50});
+  final bool ink;
   final Key? buttonKey;
   final String label;
   final VoidCallback? onPressed;
@@ -153,13 +154,14 @@ class RefSoftButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
+    final fg = ink ? c.ink : c.accent;
     return FilledButton(
       key: buttonKey,
       onPressed: onPressed,
-      style: FilledButton.styleFrom(backgroundColor: c.accentSoft, foregroundColor: c.accent, minimumSize: Size.fromHeight(height), shape: const StadiumBorder()),
+      style: FilledButton.styleFrom(backgroundColor: c.accentSoft, foregroundColor: fg, minimumSize: Size.fromHeight(height), shape: const StadiumBorder()),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 20, color: c.accent), const SizedBox(width: 8)],
-        Flexible(child: Text(label, textAlign: TextAlign.center, style: refText(context, size: 15, weight: FontWeight.w700, color: c.accent))),
+        if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
+        Flexible(child: Text(label, textAlign: TextAlign.center, style: refText(context, size: 15, weight: FontWeight.w700, color: fg))),
       ]),
     );
   }

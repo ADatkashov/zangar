@@ -277,13 +277,13 @@ class _SignInScreenState extends State<SignInScreen> {
       const SizedBox(height: ZSpace.md),
       Row(children: [
         const Expanded(child: Divider()),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm), child: Text(s['orDivider'])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm), child: Text(s['orDivider'], style: refText(context, size: 13, weight: FontWeight.w500, color: ZHomeColors.of(context).hint))),
         const Expanded(child: Divider()),
       ]),
       const SizedBox(height: ZSpace.sm),
       RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signIn, icon: Icons.vpn_key_outlined, label: s['passkeySignIn'], height: 52),
       const SizedBox(height: ZSpace.md),
-      Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
+      Text(s['smsHint'], textAlign: TextAlign.center, style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint)),
       const SizedBox(height: ZSpace.md),
       Container(
         key: const Key('safe-login-note'),
@@ -329,9 +329,7 @@ class _SignInScreenState extends State<SignInScreen> {
         Text(
           '${s['codeSentTo']} ${maskPhone(c.phone ?? '')}',
           key: const Key('code-sent-to'),
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: ZangarColors.of(context).muted,
-          ),
+          style: refText(context, size: 15, weight: FontWeight.w600, height: 1.4),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: ZSpace.lg),
@@ -349,9 +347,7 @@ class _SignInScreenState extends State<SignInScreen> {
           Text(
             s['resendSent'],
             key: const Key('resent-note'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: ZangarColors.of(context).muted,
-            ),
+            style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint),
           ),
         ],
         const SizedBox(height: ZSpace.md),
@@ -359,9 +355,8 @@ class _SignInScreenState extends State<SignInScreen> {
           Text(
             '${s['resendIn']} $left ${s['resendSecondsUnit']}',
             key: const Key('resend-wait'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: ZangarColors.of(context).muted,
-            ),
+            textAlign: TextAlign.center,
+            style: refText(context, size: 14, weight: FontWeight.w500),
           )
         else
           RefSoftButton(
@@ -376,14 +371,8 @@ class _SignInScreenState extends State<SignInScreen> {
                   },
             label: s['resend'],
           ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: const Key('change-phone'),
-            onPressed: c.editPhone,
-            child: Text(s['changePhone']),
-          ),
-        ),
+        const SizedBox(height: ZSpace.sm),
+        RefSoftButton(buttonKey: const Key('change-phone'), onPressed: c.editPhone, label: s['changePhone'], ink: true),
       ],
     );
   }
@@ -414,9 +403,7 @@ class _SmsCodeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
-    final digitStyle = theme.textTheme.titleLarge!.copyWith(
-      fontFamily: 'Inter',
-    );
+    final digitStyle = refText(context, size: 24, weight: FontWeight.w600);
     const gap = ZSpace.sm;
 
     return LayoutBuilder(
@@ -570,7 +557,7 @@ class _LanguageSwitch extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 code.toUpperCase(),
-                style: TextStyle(fontWeight: code == current ? FontWeight.w800 : FontWeight.w500, color: code == current ? ZangarColors.of(context).primary : ZangarColors.of(context).muted),
+                style: refText(context, size: 14, weight: code == current ? FontWeight.w800 : FontWeight.w500, color: code == current ? ZHomeColors.of(context).accent : ZHomeColors.of(context).hint),
               ),
             ),
           ),
