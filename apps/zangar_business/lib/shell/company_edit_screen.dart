@@ -1,3 +1,4 @@
+import '../ui/biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -124,7 +125,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(s['companyEdit'])),
+      appBar: BizAppBar(title: Text(s['companyEdit'])),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
