@@ -24,22 +24,22 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 14 | `WhatsApp Image 2026-12-12 at 11.19.33 (1).jpeg` | Today summary | `lib/ui/today_screen.dart` | DESIGN_IN_PROGRESS | structure already matched; type sizes, icon sizes and tile shadows too small | hero count/title/icon enlarged, state tiles with shadow and 32dp icons, key metrics and attention rows enlarged | ref14_cmp.jpg (capture uses thin fixture: 1 order) | ref has no chart (numbers only), none added; yesterday delta pill only with yesterday orders; revenue is ledger value (em dash if unavailable); header date format abbreviated |
 | 15 | `WhatsApp Image 2026-12-12 at 11.19.33 (2).jpeg` | Notifications | `` | NOT_AUDITED | - | - | - | - |
 | 16 | `WhatsApp Image 2026-12-12 at 11.19.33 (3).jpeg` | Orders list | `lib/ui/queue_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar, search+FilterChips, text cards | violet header with count pills, search toggle, cards with service glyph/number/address/slot/price/status/chevron | ref11-16_cmp.jpg | category prefix before service title absent (no field); inline Confirm/Decline/Assign actions kept under actionable cards (functional requirement, not in mock); filter icon omitted (no filter sheet) |
-| 17 | `WhatsApp Image 2026-12-12 at 11.19.33 (4).jpeg` | New order incoming | `` | NOT_AUDITED | - | - | - | - |
-| 18 | `WhatsApp Image 2026-12-12 at 11.19.34.jpeg` | Order detail | `` | NOT_AUDITED | - | - | - | - |
-| 19 | `WhatsApp Image 2026-12-12 at 11.19.34 (1).jpeg` | Accept order confirmation | `` | NOT_AUDITED | - | - | - | - |
-| 20 | `WhatsApp Image 2026-12-12 at 11.19.34 (2).jpeg` | Order accepted (diptych) | `` | NOT_AUDITED | - | - | - | - |
-| 21 | `WhatsApp Image 2026-12-12 at 11.19.34 (3).jpeg` | Assign master | `` | NOT_AUDITED | - | - | - | - |
-| 22 | `WhatsApp Image 2026-12-12 at 11.19.34 (4).jpeg` | Replace master | `` | NOT_AUDITED | - | - | - | - |
-| 23 | `WhatsApp Image 2026-12-12 at 11.19.35.jpeg` | Decline order | `` | NOT_AUDITED | - | - | - | - |
-| 24 | `WhatsApp Image 2026-12-12 at 11.19.35 (1).jpeg` | Order execution progress | `` | NOT_AUDITED | - | - | - | - |
-| 25 | `WhatsApp Image 2026-12-12 at 11.19.35 (2).jpeg` | Estimate | `` | NOT_AUDITED | - | - | - | - |
-| 26 | `WhatsApp Image 2026-12-12 at 11.19.35 (3).jpeg` | Reschedule | `` | NOT_AUDITED | - | - | - | - |
-| 27 | `WhatsApp Image 2026-12-12 at 11.19.35 (4).jpeg` | Photo report | `` | NOT_AUDITED | - | - | - | - |
-| 28 | `WhatsApp Image 2026-12-12 at 11.19.36.jpeg` | Complete order | `` | NOT_AUDITED | - | - | - | - |
-| 29 | `WhatsApp Image 2026-12-12 at 11.19.36 (1).jpeg` | Order history | `` | NOT_AUDITED | - | - | - | - |
-| 30 | `WhatsApp Image 2026-12-12 at 11.19.36 (2).jpeg` | Cancelled order | `` | NOT_AUDITED | - | - | - | - |
-| 31 | `WhatsApp Image 2026-12-12 at 11.19.36 (3).jpeg` | Disputes list | `` | NOT_AUDITED | - | - | - | - |
-| 32 | `WhatsApp Image 2026-12-12 at 11.19.36 (4).jpeg` | Dispute detail | `` | NOT_AUDITED | - | - | - | - |
+| 17 | `WhatsApp Image 2026-12-12 at 11.19.33 (4).jpeg` | New order incoming | `lib/ui/incoming_order_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar | shared BizAppBar violet header | - | body not yet compared to JPEG |
+| 18 | `WhatsApp Image 2026-12-12 at 11.19.33.jpeg` | Home (welcome variant) | `lib/ui/overview_screen.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 19 | `WhatsApp Image 2026-12-12 at 11.19.34 (1).jpeg` | Accept order confirmation sheet | `lib/ui/order_screen.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 20 | `WhatsApp Image 2026-12-12 at 11.19.34 (2).jpeg` | Order accepted (diptych) | `` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 21 | `WhatsApp Image 2026-12-12 at 11.19.34 (3).jpeg` | Assign master | `lib/ui/specialist_picker.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 22 | `WhatsApp Image 2026-12-12 at 11.19.34 (4).jpeg` | Replace master | `lib/ui/specialist_picker.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 23 | `WhatsApp Image 2026-12-12 at 11.19.34.jpeg` | Order detail in progress | `lib/ui/order_screen.dart` | DESIGN_IN_PROGRESS | sparkle brand, stepper connectors cut by gaps, title Заявка | BizBrand lockup, continuous stepper line, title Заказ №; | ref23_cmp.jpg | summary card layout (service category + service, price right, status chip), map button, message button, executor card with photo, client photos grid and bottom action bar are not yet matched |
+| 24 | `WhatsApp Image 2026-12-12 at 11.19.35 (1).jpeg` | Order execution progress | `lib/ui/order_screen.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 25 | `WhatsApp Image 2026-12-12 at 11.19.35 (2).jpeg` | Estimate | `lib/ui/estimates_section.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 26 | `WhatsApp Image 2026-12-12 at 11.19.35 (3).jpeg` | Reschedule | `lib/ui/reschedule_sheet.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 27 | `WhatsApp Image 2026-12-12 at 11.19.35 (4).jpeg` | Photo report | `lib/ui/order_screen.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 28 | `WhatsApp Image 2026-12-12 at 11.19.35.jpeg` | Decline order | `lib/ui/decline_sheet.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 29 | `WhatsApp Image 2026-12-12 at 11.19.36 (1).jpeg` | Order history | `lib/ui/history_section.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 30 | `WhatsApp Image 2026-12-12 at 11.19.36 (2).jpeg` | Cancelled order | `lib/ui/order_screen.dart` | NOT_AUDITED | - | - | - | not yet compared (README name corrected to true sorted order) |
+| 31 | `WhatsApp Image 2026-12-12 at 11.19.36 (3).jpeg` | Disputes list | `lib/ui/disputes_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar | shared BizAppBar violet header | - | body not yet compared to JPEG |
+| 32 | `WhatsApp Image 2026-12-12 at 11.19.36 (4).jpeg` | Dispute detail | `lib/ui/disputes_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar | shared BizAppBar violet header | - | body not yet compared to JPEG |
 | 33 | `WhatsApp Image 2026-12-12 at 11.19.36 (5).jpeg` | My services list | `lib/ui/services_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar + ZCard list, text buttons, no search/filters, no thumbnails | violet header + search, filter chips with counts, cards with thumbnail/status pill/menu, pinned add button | ref33-38_cmp.jpg | `На модерации` chip and per-service order counts omitted (no backend field in list); thumbnail is a category tile when no cover |
 | 34 | `WhatsApp Image 2026-12-12 at 11.19.37.jpeg` | Add service step 1 category | `lib/ui/service_wizard.dart` | DESIGN_IN_PROGRESS | single scrolling form (not five steps) | real five-step wizard: category, details, price, photos (local pick, upload after publish), review with edit shortcuts; stepper in header | ref33-38_cmp.jpg | service type / on-site toggle / extra options / fixed-vs-range price / description counter 250 omitted (no backend fields); price is `priceFrom`; photos upload after create |
 | 35 | `WhatsApp Image 2026-12-12 at 11.19.37 (1).jpeg` | Add service step 2 details | `lib/ui/service_wizard.dart` | DESIGN_IN_PROGRESS | single scrolling form (not five steps) | real five-step wizard: category, details, price, photos (local pick, upload after publish), review with edit shortcuts; stepper in header | ref33-38_cmp.jpg | service type / on-site toggle / extra options / fixed-vs-range price / description counter 250 omitted (no backend fields); price is `priceFrom`; photos upload after create |
@@ -55,15 +55,15 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 45 | `WhatsApp Image 2026-12-12 at 11.19.39 (2).jpeg` | Categories list | `` | NOT_AUDITED | - | - | - | - |
 | 46 | `WhatsApp Image 2026-12-12 at 11.19.39 (3).jpeg` | Services in category | `` | NOT_AUDITED | - | - | - | - |
 | 47 | `WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg` | Team | `lib/ui/team_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar + list cards + FAB, action icons | violet header with ... menu, search + add button row, filter pills with counts, employee cards (initials tile, specialty, rating from real stats, status, Pro link state, chevron) | ref47_cmp.jpg | no photos (no backend field, no fake people); shift flag means off shift, not busy; previous capture predates the label correction; ref sheet white container behind controls not reproduced |
-| 48 | `WhatsApp Image 2026-12-12 at 11.19.40.jpeg` | Add employee | `` | NOT_AUDITED | - | - | - | - |
-| 49 | `WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg` | Employee profile | `` | NOT_AUDITED | - | - | - | - |
-| 50 | `WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg` | Edit employee | `` | NOT_AUDITED | - | - | - | - |
-| 51 | `WhatsApp Image 2026-12-12 at 11.19.40 (3).jpeg` | Employee work schedule | `` | NOT_AUDITED | - | - | - | - |
-| 52 | `WhatsApp Image 2026-12-12 at 11.19.40 (4).jpeg` | Team statistics | `` | NOT_AUDITED | - | - | - | - |
-| 53 | `WhatsApp Image 2026-12-12 at 11.19.41.jpeg` | Employee busy calendar | `` | NOT_AUDITED | - | - | - | - |
-| 54 | `WhatsApp Image 2026-12-12 at 11.19.41 (1).jpeg` | Employee orders | `` | NOT_AUDITED | - | - | - | - |
-| 55 | `WhatsApp Image 2026-12-12 at 11.19.41 (2).jpeg` | Employee reviews | `` | NOT_AUDITED | - | - | - | - |
-| 56 | `WhatsApp Image 2026-12-12 at 11.19.41 (3).jpeg` | Employee actions + deactivate sheet | `` | NOT_AUDITED | - | - | - | - |
+| 48 | `WhatsApp Image 2026-12-12 at 11.19.39.jpeg` | Service status | `lib/ui/services_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 49 | `WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg` | Employee profile | `lib/ui/employee_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 50 | `WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg` | Edit employee profile | `lib/ui/employee_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 51 | `WhatsApp Image 2026-12-12 at 11.19.40 (3).jpeg` | Employee work schedule | `lib/ui/specialist_schedule_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 52 | `WhatsApp Image 2026-12-12 at 11.19.40 (4).jpeg` | Team statistics | `lib/ui/team_stats_screen.dart` | DESIGN_IN_PROGRESS | per-specialist text list | period pills, 4 KPI tiles, painted bar chart with highlight bubble, employee performance list, painted load donut on GET /partner/team-stats | ref52_cmp.jpg | no employee photos or green presence dots (no data), no Все сотрудники link, no info icon on load card, chart axis scale rounded to 5 |
+| 53 | `WhatsApp Image 2026-12-12 at 11.19.40.jpeg` | Add employee | `lib/ui/team_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 54 | `WhatsApp Image 2026-12-12 at 11.19.41 (1).jpeg` | Employee orders | `lib/ui/employee_activity_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 55 | `WhatsApp Image 2026-12-12 at 11.19.41 (2).jpeg` | Employee reviews | `lib/ui/employee_reviews_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 56 | `WhatsApp Image 2026-12-12 at 11.19.41 (3).jpeg` | Employee actions / deactivate | `lib/ui/employee_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
 | 57 | `WhatsApp Image 2026-12-12 at 11.19.41 (4).jpeg` | Consumer catalog Plumbing | `` | NOT_AUDITED | - | - | - | - |
 | 58 | `WhatsApp Image 2026-12-12 at 11.19.43.jpeg` | Consumer catalog Climate | `` | NOT_AUDITED | - | - | - | - |
 | 59 | `WhatsApp Image 2026-12-12 at 11.19.43 (1).jpeg` | Consumer catalog Furniture | `` | NOT_AUDITED | - | - | - | - |

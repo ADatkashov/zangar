@@ -154,7 +154,7 @@ void main() {
     expect(find.byKey(const Key('employee-order-done')), findsOneWidget);
     expect(find.byKey(const Key('employee-order-active')), findsNothing);
 
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();

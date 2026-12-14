@@ -11,7 +11,7 @@ import 'package:zangar_business/ui/queue_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'services_test.dart' show FakeServices;
-import 'ui_test.dart' show FakeApi, pump;
+import 'ui_test.dart' show FakeApi, aida, erlan, pump;
 
 Order namedOrder(OrderStatus status, String id, String title,
         {String? specialistId, String number = '', String? priceType, int? priceFrom, String? cancelledBy,
@@ -287,7 +287,7 @@ void main() {
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
-    await t.tap(find.byType(BackButton)); // detail -> incoming pops itself -> queue
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back'))); // detail -> incoming pops itself -> queue
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
@@ -404,10 +404,22 @@ void main() {
     expect(find.byKey(const Key('employee-stats')), findsOneWidget);
   });
 
-  testWidgets('team statistics: per-specialist rows sorted by completed orders', (t) async {
-    final api = FakeApi([]);
-    api.statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 3, activeOrders: 1, publishedReviews: 2, ratingAvg: 4.5);
-    api.statsById['sp2'] = const SpecialistStats(specialistId: 'sp2', completedOrders: 9, activeOrders: 0, publishedReviews: 7, ratingAvg: 5);
+  testWidgets('team statistics: server aggregates, chart, employee rows sorted by completed orders', (t) async {
+    final api = FakeApi([], team: [erlan, aida]);
+    api.teamStatsData = const TeamStats(
+      activeEmployees: 2,
+      completedOrders: 12,
+      revenueTenge: 150000,
+      ratingAvg: 4.5,
+      dailyCompleted: [1, 0, 3, 2, 4, 1, 1],
+      employees: [
+        TeamEmployeeStats(id: 'sp1', completed: 3, published: 2, rating: 4.5),
+        TeamEmployeeStats(id: 'sp2', completed: 9, published: 7, rating: 5),
+      ],
+      busy: 1,
+      free: 1,
+      inactive: 0,
+    );
     await pump(t, api, size: const Size(400, 1400));
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
@@ -416,17 +428,18 @@ void main() {
     await t.tap(find.byKey(const Key('open-team-stats')));
     await t.pumpAndSettle();
     expect(find.text('Статистика команды'), findsOneWidget);
+    expect(api.calls, contains('teamStats'));
+    expect(find.byKey(const Key('ts-chart')), findsOneWidget);
+    expect(find.byKey(const Key('ts-load')), findsOneWidget);
     expect(find.byKey(const Key('team-stat-sp1')), findsOneWidget);
     expect(find.byKey(const Key('team-stat-sp2')), findsOneWidget);
     // sp2 (9 completed) sorts above sp1 (3 completed)
-    expect(
-      t.getTopLeft(find.byKey(const Key('team-stat-sp2'))).dy,
-      lessThan(t.getTopLeft(find.byKey(const Key('team-stat-sp1'))).dy),
-    );
-    expect(find.text('9'), findsOneWidget);
+    expect(t.getTopLeft(find.byKey(const Key('team-stat-sp2'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('team-stat-sp1'))).dy));
     expect(find.text('5,0'), findsOneWidget);
-    expect(api.calls, contains('specialistStats:sp1'));
-    expect(api.calls, contains('specialistStats:sp2'));
+    // switching the period reloads with the new range
+    await t.tap(find.byKey(const Key('ts-period-month')));
+    await t.pumpAndSettle();
+    expect(api.lastTeamStatsRange!.duration.inDays, 29);
   });
 
   testWidgets('employee activity calendar counts orders per day and opens the day list', (t) async {
@@ -457,7 +470,7 @@ void main() {
     await t.tap(find.byKey(const Key('employee-activity')));
     await t.pumpAndSettle();
     expect(find.text('Календарь активности'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     // Deterministic month: pump the calendar directly in December 2026 (the button flow
     // above starts at the current month, which depends on the runner's clock).
@@ -610,9 +623,9 @@ void main() {
     await t.pumpAndSettle();
     expect(api.specialistScheduleSaves['sp1']?.map((d) => d.weekday), [1, 2]);
     expect(find.text('График сохранён.'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
-    await t.tap(find.byType(BackButton)); // back from the employee profile to the shell tabs
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back'))); // back from the employee profile to the shell tabs
     await t.pumpAndSettle();
 
     // picker: sp1 is outside his hours for the Tuesday slot and cannot be picked

@@ -1,3 +1,4 @@
+import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -83,7 +84,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: BizAppBar(
         title: Text(s['employeeActivityTitle']),
         actions: [
           IconButton(
