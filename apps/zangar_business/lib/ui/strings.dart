@@ -178,6 +178,16 @@ class Strings {
       'disputeOpen': 'Обращение на рассмотрении',
       'disputeResolved': 'Решено в пользу клиента',
       'disputeRejected': 'Обращение отклонено',
+      'disputeOpenShort': 'Открыт',
+      'disputeResolvedShort': 'Решён',
+      'disputeRejectedShort': 'Отклонён',
+      'disputeCancelledShort': 'Отменён',
+      'disputesSubtitle': 'Обращения по заказам',
+      'orderWord': 'Заказ',
+      'disputesSearchHint': 'Поиск по номеру заказа или теме',
+      'disputesSearchEmpty': 'Ничего не нашлось',
+      'yesterdayWord': 'Вчера',
+      'clearSearch': 'Сбросить',
       'decline': 'Отклонить',
       'declineTitle': 'Отклонить заявку?',
       'declineBody': 'Клиент увидит, что заявка отклонена.',
@@ -608,6 +618,16 @@ class Strings {
       'disputeOpen': 'Өтініш қаралуда',
       'disputeResolved': 'Клиенттің пайдасына шешілді',
       'disputeRejected': 'Өтініш қабылданбады',
+      'disputeOpenShort': 'Ашық',
+      'disputeResolvedShort': 'Шешілді',
+      'disputeRejectedShort': 'Қайтарылды',
+      'disputeCancelledShort': 'Тоқтатылды',
+      'disputesSubtitle': 'Тапсырыстар бойынша өтініштер',
+      'orderWord': 'Тапсырыс',
+      'disputesSearchHint': 'Тапсырыс нөмірі немесе тақырыбы бойынша іздеу',
+      'disputesSearchEmpty': 'Ештеңе табылмады',
+      'yesterdayWord': 'Кеше',
+      'clearSearch': 'Тазалау',
       'decline': 'Қабылдамау',
       'declineTitle': 'Өтінімді қабылдамау керек пе?',
       'declineBody': 'Клиент өтінімнің қабылданбағанын көреді.',
@@ -1038,6 +1058,16 @@ class Strings {
       'disputeOpen': 'Report under review',
       'disputeResolved': 'Resolved in the customer\'s favour',
       'disputeRejected': 'Report rejected',
+      'disputeOpenShort': 'Open',
+      'disputeResolvedShort': 'Resolved',
+      'disputeRejectedShort': 'Rejected',
+      'disputeCancelledShort': 'Cancelled',
+      'disputesSubtitle': 'Order appeals',
+      'orderWord': 'Order',
+      'disputesSearchHint': 'Search by order number or topic',
+      'disputesSearchEmpty': 'Nothing found',
+      'yesterdayWord': 'Yesterday',
+      'clearSearch': 'Clear',
       'decline': 'Decline',
       'declineTitle': 'Decline this request?',
       'declineBody': 'The customer will see that the request was declined.',
@@ -1352,6 +1382,20 @@ String formatSlotRange(Strings s, DateTime slot, int? slotMinutes) {
   final dayPart = slot.year == now.year && slot.month == now.month && slot.day == now.day ? s['todayWord'] : formatDay(s.lang, slot);
   final end = slot.add(Duration(minutes: slotMinutes));
   return '$dayPart, ${p(slot.hour)}:${p(slot.minute)} – ${p(end.hour)}:${p(end.minute)}';
+}
+
+/// «Сегодня, 16:42» / «Вчера, 18:27» for recent timestamps (ref 31 dispute
+/// cards); older dates fall back to [formatWhen].
+String formatDayTime(Strings s, DateTime t) {
+  String p(int n) => n.toString().padLeft(2, '0');
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(t.year, t.month, t.day);
+  final diff = today.difference(day).inDays;
+  final time = '${p(t.hour)}:${p(t.minute)}';
+  if (diff == 0) return '${s['todayWord']}, $time';
+  if (diff == 1) return '${s['yesterdayWord']}, $time';
+  return formatWhen(s.lang, t);
 }
 
 String formatWhen(String lang, DateTime t) {
