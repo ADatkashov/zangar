@@ -211,9 +211,10 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     );
   }
 
-  String get _initial {
-    final name = _specialist.name.trim();
-    return name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase();
+  String get _initials {
+    final parts = _specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
   }
 
   @override
@@ -222,25 +223,28 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s['employeeProfile'])),
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+      body: Column(
         children: [
-          ZCard(
+          _header(s),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(ZSpace.md),
+              children: [
+          _RefCard(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(radius: 28, backgroundColor: colors.primaryContainer, child: Text(_initial, style: theme.textTheme.titleLarge?.copyWith(color: colors.onPrimaryContainer))),
+                CircleAvatar(
+                  radius: 34,
+                  backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                  child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800)),
+                ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_specialist.name, key: const Key('employee-name'), style: theme.textTheme.titleLarge),
-                      if (_specialist.phone != null) ...[
-                        const SizedBox(height: ZSpace.xs),
-                        Text(_specialist.phone!, key: const Key('employee-phone'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                      ],
+                      Text(_specialist.name, key: const Key('employee-name'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                       if (_specialist.specialtyFor(s.lang) != null) ...[
                         const SizedBox(height: ZSpace.xs),
                         Text(
@@ -248,6 +252,10 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                           key: const Key('employee-specialty'),
                           style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
                         ),
+                      ],
+                      if (_specialist.phone != null) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Text(_specialist.phone!, key: const Key('employee-phone'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                       ],
                       if (_specialist.experienceYears != null) ...[
                         const SizedBox(height: ZSpace.xs),
@@ -262,7 +270,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                         spacing: ZSpace.sm,
                         runSpacing: ZSpace.xs,
                         children: [
-                          ZStatusBadge(kind: _specialist.linked ? ZStatusKind.success : ZStatusKind.neutral, label: _specialist.linked ? s['linked'] : s['notLinked']),
+                          // The link state lives on the подключение card below (ref 49 pill);
+                          // the identity card carries the activity/shift state only.
                           if (!_specialist.active)
                             ZStatusBadge(kind: ZStatusKind.declined, label: s['inactive'])
                           else
@@ -278,21 +287,62 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           const SizedBox(height: ZSpace.md),
           _statsCard(s),
           const SizedBox(height: ZSpace.md),
-          ZCard(
+          _RefCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(_specialist.linked ? Icons.link : Icons.link_off, color: _specialist.linked ? colors.primary : colors.muted),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.smartphone_outlined, color: const Color(0xFF7025EF), size: 22),
+                    ),
                     const SizedBox(width: ZSpace.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(s['linkStatusTitle'], style: theme.textTheme.titleMedium),
+                          Text(s['linkStatusTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                           Text(_specialist.linked ? s['linkHowBody'].split('\n').first : s['linkHint'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: ZSpace.sm),
+                    Container(
+                      key: const Key('employee-link-pill'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: _specialist.linked ? const Color(0xFFD9FBE7) : colors.skeleton,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _specialist.linked ? Icons.check_circle : Icons.info_outline,
+                            size: 13,
+                            color: _specialist.linked ? const Color(0xFF067647) : colors.muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              _specialist.linked ? s['linked'] : s['notLinked'],
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _specialist.linked ? const Color(0xFF067647) : colors.muted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -340,8 +390,99 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             const SizedBox(height: ZSpace.md),
             Text(_error!, key: const Key('employee-error'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger, fontWeight: FontWeight.w600)),
           ],
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  /// Violet reference header (ref 49): sparkle+wordmark, back + centered title, overflow edit menu.
+  Widget _header(Strings s) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF5B21B6), Color(0xFF7025EF), Color(0xFF8B5CF6)],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, ZSpace.md),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const ZangarSparkleMark(size: 26, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
+                  const SizedBox(width: ZSpace.sm),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('ZANGAR', style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(6)),
+                        child: const Text('BUSINESS', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: ZSpace.sm),
+              Row(
+                children: [
+                  BackButton(
+                    color: Colors.white,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      s['employeeProfile'],
+                      textAlign: TextAlign.center,
+                      style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    key: const Key('employee-menu'),
+                    tooltip: s['employeeEditProfile'],
+                    icon: const Icon(Icons.more_horiz, color: Colors.white),
+                    enabled: !_busy,
+                    onSelected: (_) => _edit(),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(value: 'edit', child: Text(s['employeeEditProfile'])),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White reference card (20dp radius) over the page background; theme-aware surface.
+class _RefCard extends StatelessWidget {
+  const _RefCard({required this.child});
+
+  final Widget child;
+  static const _padding = EdgeInsets.all(ZSpace.md);
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Material(
+      color: z.card,
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(padding: _padding, child: child),
     );
   }
 }
