@@ -103,9 +103,12 @@ extension ZHomeScaleContext on BuildContext {
 
 /// Text style of the Home screen: Manrope (bundled with this package, variable weight) with Inter as the fallback for the glyphs Manrope lacks
 /// (Kazakh letters and the tenge sign). Used only by the Home components, so no other screen changes its typography.
+///
+/// Literal package-prefixed family names, WITHOUT `TextStyle.package:` — with the package parameter the engine prefixes
+/// `packages/zangar_design/` to the fallback entries too, so the Inter fallback never matches and the tenge sign / Kazakh
+/// letters (absent from Manrope) render as missing-glyph boxes. Verified headless against all four combinations.
 TextStyle zHomeText({required double size, FontWeight weight = FontWeight.w400, Color? color, double? height, double? letterSpacing}) => TextStyle(
-      fontFamily: 'Manrope',
-      package: 'zangar_design',
+      fontFamily: 'packages/zangar_design/Manrope',
       fontFamilyFallback: const ['packages/zangar_design/Inter'],
       fontSize: size,
       fontWeight: weight,

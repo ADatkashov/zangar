@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
-import '../service_details/strings_details.dart' show ratingLabel, reviewCountLabel;
+import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime, weekdayShort;
+import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatPrice, formatTime, weekdayShort;
 
 /// Frame of one checkout step: the header, the 4-step indicator, the scrolling content and the pinned bottom bar.
 class CheckoutStepFrame extends StatelessWidget {
@@ -73,18 +73,27 @@ String priceLabel(Strings s, String? type, int? tenge) {
 String slotRangeLabel(Strings s, DateTime slot, int minutes) =>
     '${formatDay(s.lang, DateTime(slot.year, slot.month, slot.day))} · ${formatTime(slot)} – ${formatTime(slot.add(Duration(minutes: minutes)))}';
 
-/// "Сегодня, 11 дек · 14:00 – 15:00" in the city's wall-clock time.
-String whenLabel(Strings s, DateTime slot, int minutes, DateTime today) {
+/// "Сегодня, 11 дек." / "Завтра, 12 дек." / "Пн, 16 дек.": the date half of [whenLabel], shown on its own pill in the reference.
+String dateLabel(Strings s, DateTime slot, DateTime today) {
   final d = DateTime(slot.year, slot.month, slot.day);
   final diff = d.difference(today).inDays;
   final dayName = diff == 0 ? s['coToday'] : diff == 1 ? s['coTomorrow'] : weekdayShort(s.lang, d);
-  final end = slot.add(Duration(minutes: minutes));
-  return '$dayName, ${formatDay(s.lang, d)} · ${formatTime(slot)} – ${formatTime(end)}';
+  return '$dayName, ${formatDayShort(s.lang, d)}';
 }
 
+/// "14:00 – 15:00": the time half of [whenLabel], shown on its own pill in the reference.
+String timeRangeLabel(DateTime slot, int minutes) {
+  final end = slot.add(Duration(minutes: minutes));
+  return '${formatTime(slot)} – ${formatTime(end)}';
+}
+
+/// "Сегодня, 11 дек., 14:00 – 15:00" in the city's wall-clock time (reference 32's value format).
+String whenLabel(Strings s, DateTime slot, int minutes, DateTime today) => '${dateLabel(s, slot, today)}, ${timeRangeLabel(slot, minutes)}';
+
+/// Checkout service card rating: the reference shows the bare count ("4,9 (328)"), unlike the details screen's "328 отзывов".
 Widget serviceRating(Strings s, ServiceOffer o, {double size = 28}) => ZServiceRating(
       rating: o.rating == null || (o.reviews ?? 0) == 0 ? null : ratingLabel(s.lang, o.rating!),
-      reviews: (o.reviews ?? 0) == 0 ? s['detailsNoReviews'] : reviewCountLabel(s.lang, o.reviews!),
+      reviews: (o.reviews ?? 0) == 0 ? s['detailsNoReviews'] : groupedNumber(o.reviews!),
       parenthesize: (o.reviews ?? 0) > 0,
       size: size,
     );

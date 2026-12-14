@@ -37,6 +37,18 @@ jobs:
       - run: flutter pub get
       - name: Static analysis (infos are failures)
         run: flutter analyze --fatal-infos
+      # TEMPORARY (golden fix-forward): regenerate gallery goldens on Linux and upload as artifact; removed once committed.
+      - name: Regenerate goldens (temporary)
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
+        continue-on-error: true
+        run: flutter test --update-goldens test/gallery_golden_test.dart
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
+        with:
+          name: design-goldens-regen
+          path: packages/zangar_design/test/goldens
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Tests (WCAG AA contrast of every token pair, themes, components, light/dark goldens)
         run: flutter test --reporter expanded
       - name: Fonts must ship with their licences

@@ -432,6 +432,18 @@ String formatDay(String lang, DateTime d) {
   return l == 'en' ? '${_months[l]![d.month - 1]} ${d.day}' : '${d.day} ${_months[l]![d.month - 1]}';
 }
 
+const _monthsShort = {
+  'ru': ['янв.', 'февр.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'],
+  'kk': ['қаң.', 'ақп.', 'нау.', 'сәу.', 'мам.', 'мау.', 'шіл.', 'там.', 'қыр.', 'қаз.', 'қар.', 'жел.'],
+  'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+
+/// "9 дек." / "Dec 9": the compact day used on the checkout pills and the confirmation row (references 04/32).
+String formatDayShort(String lang, DateTime d) {
+  final l = _monthsShort.containsKey(lang) ? lang : 'ru';
+  return l == 'en' ? '${_monthsShort[l]![d.month - 1]} ${d.day}' : '${d.day} ${_monthsShort[l]![d.month - 1]}';
+}
+
 String weekdayShort(String lang, DateTime d) => (_weekdays[_weekdays.containsKey(lang) ? lang : 'ru']!)[d.weekday - 1];
 
 String formatTime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';

@@ -467,7 +467,14 @@ class ZCheckoutTextArea extends StatelessWidget {
                 cursorColor: c.accent,
                 decoration: InputDecoration(
                   isCollapsed: true,
+                  // All states borderless: the card around the field is the border (reference). The theme's
+                  // outline otherwise shows through as an inner box.
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
                   counterText: '',
                   hintText: hint,
                   hintStyle: zHomeText(
@@ -514,6 +521,8 @@ class ZCheckoutTextArea extends StatelessWidget {
 const double _photoTile = 186;
 
 /// A picked photo: preview, a remove button, and the upload state (progress, failure with retry).
+/// [tileWidth]/[tileHeight] are in reference pixels: the checkout reference shows landscape tiles
+/// (210x150, measured on ref 04) while the review reference keeps square ones (the default).
 class ZPhotoTile extends StatelessWidget {
   const ZPhotoTile({
     super.key,
@@ -524,6 +533,8 @@ class ZPhotoTile extends StatelessWidget {
     this.failed = false,
     this.onRetry,
     this.retryLabel = '',
+    this.tileWidth = _photoTile,
+    this.tileHeight = _photoTile,
   });
   final Widget image;
   final VoidCallback? onRemove;
@@ -532,14 +543,16 @@ class ZPhotoTile extends StatelessWidget {
   final bool failed;
   final VoidCallback? onRetry;
   final String retryLabel;
+  final double tileWidth;
+  final double tileHeight;
 
   @override
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     return SizedBox(
-      width: u(_photoTile),
-      height: u(_photoTile),
+      width: u(tileWidth),
+      height: u(tileHeight),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(u(24)),
         child: Stack(
@@ -610,19 +623,21 @@ class ZPhotoTile extends StatelessWidget {
   }
 }
 
-/// Dashed "add photo" tile.
+/// Dashed "add photo" tile. [tileWidth]/[tileHeight] mirror [ZPhotoTile] (reference pixels).
 class ZAddPhotoTile extends StatelessWidget {
-  const ZAddPhotoTile({super.key, required this.label, required this.onTap});
+  const ZAddPhotoTile({super.key, required this.label, required this.onTap, this.tileWidth = _photoTile, this.tileHeight = _photoTile});
   final String label;
   final VoidCallback? onTap;
+  final double tileWidth;
+  final double tileHeight;
 
   @override
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     return SizedBox(
-      width: u(_photoTile),
-      height: u(_photoTile),
+      width: u(tileWidth),
+      height: u(tileHeight),
       child: Semantics(
         button: true,
         enabled: onTap != null,
@@ -641,7 +656,7 @@ class ZAddPhotoTile extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: u(_photoTile - 16)),
+                  constraints: BoxConstraints(maxWidth: u(tileWidth - 16)),
                   child: Padding(
                     padding: EdgeInsets.all(u(8)),
                     child: Column(

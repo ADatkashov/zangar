@@ -84,6 +84,9 @@ String _group(int n) {
   return b.toString();
 }
 
+/// The bare grouped count ("328", "1 500"): used where the reference shows no noun after the number.
+String groupedNumber(int n) => _group(n);
+
 /// "328 отзывов" / "1 review" / "328 пікір": the count is localised with the right plural form.
 String reviewCountLabel(String lang, int n) {
   final c = _group(n);

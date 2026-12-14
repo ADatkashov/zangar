@@ -45,6 +45,18 @@ jobs:
       - run: flutter pub get
       - name: Static analysis (infos are failures)
         run: flutter analyze --fatal-infos
+      # TEMPORARY (golden fix-forward): regenerate goldens on Linux and upload as artifact; removed once committed.
+      - name: Regenerate goldens (temporary)
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
+        continue-on-error: true
+        run: flutter test --update-goldens test/catalog_test.dart test/orders_golden_test.dart test/checkout_golden_test.dart
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
+        with:
+          name: goldens-regen
+          path: apps/zangar_client/test/goldens
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Unit and widget tests (real shared SDK, fake browser/network)
         run: flutter test --reporter expanded
       - name: Capture Client design screens with synthetic data
