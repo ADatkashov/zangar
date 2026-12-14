@@ -127,6 +127,36 @@ void main() {
     });
   });
 
+  testWidgets('capture orders segments', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    DateTime at(int h, [int d = 0]) => DateTime(now.year, now.month, now.day + d, h);
+    final api = ui.FakeApi([
+      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.assigned, id: 'b', slot: at(16), title: 'Замена розетки'),
+      ui.job(JobStatus.assigned, id: 'c', slot: at(10, 1), title: 'Подключение стиральной машины'),
+      ui.job(JobStatus.enRoute, id: 'd', slot: at(10), title: 'Ремонт стиральной машины'),
+      ui.job(JobStatus.arrived, id: 'e', slot: at(12), title: 'Установка смесителя'),
+      ui.job(JobStatus.inProgress, id: 'f', slot: at(14), title: 'Ремонт электропроводки'),
+      ui.job(JobStatus.completed, id: 'g', slot: at(8, -1), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.cancelled, id: 'h', slot: at(9, -2), title: 'Установка бойлера'),
+    ]);
+    for (final (name, seg) in [('pro17', 'seg-fresh'), ('pro18', 'seg-active'), ('pro19', 'seg-history')]) {
+      Future<void> go(WidgetTester t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-orders');
+        if (t.view.physicalSize.width < 700) {
+          await t.ensureVisible(find.byKey(Key(seg)));
+          await t.pumpAndSettle();
+        }
+        await t.tap(find.byKey(Key(seg)));
+        await t.pumpAndSettle();
+      }
+      await captureScreen(t, name, shell(api), settle: go);
+      await captureScreen(t, '${name}_dark', shell(api), mode: ThemeMode.dark, settle: go);
+      await captureScreen(t, '${name}_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: go);
+    }
+  });
+
   /// light 512x768 + dark + 320dp/200% kk (the audit's required samples per group).
   Future<void> trio(WidgetTester t, String name, Widget Function() w) async {
     await captureScreen(t, name, w());

@@ -107,7 +107,10 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentLoad();
+    if (state == AppLifecycleState.resumed &&
+        widget.autoRefreshInterval != null) {
+      _silentLoad();
+    }
   }
 
   /// Timer/resume reload: the current list stays visible; a failure keeps it too.
@@ -218,110 +221,159 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final header = <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    s['tabOrders'],
-                    style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
-                  ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                s['tabOrders'],
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: z.ink,
+                  height: 1.25,
                 ),
-                IconButton(
-                  key: const Key('refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-                if (widget.onSignOut != null)
-                  IconButton(
-                    key: const Key('sign-out'),
-                    tooltip: s['signOut'],
-                    onPressed: widget.onSignOut,
-                    icon: const Icon(Icons.logout),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final seg in _Seg.values) ...[
-                    _SegChip(
-                      label: segLabel(s, seg),
-                      labelKey: Key('seg-${seg.name}'),
-                      count: _count(seg),
-                      selected: _seg == seg,
-                      onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                ],
               ),
             ),
+            IconButton(
+              key: const Key('refresh'),
+              tooltip: s['refresh'],
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
+            ),
+            if (widget.onSignOut != null)
+              IconButton(
+                key: const Key('sign-out'),
+                tooltip: s['signOut'],
+                onPressed: widget.onSignOut,
+                icon: const Icon(Icons.logout),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final seg in _Seg.values) ...[
+                _SegChip(
+                  label: segLabel(s, seg),
+                  labelKey: Key('seg-${seg.name}'),
+                  count: _count(seg),
+                  selected: _seg == seg,
+                  onTap: _loading && _jobs == null
+                      ? null
+                      : () => setState(() => _seg = seg),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ],
           ),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: z.card,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
+        ),
+      ),
+      const SizedBox(height: 14),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: z.card,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
                     ),
-                    child: TextField(
-                      key: const Key('jobs-search'),
-                      controller: _search,
-                      onChanged: (v) => setState(() => _filter = _Filter(query: v, period: _filter.period)),
-                      textInputAction: TextInputAction.search,
-                      style: const TextStyle(fontSize: 16),
-                      decoration: InputDecoration(
-                        hintText: s['searchHintLong'],
-                        hintStyle: TextStyle(fontSize: 16, color: z.muted),
-                        prefixIcon: Icon(Icons.search, size: 26, color: z.ink),
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
+                  ],
+                ),
+                child: TextField(
+                  key: const Key('jobs-search'),
+                  controller: _search,
+                  onChanged: (v) => setState(
+                    () => _filter = _Filter(query: v, period: _filter.period),
+                  ),
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: s['searchHintLong'],
+                    hintStyle: TextStyle(fontSize: 16, color: z.muted),
+                    prefixIcon: Icon(Icons.search, size: 26, color: z.ink),
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Material(
-                  color: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6),
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    key: const Key('jobs-filter'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: _openFilter,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Tooltip(
-                        message: s['filterTitle'],
-                        child: Icon(Icons.tune, size: 26, color: z.primary),
-                      ),
-                    ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Material(
+              color: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                key: const Key('jobs-filter'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: _openFilter,
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Tooltip(
+                    message: s['filterTitle'],
+                    child: Icon(Icons.tune, size: 26, color: z.primary),
                   ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (_seg != _Seg.all)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 18, 0),
+          child: switch (_seg) {
+            _Seg.active => Text(
+              s['secActiveCount'].replaceAll('{n}', '${_count(_Seg.active)}'),
+              style: TextStyle(fontSize: 15, color: z.muted),
+            ),
+            _ => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _seg == _Seg.fresh ? s['secNewTitle'] : s['secHistTitle'],
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: z.ink,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _seg == _Seg.fresh ? s['secNewBody'] : s['secHistBody'],
+                  style: TextStyle(fontSize: 14, color: z.muted, height: 1.3),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 8),
+          },
+        ),
+      const SizedBox(height: 8),
     ];
-    return Scaffold(backgroundColor: Colors.transparent, body: _body(s, header));
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: _body(s, header),
+    );
   }
 
   String segLabel(Strings s, _Seg seg) => switch (seg) {
@@ -333,7 +385,10 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
 
   /// Header (title, segments, search) scrolls with the content so 320dp / 200% text never starves the list.
   Widget _state(List<Widget> header, Widget state) => ListView(
-    children: [...header, SizedBox(height: 420, child: state)],
+    children: [
+      ...header,
+      SizedBox(height: 420, child: state),
+    ],
   );
 
   Widget _body(Strings s, List<Widget> header) {
@@ -353,42 +408,54 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     final e = _error;
     if (e != null && _jobs == null) {
       if (e is JobsApiException && e.offline) {
-        return _state(header, ZOfflineState(
-          key: const Key('jobs-offline'),
-          title: s['offlineTitle'],
-          message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        ));
+        return _state(
+          header,
+          ZOfflineState(
+            key: const Key('jobs-offline'),
+            title: s['offlineTitle'],
+            message: s['offlineBody'],
+            retryLabel: s['retry'],
+            onRetry: _load,
+          ),
+        );
       }
       if (e is JobsApiException && e.deactivated) {
-        return _state(header, ZStateView(
-          key: const Key('deactivated'),
-          icon: Icons.lock_outline,
-          title: s['deactivatedTitle'],
-          message: s['deactivatedBody'],
-        ));
+        return _state(
+          header,
+          ZStateView(
+            key: const Key('deactivated'),
+            icon: Icons.lock_outline,
+            title: s['deactivatedTitle'],
+            message: s['deactivatedBody'],
+          ),
+        );
       }
       if (e is JobsApiException && e.notLinked) {
-        return _state(header, ZStateView(
-          key: const Key('not-linked'),
-          icon: Icons.link_off,
-          title: s['waitingLinkTitle'],
-          message: s['waitingLinkBody'],
-          actionLabel: s['checkAgain'],
-          onAction: _load,
-        ));
+        return _state(
+          header,
+          ZStateView(
+            key: const Key('not-linked'),
+            icon: Icons.link_off,
+            title: s['waitingLinkTitle'],
+            message: s['waitingLinkBody'],
+            actionLabel: s['checkAgain'],
+            onAction: _load,
+          ),
+        );
       }
       if (e is JobsApiException && e.restricted) {
         return _state(header, RestrictedState(api: widget.api, onRetry: _load));
       }
-      return _state(header, ZErrorState(
-        key: const Key('jobs-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      ));
+      return _state(
+        header,
+        ZErrorState(
+          key: const Key('jobs-error'),
+          title: s['loadFailedTitle'],
+          message: s['loadFailedBody'],
+          retryLabel: s['retry'],
+          onRetry: _load,
+        ),
+      );
     }
     final jobs =
         (_jobs ?? const <Job>[])
@@ -412,31 +479,80 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               _Seg.active => (s['activeEmptyTitle'], s['activeEmptyBody']),
               _Seg.history => (s['historyEmptyTitle'], s['historyEmptyBody']),
             };
-      return _state(header, ZEmptyState(
-        key: const Key('jobs-empty'),
-        title: title,
-        message: body,
-        actionLabel: _filter.isActive ? s['reset'] : s['refresh'],
-        onAction: _filter.isActive
-            ? () => setState(() => _filter = const _Filter())
-            : _load,
-      ));
+      return _state(
+        header,
+        ZEmptyState(
+          key: const Key('jobs-empty'),
+          title: title,
+          message: body,
+          actionLabel: _filter.isActive ? s['reset'] : s['refresh'],
+          onAction: _filter.isActive
+              ? () => setState(() => _filter = const _Filter())
+              : _load,
+        ),
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.only(bottom: 16),
-        itemCount: jobs.length + 1,
-        separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 12),
-        itemBuilder: (context, i) {
-          if (i == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header);
-          final j = jobs[i - 1];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: KeyedSubtree(
-              key: Key('job-${j.id}'),
-              child: ProJobCard(job: j, statusLabel: statusLabel(s, j.status), onTap: () => _open(j)),
-            ),
+      child: Builder(
+        builder: (context) {
+          // history is grouped by day (ref 19); the other segments are a flat list
+          final rows = <Object>[];
+          DateTime? lastDay;
+          for (final j in jobs) {
+            final d = DateTime(j.slot.year, j.slot.month, j.slot.day);
+            if (_seg == _Seg.history && d != lastDay) {
+              rows.add(relativeDay(s, j.slot));
+              lastDay = d;
+            }
+            rows.add(j);
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.only(bottom: 16),
+            itemCount: rows.length + 1,
+            separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 12),
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: header,
+                );
+              }
+              final row = rows[i - 1];
+              if (row is String) {
+                final z = ZangarColors.of(context);
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 4, 18, 0),
+                  child: Text(
+                    row,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: z.muted,
+                    ),
+                  ),
+                );
+              }
+              final j = row as Job;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: KeyedSubtree(
+                  key: Key('job-${j.id}'),
+                  child: ProJobCard(
+                    job: j,
+                    statusLabel: statusLabel(s, j.status),
+                    onTap: () => _open(j),
+                    variant: switch (_seg) {
+                      _Seg.fresh => ProJobCardVariant.fresh,
+                      _Seg.active => ProJobCardVariant.active,
+                      _Seg.history => ProJobCardVariant.history,
+                      _Seg.all => ProJobCardVariant.standard,
+                    },
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
@@ -446,7 +562,13 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
 
 /// Segment chip with a count capsule (refs 16-19): selected = deep emerald, white text.
 class _SegChip extends StatelessWidget {
-  const _SegChip({required this.label, required this.labelKey, required this.count, required this.selected, required this.onTap});
+  const _SegChip({
+    required this.label,
+    required this.labelKey,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
   final String label;
   final Key labelKey;
   final int count;
@@ -463,7 +585,13 @@ class _SegChip extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected ? const Color(0xFF07784F) : z.card,
-        shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : z.outline.withValues(alpha: 0.6))),
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected
+                ? Colors.transparent
+                : z.outline.withValues(alpha: 0.6),
+          ),
+        ),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
@@ -474,18 +602,42 @@ class _SegChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(label, key: labelKey, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: fg)),
+                  Text(
+                    label,
+                    key: labelKey,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Container(
-                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                    constraints: const BoxConstraints(
+                      minWidth: 24,
+                      minHeight: 24,
+                    ),
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: selected ? Colors.white.withValues(alpha: 0.28) : (dark ? const Color(0xFF2A2D36) : const Color(0xFFEFEDEA)),
+                      color: selected
+                          ? Colors.white.withValues(alpha: 0.28)
+                          : (dark
+                                ? const Color(0xFF2A2D36)
+                                : const Color(0xFFEFEDEA)),
                       shape: count < 100 ? BoxShape.circle : BoxShape.rectangle,
-                      borderRadius: count < 100 ? null : BorderRadius.circular(13),
+                      borderRadius: count < 100
+                          ? null
+                          : BorderRadius.circular(13),
                     ),
-                    child: Text('$count', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
                   ),
                 ],
               ),
