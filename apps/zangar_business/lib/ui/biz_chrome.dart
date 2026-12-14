@@ -320,3 +320,27 @@ NavigationBarThemeData bizNavigationBarTheme(ZangarColors z) =>
         ),
       ),
     );
+
+/// Glyph for a service tile, chosen from the title keywords (the order contract has no category icon).
+IconData serviceGlyph(String title) {
+  final t = title.toLowerCase();
+  if (t.contains('смесител') || t.contains('сантех') || t.contains('засор') || t.contains('труб') || t.contains('plumb')) {
+    return Icons.plumbing;
+  }
+  if (t.contains('розетк') || t.contains('электр') || t.contains('автомат') || t.contains('electr')) {
+    return Icons.bolt_outlined;
+  }
+  if (t.contains('кондиц') || t.contains('climate')) {
+    return Icons.ac_unit;
+  }
+  if (t.contains('покраск') || t.contains('отдел') || t.contains('обои') || t.contains('paint')) {
+    return Icons.format_paint_outlined;
+  }
+  if (t.contains('уборк') || t.contains('clean')) {
+    return Icons.cleaning_services_outlined;
+  }
+  if (t.contains('сборк') || t.contains('мебел') || t.contains('furnit')) {
+    return Icons.chair_outlined;
+  }
+  return Icons.build_outlined;
+}

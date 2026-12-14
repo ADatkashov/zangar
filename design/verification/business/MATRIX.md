@@ -18,12 +18,12 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 08 | `WhatsApp Image 2026-12-12 at 11.19.31 (4).jpeg` | Application submitted | `` | NOT_AUDITED | - | - | - | - |
 | 09 | `WhatsApp Image 2026-12-12 at 11.19.32.jpeg` | Application rejected | `` | NOT_AUDITED | - | - | - | - |
 | 10 | `WhatsApp Image 2026-12-12 at 11.19.32 (1).jpeg` | Company connected | `` | NOT_AUDITED | - | - | - | - |
-| 11 | `WhatsApp Image 2026-12-12 at 11.19.32 (2).jpeg` | Home A | `` | NOT_AUDITED | - | - | - | - |
+| 11 | `WhatsApp Image 2026-12-12 at 11.19.32 (2).jpeg` | Home A | `lib/ui/overview_screen.dart` | DESIGN_IN_PROGRESS | old Z mark, latest-orders title outside its card, generic nav | shared BizBrand lockup, latest-orders card with in-card header, new nav | ref11-16_cmp.jpg | promo banner art and quick-action tile gradient not pixel-matched; KPI values are real data |
 | 12 | `WhatsApp Image 2026-12-12 at 11.19.32 (3).jpeg` | Home B | `` | NOT_AUDITED | - | - | - | - |
 | 13 | `WhatsApp Image 2026-12-12 at 11.19.33.jpeg` | Home C | `` | NOT_AUDITED | - | - | - | - |
 | 14 | `WhatsApp Image 2026-12-12 at 11.19.33 (1).jpeg` | Today summary | `` | NOT_AUDITED | - | - | - | - |
 | 15 | `WhatsApp Image 2026-12-12 at 11.19.33 (2).jpeg` | Notifications | `` | NOT_AUDITED | - | - | - | - |
-| 16 | `WhatsApp Image 2026-12-12 at 11.19.33 (3).jpeg` | Orders list | `` | NOT_AUDITED | - | - | - | - |
+| 16 | `WhatsApp Image 2026-12-12 at 11.19.33 (3).jpeg` | Orders list | `lib/ui/queue_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar, search+FilterChips, text cards | violet header with count pills, search toggle, cards with service glyph/number/address/slot/price/status/chevron | ref11-16_cmp.jpg | category prefix before service title absent (no field); inline Confirm/Decline/Assign actions kept under actionable cards (functional requirement, not in mock); filter icon omitted (no filter sheet) |
 | 17 | `WhatsApp Image 2026-12-12 at 11.19.33 (4).jpeg` | New order incoming | `` | NOT_AUDITED | - | - | - | - |
 | 18 | `WhatsApp Image 2026-12-12 at 11.19.34.jpeg` | Order detail | `` | NOT_AUDITED | - | - | - | - |
 | 19 | `WhatsApp Image 2026-12-12 at 11.19.34 (1).jpeg` | Accept order confirmation | `` | NOT_AUDITED | - | - | - | - |

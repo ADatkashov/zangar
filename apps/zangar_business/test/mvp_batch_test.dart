@@ -172,10 +172,16 @@ void main() {
       namedOrder(OrderStatus.completed, 'done', 'Сантехник', number: 'Z-100002'),
     ]);
     await pump(t, api);
-    expect(find.text('Все (2)'), findsOneWidget);
-    expect(find.text('Новые (1)'), findsOneWidget);
-    expect(find.text('Завершённые (1)'), findsOneWidget);
+    Finder pill(String key, String label, String count) => find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byWidgetPredicate((w) => w is Text && (w.data == label || w.data == count)),
+        );
+    expect(pill('orders-filter-all', 'Все', '2'), findsNWidgets(2));
+    expect(pill('orders-filter-newOrders', 'Новые', '1'), findsNWidgets(2));
+    expect(pill('orders-filter-completed', 'Завершённые', '1'), findsNWidgets(2));
 
+    await t.tap(find.byKey(const Key('orders-search-toggle')));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('orders-search')), 'сантех');
     await t.pumpAndSettle();
     expect(find.text('Сантехник'), findsOneWidget);
