@@ -1,5 +1,10 @@
 # Next task
 
+## All open PRs merged - 2026-12-15
+
+- Per owner instruction all 8 open draft PRs were squash-merged to `main`; 0 open PRs remain. Clean at merge: #402 `b1dc80c`, #396 `8aa2b5e`. Merged as-is with red PR-head checks (owner-directed): #389 `14b4aa5` (DEV APK failure on PR head), #400 `724e1c9` and #401 `95c4eda` (Analyze and test failures on PR heads, WIP code). Conflicted branches first updated from `main`, conflicts resolved by union (#403 MATRIX rows 39/40 + 56-58; #399 pro_chrome/strings/design_shots/MATRIX; #397 pro_chrome ProHouseIllustration + MATRIX 39/40 from main), `flutter analyze` clean locally on resolved Pro files, then merged: #403 `b2a8ddb`, #399 `9ddf4ae`, #397 `7fb80ca` (empty net tree - content already in main via #399).
+- Main CI after merges: Architecture Gate + Secret Scan SUCCESS on `7fb80ca`; Business app and Client app workflows FAILED at `95c4eda`; Pro app run at `9ddf4ae` pending/cancelled by concurrency. Fix-forward of client/business app test failures is required before claiming app CI green on main. Note: #401 squash also brought `apps/zangar_client/test/failures/*.png` golden-failure artifacts into the repo - cleanup candidate.
+
 ## Control reference package - 2026-12-15
 
 - Pulled `origin/main` fast-forward `cdee544..41c5b76`, then committed the owner-added Control review package as-is: `design/home-services/control/` (`candidates/` 102 PNGs, `audit/` 5 contact sheets, `MANIFEST.tsv`, `README.md`). Verified all 102 candidate SHA-256 hashes against `MANIFEST.tsv` (102/102 match, no extras). Existing `CTRL-001-create-partner.png` / `CTRL-002-access-denied.png` kept (package README: do not delete repository references until a complete 001-117 mapping is verified; their hashes are not in the candidate manifest). No code, API or CI change in this commit. Next: map candidates to approved Control screen numbers before treating any candidate as a canonical reference.
