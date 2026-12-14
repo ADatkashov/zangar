@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'pro_chrome.dart';
 import 'strings.dart';
 
 /// Estimate/extra-work editor: priced line items (works and materials) with a server-checked total.
@@ -110,15 +111,61 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
     }
   }
 
+  Widget _label(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 4, top: 2),
+    child: Text(text, style: TextStyle(fontSize: 14, color: ZangarColors.of(context).muted)),
+  );
+
+  InputDecoration _fieldDeco(BuildContext context) => InputDecoration(
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: ZangarColors.of(context).outline.withValues(alpha: 0.7)),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: ZangarColors.of(context).outline.withValues(alpha: 0.7)),
+    ),
+  );
+
+  Widget _h(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 8),
+    child: Text(text, style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w800, color: ZangarColors.of(context).ink)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: Text(s['createEstimate'])),
+      appBar: AppBar(
+        toolbarHeight: 58,
+        titleSpacing: 0,
+        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink)),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
+          _h(context, s['estimateMainInfo']),
+          _label(context, s['fieldTitle']),
+          TextField(
+            key: const Key('est-title'),
+            controller: _title,
+            decoration: _fieldDeco(context),
+          ),
+          const SizedBox(height: 10),
+          _label(context, s['fieldNote']),
+          TextField(
+            key: const Key('est-note'),
+            controller: _note,
+            minLines: 2,
+            maxLines: 4,
+            decoration: _fieldDeco(context),
+          ),
+          const SizedBox(height: 12),
           SegmentedButton<EstimateKind>(
             segments: [
               ButtonSegment(
@@ -136,75 +183,71 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
             selected: {_kind},
             onSelectionChanged: (v) => setState(() => _kind = v.first),
           ),
-          const SizedBox(height: ZSpace.md),
-          TextField(
-            key: const Key('est-title'),
-            controller: _title,
-            decoration: InputDecoration(labelText: s['fieldTitle']),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          TextField(
-            key: const Key('est-note'),
-            controller: _note,
-            decoration: InputDecoration(labelText: s['fieldNote']),
-          ),
-          const SizedBox(height: ZSpace.md),
+          _h(context, s['estimateLines']),
           for (final kind in EstimateLineKind.values) ...[
             if (_lines.any((l) => l.kind == kind)) ...[
-              Text(
-                kind == EstimateLineKind.service
-                    ? s['subtotalWorks']
-                    : s['subtotalMaterials'],
-                style: t.titleSmall,
-              ),
-              const SizedBox(height: ZSpace.xs),
               for (var i = 0; i < _lines.length; i++)
                 if (_lines[i].kind == kind)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: ZSpace.xs),
-                    child: ZCard(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Container(
                       key: Key('est-line-$i'),
+                      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                      decoration: BoxDecoration(
+                        color: z.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: z.outline.withValues(alpha: 0.5)),
+                      ),
                       child: Row(
                         children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
+                            child: Icon(
+                              kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
+                              color: z.primary,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   _lines[i].title,
-                                  style: t.bodyLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
                                 ),
                                 Text(
                                   '${_lines[i].qty} ${_lines[i].unit} · ${_lines[i].unitPriceTenge} ₸',
-                                  style: t.bodyMedium,
+                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
                                 ),
                               ],
                             ),
                           ),
                           Text(
                             '${_lines[i].totalTenge} ₸',
-                            style: t.titleSmall,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
                           ),
                           IconButton(
                             key: Key('est-line-edit-$i'),
                             tooltip: s['editLine'],
                             onPressed: () => _addLine(i),
-                            icon: const Icon(Icons.edit_outlined),
+                            icon: const Icon(Icons.edit_outlined, size: 22),
                           ),
                           IconButton(
                             key: Key('est-line-delete-$i'),
                             tooltip: s['deleteLine'],
                             onPressed: () => _deleteLine(i),
-                            icon: const Icon(Icons.delete_outline),
+                            icon: const Icon(Icons.delete_outline, size: 22),
                           ),
                         ],
                       ),
                     ),
                   ),
               Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                padding: const EdgeInsets.only(bottom: ZSpace.sm, left: 4, right: 4),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -223,24 +266,40 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               ),
             ],
           ],
-          OutlinedButton.icon(
-            key: const Key('est-add-line'),
-            onPressed: _addLine,
-            icon: const Icon(Icons.add),
-            label: Text(s['addLine']),
+          SizedBox(
+            height: 50,
+            child: FilledButton.icon(
+              key: const Key('est-add-line'),
+              onPressed: _addLine,
+              icon: const Icon(Icons.add, size: 24),
+              label: Text(s['addLine']),
+              style: FilledButton.styleFrom(
+                backgroundColor: ProPalette.tile(dark),
+                foregroundColor: z.primary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                textStyle: t.labelLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
-          const SizedBox(height: ZSpace.md),
-          ZCard(
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: z.card,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: z.outline.withValues(alpha: 0.5)),
+            ),
             child: Wrap(
               spacing: ZSpace.md,
               runSpacing: ZSpace.xs,
               alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(s['estimateTotal'], style: t.titleMedium),
+                Text(s['estimateTotal'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
                 Text(
                   '$_total ₸',
                   key: const Key('est-total'),
-                  style: t.titleLarge,
+                  style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
                 ),
               ],
             ),
@@ -263,10 +322,17 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(ZSpace.md),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
             key: const Key('est-send'),
             onPressed: _busy ? null : _send,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              backgroundColor: const Color(0xFF05694B),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: t.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
             child: Text(_busy ? '…' : s['send']),
           ),
         ),
