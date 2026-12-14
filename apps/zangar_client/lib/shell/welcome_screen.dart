@@ -50,36 +50,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
     return Scaffold(
       key: const Key('welcome'),
       body: Stack(
         children: [
-          // Soft lavender waves behind the content (reference 25 backdrop).
-          Positioned(
-            top: -120,
-            left: -140,
-            child: Container(
-              width: 340,
-              height: 340,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: z.primaryContainer.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -140,
-            right: -160,
-            child: Container(
-              width: 380,
-              height: 380,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: z.primaryContainer.withValues(alpha: 0.45),
-              ),
-            ),
-          ),
+          const Positioned.fill(child: ZangarWaves.light()),
           SafeArea(
             child: Column(children: [
           Align(
@@ -101,28 +76,34 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               onPageChanged: (i) => setState(() => _index = i),
               itemBuilder: (context, i) {
                 final slide = _slides[i];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const ZangarSparkleMark(size: 72),
-                    const SizedBox(height: ZSpace.md),
-                    Text('ZANGAR', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 2), textScaler: TextScaler.noScaling),
-                    const SizedBox(height: ZSpace.lg),
-                    Text(s[slide.title], key: Key('welcome-title-$i'), textAlign: TextAlign.center, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: ZSpace.sm),
-                    Text(s[slide.body], textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: z.muted)),
-                    const SizedBox(height: ZSpace.lg),
-                    if (i == 0)
-                      const _HouseIllustration()
-                    else
-                      Container(
-                        width: 150,
-                        height: 150,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: z.primaryContainer),
-                        child: Icon(slide.icon, size: 72, color: z.primary),
-                      ),
-                  ]),
-                );
+                final h = ZHomeColors.of(context);
+                return LayoutBuilder(builder: (context, box) {
+                  final scale = ((box.maxHeight - 250) / 230).clamp(0.55, 1.0);
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        const ZangarGemMark(size: 112 * scale.clamp(0.8, 1.0)),
+                        Text('ZANGAR', style: zHomeText(size: 36, weight: FontWeight.w800, color: h.logoText, letterSpacing: 0.6), textScaler: TextScaler.noScaling),
+                        const SizedBox(height: ZSpace.md),
+                        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 270), child: Text(s[slide.title], key: Key('welcome-title-$i'), textAlign: TextAlign.center, style: zHomeText(size: 26, weight: FontWeight.w800, color: h.ink, height: 1.2))),
+                        const SizedBox(height: ZSpace.sm),
+                        Text(s[slide.body], textAlign: TextAlign.center, style: zHomeText(size: 14, weight: FontWeight.w500, color: h.hint, height: 1.35)),
+                        const SizedBox(height: ZSpace.md),
+                        if (i == 0)
+                          SizedBox(width: 330 * scale, height: 230 * scale, child: FittedBox(child: const _HouseIllustration()))
+                        else
+                          Container(
+                            width: 150 * scale,
+                            height: 150 * scale,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: z.primaryContainer),
+                            child: Icon(slide.icon, size: 72 * scale, color: z.primary),
+                          ),
+                      ]),
+                    ),
+                  );
+                });
               },
             ),
           ),
@@ -147,7 +128,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: FilledButton(
                 key: const Key('welcome-next'),
                 onPressed: _next,
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF6D28D9)),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF4A22E0), shape: const StadiumBorder()),
                 child: Text(s['welcomeNext']),
               ),
             ),
@@ -160,7 +141,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: FilledButton(
                 key: const Key('welcome-signin'),
                 onPressed: widget.onDone,
-                style: FilledButton.styleFrom(backgroundColor: z.primaryContainer, foregroundColor: z.ink),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEBE7FF), foregroundColor: ZHomeColors.of(context).ink, shape: const StadiumBorder()),
                 child: Text(s['welcomeSignIn']),
               ),
             ),
