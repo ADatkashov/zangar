@@ -66,8 +66,10 @@ class _HomeShellState extends State<HomeShell> {
             onSignOut: widget.onSignOut,
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,
+            onOpenNotifications: () => _openNotifications(s),
             onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
+            scheduleLoader: widget.api.schedule,
           ),
       },
       bottomNavigationBar: NavigationBar(

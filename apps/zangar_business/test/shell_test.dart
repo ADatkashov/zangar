@@ -58,7 +58,12 @@ void main() {
     await tab(t, 'tab-team');
     expect(find.byKey(const Key('sign-out')), findsNothing);
     await tab(t, 'tab-profile');
+    await t.scrollUntilVisible(find.byKey(const Key('open-support')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    await t.tap(find.byKey(const Key('open-support')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('support-body')), findsOneWidget);
+    await t.tap(find.text('Закрыть'));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sign-out')));
