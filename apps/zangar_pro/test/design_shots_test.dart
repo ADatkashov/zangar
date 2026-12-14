@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/estimate_editor_screen.dart';
+import 'package:zangar_pro/ui/estimate_line_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
@@ -240,5 +241,19 @@ void main() {
     await captureScreen(t, 'pro61', ReviewsScreen(api: api));
     await captureScreen(t, 'pro64', DisputesScreen(api: api));
     await captureScreen(t, 'pro76', SupportScreen(api: api));
+  });
+
+  testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'pro39', const EstimateLineScreen(), statusInset: 24);
+    await captureScreen(
+      t,
+      'pro40',
+      const EstimateLineScreen(
+        initial: EstimateLine(kind: EstimateLineKind.service, title: 'Замена картриджа смесителя', qty: 1, unit: 'шт', unitPriceTenge: 12000),
+        orderTitle: 'Ремонт смесителя на кухне',
+        orderNumber: 'ZP-01458',
+      ),
+      statusInset: 24,
+    );
   });
 }
