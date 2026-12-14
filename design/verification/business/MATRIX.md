@@ -70,9 +70,9 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 60 | `WhatsApp Image 2026-12-12 at 11.19.44.jpeg` | Consumer catalog Electrical | `` | NOT_AUDITED | - | - | - | - |
 | 61 | `WhatsApp Image 2026-12-12 at 11.19.44 (1).jpeg` | Consumer catalog Repair | `` | NOT_AUDITED | - | - | - | - |
 | 62 | `WhatsApp Image 2026-12-12 at 11.19.45.jpeg` | Consumer catalog Cleaning | `` | NOT_AUDITED | - | - | - | - |
-| 63 | `WhatsApp Image 2026-12-12 at 11.19.45 (1).jpeg` | Edit company | `` | NOT_AUDITED | - | - | - | - |
-| 64 | `WhatsApp Image 2026-12-12 at 11.19.45 (2).jpeg` | Company profile hub | `` | NOT_AUDITED | - | - | - | - |
-| 65 | `WhatsApp Image 2026-12-12 at 11.19.45 (3).jpeg` | Employee week schedule grid | `` | NOT_AUDITED | - | - | - | - |
+| 63 | `WhatsApp Image 2026-12-12 at 11.19.45 (1).jpeg` | Edit company | `lib/shell/company_edit_screen.dart` | NOT_AUDITED |  |  |  | edit form not yet compared |
+| 64 | `WhatsApp Image 2026-12-12 at 11.19.45 (2).jpeg` | Company profile hub | `lib/shell/profile_screen.dart` | DESIGN_IN_PROGRESS | old sparkle brand, headings outside cards, small hero tile, small rows | shared BizHeader, headings inside cards, 88dp hero tile, larger rows with violet chevrons, status label Верифицирована | ref64_cmp.jpg (local capture) | E-mail row absent (no data field); schedule row is its own card, not inside address card; account/settings stack below hub kept (functional); hero overlap onto header not reproduced; bottom nav selected style differs (ref64 solid violet pill vs refs 11/47 lavender) |
+| 65 | `WhatsApp Image 2026-12-12 at 11.19.45 (3).jpeg` | Employee week schedule grid | `lib/shell/company_edit_screen.dart` | NOT_AUDITED |  |  |  | week grid not yet compared |
 | 66 | `WhatsApp Image 2026-12-12 at 11.19.46.jpeg` | Pro account linking | `` | NOT_AUDITED | - | - | - | - |
 | 67 | `WhatsApp Image 2026-12-12 at 11.19.47.jpeg` | Activate employee confirmation | `` | NOT_AUDITED | - | - | - | - |
 | 68 | `WhatsApp Image 2026-12-12 at 11.19.47 (1).jpeg` | Invite employee | `` | NOT_AUDITED | - | - | - | - |
