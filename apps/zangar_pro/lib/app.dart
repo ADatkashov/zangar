@@ -18,8 +18,9 @@ ZangarColors _proColors(
   required Color onPrimary,
   required Color primaryContainer,
   required Color onPrimaryContainer,
+  Color? background,
 }) => ZangarColors(
-  background: base.background,
+  background: background ?? base.background,
   card: base.card,
   ink: base.ink,
   muted: base.muted,
@@ -41,6 +42,8 @@ ZangarColors _proColors(
 );
 
 ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
+  scaffoldBackgroundColor: z.background,
+  appBarTheme: base.appBarTheme.copyWith(backgroundColor: z.background),
   colorScheme: base.colorScheme.copyWith(
     primary: z.primary,
     onPrimary: z.onPrimary,
@@ -79,6 +82,8 @@ ThemeData proLightTheme() => _proTheme(
     onPrimary: const Color(0xFFFFFFFF),
     primaryContainer: const Color(0xFFD1FAE5),
     onPrimaryContainer: const Color(0xFF065F46),
+    // warm pink-cream ground sampled from the references (#FDF5F2 / #FEF5F0)
+    background: const Color(0xFFFDF6F2),
   ),
 );
 
