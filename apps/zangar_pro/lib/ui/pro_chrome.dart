@@ -513,3 +513,40 @@ class _BellPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BellPainter old) => old.dark != dark;
 }
+
+/// Neutral avatar placeholder: head and shoulders in emerald over a soft mint ground. The mocks show portraits; there is
+/// no photo API and no fake people, so the silhouette says "no photo" honestly. Fills its parent (clip it round).
+class ProAvatarSilhouette extends StatelessWidget {
+  const ProAvatarSilhouette({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return CustomPaint(painter: _SilhouettePainter(dark), size: Size.infinite);
+  }
+}
+
+class _SilhouettePainter extends CustomPainter {
+  _SilhouettePainter(this.dark);
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB));
+    final p = Paint()..color = const Color(0xFF047857);
+    canvas.drawCircle(Offset(w / 2, h * 0.38), w * 0.2, p);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.14, h)
+        ..quadraticBezierTo(w * 0.14, h * 0.62, w / 2, h * 0.62)
+        ..quadraticBezierTo(w * 0.86, h * 0.62, w * 0.86, h)
+        ..close(),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SilhouettePainter old) => old.dark != dark;
+}

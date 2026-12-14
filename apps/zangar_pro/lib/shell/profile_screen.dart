@@ -1,3 +1,4 @@
+import '../ui/pro_chrome.dart';
 import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -340,7 +341,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Emerald identity band (ref 66): centered title, avatar, name, specialty, rating pill.
   Widget _headerBand(Strings s, ProMe? me) {
     final t = Theme.of(context).textTheme;
-    final initials = (me?.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join()) ?? '';
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -373,7 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: ClipOval(
-                      child: CustomPaint(painter: _SilhouettePainter(initials.isEmpty ? null : initials)),
+                      child: const ProAvatarSilhouette(),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -598,32 +598,6 @@ class _MenuRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Neutral avatar placeholder: soft mint ground, shoulders and head in emerald. Initials are not used because the
-/// mock shows a portrait; a silhouette says "no photo" without inventing a person.
-class _SilhouettePainter extends CustomPainter {
-  _SilhouettePainter(this.initials);
-  final String? initials;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = Paint()..color = const Color(0xFF047857);
-    canvas.drawCircle(Offset(w / 2, h * 0.38), w * 0.2, p);
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.14, h)
-        ..quadraticBezierTo(w * 0.14, h * 0.62, w / 2, h * 0.62)
-        ..quadraticBezierTo(w * 0.86, h * 0.62, w * 0.86, h)
-        ..close(),
-      p,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SilhouettePainter old) => old.initials != initials;
 }
 
 /// Lowercases the first letter so a capitalized label reads smoothly after a number («124 выполненных заказов»).
