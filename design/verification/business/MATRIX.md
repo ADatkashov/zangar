@@ -55,15 +55,15 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 45 | `WhatsApp Image 2026-12-12 at 11.19.39 (2).jpeg` | Categories list | `` | NOT_AUDITED | - | - | - | - |
 | 46 | `WhatsApp Image 2026-12-12 at 11.19.39 (3).jpeg` | Services in category | `` | NOT_AUDITED | - | - | - | - |
 | 47 | `WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg` | Team | `lib/ui/team_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar + list cards + FAB, action icons | violet header with ... menu, search + add button row, filter pills with counts, employee cards (initials tile, specialty, rating from real stats, status, Pro link state, chevron) | ref47_cmp.jpg | no photos (no backend field, no fake people); shift flag means off shift, not busy; previous capture predates the label correction; ref sheet white container behind controls not reproduced |
-| 48 | `WhatsApp Image 2026-12-12 at 11.19.40.jpeg` | Add employee | `` | NOT_AUDITED | - | - | - | - |
-| 49 | `WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg` | Employee profile | `` | NOT_AUDITED | - | - | - | - |
-| 50 | `WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg` | Edit employee | `` | NOT_AUDITED | - | - | - | - |
-| 51 | `WhatsApp Image 2026-12-12 at 11.19.40 (3).jpeg` | Employee work schedule | `` | NOT_AUDITED | - | - | - | - |
-| 52 | `WhatsApp Image 2026-12-12 at 11.19.40 (4).jpeg` | Team statistics | `` | NOT_AUDITED | - | - | - | - |
-| 53 | `WhatsApp Image 2026-12-12 at 11.19.41.jpeg` | Employee busy calendar | `` | NOT_AUDITED | - | - | - | - |
-| 54 | `WhatsApp Image 2026-12-12 at 11.19.41 (1).jpeg` | Employee orders | `` | NOT_AUDITED | - | - | - | - |
-| 55 | `WhatsApp Image 2026-12-12 at 11.19.41 (2).jpeg` | Employee reviews | `` | NOT_AUDITED | - | - | - | - |
-| 56 | `WhatsApp Image 2026-12-12 at 11.19.41 (3).jpeg` | Employee actions + deactivate sheet | `` | NOT_AUDITED | - | - | - | - |
+| 48 | `WhatsApp Image 2026-12-12 at 11.19.39.jpeg` | Service status | `lib/ui/services_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 49 | `WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg` | Employee profile | `lib/ui/employee_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 50 | `WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg` | Edit employee profile | `lib/ui/employee_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 51 | `WhatsApp Image 2026-12-12 at 11.19.40 (3).jpeg` | Employee work schedule | `lib/ui/specialist_schedule_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 52 | `WhatsApp Image 2026-12-12 at 11.19.40 (4).jpeg` | Team statistics | `lib/ui/team_stats_screen.dart` | DESIGN_IN_PROGRESS | per-specialist text list | period pills, 4 KPI tiles, painted bar chart with highlight bubble, employee performance list, painted load donut on GET /partner/team-stats | ref52_cmp.jpg | no employee photos or green presence dots (no data), no Все сотрудники link, no info icon on load card, chart axis scale rounded to 5 |
+| 53 | `WhatsApp Image 2026-12-12 at 11.19.40.jpeg` | Add employee | `lib/ui/team_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 54 | `WhatsApp Image 2026-12-12 at 11.19.41 (1).jpeg` | Employee orders | `lib/ui/employee_activity_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 55 | `WhatsApp Image 2026-12-12 at 11.19.41 (2).jpeg` | Employee reviews | `lib/ui/employee_reviews_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
+| 56 | `WhatsApp Image 2026-12-12 at 11.19.41 (3).jpeg` | Employee actions / deactivate | `lib/ui/employee_screen.dart` | NOT_AUDITED | - | - | - | true ref name from sorted order; pushed screens now use shared BizAppBar |
 | 57 | `WhatsApp Image 2026-12-12 at 11.19.41 (4).jpeg` | Consumer catalog Plumbing | `` | NOT_AUDITED | - | - | - | - |
 | 58 | `WhatsApp Image 2026-12-12 at 11.19.43.jpeg` | Consumer catalog Climate | `` | NOT_AUDITED | - | - | - | - |
 | 59 | `WhatsApp Image 2026-12-12 at 11.19.43 (1).jpeg` | Consumer catalog Furniture | `` | NOT_AUDITED | - | - | - | - |
