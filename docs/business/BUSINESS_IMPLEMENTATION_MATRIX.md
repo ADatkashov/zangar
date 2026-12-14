@@ -224,7 +224,9 @@ clarification" are not counted as work in the queue.
   Pro job detail shows the masked customer name and the cancelled category. Backend full suite +
   bootJar green locally (new OrdersApiTest deadline/auto-declined case); Client orders suites green
   (53 passed incl. new countdown/auto-declined/category tests); Pro Flutter **55 passed, 2 skipped**.
-  No migration (reads V31 columns); deploy is image-only after merge.
+  No migration (reads V31 columns). PR #360 (`88604df`; one emulator smoke job cancelled at 30m, rerun
+  green). **Deployed image-only:** deploy run 49229356794 (digest `sha256:811aa4bf…`); live re-verified
+  after: health UP, api-docs **221 ops** with `decisionDeadline` + `autoDeclined` on OrderCard.
 - Incoming-order batch (2026-12-13, branch `feat/business-incoming-order`, Flutter-only, no contract change):
   analyze clean, **114 passed, 2 skipped** (new ref-17 widget test; four pending-flow tests re-routed through
   the incoming screen's details button). No backend deploy needed; device frame owed (fixtures hold no
