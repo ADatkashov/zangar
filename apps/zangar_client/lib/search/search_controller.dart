@@ -39,6 +39,14 @@ class CatalogSearchController extends ChangeNotifier {
   SearchTab tab = SearchTab.services;
   ServiceSort sort = ServiceSort.popular;
 
+  /// Services price/rating filters (ref 31 «Фильтры» chip); null = unbounded.
+  int? minPrice;
+  int? maxPrice;
+  double? minRating;
+
+  /// How many filters are currently applied (for the chip label).
+  int get activeFilterCount => (minPrice == null ? 0 : 1) + (maxPrice == null ? 0 : 1) + (minRating == null ? 0 : 1);
+
   final List<CatalogService> _services = [];
   final List<CatalogMaster> _masters = [];
   final List<CatalogCompany> _companies = [];
@@ -101,6 +109,20 @@ class CatalogSearchController extends ChangeNotifier {
     }
   }
 
+  /// Applies (or clears) the services price/rating filters; the services list restarts.
+  Future<void> setFilters({int? minPrice, int? maxPrice, double? minRating}) async {
+    if (minPrice == this.minPrice && maxPrice == this.maxPrice && minRating == this.minRating) return;
+    this.minPrice = minPrice;
+    this.maxPrice = maxPrice;
+    this.minRating = minRating;
+    _reset(SearchTab.services);
+    if (tab == SearchTab.services) {
+      await _load(SearchTab.services, append: false);
+    } else {
+      _touch();
+    }
+  }
+
   Future<void> loadMore() async {
     final st = _current;
     if (st.loading || !st.hasMore) return;
@@ -148,7 +170,7 @@ class CatalogSearchController extends ChangeNotifier {
     try {
       switch (t) {
         case SearchTab.services:
-          final page = await _api.searchServices(lang: lang, city: city, query: q, sort: sort.wire, page: append ? st.page : 0);
+          final page = await _api.searchServices(lang: lang, city: city, query: q, sort: sort.wire, page: append ? st.page : 0, minPrice: minPrice, maxPrice: maxPrice, minRating: minRating);
           if (_disposed || seq != _seq || q != query) return;
           if (!append) _services.clear();
           _services.addAll(page.items);

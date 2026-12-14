@@ -26,7 +26,7 @@ import 'checkout_fakes.dart';
 CatalogService service(String id) => CatalogService(id: id, title: 'Услуга $id', description: 'Описание', priceFromTenge: 5000, rating: 4.8, reviewCount: 3);
 
 class FakeSearchApi implements SearchApi {
-  final servicesLog = <({String query, String sort, int page})>[];
+  final servicesLog = <({String query, String sort, int page, int? minPrice, int? maxPrice, double? minRating})>[];
   final mastersLog = <String>[];
   final companiesLog = <String>[];
   final favorites = <String>{'s2'};
@@ -35,11 +35,17 @@ class FakeSearchApi implements SearchApi {
   bool mastersFirstPageOnly = true;
 
   @override
-  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20}) async {
-    servicesLog.add((query: query, sort: sort, page: page));
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) async {
+    servicesLog.add((query: query, sort: sort, page: page, minPrice: minPrice, maxPrice: maxPrice, minRating: minRating));
     if (servicesError != null) throw servicesError!;
     final all = [service('s1'), service('s2').withFavorite(true), service('s3')];
-    final filtered = query.isEmpty ? all : all.where((s) => s.title.contains(query)).toList();
+    final filtered = all.where((s) {
+      if (query.isNotEmpty && !s.title.contains(query)) return false;
+      if (minPrice != null && s.priceFromTenge < minPrice) return false;
+      if (maxPrice != null && s.priceFromTenge > maxPrice) return false;
+      if (minRating != null && (s.rating == null || s.rating! < minRating)) return false;
+      return true;
+    }).toList();
     return CatalogServicePage(city: city ?? 'almaty', total: filtered.length, items: filtered, hasMore: false);
   }
 
@@ -101,6 +107,23 @@ void main() {
       expect(ctl.services, isEmpty); // no fixture title contains the query
       expect(api.servicesLog.last.query, 'zzzz');
       expect(api.servicesLog.last.sort, 'price_asc'); // sort survives a query change
+    });
+
+    test('filters reach the wire, reset services and count as active', () async {
+      final api = FakeSearchApi();
+      final ctl = CatalogSearchController(api)..lang = 'ru';
+      await ctl.setQuery('');
+      await ctl.setFilters(minPrice: 4000, maxPrice: 9000, minRating: 4.5);
+      expect(api.servicesLog.last.minPrice, 4000);
+      expect(api.servicesLog.last.maxPrice, 9000);
+      expect(api.servicesLog.last.minRating, 4.5);
+      expect(ctl.activeFilterCount, 3);
+      expect(ctl.services, hasLength(3)); // fixtures: 5000 ₸, rating 4.8 pass all three
+      await ctl.setFilters(minRating: 4.9);
+      expect(ctl.services, isEmpty); // rating 4.8 < 4.9 filters everything out
+      await ctl.setFilters();
+      expect(ctl.activeFilterCount, 0);
+      expect(ctl.services, hasLength(3));
     });
 
     test('a failed tab load is an honest error state; retry recovers', () async {
@@ -212,11 +235,37 @@ void main() {
 
       await t.tap(find.byKey(const Key('search-tab-services')));
       await t.pumpAndSettle();
+      await t.dragUntilVisible(
+        find.byKey(const Key('search-sort')),
+        find.byType(SingleChildScrollView).first,
+        const Offset(-200, 0),
+      );
       await t.tap(find.byKey(const Key('search-sort')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('search-sort-price_desc')));
       await t.pumpAndSettle();
       expect(api.servicesLog.last.sort, 'price_desc');
+    });
+
+    testWidgets('filters sheet: price range + min rating apply and mark the chip', (t) async {
+      final api = FakeSearchApi();
+      await pumpScreen(t, api);
+      await t.tap(find.byKey(const Key('search-filters')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('filter-min-price')), '9000');
+      await t.enterText(find.byKey(const Key('filter-max-price')), '1000');
+      await t.tap(find.byKey(const Key('filter-apply')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('filter-error')), findsOneWidget); // max < min is rejected in the sheet
+      await t.enterText(find.byKey(const Key('filter-min-price')), '4000');
+      await t.enterText(find.byKey(const Key('filter-max-price')), '9000');
+      await t.tap(find.byKey(const Key('filter-rating-45')));
+      await t.tap(find.byKey(const Key('filter-apply')));
+      await t.pumpAndSettle();
+      expect(api.servicesLog.last.minPrice, 4000);
+      expect(api.servicesLog.last.maxPrice, 9000);
+      expect(api.servicesLog.last.minRating, 4.5);
+      expect(find.text('Фильтры • 3'), findsOneWidget);
     });
 
     testWidgets('typing debounces into a new server query; empty results are honest', (t) async {

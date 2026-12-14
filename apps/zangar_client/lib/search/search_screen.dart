@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -106,6 +108,124 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
     );
     if (picked != null && mounted) await _ctl!.setSort(picked);
+  }
+
+  Future<void> _openFilters() async {
+    final ctl = _ctl!;
+    final s = Strings.of(context);
+    final picked = await showModalBottomSheet<(int?, int?, double?)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) {
+        var minText = TextEditingController(text: ctl.minPrice?.toString() ?? '');
+        var maxText = TextEditingController(text: ctl.maxPrice?.toString() ?? '');
+        var rating = ctl.minRating;
+        var invalid = false;
+        return StatefulBuilder(
+          builder: (context, refresh) {
+            int? parse(TextEditingController c) {
+              final v = int.tryParse(c.text.trim());
+              return v;
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(s['srFilters'], style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 16),
+                    Text(s['srFilterPrice'], style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                        child: TextField(
+                          key: const Key('filter-min-price'),
+                          controller: minText,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: InputDecoration(labelText: s['srFilterFrom'], suffixText: '₸', border: const OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          key: const Key('filter-max-price'),
+                          controller: maxText,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: InputDecoration(labelText: s['srFilterTo'], suffixText: '₸', border: const OutlineInputBorder()),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 20),
+                    Text(s['srFilterMinRating'], style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, children: [
+                      for (final option in <(double?, String, Key)>[
+                        (null, s['srFilterRatingAny'], const Key('filter-rating-any')),
+                        (4.0, '4.0+', const Key('filter-rating-40')),
+                        (4.5, '4.5+', const Key('filter-rating-45')),
+                        (4.8, '4.8+', const Key('filter-rating-48')),
+                      ])
+                        ChoiceChip(
+                          key: option.$3,
+                          label: Text(option.$2),
+                          selected: rating == option.$1,
+                          onSelected: (_) => refresh(() => rating = option.$1),
+                        ),
+                    ]),
+                    if (invalid) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        s['srFilterInvalidRange'],
+                        key: const Key('filter-error'),
+                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    Row(children: [
+                      TextButton(
+                        key: const Key('filter-reset'),
+                        onPressed: () => refresh(() {
+                          minText.clear();
+                          maxText.clear();
+                          rating = null;
+                          invalid = false;
+                        }),
+                        child: Text(s['srFilterReset']),
+                      ),
+                      const Spacer(),
+                      Flexible(
+                        child: FilledButton(
+                        key: const Key('filter-apply'),
+                        onPressed: () {
+                          final lo = parse(minText);
+                          final hi = parse(maxText);
+                          if (lo != null && hi != null && hi < lo) {
+                            refresh(() => invalid = true);
+                            return;
+                          }
+                          Navigator.of(context).pop((lo, hi, rating));
+                        },
+                        child: Text(s['srFilterApply']),
+                        ),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      await _ctl!.setFilters(minPrice: picked.$1, maxPrice: picked.$2, minRating: picked.$3);
+    }
   }
 
   String _sortLabel(Strings s, ServiceSort o) => switch (o) {
@@ -233,13 +353,13 @@ class _SearchScreenState extends State<SearchScreen> {
             key: key,
             onTap: onTap,
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(14)),
+              padding: EdgeInsets.symmetric(horizontal: u(18), vertical: u(12)),
               decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(44)), border: Border.all(color: c.cardBorder)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: c.accent, size: u(40)),
-                SizedBox(width: u(10)),
-                Text(label, style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink)),
-                Icon(Icons.expand_more_rounded, color: c.hint, size: u(40)),
+                Icon(icon, color: c.accent, size: u(34)),
+                SizedBox(width: u(8)),
+                Text(label, style: zHomeText(size: u(25), weight: FontWeight.w700, color: c.ink)),
+                Icon(Icons.expand_more_rounded, color: c.hint, size: u(34)),
               ]),
             ),
           ),
@@ -251,7 +371,16 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Row(children: [
           chip(const Key('search-city'), Icons.location_on_outlined, cityName ?? s['city'], _openCity),
           SizedBox(width: u(16)),
-          if (ctl.tab == SearchTab.services) chip(const Key('search-sort'), Icons.swap_vert_rounded, _sortLabel(s, ctl.sort), _openSort),
+          if (ctl.tab == SearchTab.services) ...[
+            chip(
+              const Key('search-filters'),
+              Icons.tune_rounded,
+              ctl.activeFilterCount == 0 ? s['srFilters'] : '${s['srFilters']} • ${ctl.activeFilterCount}',
+              _openFilters,
+            ),
+            SizedBox(width: u(16)),
+            chip(const Key('search-sort'), Icons.swap_vert_rounded, _sortLabel(s, ctl.sort), _openSort),
+          ],
         ]),
       ),
     );

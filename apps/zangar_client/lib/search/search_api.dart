@@ -5,7 +5,7 @@ import 'search_models.dart';
 /// Server side of the full-screen search (ref 31): services with the catalog's server-side sorts, plus the
 /// Masters and Companies tabs (API 1.30.0). Implemented by the HTTP backend.
 abstract interface class SearchApi {
-  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20});
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating});
   Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20});
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20});
 
@@ -19,7 +19,7 @@ class NotConnectedSearchApi implements SearchApi {
   static const _e = ContractUnavailable('no search API in this environment');
 
   @override
-  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20}) async => throw _e;
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) async => throw _e;
 
   @override
   Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20}) async => throw _e;

@@ -263,12 +263,15 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   // ---- full-screen search: services (with sort), masters, companies (API 1.30.0) ------------------------------------
 
   @override
-  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20}) async {
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) async {
     final uri = _u('/api/v1/me/catalog/services', {
       'lang': lang,
       'city': ?city,
       if (query.isNotEmpty) 'query': query,
       'sort': sort,
+      if (minPrice != null) 'minPrice': '$minPrice',
+      if (maxPrice != null) 'maxPrice': '$maxPrice',
+      if (minRating != null) 'minRating': '$minRating',
       'page': '$page',
       'size': '$size',
     });
