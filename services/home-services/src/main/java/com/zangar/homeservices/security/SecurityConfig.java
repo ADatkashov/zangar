@@ -39,12 +39,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper, BusinessEntitlements entitlements) throws Exception {
+    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper, BusinessEntitlements entitlements,
+                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic) throws Exception {
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
+            .authorizeHttpRequests(a -> {
+                a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+                // OpenAPI docs are public on DEV (deploy verification reads them); PROD must set
+                // ZANGAR_API_DOCS_PUBLIC=false so the schema is authenticated-only (audit P2-7).
+                if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
+                a
                 // Guest mode: public catalog reads are anonymous (GET only). A valid consumer token still
                 // personalizes them (favourite flags, profile city); personal endpoints stay authenticated.
                 .requestMatchers(org.springframework.http.HttpMethod.GET,
@@ -56,7 +60,8 @@ public class SecurityConfig {
                 // Control API (ADR-008): the audience `zangar-control-api` is required IN ADDITION to the role `control`
                 // (@PreAuthorize on each endpoint). A token that only carries `zangar-api` never reaches a control endpoint.
                 .requestMatchers("/api/v1/control/**").access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
-                .anyRequest().authenticated())
+                .anyRequest().authenticated();
+            })
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter(entitlements)))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))
