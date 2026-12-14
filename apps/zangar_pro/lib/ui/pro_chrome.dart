@@ -398,3 +398,67 @@ class ProWordmark extends StatelessWidget {
     ],
   );
 }
+
+/// Calendar illustration of refs 12 and 13 (rings, grid of day tiles) with a round badge: a check while
+/// the specialist is available, a red minus while not. Drawn, not an image, so it scales and themes.
+class ProCalendarIllustration extends StatelessWidget {
+  const ProCalendarIllustration({super.key, required this.available, this.size = 150});
+  final bool available;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size * 0.9,
+    child: CustomPaint(painter: _CalendarPainter(available, Theme.of(context).brightness == Brightness.dark)),
+  );
+}
+
+class _CalendarPainter extends CustomPainter {
+  _CalendarPainter(this.available, this.dark);
+  final bool available;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final body = RRect.fromRectAndRadius(Rect.fromLTWH(0, h * 0.12, w * 0.8, h * 0.8), Radius.circular(w * 0.09));
+    canvas.drawRRect(body.shift(Offset(0, h * 0.02)), Paint()..color = Colors.black.withValues(alpha: 0.08)..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.03));
+    canvas.drawRRect(body, Paint()..color = dark ? const Color(0xFF1E2A27) : Colors.white);
+    canvas.drawRRect(body, Paint()..style = PaintingStyle.stroke..strokeWidth = w * 0.035..color = const Color(0xFF0A8A5C));
+    final tile = Paint()..color = dark ? const Color(0xFF244A3E) : const Color(0xFFCFEBDD);
+    for (var r = 0; r < 2; r++) {
+      for (var c = 0; c < 3; c++) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(w * (0.12 + c * 0.2), h * (0.36 + r * 0.22), w * 0.14, h * 0.15), Radius.circular(w * 0.03)),
+          tile,
+        );
+      }
+    }
+    final ring = Paint()..color = const Color(0xFF0A8A5C)..style = PaintingStyle.stroke..strokeWidth = w * 0.045..strokeCap = StrokeCap.round;
+    for (final x in [0.2, 0.55]) {
+      canvas.drawLine(Offset(w * x, h * 0.02), Offset(w * x, h * 0.2), ring);
+    }
+    final badge = Offset(w * 0.78, h * 0.72);
+    final br = w * 0.17;
+    final color = available ? const Color(0xFF0A8A5C) : const Color(0xFFE1524E);
+    canvas.drawCircle(badge, br + w * 0.03, Paint()..color = dark ? const Color(0xFF1E2A27) : Colors.white);
+    canvas.drawCircle(badge, br, Paint()..color = color);
+    final mark = Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = w * 0.05..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    if (available) {
+      canvas.drawPath(
+        Path()..moveTo(badge.dx - br * 0.45, badge.dy)..lineTo(badge.dx - br * 0.1, badge.dy + br * 0.35)..lineTo(badge.dx + br * 0.5, badge.dy - br * 0.35),
+        mark,
+      );
+    } else {
+      canvas.drawLine(Offset(badge.dx - br * 0.45, badge.dy), Offset(badge.dx + br * 0.45, badge.dy), mark);
+    }
+    final spark = Paint()..color = const Color(0xFF0A8A5C)..style = PaintingStyle.stroke..strokeWidth = w * 0.03..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * 0.86, h * 0.1), Offset(w * 0.9, h * 0.02), spark);
+    canvas.drawLine(Offset(w * 0.92, h * 0.18), Offset(w * 1.0, h * 0.14), spark);
+  }
+
+  @override
+  bool shouldRepaint(_CalendarPainter old) => old.available != available || old.dark != dark;
+}

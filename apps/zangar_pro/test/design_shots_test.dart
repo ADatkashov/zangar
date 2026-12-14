@@ -7,6 +7,7 @@ import 'package:zangar_pro/ui/estimate_editor_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
+import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 
 import 'support/shot.dart';
@@ -163,6 +164,20 @@ void main() {
     await captureScreen(t, '${name}_dark', w(), mode: ThemeMode.dark);
     await captureScreen(t, '${name}_320', w(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
   }
+
+  testWidgets('capture home states', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
+    ui.FakeApi one() => ui.FakeApi([ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт сантехники')]);
+    await trio(t, 'pro14', () => shell(one()));
+    ui.FakeApi off() {
+      final a = ui.FakeApi([]);
+      a.setAvailability(false);
+      return a;
+    }
+    await trio(t, 'pro13', () => shell(off()));
+    await trio(t, 'pro12', () => AvailabilityScreen(api: ui.FakeApi([]), initialAvailable: true));
+  });
 
   testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
     final api = tripApi();
