@@ -39,11 +39,11 @@ jobs:
         run: flutter analyze --fatal-infos
       # TEMPORARY (golden fix-forward): regenerate gallery goldens on Linux and upload as artifact; removed once committed.
       - name: Regenerate goldens (temporary)
-        if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
+        if: contains(github.head_ref, 'goldens-fix') || github.ref_name == 'client-design-goldens-fix-checkout04'
         continue-on-error: true
         run: flutter test --update-goldens test/gallery_golden_test.dart
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
+        if: contains(github.head_ref, 'goldens-fix') || github.ref_name == 'client-design-goldens-fix-checkout04'
         with:
           name: design-goldens-regen
           path: packages/zangar_design/test/goldens
