@@ -1,0 +1,40 @@
+name: Business design captures
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/business-design.yml'
+      - 'apps/zangar_business/test/*capture_test.dart'
+      - 'apps/zangar_business/lib/ui/team_stats*.dart'
+      - 'apps/zangar_business/lib/ui/employee_activity_screen.dart'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Render isolated Flutter widgets
+        working-directory: apps/zangar_business
+        run: |
+          flutter pub get
+          export ZANGAR_SHOTS="$RUNNER_TEMP/shots"
+          export ZANGAR_FONTS="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
+          export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
+          flutter test --no-pub --reporter expanded test/*capture_test.dart
+          git rev-parse HEAD > "$ZANGAR_SHOTS/commit.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: business-design
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: error
+          retention-days: 14
