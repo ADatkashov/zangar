@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/shell/app_settings.dart';
+import 'package:zangar_control/ui/access_denied_screen.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 
 import 'catalog_test.dart' show FakeCatalog;
@@ -47,6 +48,14 @@ void main() {
 
   testWidgets('capture disputes', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-disputes-light', _shell(), settle: _go('tab-disputes-support'));
+  });
+
+  testWidgets('capture access denied', skip: !shotsEnabled, (t) async {
+    await captureScreen(
+      t,
+      'ctrl-access-denied-light',
+      AccessDeniedScreen(onHome: () {}, onSettings: () {}),
+    );
   });
 
   testWidgets('capture overview kk', skip: !shotsEnabled, (t) async {

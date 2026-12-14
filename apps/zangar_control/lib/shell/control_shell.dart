@@ -205,7 +205,12 @@ class _ControlShellState extends State<ControlShell> {
               ),
               Expanded(
                 child: _disputesSegment == 0
-                    ? QueueScreen(key: const Key('tab-body-queue'), api: widget.api)
+                    ? QueueScreen(
+                        key: const Key('tab-body-queue'),
+                        api: widget.api,
+                        onGoHome: () => _select(_Section.overview),
+                        onGoSettings: () => _select(_Section.settings),
+                      )
                     : SupportQueueScreen(key: const Key('tab-body-support'), api: widget.support),
               ),
             ],
