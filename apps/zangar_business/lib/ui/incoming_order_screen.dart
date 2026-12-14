@@ -1,3 +1,4 @@
+import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -119,7 +120,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
     final z = ZangarColors.of(context);
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(s['newOrderTitle'])),
+      appBar: BizAppBar(title: Text(s['newOrderTitle'])),
       body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
         // Ref-17 header: bolt medallion, decision-needed wording, countdown chip.
         ZCard(

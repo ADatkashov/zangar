@@ -20,7 +20,7 @@ class ZHomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Padding(padding: EdgeInsets.symmetric(horizontal: u(20)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         ZangarLogo(height: u(48)),
         const Spacer(),
@@ -64,7 +64,7 @@ class ZHomeHeader extends StatelessWidget {
           ]),
         ),
       ),
-    ]);
+    ]));
   }
 }
 
@@ -94,7 +94,7 @@ class ZHomeSearchBar extends StatelessWidget {
           child: Row(children: [
             Icon(Icons.search_rounded, size: u(42), color: c.ink),
             SizedBox(width: u(24)),
-            Expanded(child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28.5), color: c.hint, height: 1.2))),
+            Expanded(child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28.5), color: c.ink, height: 1.2))),
             Semantics(button: onFilters != null, label: filtersLabel, child: GestureDetector(onTap: onFilters, behavior: HitTestBehavior.opaque, child: Icon(Icons.tune_rounded, size: u(44), color: c.ink))),
           ]),
         ),
@@ -253,8 +253,8 @@ class ZCategoryTile extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ZCategoryIcon(iconKey: iconKey, size: u(72)),
             SizedBox(height: u(6)),
-            Text(main, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(27), weight: FontWeight.w700, color: c.ink, height: 1.12)),
-            if (note != null) FittedBox(fit: BoxFit.scaleDown, child: Text(note, textAlign: TextAlign.center, maxLines: 1, style: zHomeText(size: u(21), weight: FontWeight.w600, color: c.ink, height: 1.2))),
+            Text(main, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(22), weight: FontWeight.w800, color: c.ink, height: 1.12)),
+            if (note != null) FittedBox(fit: BoxFit.scaleDown, child: Text(note, textAlign: TextAlign.center, maxLines: 1, style: zHomeText(size: u(18), weight: FontWeight.w600, color: c.ink, height: 1.2))),
           ]),
         ),
         ),
@@ -327,9 +327,9 @@ class ZPopularCard extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(24.5), weight: FontWeight.w700, color: c.ink, height: 1.2)),
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: FontWeight.w800, color: c.ink, height: 1.2)),
                   SizedBox(height: u(8)),
-                  Text(price, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(25), color: c.price, height: 1.2)),
+                  Text(price, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.price, height: 1.2)),
                 ]),
               ),
               SizedBox(width: u(8)),
@@ -384,7 +384,7 @@ class ZHomeNavBar extends StatelessWidget {
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(58), color: i == index ? c.accent : c.navIdle),
                           SizedBox(height: u(2)),
-                          Text(items[i].label, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4), textAlign: TextAlign.center, maxLines: wrapLabels ? null : 1, overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? c.accent : c.navIdle, height: 1.2)),
+                          Text(items[i].label, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4), textAlign: TextAlign.center, maxLines: wrapLabels ? null : 1, overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis, style: zHomeText(size: u(22.5), weight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? c.accent : c.navIdle, height: 1.2)),
                         ]),
                       ),
                     ),

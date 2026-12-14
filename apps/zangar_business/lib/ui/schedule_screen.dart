@@ -1,3 +1,4 @@
+import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -99,7 +100,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final rows = _rows;
     final days = [s['mon'], s['tue'], s['wed'], s['thu'], s['fri'], s['sat'], s['sun']];
     return Scaffold(
-      appBar: AppBar(title: Text(s['scheduleTitle'])),
+      appBar: BizAppBar(title: Text(s['scheduleTitle'])),
       body: _failed
           ? ZErrorState(key: const Key('schedule-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
           : rows == null
