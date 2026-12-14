@@ -1,5 +1,12 @@
 # Next task
 
+## Codex handoff · 2026-12-14 · baseline 65087c7
+
+- Merged after the wave plan below: W1 #378, Pro #380, Business W2 and W5 #379. Repeat visual checks, including all five wizard states. W3 and W4 are separate backend workstreams. W6–W10 remain open pending evidence.
+- Claude's #381 (Business team), #382 (Client foundation), #383 (Pro job states) were drafts at takeover. Review each current head before squash. Preserve the additional Client welcome commit 893008d on claude/client-design-auth-1797264570 when integrating #382.
+- Original JPEG inventory decoded 51 Client + 68 Business + 95 Pro files on 65087c7. Four comparator tests passed locally. See design/verification/VISUAL_MATRIX.md for per-file geometry. No visual or DEV status raised by this inventory.
+- Next capture Business statistics ref 52 on the old screen and compare the W3 replacement at the same geometry. Single-order DEV E2E and final four APKs outstanding.
+
 ## PIXEL-PERFECT DESIGN AUDIT (owner requirement 2026-12-14) — read first
 
 The owner reassigned development to Claude Code because the shipped screens drift from the reference JPEGs. **Functional statuses do not prove visual conformance.** Source of truth = original JPEGs in `design/home-services/{client,business,pro}`. Process, local capture harness (`apps/zangar_pro/test/support/shot.dart`, `scripts/design_compare.py`, Flutter 3.50.1 installable locally, no emulator needed) and the visual matrix: `design/verification/VISUAL_MATRIX.md`. Reference canvas = 1024×1536 px = 512×768 dp @2x. Done: Pro ref 27 (DESIGN_LOCAL_VERIFIED). Next: audit every reference against a headless capture, starting with the priority screens in the owner brief (Client splash/home/catalog/checkout/orders/profile; Business splash/auth/home/orders/service wizard/team/calendar; Pro splash/auth/home/job/schedule/profile), then W2–W10 below.
