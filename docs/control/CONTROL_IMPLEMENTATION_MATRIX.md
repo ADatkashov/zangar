@@ -79,7 +79,7 @@
 | 003 | MFA enrollment (QR) | Auth | ref-040 | `/control/sign-in/mfa-setup` | Keycloak TOTP enrollment | BACKEND_INTEGRATED | Keycloak flow |
 | 004 | Восстановление доступа | Auth | ref-003 | `/control/recover` | Keycloak recovery | BACKEND_INTEGRATED | Keycloak flow; форма email/phone из референса — отклонение §6.1 |
 | 005 | Доступ запрещён | Auth | CTRL-002, ref-055 | `/control/forbidden` | — (403 `{code,message,correlationId,timestamp}`) | UI_IMPLEMENTED | `ui/queue_screen.dart` (forbidden-state), strings `forbiddenTitle/Body`; отдельного экрана нет |
-| 006 | Dashboard (главная панель) | Главная | ref-060 (противоречивый, §6.2), ref-068 (частично) | `/control/` | частично: списки control/*; агрегатов нет | UI_IMPLEMENTED | `shell/overview_screen.dart` (только счётчики споров/поддержки) |
+| 006 | Dashboard (главная панель) | Главная | ref-060 (противоречивый, §6.2), ref-068 (частично) | `/control/` | списки control/* (orders/clients/partners/disputes/support); агрегатов нет — счётчики lower-bound | BACKEND_INTEGRATED | `shell/overview_screen.dart` + `shell/overview_stats.dart`; период-пилюли, KPI, очереди, динамика 14д, статусы, последние заказы; скриншоты `test/design_shots_test.dart` (opt-in), визуальная сверка композиции с ref-060 — 2026-12-15 |
 | 007 | Центр событий | Главная | ref-148 | `/control/events` | нет (есть `/control/booking-requests/{id}/events` по заказу) | NOT_STARTED | — |
 | 008 | Требуют внимания | Главная | ref-068 | `/control/` (блок dashboard) | частично (disputes/support списки) | UI_IMPLEMENTED | `shell/overview_screen.dart` |
 | 009 | Клиенты: список | Клиенты | ref-130 | `/control/clients` | `GET /control/clients` | UI_IMPLEMENTED | `ui/directory_screen.dart` (`_ClientsView`), `catalog/catalog_api.dart` |
