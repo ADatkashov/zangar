@@ -108,7 +108,8 @@ class _ProfileTabState extends State<ProfileTab> {
                           // First signed-in visit without a name: offer the completion form once (post-login registration).
                           _autoOpened = true;
                           WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) _editName(context, profile);
+                            if (!context.mounted || c.phase != SignInPhase.signedIn || !profile.needsCompletion) return;
+                            _editName(context, profile);
                           });
                         }
                         return _IdentityRow(name: profile.fullName, onTap: () => _editName(context, profile));
