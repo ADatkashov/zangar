@@ -750,12 +750,13 @@ void main() {
       await t.pumpAndSettle();
       expect(
         t.widget<Text>(find.byKey(const Key('est-total'))).data,
-        '12000 ₸',
+        '12 000 ₸',
       );
       await t.tap(find.byKey(const Key('est-send')));
       await t.pumpAndSettle();
       expect(api.calls, ['propose:Замена розетки:12000']);
       expect(find.text('Ждёт решения клиента'), findsOneWidget);
+      expect(find.text('Ожидание согласования'), findsOneWidget);
       expect(
         find.byKey(const Key('propose-price')),
         findsNothing,
@@ -815,6 +816,8 @@ void main() {
       await t.tap(find.byKey(const Key('line-save')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('est-send')));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).first, const Offset(0, -400));
       await t.pumpAndSettle();
       expect(
         find.text('Не удалось отправить цену. Попробуйте ещё раз.'),
