@@ -4,12 +4,14 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_screen.dart';
-import 'queue_screen.dart' show kindOf, statusLabel;
+import 'schedule_screen.dart';
+import 'services_screen.dart' show formatPrice;
 import 'strings.dart';
 
-/// Today's real numbers: orders, their states, the completion rate and the orders that need a decision.
-/// The reference also shows revenue and an average check - the partner contract has no order price, so they are
-/// deliberately not rendered instead of being faked.
+/// Today's real numbers (reference 14): violet header, the day's order count with its delta
+/// to yesterday, four pastel state tiles, key metrics (ledger revenue, average check,
+/// completion rate) and the orders that need a decision. Every figure comes from the partner
+/// lists / finance summary; unavailable finance renders as an em dash, never an invented sum.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, required this.api, this.now});
 
@@ -22,18 +24,24 @@ class TodayScreen extends StatefulWidget {
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
+const _violet = Color(0xFF7025EF);
+const _violetDeep = Color(0xFF5B21B6);
+const _violetSoft = Color(0xFF8B5CF6);
+
 class _TodayScreenState extends State<TodayScreen> {
   List<Order>? _orders;
+  PartnerFinance? _finance;
   bool _failed = false;
   bool _loading = false;
 
   DateTime get _today => widget.now ?? DateTime.now();
 
-  bool _isToday(Order order) {
-    final t = _today;
+  bool _isDay(Order order, DateTime day) {
     final at = order.slot;
-    return at.year == t.year && at.month == t.month && at.day == t.day;
+    return at.year == day.year && at.month == day.month && at.day == day.day;
   }
+
+  bool _isToday(Order order) => _isDay(order, _today);
 
   @override
   void initState() {
@@ -47,6 +55,7 @@ class _TodayScreenState extends State<TodayScreen> {
       _loading = true;
       _failed = false;
     });
+    final financeFuture = _financeBestEffort();
     try {
       final orders = await widget.api.list();
       if (!mounted) return;
@@ -57,6 +66,16 @@ class _TodayScreenState extends State<TodayScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+    final finance = await financeFuture;
+    if (mounted && finance != null) setState(() => _finance = finance);
+  }
+
+  Future<PartnerFinance?> _financeBestEffort() async {
+    try {
+      return await widget.api.financeSummary();
+    } catch (_) {
+      return null; // older server: the metrics render their em dash
+    }
   }
 
   Future<void> _open(Order order) async {
@@ -64,15 +83,71 @@ class _TodayScreenState extends State<TodayScreen> {
     if (mounted) await _load();
   }
 
+  void _openSchedule() {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScheduleScreen(api: widget.api)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s['todayTitle']),
-        actions: [IconButton(key: const Key('refresh-today'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh))],
+      body: Column(
+        children: [
+          _header(s),
+          Expanded(child: _body(s)),
+        ],
       ),
-      body: _body(s),
+    );
+  }
+
+  Widget _header(Strings s) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_violetDeep, _violet, _violetSoft],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, ZSpace.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconButton(
+                tooltip: s['back'],
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      s['todayTitle'],
+                      textAlign: TextAlign.center,
+                      style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      formatDay(s.lang, _today),
+                      style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const Key('today-schedule'),
+                tooltip: s['scheduleTitle'],
+                onPressed: _openSchedule,
+                icon: const Icon(Icons.calendar_month_outlined, color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -83,38 +158,26 @@ class _TodayScreenState extends State<TodayScreen> {
     final all = _orders;
     if (all == null) return const Center(child: CircularProgressIndicator());
     final today = all.where(_isToday).toList();
+    final yesterday = all.where((o) => _isDay(o, _today.subtract(const Duration(days: 1)))).length;
     final waiting = today.where((order) => order.status == OrderStatus.pending).length;
     final inWork = today.where((order) => order.isOpen && order.status != OrderStatus.pending).length;
     final completed = today.where((order) => order.status == OrderStatus.completed).length;
     final cancelled = today.where((order) => order.status == OrderStatus.cancelled || order.status == OrderStatus.declined).length;
     final completion = today.isEmpty ? 0 : (completed * 100 / today.length).round();
     final attention = _attention(today);
+    final revenue = _finance?.todayRevenueTenge;
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
         children: [
-          Text(formatDay(s.lang, _today), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
-          const SizedBox(height: ZSpace.sm),
-          _summaryCard(s, today.length, completion),
+          _summaryCard(s, today.length, yesterday),
           const SizedBox(height: ZSpace.md),
-          LayoutBuilder(
-            builder: (context, bounds) {
-              final width = (bounds.maxWidth - ZSpace.sm) / 2;
-              return Wrap(
-                spacing: ZSpace.sm,
-                runSpacing: ZSpace.sm,
-                children: [
-                  _tile(s, width, Icons.play_circle_outline, inWork, s['todayInWork'], const Key('today-in-work')),
-                  _tile(s, width, Icons.schedule, waiting, s['todayWaiting'], const Key('today-waiting')),
-                  _tile(s, width, Icons.task_alt, completed, s['todayCompleted'], const Key('today-completed')),
-                  _tile(s, width, Icons.cancel_outlined, cancelled, s['todayCancelled'], const Key('today-cancelled'), danger: true),
-                ],
-              );
-            },
-          ),
+          _stateTiles(s, inWork: inWork, waiting: waiting, completed: completed, cancelled: cancelled),
+          const SizedBox(height: ZSpace.md),
+          _metricsCard(s, revenue: revenue, completed: completed, completion: completion),
           const SizedBox(height: ZSpace.lg),
           if (today.isEmpty)
             ZEmptyState(key: const Key('today-empty'), title: s['todayEmptyTitle'], message: s['todayEmptyBody'], actionLabel: s['refresh'], onAction: _load)
@@ -137,36 +200,206 @@ class _TodayScreenState extends State<TodayScreen> {
                 ],
               ),
             )
-          else ...[
-            Text('${s['todayAttention']} (${attention.length})', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: ZSpace.sm),
-            for (final (:order, :reason) in attention)
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: ZCard(
-                  key: Key('today-attention-${order.id}'),
-                  onTap: () => _open(order),
+          else
+            _attentionCard(s, attention),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryCard(Strings s, int orders, int yesterday) {
+    final text = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final delta = yesterday == 0 ? null : ((orders - yesterday) * 100 / yesterday).round();
+    return _RefCard(
+      key: const Key('today-summary'),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: BoxShape.circle),
+            child: const Icon(Icons.work_outline, color: _violet, size: 28),
+          ),
+          const SizedBox(width: ZSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s['todayOrders'], style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: ZSpace.xs),
+                Wrap(
+                  spacing: ZSpace.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('$orders', key: const Key('today-orders-count'), style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    if (delta != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: const Color(0xFFE8F8EE), borderRadius: BorderRadius.circular(999)),
+                        child: Text(
+                          '${delta >= 0 ? '+' : ''}$delta% ${s['todayYesterday']}',
+                          style: const TextStyle(color: Color(0xFF067647), fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stateTiles(Strings s, {required int inWork, required int waiting, required int completed, required int cancelled}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: _stateTile(s, Icons.play_circle_outline, const Color(0xFF079455), dark ? const Color(0xFF173325) : const Color(0xFFE8F8EE), inWork, s['todayInWork'], const Key('today-in-work'))),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: _stateTile(s, Icons.schedule_outlined, const Color(0xFFDC6803), dark ? const Color(0xFF3A2A14) : const Color(0xFFFFF1E6), waiting, s['todayWaiting'], const Key('today-waiting'))),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: _stateTile(s, Icons.check_circle_outline, const Color(0xFF2470E0), dark ? const Color(0xFF1B2A4A) : const Color(0xFFEAF2FE), completed, s['todayCompleted'], const Key('today-completed'))),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: _stateTile(s, Icons.cancel_outlined, _violet, dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), cancelled, s['todayCancelled'], const Key('today-cancelled'))),
+      ],
+    );
+  }
+
+  Widget _stateTile(Strings s, IconData icon, Color iconColor, Color bg, int value, String label, Key key) {
+    final text = Theme.of(context).textTheme;
+    final colors = ZangarColors.of(context);
+    return Container(
+      key: key,
+      padding: const EdgeInsets.all(ZSpace.sm),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: iconColor, size: 24),
+          const SizedBox(height: ZSpace.xs),
+          Text('$value', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: colors.muted)),
+        ],
+      ),
+    );
+  }
+
+  Widget _metricsCard(Strings s, {required int? revenue, required int completed, required int completion}) {
+    final text = Theme.of(context).textTheme;
+    final colors = ZangarColors.of(context);
+    final average = revenue == null || completed == 0 ? null : revenue ~/ completed;
+    Widget metric(IconData icon, String value, String label, {Key? valueKey}) => Expanded(
+          child: Column(
+            children: [
+              Icon(icon, color: _violet, size: 26),
+              const SizedBox(height: ZSpace.xs),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(value, key: valueKey, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              ),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: colors.muted)),
+            ],
+          ),
+        );
+    Widget divider() => Container(width: 1, height: 52, color: colors.outline.withValues(alpha: 0.7));
+    return _RefCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['todayKeyMetrics'], style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: ZSpace.sm),
+          Divider(height: 1, color: colors.outline.withValues(alpha: 0.6)),
+          const SizedBox(height: ZSpace.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              metric(Icons.paid_outlined, revenue == null ? '—' : formatPrice(revenue), s['kpiRevenue']),
+              divider(),
+              metric(Icons.bar_chart, average == null ? '—' : formatPrice(average), s['todayAvgCheck']),
+              divider(),
+              metric(Icons.check_circle_outline, '$completion%', s['todayCompletion'], valueKey: const Key('today-completion')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _attentionCard(Strings s, List<({Order order, String reason})> attention) {
+    final text = Theme.of(context).textTheme;
+    final colors = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return _RefCard(
+      padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+            child: Text('${s['todayAttention']} (${attention.length})', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+          Divider(height: 1, color: colors.outline.withValues(alpha: 0.6)),
+          for (var i = 0; i < attention.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 68, color: colors.outline.withValues(alpha: 0.6)),
+            Builder(builder: (context) {
+              final order = attention[i].order;
+              final pending = order.status == OrderStatus.pending;
+              final icon = order.urgent ? Icons.warning_amber_outlined : (pending ? Icons.schedule_outlined : Icons.event_available_outlined);
+              final iconColor = order.urgent ? const Color(0xFFD92D20) : (pending ? const Color(0xFFDC6803) : _violet);
+              final bg = order.urgent
+                  ? (dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC))
+                  : (pending ? (dark ? const Color(0xFF3A2A14) : const Color(0xFFFFF1E6)) : (dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF)));
+              return InkWell(
+                key: Key('today-attention-${order.id}'),
+                onTap: () => _open(order),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(order.urgent ? Icons.priority_high : Icons.error_outline, color: ZangarColors.of(context).danger),
-                      const SizedBox(width: ZSpace.md),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                        child: Icon(icon, color: iconColor, size: 22),
+                      ),
+                      const SizedBox(width: ZSpace.sm),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (order.orderNumber.isNotEmpty) Text('№ ${order.orderNumber}', style: Theme.of(context).textTheme.bodySmall),
-                            Text(order.serviceTitle, style: Theme.of(context).textTheme.titleMedium),
-                            const SizedBox(height: ZSpace.xs),
-                            Text(reason, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).danger)),
+                            Text(
+                              order.orderNumber.isEmpty ? order.serviceTitle : order.orderNumber,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              order.orderNumber.isEmpty ? formatWhen(s.lang, order.slot) : order.serviceTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall?.copyWith(color: colors.muted),
+                            ),
+                            Text(
+                              attention[i].reason,
+                              style: text.bodySmall?.copyWith(
+                                color: pending || order.urgent ? colors.danger : colors.muted,
+                                fontWeight: pending || order.urgent ? FontWeight.w600 : null,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
+                      const SizedBox(width: ZSpace.xs),
+                      Icon(Icons.chevron_right, color: colors.muted),
                     ],
                   ),
                 ),
-              ),
+              );
+            }),
           ],
         ],
       ),
@@ -178,9 +411,17 @@ class _TodayScreenState extends State<TodayScreen> {
   List<({Order order, String reason})> _attention(List<Order> today) {
     final s = Strings.of(context);
     final rows = <({Order order, String reason})>[];
+    String waited(Order o) {
+      final deadline = o.decisionDeadline;
+      if (deadline == null) return '';
+      final minutes = _today.difference(deadline.subtract(const Duration(minutes: 30))).inMinutes;
+      return minutes < 1 ? '' : ' · ${s['todayWaitedMinutes'].replaceAll('{n}', '$minutes')}';
+    }
+
     for (final order in today) {
       if (order.status == OrderStatus.pending) {
-        rows.add((order: order, reason: order.urgent ? '${s['attentionPending']} · ${s['urgentOrder']}' : s['attentionPending']));
+        final base = '${s['attentionPending']}${waited(order)}';
+        rows.add((order: order, reason: order.urgent ? '$base · ${s['urgentOrder']}' : base));
       } else if (order.status == OrderStatus.confirmed && order.specialistId == null) {
         rows.add((order: order, reason: order.urgent ? '${s['attentionNoSpecialist']} · ${s['urgentOrder']}' : s['attentionNoSpecialist']));
       }
@@ -188,56 +429,24 @@ class _TodayScreenState extends State<TodayScreen> {
     rows.sort((a, b) => a.order.slot.compareTo(b.order.slot));
     return rows;
   }
+}
 
-  Widget _summaryCard(Strings s, int orders, int completion) {
-    final text = Theme.of(context).textTheme;
-    final colors = ZangarColors.of(context);
-    return ZCard(
-      key: const Key('today-summary'),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: ZSpace.md,
-        runSpacing: ZSpace.sm,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(s['todayOrders'], style: text.titleMedium),
-              Text('$orders', key: const Key('today-orders-count'), style: text.headlineMedium?.copyWith(color: colors.primary, fontWeight: FontWeight.w800)),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(s['todayCompletion'], style: text.bodySmall?.copyWith(color: colors.muted)),
-              Text('$completion%', key: const Key('today-completion'), style: text.titleLarge),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+/// White reference card (20dp radius) over the page background; theme-aware surface.
+class _RefCard extends StatelessWidget {
+  const _RefCard({super.key, required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
 
-  Widget _tile(Strings s, double width, IconData icon, int value, String label, Key key, {bool danger = false}) {
-    final colors = ZangarColors.of(context);
-    return ZCard(
-      key: key,
-      padding: const EdgeInsets.all(ZSpace.sm),
-      child: SizedBox(
-        width: width - ZSpace.md - ZSpace.sm,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: danger ? colors.danger : colors.primary),
-            const SizedBox(height: ZSpace.xs),
-            Text('$value', style: Theme.of(context).textTheme.titleLarge),
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-      ),
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Material(
+      color: z.card,
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(padding: padding, child: child),
     );
   }
 }
