@@ -8,21 +8,25 @@ import '../partners/partners_api.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
 
-enum _Part { partners, applications, services, categories, clients }
+enum DirectoryPart { partners, applications, services, categories, clients }
 
 /// Control's directory: partners (onboarding), the catalog of offers, categories and the clients who ordered.
 class DirectoryScreen extends StatefulWidget {
-  const DirectoryScreen({super.key, required this.partners, this.catalog, this.applications});
+  const DirectoryScreen({super.key, required this.partners, this.catalog, this.applications, this.initialPart = DirectoryPart.partners});
   final PartnersApi partners;
   final CatalogApi? catalog;
   final ApplicationsApi? applications;
+
+  /// Which directory part is shown first (sidebar sections Клиенты/Бизнес/Каталог open the
+  /// same directory on their part; the remaining parts stay reachable in its switcher).
+  final DirectoryPart initialPart;
 
   @override
   State<DirectoryScreen> createState() => _DirectoryScreenState();
 }
 
 class _DirectoryScreenState extends State<DirectoryScreen> {
-  _Part _part = _Part.partners;
+  late DirectoryPart _part = widget.initialPart;
 
   @override
   Widget build(BuildContext context) {
@@ -30,11 +34,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     final api = widget.catalog;
     if (api == null && widget.applications == null) return OnboardingScreen(key: const Key('tab-body-partners'), api: widget.partners);
     final label = {
-      _Part.partners: s['tabPartners'],
-      _Part.applications: s['applicationTitle'],
-      _Part.services: s['dirServices'],
-      _Part.categories: s['dirCategories'],
-      _Part.clients: s['dirClients'],
+      DirectoryPart.partners: s['tabPartners'],
+      DirectoryPart.applications: s['applicationTitle'],
+      DirectoryPart.services: s['dirServices'],
+      DirectoryPart.categories: s['dirCategories'],
+      DirectoryPart.clients: s['dirClients'],
     };
     return Column(key: const Key('tab-body-partners'), children: [
       SafeArea(
@@ -45,9 +49,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
             children: [
-              for (final p in _Part.values.where((item) => switch (item) {
-                _Part.partners => true,
-                _Part.applications => widget.applications != null,
+              for (final p in DirectoryPart.values.where((item) => switch (item) {
+                DirectoryPart.partners => true,
+                DirectoryPart.applications => widget.applications != null,
                 _ => api != null,
               }))
                 Padding(
@@ -60,11 +64,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       ),
       Expanded(
         child: switch (_part) {
-          _Part.partners => OnboardingScreen(api: widget.partners),
-          _Part.applications => ApplicationsScreen(api: widget.applications!),
-          _Part.services => _ServicesView(api: api!),
-          _Part.categories => _CategoriesView(api: api!),
-          _Part.clients => _ClientsView(api: api!),
+          DirectoryPart.partners => OnboardingScreen(api: widget.partners),
+          DirectoryPart.applications => ApplicationsScreen(api: widget.applications!),
+          DirectoryPart.services => _ServicesView(api: api!),
+          DirectoryPart.categories => _CategoriesView(api: api!),
+          DirectoryPart.clients => _ClientsView(api: api!),
         },
       ),
     ]);
