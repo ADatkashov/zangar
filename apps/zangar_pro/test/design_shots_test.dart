@@ -130,7 +130,23 @@ void main() {
   testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
     final api = tripApi();
     await captureScreen(t, 'pro21', JobScreen(job: api.jobs[0], api: api));
-    await captureScreen(t, 'pro33', JobScreen(job: api.jobs[1], api: api));
+    Job rich(JobStatus st) => Job(
+      id: 'r',
+      status: st,
+      serviceTitle: 'Установка смесителя',
+      slot: DateTime(2026, 12, 14, 14),
+      street: 'Алматы, ул. Абая, 150',
+      apartment: 'кв. 45',
+      note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
+      version: 1,
+      orderNumber: '4587',
+      customerName: 'Айнур М.',
+      materialsNeeded: true,
+      latitude: 43.24,
+      longitude: 76.89,
+    );
+    await captureScreen(t, 'pro24', JobScreen(job: rich(JobStatus.accepted), api: api));
+    await captureScreen(t, 'pro33', JobScreen(job: rich(JobStatus.inProgress), api: api));
     await captureScreen(t, 'pro29', JobScreen(job: api.jobs[2], api: api));
     await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Замена смесителя'));
   });

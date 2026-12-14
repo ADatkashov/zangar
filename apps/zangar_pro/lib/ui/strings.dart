@@ -69,7 +69,7 @@ class Strings {
       'sessionExpired': 'Сессия истекла. Войдите снова.',
       'signOut': 'Выйти',
       'jobs': 'Задания',
-      'jobDetails': 'Задание',
+      'jobDetails': 'Детали заказа',
       'jobsEmptyTitle': 'Пока нет заказов',
       'jobsEmptyBody': 'Когда бизнес назначит вам заказ, он появится здесь.',
       'loadFailedTitle': 'Не удалось загрузить заказы',
@@ -456,7 +456,7 @@ class Strings {
       'sessionExpired': 'Сессия аяқталды. Қайта кіріңіз.',
       'signOut': 'Шығу',
       'jobs': 'Тапсырмалар',
-      'jobDetails': 'Тапсырма',
+      'jobDetails': 'Тапсырыс мәліметтері',
       'jobsEmptyTitle': 'Әзірге тапсырыс жоқ',
       'jobsEmptyBody':
           'Бизнес сізге тапсырыс тағайындағанда, ол осында шығады.',
@@ -843,7 +843,7 @@ class Strings {
       'sessionExpired': 'Your session expired. Sign in again.',
       'signOut': 'Sign out',
       'jobs': 'Jobs',
-      'jobDetails': 'Job details',
+      'jobDetails': 'Order details',
       'jobsEmptyTitle': 'No jobs yet',
       'jobsEmptyBody':
           'When your company assigns you a job it will appear here.',
