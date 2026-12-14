@@ -6,7 +6,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'decline_sheet.dart';
 import 'order_screen.dart';
-import 'queue_screen.dart' show DecisionDeadlineLabel, priceText;
+import 'queue_screen.dart' show priceText;
 import 'strings.dart';
 
 /// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to
@@ -113,53 +113,78 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
     if (mounted) Navigator.pop(context, true);
   }
 
+  /// Countdown chip content (ref 17): mm:ss to the server deadline, computed at
+  /// build time like the queue label (the server auto-declines past it; no local
+  /// periodic timer — rebuilds/refreshes are the existing pattern).
+  String _deadlineChipText(Strings s) {
+    final deadline = _order.decisionDeadline!;
+    final remaining = deadline.difference(DateTime.now());
+    if (remaining.isNegative || remaining == Duration.zero) return s['decisionExpired'];
+    final mm = remaining.inMinutes.toString().padLeft(2, '0');
+    final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
+    return '$mm:$ss';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: BizAppBar(title: Text(s['newOrderTitle'])),
       body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        // Ref-17 header: bolt medallion, decision-needed wording, countdown chip.
-        ZCard(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            CircleAvatar(
-              backgroundColor: colors.error,
-              child: const Icon(Icons.bolt, color: Colors.white),
-            ),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s['newOrderTitle'], style: t.titleMedium?.copyWith(color: colors.error, fontWeight: FontWeight.w700)),
-                Text(s['needsDecision'], style: t.bodyMedium?.copyWith(color: z.muted)),
-              ]),
-            ),
-            if (_order.decisionDeadline != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
-                decoration: BoxDecoration(color: colors.errorContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-                child: DecisionDeadlineLabel(key: const Key('incoming-deadline'), deadline: _order.decisionDeadline!),
-              ),
-          ]),
-        ),
-        const SizedBox(height: ZSpace.md),
+        // Ref 17: one white card — bolt header, number/price, facts, comment, actions.
         ZCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFF7A1A), Color(0xFFF44336)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                child: const Icon(Icons.bolt, color: Colors.white, size: 28),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s['newOrderTitle'], style: t.titleLarge?.copyWith(color: const Color(0xFFF4511E), fontWeight: FontWeight.w800)),
+                  Text(s['needsDecision'], style: t.bodyMedium?.copyWith(color: z.muted)),
+                ]),
+              ),
+              if (_order.decisionDeadline != null)
+                Container(
+                  key: const Key('incoming-deadline'),
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
+                  decoration: BoxDecoration(color: dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), borderRadius: BorderRadius.circular(999)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.schedule_outlined, size: 16, color: Color(0xFFF4511E)),
+                    const SizedBox(width: 4),
+                    Semantics(
+                      label: '${s['decisionRemaining']} ${_deadlineChipText(s)}',
+                      child: ExcludeSemantics(
+                        child: Text(_deadlineChipText(s), style: t.bodyMedium?.copyWith(color: const Color(0xFFF4511E), fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ]),
+                ),
+            ]),
+            const SizedBox(height: ZSpace.md),
+            Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
+            const SizedBox(height: ZSpace.md),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     _order.orderNumber.isEmpty ? _order.serviceTitle : '№ ${_order.orderNumber}',
                     key: const Key('incoming-order-number'),
-                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   Text(_order.serviceTitle, style: t.bodyMedium?.copyWith(color: z.muted)),
                 ]),
               ),
               if (priceText(s, _order) != null)
-                Text(priceText(s, _order)!, key: const Key('incoming-price'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(priceText(s, _order)!, key: const Key('incoming-price'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: ZSpace.md),
             _Fact(
@@ -170,10 +195,11 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
                 key: const Key('incoming-open-map'),
                 tooltip: s['orderDetails'],
                 onPressed: _openDetails,
-                icon: const Icon(Icons.map_outlined),
+                icon: const Icon(Icons.map_outlined, color: Color(0xFF7025EF)),
+                style: IconButton.styleFrom(backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
               ),
             ),
-            _Fact(icon: Icons.calendar_month_outlined, label: s['when'], value: formatWhen(s.lang, _order.slot)),
+            _Fact(icon: Icons.calendar_month_outlined, label: s['desiredTime'], value: formatSlotRange(s, _order.slot, _order.slotMinutes), valueKey: const Key('incoming-when')),
             if (_order.customerName != null)
               _Fact(
                 icon: Icons.person_outline,
@@ -183,45 +209,56 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
                   key: const Key('incoming-call'),
                   tooltip: s['callCustomer'],
                   onPressed: _busy ? null : _call,
-                  icon: const Icon(Icons.call_outlined),
+                  icon: const Icon(Icons.call_outlined, color: Color(0xFF7025EF)),
+                  style: IconButton.styleFrom(backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
                 ),
               ),
             if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
               const SizedBox(height: ZSpace.sm),
-              _Fact(icon: Icons.chat_bubble_outline, label: s['note'], value: ''),
+              Row(children: [
+                const Icon(Icons.chat_bubble_outline, color: Color(0xFF7025EF), size: 20),
+                const SizedBox(width: ZSpace.xs),
+                Text(s['customerComment'], style: t.bodyMedium?.copyWith(color: z.muted)),
+              ]),
+              const SizedBox(height: ZSpace.xs),
               Container(
                 key: const Key('incoming-note'),
                 padding: const EdgeInsets.all(ZSpace.sm),
-                decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
+                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(12)),
                 child: Text(_order.note!, style: t.bodyMedium),
               ),
             ],
+            const SizedBox(height: ZSpace.md),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('incoming-decline'),
+                  onPressed: _busy ? null : _decline,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                    foregroundColor: const Color(0xFF7025EF),
+                    side: const BorderSide(color: Color(0xFF7025EF)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: Text(s['decline']),
+                ),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('incoming-accept'),
+                  onPressed: _busy ? null : _accept,
+                  style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  child: Text(s['acceptOrder']),
+                ),
+              ),
+            ]),
+            if (_error != null) ...[
+              const SizedBox(height: ZSpace.sm),
+              Text(_error!, key: const Key('incoming-error'), style: t.bodyMedium?.copyWith(color: colors.error, fontWeight: FontWeight.w600)),
+            ],
           ]),
         ),
-        const SizedBox(height: ZSpace.md),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton(
-              key: const Key('incoming-decline'),
-              onPressed: _busy ? null : _decline,
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-              child: Text(s['decline']),
-            ),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: FilledButton(
-              key: const Key('incoming-accept'),
-              onPressed: _busy ? null : _accept,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-              child: Text(s['acceptOrder']),
-            ),
-          ),
-        ]),
-        if (_error != null) ...[
-          const SizedBox(height: ZSpace.sm),
-          Text(_error!, key: const Key('incoming-error'), style: t.bodyMedium?.copyWith(color: colors.error, fontWeight: FontWeight.w600)),
-        ],
         const SizedBox(height: ZSpace.md),
         Container(
           padding: const EdgeInsets.all(ZSpace.sm),
@@ -238,25 +275,32 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, required this.value, this.trailing});
+  const _Fact({required this.icon, required this.label, required this.value, this.trailing, this.valueKey});
   final IconData icon;
   final String label;
   final String value;
   final Widget? trailing;
+  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Icon(icon, color: z.primary),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
+          child: Icon(icon, color: const Color(0xFF7025EF)),
+        ),
         const SizedBox(width: ZSpace.sm),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: t.bodySmall?.copyWith(color: z.muted)),
-            if (value.isNotEmpty) Text(value, style: t.bodyLarge),
+            if (value.isNotEmpty) Text(value, key: valueKey, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
           ]),
         ),
         ?trailing,

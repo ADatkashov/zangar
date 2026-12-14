@@ -619,7 +619,15 @@ void main() {
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const ValueKey('photos-o1')), 120);
     await t.pumpAndSettle();
-    expect(api.calls, ['events:o1', 'events:o1', 'confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']); // history + stepper timeline load on open, picker schedules load with it, the photo list loads once a specialist is assigned
+    // History + stepper timeline load on open and reload after confirm (the
+    // post-confirm events reload races the picker schedule loads, so only the
+    // causal order is pinned: confirm before assign, schedules before assign).
+    expect(api.calls.where((c) => c == 'events:o1'), hasLength(3));
+    expect(api.calls.where((c) => c == 'confirm:o1'), hasLength(1));
+    expect(api.calls, containsAll(<String>['specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp1', 'estimates:o1', 'photos:o1']));
+    expect(api.calls.indexOf('confirm:o1'), lessThan(api.calls.indexOf('assign:o1:sp1')));
+    expect(api.calls.indexOf('specialistSchedule:sp1'), lessThan(api.calls.indexOf('assign:o1:sp1')));
+    expect(api.calls.indexOf('assign:o1:sp1'), lessThan(api.calls.indexOf('photos:o1')));
     await t.scrollUntilVisible(find.byKey(const Key('order-status')), -200);
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);

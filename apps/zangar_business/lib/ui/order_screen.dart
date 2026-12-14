@@ -247,7 +247,7 @@ class _OrderScreenState extends State<OrderScreen> {
     };
   }
 
-  String _dateTimeLabel(Strings s) => formatWhen(s.lang, _order.slot);
+  String _dateTimeLabel(Strings s) => formatSlotRange(s, _order.slot, _order.slotMinutes);
 
   String _executorInitials() {
     final name = (_order.specialistName ?? '').trim();
@@ -623,7 +623,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     const SizedBox(width: ZSpace.sm),
                     Flexible(
                       child: Text(
-                        s['specialist'],
+                        s['executorTitle'],
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
@@ -666,7 +666,7 @@ class _OrderScreenState extends State<OrderScreen> {
                               Text(_executor!.specialtyFor(s.lang)!, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: z.muted)),
                             if (_executorStats != null)
                               Text(
-                                '★ ${_executorStats!.ratingAvg == null ? '—' : _executorStats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${_executorStats!.completedOrders})',
+                                '★ ${_executorStats!.ratingAvg == null ? '—' : _executorStats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${_executorStats!.completedOrders} ${s.lang == 'kk' ? s['activityOrder1'] : s.lang == 'en' ? (_executorStats!.completedOrders == 1 ? s['activityOrder1'] : s['activityOrder2']) : _executorStats!.completedOrders % 10 == 1 && _executorStats!.completedOrders % 100 != 11 ? s['activityOrder1'] : _executorStats!.completedOrders % 10 >= 2 && _executorStats!.completedOrders % 10 <= 4 && (_executorStats!.completedOrders % 100 < 10 || _executorStats!.completedOrders % 100 >= 20) ? s['activityOrder2'] : s['activityOrder5']})',
                                 style: t.bodySmall?.copyWith(color: z.muted),
                               ),
                           ],
@@ -685,17 +685,20 @@ class _OrderScreenState extends State<OrderScreen> {
                         ),
                     ],
                   ),
-                if (_order.canAssign) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  FilledButton(
-                    key: const Key('action-assign'),
-                    onPressed: _busy ? null : _pick,
-                    child: Text(hasSpecialist ? s['replace'] : s['assign']),
-                  ),
-                ],
               ],
             ),
           ),
+          // Ref 18: the executor card itself carries no action button; assign/replace
+          // stays a separate full-width action below it.
+          if (_order.canAssign) ...[
+            const SizedBox(height: ZSpace.md),
+            FilledButton(
+              key: const Key('action-assign'),
+              onPressed: _busy ? null : _pick,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              child: Text(hasSpecialist ? s['replace'] : s['assign']),
+            ),
+          ],
           const SizedBox(height: ZSpace.lg),
           HistorySection(orderId: _order.id, api: widget.api),
           if (_order.canReschedule) ...[

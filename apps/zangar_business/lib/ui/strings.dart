@@ -428,6 +428,13 @@ class Strings {
       'activityOrder2': 'заказа',
       'activityOrder5': 'заказов',
       'nextPeriod': 'Следующий период',
+      'todayWord': 'Сегодня',
+      'desiredTime': 'Желаемое время',
+      'executorTitle': 'Исполнитель',
+      'statsOnTime': 'выполнено в срок',
+      'statsCompletedShort': 'выполненных заказа',
+      'statsRatingShort': 'средний рейтинг',
+      'workScheduleTitle': 'График работы',
       'teamStatsTitle': 'Статистика команды',
       'serviceStatsTitle': 'Статистика услуги',
       'svcStatsTotal': 'Всего заказов',
@@ -851,6 +858,13 @@ class Strings {
       'activityOrder2': 'тапсырыс',
       'activityOrder5': 'тапсырыс',
       'nextPeriod': 'Келесі кезең',
+      'todayWord': 'Бүгін',
+      'desiredTime': 'Қалаулы уақыт',
+      'executorTitle': 'Орындаушы',
+      'statsOnTime': 'мерзімінде орындалды',
+      'statsCompletedShort': 'орындалған тапсырыс',
+      'statsRatingShort': 'орташа рейтинг',
+      'workScheduleTitle': 'Жұмыс кестесі',
       'teamStatsTitle': 'Команда статистикасы',
       'serviceStatsTitle': 'Қызмет статистикасы',
       'svcStatsTotal': 'Барлық тапсырыстар',
@@ -1274,6 +1288,13 @@ class Strings {
       'activityOrder2': 'orders',
       'activityOrder5': 'orders',
       'nextPeriod': 'Next period',
+      'todayWord': 'Today',
+      'desiredTime': 'Preferred time',
+      'executorTitle': 'Executor',
+      'statsOnTime': 'completed on time',
+      'statsCompletedShort': 'completed orders',
+      'statsRatingShort': 'average rating',
+      'workScheduleTitle': 'Work schedule',
       'teamStatsTitle': 'Team statistics',
       'serviceStatsTitle': 'Service statistics',
       'svcStatsTotal': 'Total orders',
@@ -1319,6 +1340,18 @@ String formatDay(String lang, DateTime t) {
   final month = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[t.month - 1];
   final weekday = (lang == 'kk' ? weekdaysKk : lang == 'en' ? weekdaysEn : weekdaysRu)[t.weekday - 1];
   return '${t.day} $month, $weekday';
+}
+
+/// Slot with its duration snapshot as a range (refs 17/18): «Сегодня, 15:00 – 17:00»
+/// when the order falls today, else the formatted day. Without a duration the
+/// single start time is shown — an end is never invented.
+String formatSlotRange(Strings s, DateTime slot, int? slotMinutes) {
+  if (slotMinutes == null || slotMinutes <= 0) return formatWhen(s.lang, slot);
+  String p(int n) => n.toString().padLeft(2, '0');
+  final now = DateTime.now();
+  final dayPart = slot.year == now.year && slot.month == now.month && slot.day == now.day ? s['todayWord'] : formatDay(s.lang, slot);
+  final end = slot.add(Duration(minutes: slotMinutes));
+  return '$dayPart, ${p(slot.hour)}:${p(slot.minute)} – ${p(end.hour)}:${p(end.minute)}';
 }
 
 String formatWhen(String lang, DateTime t) {
