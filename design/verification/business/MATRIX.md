@@ -54,7 +54,7 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 44 | `WhatsApp Image 2026-12-12 at 11.19.39 (1).jpeg` | Deactivate service confirmation | `` | NOT_AUDITED | - | - | - | - |
 | 45 | `WhatsApp Image 2026-12-12 at 11.19.39 (2).jpeg` | Categories list | `` | NOT_AUDITED | - | - | - | - |
 | 46 | `WhatsApp Image 2026-12-12 at 11.19.39 (3).jpeg` | Services in category | `` | NOT_AUDITED | - | - | - | - |
-| 47 | `WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg` | Team | `` | NOT_AUDITED | - | - | - | - |
+| 47 | `WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg` | Team | `lib/ui/team_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar + list cards + FAB, action icons | violet header with ... menu, search + add button row, filter pills with counts, employee cards (initials tile, specialty, rating from real stats, status, Pro link state, chevron) | ref47_cmp.jpg | no photos (no backend field, no fake people); Busy status uses shift flag; ref sheet white container behind controls not reproduced |
 | 48 | `WhatsApp Image 2026-12-12 at 11.19.40.jpeg` | Add employee | `` | NOT_AUDITED | - | - | - | - |
 | 49 | `WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg` | Employee profile | `` | NOT_AUDITED | - | - | - | - |
 | 50 | `WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg` | Edit employee | `` | NOT_AUDITED | - | - | - | - |
