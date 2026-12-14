@@ -218,7 +218,7 @@ clarification" are not counted as work in the queue.
 
 ## Verification for this branch
 
-- Cross-app deadline polish (2026-12-14, branch `feat/crossapp-deadline-polish`, API 1.48.0 fields-only):
+- Cross-app deadline polish (2026-12-14, branch `feat/crossapp-deadline-polish`, API 1.49.0 fields-only stacked on #359 1.48.0):
   `OrderCard.decisionDeadline` + `autoDeclined` on the consumer surface; Client pending cards show the
   countdown and auto-declined cards explain themselves, the cancel sheet sends the picked B5 category;
   Pro job detail shows the masked customer name and the cancelled category. Backend full suite +
