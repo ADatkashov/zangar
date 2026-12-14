@@ -519,7 +519,7 @@ public class BookingService {
                 blankToNull(req.specialtyEn()), req.experienceYears());
         return new SpecialistView(id, req.name().strip(), false, true, true,
                 blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
-                blankToNull(req.specialtyEn()), req.experienceYears(), null, false);
+                blankToNull(req.specialtyEn()), req.experienceYears(), null, false, false);
     }
 
     /** B13 invite validity: a week to confirm the number in ZANGAR Pro. */
@@ -649,6 +649,9 @@ public class BookingService {
         if (!linked.active()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
         }
+        if (linked.restricted()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "account_restricted", "The specialist account is temporarily restricted");
+        }
         return linked.id();
     }
 
@@ -660,6 +663,9 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
         if (!me.active()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
+        }
+        if (me.restricted()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "account_restricted", "The specialist account is temporarily restricted");
         }
         var stats = repo.ratingStatsOf(me.id());
         return new ProMeView(me.id(), me.name(), repo.partnerNameOfSpecialist(me.id()), me.active(), me.available(),
@@ -788,7 +794,7 @@ public class BookingService {
         String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
         try {
             UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
-            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null, null, false);
+            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null, null, false, false);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
         }

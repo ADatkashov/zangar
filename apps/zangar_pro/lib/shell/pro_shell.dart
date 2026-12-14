@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
 import '../ui/jobs_screen.dart';
+import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
@@ -34,6 +35,11 @@ class ProShell extends StatefulWidget {
 class _ProShellState extends State<ProShell> {
   int _tab = 0;
   int _unread = 0;
+
+  /// Ref 8: a restricted account replaces the whole shell (no tab bar) until a retry
+  /// re-reads /pro/me and the restriction is gone (ADR-011).
+  bool _restricted = false;
+  int _dashEpoch = 0;
 
   @override
   void initState() {
@@ -85,7 +91,15 @@ class _ProShellState extends State<ProShell> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final body = switch (_tab) {
-      0 => DashboardScreen(key: const Key('tab-body-home'), api: widget.api, openJobs: () => _select(1), autoRefreshInterval: widget.autoRefreshInterval),
+      0 => DashboardScreen(
+        key: _dashEpoch == 0 ? const Key('tab-body-home') : Key('tab-body-home-$_dashEpoch'),
+        api: widget.api,
+        openJobs: () => _select(1),
+        autoRefreshInterval: widget.autoRefreshInterval,
+        onRestrictedChanged: (value) {
+          if (mounted && _restricted != value) setState(() => _restricted = value);
+        },
+      ),
       1 => JobsScreen(key: const Key('tab-body-orders'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
       2 => ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
       _ => ProfileScreen(
@@ -96,6 +110,17 @@ class _ProShellState extends State<ProShell> {
         onOpenSchedule: () => _select(2),
       ),
     };
+    if (_restricted) {
+      return Scaffold(
+        body: RestrictedState(
+          api: widget.api,
+          onRetry: () => setState(() {
+            _restricted = false;
+            _dashEpoch++;
+          }),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         // Reference 10 header: emerald sparkle + ZANGAR + PRO pill, bell with a red dot.

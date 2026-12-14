@@ -125,6 +125,50 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("specialist_deactivated"));
     }
 
+    @Test void restrictedSpecialistKeepsSupportOnly() throws Exception {
+        Team t = team();
+        // only Control may restrict (ref 8, ADR-011); the employing partner cannot
+        mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
+                        .with(BookingApiTest.as(t.business(), "business")).contentType("application/json")
+                        .content("{\"restricted\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
+                        .with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"restricted\":true}"))
+                .andExpect(status().isNoContent());
+        // working endpoints answer the dedicated code (deactivation still wins over restriction)
+        mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
+        mvc.perform(put("/api/v1/pro/availability").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                        .content("{\"available\":true}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
+        // support stays available while restricted (the ref-8 screen's CTA must not dead-end)
+        UUID sid = UUID.randomUUID();
+        mvc.perform(put("/api/v1/pro/support-requests/" + sid).with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                        .content("{\"category\":\"app\",\"message\":\"Почему ограничен доступ?\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/pro/support-requests/" + sid + "/messages").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                        .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Жду проверки данных\"}"))
+                .andExpect(status().isCreated());
+        // the partner sees the restriction state on its roster
+        mvc.perform(get("/api/v1/partner/specialists").with(BookingApiTest.as(t.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + t.specialist() + "')].restricted").value(org.hamcrest.Matchers.hasItem(true)));
+        // unknown specialist is a clean 404; lifting the restriction restores access
+        mvc.perform(put("/api/v1/control/specialists/" + UUID.randomUUID() + "/restriction")
+                        .with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"restricted\":true}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
+                        .with(BookingApiTest.control()).contentType("application/json")
+                        .content("{\"restricted\":false}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk());
+    }
+
     @Test void proCanRequestCallForOwnJobOnly() throws Exception {
         Team t = team();
         UUID id = assignedJob(t, 44, 10);

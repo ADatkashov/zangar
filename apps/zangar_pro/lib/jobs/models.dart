@@ -112,6 +112,9 @@ class JobsApiException implements Exception {
 
   bool get notLinked => status == 403 && code == 'not_a_specialist';
   bool get deactivated => status == 403 && code == 'specialist_deactivated';
+
+  /// Temporarily restricted by Control (ref 8, ADR-011); support stays available.
+  bool get restricted => status == 403 && code == 'account_restricted';
   bool get amountMismatch =>
       status == 422 && code == 'estimate_amount_mismatch';
   bool get invalidSlot => status == 422 && code == 'invalid_slot';

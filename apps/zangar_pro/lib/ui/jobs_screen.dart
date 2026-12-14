@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
+import 'restricted_state.dart';
 import 'strings.dart';
 
 ZStatusKind kindOf(JobStatus s) => switch (s) {
@@ -333,6 +334,9 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           actionLabel: s['checkAgain'],
           onAction: _load,
         );
+      }
+      if (e is JobsApiException && e.restricted) {
+        return RestrictedState(api: widget.api, onRetry: _load);
       }
       return ZErrorState(
         key: const Key('jobs-error'),

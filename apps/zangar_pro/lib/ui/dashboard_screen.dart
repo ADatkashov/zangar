@@ -7,14 +7,19 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'availability_card.dart';
 import 'job_screen.dart';
+import 'restricted_state.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'strings.dart';
 
 /// Home tab (reference 10): title, master identity, the availability card, today's summary
 /// and the next job — all from the server.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.api, this.openJobs, this.autoRefreshInterval});
+  const DashboardScreen({super.key, required this.api, this.openJobs, this.autoRefreshInterval, this.onRestrictedChanged});
   final JobsApi api;
+
+  /// Reports the ref-8 restricted state so the shell can replace the tab chrome with the
+  /// full-screen restricted state; null in test hosts (the dashboard renders it inline).
+  final ValueChanged<bool>? onRestrictedChanged;
 
   /// Switches the shell to the Orders tab («Смотреть все»); null hides the link (test hosts).
   final VoidCallback? openJobs;
@@ -32,7 +37,16 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   List<Job> _jobs = const [];
   Object? _error;
   bool _loading = true;
+  bool _reportedRestricted = false;
   Timer? _autoTimer;
+
+  void _reportRestricted(bool value) {
+    if (!mounted || _reportedRestricted == value) return;
+    _reportedRestricted = value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onRestrictedChanged?.call(value);
+    });
+  }
 
   @override
   void initState() {
@@ -74,6 +88,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       final me = await widget.api.me();
       final jobs = await widget.api.list();
       if (!mounted) return;
+      _reportRestricted(false);
       setState(() {
         _me = me;
         _jobs = jobs;
@@ -82,6 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       });
     } catch (e) {
       if (!mounted || silent) return;
+      _reportRestricted(e is JobsApiException && e.restricted);
       setState(() {
         _error = e;
         _loading = false;
@@ -177,15 +193,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           onAction: _acceptInvite,
         );
       }
-      if (e is JobsApiException && e.status == 403) {
-        return ZStateView(
-          key: const Key('account-restricted'),
-          icon: Icons.gpp_maybe_outlined,
-          title: s['restrictedTitle'],
-          message: s['restrictedBody'],
-          actionLabel: s['retry'],
-          onAction: _load,
-        );
+      if (e is JobsApiException && e.restricted) {
+        return RestrictedState(api: widget.api, onRetry: _load);
       }
       return ZErrorState(
         key: const Key('dashboard-error'),
