@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'strings_biz.dart';
+
 /// RU / KK / EN. Russian is the fallback (the product's first language).
 class Strings {
   Strings(this.lang);
@@ -10,7 +12,7 @@ class Strings {
     return Strings(_t.containsKey(code) ? code : 'ru');
   }
 
-  String operator [](String key) => _t[lang]?[key] ?? _t['ru']![key] ?? key;
+  String operator [](String key) => _t[lang]?[key] ?? bizStrings[lang]?[key] ?? _t['ru']![key] ?? bizStrings['ru']![key] ?? key;
 
   static const _t = <String, Map<String, String>>{
     'ru': {

@@ -1,25 +1,87 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/services/services_api.dart';
 import 'package:zangar_business/shell/splash.dart';
+import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_business/ui/service_wizard.dart';
 
+import 'services_test.dart' show FakeServices;
 import 'support/shot.dart';
+import 'ui_test.dart' show FakeApi;
+
+FakeApi _api() {
+  final a = FakeApi([
+    Order(id: 'o1', status: OrderStatus.pending, serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 18), street: 'пр. Аль-Фараби, 77/8', apartment: '12', version: 1),
+    Order(id: 'o2', status: OrderStatus.confirmed, serviceTitle: 'Установка розетки', slot: DateTime(2026, 12, 15, 10), street: 'ул. Достык, 5', apartment: '3', note: 'Второй подъезд', version: 1),
+    Order(id: 'o3', status: OrderStatus.assigned, serviceTitle: 'Прочистка засора', slot: DateTime(2026, 12, 16, 14), street: 'ул. Сатпаева, 20', apartment: '7', specialistId: 'sp1', specialistName: 'Ерлан', version: 2),
+  ], team: const [
+    Specialist(id: 'sp1', name: 'Ерлан Нурланов', linked: true, active: true, specialtyRu: 'Сантехник', experienceYears: 7),
+    Specialist(id: 'sp2', name: 'Айдар Серик', linked: true, active: true, specialtyRu: 'Электрик', experienceYears: 4),
+  ]);
+  return a;
+}
+
+FakeServices _svc() => FakeServices([
+      const OfferService(id: 's1', title: 'Замена смесителя', summary: 'Замена с материалами', priceFrom: 8000, masterName: 'Ерлан', included: ['Демонтаж'], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1'),
+      const OfferService(id: 's2', title: 'Установка розетки', summary: 'Скрытая проводка', priceFrom: 3500, masterName: 'Айдар', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: false, categoryId: 'c1'),
+    ]);
 
 /// Opt-in design captures (see test/support/shot.dart); no-ops without env vars.
 void main() {
   testWidgets('capture splash', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'splash',
-      const SplashScreen(),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(
-            const AssetImage('assets/welcome_briefcase.png'),
-            t.element(find.byType(SplashScreen)),
-          );
-        });
-        await t.pumpAndSettle();
-      },
-    );
+    await captureScreen(t, 'splash', const SplashScreen(), settle: (t) async {
+      await t.runAsync(() async {
+        await precacheImage(const AssetImage('assets/welcome_briefcase.png'), t.element(find.byType(SplashScreen)));
+      });
+      await t.pumpAndSettle();
+    });
   });
+
+  for (final tab in ['overview', 'queue', 'services', 'team', 'profile']) {
+    testWidgets('capture tab $tab', skip: !shotsEnabled, (t) async {
+      await captureScreen(t, 'tab_$tab', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(Key('tab-$tab')));
+        await t.pumpAndSettle();
+      });
+    });
+  }
+
+  for (var step = 0; step < 5; step++) {
+    testWidgets('capture wizard step ${step + 1}', skip: !shotsEnabled, (t) async {
+      Future<void> next() async {
+        await t.tap(find.byKey(const Key('wiz-next')));
+        await t.pumpAndSettle();
+      }
+
+      await captureScreen(t, 'wiz_${step + 1}', ServiceWizardScreen(api: _svc()), settle: (t) async {
+        await t.pumpAndSettle();
+        if (step == 0) {
+          await t.tap(find.byKey(const Key('wiz-category-c1')));
+          await t.pumpAndSettle();
+          return;
+        }
+        await t.tap(find.byKey(const Key('wiz-category-c1')));
+        await t.pumpAndSettle();
+        await next();
+        await t.enterText(find.byKey(const Key('svc-title')), 'Замена смесителя');
+        await t.enterText(find.byKey(const Key('svc-summary')), 'Демонтаж старого смесителя, установка нового, подключение и проверка на протечки.');
+        await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
+        if (step == 1) {
+          await t.pumpAndSettle();
+          return;
+        }
+        await next();
+        await t.enterText(find.byKey(const Key('svc-price')), '8000');
+        if (step == 2) {
+          await t.pumpAndSettle();
+          return;
+        }
+        await next();
+        if (step == 3) return;
+        await next();
+      });
+    });
+  }
 }

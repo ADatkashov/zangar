@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/biz_chrome.dart';
 import '../ui/strings.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -128,38 +129,6 @@ class _SplashWavesPainter extends CustomPainter {
   bool shouldRepaint(_SplashWavesPainter old) => old.dark != dark;
 }
 
-/// Four-petal clover mark of the ZANGAR Business splash (ref 01); the
-/// top-right petal is a lighter tint.
-class _CloverPainter extends CustomPainter {
-  const _CloverPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final g = size.width * 0.04;
-    final cw = (size.width - g) / 2, ch = (size.height - g) / 2;
-    const big = Radius.circular(1000);
-    final r = Radius.circular(cw * 0.12);
-    RRect petal(double x, double y, bool l, bool t) => RRect.fromRectAndCorners(
-      Rect.fromLTWH(x, y, cw, ch),
-      topLeft: (!l && !t) ? r : big,
-      topRight: (l && !t) ? r : big,
-      bottomLeft: (!l && t) ? r : big,
-      bottomRight: (l && t) ? r : big,
-    );
-    final white = Paint()..color = const Color(0xFFFBF9FE);
-    canvas.drawRRect(petal(0, 0, true, true), white);
-    canvas.drawRRect(
-      petal(cw + g, 0, false, true),
-      Paint()..color = const Color(0xFFDACDFB),
-    );
-    canvas.drawRRect(petal(0, ch + g, true, false), white);
-    canvas.drawRRect(petal(cw + g, ch + g, false, false), white);
-  }
-
-  @override
-  bool shouldRepaint(_CloverPainter old) => false;
-}
-
 class _WelcomeContent extends StatelessWidget {
   const _WelcomeContent();
 
@@ -180,7 +149,7 @@ class _WelcomeContent extends StatelessWidget {
                   key: Key('splash-mark'),
                   width: 84,
                   height: 80,
-                  child: CustomPaint(painter: _CloverPainter()),
+                  child: CustomPaint(painter: BizCloverPainter()),
                 ),
                 const SizedBox(height: ZSpace.sm),
                 Text(

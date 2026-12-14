@@ -33,12 +33,12 @@ Future<void> loadShotFonts() async {
 }
 
 /// Renders [screen] in the Pro theme at [logical] size x dpr 2 (reference
-/// 800x1600 ref == 400x800 logical (2 px/dp: standard Material sizes match the mocks at this canvas)) and writes `$ZANGAR_SHOTS/$name.png`.
+/// 800x1600 ref == 512x1024 logical (calibrated like Pro) (2 px/dp: standard Material sizes match the mocks at this canvas)) and writes `$ZANGAR_SHOTS/$name.png`.
 Future<void> captureScreen(
   WidgetTester t,
   String name,
   Widget screen, {
-  Size logical = const Size(400, 800),
+  Size logical = const Size(512, 1024),
   ThemeMode mode = ThemeMode.light,
   Locale locale = const Locale('ru'),
   double textScale = 1,
@@ -62,7 +62,11 @@ Future<void> captureScreen(
         themeMode: mode,
         builder: (c, w) => MediaQuery(
           data: MediaQuery.of(c)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+              .copyWith(
+                textScaler: TextScaler.linear(textScale),
+                padding: const EdgeInsets.only(top: 24, bottom: 10),
+                viewPadding: const EdgeInsets.only(top: 24, bottom: 10),
+              ),
           child: w!,
         ),
         home: screen,
@@ -77,7 +81,7 @@ Future<void> captureScreen(
   await t.runAsync(() async {
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 1024 / logical.width);
+    final image = await boundary.toImage(pixelRatio: 800 / logical.width);
     final bytes = (await image.toByteData(format: ImageByteFormat.png))!;
     Directory(shotsDir!).createSync(recursive: true);
     File('$shotsDir/$name.png').writeAsBytesSync(bytes.buffer.asUint8List());
