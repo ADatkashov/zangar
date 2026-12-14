@@ -9,6 +9,7 @@ import 'order_screen.dart';
 import 'specialist_schedule_screen.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
 import 'services_screen.dart' show formatPrice;
+import 'biz_chrome.dart';
 import 'strings.dart';
 import 'team_screen.dart' show SpecialistForm;
 
@@ -219,6 +220,72 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     );
   }
 
+  Widget _contactChips(Strings s) {
+    final theme = Theme.of(context);
+    final z = ZangarColors.of(context);
+    Widget chip(IconData icon, String text, {Widget? trailing, Key? key}) => Expanded(
+      child: Container(
+        key: key,
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 12),
+        decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Icon(icon, size: 22, color: const Color(0xFF7025EF)),
+          const SizedBox(width: ZSpace.sm),
+          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: z.ink))),
+          if (trailing != null) ...[const SizedBox(width: 4), trailing],
+        ]),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.md),
+      child: Row(children: [
+        if (_specialist.phone != null) ...[chip(Icons.phone_outlined, _specialist.phone!, key: const Key('employee-phone-chip')), const SizedBox(width: ZSpace.sm)],
+        chip(Icons.smartphone_outlined, s['teamInPro'], key: const Key('employee-pro-chip'), trailing: Icon(_specialist.linked ? Icons.check_circle : Icons.info_outline, size: 20, color: _specialist.linked ? const Color(0xFF16A34A) : z.muted)),
+      ]),
+    );
+  }
+
+  Widget _navRows(Strings s) {
+    final theme = Theme.of(context);
+    final z = ZangarColors.of(context);
+    final specialty = _specialist.specialtyFor(s.lang);
+    Widget row(IconData icon, String title, String? sub, VoidCallback onTap, Key key) => InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(20),
+      onTap: _busy ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+        child: Row(children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: const Color(0xFF7025EF)),
+          ),
+          const SizedBox(width: ZSpace.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
+            ]),
+          ),
+          const Icon(Icons.chevron_right, color: Color(0xFF7025EF)),
+        ]),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.md),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))]),
+        child: Column(children: [
+          row(Icons.work_outline, s['teamMainInfo'], _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}', _edit, const Key('employee-row-info')),
+          row(Icons.handyman_outlined, s['teamSpecializations'], specialty, _edit, const Key('employee-row-spec')),
+          row(Icons.calendar_month_outlined, s['specialistScheduleTitle'], null, _openSchedule, const Key('employee-row-schedule')),
+        ]),
+      ),
+    );
+  }
+
   String get _initials {
     final parts = _specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
@@ -242,10 +309,15 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 34,
-                  backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                  child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800)),
+                Container(
+                  width: 96,
+                  height: 96,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Text(_initials, style: theme.textTheme.headlineMedium?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800)),
                 ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
@@ -273,6 +345,14 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                           style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
                         ),
                       ],
+                      if (_stats?.ratingAvg != null) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Row(children: [
+                          const Icon(Icons.star_rounded, size: 20, color: Color(0xFFFFB400)),
+                          const SizedBox(width: 4),
+                          Flexible(child: Text('${_stats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${_stats!.publishedReviews})', key: const Key('employee-rating'), style: theme.textTheme.bodyMedium)),
+                        ]),
+                      ],
                       const SizedBox(height: ZSpace.sm),
                       Wrap(
                         spacing: ZSpace.sm,
@@ -293,6 +373,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
+          _contactChips(s),
+          _navRows(s),
           _statsCard(s),
           const SizedBox(height: ZSpace.md),
           _RefCard(
@@ -408,73 +490,21 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     );
   }
 
-  /// Violet reference header (ref 49): sparkle+wordmark, back + centered title, overflow edit menu.
-  Widget _header(Strings s) {
-    final t = Theme.of(context).textTheme;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF5B21B6), Color(0xFF7025EF), Color(0xFF8B5CF6)],
-        ),
+  /// Violet reference header (ref 49): shared brand lockup, back + centered title, overflow edit menu.
+  Widget _header(Strings s) => BizHeader(
+    title: s['employeeProfile'],
+    onBack: () => Navigator.of(context).maybePop(),
+    trailing: [
+      PopupMenuButton<String>(
+        key: const Key('employee-menu'),
+        tooltip: s['employeeEditProfile'],
+        icon: const Icon(Icons.more_horiz, color: Colors.white),
+        enabled: !_busy,
+        onSelected: (_) => _edit(),
+        itemBuilder: (context) => [PopupMenuItem(value: 'edit', child: Text(s['employeeEditProfile']))],
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, ZSpace.md),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  const ZangarSparkleMark(size: 26, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
-                  const SizedBox(width: ZSpace.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('ZANGAR', style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(6)),
-                        child: const Text('BUSINESS', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Row(
-                children: [
-                  BackButton(
-                    color: Colors.white,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      s['employeeProfile'],
-                      textAlign: TextAlign.center,
-                      style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    key: const Key('employee-menu'),
-                    tooltip: s['employeeEditProfile'],
-                    icon: const Icon(Icons.more_horiz, color: Colors.white),
-                    enabled: !_busy,
-                    onSelected: (_) => _edit(),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(value: 'edit', child: Text(s['employeeEditProfile'])),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    ],
+  );
 }
 
 /// White reference card (20dp radius) over the page background; theme-aware surface.

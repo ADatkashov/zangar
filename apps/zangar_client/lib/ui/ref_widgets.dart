@@ -108,3 +108,93 @@ class RefGroup extends StatelessWidget {
     );
   }
 }
+
+/// Primary action of the mock-ups: full-width stadium with the indigo gradient. Wraps a real [FilledButton] (same semantics,
+/// disabled state, key on the button) so tests and accessibility behave as before.
+class RefGradientButton extends StatelessWidget {
+  const RefGradientButton({super.key, this.buttonKey, required this.label, required this.onPressed, this.icon, this.height = 52});
+  final Key? buttonKey;
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: enabled ? const LinearGradient(colors: [Color(0xFF4100DF), Color(0xFF692BFF)]) : null,
+        color: enabled ? null : ZHomeColors.of(context).dotIdle,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+      child: FilledButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(backgroundColor: Colors.transparent, disabledBackgroundColor: Colors.transparent, shadowColor: Colors.transparent, minimumSize: Size.fromHeight(height), shape: const StadiumBorder()),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+          Flexible(child: Text(label, textAlign: TextAlign.center, style: refText(context, size: 15, weight: FontWeight.w700, color: Colors.white))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Secondary action: lavender stadium with indigo/ink label.
+class RefSoftButton extends StatelessWidget {
+  const RefSoftButton({super.key, this.buttonKey, this.ink = false, required this.label, required this.onPressed, this.icon, this.height = 50});
+  final bool ink;
+  final Key? buttonKey;
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ZHomeColors.of(context);
+    final fg = ink ? c.ink : c.accent;
+    return FilledButton(
+      key: buttonKey,
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(backgroundColor: c.accentSoft, foregroundColor: fg, minimumSize: Size.fromHeight(height), shape: const StadiumBorder()),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
+        Flexible(child: Text(label, textAlign: TextAlign.center, style: refText(context, size: 15, weight: FontWeight.w700, color: fg))),
+      ]),
+    );
+  }
+}
+
+/// Kazakhstan flag chip used in the phone field (sky blue field, sun disc).
+class KzFlag extends StatelessWidget {
+  const KzFlag({super.key, this.width = 28, this.height = 20});
+  final double width, height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: CustomPaint(size: Size(width, height), painter: const _KzPainter()),
+      );
+}
+
+class _KzPainter extends CustomPainter {
+  const _KzPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF00AFCA));
+    final c = Offset(size.width * 0.5, size.height * 0.5);
+    final sun = Paint()..color = const Color(0xFFFEC50C);
+    canvas.drawCircle(c, size.height * 0.2, sun);
+    for (var i = 0; i < 16; i++) {
+      final a = i * 3.14159265 / 8;
+      final p1 = c + Offset.fromDirection(a, size.height * 0.26);
+      final p2 = c + Offset.fromDirection(a, size.height * 0.36);
+      canvas.drawLine(p1, p2, sun..strokeWidth = 1);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _KzPainter oldDelegate) => false;
+}

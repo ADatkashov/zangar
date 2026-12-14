@@ -160,6 +160,7 @@ Future<void> nativeSignIn(WidgetTester t, {String phone = '701 999 00 01', Strin
   }
   await t.ensureVisible(find.byKey(const Key('phone-field')));
   await t.enterText(find.byKey(const Key('phone-field')), phone);
+  await t.pumpAndSettle();
   await t.ensureVisible(find.byKey(const Key('sign-in')));
   await t.tap(find.byKey(const Key('sign-in')));
   await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
