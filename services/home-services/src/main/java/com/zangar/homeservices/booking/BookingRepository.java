@@ -603,7 +603,7 @@ class BookingRepository {
         return jdbc.sql("""
                 UPDATE specialist SET subject = :s
                 WHERE id = :id AND partner_id = :p AND subject IS NULL
-                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at
+                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified
                 """).param("id", id).param("p", partnerId).param("s", subject)
                 .query(BookingRepository::specialistRow).optional();
     }
@@ -681,7 +681,7 @@ class BookingRepository {
                           invite_expires_at = NULL, invite_delivered_at = NULL, invite_provider = NULL
                         WHERE id = :id AND subject IS NULL
                         RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en,
-                                  experience_years, invite_expires_at""")
+                                  experience_years, invite_expires_at, verified""")
                 .param("id", id).param("s", subject).query(BookingRepository::specialistRow).optional();
     }
 
