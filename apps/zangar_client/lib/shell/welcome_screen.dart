@@ -84,7 +84,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: box.maxHeight),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const ZangarGemMark(size: 112 * scale.clamp(0.8, 1.0)),
+                        ZangarGemMark(size: 112 * scale.clamp(0.8, 1.0)),
                         Text('ZANGAR', style: zHomeText(size: 36, weight: FontWeight.w800, color: h.logoText, letterSpacing: 0.6), textScaler: TextScaler.noScaling),
                         const SizedBox(height: ZSpace.md),
                         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 270), child: Text(s[slide.title], key: Key('welcome-title-$i'), textAlign: TextAlign.center, style: zHomeText(size: 26, weight: FontWeight.w800, color: h.ink, height: 1.2))),
