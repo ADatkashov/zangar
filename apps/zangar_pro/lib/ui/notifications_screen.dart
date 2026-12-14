@@ -1,0 +1,240 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import 'pro_chrome.dart';
+import 'strings.dart';
+
+enum _Cat { all, orders, schedule, system }
+
+_Cat _catOf(FeedItem n) => switch (n.action) {
+  'reschedule' => _Cat.schedule,
+  'review' || 'dispute_opened' || 'completion_confirmed' => _Cat.system,
+  _ when n.action.startsWith('dispute_') => _Cat.system,
+  _ => _Cat.orders,
+};
+
+/// Pro notification centre (refs 15 and 84): title, category chips with counts, day groups, unread-tinted cards;
+/// the empty state is the bell illustration. Opening marks everything read on the server; the cards keep their
+/// unread look for this visit. No actor identity is carried by the feed.
+class ProNotificationsScreen extends StatefulWidget {
+  const ProNotificationsScreen({super.key, required this.load, required this.markRead});
+  final Future<Feed> Function() load;
+  final Future<void> Function() markRead;
+
+  @override
+  State<ProNotificationsScreen> createState() => _ProNotificationsScreenState();
+}
+
+class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
+  Feed? _feed;
+  bool _failed = false;
+  _Cat _cat = _Cat.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    try {
+      final f = await widget.load();
+      if (!mounted) return;
+      setState(() => _feed = f);
+      if (f.unread > 0) {
+        try {
+          await widget.markRead();
+        } catch (_) {
+          // the badge simply stays until the next visit
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  String _label(Strings s, _Cat c) => switch (c) {
+    _Cat.all => s['ntfAll'],
+    _Cat.orders => s['tabOrders'],
+    _Cat.schedule => s['tabSchedule'],
+    _Cat.system => s['ntfSystem'],
+  };
+
+  IconData _icon(_Cat c) => switch (c) {
+    _Cat.orders => Icons.work_outline,
+    _Cat.schedule => Icons.calendar_today_outlined,
+    _Cat.system => Icons.info_outline,
+    _Cat.all => Icons.notifications_none,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final feed = _feed;
+    Widget body;
+    if (_failed) {
+      body = ZStateView(
+        key: const Key('notifications-failed'),
+        icon: Icons.cloud_off_outlined,
+        title: s['notificationsFailed'],
+        actionLabel: s['retry'],
+        onAction: _load,
+      );
+    } else if (feed == null) {
+      body = ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))],
+      );
+    } else if (feed.items.isEmpty) {
+      body = Center(
+        key: const Key('notifications-empty'),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ProBellIllustration(size: 230),
+              const SizedBox(height: 18),
+              Text(s['ntfEmptyTitle'], textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink)),
+              const SizedBox(height: 8),
+              Text(s['ntfEmptyBody'], textAlign: TextAlign.center, style: TextStyle(fontSize: 16, height: 1.4, color: z.muted)),
+            ],
+          ),
+        ),
+      );
+    } else {
+      final all = feed.items;
+      int count(_Cat c) => c == _Cat.all ? all.length : all.where((n) => _catOf(n) == c).length;
+      final shown = [for (final n in all) if (_cat == _Cat.all || _catOf(n) == _cat) n]..sort((a, b) => b.at.compareTo(a.at));
+      final rows = <Object>[];
+      String? last;
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      for (final n in shown) {
+        final d = DateTime(n.at.year, n.at.month, n.at.day);
+        final diff = today.difference(d).inDays;
+        final g = diff == 0 ? s['periodToday'] : (diff == 1 ? s['periodYesterday'] : formatDay(s.lang, n.at));
+        if (g != last) {
+          rows.add(g);
+          last = g;
+        }
+        rows.add(n);
+      }
+      body = RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          key: const Key('notifications'),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final c in _Cat.values) ...[
+                    ChoiceChip(
+                      key: Key('ntf-cat-${c.name}'),
+                      selected: _cat == c,
+                      onSelected: (_) => setState(() => _cat = c),
+                      showCheckmark: false,
+                      avatar: c == _Cat.all ? null : Icon(_icon(c), size: 18, color: _cat == c ? Colors.white : z.ink),
+                      label: Text('${_label(s, c)} (${count(c)})'),
+                      labelStyle: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: _cat == c ? Colors.white : z.ink),
+                      selectedColor: const Color(0xFF047857),
+                      backgroundColor: z.card,
+                      side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
+                      shape: const StadiumBorder(),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+            for (final r in rows)
+              if (r is String)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 18, 0, 8),
+                  child: Text(r, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: z.muted)),
+                )
+              else
+                _card(context, s, z, dark, r as FeedItem),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(toolbarHeight: 58, title: const ProBrandRow(), centerTitle: false),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 16, 8),
+            child: Row(
+              children: [
+                BackButton(key: const Key('ntf-back')),
+                Expanded(
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: Text(s['notificationsTitle'], style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Strings s, ZangarColors z, bool dark, FeedItem n) {
+    final unread = !n.read;
+    final cat = _catOf(n);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        key: Key('notification-${n.id}'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: unread ? (dark ? ProPalette.tileDark : const Color(0xFFDDF4E6)) : z.card,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB)),
+              child: Icon(_icon(cat == _Cat.all ? _Cat.orders : cat), color: const Color(0xFF047857), size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(describeFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 16, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
+                  const SizedBox(height: 2),
+                  Text(n.serviceTitle, style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(hhmmOf(n.at), style: TextStyle(fontSize: 13.5, color: z.muted)),
+                const SizedBox(height: 8),
+                if (unread) Container(width: 9, height: 9, decoration: const BoxDecoration(color: Color(0xFF047857), shape: BoxShape.circle)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String hhmmOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

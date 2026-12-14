@@ -1,5 +1,5 @@
+import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
@@ -58,25 +58,14 @@ class _ProShellState extends State<ProShell> {
   }
 
   Future<void> _openNotifications() async {
-    final s = Strings.of(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(s['notificationsTitle'])),
-          body: NotificationsView(
-            load: widget.api.notifications,
-            markRead: () async {
+        builder: (_) => ProNotificationsScreen(
+          load: widget.api.notifications,
+          markRead: () async {
               await widget.api.markNotificationsRead();
               if (mounted) setState(() => _unread = 0);
             },
-            title: s['notificationsTitle'],
-            describe: (n) => describeFeedItem(n, (k) => s[k]),
-            formatWhen: (t) => formatWhen(s.lang, t),
-            emptyTitle: s['notificationsEmptyTitle'],
-            emptyBody: s['notificationsEmptyBody'],
-            failedText: s['notificationsFailed'],
-            retryLabel: s['retry'],
-          ),
         ),
       ),
     );

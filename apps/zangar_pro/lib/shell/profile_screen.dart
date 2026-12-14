@@ -1,3 +1,4 @@
+import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -73,22 +74,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _openNotifications() async {
-    final s = Strings.of(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(s['notificationsTitle'])),
-          body: NotificationsView(
-            load: widget.api.notifications,
-            markRead: widget.api.markNotificationsRead,
-            title: s['notificationsTitle'],
-            describe: (n) => describeFeedItem(n, (k) => s[k]),
-            formatWhen: (t) => formatWhen(s.lang, t),
-            emptyTitle: s['notificationsEmptyTitle'],
-            emptyBody: s['notificationsEmptyBody'],
-            failedText: s['notificationsFailed'],
-            retryLabel: s['retry'],
-          ),
+        builder: (_) => ProNotificationsScreen(
+          load: widget.api.notifications,
+          markRead: widget.api.markNotificationsRead,
         ),
       ),
     );

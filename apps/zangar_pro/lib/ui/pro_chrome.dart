@@ -462,3 +462,54 @@ class _CalendarPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CalendarPainter old) => old.available != available || old.dark != dark;
 }
+
+/// Bell illustration of ref 84: soft blob and clouds, mint bell with clapper and spark lines. Drawn, theme-aware.
+class ProBellIllustration extends StatelessWidget {
+  const ProBellIllustration({super.key, this.size = 220});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: size, height: size * 0.72, child: CustomPaint(painter: _BellPainter(Theme.of(context).brightness == Brightness.dark)));
+}
+
+class _BellPainter extends CustomPainter {
+  _BellPainter(this.dark);
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final blob = Paint()..color = dark ? const Color(0xFF173325) : const Color(0xFFDDF4E6);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.12, h * 0.62)
+        ..cubicTo(w * 0.05, h * 0.2, w * 0.45, h * 0.0, w * 0.7, h * 0.12)
+        ..cubicTo(w * 0.95, h * 0.25, w * 0.92, h * 0.7, w * 0.72, h * 0.8)
+        ..cubicTo(w * 0.5, h * 0.95, w * 0.2, h * 0.9, w * 0.12, h * 0.62)
+        ..close(),
+      blob,
+    );
+    final cloud = Paint()..color = dark ? const Color(0xFF244A3E) : const Color(0xFFC9ECD8);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.04, h * 0.3, w * 0.2, h * 0.09), Radius.circular(h * 0.05)), cloud);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.8, h * 0.7, w * 0.17, h * 0.08), Radius.circular(h * 0.04)), cloud);
+    final bell = Paint()..color = const Color(0xFF7FD3A8);
+    final body = Path()
+      ..moveTo(w * 0.3, h * 0.66)
+      ..cubicTo(w * 0.3, h * 0.4, w * 0.36, h * 0.2, w * 0.5, h * 0.2)
+      ..cubicTo(w * 0.64, h * 0.2, w * 0.7, h * 0.4, w * 0.7, h * 0.66)
+      ..close();
+    canvas.drawPath(body, bell);
+    canvas.drawOval(Rect.fromLTWH(w * 0.24, h * 0.6, w * 0.52, h * 0.14), Paint()..color = const Color(0xFF4DBE8A));
+    canvas.drawCircle(Offset(w * 0.5, h * 0.17), w * 0.03, bell);
+    canvas.drawCircle(Offset(w * 0.5, h * 0.8), w * 0.05, Paint()..color = const Color(0xFF4DBE8A));
+    final spark = Paint()..color = const Color(0xFF3AAE78)..style = PaintingStyle.stroke..strokeWidth = w * 0.014..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * 0.68, h * 0.18), Offset(w * 0.72, h * 0.08), spark);
+    canvas.drawLine(Offset(w * 0.74, h * 0.26), Offset(w * 0.82, h * 0.22), spark);
+    canvas.drawLine(Offset(w * 0.76, h * 0.34), Offset(w * 0.84, h * 0.34), spark);
+  }
+
+  @override
+  bool shouldRepaint(_BellPainter old) => old.dark != dark;
+}
