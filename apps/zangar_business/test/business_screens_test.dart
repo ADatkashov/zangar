@@ -10,7 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'services_test.dart' show FakeServices;
 import 'ui_test.dart' show FakeApi, erlan;
 
-Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false}) => Order(
+Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false, int? priceFrom, String? priceType}) => Order(
       id: id,
       status: status,
       serviceTitle: 'Электрик',
@@ -23,6 +23,8 @@ Order job(OrderStatus status, {required String id, required DateTime slot, Strin
       serviceId: 'svc1',
       orderNumber: number,
       urgent: urgent,
+      priceFrom: priceFrom,
+      priceType: priceType,
     );
 
 OfferService categoryOffer({required String id, String? category}) => OfferService(
@@ -119,10 +121,11 @@ void main() {
 
   testWidgets('employee: profile, the specialist orders with real tab counts, and deactivate/activate through the server', (t) async {
     final api = FakeApi([
-      job(OrderStatus.confirmed, id: 'active', slot: DateTime(2026, 12, 8, 10), specialist: 'sp1', number: 'Z-100002'),
+      job(OrderStatus.confirmed, id: 'active', slot: DateTime(2026, 12, 8, 10), specialist: 'sp1', number: 'Z-100002', priceFrom: 35000, priceType: 'fixed'),
       job(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 7, 10), specialist: 'sp1'),
       job(OrderStatus.pending, id: 'other', slot: DateTime(2026, 12, 8, 11), specialist: 'sp2'),
     ]);
+    api.statsData = const SpecialistStats(specialistId: 'sp1', completedOrders: 9, activeOrders: 1, publishedReviews: 12, ratingAvg: 4.9);
     await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
 
     expect(find.byKey(const Key('employee-name')), findsOneWidget);
@@ -137,6 +140,13 @@ void main() {
     }
     expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
     expect(find.byKey(const Key('employee-order-other')), findsNothing);
+    // ref-54 identity card + priced card: real count (2 own orders), published rating, grouped price
+    expect(find.text('Активен'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('4,9'), findsOneWidget);
+    expect(find.byKey(const Key('employee-order-price-active')), findsOneWidget);
+    final priceData = (t.widget(find.byKey(const Key('employee-order-price-active'))) as Text).data!;
+    expect(priceData.replaceAll(' ', ' '), '35 000 ₸'); // formatPrice groups with a non-breaking space
     await t.ensureVisible(find.byKey(const Key('employee-orders-tab-completed')));
     await t.tap(find.byKey(const Key('employee-orders-tab-completed')));
     await t.pumpAndSettle();
