@@ -31,9 +31,16 @@ ZStatusKind kindOf(OrderStatus s) => switch (s) {
 String? priceText(Strings s, Order order) {
   final amount = order.priceFrom;
   if (amount == null) return null;
+  // Grouped like formatPrice (refs show «18 000 ₸»).
+  final digits = amount.toString();
+  final grouped = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(' ');
+    grouped.write(digits[i]);
+  }
   return switch (order.priceType) {
-    'fixed' => '$amount ₸',
-    'from' => '${s['priceFromPrefix']} $amount ₸',
+    'fixed' => '$grouped ₸',
+    'from' => '${s['priceFromPrefix']} $grouped ₸',
     _ => null,
   };
 }

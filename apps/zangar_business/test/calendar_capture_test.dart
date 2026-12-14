@@ -17,7 +17,7 @@ FakeApi calendarFixture() => FakeApi([
     (12,120,'Ремонт унитаза','ул. Сатпаева, 56',''),
     (15,150,'Замена труб','ул. Достык, 78','12'),
   ])
-    Order(id: '${item.$1}',slot: DateTime(2026,12,16,item.$1),
+    Order(id: '${item.$1}',slot: DateTime(2026,12,16,item.$1),slotMinutes:item.$2,
       specialistId: employee.id, status: OrderStatus.assigned, serviceTitle: item.$3,
       street:item.$4, apartment:item.$5, version:1),
 ])..days=[for(int i=1;i<=6;i++) WorkDay(weekday:i,start:'09:00',end:'19:00')];
@@ -25,6 +25,9 @@ FakeApi calendarFixture() => FakeApi([
 void main(){
   testWidgets('calendar 53 capture',skip:!shotsEnabled,(t)async{
     await captureScreen(t,'calendar',EmployeeActivityScreen(api:calendarFixture(),specialist:employee,initialMonth:DateTime(2026,12,16)),settle:(t)async{
+      await t.pumpAndSettle();
+      // W4: week is the default mode now; this legacy capture shows month mode.
+      await t.tap(find.byKey(const Key('activity-mode-month')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('activity-day-2026-12-16')));
       await t.pumpAndSettle();

@@ -54,7 +54,7 @@ void main() {
       home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, settings: AppSettings(), onSignOut: () {}),
     ));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('tab-partners')));
+    await t.tap(find.byKey(const Key('tab-business')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dir-services')));
     await t.pumpAndSettle();

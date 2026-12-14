@@ -256,7 +256,7 @@ void main() {
       OrderEvent(action: 'cancel', fromStatus: 'pending', toStatus: 'cancelled', actorRole: 'consumer', at: DateTime(2026, 12, 8, 11)),
     ];
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.text('8000 ₸'), findsOneWidget); // queue card price line
+    expect(find.text('8 000 ₸'), findsOneWidget); // queue card price line, grouped like formatPrice
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-price')), findsOneWidget);
@@ -326,10 +326,12 @@ void main() {
     await t.pumpAndSettle();
     // ref-17 composition: decision header, countdown chip, masked customer, accept/decline
     expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-when')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-note')), findsNothing); // namedOrder carries no note
     expect(find.text('Новый заказ'), findsWidgets);
     expect(find.text('Требуется ваше решение'), findsOneWidget);
     expect(find.text('№ Z-100050'), findsOneWidget);
-    expect(find.text('18000 ₸'), findsOneWidget);
+    expect(find.text('18 000 ₸'), findsOneWidget);
     expect(find.text('Айгерим Н.'), findsWidgets);
     expect(find.byKey(const Key('incoming-call')), findsOneWidget);
     expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
@@ -362,6 +364,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('dispute-card-d1')), findsOneWidget);
     expect(find.text('Розетка не работает'), findsOneWidget);
+    expect(find.byKey(const Key('dispute-search')), findsOneWidget);
+    expect(find.byKey(const Key('dispute-status-d1')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('dispute-search')), 'zzz-no-match');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('disputes-search-empty')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('dispute-search')), 'Розетка');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('dispute-card-d1')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('dispute-filter-resolved')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dispute-filter-resolved')));
@@ -387,6 +397,10 @@ void main() {
     expect(find.text('Статистика'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('4,8'), findsOneWidget);
+    expect(find.byKey(const Key('employee-stat-completed')), findsOneWidget);
+    expect(find.byKey(const Key('employee-stat-rating')), findsOneWidget);
+    // on-time has no server definition (B11): honest em dash tile, never a fabricated %
+    expect((t.widget(find.byKey(const Key('employee-stat-ontime'))) as Text).data, '—');
     expect(api.calls, contains('specialistStats:sp1'));
 
     final failing = FakeApi([])..statsError = const OrdersApiException(502, 'http_502');
@@ -469,7 +483,7 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('employee-activity')), 100);
     await t.tap(find.byKey(const Key('employee-activity')));
     await t.pumpAndSettle();
-    expect(find.text('Календарь активности'), findsOneWidget);
+    expect(find.text('Календарь занятости'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     // Deterministic month: pump the calendar directly in December 2026 (the button flow
@@ -485,6 +499,9 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
+    // W4: week is the default mode; the month grid keeps its keys in month mode.
+    await t.tap(find.byKey(const Key('activity-mode-month')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('activity-day-2026-12-08')), findsOneWidget);
     await t.tap(find.byKey(const Key('activity-day-2026-12-08')));
     await t.pumpAndSettle();
@@ -498,6 +515,79 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('activity-day-2026-11-30')), findsOneWidget);
     expect(find.byKey(const Key('activity-day-2026-12-08')), findsNothing);
+  });
+
+  testWidgets('employee activity week: timeline blocks, free gaps and summary from the server duration snapshot', (t) async {
+    Order busy(String id, int hour, int duration) => Order(
+          id: id,
+          status: OrderStatus.assigned,
+          serviceTitle: 'Замена смесителя',
+          slot: DateTime(2026, 12, 8, hour),
+          slotMinutes: duration,
+          street: 'ул. Абая, 123',
+          apartment: '45',
+          version: 2,
+          specialistId: 'sp1',
+          specialistName: 'Ерлан',
+          serviceId: 'svc1',
+          orderNumber: 'Z-300010',
+        );
+    final api = FakeApi([busy('w1', 9, 120), busy('w2', 12, 120)]);
+    api.days = [for (var weekday = 1; weekday <= 6; weekday++) WorkDay(weekday: weekday, start: '09:00', end: '19:00')];
+    await pump(t, api, size: const Size(400, 1600));
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: EmployeeActivityScreen(
+        api: api,
+        specialist: const Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: true, specialtyRu: 'Сантехник'),
+        initialMonth: DateTime(2026, 12, 8),
+      ),
+    ));
+    await t.pumpAndSettle();
+    // week strip + identity/schedule card (ref 53)
+    expect(find.byKey(const Key('activity-week-day-2026-12-08')), findsOneWidget);
+    expect(find.byKey(const Key('activity-mode-week')), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('activity-schedule-range'))) as Text).data, 'Пн – Сб');
+    expect((t.widget(find.byKey(const Key('activity-schedule-hours'))) as Text).data, '09:00 – 19:00');
+    // timeline: 09:00+120m block, 60m free gap, 12:00+120m block
+    expect(find.text('Вторник, 8 декабря'), findsOneWidget);
+    expect(find.byKey(const Key('activity-order-w1')), findsOneWidget);
+    expect(find.byKey(const Key('activity-order-w2')), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('activity-block-time-w1'))) as Text).data, '09:00 – 11:00');
+    expect(find.byKey(const Key('activity-free-660')), findsOneWidget);
+    expect(find.textContaining('Свободно (1 час)'), findsOneWidget);
+    // summary tiles: 2 orders, 10h window - 4h busy = 6h free, 40% load
+    expect((t.widget(find.byKey(const Key('activity-summary-orders-value'))) as Text).data, '2');
+    expect((t.widget(find.byKey(const Key('activity-summary-free-value'))) as Text).data, '6 ч');
+    expect((t.widget(find.byKey(const Key('activity-summary-load-value'))) as Text).data, '40%');
+    // list mode keeps the week orders
+    await t.tap(find.byKey(const Key('activity-mode-list')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-week-label')), findsOneWidget);
+    expect(find.byKey(const Key('activity-order-w1')), findsOneWidget);
+    expect(find.byKey(const Key('activity-order-w2')), findsOneWidget);
+
+    // no schedule window and no duration snapshot: tiles stay honest em dashes
+    final bare = FakeApi([
+      Order(id: 'b1', status: OrderStatus.assigned, serviceTitle: 'Диагностика', slot: DateTime(2026, 12, 8, 10), street: 'ул. Достык, 5', apartment: '3', version: 2, specialistId: 'sp1'),
+    ]);
+    await t.pumpWidget(MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: EmployeeActivityScreen(
+        key: const Key('bare-activity'),
+        api: bare,
+        specialist: const Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: true),
+        initialMonth: DateTime(2026, 12, 8),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-order-b1')), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('activity-summary-free-value'))) as Text).data, '—');
+    expect((t.widget(find.byKey(const Key('activity-summary-load-value'))) as Text).data, '—');
   });
 
   testWidgets('order detail renders the injected map builder only when the order carries a point', (t) async {

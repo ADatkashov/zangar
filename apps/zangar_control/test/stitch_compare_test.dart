@@ -88,7 +88,7 @@ void main() {
         }
 
         await capture('overview');
-        await t.tap(find.byKey(const Key('tab-queue')));
+        await t.tap(find.byKey(const Key('tab-disputes-support')));
         await capture('disputes');
         await t.tap(
           find.byKey(const Key('dispute-4a2691ee-14d0-4a59-8401-2da8409b0a01')),

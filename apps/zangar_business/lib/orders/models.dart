@@ -23,6 +23,7 @@ class Order {
     required this.status,
     required this.serviceTitle,
     required this.slot,
+    this.slotMinutes,
     required this.street,
     required this.apartment,
     this.note,
@@ -51,6 +52,11 @@ class Order {
 
   /// Almaty wall clock (the wire carries an offset; shown as the local time of the job).
   final DateTime slot;
+
+  /// Duration snapshot copied from the service at creation (Flyway V35, W4);
+  /// null on older servers. The busy-calendar timeline end is slot + slotMinutes,
+  /// never a locally invented duration.
+  final int? slotMinutes;
   final String street;
   final String apartment;
   final String? note;

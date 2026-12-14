@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'estimate_line_screen.dart';
 import 'pro_chrome.dart';
+import 'pro_kit.dart';
 import 'strings.dart';
 
 /// Estimate/extra-work editor: priced line items (works and materials) with a server-checked total.
@@ -160,21 +161,80 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
+          if (widget.orderNumber != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: z.card,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: z.outline.withValues(alpha: 0.5)),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  // Back to the job this estimate belongs to (the chevron of ref 38).
+                  onTap: () => Navigator.of(context).pop(false),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(Icons.build_outlined, color: z.primary, size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s['orderNumberTitle'].replaceAll('{n}', widget.orderNumber!),
+                                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
+                              ),
+                              if (widget.initialTitle.isNotEmpty)
+                                Text(
+                                  widget.initialTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: z.muted, size: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           _h(context, s['estimateMainInfo']),
-          _label(context, s['fieldTitle']),
+          _label(context, s['estTitleLabel']),
           TextField(
             key: const Key('est-title'),
             controller: _title,
             decoration: _fieldDeco(context),
           ),
           const SizedBox(height: 10),
-          _label(context, s['fieldNote']),
+          _label(context, s['estNoteLabel']),
           TextField(
             key: const Key('est-note'),
             controller: _note,
             minLines: 2,
             maxLines: 4,
-            decoration: _fieldDeco(context),
+            maxLength: 300,
+            onChanged: (_) => setState(() {}),
+            decoration: _fieldDeco(context).copyWith(counterText: ''),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${_note.text.length}/300',
+              style: TextStyle(fontSize: 12.5, color: z.muted),
+            ),
           ),
           const SizedBox(height: 12),
           SegmentedButton<EstimateKind>(
@@ -231,14 +291,14 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                                   style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
                                 ),
                                 Text(
-                                  '${_lines[i].qty} ${_lines[i].unit} · ${_lines[i].unitPriceTenge} ₸',
+                                  '${_lines[i].qty} ${_lines[i].unit} · ${ProKit.money(_lines[i].unitPriceTenge)}',
                                   style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
                                 ),
                               ],
                             ),
                           ),
                           Text(
-                            '${_lines[i].totalTenge} ₸',
+                            ProKit.money(_lines[i].totalTenge),
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
                           ),
                           IconButton(
@@ -257,24 +317,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                       ),
                     ),
                   ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm, left: 4, right: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      kind == EstimateLineKind.service
-                          ? s['subtotalWorks']
-                          : s['subtotalMaterials'],
-                      style: t.bodyMedium,
-                    ),
-                    Text(
-                      '${_subtotal(kind)} ₸',
-                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 2),
             ],
           ],
           SizedBox(
@@ -300,17 +343,44 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: z.outline.withValues(alpha: 0.5)),
             ),
-            child: Wrap(
-              spacing: ZSpace.md,
-              runSpacing: ZSpace.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(s['estimateTotal'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
-                Text(
-                  '$_total ₸',
-                  key: const Key('est-total'),
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
+                for (final kind in EstimateLineKind.values)
+                  if (_lines.any((l) => l.kind == kind)) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            kind == EstimateLineKind.service
+                                ? s['subtotalWorks']
+                                : s['subtotalMaterials'],
+                            style: t.bodyMedium,
+                          ),
+                          Text(
+                            ProKit.money(_subtotal(kind)),
+                            style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                if (_lines.isNotEmpty) Divider(height: 18, color: z.outline.withValues(alpha: 0.6)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(s['estGrandTotal'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
+                    ),
+                    Text(
+                      ProKit.money(_total),
+                      key: const Key('est-total'),
+                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.primary),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -344,7 +414,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               textStyle: t.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            child: Text(_busy ? '…' : s['send']),
+            child: Text(_busy ? '…' : s['estSendApproval']),
           ),
         ),
       ),

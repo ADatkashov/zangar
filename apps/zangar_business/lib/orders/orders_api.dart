@@ -437,6 +437,7 @@ class HttpOrdersApi implements OrdersApi {
         status: _status(j['status'] as String),
         serviceTitle: j['serviceTitle'] as String,
         slot: _wall(j['slot'] as String),
+        slotMinutes: (j['slotMinutes'] as num?)?.toInt(),
         street: (j['street'] as String?) ?? '',
         apartment: (j['apartment'] as String?) ?? '',
         note: j['note'] as String?,

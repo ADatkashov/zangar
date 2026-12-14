@@ -24,6 +24,15 @@ class _DisputesScreenState extends State<DisputesScreen> {
   Object? _error;
   bool _loading = true;
   DisputeStatus? _filter;
+  String _query = '';
+  Map<DisputeStatus, int>? _counts;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -38,9 +47,19 @@ class _DisputesScreenState extends State<DisputesScreen> {
     });
     try {
       final disputes = await widget.api.partnerDisputes(status: _filter?.name);
+      // Chip counts (ref 31) come from one unfiltered read, best-effort: the
+      // list itself stays server-filtered as before.
+      Map<DisputeStatus, int>? counts;
+      try {
+        final all = _filter == null ? disputes : await widget.api.partnerDisputes();
+        counts = {for (final status in DisputeStatus.values) status: all.where((d) => d.status == status).length};
+      } catch (_) {
+        counts = null;
+      }
       if (!mounted) return;
       setState(() {
         _disputes = disputes;
+        _counts = counts;
         _loading = false;
       });
     } catch (e) {
@@ -75,18 +94,52 @@ class _DisputesScreenState extends State<DisputesScreen> {
   }
 
   String _statusLabel(Strings s, DisputeStatus status) => switch (status) {
-        DisputeStatus.open => s['disputeOpen'],
-        DisputeStatus.resolved => s['disputeResolved'],
-        DisputeStatus.rejected => s['disputeRejected'],
-        DisputeStatus.cancelled => s['disputeCancelled'],
+        DisputeStatus.open => s['disputeOpenShort'],
+        DisputeStatus.resolved => s['disputeResolvedShort'],
+        DisputeStatus.rejected => s['disputeRejectedShort'],
+        DisputeStatus.cancelled => s['disputeCancelledShort'],
       };
+
+  Widget _chip(Strings s, {required Key key, required String label, required bool selected, required VoidCallback onTap, int? count}) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: ZSpace.sm),
+      child: Material(
+        color: selected ? const Color(0xFF7025EF) : colors.card,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? Colors.white : colors.ink, fontWeight: FontWeight.w700)),
+              if (count != null) ...[
+                const SizedBox(width: ZSpace.xs),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: selected ? Colors.white.withValues(alpha: 0.28) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  child: Text('$count', style: theme.textTheme.bodySmall?.copyWith(color: selected ? Colors.white : colors.muted, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final colors = ZangarColors.of(context);
+    final total = _counts?.values.fold<int>(0, (a, b) => a + b);
     return Scaffold(
       appBar: BizAppBar(
         title: Text(s['disputesTitle']),
+        subtitle: s['disputesSubtitle'],
         actions: [
           IconButton(
             key: const Key('refresh-disputes'),
@@ -101,26 +154,31 @@ class _DisputesScreenState extends State<DisputesScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            child: TextField(
+              key: const Key('dispute-search'),
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim()),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: colors.card,
+                prefixIcon: Icon(Icons.search, color: colors.muted),
+                hintText: s['disputesSearchHint'],
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.5))),
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  FilterChip(
-                    key: const Key('dispute-filter-all'),
-                    label: Text(s['disputeAll']),
-                    selected: _filter == null,
-                    onSelected: (_) => _setFilter(null),
-                  ),
-                  const SizedBox(width: ZSpace.xs),
-                  for (final status in DisputeStatus.values) ...[
-                    FilterChip(
-                      key: Key('dispute-filter-${status.name}'),
-                      label: Text(_statusLabel(s, status)),
-                      selected: _filter == status,
-                      onSelected: (_) => _setFilter(status),
-                    ),
-                    const SizedBox(width: ZSpace.xs),
-                  ],
+                  _chip(s, key: const Key('dispute-filter-all'), label: s['disputeAll'], selected: _filter == null, count: total, onTap: () => _setFilter(null)),
+                  for (final status in DisputeStatus.values)
+                    _chip(s, key: Key('dispute-filter-${status.name}'), label: _statusLabel(s, status), selected: _filter == status, count: _counts?[status], onTap: () => _setFilter(status)),
                 ],
               ),
             ),
@@ -168,8 +226,8 @@ class _DisputesScreenState extends State<DisputesScreen> {
         onRetry: _load,
       );
     }
-    final disputes = _disputes ?? const [];
-    if (disputes.isEmpty) {
+    final all = _disputes ?? const [];
+    if (all.isEmpty && _query.isEmpty) {
       return ZEmptyState(
         key: const Key('disputes-empty'),
         title: s['disputesEmptyTitle'],
@@ -178,53 +236,99 @@ class _DisputesScreenState extends State<DisputesScreen> {
         onAction: _load,
       );
     }
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
+    // Client-side search over the fetched list (orders pattern): order number,
+    // service, description and the localized reason. The partner contract has
+    // no customer name or DSP number, so neither is searched or shown.
+    final disputes = _query.isEmpty
+        ? all
+        : [
+            for (final d in all)
+              if (d.orderNumber.toLowerCase().contains(_query.toLowerCase()) ||
+                  d.serviceTitle.toLowerCase().contains(_query.toLowerCase()) ||
+                  d.description.toLowerCase().contains(_query.toLowerCase()) ||
+                  disputeReasonLabel(s, d.reason).toLowerCase().contains(_query.toLowerCase()))
+                d,
+          ];
+    if (disputes.isEmpty) {
+      return ZEmptyState(
+        key: const Key('disputes-search-empty'),
+        title: s['disputesSearchEmpty'],
+        message: s['disputesEmptyBody'],
+        actionLabel: s['clearSearch'],
+        onAction: () {
+          _searchController.clear();
+          setState(() => _query = '');
+        },
+      );
+    }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
         padding: const EdgeInsets.all(ZSpace.md),
         itemCount: disputes.length,
         separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-        itemBuilder: (context, i) {
-          final d = disputes[i];
-          return ZCard(
-            key: Key('dispute-card-${d.id}'),
-            onTap: () => _open(d),
+        itemBuilder: (context, i) => _card(s, disputes[i]),
+      ),
+    );
+  }
+
+  Widget _card(Strings s, PartnerDisputeItem d) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final (IconData icon, Color tint, Color fg) = switch (d.status) {
+      DisputeStatus.open => (Icons.chat_bubble_outline, dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D)),
+      DisputeStatus.resolved => (Icons.check_circle_outline, dark ? const Color(0xFF123524) : const Color(0xFFD9FBE7), const Color(0xFF16A34A)),
+      DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D)),
+      DisputeStatus.cancelled => (Icons.info_outline, colors.skeleton, colors.muted),
+    };
+    return ZCard(
+      key: Key('dispute-card-${d.id}'),
+      onTap: () => _open(d),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
+            child: Icon(icon, color: fg, size: 22),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: ZSpace.sm,
-                  runSpacing: ZSpace.xs,
-                  children: [
-                    if (d.orderNumber.isNotEmpty)
-                      Text('№ ${d.orderNumber}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                    Text(d.serviceTitle, style: theme.textTheme.titleMedium),
-                    ZStatusBadge(
-                      kind: d.status == DisputeStatus.open ? ZStatusKind.danger : ZStatusKind.neutral,
-                      label: _statusLabel(s, d.status),
-                    ),
-                  ],
-                ),
+                Text(d.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                if (d.orderNumber.isNotEmpty)
+                  Text('${s['orderWord']} №${d.orderNumber}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
                 const SizedBox(height: ZSpace.xs),
-                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.titleSmall),
-                if (d.description.isNotEmpty) Text(d.description),
+                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                if (d.description.isNotEmpty) Text(d.description, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                 if ((d.resolution ?? '').isNotEmpty) ...[
                   const SizedBox(height: ZSpace.xs),
                   Text(d.resolution!, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                 ],
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  formatWhen(s.lang, d.createdAt),
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                ),
               ],
             ),
-          );
-        },
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                key: Key('dispute-status-${d.id}'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
+                child: Text(_statusLabel(s, d.status), style: theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: ZSpace.xs),
+              Text(formatDayTime(s, d.createdAt), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+            ],
+          ),
+          const SizedBox(width: 2),
+          const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: Color(0xFF7025EF))),
+        ],
       ),
     );
   }

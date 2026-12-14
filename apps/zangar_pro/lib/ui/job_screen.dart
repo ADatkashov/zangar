@@ -11,6 +11,7 @@ import 'job_map_screen.dart';
 import 'pro_chrome.dart';
 import 'jobs_screen.dart' show statusLabel;
 import 'photos_section.dart';
+import 'pro_kit.dart';
 import 'strings.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
@@ -246,6 +247,7 @@ class _JobScreenState extends State<JobScreen> {
           api: widget.api,
           jobId: _job.id,
           initialTitle: _job.serviceTitle,
+          orderNumber: _job.orderNumber,
         ),
       ),
     );
@@ -323,6 +325,92 @@ class _JobScreenState extends State<JobScreen> {
     }
     await _loadEstimates();
     if (mounted) setState(() => _busy = false);
+  }
+
+  /// Status banner of the estimate card (refs 43/44/45): amber while waiting for the customer,
+  /// mint when approved, rose when rejected. Withdrawn estimates keep the plain card.
+  Widget _estimateBanner(BuildContext context, Estimate e) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final (Color bg, IconData icon, Color fg, String title, String body) =
+        switch (e.status) {
+          EstimateStatus.proposed => (
+            dark ? const Color(0xFF3A2E12) : const Color(0xFFFEF3C7),
+            Icons.schedule,
+            const Color(0xFFD97706),
+            s['estWaitingTitle'],
+            s['estWaitingBody'],
+          ),
+          EstimateStatus.approved => (
+            dark ? ProPalette.tileDark : const Color(0xFFD9F2E4),
+            Icons.check_circle,
+            z.primary,
+            s['estApprovedTitle'],
+            s['estApprovedBody'],
+          ),
+          EstimateStatus.rejected => (
+            dark ? const Color(0xFF3A1A20) : const Color(0xFFFDE6E4),
+            Icons.cancel,
+            z.danger,
+            s['estRejectedTitle'],
+            s['rejectedHint'],
+          ),
+          EstimateStatus.withdrawn => (
+            Colors.transparent,
+            Icons.info_outline,
+            z.muted,
+            '',
+            '',
+          ),
+        };
+    if (e.status == EstimateStatus.withdrawn) return const SizedBox.shrink();
+    return Container(
+      key: Key('estimate-banner-${e.id}'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: dark ? 0.12 : 0.75),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: fg, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: z.ink,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: TextStyle(fontSize: 13.5, color: z.ink, height: 1.3),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _doneScreen(Strings s) {
@@ -814,13 +902,35 @@ class _JobScreenState extends State<JobScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _estimateBanner(context, e),
+                      if (e.status != EstimateStatus.withdrawn)
+                        const SizedBox(height: ZSpace.sm),
                       Text(
                         '${e.kind == EstimateKind.extra ? s['kindExtra'] : s['kindEstimate']}: ${e.title}',
                         style: t.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text('${e.amountTenge} ₸', style: t.titleMedium),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              ProKit.money(e.amountTenge),
+                              style: t.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (e.lines.isNotEmpty)
+                            Text(
+                              s['estItemsCount'].replaceAll(
+                                '{n}',
+                                '${e.lines.length}',
+                              ),
+                              style: t.bodyMedium?.copyWith(color: z.muted),
+                            ),
+                        ],
+                      ),
                       if (e.note != null && e.note!.isNotEmpty)
                         Text(
                           e.note!,
@@ -828,7 +938,7 @@ class _JobScreenState extends State<JobScreen> {
                         ),
                       for (final l in e.lines)
                         Text(
-                          '${l.title} — ${l.qty} ${l.unit} × ${l.unitPriceTenge} ₸ = ${l.totalTenge} ₸',
+                          '${l.title} — ${l.qty} ${l.unit} × ${ProKit.money(l.unitPriceTenge)} = ${ProKit.money(l.totalTenge)}',
                           key: Key('estimate-line-${e.id}-${l.id ?? l.title}'),
                           style: t.bodySmall?.copyWith(color: z.muted),
                         ),
@@ -893,7 +1003,7 @@ class _JobScreenState extends State<JobScreen> {
                     const SizedBox(height: ZSpace.xs),
                     _JobFact(
                       icon: Icons.request_quote_outlined,
-                      value: '${s['approvedEstimateTotal']}: $approvedTotal ₸',
+                      value: '${s['approvedEstimateTotal']}: ${ProKit.money(approvedTotal)}',
                     ),
                   ],
                   const SizedBox(height: ZSpace.xs),

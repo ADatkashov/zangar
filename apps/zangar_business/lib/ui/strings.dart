@@ -178,6 +178,16 @@ class Strings {
       'disputeOpen': 'Обращение на рассмотрении',
       'disputeResolved': 'Решено в пользу клиента',
       'disputeRejected': 'Обращение отклонено',
+      'disputeOpenShort': 'Открыт',
+      'disputeResolvedShort': 'Решён',
+      'disputeRejectedShort': 'Отклонён',
+      'disputeCancelledShort': 'Отменён',
+      'disputesSubtitle': 'Обращения по заказам',
+      'orderWord': 'Заказ',
+      'disputesSearchHint': 'Поиск по номеру заказа или теме',
+      'disputesSearchEmpty': 'Ничего не нашлось',
+      'yesterdayWord': 'Вчера',
+      'clearSearch': 'Сбросить',
       'decline': 'Отклонить',
       'declineTitle': 'Отклонить заявку?',
       'declineBody': 'Клиент увидит, что заявка отклонена.',
@@ -415,8 +425,26 @@ class Strings {
       'employeeStatsTitle': 'Статистика',
       'employeePublishedReviews': 'Опубликованные отзывы',
       'employeeStatsFailed': 'Не удалось загрузить статистику',
-      'employeeActivityTitle': 'Календарь активности',
+      'employeeActivityTitle': 'Календарь занятости',
       'employeeActivityEmptyDay': 'В этот день заказов нет',
+      'activityWeek': 'Неделя',
+      'activityMonthMode': 'Месяц',
+      'activityList': 'Список',
+      'activityScheduleShort': 'График',
+      'activityFree': 'Свободно',
+      'activityFreeLabel': 'свободно',
+      'activityLoad': 'загрузка',
+      'activityOrder1': 'заказ',
+      'activityOrder2': 'заказа',
+      'activityOrder5': 'заказов',
+      'nextPeriod': 'Следующий период',
+      'todayWord': 'Сегодня',
+      'desiredTime': 'Желаемое время',
+      'executorTitle': 'Исполнитель',
+      'statsOnTime': 'выполнено в срок',
+      'statsCompletedShort': 'выполненных заказа',
+      'statsRatingShort': 'средний рейтинг',
+      'workScheduleTitle': 'График работы',
       'teamStatsTitle': 'Статистика команды',
       'serviceStatsTitle': 'Статистика услуги',
       'svcStatsTotal': 'Всего заказов',
@@ -590,6 +618,16 @@ class Strings {
       'disputeOpen': 'Өтініш қаралуда',
       'disputeResolved': 'Клиенттің пайдасына шешілді',
       'disputeRejected': 'Өтініш қабылданбады',
+      'disputeOpenShort': 'Ашық',
+      'disputeResolvedShort': 'Шешілді',
+      'disputeRejectedShort': 'Қайтарылды',
+      'disputeCancelledShort': 'Тоқтатылды',
+      'disputesSubtitle': 'Тапсырыстар бойынша өтініштер',
+      'orderWord': 'Тапсырыс',
+      'disputesSearchHint': 'Тапсырыс нөмірі немесе тақырыбы бойынша іздеу',
+      'disputesSearchEmpty': 'Ештеңе табылмады',
+      'yesterdayWord': 'Кеше',
+      'clearSearch': 'Тазалау',
       'decline': 'Қабылдамау',
       'declineTitle': 'Өтінімді қабылдамау керек пе?',
       'declineBody': 'Клиент өтінімнің қабылданбағанын көреді.',
@@ -827,8 +865,26 @@ class Strings {
       'employeeStatsTitle': 'Статистика',
       'employeePublishedReviews': 'Жарияланған пікірлер',
       'employeeStatsFailed': 'Статистиканы жүктеу мүмкін болмады',
-      'employeeActivityTitle': 'Белсенділік күнтізбесі',
+      'employeeActivityTitle': 'Жұмыс күнтізбесі',
       'employeeActivityEmptyDay': 'Бұл күні тапсырыс жоқ',
+      'activityWeek': 'Апта',
+      'activityMonthMode': 'Ай',
+      'activityList': 'Тізім',
+      'activityScheduleShort': 'Кесте',
+      'activityFree': 'Бос',
+      'activityFreeLabel': 'бос',
+      'activityLoad': 'жүктеме',
+      'activityOrder1': 'тапсырыс',
+      'activityOrder2': 'тапсырыс',
+      'activityOrder5': 'тапсырыс',
+      'nextPeriod': 'Келесі кезең',
+      'todayWord': 'Бүгін',
+      'desiredTime': 'Қалаулы уақыт',
+      'executorTitle': 'Орындаушы',
+      'statsOnTime': 'мерзімінде орындалды',
+      'statsCompletedShort': 'орындалған тапсырыс',
+      'statsRatingShort': 'орташа рейтинг',
+      'workScheduleTitle': 'Жұмыс кестесі',
       'teamStatsTitle': 'Команда статистикасы',
       'serviceStatsTitle': 'Қызмет статистикасы',
       'svcStatsTotal': 'Барлық тапсырыстар',
@@ -1002,6 +1058,16 @@ class Strings {
       'disputeOpen': 'Report under review',
       'disputeResolved': 'Resolved in the customer\'s favour',
       'disputeRejected': 'Report rejected',
+      'disputeOpenShort': 'Open',
+      'disputeResolvedShort': 'Resolved',
+      'disputeRejectedShort': 'Rejected',
+      'disputeCancelledShort': 'Cancelled',
+      'disputesSubtitle': 'Order appeals',
+      'orderWord': 'Order',
+      'disputesSearchHint': 'Search by order number or topic',
+      'disputesSearchEmpty': 'Nothing found',
+      'yesterdayWord': 'Yesterday',
+      'clearSearch': 'Clear',
       'decline': 'Decline',
       'declineTitle': 'Decline this request?',
       'declineBody': 'The customer will see that the request was declined.',
@@ -1239,8 +1305,26 @@ class Strings {
       'employeeStatsTitle': 'Statistics',
       'employeePublishedReviews': 'Published reviews',
       'employeeStatsFailed': 'Could not load statistics',
-      'employeeActivityTitle': 'Activity calendar',
+      'employeeActivityTitle': 'Busy calendar',
       'employeeActivityEmptyDay': 'No orders this day',
+      'activityWeek': 'Week',
+      'activityMonthMode': 'Month',
+      'activityList': 'List',
+      'activityScheduleShort': 'Schedule',
+      'activityFree': 'Free',
+      'activityFreeLabel': 'free',
+      'activityLoad': 'load',
+      'activityOrder1': 'order',
+      'activityOrder2': 'orders',
+      'activityOrder5': 'orders',
+      'nextPeriod': 'Next period',
+      'todayWord': 'Today',
+      'desiredTime': 'Preferred time',
+      'executorTitle': 'Executor',
+      'statsOnTime': 'completed on time',
+      'statsCompletedShort': 'completed orders',
+      'statsRatingShort': 'average rating',
+      'workScheduleTitle': 'Work schedule',
       'teamStatsTitle': 'Team statistics',
       'serviceStatsTitle': 'Service statistics',
       'svcStatsTotal': 'Total orders',
@@ -1257,6 +1341,12 @@ class Strings {
 const monthsRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const monthsKk = ['қаң', 'ақп', 'нау', 'сәу', 'мам', 'мау', 'шіл', 'там', 'қыр', 'қаз', 'қар', 'жел'];
 const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthsFullRu = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const monthsFullKk = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+const monthsFullEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const weekdaysFullRu = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+const weekdaysFullKk = ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі', 'Жексенбі'];
+const weekdaysFullEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const weekdaysRu = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const weekdaysKk = ['дс', 'сс', 'ср', 'бс', 'жм', 'сн', 'жс'];
 const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -1280,6 +1370,32 @@ String formatDay(String lang, DateTime t) {
   final month = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[t.month - 1];
   final weekday = (lang == 'kk' ? weekdaysKk : lang == 'en' ? weekdaysEn : weekdaysRu)[t.weekday - 1];
   return '${t.day} $month, $weekday';
+}
+
+/// Slot with its duration snapshot as a range (refs 17/18): «Сегодня, 15:00 – 17:00»
+/// when the order falls today, else the formatted day. Without a duration the
+/// single start time is shown — an end is never invented.
+String formatSlotRange(Strings s, DateTime slot, int? slotMinutes) {
+  if (slotMinutes == null || slotMinutes <= 0) return formatWhen(s.lang, slot);
+  String p(int n) => n.toString().padLeft(2, '0');
+  final now = DateTime.now();
+  final dayPart = slot.year == now.year && slot.month == now.month && slot.day == now.day ? s['todayWord'] : formatDay(s.lang, slot);
+  final end = slot.add(Duration(minutes: slotMinutes));
+  return '$dayPart, ${p(slot.hour)}:${p(slot.minute)} – ${p(end.hour)}:${p(end.minute)}';
+}
+
+/// «Сегодня, 16:42» / «Вчера, 18:27» for recent timestamps (ref 31 dispute
+/// cards); older dates fall back to [formatWhen].
+String formatDayTime(Strings s, DateTime t) {
+  String p(int n) => n.toString().padLeft(2, '0');
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(t.year, t.month, t.day);
+  final diff = today.difference(day).inDays;
+  final time = '${p(t.hour)}:${p(t.minute)}';
+  if (diff == 0) return '${s['todayWord']}, $time';
+  if (diff == 1) return '${s['yesterdayWord']}, $time';
+  return formatWhen(s.lang, t);
 }
 
 String formatWhen(String lang, DateTime t) {

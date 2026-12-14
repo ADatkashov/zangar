@@ -78,8 +78,8 @@
 | 002 | Подтверждение входа (код) | Auth | ref-043 | `/control/sign-in/confirm` | Keycloak (хостится вне приложения) | BACKEND_INTEGRATED | Keycloak flow; кастомный SMS-экран не реализуется §6.1 |
 | 003 | MFA enrollment (QR) | Auth | ref-040 | `/control/sign-in/mfa-setup` | Keycloak TOTP enrollment | BACKEND_INTEGRATED | Keycloak flow |
 | 004 | Восстановление доступа | Auth | ref-003 | `/control/recover` | Keycloak recovery | BACKEND_INTEGRATED | Keycloak flow; форма email/phone из референса — отклонение §6.1 |
-| 005 | Доступ запрещён | Auth | CTRL-002, ref-055 | `/control/forbidden` | — (403 `{code,message,correlationId,timestamp}`) | UI_IMPLEMENTED | `ui/queue_screen.dart` (forbidden-state), strings `forbiddenTitle/Body`; отдельного экрана нет |
-| 006 | Dashboard (главная панель) | Главная | ref-060 (противоречивый, §6.2), ref-068 (частично) | `/control/` | частично: списки control/*; агрегатов нет | UI_IMPLEMENTED | `shell/overview_screen.dart` (только счётчики споров/поддержки) |
+| 005 | Доступ запрещён | Auth | CTRL-002, ref-055 | `/control/forbidden` | — (403 `{code,message,correlationId,timestamp}`) | UI_IMPLEMENTED | `ui/access_denied_screen.dart` (выделенный экран: замок, заголовок/текст из `forbiddenTitle/Body`, кнопки «На главную»/«Настройки»); подключён в forbidden-состояние `ui/queue_screen.dart`, выходы — через shell; скриншот сверен с ref-055 (opt-in харнесс) |
+| 006 | Dashboard (главная панель) | Главная | ref-060 (противоречивый, §6.2), ref-068 (частично) | `/control/` | списки control/* (orders/clients/partners/disputes/support); агрегатов нет — счётчики lower-bound | BACKEND_INTEGRATED | `shell/overview_screen.dart` + `shell/overview_stats.dart`; период-пилюли, KPI, очереди, динамика 14д, статусы, последние заказы; скриншоты `test/design_shots_test.dart` (opt-in), визуальная сверка композиции с ref-060 — 2026-12-15 |
 | 007 | Центр событий | Главная | ref-148 | `/control/events` | нет (есть `/control/booking-requests/{id}/events` по заказу) | NOT_STARTED | — |
 | 008 | Требуют внимания | Главная | ref-068 | `/control/` (блок dashboard) | частично (disputes/support списки) | UI_IMPLEMENTED | `shell/overview_screen.dart` |
 | 009 | Клиенты: список | Клиенты | ref-130 | `/control/clients` | `GET /control/clients` | UI_IMPLEMENTED | `ui/directory_screen.dart` (`_ClientsView`), `catalog/catalog_api.dart` |
@@ -202,6 +202,18 @@
 - `UI_IMPLEMENTED` (частично, без pixel-фиделити к новым референсам): 005–009, 015, 018–021, 028, 039, 042, 050–053, 055(частично), 058, 069, 071.
 - `BLOCKED` (нужен backend/решение): 010–014, 024, 027, 029, 034, 045, 046, 054, 055, 057, 059–066, 075–079, 081–096, 097–108, 112, 113, 115.
 - `NOT_STARTED`: остальные.
+
+**Этап 2 (2026-12-15) — дизайн-система и навигация:** shell перестроен по §2: тёмный
+фиолетовый sidebar (знак `ZangarMarkPainter`, 14 канонических разделов в порядке
+референсов, сворачивание в иконок-рейл, активная фиолетовая пилюля), header с заголовком
+раздела, theme-toggle и admin-чипом (ведёт в Настройки), drawer + primary-bottom-bar на
+компактной ширине, сегмент «Споры | Поддержка» внутри объединённого раздела.
+Разделы без backend (Финансы, Отзывы, Маркетинг, Аналитика, География, Администраторы)
+показывают честное blocked-состояние (`BlockedScreen`) — статусы слотов остаются
+`BLOCKED`. Локальные скриншоты shell: `apps/zangar_control/test/design_shots_test.dart`
+(opt-in `ZANGAR_SHOTS`, canvas 1440×900 → 1672px); сверка с `ref-001/ref-060` — структура
+sidebar/header соответствует, контентная pixel-фиделити экранов — следующие этапы.
+Поиск по header и колокольчик из референсов не реализованы (нет backend) — не имитируются.
 
 ## 6. Зафиксированные отклонения и решения по противоречиям
 

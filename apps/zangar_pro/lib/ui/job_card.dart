@@ -22,8 +22,9 @@ String relativeDay(Strings s, DateTime t) {
 String hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
-/// Order row of the reference (refs 16-19): order number, service with wrench, address on the left;
-/// status pill, date and time on the right; chevron. The customer's name is deliberately absent (Pro never sees it).
+/// Order row of the reference (refs 16-19): order number, service with wrench, the masked customer
+/// name (B2 — Pro never sees the full identity or phone), address on the left; status pill, date and
+/// time on the right; chevron.
 enum ProJobCardVariant { standard, fresh, active, history }
 
 class ProJobCard extends StatelessWidget {
@@ -119,6 +120,8 @@ class ProJobCard extends StatelessWidget {
             ],
           ),
         ),
+        if (job.customerName != null)
+          fact(Icons.person_outline, job.customerName!),
         fact(Icons.location_on_outlined, job.address),
       ],
     );
@@ -347,6 +350,8 @@ class _FreshCard extends StatelessWidget {
                 '${relativeDay(s, job.slot)}   ·   ${hhmm(job.slot)}',
               ),
               _fact(context, Icons.location_on_outlined, job.address),
+              if (job.customerName != null)
+                _fact(context, Icons.person_outline, job.customerName!),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -457,6 +462,8 @@ class _ActiveCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(job.serviceTitle, style: _title(context, size: 17)),
+                      if (job.customerName != null)
+                        _fact(context, Icons.person_outline, job.customerName!),
                       _fact(
                         context,
                         Icons.schedule_outlined,
@@ -539,6 +546,8 @@ class _HistoryCard extends StatelessWidget {
                       ),
                       style: TextStyle(fontSize: 13, color: z.muted),
                     ),
+                  if (job.customerName != null)
+                    _fact(context, Icons.person_outline, job.customerName!),
                   _fact(context, Icons.location_on_outlined, job.address),
                   if (narrow) ...[
                     const SizedBox(height: 8),

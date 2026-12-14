@@ -87,12 +87,12 @@ void main() {
   testWidgets('capture pro 10 home', skip: !shotsEnabled, (t) async {
     final now = DateTime.now();
     final api = ui.FakeApi([
-      ui.job(JobStatus.assigned, id: 'a', slot: DateTime(now.year, now.month, now.day, 14), title: 'Ремонт смесителя'),
-      ui.job(JobStatus.assigned, id: 'b', slot: DateTime(now.year, now.month, now.day, 15)),
-      ui.job(JobStatus.assigned, id: 'c', slot: DateTime(now.year, now.month, now.day, 17)),
-      ui.job(JobStatus.inProgress, id: 'd', slot: DateTime(now.year, now.month, now.day, 16)),
-      ui.job(JobStatus.completed, id: 'e', slot: DateTime(now.year, now.month, now.day, 8)),
-      ui.job(JobStatus.completed, id: 'f', slot: DateTime(now.year, now.month, now.day, 7)),
+      ui.job(JobStatus.assigned, id: 'a', slot: DateTime(now.year, now.month, now.day, 14), title: 'Ремонт смесителя', orderNumber: 'Z-10458', customerName: 'Айнур М.'),
+      ui.job(JobStatus.assigned, id: 'b', slot: DateTime(now.year, now.month, now.day, 15), orderNumber: 'Z-10459', customerName: 'Ерлан К.'),
+      ui.job(JobStatus.assigned, id: 'c', slot: DateTime(now.year, now.month, now.day, 17), orderNumber: 'Z-10460', customerName: 'Динара С.'),
+      ui.job(JobStatus.inProgress, id: 'd', slot: DateTime(now.year, now.month, now.day, 16), orderNumber: 'Z-10457', customerName: 'Айгерім Н.'),
+      ui.job(JobStatus.completed, id: 'e', slot: DateTime(now.year, now.month, now.day, 8), orderNumber: 'Z-10451', customerName: 'Сергей И.'),
+      ui.job(JobStatus.completed, id: 'f', slot: DateTime(now.year, now.month, now.day, 7), orderNumber: 'Z-10449', customerName: 'Алия А.'),
     ]);
     await captureScreen(t, 'pro10', shell(api));
     await captureScreen(t, 'pro10_dark', shell(api), mode: ThemeMode.dark);
@@ -103,10 +103,10 @@ void main() {
     final now = DateTime.now();
     DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
     return ui.FakeApi([
-      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя'),
-      ui.job(JobStatus.inProgress, id: 'b', slot: at(10), title: 'Ремонт стиральной машины'),
-      ui.job(JobStatus.enRoute, id: 'c', slot: at(16), title: 'Прочистка канализации'),
-      ui.job(JobStatus.completed, id: 'd', slot: at(8), title: 'Замена розетки'),
+      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя', orderNumber: 'Z-10458', customerName: 'Айнур М.'),
+      ui.job(JobStatus.inProgress, id: 'b', slot: at(10), title: 'Ремонт стиральной машины', orderNumber: 'Z-10453', customerName: 'Алия А.'),
+      ui.job(JobStatus.enRoute, id: 'c', slot: at(16), title: 'Прочистка канализации', orderNumber: 'Z-10447', customerName: 'Ерлан К.'),
+      ui.job(JobStatus.completed, id: 'd', slot: at(8), title: 'Замена розетки', orderNumber: 'Z-10432', customerName: 'Динара Н.'),
     ]);
   }
 
@@ -138,14 +138,14 @@ void main() {
     final now = DateTime.now();
     DateTime at(int h, [int d = 0]) => DateTime(now.year, now.month, now.day + d, h);
     final api = ui.FakeApi([
-      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя'),
-      ui.job(JobStatus.assigned, id: 'b', slot: at(16), title: 'Замена розетки'),
-      ui.job(JobStatus.assigned, id: 'c', slot: at(10, 1), title: 'Подключение стиральной машины'),
-      ui.job(JobStatus.enRoute, id: 'd', slot: at(10), title: 'Ремонт стиральной машины'),
-      ui.job(JobStatus.arrived, id: 'e', slot: at(12), title: 'Установка смесителя'),
-      ui.job(JobStatus.inProgress, id: 'f', slot: at(14), title: 'Ремонт электропроводки'),
-      ui.job(JobStatus.completed, id: 'g', slot: at(8, -1), title: 'Ремонт смесителя'),
-      ui.job(JobStatus.cancelled, id: 'h', slot: at(9, -2), title: 'Установка бойлера'),
+      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя', orderNumber: 'Z-10501', customerName: 'Иван П.'),
+      ui.job(JobStatus.assigned, id: 'b', slot: at(16), title: 'Замена розетки', orderNumber: 'Z-10502', customerName: 'Айгерим Н.'),
+      ui.job(JobStatus.assigned, id: 'c', slot: at(10, 1), title: 'Подключение стиральной машины', orderNumber: 'Z-10503', customerName: 'Алексей С.'),
+      ui.job(JobStatus.enRoute, id: 'd', slot: at(10), title: 'Ремонт стиральной машины', orderNumber: 'Z-10504', customerName: 'Айдар Н.'),
+      ui.job(JobStatus.arrived, id: 'e', slot: at(12), title: 'Установка смесителя', orderNumber: 'Z-10505', customerName: 'Динара С.'),
+      ui.job(JobStatus.inProgress, id: 'f', slot: at(14), title: 'Ремонт электропроводки', orderNumber: 'Z-10506', customerName: 'Ерлан К.'),
+      ui.job(JobStatus.completed, id: 'g', slot: at(8, -1), title: 'Ремонт смесителя', orderNumber: 'Z-10507', customerName: 'Айбек Н.'),
+      ui.job(JobStatus.cancelled, id: 'h', slot: at(9, -2), title: 'Установка бойлера', orderNumber: 'Z-10508', customerName: 'Самат И.'),
     ]);
     for (final (name, seg) in [('pro17', 'seg-fresh'), ('pro18', 'seg-active'), ('pro19', 'seg-history')]) {
       Future<void> go(WidgetTester t) async {
@@ -189,11 +189,11 @@ void main() {
     final now = DateTime.now();
     DateTime at(int h, int m, [int d = 0]) => DateTime(now.year, now.month, now.day + d, h, m);
     ui.FakeApi data() => ui.FakeApi([
-      ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), title: 'Ремонт смесителя'),
-      ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), title: 'Установка розетки'),
-      ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), title: 'Ремонт унитаза'),
-      ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления'),
-      ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана'),
+      ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), title: 'Ремонт смесителя', orderNumber: 'Z-100147'),
+      ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), title: 'Установка розетки', orderNumber: 'Z-100148'),
+      ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), title: 'Ремонт унитаза', orderNumber: 'Z-100149'),
+      ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления', orderNumber: 'Z-100150'),
+      ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана', orderNumber: 'Z-100140'),
     ]);
     for (final (name, mode) in [('pro57', 'schedule-mode-day'), ('pro58', 'schedule-mode-week'), ('pro56', 'schedule-mode-month')]) {
       Future<void> go(WidgetTester t) async {
@@ -254,7 +254,35 @@ void main() {
     await trio(t, 'pro29', () => JobScreen(job: rich(JobStatus.enRoute), api: api));
     await trio(t, 'pro31', () => JobScreen(job: rich(JobStatus.arrived), api: api));
     await trio(t, 'pro33', () => JobScreen(job: rich(JobStatus.inProgress), api: api));
-    await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Замена смесителя'));
+    await api.propose(
+      'r',
+      kind: EstimateKind.estimate,
+      title: 'Замена и подключение смесителя',
+      amountTenge: 39400,
+      lines: const [
+        EstimateLine(kind: EstimateLineKind.service, title: 'Замена смесителя', qty: 1, unit: 'услуга', unitPriceTenge: 12000),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Смеситель для кухни', qty: 1, unit: 'шт', unitPriceTenge: 24900),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Расходные материалы', qty: 1, unit: 'компл.', unitPriceTenge: 2500),
+      ],
+    );
+    await captureScreen(
+      t,
+      'pro43',
+      JobScreen(job: rich(JobStatus.arrived), api: api),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        for (var i = 0; i < 12; i++) {
+          final f = find.byKey(const Key('estimate-banner-e1'));
+          if (f.evaluate().isNotEmpty) {
+            final dy = t.getCenter(f).dy;
+            if (dy >= 0 && dy < 500) break;
+          }
+          await t.drag(find.byType(ListView).first, const Offset(0, -250));
+          await t.pumpAndSettle();
+        }
+      },
+    );
+    await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458'));
   });
 
   testWidgets('capture lists', skip: !shotsEnabled, (t) async {
