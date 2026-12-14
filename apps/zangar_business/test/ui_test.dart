@@ -35,6 +35,17 @@ class FakeApi implements OrdersApi {
         SpecialistStats(specialistId: specialistId, completedOrders: 0, activeOrders: 0, publishedReviews: 0);
   }
 
+  TeamStats? teamStatsData;
+  DateTimeRange? lastTeamStatsRange;
+
+  @override
+  Future<TeamStats> teamStats(DateTime from, DateTime to) async {
+    calls.add('teamStats');
+    lastTeamStatsRange = DateTimeRange(start: from, end: to);
+    return teamStatsData ??
+        const TeamStats(activeEmployees: 0, completedOrders: 0, revenueTenge: 0, dailyCompleted: [], employees: [], busy: 0, free: 0, inactive: 0);
+  }
+
   final Map<String, List<WorkDay>> specialistScheduleData = {};
   final specialistScheduleSaves = <String, List<WorkDay>>{};
 

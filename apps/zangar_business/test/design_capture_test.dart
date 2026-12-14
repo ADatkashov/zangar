@@ -10,6 +10,7 @@ import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
+import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 
 import 'services_test.dart' show FakeServices;
@@ -63,6 +64,25 @@ void main() {
   testWidgets('capture incoming order', skip: !shotsEnabled, (t) async {
     final a = _api();
     await captureScreen(t, 'order_incoming', IncomingOrderScreen(order: (await a.list())[0], api: a));
+  });
+
+  testWidgets('capture team stats', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    a.teamStatsData = const TeamStats(
+      activeEmployees: 12,
+      completedOrders: 86,
+      revenueTenge: 2150000,
+      ratingAvg: 4.8,
+      dailyCompleted: [12, 14, 11, 16, 15, 8, 6],
+      employees: [
+        TeamEmployeeStats(id: 'sp1', completed: 28, published: 20, rating: 4.9),
+        TeamEmployeeStats(id: 'sp2', completed: 24, published: 18, rating: 4.8),
+      ],
+      busy: 11,
+      free: 1,
+      inactive: 1,
+    );
+    await captureScreen(t, 'team_stats', TeamStatsScreen(api: a, now: DateTime(2026, 12, 16)));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {
