@@ -141,6 +141,51 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
     }
 
+    @Test void teamStatsSeparateSlotReviewAndLiveScopes() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job j = flow.jobAtArrived(48);
+        JobFlow.Job other = flow.jobAtArrived(49);
+        var day = java.time.OffsetDateTime.parse(BookingApiTest.slot(48, 10)).toLocalDate();
+        String path = "/api/v1/partner/team-stats";
+        String period = path + "?from=" + day.minusDays(1) + "&to=" + day.plusDays(1);
+        mvc.perform(get(period).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.busy").value(1))
+                .andExpect(jsonPath("$.activeEmployees").value(1)).andExpect(jsonPath("$.free").value(0));
+        flow.finish(j);
+        jdbc.sql("INSERT INTO review(id, booking_id, consumer_subject, rating, published) VALUES (:id, :b, :c, 4, false)")
+                .param("id", UUID.randomUUID()).param("b", j.id()).param("c", j.client()).update();
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
+        String recent = path + "?from=" + today.minusDays(1) + "&to=" + today;
+        mvc.perform(get(recent).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.employees[0].published").value(0));
+        jdbc.sql("UPDATE review SET published = true WHERE booking_id = :b").param("b", j.id()).update();
+        mvc.perform(get(period).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.busy").value(0))
+                .andExpect(jsonPath("$.free").value(1)).andExpect(jsonPath("$.inactive").value(0))
+                .andExpect(jsonPath("$.dailyCompleted.length()").value(3))
+                .andExpect(jsonPath("$.dailyCompleted[0]").value(0))
+                .andExpect(jsonPath("$.dailyCompleted[1]").value(1))
+                .andExpect(jsonPath("$.dailyCompleted[2]").value(0))
+                .andExpect(jsonPath("$.completedOrders").value(1))
+                .andExpect(jsonPath("$.employees[0].completed").value(1))
+                .andExpect(jsonPath("$.ratingAvg").value(org.hamcrest.Matchers.nullValue()));
+        mvc.perform(get(recent).with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.employees[0].published").value(1))
+                .andExpect(jsonPath("$.ratingAvg").value(4.0)).andExpect(jsonPath("$.completedOrders").value(0));
+        mvc.perform(get(period).with(BookingApiTest.as(other.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.employees.length()").value(1))
+                .andExpect(jsonPath("$.completedOrders").value(0));
+        mvc.perform(get(period).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(get(period).with(BookingApiTest.as(j.client(), "business"))).andExpect(status().isForbidden());
+        for (String query : java.util.List.of("", "?from=x&to=y", "?from=2026-02-30&to=2026-03-01",
+                "?from=2026-01-02&to=2026-01-01", "?from=2024-01-01&to=2025-01-01")) {
+            mvc.perform(get(path + query).with(BookingApiTest.as(j.business(), "business")))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("invalid_period"));
+        }
+        mvc.perform(get(path + "?from=2024-01-01&to=2024-12-31").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.dailyCompleted.length()").value(366));
+    }
+
     @Test void specialistStatsAggregateCompletedAndPublishedReviewsOnly() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(48);
