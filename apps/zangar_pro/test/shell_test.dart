@@ -187,25 +187,38 @@ void main() {
       var out = 0;
       await shell(t, FakeApi([]), onSignOut: () => out++);
       await tab(t, 'tab-profile');
-      await t.scrollUntilVisible(find.byKey(const Key('support-body')), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.byKey(const Key('support-body')), findsOneWidget);
-      await t.tap(find.byKey(const Key('theme-dark')));
+      await t.scrollUntilVisible(find.byKey(const Key('profile-help')), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.byKey(const Key('profile-help')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
+      Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.byKey(const Key('profile-theme')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('theme-opt-dark')));
       await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byKey(const Key('profile')))).brightness,
         Brightness.dark,
       );
-      await t.tap(find.byKey(const Key('set-lang-en')));
+      await t.ensureVisible(find.byKey(const Key('profile-language')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('profile-language')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('lang-opt-en')));
       await t.pumpAndSettle();
       expect(
         find.text('Settings'),
         findsNothing,
       ); // the title is "Profile" in English
       expect(find.text('Profile'), findsWidgets);
-      await t.tap(find.byKey(const Key('set-lang-kk')));
+      await t.tap(find.byKey(const Key('profile-language')));
       await t.pumpAndSettle();
-      expect(find.text('Көмек'), findsOneWidget);
-      await t.ensureVisible(find.byKey(const Key('sign-out')));
+      await t.tap(find.byKey(const Key('lang-opt-kk')));
+      await t.pumpAndSettle();
+      expect(find.text('Көмек және қолдау'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 200, scrollable: find.byType(Scrollable).first);
       await t.tap(find.byKey(const Key('sign-out')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('logout-confirm')), findsOneWidget);

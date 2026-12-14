@@ -633,7 +633,7 @@ class BookingRepository {
     }
 
     private static final String SPECIALIST_COLUMNS =
-            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at";
+            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified";
 
     private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
         var expires = rs.getObject("invite_expires_at", java.time.OffsetDateTime.class);
@@ -642,7 +642,7 @@ class BookingRepository {
         return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), linked,
                 rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
                 rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                (Integer) rs.getObject("experience_years"), inviteStatus);
+                (Integer) rs.getObject("experience_years"), inviteStatus, rs.getBoolean("verified"));
     }
 
     /** Creates an invited specialist: unlinked, off shift until the invite is accepted (B13). */
@@ -870,7 +870,7 @@ class BookingRepository {
                 .param("s", subject).query((rs, n) -> new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), true,
                         rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
                         rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                        (Integer) rs.getObject("experience_years"), null)).optional();
+                        (Integer) rs.getObject("experience_years"), null, rs.getBoolean("verified"))).optional();
     }
 
     String partnerNameOfSpecialist(UUID specialistId) {

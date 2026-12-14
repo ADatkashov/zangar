@@ -519,7 +519,7 @@ public class BookingService {
                 blankToNull(req.specialtyEn()), req.experienceYears());
         return new SpecialistView(id, req.name().strip(), false, true, true,
                 blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
-                blankToNull(req.specialtyEn()), req.experienceYears(), null);
+                blankToNull(req.specialtyEn()), req.experienceYears(), null, false);
     }
 
     /** B13 invite validity: a week to confirm the number in ZANGAR Pro. */
@@ -664,7 +664,7 @@ public class BookingService {
         var stats = repo.ratingStatsOf(me.id());
         return new ProMeView(me.id(), me.name(), repo.partnerNameOfSpecialist(me.id()), me.active(), me.available(),
                 stats.publishedAvg(), stats.publishedReviews(), stats.totalReviews(), repo.completedJobsOf(me.id()),
-                me.specialtyRu(), me.specialtyKk(), me.specialtyEn());
+                me.specialtyRu(), me.specialtyKk(), me.specialtyEn(), me.verified());
     }
 
     @Transactional
@@ -788,7 +788,7 @@ public class BookingService {
         String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
         try {
             UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
-            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null, null);
+            return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null, null, false);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
         }

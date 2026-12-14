@@ -610,6 +610,7 @@ class HttpJobsApi implements JobsApi {
     specialtyRu: j['specialtyRu'] as String?,
     specialtyKk: j['specialtyKk'] as String?,
     specialtyEn: j['specialtyEn'] as String?,
+    verified: j['verified'] as bool? ?? false,
   );
 
   static ProReview _review(Map<String, dynamic> j) => ProReview(

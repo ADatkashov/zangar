@@ -5,7 +5,7 @@ import '../config.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../ui/disputes_screen.dart';
-import '../ui/reviews_screen.dart' show ReviewsScreen, starsRow;
+import '../ui/reviews_screen.dart' show ReviewsScreen;
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
 import 'app_settings.dart';
@@ -19,10 +19,14 @@ class ProfileScreen extends StatefulWidget {
     required this.settings,
     required this.onSignOut,
     required this.api,
+    this.onOpenSchedule,
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
   final JobsApi api;
+
+  /// Switches the shell to the Schedule tab (the «Мой график» row); null hides the row action.
+  final VoidCallback? onOpenSchedule;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -30,7 +34,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   ProMe? _me;
-  bool _meFailed = false;
+  int? _todayJobs;
 
   @override
   void initState() {
@@ -43,8 +47,115 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final me = await widget.api.me();
       if (mounted) setState(() => _me = me);
     } catch (_) {
-      if (mounted) setState(() => _meFailed = true);
+      // honest fallback: the band shows the generic account title until the profile loads
     }
+    try {
+      final jobs = await widget.api.list();
+      if (!mounted) return;
+      final now = DateTime.now();
+      final count = jobs.where((j) => j.slot.year == now.year && j.slot.month == now.month && j.slot.day == now.day).length;
+      setState(() => _todayJobs = count);
+    } catch (_) {
+      // informational only; the schedule row hides its value
+    }
+  }
+
+  String _todayJobsLabel(Strings s) {
+    final n = _todayJobs ?? 0;
+    final key = s.lang == 'ru'
+        ? (n == 1
+            ? 'todayJobsOne'
+            : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14))
+                ? 'todayJobsFew'
+                : 'todayJobsMany')
+        : (n == 1 ? 'todayJobsOne' : 'todayJobsMany');
+    return s[key].replaceAll('{n}', '$n');
+  }
+
+  Future<void> _openNotifications() async {
+    final s = Strings.of(context);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(s['notificationsTitle'])),
+          body: NotificationsView(
+            load: widget.api.notifications,
+            markRead: widget.api.markNotificationsRead,
+            title: s['notificationsTitle'],
+            describe: (n) => describeFeedItem(n, (k) => s[k]),
+            formatWhen: (t) => formatWhen(s.lang, t),
+            emptyTitle: s['notificationsEmptyTitle'],
+            emptyBody: s['notificationsEmptyBody'],
+            failedText: s['notificationsFailed'],
+            retryLabel: s['retry'],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLanguageSheet() async {
+    final s = Strings.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final option in const [('kk', 'Қазақша'), ('ru', 'Русский'), ('en', 'English')])
+            ListTile(
+              key: Key('lang-opt-${option.$1}'),
+              leading: Icon(s.lang == option.$1 ? Icons.radio_button_checked : Icons.radio_button_off),
+              title: Text(option.$2),
+              onTap: () {
+                widget.settings.setLanguage(option.$1);
+                Navigator.of(context).pop();
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _openThemeSheet() async {
+    final s = Strings.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final option in [
+            (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
+            (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
+            (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
+          ])
+            ListTile(
+              key: option.$3,
+              leading: Icon(widget.settings.themeMode == option.$1 ? Icons.radio_button_checked : Icons.radio_button_off),
+              title: Text(option.$2),
+              onTap: () {
+                widget.settings.setTheme(option.$1);
+                Navigator.of(context).pop();
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _openAbout() async {
+    final s = Strings.of(context);
+    const version = String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0');
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('about-dialog'),
+        title: Text(s['aboutApp']),
+        content: Text('${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
+        ],
+      ),
+    );
   }
 
   Future<void> _signOut() async {
@@ -79,61 +190,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final me = _me;
     return ListenableBuilder(
       listenable: widget.settings,
-      builder: (context, _) => ListView(
-        key: const Key('profile'),
-        padding: const EdgeInsets.all(ZSpace.md),
+      builder: (context, _) => Column(
         children: [
-          ZCard(
-            child: Row(
+          _headerBand(s, me),
+          Expanded(
+            child: ListView(
+              key: const Key('profile'),
+              padding: const EdgeInsets.all(ZSpace.md),
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: z.primaryContainer,
-                  child: Icon(
-                    Icons.handyman_outlined,
-                    color: z.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        me?.name ?? s['account'],
-                        key: const Key('account'),
-                        style: t.titleMedium,
-                      ),
-                      Text(
-                        me?.partnerName ?? s['signedInBody'],
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                      if (me != null && me.ratingAvg != null) ...[
-                        const SizedBox(height: ZSpace.xs),
-                        Row(
-                          children: [
-                            starsRow(me.ratingAvg!.round()),
-                            const SizedBox(width: ZSpace.xs),
-                            Text(
-                              '${me.ratingAvg!.toStringAsFixed(1).replaceAll('.', ',')} · ${s['reviewsCount']}: ${me.publishedReviews} · ${s['completedJobsLabel']}: ${me.completedJobs}',
-                              style: t.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          _MenuCard(
+            children: [
+              _MenuRow(
+                key: const Key('profile-data'),
+                icon: Icons.person_outline,
+                label: s['myData'],
+                onTap: () => _push(_MyDataScreen(api: widget.api)),
+              ),
+              _MenuRow(
+                key: const Key('profile-spec'),
+                icon: Icons.handyman_outlined,
+                label: s['specialization'],
+                subtitle: me?.specialtyFor(s.lang),
+                onTap: () => _push(const _SpecializationScreen()),
+              ),
+              _MenuRow(
+                key: const Key('profile-verification'),
+                icon: Icons.verified_user_outlined,
+                label: s['verificationTitle'],
+                pill: _verifiedPill(s, me),
+                onTap: () => _push(const _SecurityScreen()),
+              ),
+              _MenuRow(
+                key: const Key('profile-security'),
+                icon: Icons.shield_outlined,
+                label: s['securityTitle'],
+                onTap: () => _push(const _SecurityScreen()),
+              ),
+              _MenuRow(
+                key: const Key('profile-company'),
+                icon: Icons.business_outlined,
+                label: s['companyInfo'],
+                onTap: () => _push(_CompanyScreen(api: widget.api)),
+              ),
+            ],
           ),
           const SizedBox(height: ZSpace.md),
           _MenuCard(
             children: [
+              _MenuRow(
+                key: const Key('profile-schedule'),
+                icon: Icons.calendar_month_outlined,
+                label: s['scheduleTitle'],
+                value: _todayJobs == null ? null : _todayJobsLabel(s),
+                onTap: widget.onOpenSchedule,
+              ),
+              _MenuRow(
+                key: const Key('profile-notifications'),
+                icon: Icons.notifications_outlined,
+                label: s['notificationsTitle'],
+                onTap: _openNotifications,
+              ),
+              _MenuRow(
+                key: const Key('profile-language'),
+                icon: Icons.language_rounded,
+                label: s['language'],
+                value: switch (s.lang) { 'kk' => 'Қазақша', 'en' => 'English', _ => 'Русский' },
+                onTap: _openLanguageSheet,
+              ),
+              _MenuRow(
+                key: const Key('profile-theme'),
+                icon: Icons.dark_mode_outlined,
+                label: s['theme'],
+                value: switch (widget.settings.themeMode) {
+                  ThemeMode.light => s['themeLight'],
+                  ThemeMode.dark => s['themeDark'],
+                  ThemeMode.system => s['themeSystem'],
+                },
+                onTap: _openThemeSheet,
+              ),
               _MenuRow(
                 key: const Key('profile-reviews'),
                 icon: Icons.star_outline,
@@ -158,113 +295,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _MenuCard(
             children: [
               _MenuRow(
-                key: const Key('profile-company'),
-                icon: Icons.business_outlined,
-                label: s['companyInfo'],
-                onTap: () => _push(_CompanyScreen(api: widget.api)),
-              ),
-              _MenuRow(
-                key: const Key('profile-data'),
-                icon: Icons.person_outline,
-                label: s['myData'],
-                onTap: () => _push(_MyDataScreen(api: widget.api)),
-              ),
-              _MenuRow(
-                key: const Key('profile-spec'),
-                icon: Icons.handyman_outlined,
-                label: s['specialization'],
-                onTap: () => _push(const _SpecializationScreen()),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          _MenuCard(
-            children: [
-              _MenuRow(
-                key: const Key('profile-security'),
-                icon: Icons.shield_outlined,
-                label: s['securityTitle'],
-                onTap: () => _push(const _SecurityScreen()),
-              ),
-              _MenuRow(
                 key: const Key('profile-help'),
                 icon: Icons.help_outline,
                 label: s['helpTitle'],
                 onTap: () => _push(const _HelpScreen()),
               ),
+              _MenuRow(
+                key: const Key('profile-about'),
+                icon: Icons.description_outlined,
+                label: s['aboutApp'],
+                value: s['versionLabel'].replaceAll('{v}', const String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0')),
+                onTap: _openAbout,
+              ),
             ],
           ),
           const SizedBox(height: ZSpace.lg),
-          Text(s['theme'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: ThemeMode.system,
-                label: Text(s['themeSystem'], key: const Key('theme-system')),
-              ),
-              ButtonSegment(
-                value: ThemeMode.light,
-                label: Text(s['themeLight'], key: const Key('theme-light')),
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                label: Text(s['themeDark'], key: const Key('theme-dark')),
-              ),
-            ],
-            selected: {widget.settings.themeMode},
-            onSelectionChanged: (v) => widget.settings.setTheme(v.first),
-          ),
-          const SizedBox(height: ZSpace.lg),
-          Text(s['language'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: 'kk',
-                label: Text('Қазақша', key: Key('set-lang-kk')),
-              ),
-              ButtonSegment(
-                value: 'ru',
-                label: Text('Русский', key: Key('set-lang-ru')),
-              ),
-              ButtonSegment(
-                value: 'en',
-                label: Text('English', key: Key('set-lang-en')),
-              ),
-            ],
-            selected: {s.lang},
-            onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
-          ),
-          const SizedBox(height: ZSpace.lg),
-          ZCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, color: z.muted),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['supportTitle'], style: t.titleMedium),
-                      Text(
-                        _meFailed ? s['loadFailedBody'] : s['supportBody'],
-                        key: const Key('support-body'),
+          _RefCard(
+            padding: EdgeInsets.zero,
+            child: InkWell(
+              key: const Key('sign-out'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: _signOut,
+              child: Padding(
+                padding: const EdgeInsets.all(ZSpace.md),
+                child: Row(
+                  children: [
+                    const Icon(Icons.logout, color: Color(0xFFD92D20), size: 22),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Text(
+                        s['signOut'],
+                        style: t.titleMedium?.copyWith(color: const Color(0xFFD92D20), fontWeight: FontWeight.w700),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: ZSpace.lg),
-          FilledButton(
-            key: const Key('sign-out'),
-            onPressed: _signOut,
-            child: Text(s['signOut']),
           ),
           const SizedBox(height: ZSpace.lg),
           if (AppConfig.environmentLabel.isNotEmpty)
@@ -272,6 +339,170 @@ class _ProfileScreenState extends State<ProfileScreen> {
               '${s['environment']}: ${AppConfig.environmentLabel}',
               style: t.bodySmall,
             ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Emerald identity band (ref 66): centered title, avatar, name, specialty, rating pill.
+  Widget _headerBand(Strings s, ProMe? me) {
+    final t = Theme.of(context).textTheme;
+    final initials = (me?.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join()) ?? '';
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF059669), Color(0xFF047857), Color(0xFF065F46)],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.lg),
+          child: Column(
+            children: [
+              Text(
+                s['tabProfile'],
+                textAlign: TextAlign.center,
+                style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: ZSpace.md),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 34,
+                    backgroundColor: Colors.white,
+                    child: Text(
+                      initials.isEmpty ? 'Z' : initials,
+                      style: const TextStyle(color: Color(0xFF047857), fontSize: 22, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          me?.name ?? s['account'],
+                          key: const Key('account'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          me?.specialtyFor(s.lang) ?? me?.partnerName ?? s['signedInBody'],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                        ),
+                        const SizedBox(height: ZSpace.xs),
+                        Wrap(
+                          spacing: ZSpace.sm,
+                          runSpacing: ZSpace.xs,
+                          children: [
+                            if (me != null && me.ratingAvg != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.star, size: 13, color: Color(0xFFF59E0B)),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        me.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ','),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(color: Color(0xFF047857), fontSize: 12, fontWeight: FontWeight.w800),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (me != null)
+                              Text(
+                                '${me.completedJobs} ${_lowerFirst(s['completedJobsLabel'])}',
+                                style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+                              ),
+                          ],
+                        ),
+                        if (me != null) ...[
+                          const SizedBox(height: ZSpace.xs),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(color: const Color(0xFF34D399), borderRadius: BorderRadius.circular(999)),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    me.available ? s['activeStatus'] : s['takeBreak'],
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _verifiedPill(Strings s, ProMe? me) {
+    if (me == null) return const SizedBox.shrink();
+    final verified = me.verified;
+    return Container(
+      key: const Key('profile-verified-pill'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: verified ? const Color(0xFFD9FBE7) : ZangarColors.of(context).skeleton,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            verified ? Icons.check_circle : Icons.info_outline,
+            size: 13,
+            color: verified ? const Color(0xFF067647) : ZangarColors.of(context).muted,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              verified ? s['verifiedYes'] : s['notVerified'],
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: verified ? const Color(0xFF067647) : ZangarColors.of(context).muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -301,20 +532,74 @@ class _MenuRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    required this.onTap,
+    this.subtitle,
+    this.value,
+    this.pill,
+    this.onTap,
   });
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final String? subtitle;
+  final String? value;
+  final Widget? pill;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
     return ListTile(
-      leading: Icon(icon, color: z.primary),
-      title: Text(label),
-      trailing: const Icon(Icons.chevron_right),
+      leading: Icon(icon, color: const Color(0xFF047857)),
+      title: Text(label, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 190),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (pill != null) Flexible(fit: FlexFit.loose, child: pill!),
+            if (pill != null && value != null) const SizedBox(width: ZSpace.xs),
+            if (value != null)
+              Flexible(
+                fit: FlexFit.loose,
+                child: Text(
+                  value!,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodyMedium?.copyWith(color: z.muted),
+                ),
+              ),
+            if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
+          ],
+        ),
+      ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Lowercases the first letter so a capitalized label reads smoothly after a number («124 выполненных заказов»).
+String _lowerFirst(String value) => value.isEmpty ? value : value[0].toLowerCase() + value.substring(1);
+
+/// White reference card (20dp radius) over the page background; theme-aware surface.
+class _RefCard extends StatelessWidget {
+  const _RefCard({required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Material(
+      color: z.card,
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(padding: padding, child: child),
     );
   }
 }
@@ -594,6 +879,8 @@ class _HelpScreen extends StatelessWidget {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           Text(s['helpBody']),
+          const SizedBox(height: ZSpace.md),
+          Text(s['supportBody'], key: const Key('support-body')),
           const SizedBox(height: ZSpace.md),
           for (final n in [1, 2, 3, 4])
             Card(

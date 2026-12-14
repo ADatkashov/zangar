@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.51.0
+  version: 1.52.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3082,6 +3082,7 @@ components:
         specialtyEn: {type: [string, 'null']}
         experienceYears: {type: [integer, 'null'], minimum: 0, maximum: 60}
         inviteStatus: {type: [string, 'null'], enum: [pending, expired, null], description: B13 invitation state while unlinked; null once linked or never invited}
+        verified: {type: boolean, description: "Profile verified by Control (PUT /control/specialists/{id}/verification)"}
     InviteSpecialist:
       type: object
       required: [name, phone]
@@ -3161,6 +3162,7 @@ components:
         specialtyRu: {type: [string, 'null'], description: "Partner-editable specialty in Russian; null until filled"}
         specialtyKk: {type: [string, 'null'], description: "Partner-editable specialty in Kazakh; null until filled"}
         specialtyEn: {type: [string, 'null'], description: "Partner-editable specialty in English; null until filled"}
+        verified: {type: boolean, description: "Profile verified by Control; shown as the Верификация pill in the Pro profile"}
     AvailabilityInput:
       type: object
       required: [available]

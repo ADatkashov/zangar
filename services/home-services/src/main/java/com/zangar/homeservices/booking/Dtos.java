@@ -174,7 +174,7 @@ public final class Dtos {
      */
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
                                  String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
-                                 String inviteStatus) {}
+                                 String inviteStatus, boolean verified) {}
 
     /** B13 invite input: the partner invites a master by phone; specialty/experience stay optional. */
     public record InviteSpecialist(@NotBlank @Size(max = 120) String name,
@@ -225,7 +225,7 @@ public final class Dtos {
      */
     public record ProMeView(UUID id, String name, String partnerName, boolean active, boolean available,
                             BigDecimal ratingAvg, int publishedReviews, int totalReviews, int completedJobs,
-                            String specialtyRu, String specialtyKk, String specialtyEn) {}
+                            String specialtyRu, String specialtyKk, String specialtyEn, boolean verified) {}
 
     /** The specialist toggles only their own availability for new assignments. */
     public record AvailabilityInput(@NotNull Boolean available) {}
