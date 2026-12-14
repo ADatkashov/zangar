@@ -358,14 +358,19 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 30, color: on ? ProKit.onCtaOf(context) : z.ink),
-                const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
-                    color: on ? ProKit.onCtaOf(context) : z.ink,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      color: on ? ProKit.onCtaOf(context) : z.ink,
+                    ),
                   ),
                 ),
               ],
