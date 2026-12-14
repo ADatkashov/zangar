@@ -458,6 +458,14 @@ class _JobScreenState extends State<JobScreen> {
                 ),
               ),
             ),
+          if (_job.status != JobStatus.accepted && _job.status != JobStatus.completed && _job.status != JobStatus.cancelled) ...[
+            _StatusBanner(status: _job.status, s: s),
+            const SizedBox(height: ZSpace.sm),
+          ],
+          if (_job.status != JobStatus.assigned && _job.status != JobStatus.cancelled) ...[
+            _JobProgress(status: _job.status, strings: s),
+            const SizedBox(height: ZSpace.sm),
+          ],
           _JobRefCard(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             child: Column(
@@ -664,10 +672,6 @@ class _JobScreenState extends State<JobScreen> {
               ],
             ),
           ),
-          if (_job.status != JobStatus.assigned) ...[
-            const SizedBox(height: ZSpace.md),
-            _JobProgress(status: _job.status, strings: s),
-          ],
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
             Text(s['priceTitle'], style: t.titleMedium),
@@ -974,6 +978,7 @@ class _JobFact extends StatelessWidget {
   }
 }
 
+/// Horizontal five-step progress of refs 29/33 (Принят → В пути → На месте → В работе → Завершён).
 class _JobProgress extends StatelessWidget {
   const _JobProgress({required this.status, required this.strings});
 
@@ -982,47 +987,113 @@ class _JobProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ZangarColors.of(context);
-    return ZCard(
+    final z = ZangarColors.of(context);
+    final steps = JobStatus.values.where((s) => s != JobStatus.cancelled).skip(1).toList();
+    final icons = {
+      JobStatus.accepted: Icons.check,
+      JobStatus.enRoute: Icons.directions_car_filled,
+      JobStatus.arrived: Icons.location_on,
+      JobStatus.inProgress: Icons.build,
+      JobStatus.completed: Icons.check,
+    };
+    return Container(
       key: const Key('job-progress'),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
+      decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final step in JobStatus.values.where((s) => s != JobStatus.cancelled).skip(1))
-            Semantics(
-              key: Key('job-step-${step.name}'),
-              selected: step == status,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-                child: Row(
+          for (var i = 0; i < steps.length; i++)
+            Expanded(
+              child: Semantics(
+                key: Key('job-step-${steps[i].name}'),
+                selected: steps[i] == status,
+                child: Column(
                   children: [
-                    Icon(
-                      step.index < status.index ||
-                              (step == status && step == JobStatus.completed)
-                          ? Icons.check_circle
-                          : step == status
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                      size: 20,
-                      color: step.index <= status.index
-                          ? colors.primary
-                          : colors.muted,
+                    SizedBox(
+                      height: 30,
+                      child: Row(
+                        children: [
+                          Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (steps[i].index <= status.index ? z.primary : z.outline))),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: steps[i].index <= status.index ? z.primary : z.card,
+                              border: Border.all(color: steps[i].index <= status.index ? z.primary : z.outline, width: 1.5),
+                            ),
+                            child: Icon(
+                              steps[i].index < status.index ? Icons.check : icons[steps[i]],
+                              size: 16,
+                              color: steps[i].index <= status.index ? Colors.white : z.muted,
+                            ),
+                          ),
+                          Expanded(child: Container(height: 3, color: i == steps.length - 1 ? Colors.transparent : (steps[i].index < status.index ? z.primary : z.outline))),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Text(
-                        statusLabel(strings, step),
-                        style: TextStyle(
-                          color: step.index > status.index
-                              ? colors.muted
-                              : null,
-                          fontWeight: step == status ? FontWeight.w700 : null,
-                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      statusLabel(strings, steps[i]),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.2,
+                        color: steps[i].index > status.index ? z.muted : z.primary,
+                        fontWeight: steps[i] == status ? FontWeight.w800 : FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft banner above the job card (refs 21/29/31/33): what the job is waiting for right now.
+class _StatusBanner extends StatelessWidget {
+  const _StatusBanner({required this.status, required this.s});
+  final JobStatus status;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final (IconData icon, String title, String body) = switch (status) {
+      JobStatus.assigned => (Icons.event_available_outlined, s['bnAssignedT'], s['bnAssignedB']),
+      JobStatus.enRoute => (Icons.directions_car_filled, statusLabel(s, status), s['bnEnRouteB']),
+      JobStatus.arrived => (Icons.location_on, statusLabel(s, status), s['bnArrivedB']),
+      _ => (Icons.play_arrow_rounded, s['bnWorkT'], s['bnWorkB']),
+    };
+    return Container(
+      key: const Key('job-banner'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6), borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: z.primary, shape: status == JobStatus.assigned ? BoxShape.rectangle : BoxShape.circle, borderRadius: status == JobStatus.assigned ? BorderRadius.circular(12) : null),
+            child: Icon(icon, color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w800, color: z.ink, height: 1.2)),
+                Text(body, style: TextStyle(fontSize: 14, color: z.ink.withValues(alpha: 0.75), height: 1.3)),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -127,9 +127,15 @@ void main() {
     });
   });
 
+  /// light 512x768 + dark + 320dp/200% kk (the audit's required samples per group).
+  Future<void> trio(WidgetTester t, String name, Widget Function() w) async {
+    await captureScreen(t, name, w());
+    await captureScreen(t, '${name}_dark', w(), mode: ThemeMode.dark);
+    await captureScreen(t, '${name}_320', w(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
+  }
+
   testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
     final api = tripApi();
-    await captureScreen(t, 'pro21', JobScreen(job: api.jobs[0], api: api));
     Job rich(JobStatus st) => Job(
       id: 'r',
       status: st,
@@ -145,9 +151,11 @@ void main() {
       latitude: 43.24,
       longitude: 76.89,
     );
-    await captureScreen(t, 'pro24', JobScreen(job: rich(JobStatus.accepted), api: api));
-    await captureScreen(t, 'pro33', JobScreen(job: rich(JobStatus.inProgress), api: api));
-    await captureScreen(t, 'pro29', JobScreen(job: api.jobs[2], api: api));
+    await trio(t, 'pro24', () => JobScreen(job: rich(JobStatus.accepted), api: api));
+    await trio(t, 'pro21', () => JobScreen(job: rich(JobStatus.assigned), api: api));
+    await trio(t, 'pro29', () => JobScreen(job: rich(JobStatus.enRoute), api: api));
+    await trio(t, 'pro31', () => JobScreen(job: rich(JobStatus.arrived), api: api));
+    await trio(t, 'pro33', () => JobScreen(job: rich(JobStatus.inProgress), api: api));
     await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Замена смесителя'));
   });
 
