@@ -160,21 +160,80 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
+          if (widget.orderNumber != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: z.card,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: z.outline.withValues(alpha: 0.5)),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  // Back to the job this estimate belongs to (the chevron of ref 38).
+                  onTap: () => Navigator.of(context).pop(false),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(Icons.build_outlined, color: z.primary, size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s['orderNumberTitle'].replaceAll('{n}', widget.orderNumber!),
+                                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
+                              ),
+                              if (widget.initialTitle.isNotEmpty)
+                                Text(
+                                  widget.initialTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: z.muted, size: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           _h(context, s['estimateMainInfo']),
-          _label(context, s['fieldTitle']),
+          _label(context, s['estTitleLabel']),
           TextField(
             key: const Key('est-title'),
             controller: _title,
             decoration: _fieldDeco(context),
           ),
           const SizedBox(height: 10),
-          _label(context, s['fieldNote']),
+          _label(context, s['estNoteLabel']),
           TextField(
             key: const Key('est-note'),
             controller: _note,
             minLines: 2,
             maxLines: 4,
-            decoration: _fieldDeco(context),
+            maxLength: 300,
+            onChanged: (_) => setState(() {}),
+            decoration: _fieldDeco(context).copyWith(counterText: ''),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${_note.text.length}/300',
+              style: TextStyle(fontSize: 12.5, color: z.muted),
+            ),
           ),
           const SizedBox(height: 12),
           SegmentedButton<EstimateKind>(
@@ -306,7 +365,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(s['estimateTotal'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
+                Text(s['estTotalShort'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
                 Text(
                   '$_total ₸',
                   key: const Key('est-total'),

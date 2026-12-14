@@ -17,6 +17,7 @@ Job job(
   int version = 1,
   String? customerName,
   String? cancelReasonCategory,
+  String? orderNumber,
 }) => Job(
   id: id,
   status: s,
@@ -28,6 +29,7 @@ Job job(
   version: version,
   customerName: customerName,
   cancelReasonCategory: cancelReasonCategory,
+  orderNumber: orderNumber,
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
@@ -475,9 +477,17 @@ void main() {
           title: 'Сантехник',
           slot: DateTime(2026, 12, 7, 9),
         ),
-        job(JobStatus.assigned, id: 'new', slot: DateTime(2026, 12, 9, 9)),
+        job(
+          JobStatus.assigned,
+          id: 'new',
+          slot: DateTime(2026, 12, 9, 9),
+          orderNumber: 'Z-10458',
+          customerName: 'Айнур М.',
+        ),
       ]);
       await pump(t, api);
+      expect(find.text('№ Z-10458'), findsOneWidget);
+      expect(find.text('Айнур М.'), findsOneWidget);
       expect(find.text('Новый заказ'), findsOneWidget);
       expect(find.text('Выполнен'), findsOneWidget);
       final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;

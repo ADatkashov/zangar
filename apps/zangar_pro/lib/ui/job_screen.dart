@@ -246,6 +246,7 @@ class _JobScreenState extends State<JobScreen> {
           api: widget.api,
           jobId: _job.id,
           initialTitle: _job.serviceTitle,
+          orderNumber: _job.orderNumber,
         ),
       ),
     );

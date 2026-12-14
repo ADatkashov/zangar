@@ -203,7 +203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _MenuRow(
                 key: const Key('profile-spec'),
                 icon: Icons.handyman_outlined,
-                label: s['specialization'],
+                label: s['specializationsPlural'],
                 subtitle: me?.specialtyFor(s.lang),
                 onTap: () => _push(const _SpecializationScreen()),
               ),
@@ -213,18 +213,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: s['verificationTitle'],
                 pill: _verifiedPill(s, me),
                 onTap: () => _push(const _SecurityScreen()),
-              ),
-              _MenuRow(
-                key: const Key('profile-security'),
-                icon: Icons.shield_outlined,
-                label: s['securityTitle'],
-                onTap: () => _push(const _SecurityScreen()),
-              ),
-              _MenuRow(
-                key: const Key('profile-company'),
-                icon: Icons.business_outlined,
-                label: s['companyInfo'],
-                onTap: () => _push(_CompanyScreen(api: widget.api)),
               ),
             ],
           ),
@@ -261,6 +249,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ThemeMode.system => s['themeSystem'],
                 },
                 onTap: _openThemeSheet,
+              ),
+              _MenuRow(
+                key: const Key('profile-security'),
+                icon: Icons.shield_outlined,
+                label: s['securityTitle'],
+                onTap: () => _push(const _SecurityScreen()),
+              ),
+              _MenuRow(
+                key: const Key('profile-company'),
+                icon: Icons.business_outlined,
+                label: s['companyInfo'],
+                onTap: () => _push(_CompanyScreen(api: widget.api)),
               ),
               _MenuRow(
                 key: const Key('profile-reviews'),
@@ -577,7 +577,7 @@ class _MenuRow extends StatelessWidget {
                 ),
               ),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
+                constraints: const BoxConstraints(maxWidth: 190),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
