@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../config.dart';
 import '../orders/models.dart';
+import '../ui/biz_chrome.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
@@ -52,8 +53,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 const _violet = Color(0xFF7025EF);
-const _violetDeep = Color(0xFF5B21B6);
-const _violetSoft = Color(0xFF8B5CF6);
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<CompanyProfile>? _future;
@@ -183,72 +182,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Violet reference header: sparkle + wordmark, centered title, overflow menu (edit).
+  /// Violet reference header: shared brand lockup, centered title, overflow menu (edit).
   Widget _header(Strings s) {
-    final t = Theme.of(context).textTheme;
     final canEdit = widget.onEditCompany != null && _loadedProfile != null;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_violetDeep, _violet, _violetSoft],
+    return BizHeader(
+      title: s['companyTitle'],
+      trailing: [
+        PopupMenuButton<String>(
+          key: const Key('company-menu'),
+          tooltip: s['companyEdit'],
+          icon: const Icon(Icons.more_horiz, color: Colors.white),
+          enabled: canEdit,
+          onSelected: (_) => _editCompany(),
+          itemBuilder: (context) => [PopupMenuItem(value: 'edit', child: Text(s['companyEdit']))],
         ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.sm, ZSpace.md),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  const ZangarSparkleMark(size: 28, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
-                  const SizedBox(width: ZSpace.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'ZANGAR',
-                        style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.28),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'BUSINESS',
-                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  PopupMenuButton<String>(
-                    key: const Key('company-menu'),
-                    tooltip: s['companyEdit'],
-                    icon: const Icon(Icons.more_horiz, color: Colors.white),
-                    enabled: canEdit,
-                    onSelected: (_) => _editCompany(),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(value: 'edit', child: Text(s['companyEdit'])),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                s['companyTitle'],
-                textAlign: TextAlign.center,
-                style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -307,29 +255,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: ZSpace.md),
-          Text(heading, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: ZSpace.sm),
           _RefCard(
             padding: EdgeInsets.zero,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.xs),
+                  child: Text(heading, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                ),
                 for (var i = 0; i < visible.length; i++) ...[
-                  if (i > 0) Divider(height: 1, indent: 56, color: z.outline.withValues(alpha: 0.6)),
+                  if (i > 0) Divider(height: 1, indent: ZSpace.md, endIndent: ZSpace.md, color: z.outline.withValues(alpha: 0.6)),
                   InkWell(
                     onTap: canEdit ? _editCompany : null,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
+                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                       child: Row(
                         children: [
-                          Icon(visible[i].$1, color: _violet, size: 22),
-                          const SizedBox(width: ZSpace.sm),
+                          Icon(visible[i].$1, color: _violet, size: 26),
+                          const SizedBox(width: ZSpace.md),
                           Flexible(
-                            child: Text(
-                              visible[i].$2,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.bodyMedium,
+                            flex: 0,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 170),
+                              child: Text(visible[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge),
                             ),
                           ),
                           const SizedBox(width: ZSpace.sm),
@@ -340,18 +289,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.end,
-                              style: t.bodyMedium?.copyWith(color: z.muted),
+                              style: t.bodyLarge,
                             ),
                           ),
                           if (canEdit) ...[
                             const SizedBox(width: ZSpace.xs),
-                            Icon(Icons.chevron_right, color: z.muted, size: 18),
+                            const Icon(Icons.chevron_right, color: _violet, size: 24),
                           ],
                         ],
                       ),
                     ),
                   ),
                 ],
+                const SizedBox(height: ZSpace.xs),
               ],
             ),
           ),
@@ -375,13 +325,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: 88,
+                    height: 88,
                     decoration: BoxDecoration(
                       color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(Icons.business_outlined, color: _violet, size: 28),
+                    child: const Icon(Icons.apartment_rounded, color: _violet, size: 48),
                   ),
                   const SizedBox(width: ZSpace.md),
                   Expanded(
@@ -491,7 +441,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// section above still renders).
   Widget _scheduleSection(Strings s, bool canEdit) {
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return FutureBuilder<List<WorkDay>>(
       future: _schedule(),
       builder: (context, snapshot) {
@@ -510,15 +459,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_month_outlined, color: _violet, size: 22),
+                      const Icon(Icons.calendar_month_outlined, color: _violet, size: 26),
                       const SizedBox(width: ZSpace.sm),
                       Flexible(
-                        child: Text(
-                          s['scheduleTitle'],
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.bodyMedium,
+                        flex: 0,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: Text(s['scheduleTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge),
                         ),
                       ),
                       const SizedBox(width: ZSpace.sm),
@@ -529,12 +476,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
-                          style: t.bodyMedium?.copyWith(color: z.muted),
+                          style: t.bodyLarge,
                         ),
                       ),
                       if (canEdit) ...[
                         const SizedBox(width: ZSpace.xs),
-                        Icon(Icons.chevron_right, color: z.muted, size: 18),
+                        const Icon(Icons.chevron_right, color: _violet, size: 24),
                       ],
                     ],
                   ),

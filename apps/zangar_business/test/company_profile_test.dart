@@ -262,7 +262,7 @@ void main() {
         t.widget<Text>(find.byKey(const Key('company-legal-name'))).data,
         'ТОО «Fixture Services»',
       );
-      expect(find.text('Активна'), findsOneWidget);
+      expect(find.text('Верифицирована'), findsOneWidget);
       for (final value in [
         'Алматы',
         'Бытовые услуги',
@@ -275,6 +275,11 @@ void main() {
       }
       expect(find.byKey(const Key('company-edit-blocked')), findsOneWidget);
       // The existing account/settings UI is still there below the hub.
+      await t.scrollUntilVisible(
+        find.byKey(const Key('account')),
+        120,
+        scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first,
+      );
       expect(find.byKey(const Key('account')), findsOneWidget);
       await t.scrollUntilVisible(
         find.byKey(const Key('sign-out')),
