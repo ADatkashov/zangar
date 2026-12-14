@@ -1,5 +1,9 @@
 # Next task
 
+## Control reference package - 2026-12-15
+
+- Pulled `origin/main` fast-forward `cdee544..41c5b76`, then committed the owner-added Control review package as-is: `design/home-services/control/` (`candidates/` 102 PNGs, `audit/` 5 contact sheets, `MANIFEST.tsv`, `README.md`). Verified all 102 candidate SHA-256 hashes against `MANIFEST.tsv` (102/102 match, no extras). Existing `CTRL-001-create-partner.png` / `CTRL-002-access-denied.png` kept (package README: do not delete repository references until a complete 001-117 mapping is verified; their hashes are not in the candidate manifest). No code, API or CI change in this commit. Next: map candidates to approved Control screen numbers before treating any candidate as a canonical reference.
+
 ## Codex handoff · 2026-12-14 · baseline 65087c7
 
 - Merged after the wave plan below: W1 #378, Pro #380, Business W2 and W5 #379. Repeat visual checks, including all five wizard states. W3 and W4 are separate backend workstreams. W6–W10 remain open pending evidence.
