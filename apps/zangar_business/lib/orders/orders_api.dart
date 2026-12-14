@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'models.dart';
+import 'team_stats.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
@@ -15,6 +16,7 @@ typedef DeclineChoice = ({String reason, String? comment});
 abstract class OrdersApi {
   Future<List<Order>> list();
   Future<List<Specialist>> specialists();
+  Future<TeamStats> teamStats(TeamRange range);
   Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment});
 
   /// Aggregates of one own specialist (completed/live orders, published reviews); 404 for another tenant's.
@@ -138,6 +140,13 @@ class HttpOrdersApi implements OrdersApi {
         specialtyEn: j['specialtyEn'] as String?,
         experienceYears: (j['experienceYears'] as num?)?.toInt(),
       );
+
+  @override
+  Future<TeamStats> teamStats(TeamRange range) async {
+    final path = '/api/v1/partner/team-stats?from=${dateKey(range.from)}&to=${dateKey(range.to)}';
+    final json = await _json(() => _req('GET', path)) as Map<String, dynamic>;
+    return TeamStats.fromJson(json, range);
+  }
 
   @override
   Future<SpecialistStats> specialistStats(String specialistId) async {

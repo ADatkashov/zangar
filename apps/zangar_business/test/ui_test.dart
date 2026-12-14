@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'services_test.dart' show FakeServices;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/orders/team_stats.dart';
 import 'package:zangar_business/orders/orders_api.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -25,6 +26,26 @@ class FakeApi implements OrdersApi {
   SpecialistStats? statsData;
   final Map<String, SpecialistStats> statsById = {};
   Object? statsError;
+
+  TeamStats? teamData;
+  Object? teamStatsError;
+
+  @override
+  Future<TeamStats> teamStats(TeamRange range) async {
+    calls.add('teamStats:${dateKey(range.from)}:${dateKey(range.to)}');
+    if (teamStatsError != null) throw teamStatsError!;
+    return teamData ?? TeamStats(
+      activeEmployees: team.length, completedOrders: 0, revenueTenge: 0,
+      ratingAvg: null, dailyCompleted: List.filled(range.days, 0),
+      employees: [
+        for (final person in team)
+          (id: person.id, completed: statsById[person.id]?.completedOrders ?? 0,
+           rating: statsById[person.id]?.ratingAvg,
+           published: statsById[person.id]?.publishedReviews ?? 0),
+      ],
+      busy: 0, free: team.length, inactive: 0,
+    );
+  }
 
   @override
   Future<SpecialistStats> specialistStats(String specialistId) async {
