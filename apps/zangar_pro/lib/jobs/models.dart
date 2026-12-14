@@ -188,6 +188,7 @@ class ProMe {
     this.specialtyRu,
     this.specialtyKk,
     this.specialtyEn,
+    this.verified = false,
   });
   final String name;
   final String partnerName;
@@ -201,6 +202,9 @@ class ProMe {
   final String? specialtyRu;
   final String? specialtyKk;
   final String? specialtyEn;
+
+  /// Profile verified by Control (PUT /control/specialists/{id}/verification); false on older servers.
+  final bool verified;
 
   String? specialtyFor(String lang) => switch (lang) {
         'kk' => specialtyKk ?? specialtyRu,

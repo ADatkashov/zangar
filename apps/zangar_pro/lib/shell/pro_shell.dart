@@ -93,6 +93,7 @@ class _ProShellState extends State<ProShell> {
         settings: widget.settings,
         onSignOut: widget.onSignOut,
         api: widget.api,
+        onOpenSchedule: () => _select(2),
       ),
     };
     return Scaffold(
