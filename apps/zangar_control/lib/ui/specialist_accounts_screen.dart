@@ -18,6 +18,7 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
   late Future<List<Partner>> _partners;
   Future<List<Specialist>>? _team;
   Partner? _partner;
+  String? _busyId;
 
   @override
   void initState() {
@@ -30,6 +31,49 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
       _partner = partner;
       _team = widget.api.specialists(partner.id);
     });
+  }
+
+  Future<void> _runAction(Specialist specialist, Future<void> Function() action) async {
+    if (_busyId != null) return;
+    final s = Strings.of(context);
+    setState(() => _busyId = specialist.id);
+    try {
+      await action();
+      final partner = _partner;
+      if (partner != null) _select(partner);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
+      }
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  Future<void> _toggleVerified(Specialist specialist) =>
+      _runAction(specialist, () => widget.api.setSpecialistVerified(specialist.id, !specialist.verified));
+
+  Future<void> _toggleRestricted(Specialist specialist) async {
+    final s = Strings.of(context);
+    if (!specialist.restricted) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(s['specialistRestrict']),
+          content: Text(s['specialistRestrictBody']),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
+            FilledButton(
+              key: const Key('restrict-confirm'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(s['specialistRestrict']),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    await _runAction(specialist, () => widget.api.setSpecialistRestricted(specialist.id, !specialist.restricted));
   }
 
   Future<void> _link(Partner partner, Specialist specialist) async {
@@ -83,12 +127,36 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
                     retry: () => _select(partner),
                     tile: (sp) => ListTile(
                       title: Text(sp.name),
-                      subtitle: Text(sp.linked ? s['onbLinked'] : s['onbNotLinked']),
+                      subtitle: Text([
+                        sp.linked ? s['onbLinked'] : s['onbNotLinked'],
+                        sp.verified ? s['specialistVerified'] : s['specialistNotVerified'],
+                        if (sp.restricted) s['specialistRestricted'],
+                      ].join(' · ')),
                       leading: Icon(sp.linked ? Icons.link : Icons.link_off),
-                      trailing: sp.linked ? null : IconButton(
-                        tooltip: s['specialistLink'],
-                        icon: const Icon(Icons.person_add_alt_1_outlined),
-                        onPressed: () => _link(partner, sp),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: Key('verify-${sp.id}'),
+                            tooltip: sp.verified ? s['specialistUnverify'] : s['specialistVerify'],
+                            icon: Icon(sp.verified ? Icons.verified : Icons.verified_outlined),
+                            color: sp.verified ? Colors.green : null,
+                            onPressed: _busyId != null ? null : () => _toggleVerified(sp),
+                          ),
+                          IconButton(
+                            key: Key('restrict-${sp.id}'),
+                            tooltip: sp.restricted ? s['specialistUnrestrict'] : s['specialistRestrict'],
+                            icon: Icon(sp.restricted ? Icons.lock_open_outlined : Icons.block_outlined),
+                            color: sp.restricted ? Colors.red : null,
+                            onPressed: _busyId != null ? null : () => _toggleRestricted(sp),
+                          ),
+                          if (!sp.linked)
+                            IconButton(
+                              tooltip: s['specialistLink'],
+                              icon: const Icon(Icons.person_add_alt_1_outlined),
+                              onPressed: _busyId != null ? null : () => _link(partner, sp),
+                            ),
+                        ],
                       ),
                     ),
                   ),

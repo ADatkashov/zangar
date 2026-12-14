@@ -11,12 +11,21 @@ class Partner {
 }
 
 class Specialist {
-  const Specialist({required this.id, required this.name, required this.linked});
+  const Specialist({required this.id, required this.name, required this.linked, this.verified = false, this.restricted = false});
   final String id;
   final String name;
 
   /// Tied to a Keycloak account (can sign in to the Pro app).
   final bool linked;
+
+  /// Documents/profile checked by Control (`PUT /control/specialists/{id}/verification`).
+  final bool verified;
+
+  /// Temporarily restricted by Control (ADR-011; support stays available).
+  final bool restricted;
+
+  Specialist copyWith({bool? verified, bool? restricted}) =>
+      Specialist(id: id, name: name, linked: linked, verified: verified ?? this.verified, restricted: restricted ?? this.restricted);
 }
 
 abstract class PartnersApi {
@@ -29,6 +38,12 @@ abstract class PartnersApi {
 
   /// Adds a specialist to a partner. [memberSubject] is optional; without it the specialist cannot sign in yet.
   Future<Specialist> createSpecialist(String partnerId, {required String name, String? memberSubject});
+
+  /// Marks the specialist profile as document-verified (or revokes it). Server owns the flag.
+  Future<void> setSpecialistVerified(String specialistId, bool verified);
+
+  /// Temporarily restricts (or unrestricts) the specialist account (ADR-011).
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted);
 }
 
 /// Control onboarding part of the Home Services contract (`/api/v1/control/partners`). Role and audience are enforced by the server.
@@ -83,5 +98,21 @@ class HttpPartnersApi implements PartnersApi {
     return _specialist(j);
   }
 
-  static Specialist _specialist(Map<String, dynamic> j) => Specialist(id: j['id'] as String, name: j['name'] as String, linked: (j['linked'] as bool?) ?? false);
+  @override
+  Future<void> setSpecialistVerified(String specialistId, bool verified) async {
+    await controlJson(send, timeout, () => _write('/api/v1/control/specialists/$specialistId/verification', {'verified': verified}, method: 'PUT'));
+  }
+
+  @override
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted) async {
+    await controlJson(send, timeout, () => _write('/api/v1/control/specialists/$specialistId/restriction', {'restricted': restricted}, method: 'PUT'));
+  }
+
+  static Specialist _specialist(Map<String, dynamic> j) => Specialist(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        linked: (j['linked'] as bool?) ?? false,
+        verified: (j['verified'] as bool?) ?? false,
+        restricted: (j['restricted'] as bool?) ?? false,
+      );
 }

@@ -102,12 +102,12 @@
 | 026 | Специалисты: список | Специалисты | — (directory-вид) | `/control/specialists` | глобального списка нет (только per-partner) | NOT_STARTED | нужен `GET /control/specialists` |
 | 027 | Специалисты: заявки на подключение | Специалисты | ref-121 | `/control/specialists/applications` | нет | BLOCKED | нет backend-очереди заявок специалистов |
 | 028 | Специалисты: профиль | Специалисты | ref-025, ref-142 (дубль-варианты) | `/control/specialists/{id}` | `GET /control/partners/{id}/specialists` | UI_IMPLEMENTED | `ui/specialist_accounts_screen.dart` (частично) |
-| 029 | Специалисты: проверка документов | Специалисты | ref-053, ref-083 (вариант) | `/control/specialists/{id}/verification` | `PUT /control/specialists/{id}/verification` | BLOCKED | backend есть, UI нет |
+| 029 | Специалисты: проверка документов | Специалисты | ref-053, ref-083 (вариант) | `/control/specialists/{id}/verification` | `PUT /control/specialists/{id}/verification` | BACKEND_INTEGRATED | `ui/specialist_accounts_screen.dart` (кнопка верификации в списке команды; модель дополнена `verified`/`restricted`) |
 | 030 | Специалисты: история заказов | Специалисты | ref-070, ref-168 (дубли) | `/control/specialists/{id}/orders` | нет (фильтр по специалисту в control bookings отсутствует) | NOT_STARTED | — |
 | 031 | Специалисты: рейтинг и показатели | Специалисты | ref-179 | `/control/specialists/{id}/rating` | нет control-агрегата | NOT_STARTED | — |
 | 032 | Специалисты: услуги специалиста | Специалисты | ref-172 | `/control/specialists/{id}/services` | нет | NOT_STARTED | — |
 | 033 | Специалисты: привязка аккаунта Pro | Специалисты | ref-112 | `/control/specialists/{id}/link` | `PUT /control/partners/{id}/specialists/{sid}/account` | BACKEND_INTEGRATED | `ui/specialist_accounts_screen.dart`; DEV-пруф #163 |
-| 034 | Специалисты: блокировка и деактивация | Специалисты | ref-078 | `/control/specialists/{id}` (danger zone) | `PUT /control/specialists/{id}/restriction` | BLOCKED | backend (ADR-011) есть, UI нет |
+| 034 | Специалисты: блокировка и деактивация | Специалисты | ref-078 | `/control/specialists/{id}` (danger zone) | `PUT /control/specialists/{id}/restriction` | BACKEND_INTEGRATED | `ui/specialist_accounts_screen.dart` (ограничение — только после подтверждающего диалога; снятие — прямое; ADR-011: поддержка остаётся доступной) |
 | 035 | Специалисты: контроль доступности | Специалисты | нет отдельного | `/control/specialists/{id}/availability` | доступность — Pro self-service (`PUT /pro/availability`) | NOT_STARTED | admin-вид/действие не предусмотрено контрактом |
 | 036 | Заказы: мониторинг | Заказы | ref-062, ref-164 (вариант) | `/control/orders/monitoring` | `GET /control/booking-requests` | NOT_STARTED | есть общий список (037), realtime-вида нет |
 | 037 | Заказы: все заказы | Заказы | ref-164 (список) | `/control/orders` | `GET /control/booking-requests?status=` | BACKEND_INTEGRATED | `ui/orders_screen.dart`, `orders/orders_api.dart` |

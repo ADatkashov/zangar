@@ -3,14 +3,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/partners/partners_api.dart';
 import 'package:zangar_control/ui/onboarding_screen.dart';
+import 'package:zangar_control/ui/specialist_accounts_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 class FakePartners implements PartnersApi {
-  @override
-  Future<List<Partner>> partners() async => [];
+  var partnerItems = <Partner>[];
+  var specialistItems = <Specialist>[];
+  final verificationCalls = <String>[];
+  final restrictionCalls = <String>[];
 
   @override
-  Future<List<Specialist>> specialists(String partnerId) async => [];
+  Future<List<Partner>> partners() async => List.of(partnerItems);
+
+  @override
+  Future<List<Specialist>> specialists(String partnerId) async => List.of(specialistItems);
+
+  @override
+  Future<void> setSpecialistVerified(String specialistId, bool verified) async {
+    verificationCalls.add('$specialistId:$verified');
+    specialistItems = [for (final sp in specialistItems) sp.id == specialistId ? sp.copyWith(verified: verified) : sp];
+  }
+
+  @override
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted) async {
+    restrictionCalls.add('$specialistId:$restricted');
+    specialistItems = [for (final sp in specialistItems) sp.id == specialistId ? sp.copyWith(restricted: restricted) : sp];
+  }
 
   @override
   Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject) =>
@@ -97,4 +115,55 @@ void main() {
     await pump(t, FakePartners(), size: const Size(320, 640), textScale: 2);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('specialist verify and restrict actions call the control endpoints', (t) async {
+    final api = FakePartners()
+      ..partnerItems = [const Partner(id: 'p1', name: 'Мастер ТОО')]
+      ..specialistItems = [const Specialist(id: 's1', name: 'Ерлан', linked: true)];
+    await pumpSpecialists(t, api);
+    await t.tap(find.text('Мастер ТОО'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('verify-s1')), findsOneWidget);
+    expect(find.textContaining('Не проверен'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('verify-s1')));
+    await t.pumpAndSettle();
+    expect(api.verificationCalls, ['s1:true']);
+    expect(find.textContaining('Проверен'), findsWidgets);
+
+    // Restriction requires confirmation; cancelling sends nothing.
+    await t.tap(find.byKey(const Key('restrict-s1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('restrict-confirm')), findsOneWidget);
+    await t.tap(find.text('Отмена'));
+    await t.pumpAndSettle();
+    expect(api.restrictionCalls, isEmpty);
+
+    await t.tap(find.byKey(const Key('restrict-s1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('restrict-confirm')));
+    await t.pumpAndSettle();
+    expect(api.restrictionCalls, ['s1:true']);
+    expect(find.textContaining('Ограничен'), findsOneWidget);
+
+    // Unrestricting is direct.
+    await t.tap(find.byKey(const Key('restrict-s1')));
+    await t.pumpAndSettle();
+    expect(api.restrictionCalls, ['s1:true', 's1:false']);
+  });
+}
+
+Future<void> pumpSpecialists(WidgetTester t, FakePartners api) async {
+  t.view.physicalSize = const Size(800, 1600);
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.localesTestValue = [const Locale('ru')];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(MaterialApp(
+    theme: zangarLightTheme(),
+    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: SpecialistAccountsScreen(api: api),
+  ));
+  await t.pumpAndSettle();
 }
