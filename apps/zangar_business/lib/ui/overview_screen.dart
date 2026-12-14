@@ -420,8 +420,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
   }
 
-  /// Section title + trailing link. Below 360dp the link drops under the title: at 320dp with
-  /// 200% text the row would squeeze the title narrower than its first word (RenderFlex overflow).
+  /// Section title + trailing link. Below 300dp of content width the link drops under the
+  /// title: at 320dp screens with 200% text the row would squeeze the title narrower than
+  /// its first word (RenderFlex overflow). 300 (not 360) keeps the reference row layout on
+  /// regular phones, whose card content is ~347dp at 411dp wide.
   Widget _sectionHeader(BuildContext context, String title, TextStyle? style, String actionLabel, VoidCallback onPressed) {
     final button = TextButton(
       onPressed: onPressed,
@@ -436,7 +438,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 360) {
+        if (constraints.maxWidth < 300) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [Text(title, style: style), button],
@@ -462,12 +464,15 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
             children: [
               Icon(icon, color: _violet, size: 30),
               const SizedBox(height: ZSpace.sm),
-              Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w600),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),
@@ -554,7 +559,11 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
         children: [
           Icon(icon, color: iconColor, size: 22),
           const SizedBox(height: ZSpace.xs),
-          Text(value, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: value.length > 7 ? 14 : null)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, maxLines: 1, softWrap: false, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: value.length > 7 ? 14 : null)),
+          ),
           Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: z.muted)),
         ],
       ),
@@ -637,6 +646,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(width: ZSpace.sm),
                           Expanded(
+                            flex: 3,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -657,6 +667,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(width: ZSpace.sm),
                           Flexible(
+                            flex: 2,
                             child: Align(
                               alignment: Alignment.centerRight,
                               child: ZStatusBadge(kind: kindOf(latest[i].status), label: statusLabel(s, latest[i].status)),
