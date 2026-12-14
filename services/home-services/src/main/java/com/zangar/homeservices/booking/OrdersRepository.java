@@ -47,7 +47,7 @@ class OrdersRepository {
                        CASE WHEN :l = 'ru' THEN o.title ELSE coalesce(CASE WHEN :l = 'kk' THEN o.title_kk ELSE o.title_en END, o.title) END AS title,
                        CASE WHEN :l = 'kk' THEN c.title_kk WHEN :l = 'en' THEN c.title_en ELSE c.title_ru END AS category,
                        coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = o.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), o.image_key) AS image_key,
-                       b.slot_start, o.slot_minutes, b.street, b.apartment, b.price_type, b.price_from, b.currency,
+                       b.slot_start, b.slot_minutes, b.street, b.apartment, b.price_type, b.price_from, b.currency,
                        (SELECT coalesce(sum(e.amount_tenge), 0) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_total,
                        (SELECT count(*) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_count,
                        b.created_at,

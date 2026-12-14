@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -239,6 +240,25 @@ class BookingApiTest extends IntegrationBase {
     }
 
     // ---- partner decision and tenancy ------------------------------------------------------------------------------
+
+    @Test void partnerCalendarKeepsBookedDuration(@Autowired JdbcClient jdbc) throws Exception {
+        String biz = partner();
+        UUID service = offer(biz, "almaty", "Calendar");
+        jdbc.sql("UPDATE service_offer SET slot_minutes = 30 WHERE id = :id").param("id", service).update();
+        String id = body(book("c-" + uid(), "key-" + uid(), service, slot(9, 9), 201)).get("id").asString();
+        String url = "/api/v1/partner/booking-requests";
+        mvc.perform(post(url + "/" + id + "/confirm").with(as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slotMinutes").value(30));
+        // Simulate a later catalog revision independently of the active-booking schedule lock.
+        jdbc.sql("UPDATE service_offer SET slot_minutes = 90 WHERE id = :id").param("id", service).update();
+        // 10:00 belongs to the booked 30-minute grid, not the edited 90-minute grid.
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business"))
+                .contentType("application/json").content("{\"slot\":\"" + slot(9, 10) + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slotMinutes").value(30));
+        mvc.perform(get(url).with(as(biz, "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].slotMinutes").value(30));
+    }
 
     @Test void partnerConfirmsOrDeclinesOnlyPendingRequestsOfItsOwnTenant() throws Exception {
         String bizA = partner(), bizB = partner();
