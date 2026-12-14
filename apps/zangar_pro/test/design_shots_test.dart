@@ -2,6 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/ui/job_screen.dart';
+import 'package:zangar_pro/ui/estimate_editor_screen.dart';
+import 'package:zangar_pro/ui/reviews_screen.dart';
+import 'package:zangar_pro/ui/disputes_screen.dart';
+import 'package:zangar_pro/ui/support_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 
 import 'support/shot.dart';
@@ -88,5 +93,52 @@ void main() {
     await captureScreen(t, 'pro10', shell(api));
     await captureScreen(t, 'pro10_dark', shell(api), mode: ThemeMode.dark);
     await captureScreen(t, 'pro10_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
+  });
+
+  ui.FakeApi tripApi() {
+    final now = DateTime.now();
+    DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
+    return ui.FakeApi([
+      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.inProgress, id: 'b', slot: at(10), title: 'Ремонт стиральной машины'),
+      ui.job(JobStatus.enRoute, id: 'c', slot: at(16), title: 'Прочистка канализации'),
+      ui.job(JobStatus.completed, id: 'd', slot: at(8), title: 'Замена розетки'),
+    ]);
+  }
+
+  Future<void> tab(WidgetTester t, String key) async {
+    await t.tap(find.byKey(Key(key)));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('capture tabs', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    await captureScreen(t, 'pro16', shell(api), settle: (t) async {
+      await t.pumpAndSettle();
+      await tab(t, 'tab-orders');
+    });
+    await captureScreen(t, 'pro56', shell(api), settle: (t) async {
+      await t.pumpAndSettle();
+      await tab(t, 'tab-schedule');
+    });
+    await captureScreen(t, 'pro66', shell(api), settle: (t) async {
+      await t.pumpAndSettle();
+      await tab(t, 'tab-profile');
+    });
+  });
+
+  testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    await captureScreen(t, 'pro21', JobScreen(job: api.jobs[0], api: api));
+    await captureScreen(t, 'pro33', JobScreen(job: api.jobs[1], api: api));
+    await captureScreen(t, 'pro29', JobScreen(job: api.jobs[2], api: api));
+    await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Замена смесителя'));
+  });
+
+  testWidgets('capture lists', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    await captureScreen(t, 'pro61', ReviewsScreen(api: api));
+    await captureScreen(t, 'pro64', DisputesScreen(api: api));
+    await captureScreen(t, 'pro76', SupportScreen(api: api));
   });
 }

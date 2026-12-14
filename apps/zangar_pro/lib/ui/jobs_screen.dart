@@ -5,7 +5,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'job_card.dart';
 import 'job_screen.dart';
+import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 
@@ -98,6 +100,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _autoTimer?.cancel();
+    _search.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -169,7 +172,10 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       isScrollControlled: true,
       builder: (_) => _FilterSheet(initial: _filter),
     );
-    if (result != null && mounted) setState(() => _filter = result);
+    if (result != null && mounted) {
+      _search.text = result.query;
+      setState(() => _filter = result);
+    }
   }
 
   bool _inSeg(Job j) => switch (_seg) {
@@ -204,39 +210,22 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         .length;
   }
 
+  late final TextEditingController _search = TextEditingController();
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final header = <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              0,
-            ),
+            padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     s['tabOrders'],
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                IconButton(
-                  key: const Key('jobs-filter'),
-                  tooltip: s['filterTitle'],
-                  onPressed: _openFilter,
-                  icon: Icon(
-                    _filter.isActive
-                        ? Icons.filter_alt
-                        : Icons.filter_alt_outlined,
-                    color: _filter.isActive
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
+                    style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
                   ),
                 ),
                 IconButton(
@@ -255,35 +244,84 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.sm),
+          const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   for (final seg in _Seg.values) ...[
-                    ChoiceChip(
-                      selectedColor: ZangarColors.of(context).primaryContainer,
-                      label: Text(
-                        '${segLabel(s, seg)} ${_count(seg)}',
-                        key: Key('seg-${seg.name}'),
-                      ),
+                    _SegChip(
+                      label: segLabel(s, seg),
+                      labelKey: Key('seg-${seg.name}'),
+                      count: _count(seg),
                       selected: _seg == seg,
-                      onSelected: _loading && _jobs == null
-                          ? null
-                          : (_) => setState(() => _seg = seg),
+                      onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
                     ),
-                    const SizedBox(width: ZSpace.xs),
+                    const SizedBox(width: 6),
                   ],
                 ],
               ),
             ),
           ),
-          Expanded(child: _body(s)),
-        ],
-      ),
-    );
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: z.card,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
+                    ),
+                    child: TextField(
+                      key: const Key('jobs-search'),
+                      controller: _search,
+                      onChanged: (v) => setState(() => _filter = _Filter(query: v, period: _filter.period)),
+                      textInputAction: TextInputAction.search,
+                      style: const TextStyle(fontSize: 16),
+                      decoration: InputDecoration(
+                        hintText: s['searchHintLong'],
+                        hintStyle: TextStyle(fontSize: 16, color: z.muted),
+                        prefixIcon: Icon(Icons.search, size: 26, color: z.ink),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Material(
+                  color: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6),
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    key: const Key('jobs-filter'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _openFilter,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Tooltip(
+                        message: s['filterTitle'],
+                        child: Icon(Icons.tune, size: 26, color: z.primary),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+    ];
+    return Scaffold(backgroundColor: Colors.transparent, body: _body(s, header));
   }
 
   String segLabel(Strings s, _Seg seg) => switch (seg) {
@@ -293,11 +331,17 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     _Seg.history => s['segHistory'],
   };
 
-  Widget _body(Strings s) {
+  /// Header (title, segments, search) scrolls with the content so 320dp / 200% text never starves the list.
+  Widget _state(List<Widget> header, Widget state) => ListView(
+    children: [...header, SizedBox(height: 420, child: state)],
+  );
+
+  Widget _body(Strings s, List<Widget> header) {
     if (_loading && _jobs == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
+          ...header,
           for (var i = 0; i < 3; i++)
             const Padding(
               padding: EdgeInsets.only(bottom: ZSpace.md),
@@ -309,42 +353,42 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     final e = _error;
     if (e != null && _jobs == null) {
       if (e is JobsApiException && e.offline) {
-        return ZOfflineState(
+        return _state(header, ZOfflineState(
           key: const Key('jobs-offline'),
           title: s['offlineTitle'],
           message: s['offlineBody'],
           retryLabel: s['retry'],
           onRetry: _load,
-        );
+        ));
       }
       if (e is JobsApiException && e.deactivated) {
-        return ZStateView(
+        return _state(header, ZStateView(
           key: const Key('deactivated'),
           icon: Icons.lock_outline,
           title: s['deactivatedTitle'],
           message: s['deactivatedBody'],
-        );
+        ));
       }
       if (e is JobsApiException && e.notLinked) {
-        return ZStateView(
+        return _state(header, ZStateView(
           key: const Key('not-linked'),
           icon: Icons.link_off,
           title: s['waitingLinkTitle'],
           message: s['waitingLinkBody'],
           actionLabel: s['checkAgain'],
           onAction: _load,
-        );
+        ));
       }
       if (e is JobsApiException && e.restricted) {
-        return RestrictedState(api: widget.api, onRetry: _load);
+        return _state(header, RestrictedState(api: widget.api, onRetry: _load));
       }
-      return ZErrorState(
+      return _state(header, ZErrorState(
         key: const Key('jobs-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],
         retryLabel: s['retry'],
         onRetry: _load,
-      );
+      ));
     }
     final jobs =
         (_jobs ?? const <Job>[])
@@ -368,7 +412,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               _Seg.active => (s['activeEmptyTitle'], s['activeEmptyBody']),
               _Seg.history => (s['historyEmptyTitle'], s['historyEmptyBody']),
             };
-      return ZEmptyState(
+      return _state(header, ZEmptyState(
         key: const Key('jobs-empty'),
         title: title,
         message: body,
@@ -376,49 +420,22 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         onAction: _filter.isActive
             ? () => setState(() => _filter = const _Filter())
             : _load,
-      );
+      ));
     }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: jobs.length,
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
+        padding: const EdgeInsets.only(bottom: 16),
+        itemCount: jobs.length + 1,
+        separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 12),
         itemBuilder: (context, i) {
-          final j = jobs[i];
-          return ZCard(
-            key: Key('job-${j.id}'),
-            onTap: () => _open(j),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: ZSpace.sm,
-                  runSpacing: ZSpace.xs,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      j.serviceTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    ZStatusBadge(
-                      kind: kindOf(j.status),
-                      label: statusLabel(s, j.status),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.sm),
-                _JobListFact(
-                  icon: Icons.schedule,
-                  value: formatWhen(s.lang, j.slot),
-                ),
-                const SizedBox(height: ZSpace.xs),
-                _JobListFact(
-                  icon: Icons.location_on_outlined,
-                  value: j.address,
-                ),
-              ],
+          if (i == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header);
+          final j = jobs[i - 1];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: KeyedSubtree(
+              key: Key('job-${j.id}'),
+              child: ProJobCard(job: j, statusLabel: statusLabel(s, j.status), onTap: () => _open(j)),
             ),
           );
         },
@@ -427,24 +444,55 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   }
 }
 
-class _JobListFact extends StatelessWidget {
-  const _JobListFact({required this.icon, required this.value});
-
-  final IconData icon;
-  final String value;
+/// Segment chip with a count capsule (refs 16-19): selected = deep emerald, white text.
+class _SegChip extends StatelessWidget {
+  const _SegChip({required this.label, required this.labelKey, required this.count, required this.selected, required this.onTap});
+  final String label;
+  final Key labelKey;
+  final int count;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = ZangarColors.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: colors.primary),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(
-          child: Text(value, style: TextStyle(color: colors.muted)),
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = selected ? Colors.white : z.ink;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? const Color(0xFF07784F) : z.card,
+        shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : z.outline.withValues(alpha: 0.6))),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label, key: labelKey, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: fg)),
+                  const SizedBox(width: 8),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? Colors.white.withValues(alpha: 0.28) : (dark ? const Color(0xFF2A2D36) : const Color(0xFFEFEDEA)),
+                      shape: count < 100 ? BoxShape.circle : BoxShape.rectangle,
+                      borderRadius: count < 100 ? null : BorderRadius.circular(13),
+                    ),
+                    child: Text('$count', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 }

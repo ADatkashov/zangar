@@ -483,7 +483,8 @@ void main() {
       final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
       final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
       expect(newY, lessThan(doneY));
-      expect(find.text('9 дек, 09:00'), findsOneWidget);
+      expect(find.text('9 дек'), findsOneWidget);
+      expect(find.text('09:00'), findsNWidgets(2));
     },
   );
 
