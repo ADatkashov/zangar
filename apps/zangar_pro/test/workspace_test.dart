@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
+import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
@@ -42,6 +43,31 @@ Future<void> pumpScreen(
 }
 
 void main() {
+  testWidgets('availability: unavailable home block, settings screen saves only on Сохранить', (t) async {
+    final api = FakeApi([]);
+    await pumpScreen(t, api, DashboardScreen(api: api));
+    await t.tap(find.byKey(const Key('availability-switch')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('unavailable-block')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('become-available')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('become-available')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('unavailable-block')), findsNothing);
+    api.calls.clear();
+    await t.tap(find.byKey(const Key('availability-open')));
+    await t.pumpAndSettle();
+    expect(find.byType(AvailabilityScreen), findsOneWidget);
+    await t.tap(find.byKey(const Key('availability-screen-switch')));
+    await t.pumpAndSettle();
+    expect(api.calls, isEmpty); // local until saved
+    await t.tap(find.byKey(const Key('availability-save')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('availability:false'));
+    expect(find.byType(AvailabilityScreen), findsNothing);
+    expect(find.byKey(const Key('unavailable-block')), findsOneWidget);
+  });
+
   testWidgets(
     'dashboard: greeting, today summary, next job and availability toggle hits the server',
     (t) async {

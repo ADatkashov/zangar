@@ -12,7 +12,9 @@ class AvailabilityCard extends StatefulWidget {
     required this.api,
     required this.initialAvailable,
     required this.onChanged,
+    this.onOpenSettings,
   });
+  final VoidCallback? onOpenSettings;
   final JobsApi api;
   final bool initialAvailable;
   final ValueChanged<ProMe> onChanged;
@@ -116,7 +118,10 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Column(
+                  child: InkWell(
+                    key: const Key('availability-open'),
+                    onTap: widget.onOpenSettings,
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -138,6 +143,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
                 const SizedBox(width: 8),
