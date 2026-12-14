@@ -47,6 +47,21 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Unit and widget tests (real shared SDK, fake browser/network)
         run: flutter test --reporter expanded
+      - name: Capture Client design screens with synthetic data
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'client-design')
+        run: |
+          export ZANGAR_FONTS="$(dirname "$(command -v flutter)")/cache/artifacts/material_fonts"
+          export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
+          export ZANGAR_SHOTS="$RUNNER_TEMP/client-shots"
+          flutter test --no-pub test/design_shots_test.dart --plain-name P1 -r expanded
+          git rev-parse HEAD > "$ZANGAR_SHOTS/source.txt"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'client-design')
+        with:
+          name: client-design-P1
+          path: ${{ runner.temp }}/client-shots
+          retention-days: 30
+          if-no-files-found: error
       - name: The app must not ship secrets, WebViews or insecure storage
         run: |
           ! grep -rnE 'client_secret|clientSecret' lib pubspec.yaml

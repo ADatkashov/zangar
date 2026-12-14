@@ -83,37 +83,39 @@ class _HomeShellState extends State<HomeShell> {
         if (!didPop && _tab == 1) _go(_beforeCatalog);
       },
       child: Scaffold(
-        backgroundColor: _tab <= 1 ? ZHomeColors.of(context).page : null,
-        body: SafeArea(
-          child: IndexedStack(
-            index: _tab,
-            children: [
-              SuperHome(
+        backgroundColor: ZHomeColors.of(context).page,
+        // Each tab owns its top inset (the profile wash runs under the status bar); the nav bar owns the bottom one.
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            SafeArea(
+              bottom: false,
+              child: SuperHome(
                 active: _tab == 0,
                 onOpenOrders: () => _go(2),
                 onOpenCatalog: _openCatalog,
               ),
-              if (_catalogOpened)
-                ListenableBuilder(
+            ),
+            if (_catalogOpened)
+              SafeArea(
+                bottom: false,
+                child: ListenableBuilder(
                   listenable: home,
                   builder: (context, _) => CatalogTab(
-                    repository: api is CatalogRepository
-                        ? api as CatalogRepository
-                        : null,
+                    repository: api is CatalogRepository ? api as CatalogRepository : null,
                     city: home.data?.city.slug,
                     onBack: () => _go(_beforeCatalog),
                     home: home,
                     request: _request,
-                    onOpenService: (id, city) =>
-                        openServiceDetails(context, id, city: city),
+                    onOpenService: (id, city) => openServiceDetails(context, id, city: city),
                   ),
-                )
-              else
-                const SizedBox.shrink(),
-              OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog()),
-              ProfileTab(controller: widget.controller),
-            ],
-          ),
+                ),
+              )
+            else
+              const SizedBox.shrink(),
+            SafeArea(bottom: false, child: OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog())),
+            ProfileTab(controller: widget.controller, onOpenOrders: () => _go(2)),
+          ],
         ),
         bottomNavigationBar: ZHomeNavBar(
           wrapLabels: _tab == 1,
@@ -128,14 +130,14 @@ class _HomeShellState extends State<HomeShell> {
             ),
             ZHomeNavItem(
               key: const Key('tab-catalog'),
-              icon: Icons.grid_view_rounded,
+              icon: Icons.grid_view_outlined,
               activeIcon: Icons.grid_view_rounded,
               label: s['tabCatalog'],
             ),
             ZHomeNavItem(
               key: const Key('tab-requests'),
-              icon: Icons.receipt_long_outlined,
-              activeIcon: Icons.receipt_long_rounded,
+              icon: Icons.event_available_outlined,
+              activeIcon: Icons.event_available_rounded,
               label: s['tabRequests'],
             ),
             ZHomeNavItem(

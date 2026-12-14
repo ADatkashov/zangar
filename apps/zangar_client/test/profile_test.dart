@@ -50,6 +50,30 @@ void main() {
     expect(p.displayName, isNull);
   });
 
+  test('sign-out invalidates pending reads and permits the next account to load immediately', () async {
+    final server = FakeProfileServer()..name = 'Previous';
+    final profile = UserProfile(remote: server);
+    final first = profile.load();
+    profile.clear();
+    expect(profile.loading, isFalse);
+    final names = <String?>[];
+    profile.addListener(() => names.add(profile.displayName));
+    server.name = 'Current';
+    await profile.load();
+    await first;
+    expect(names, isNot(contains('Previous')));
+    expect(profile.displayName, 'Current');
+  });
+
+  test('a late save cannot repopulate a signed-out profile', () async {
+    final profile = UserProfile(remote: FakeProfileServer());
+    final pending = profile.save('Previous');
+    profile.clear();
+    expect(await pending, isFalse);
+    expect(profile.displayName, isNull);
+    expect(profile.needsCompletion, isFalse);
+  });
+
   test('HttpBackend speaks the documented wire format', () async {
     final seen = <String>[];
     Future<http.Response> send(http.BaseRequest Function() build) async {

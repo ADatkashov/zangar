@@ -84,7 +84,8 @@ class ZHomeScale extends InheritedWidget {
   static const referenceWidth = 887.0;
   static const baselineDp = 393.0;
 
-  static double unitFor(double width) => (width / baselineDp).clamp(0.82, 1.3) * baselineDp / referenceWidth;
+  /// [density] (default 1, unchanged for existing callers) rescales a screen whose values were tuned against a denser/larger mock-up.
+  static double unitFor(double width, {double density = 1}) => (width / baselineDp).clamp(0.82, 1.3) * baselineDp / referenceWidth * density;
 
   static ZHomeScale of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ZHomeScale>() ?? ZHomeScale(unit: baselineDp / referenceWidth, child: const SizedBox());
 

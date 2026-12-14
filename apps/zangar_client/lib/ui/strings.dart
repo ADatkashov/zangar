@@ -9,6 +9,7 @@ import '../orders/strings_orders.dart';
 import '../service_details/strings_details.dart';
 import '../shell/strings_shell.dart';
 import 'strings_booking.dart';
+import 'strings_design.dart';
 
 /// Minimal localization for the auth slice (RU default, KK, EN). Wake-up texts come from the SDK's ColdStartMessages.
 class Strings {
@@ -239,7 +240,7 @@ class Strings {
 
   String operator [](String key) {
     final l = _t.containsKey(lang) ? lang : 'ru';
-    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? _t['en']![key]!;
+    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? _t['en']![key]!;
   }
 
   /// Locale code for the SDK's wake-up texts (unknown languages fall back to Russian here, not to the SDK's English).

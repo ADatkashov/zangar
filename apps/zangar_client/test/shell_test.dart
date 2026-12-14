@@ -4,7 +4,6 @@ import 'package:zangar_client/auth/auth_controller.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/address_book.dart';
 import 'package:zangar_client/shell/app_settings.dart';
-import 'package:zangar_client/shell/profile_tab.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
@@ -120,6 +119,17 @@ void main() {
       await t.tap(find.byKey(const Key('details-back')));
       await pause(t);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
+    });
+
+    testWidgets('profile orders shortcut switches to the existing orders tab', (t) async {
+      final orders = FakeOrdersApi([FakeOrder('current', status: BookingStatus.inProgress)]);
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, orders: orders);
+      await tapTab(t, 'tab-profile');
+      await t.ensureVisible(find.byKey(const Key('menu-orders')));
+      await tapTab(t, 'menu-orders');
+      expect(find.byKey(const Key('order-card-current')), findsOneWidget);
+      await tapTab(t, 'tab-profile');
+      expect(find.byKey(const Key('menu-orders')), findsOneWidget);
     });
 
     testWidgets('orders use server statuses to show active, completed and cancelled orders', (t) async {
@@ -258,7 +268,9 @@ void main() {
       }
       await tapTab(t, 'tab-profile');
       for (final menu in ['menu-addresses', 'menu-settings', 'menu-support']) {
-        await t.scrollUntilVisible(find.byKey(Key(menu)), 80, scrollable: find.descendant(of: find.byType(ProfileTab), matching: find.byType(Scrollable)).first);
+        t.state<ScrollableState>(find.descendant(of: find.byKey(const Key('profile-list')), matching: find.byType(Scrollable)).first).position.jumpTo(0);
+        await t.pump();
+        if (menu != 'menu-settings') await t.scrollUntilVisible(find.byKey(Key(menu)), 80, scrollable: find.descendant(of: find.byKey(const Key('profile-list')), matching: find.byType(Scrollable)).first);
         await t.ensureVisible(find.byKey(Key(menu)));
         await t.pumpAndSettle();
         await t.tap(find.byKey(Key(menu)));

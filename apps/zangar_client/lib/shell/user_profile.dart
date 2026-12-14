@@ -22,6 +22,8 @@ class UserProfile extends ChangeNotifier {
   bool _loading = false;
   bool _failed = false;
   bool _loaded = false;
+  // An outstanding request belongs only to the session that started it.
+  int _session = 0;
 
   String? get displayName => _name;
   String? get surname => _surname;
@@ -39,19 +41,23 @@ class UserProfile extends ChangeNotifier {
   Future<void> load() async {
     final remote = _remote;
     if (remote == null || _loading) return;
+    final session = _session;
     _loading = true;
     notifyListeners();
     try {
       final name = await remote.getName();
+      if (session != _session) return;
       _name = name.displayName;
       _surname = name.surname;
       _loaded = true;
       _failed = false;
     } on Object {
-      _failed = true;
+      if (session == _session) _failed = true;
     } finally {
-      _loading = false;
-      notifyListeners();
+      if (session == _session) {
+        _loading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -68,7 +74,9 @@ class UserProfile extends ChangeNotifier {
         _name = clean;
         if (cleanSurname != null && cleanSurname.isNotEmpty) _surname = cleanSurname;
       } else {
+        final session = _session;
         final saved = await remote.putName(clean, cleanSurname);
+        if (session != _session) return false;
         _name = saved.displayName;
         _surname = saved.surname;
       }
@@ -80,6 +88,8 @@ class UserProfile extends ChangeNotifier {
   }
 
   void clear() {
+    _session++;
+    _loading = false;
     _name = null;
     _surname = null;
     _loaded = false;

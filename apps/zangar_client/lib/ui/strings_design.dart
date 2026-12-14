@@ -1,0 +1,40 @@
+/// RU/KK/EN copy added by the pixel-perfect design audit (profile hub, refs 08/34 and later screens).
+/// KK texts are written by the team and are NOT yet reviewed by a native speaker.
+const designStrings = <String, Map<String, String>>{
+  'ru': {
+    'orNumberShort': '№ {n}',
+    'profThemeRow': 'Тема оформления',
+    'profLogoutRow': 'Выйти из аккаунта',
+    'profNotifications': 'Уведомления',
+    'profSettings': 'Настройки',
+    'profEditName': 'Изменить имя',
+    'langName': 'Русский',
+    'themeNameLight': 'Светлая',
+    'themeNameDark': 'Тёмная',
+    'themeNameSystem': 'Системная',
+  },
+  'kk': {
+    'orNumberShort': '№ {n}',
+    'profThemeRow': 'Безендіру тақырыбы',
+    'profLogoutRow': 'Аккаунттан шығу',
+    'profNotifications': 'Хабарландырулар',
+    'profSettings': 'Баптаулар',
+    'profEditName': 'Атын өзгерту',
+    'langName': 'Қазақша',
+    'themeNameLight': 'Ашық',
+    'themeNameDark': 'Қараңғы',
+    'themeNameSystem': 'Жүйелік',
+  },
+  'en': {
+    'orNumberShort': 'No. {n}',
+    'profThemeRow': 'Appearance',
+    'profLogoutRow': 'Sign out',
+    'profNotifications': 'Notifications',
+    'profSettings': 'Settings',
+    'profEditName': 'Edit name',
+    'langName': 'English',
+    'themeNameLight': 'Light',
+    'themeNameDark': 'Dark',
+    'themeNameSystem': 'System',
+  },
+};

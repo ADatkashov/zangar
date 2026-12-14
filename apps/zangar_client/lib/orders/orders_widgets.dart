@@ -255,7 +255,7 @@ class OrderCardView extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: u(16), runSpacing: u(8), children: [
-                    Text(s['orNumber'].replaceAll('{n}', o.orderNumber), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink)),
+                    Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.hint)),
                     OrderStatusBadge(status: o.status),
                   ]),
                 ),
@@ -263,7 +263,7 @@ class OrderCardView extends StatelessWidget {
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(u(26)),
-                    child: SizedBox(width: u(170), height: u(170), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.home_repair_service_outlined, color: c.icon, size: u(60)))),
+                    child: SizedBox(width: u(170), height: u(200), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.home_repair_service_outlined, color: c.icon, size: u(60)))),
                   ),
                   SizedBox(width: u(26)),
                   Expanded(
@@ -390,36 +390,35 @@ class HelpCard extends StatelessWidget {
     final c = ZHomeColors.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(u(40), u(10), u(40), u(30)),
-      child: Container(
-        key: const Key('orders-help'),
-        padding: EdgeInsets.all(u(30)),
-        decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(36))),
-        child: Row(children: [
-          Container(width: u(88), height: u(88), decoration: BoxDecoration(color: c.card, shape: BoxShape.circle), child: Icon(Icons.support_agent_rounded, color: c.accent, size: u(48))),
-          SizedBox(width: u(24)),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['orHelpTitle'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
-              SizedBox(height: u(4)),
-              Text(s['orHelpSub'], style: zHomeText(size: u(24), color: c.hint, height: 1.3)),
-            ]),
-          ),
-          SizedBox(width: u(16)),
-          Semantics(
-            button: true,
-            label: s['orHelpButton'],
-            excludeSemantics: true,
-            child: GestureDetector(
-              key: const Key('orders-help-button'),
-              onTap: onTap,
-              child: Container(
-                constraints: BoxConstraints(minWidth: u(88), minHeight: u(88)),
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: ordersGradient)),
-                child: Icon(Icons.chevron_right_rounded, color: Colors.white, size: u(52)),
-              ),
+      child: Semantics(
+        button: true,
+        label: s['orHelpButton'],
+        child: Material(
+          color: c.accentSoft,
+          borderRadius: BorderRadius.circular(u(36)),
+          child: InkWell(
+            key: const Key('orders-help-button'),
+            borderRadius: BorderRadius.circular(u(36)),
+            onTap: onTap,
+            child: Padding(
+              key: const Key('orders-help'),
+              padding: EdgeInsets.symmetric(horizontal: u(34), vertical: u(30)),
+              child: Row(children: [
+                Icon(Icons.headset_mic_outlined, color: c.accent, size: u(60)),
+                SizedBox(width: u(26)),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s['orHelpTitle'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
+                    SizedBox(height: u(4)),
+                    Text(s['orHelpSub'], style: zHomeText(size: u(24), color: c.hint, height: 1.3)),
+                  ]),
+                ),
+                SizedBox(width: u(16)),
+                Icon(Icons.chevron_right_rounded, color: c.ink, size: u(48)),
+              ]),
             ),
           ),
-        ]),
+        ),
       ),
     );
   }

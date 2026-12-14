@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart' show ZHomeColors;
 
 import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
@@ -9,19 +10,24 @@ import '../payments/payment_methods_screen.dart';
 import '../security/security_api.dart';
 import '../security/security_screen.dart';
 import '../payments/payments_api.dart';
+import '../ui/ref_widgets.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
 import 'addresses_screen.dart';
 import 'guest_profile.dart';
 import 'scope.dart';
+import 'notifications_screen.dart';
 import 'settings_screen.dart';
 import 'support_screen.dart';
 import 'user_profile.dart';
 
 /// Account hub: addresses, settings, support, sign-out. Shows no tokens and no personal data.
 class ProfileTab extends StatefulWidget {
-  const ProfileTab({super.key, required this.controller});
+  const ProfileTab({super.key, required this.controller, this.onOpenOrders});
   final AuthController controller;
+
+  /// Switches the shell to the orders tab (the "My orders" row).
+  final VoidCallback? onOpenOrders;
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
@@ -78,8 +84,6 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = controller;
-    final theme = Theme.of(context);
-    final z = ZangarColors.of(context);
     final t = c.lastRefreshOk;
     final hh = t == null ? '' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     return ListenableBuilder(
@@ -87,93 +91,197 @@ class _ProfileTabState extends State<ProfileTab> {
       // Guest Mode: signed-out (or expired) users get the invitation profile, never a forced sign-in form.
       builder: (context, _) => c.phase != SignInPhase.signedIn
           ? GuestProfileScreen(controller: c)
-          : ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          Text(s['profile'], style: theme.textTheme.headlineSmall),
-          const SizedBox(height: ZSpace.md),
-          ListenableBuilder(
-            listenable: ShellScope.of(context).profile,
-            builder: (context, _) {
-              final profile = ShellScope.of(context).profile;
-              final name = profile.fullName;
-              if (!_autoOpened && profile.needsCompletion) {
-                // First signed-in visit without a name: offer the completion form once (post-login registration).
-                _autoOpened = true;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) _editName(context, profile);
-                });
-              }
-              return ZCard(
-                key: const Key('profile-card'),
-                onTap: () => _editName(context, profile),
-                child: Row(children: [
-                  CircleAvatar(radius: 26, backgroundColor: z.primaryContainer, child: Icon(Icons.person, color: z.onPrimaryContainer)),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name ?? s['profileNameAdd'], key: const Key('signed-in'), style: theme.textTheme.titleLarge),
-                      Text(name == null ? s['profileNamePrompt'] : s['signedInTitle'], style: theme.textTheme.bodyMedium?.copyWith(color: z.muted)),
+          : RefBackdrop(
+              child: SafeArea(
+                bottom: false,
+                child: ListView(
+                  key: const Key('profile-list'),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    _ProfileTitleBar(onSettings: () => _push(context, SettingsScreen(controller: c))),
+                    const SizedBox(height: 12),
+                    ListenableBuilder(
+                      listenable: ShellScope.of(context).profile,
+                      builder: (context, _) {
+                        final profile = ShellScope.of(context).profile;
+                        if (!_autoOpened && profile.needsCompletion) {
+                          // First signed-in visit without a name: offer the completion form once (post-login registration).
+                          _autoOpened = true;
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!context.mounted || c.phase != SignInPhase.signedIn || !profile.needsCompletion) return;
+                            _editName(context, profile);
+                          });
+                        }
+                        return _IdentityRow(name: profile.fullName, onTap: () => _editName(context, profile));
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Expanded(child: _QuickTile(key: const Key('menu-favorites'), icon: Icons.favorite_border_rounded, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context))))),
+                      const SizedBox(width: 10),
+                      Expanded(child: _QuickTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen()))),
+                      const SizedBox(width: 10),
+                      Expanded(child: _QuickTile(key: const Key('menu-payments'), icon: Icons.credit_card_rounded, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context))))),
                     ]),
-                  ),
-                  Icon(Icons.edit_outlined, color: z.muted),
-                ]),
-              );
-            },
+                    const SizedBox(height: 14),
+                    ListenableBuilder(
+                      listenable: ShellScope.of(context).settings,
+                      builder: (context, _) {
+                        final settings = ShellScope.of(context).settings;
+                        return RefGroup(rows: [
+                          if (widget.onOpenOrders != null) RefRow(key: const Key('menu-orders'), icon: Icons.checklist_rounded, label: s['orTitle'], onTap: widget.onOpenOrders!),
+                          RefRow(key: const Key('menu-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
+                          RefRow(
+                            key: const Key('menu-security'),
+                            icon: Icons.verified_user_outlined,
+                            label: s['secTitle'],
+                            onTap: () {
+                              final api = CheckoutScope.of(context).api;
+                              final securityApi = api is SecurityApi ? api as SecurityApi : const NotConnectedSecurityApi();
+                              _push(context, SecurityScreen(api: securityApi));
+                            },
+                          ),
+                          RefRow(key: const Key('menu-language'), icon: Icons.language_rounded, label: s['language'], value: s['langName'], onTap: () => _push(context, SettingsScreen(controller: c))),
+                          RefRow(
+                            key: const Key('menu-theme'),
+                            icon: Icons.dark_mode_outlined,
+                            label: s['profThemeRow'],
+                            value: switch (settings.themeMode) {
+                              ThemeMode.light => s['themeNameLight'],
+                              ThemeMode.dark => s['themeNameDark'],
+                              ThemeMode.system => s['themeNameSystem'],
+                            },
+                            onTap: () => _push(context, SettingsScreen(controller: c)),
+                          ),
+                        ]);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    RefGroup(rows: [RefRow(key: const Key('logout'), icon: Icons.logout_rounded, label: s['profLogoutRow'], danger: true, chevron: false, onTap: () => _logout(context))]),
+                    const SizedBox(height: 12),
+                    if (t != null) Center(child: Text('${s['refreshedAt']} $hh', key: const Key('refreshed'), style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint))),
+                    if (c.refreshFailed) Center(child: Text(s['refreshFailed'], key: const Key('refresh-failed'), style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint))),
+                    Center(
+                      child: TextButton(
+                        key: const Key('refresh'),
+                        onPressed: c.refreshing ? null : c.refreshNow,
+                        child: Text(c.refreshing ? s['refreshing'] : s['refresh'], style: refText(context, size: 13, weight: FontWeight.w700, color: ZHomeColors.of(context).accent)),
+                      ),
+                    ),
+                    if (AppConfig.environmentLabel.isNotEmpty)
+                      Center(child: Text('${s['env']}: ${AppConfig.environmentLabel}', style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint))),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+/// "Профиль" title with the notification bell (real unread count) and the settings gear.
+class _ProfileTitleBar extends StatelessWidget {
+  const _ProfileTitleBar({required this.onSettings});
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = ZHomeColors.of(context);
+    final scope = ShellScope.of(context);
+    return Row(children: [
+      Expanded(child: Semantics(header: true, child: Text(s['profile'], style: refText(context, size: 21, weight: FontWeight.w800, height: 1.2)))),
+      ListenableBuilder(
+        listenable: scope.notifications,
+        builder: (context, _) => IconButton(
+          key: const Key('profile-bell'),
+          tooltip: s['notifications'],
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
+          icon: Stack(clipBehavior: Clip.none, children: [
+            Icon(Icons.notifications_none_rounded, size: 24, color: c.ink),
+            if (scope.notifications.unread > 0) Positioned(right: 1, top: 0, child: Container(width: 9, height: 9, decoration: BoxDecoration(color: c.badge, shape: BoxShape.circle))),
+          ]),
+        ),
+      ),
+      IconButton(key: const Key('menu-settings'), tooltip: s['settings'], onPressed: onSettings, icon: Icon(Icons.settings_outlined, size: 24, color: c.ink)),
+    ]);
+  }
+}
+
+class _IdentityRow extends StatelessWidget {
+  const _IdentityRow({required this.name, required this.onTap});
+  final String? name;
+  final VoidCallback onTap;
+
+  String get _initials {
+    final parts = (name ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = ZHomeColors.of(context);
+    return InkWell(
+      key: const Key('profile-card'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Stack(clipBehavior: Clip.none, children: [
+            Container(
+              width: 72,
+              height: 72,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8B6CFF), Color(0xFF4A22E0)])),
+              child: _initials.isEmpty ? const Icon(Icons.person_rounded, size: 36, color: Colors.white) : Text(_initials, style: refText(context, size: 26, weight: FontWeight.w800, color: Colors.white)),
+            ),
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.card, width: 2)),
+                child: const Icon(Icons.edit_rounded, size: 12, color: Colors.white),
+              ),
+            ),
+          ]),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name == null || name!.isEmpty ? s['profileNameAdd'] : name!, key: const Key('signed-in'), maxLines: 2, overflow: TextOverflow.ellipsis, style: refText(context, size: 18, weight: FontWeight.w800, height: 1.2)),
+              const SizedBox(height: 2),
+              Text(name == null || name!.isEmpty ? s['profileNamePrompt'] : s['signedInTitle'], style: refText(context, size: 12, weight: FontWeight.w500, color: c.hint)),
+            ]),
           ),
-          const SizedBox(height: ZSpace.md),
-          _MenuTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['addresses'], onTap: () => _push(context, const AddressesScreen())),
-          _MenuTile(key: const Key('menu-payments'), icon: Icons.payments_outlined, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context)))),
-          _MenuTile(key: const Key('menu-favorites'), icon: Icons.favorite_border, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context)))),
-          _MenuTile(key: const Key('menu-security'), icon: Icons.shield_outlined, label: s['secTitle'], onTap: () {
-            final api = CheckoutScope.of(context).api;
-            final securityApi = api is SecurityApi ? api as SecurityApi : const NotConnectedSecurityApi();
-            _push(context, SecurityScreen(api: securityApi));
-          }),
-          _MenuTile(key: const Key('menu-settings'), icon: Icons.settings_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: c))),
-          _MenuTile(key: const Key('menu-support'), icon: Icons.support_agent_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
-          const SizedBox(height: ZSpace.lg),
-          if (t != null) Text('${s['refreshedAt']} $hh', key: const Key('refreshed')),
-          if (c.refreshFailed) Text(s['refreshFailed'], key: const Key('refresh-failed')),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            key: const Key('refresh'),
-            onPressed: c.refreshing ? null : c.refreshNow,
-            child: Text(c.refreshing ? s['refreshing'] : s['refresh']),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('logout'),
-            onPressed: () => _logout(context),
-            child: Text(s['logout']),
-          ),
-          const SizedBox(height: ZSpace.lg),
-          if (AppConfig.environmentLabel.isNotEmpty)
-            Text('${s['env']}: ${AppConfig.environmentLabel}', style: theme.textTheme.bodySmall),
-        ],
+          Icon(Icons.chevron_right_rounded, size: 24, color: c.ink),
+        ]),
       ),
     );
   }
 }
 
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({super.key, required this.icon, required this.label, required this.onTap});
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({super.key, required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: ZCard(
-        onTap: onTap,
-        child: Row(children: [
-          Icon(icon, color: z.primary),
-          const SizedBox(width: ZSpace.md),
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.titleMedium)),
-          Icon(Icons.chevron_right, color: z.muted),
+    final c = ZHomeColors.of(context);
+    return RefCard(
+      onTap: onTap,
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 22, color: c.accent),
+          const SizedBox(height: 6),
+          Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: refText(context, size: 11.5, weight: FontWeight.w600, height: 1.15)),
         ]),
       ),
     );

@@ -382,9 +382,9 @@ class ZHomeNavBar extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: BoxConstraints(minHeight: u(96)),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(52), color: i == index ? c.accent : c.navIdle),
+                          Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(58), color: i == index ? c.accent : c.navIdle),
                           SizedBox(height: u(2)),
-                          Text(items[i].label, textAlign: TextAlign.center, maxLines: wrapLabels ? null : 1, overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: i == index ? FontWeight.w800 : FontWeight.w400, color: i == index ? c.accent : c.navIdle, height: 1.2)),
+                          Text(items[i].label, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4), textAlign: TextAlign.center, maxLines: wrapLabels ? null : 1, overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? c.accent : c.navIdle, height: 1.2)),
                         ]),
                       ),
                     ),
