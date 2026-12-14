@@ -15,7 +15,7 @@ Each line has its evidence level: **verified** (proven by a CI or DEV run), **re
 - The Keycloak bootstrap admin password leaked into two CI logs (runs 47702919019, 47703081546). The owner accepted the risk for DEV only and deferred rotation. It must be rotated before PROD or any real user data. **owner**.
 - Control signs in by phone and a fixed test code on DEV (ADR-007 amendment). That exception must not exist on PROD; Control needs password plus TOTP there.
 - No external security review or penetration test.
-- Write-side abuse limits: anonymous public reads are rate-limited, OTP issuance is limited in Identity (5/phone/hour, 20/IP/hour, 5 attempts), but authenticated write endpoints (order/review/dispute creation) have no per-subject rate limit yet (repo search). Planned hardening before PROD.
+- Write-side abuse limits: anonymous public reads are rate-limited per IP, OTP issuance is limited in Identity (5/phone/hour, 20/IP/hour, 5 attempts), and authenticated writes now have a token-keyed budget plus a global ceiling (`WriteRateLimitFilter`, 300/min/token and 5000/min global by default, configurable). Remaining: per-endpoint stricter budgets for the most abusable creates (orders/reviews) before PROD.
 - `/v3/api-docs` is publicly reachable on DEV. Acceptable on DEV, must be closed in PROD.
 
 ## Product gaps
