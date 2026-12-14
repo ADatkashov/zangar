@@ -550,3 +550,53 @@ class _SilhouettePainter extends CustomPainter {
   @override
   bool shouldRepaint(_SilhouettePainter old) => old.dark != dark;
 }
+
+/// House with door, window and bushes (ref 31 hero «На месте»). Drawn, theme-aware; fills its parent.
+class ProHouseIllustration extends StatelessWidget {
+  const ProHouseIllustration({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _HomeScenePainter(Theme.of(context).brightness == Brightness.dark), size: Size.infinite);
+}
+
+class _HomeScenePainter extends CustomPainter {
+  _HomeScenePainter(this.dark);
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final wall = Paint()..color = dark ? const Color(0xFF1F3B30) : const Color(0xFFD3EFDF);
+    final roof = Paint()..color = dark ? const Color(0xFF2B5A46) : const Color(0xFF9ED9BA);
+    final door = Paint()..color = const Color(0xFF2FA46E);
+    final glass = Paint()..color = dark ? const Color(0xFF2B5A46) : const Color(0xFFEAF8F0);
+    final bush = Paint()..color = dark ? const Color(0xFF2A7A57) : const Color(0xFF6CCB98);
+    canvas.drawRect(Rect.fromLTWH(w * 0.22, h * 0.38, w * 0.74, h * 0.56), wall);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.12, h * 0.4)
+        ..lineTo(w * 0.58, h * 0.04)
+        ..lineTo(w * 1.0, h * 0.4)
+        ..lineTo(w * 0.94, h * 0.44)
+        ..lineTo(w * 0.58, h * 0.16)
+        ..lineTo(w * 0.18, h * 0.46)
+        ..close(),
+      roof,
+    );
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.38, h * 0.46, w * 0.2, h * 0.48), Radius.circular(w * 0.02)), door);
+    canvas.drawCircle(Offset(w * 0.54, h * 0.72), w * 0.012, glass);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.68, h * 0.5, w * 0.2, h * 0.3), Radius.circular(w * 0.015)), glass);
+    final frame = Paint()..color = wall.color..strokeWidth = w * 0.012;
+    canvas.drawLine(Offset(w * 0.78, h * 0.5), Offset(w * 0.78, h * 0.8), frame);
+    canvas.drawLine(Offset(w * 0.68, h * 0.65), Offset(w * 0.88, h * 0.65), frame);
+    canvas.drawCircle(Offset(w * 0.1, h * 0.78), w * 0.1, bush);
+    canvas.drawCircle(Offset(w * 0.22, h * 0.86), w * 0.09, bush);
+    canvas.drawCircle(Offset(w * 0.9, h * 0.9), w * 0.08, bush);
+    canvas.drawCircle(Offset(w * 0.64, h * 0.92), w * 0.06, bush);
+  }
+
+  @override
+  bool shouldRepaint(_HomeScenePainter old) => old.dark != dark;
+}
