@@ -97,6 +97,10 @@ class PaymentsSettlementTest extends IntegrationBase {
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         assertThat(after.get("entries").size()).isEqualTo(3);
         assertThat(after.get("partnerPayableTenge").asInt()).isEqualTo(10000);
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
+        mvc.perform(get("/api/v1/partner/team-stats?from=" + day.minusDays(1) + "&to=" + day)
+                        .with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revenueTenge").value(10000));
         // Commission is not refunded under the current contract (see PAYMENTS.md).
         assertThat(after.get("platformCommissionTenge").asInt()).isEqualTo(1500);
     }

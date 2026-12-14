@@ -353,6 +353,23 @@ public class BookingService {
         return repo.partnerBookings(partner, status);
     }
 
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public TeamStatsView teamStats(String subject, String from, String to) {
+        UUID company = partner(subject);
+        if (from != null && to != null && from.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && to.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            try {
+                LocalDate start = LocalDate.parse(from);
+                LocalDate end = LocalDate.parse(to);
+                if (start.getYear() > 0 && !end.isBefore(start) && end.isBefore(start.plusDays(366))) {
+                    return repo.teamStats(company, start, end.plusDays(1));
+                }
+            } catch (java.time.format.DateTimeParseException ignored) {
+                // Invalid calendar date uses the same public range error.
+            }
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_period", "Select 1 to 366 days inclusive");
+    }
+
     /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
     public SpecialistStatsView specialistStats(String subject, UUID specialistId) {
         return repo.specialistStats(partner(subject), specialistId)

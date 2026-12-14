@@ -141,6 +141,10 @@ public final class Dtos {
      * Partner-visible aggregates of one own specialist, computed from stored rows only: completed and live jobs,
      * Control-published reviews on those completed jobs and their rounded average (null without any published review).
      */
+    public record TeamEmployee(UUID id, long completed, BigDecimal rating, long published) {}
+    public record TeamStatsView(int activeEmployees, long completedOrders, long revenueTenge, BigDecimal ratingAvg,
+                                List<Long> dailyCompleted, List<TeamEmployee> employees, int busy, int free, int inactive) {}
+
     public record SpecialistStatsView(UUID specialistId, long completedOrders, long activeOrders,
                                       long publishedReviews, java.math.BigDecimal ratingAvg) {}
 

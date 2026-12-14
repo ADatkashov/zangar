@@ -119,6 +119,13 @@ class BookingControllers {
         return service.replaceSpecialistSchedule(jwt.getSubject(), id, body);
     }
 
+    @GetMapping("/partner/team-stats")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    TeamStatsView teamStats(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String from,
+                            @RequestParam(required = false) String to) {
+        return service.teamStats(jwt.getSubject(), from, to);
+    }
+
     @GetMapping("/partner/specialists/{id}/stats")
     @PreAuthorize("hasAuthority('ROLE_business')")
     SpecialistStatsView specialistStats(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
