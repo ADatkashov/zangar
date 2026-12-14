@@ -59,7 +59,10 @@ class BizCloverPainter extends CustomPainter {
 
 /// Compact brand lockup: clover + ZANGAR + BUSINESS pill.
 class BizBrand extends StatelessWidget {
-  const BizBrand({super.key});
+  const BizBrand({super.key, this.scale = 1});
+
+  /// 1 = header size; larger on the home hero.
+  final double scale;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -68,17 +71,17 @@ class BizBrand extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const BizCloverMark(size: 30),
-        const SizedBox(width: 8),
+        BizCloverMark(size: 30 * scale),
+        SizedBox(width: 8 * scale),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'ZANGAR',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 15,
+                fontSize: 15 * scale,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1,
                 height: 1.1,
@@ -90,13 +93,13 @@ class BizBrand extends StatelessWidget {
                 color: Colors.white.withValues(alpha: .18),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8 * scale, vertical: 1),
                 child: Text(
                   'BUSINESS',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 8.5,
+                    fontSize: 8.5 * scale,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2,
                   ),
