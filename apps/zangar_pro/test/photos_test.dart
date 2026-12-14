@@ -48,7 +48,7 @@ class FakeUploader implements PhotoUploader {
 }
 
 Future<void> open(WidgetTester t, FakeApi api, FakePicker picker, FakeUploader up, {JobStatus status = JobStatus.arrived}) async {
-  await t.binding.setSurfaceSize(const Size(390, 1400));
+  await t.binding.setSurfaceSize(const Size(390, 2000));
   addTearDown(() => t.binding.setSurfaceSize(null));
   await t.pumpWidget(MaterialApp(home: JobScreen(job: job(status), api: api, picker: picker, uploader: up)));
   await t.pumpAndSettle();
