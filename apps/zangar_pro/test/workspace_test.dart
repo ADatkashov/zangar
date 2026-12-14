@@ -263,13 +263,20 @@ void main() {
           theme: zangarLightTheme(),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-          home: JobMapScreen(job: withPoint, onDirections: () {}),
+          home: JobMapScreen(
+            job: withPoint,
+            onDirections: () {},
+            routeLoader: (_, _) async => null,
+          ),
         ),
       );
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(find.byType(KundeMapView), findsOneWidget);
-      expect(find.byKey(const Key('map-directions')), findsOneWidget);
+      expect(find.byKey(const Key('route-start')), findsOneWidget);
+      // No device position / routing: the chip and the route row are hidden, never faked.
+      expect(find.byKey(const Key('route-distance-chip')), findsNothing);
+      expect(find.byKey(const Key('route-row')), findsNothing);
 
       final withoutPoint = Job(
         id: 'jm2',
@@ -287,6 +294,76 @@ void main() {
       );
       expect(find.byKey(const Key('job-map-nopoint')), findsOneWidget);
       expect(find.byType(KundeMapView), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'job map: real route shows the distance chip, route row and external-maps chip; layout holds at 320dp / 200% in RU, KK and EN',
+    (t) async {
+      final leg = RouteLeg(
+        origin: const GeoPoint(43.23, 76.88),
+        route: MapRoute({
+          'distance_m': 4700,
+          'duration_s': 900,
+          'steps': <Object>[],
+          'geometry': {
+            'coordinates': [
+              [76.88, 43.23],
+              [76.89, 43.24],
+            ],
+          },
+        }),
+      );
+      final j = Job(
+        id: 'jm3',
+        status: JobStatus.inProgress,
+        serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 15, 10),
+        street: 'ул. Абая, 102',
+        apartment: 'кв. 34',
+        note: 'Протекает смеситель на кухне, нужен ремонт или замена.',
+        version: 1,
+        latitude: 43.24,
+        longitude: 76.89,
+        orderNumber: '12458',
+      );
+      var directions = 0;
+      for (final lang in ['ru', 'kk', 'en']) {
+        t.view.physicalSize = const Size(320, 640);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            theme: zangarLightTheme(),
+            locale: Locale(lang),
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+            builder: (c, w) => MediaQuery(
+              data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(2)),
+              child: w!,
+            ),
+            home: JobMapScreen(
+              job: j,
+              onDirections: () => directions++,
+              routeLoader: (_, _) async => leg,
+              mapBuilder: (c, center, dark, language, ready) =>
+                  const ColoredBox(color: Color(0xFFEEEEEE)),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: lang);
+        expect(find.byKey(const Key('route-distance-chip')), findsOneWidget);
+        expect(find.byKey(const Key('route-row')), findsOneWidget);
+        expect(find.byKey(const Key('route-comment')), findsOneWidget);
+        expect(find.byKey(const Key('route-order-title')), findsOneWidget);
+      }
+      await t.ensureVisible(find.byKey(const Key('route-open-external')));
+      await t.tap(find.byKey(const Key('route-open-external')));
+      await t.ensureVisible(find.byKey(const Key('route-start')));
+      await t.tap(find.byKey(const Key('route-start')));
+      expect(directions, 2);
     },
   );
 
