@@ -21,7 +21,7 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 11 | `WhatsApp Image 2026-12-12 at 11.19.32 (2).jpeg` | Home A | `lib/ui/overview_screen.dart` | DESIGN_IN_PROGRESS | old Z mark, latest-orders title outside its card, generic nav | shared BizBrand lockup, latest-orders card with in-card header, new nav | ref11-16_cmp.jpg | promo banner art and quick-action tile gradient not pixel-matched; KPI values are real data |
 | 12 | `WhatsApp Image 2026-12-12 at 11.19.32 (3).jpeg` | Home B | `` | NOT_AUDITED | - | - | - | - |
 | 13 | `WhatsApp Image 2026-12-12 at 11.19.33.jpeg` | Home C | `` | NOT_AUDITED | - | - | - | - |
-| 14 | `WhatsApp Image 2026-12-12 at 11.19.33 (1).jpeg` | Today summary | `` | NOT_AUDITED | - | - | - | - |
+| 14 | `WhatsApp Image 2026-12-12 at 11.19.33 (1).jpeg` | Today summary | `lib/ui/today_screen.dart` | DESIGN_IN_PROGRESS | structure already matched; type sizes, icon sizes and tile shadows too small | hero count/title/icon enlarged, state tiles with shadow and 32dp icons, key metrics and attention rows enlarged | ref14_cmp.jpg (capture uses thin fixture: 1 order) | ref has no chart (numbers only), none added; yesterday delta pill only with yesterday orders; revenue is ledger value (em dash if unavailable); header date format abbreviated |
 | 15 | `WhatsApp Image 2026-12-12 at 11.19.33 (2).jpeg` | Notifications | `` | NOT_AUDITED | - | - | - | - |
 | 16 | `WhatsApp Image 2026-12-12 at 11.19.33 (3).jpeg` | Orders list | `lib/ui/queue_screen.dart` | DESIGN_IN_PROGRESS | plain AppBar, search+FilterChips, text cards | violet header with count pills, search toggle, cards with service glyph/number/address/slot/price/status/chevron | ref11-16_cmp.jpg | category prefix before service title absent (no field); inline Confirm/Decline/Assign actions kept under actionable cards (functional requirement, not in mock); filter icon omitted (no filter sheet) |
 | 17 | `WhatsApp Image 2026-12-12 at 11.19.33 (4).jpeg` | New order incoming | `` | NOT_AUDITED | - | - | - | - |
@@ -70,9 +70,9 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 60 | `WhatsApp Image 2026-12-12 at 11.19.44.jpeg` | Consumer catalog Electrical | `` | NOT_AUDITED | - | - | - | - |
 | 61 | `WhatsApp Image 2026-12-12 at 11.19.44 (1).jpeg` | Consumer catalog Repair | `` | NOT_AUDITED | - | - | - | - |
 | 62 | `WhatsApp Image 2026-12-12 at 11.19.45.jpeg` | Consumer catalog Cleaning | `` | NOT_AUDITED | - | - | - | - |
-| 63 | `WhatsApp Image 2026-12-12 at 11.19.45 (1).jpeg` | Edit company | `` | NOT_AUDITED | - | - | - | - |
-| 64 | `WhatsApp Image 2026-12-12 at 11.19.45 (2).jpeg` | Company profile hub | `` | NOT_AUDITED | - | - | - | - |
-| 65 | `WhatsApp Image 2026-12-12 at 11.19.45 (3).jpeg` | Employee week schedule grid | `` | NOT_AUDITED | - | - | - | - |
+| 63 | `WhatsApp Image 2026-12-12 at 11.19.45 (1).jpeg` | Edit company | `lib/shell/company_edit_screen.dart` | NOT_AUDITED |  |  |  | edit form not yet compared |
+| 64 | `WhatsApp Image 2026-12-12 at 11.19.45 (2).jpeg` | Company profile hub | `lib/shell/profile_screen.dart` | DESIGN_IN_PROGRESS | old sparkle brand, headings outside cards, small hero tile, small rows | shared BizHeader, headings inside cards, 88dp hero tile, larger rows with violet chevrons, status label Верифицирована | ref64_cmp.jpg (local capture) | E-mail row absent (no data field); schedule row is its own card, not inside address card; account/settings stack below hub kept (functional); hero overlap onto header not reproduced; bottom nav selected style differs (ref64 solid violet pill vs refs 11/47 lavender) |
+| 65 | `WhatsApp Image 2026-12-12 at 11.19.45 (3).jpeg` | Employee week schedule grid | `lib/shell/company_edit_screen.dart` | NOT_AUDITED |  |  |  | week grid not yet compared |
 | 66 | `WhatsApp Image 2026-12-12 at 11.19.46.jpeg` | Pro account linking | `` | NOT_AUDITED | - | - | - | - |
 | 67 | `WhatsApp Image 2026-12-12 at 11.19.47.jpeg` | Activate employee confirmation | `` | NOT_AUDITED | - | - | - | - |
 | 68 | `WhatsApp Image 2026-12-12 at 11.19.47 (1).jpeg` | Invite employee | `` | NOT_AUDITED | - | - | - | - |
