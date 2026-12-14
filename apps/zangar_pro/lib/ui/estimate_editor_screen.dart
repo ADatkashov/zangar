@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'estimate_line_screen.dart';
 import 'pro_chrome.dart';
+import 'pro_kit.dart';
 import 'strings.dart';
 
 /// Estimate/extra-work editor: priced line items (works and materials) with a server-checked total.
@@ -290,14 +291,14 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                                   style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
                                 ),
                                 Text(
-                                  '${_lines[i].qty} ${_lines[i].unit} · ${_lines[i].unitPriceTenge} ₸',
+                                  '${_lines[i].qty} ${_lines[i].unit} · ${ProKit.money(_lines[i].unitPriceTenge)}',
                                   style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
                                 ),
                               ],
                             ),
                           ),
                           Text(
-                            '${_lines[i].totalTenge} ₸',
+                            ProKit.money(_lines[i].totalTenge),
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
                           ),
                           IconButton(
@@ -316,24 +317,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                       ),
                     ),
                   ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm, left: 4, right: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      kind == EstimateLineKind.service
-                          ? s['subtotalWorks']
-                          : s['subtotalMaterials'],
-                      style: t.bodyMedium,
-                    ),
-                    Text(
-                      '${_subtotal(kind)} ₸',
-                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 2),
             ],
           ],
           SizedBox(
@@ -359,17 +343,44 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: z.outline.withValues(alpha: 0.5)),
             ),
-            child: Wrap(
-              spacing: ZSpace.md,
-              runSpacing: ZSpace.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(s['estTotalShort'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
-                Text(
-                  '$_total ₸',
-                  key: const Key('est-total'),
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
+                for (final kind in EstimateLineKind.values)
+                  if (_lines.any((l) => l.kind == kind)) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            kind == EstimateLineKind.service
+                                ? s['subtotalWorks']
+                                : s['subtotalMaterials'],
+                            style: t.bodyMedium,
+                          ),
+                          Text(
+                            ProKit.money(_subtotal(kind)),
+                            style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                if (_lines.isNotEmpty) Divider(height: 18, color: z.outline.withValues(alpha: 0.6)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(s['estGrandTotal'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
+                    ),
+                    Text(
+                      ProKit.money(_total),
+                      key: const Key('est-total'),
+                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.primary),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -403,7 +414,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               textStyle: t.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            child: Text(_busy ? '…' : s['send']),
+            child: Text(_busy ? '…' : s['estSendApproval']),
           ),
         ),
       ),

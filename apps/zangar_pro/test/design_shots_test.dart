@@ -254,6 +254,34 @@ void main() {
     await trio(t, 'pro29', () => JobScreen(job: rich(JobStatus.enRoute), api: api));
     await trio(t, 'pro31', () => JobScreen(job: rich(JobStatus.arrived), api: api));
     await trio(t, 'pro33', () => JobScreen(job: rich(JobStatus.inProgress), api: api));
+    await api.propose(
+      'r',
+      kind: EstimateKind.estimate,
+      title: 'Замена и подключение смесителя',
+      amountTenge: 39400,
+      lines: const [
+        EstimateLine(kind: EstimateLineKind.service, title: 'Замена смесителя', qty: 1, unit: 'услуга', unitPriceTenge: 12000),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Смеситель для кухни', qty: 1, unit: 'шт', unitPriceTenge: 24900),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Расходные материалы', qty: 1, unit: 'компл.', unitPriceTenge: 2500),
+      ],
+    );
+    await captureScreen(
+      t,
+      'pro43',
+      JobScreen(job: rich(JobStatus.arrived), api: api),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        for (var i = 0; i < 12; i++) {
+          final f = find.byKey(const Key('estimate-banner-e1'));
+          if (f.evaluate().isNotEmpty) {
+            final dy = t.getCenter(f).dy;
+            if (dy >= 0 && dy < 500) break;
+          }
+          await t.drag(find.byType(ListView).first, const Offset(0, -250));
+          await t.pumpAndSettle();
+        }
+      },
+    );
     await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458'));
   });
 
