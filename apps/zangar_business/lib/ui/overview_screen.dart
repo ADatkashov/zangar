@@ -11,6 +11,7 @@ import 'order_screen.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
 import 'schedule_screen.dart';
 import 'services_screen.dart' show formatPrice;
+import 'biz_chrome.dart';
 import 'strings.dart';
 import 'today_screen.dart';
 
@@ -247,9 +248,12 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                   _promo(context, s),
                 ],
                 const SizedBox(height: ZSpace.lg),
-                _sectionHeader(context, s['homeLatestOrders'], Theme.of(context).textTheme.titleLarge, s['allOrders'], widget.openQueue),
-                const SizedBox(height: ZSpace.sm),
-                _latestCard(context, s, latest.take(3).toList()),
+                _latestCard(
+                  context,
+                  s,
+                  latest.take(3).toList(),
+                  header: _sectionHeader(context, s['homeLatestOrders'], Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700), s['allOrders'], widget.openQueue),
+                ),
               ],
             ),
           ),
@@ -286,36 +290,12 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
             children: [
               Row(
                 children: [
-                  const ZangarSparkleMark(size: 34, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
-                  const SizedBox(width: ZSpace.sm),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'ZANGAR',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.28),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'BUSINESS',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4),
-                          ),
-                        ),
-                      ],
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: MediaQuery.withNoTextScaling(child: const BizBrand(scale: 1.35))),
                     ),
                   ),
-                  const Spacer(),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -618,18 +598,25 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
   }
 
-  Widget _latestCard(BuildContext context, Strings s, List<Order> latest) {
+  Widget _latestCard(BuildContext context, Strings s, List<Order> latest, {required Widget header}) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     return _RefCard(
       padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
       child: latest.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(ZSpace.md),
-              child: Center(child: Text(s['noNewRequests'], style: t.bodyMedium?.copyWith(color: z.muted))),
+          ? Column(
+              children: [
+                Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: header),
+                Padding(
+                  padding: const EdgeInsets.all(ZSpace.md),
+                  child: Center(child: Text(s['noNewRequests'], style: t.bodyMedium?.copyWith(color: z.muted))),
+                ),
+              ],
             )
           : Column(
               children: [
+                Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: header),
+                Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
                 for (var i = 0; i < latest.length; i++) ...[
                   if (i > 0) Divider(height: 1, indent: 68, color: z.outline.withValues(alpha: 0.6)),
                   InkWell(

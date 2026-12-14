@@ -294,12 +294,23 @@ void main() {
 
     await t.tap(find.byKey(const Key('category-add-service')));
     await t.pumpAndSettle();
+    // The category of the list is preselected: step 1 passes straight through.
+    Future<void> next() async {
+      await t.ensureVisible(find.byKey(const Key('wiz-next')));
+      await t.tap(find.byKey(const Key('wiz-next')));
+      await t.pumpAndSettle();
+    }
+
+    await next();
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетки');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена розетки');
-    await t.enterText(find.byKey(const Key('svc-price')), '7000');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
-    await t.ensureVisible(find.byKey(const Key('svc-save')));
-    await t.tap(find.byKey(const Key('svc-save')));
+    await next();
+    await t.enterText(find.byKey(const Key('svc-price')), '7000');
+    await next();
+    await next();
+    await t.ensureVisible(find.byKey(const Key('svc-publish')));
+    await t.tap(find.byKey(const Key('svc-publish')));
     await t.pumpAndSettle();
     expect(api.created, ['c1']); // the category of the list is prefilled into the form
     // Ref 39 applies to the category flow too: confirm publication, then land back on the category list.

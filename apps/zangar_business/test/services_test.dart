@@ -149,8 +149,8 @@ void main() {
     final api = FakeServices([offer(), offer(id: 'o2', active: false)]);
     await pump(t, api);
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
-    expect(find.text('В каталоге'), findsOneWidget);
-    expect(find.text('Отключена'), findsOneWidget);
+    expect(find.text('Активна'), findsOneWidget);
+    expect(find.text('Неактивна'), findsOneWidget);
     expect(find.textContaining('8 000 ₸'), findsNWidgets(2));
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
@@ -177,25 +177,40 @@ void main() {
     expect(find.byKey(const Key('services-empty')), findsOneWidget);
     await t.tap(find.byKey(const Key('add-service')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('svc-save')));
-    await t.tap(find.byKey(const Key('svc-save')));
+    Future<void> next([String key = 'wiz-next']) async {
+      await t.ensureVisible(find.byKey(Key(key)));
+      await t.tap(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+    }
+
+    // Step 1: a category is required before moving on.
+    await next();
+    expect(find.byKey(const Key('wiz-category-error')), findsOneWidget);
+    await t.tap(find.byKey(const Key('wiz-category-c1')));
     await t.pumpAndSettle();
-    expect(api.calls, isEmpty); // nothing is sent while the form is invalid
+    await next();
+    // Step 2: details validate locally.
+    await next();
+    expect(api.calls, isEmpty); // nothing is sent while a step is invalid
     expect(find.text('Обязательное поле'), findsWidgets);
     await t.enterText(find.byKey(const Key('svc-title')), 'Сантехник');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Устраним протечку');
-    await t.enterText(find.byKey(const Key('svc-price')), '12000');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await t.enterText(find.byKey(const Key('svc-start')), '25:00');
-    await t.ensureVisible(find.byKey(const Key('svc-save')));
-    await t.tap(find.byKey(const Key('svc-save')));
-    await t.pumpAndSettle();
+    await next();
     expect(find.text('Формат ЧЧ:ММ'), findsOneWidget);
-    expect(api.calls, isEmpty);
     await t.enterText(find.byKey(const Key('svc-start')), '09:30');
-    await t.ensureVisible(find.byKey(const Key('svc-save')));
-    await t.tap(find.byKey(const Key('svc-save')));
-    await t.pumpAndSettle();
+    await next();
+    // Step 3: price.
+    await next();
+    expect(find.text('Введите целое число'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('svc-price')), '12000');
+    await next();
+    // Step 4: photos are optional; step 5 reviews the real payload and publishes.
+    await next();
+    expect(find.byKey(const Key('wiz-review-title')), findsOneWidget);
+    expect(api.calls, isEmpty);
+    await next('svc-publish');
     expect(api.calls, ['create:Сантехник:12000']);
     // Ref 39: publication is confirmed on its own screen before the list reloads.
     expect(find.byKey(const Key('svc-published')), findsOneWidget);
@@ -253,28 +268,29 @@ void main() {
   testWidgets('catalog visibility changes from the card only after the server accepts it', (t) async {
     final api = FakeServices([offer()]);
     await pump(t, api);
-    final action = find.byKey(const Key('service-visibility-o1'));
-    expect(find.text('На дом'), findsOneWidget);
+    Future<void> action() async {
+      await t.tap(find.byKey(const Key('service-menu-o1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('service-visibility-o1')));
+      await t.pumpAndSettle();
+    }
 
     api.saveError = const ServicesApiException(503, 'unavailable');
-    await t.tap(action);
-    await t.pumpAndSettle();
+    await action();
     // Ref 44: the API is called only after the sheet is confirmed.
     expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
     expect(api.calls, isEmpty);
     await confirmDeactivate(t);
-    expect(find.text('В каталоге'), findsOneWidget);
+    expect(find.text('Активна'), findsOneWidget);
     expect(find.textContaining('Не удалось сохранить'), findsOneWidget);
     expect(find.byKey(const Key('svc-save')), findsNothing);
 
     api.saveError = null;
-    await t.tap(action);
-    await t.pumpAndSettle();
+    await action();
     await confirmDeactivate(t);
-    expect(find.text('Отключена'), findsOneWidget);
-    await t.tap(action);
-    await t.pumpAndSettle();
-    expect(find.text('В каталоге'), findsOneWidget);
+    expect(find.text('Неактивна'), findsOneWidget);
+    await action();
+    expect(find.text('Активна'), findsOneWidget);
     expect(api.calls, ['active:o1:false', 'active:o1:false', 'active:o1:true']);
   });
 
