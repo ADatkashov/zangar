@@ -52,7 +52,8 @@ class SettingsScreen extends StatelessWidget {
               onSelectionChanged: (v) => settings.setLanguage(v.first),
             ),
             const SizedBox(height: ZSpace.xl),
-            Text('${s['version']}: ${AppConfig.environmentLabel}', style: t.bodySmall),
+            if (AppConfig.environmentLabel.isNotEmpty)
+              Text('${s['version']}: ${AppConfig.environmentLabel}', style: t.bodySmall),
           ],
         ),
       ),

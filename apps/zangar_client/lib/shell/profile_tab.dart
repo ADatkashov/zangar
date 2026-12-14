@@ -148,7 +148,8 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Text(s['logout']),
           ),
           const SizedBox(height: ZSpace.lg),
-          Text('${s['env']}: ${AppConfig.environmentLabel}', style: theme.textTheme.bodySmall),
+          if (AppConfig.environmentLabel.isNotEmpty)
+            Text('${s['env']}: ${AppConfig.environmentLabel}', style: theme.textTheme.bodySmall),
         ],
       ),
     );

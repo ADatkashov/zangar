@@ -50,7 +50,8 @@ class GuestProfileScreen extends StatelessWidget {
         const SizedBox(height: ZSpace.lg),
         Text(s['guestLegalPending'], key: const Key('guest-legal-pending'), style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
         const SizedBox(height: 12),
-        Text('${s['env']}: ${AppConfig.environmentLabel}', style: theme.textTheme.bodySmall),
+        if (AppConfig.environmentLabel.isNotEmpty)
+          Text('${s['env']}: ${AppConfig.environmentLabel}', style: theme.textTheme.bodySmall),
       ],
     );
   }

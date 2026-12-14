@@ -206,10 +206,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Text(s['signOut']),
             ),
             const SizedBox(height: ZSpace.lg),
-            Text(
-              '${s['environment']}: ${AppConfig.environmentLabel}',
-              style: t.bodySmall,
-            ),
+            if (AppConfig.environmentLabel.isNotEmpty)
+              Text(
+                '${s['environment']}: ${AppConfig.environmentLabel}',
+                style: t.bodySmall,
+              ),
           ],
         ),
       ),
