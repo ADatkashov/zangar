@@ -7,6 +7,7 @@ import 'package:zangar_identity/zangar_identity.dart';
 
 import '../auth/auth_controller.dart';
 import '../auth/phone.dart';
+import 'ref_widgets.dart';
 import 'strings.dart';
 
 /// Sign-in, fully inside the app: screen 1 asks for the phone number, screen 2 for the SMS code (ADR-009). The server checks the code and
@@ -125,7 +126,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
     final showCode = phase == SignInPhase.codeEntry;
     return Scaffold(
-      body: SafeArea(
+      body: ZangarWaves.light(
+        child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -180,12 +182,12 @@ class _SignInScreenState extends State<SignInScreen> {
                                   padding: const EdgeInsets.only(
                                     top: ZSpace.lg,
                                   ),
-                                  child: FilledButton(
-                                    key: const Key('confirm'),
+                                  child: RefGradientButton(
+                                    buttonKey: const Key('confirm'),
                                     onPressed: c.codeDead
                                         ? null
                                         : () => c.submitCode(_code.text),
-                                    child: Text(s['confirm']),
+                                    label: s['confirm'],
                                   ),
                                 ),
                               ],
@@ -203,6 +205,7 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -229,22 +232,13 @@ class _SignInScreenState extends State<SignInScreen> {
     final error = _phoneErrorText(s);
     if (_phone.text.isEmpty && c.phone != null) _phone.text = c.phone!;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Column(
-        children: [
-          const ZangarSparkleMark(size: 56),
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            'ZANGAR',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 1, color: ZangarColors.of(context).primary),
-            textScaler: TextScaler.noScaling,
-          ),
-        ],
-      ),
+      const _BrandHeader(),
       const SizedBox(height: ZSpace.lg),
-      Text(s['phoneTitle'], key: const Key('welcome-title'), style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
+      Text(s['phoneTitle'], key: const Key('welcome-title'), style: refText(context, size: 26, weight: FontWeight.w800, height: 1.2), textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.sm),
-      Text(s['phoneBody'], style: theme.textTheme.bodyLarge?.copyWith(color: ZangarColors.of(context).muted), textAlign: TextAlign.center),
+      Text(s['phoneBody'], style: refText(context, size: 14, weight: FontWeight.w500, color: ZHomeColors.of(context).hint, height: 1.4), textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.lg),
+      Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(s['phoneLabel'], style: refText(context, size: 13, weight: FontWeight.w700))),
       TextField(
         key: const Key('phone-field'),
         controller: _phone,
@@ -252,10 +246,24 @@ class _SignInScreenState extends State<SignInScreen> {
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.telephoneNumber],
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()\-]'))],
+        style: refText(context, size: 16, weight: FontWeight.w600),
         decoration: InputDecoration(
-          labelText: s['phoneLabel'],
           hintText: s['phoneHint'],
-          prefixIcon: const SizedBox(width: 52, child: Center(child: Text('+7', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)))),
+          filled: true,
+          fillColor: ZHomeColors.of(context).card,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ZHomeColors.of(context).accent, width: 1.6)),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 12, right: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const KzFlag(),
+              const SizedBox(width: 8),
+              Text('+7', style: refText(context, size: 16, weight: FontWeight.w700)),
+              const SizedBox(width: 10),
+              Container(width: 1, height: 24, color: ZHomeColors.of(context).cardBorder),
+            ]),
+          ),
           errorText: error,
         ),
         onSubmitted: (v) => c.submitPhone(v),
@@ -265,7 +273,7 @@ class _SignInScreenState extends State<SignInScreen> {
         Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
       ],
       const SizedBox(height: ZSpace.lg),
-      FilledButton(key: const Key('sign-in'), onPressed: () => c.submitPhone(_phone.text), child: Text(s['getCode'])),
+      RefGradientButton(buttonKey: const Key('sign-in'), onPressed: () => c.submitPhone(_phone.text), label: s['getCode']),
       const SizedBox(height: ZSpace.md),
       Row(children: [
         const Expanded(child: Divider()),
@@ -273,23 +281,29 @@ class _SignInScreenState extends State<SignInScreen> {
         const Expanded(child: Divider()),
       ]),
       const SizedBox(height: ZSpace.sm),
-      OutlinedButton.icon(
-        key: const Key('passkey-sign-in'),
-        onPressed: c.signIn,
-        icon: const Icon(Icons.key_outlined),
-        label: Text(s['passkeySignIn']),
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-      ),
+      RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signIn, icon: Icons.vpn_key_outlined, label: s['passkeySignIn'], height: 52),
       const SizedBox(height: ZSpace.md),
       Text(s['smsHint'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
       const SizedBox(height: ZSpace.md),
-      ZCard(
+      Container(
         key: const Key('safe-login-note'),
-        padding: const EdgeInsets.all(ZSpace.sm),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: ZHomeColors.of(context).accentSoft.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
-          Icon(Icons.shield_outlined, color: ZangarColors.of(context).primary),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(child: Text('${s['safeLoginTitle']}. ${s['safeLoginBody']}', style: theme.textTheme.bodySmall)),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: ZHomeColors.of(context).accentSoft, borderRadius: BorderRadius.circular(12)),
+            child: Icon(Icons.verified_user_outlined, color: ZHomeColors.of(context).accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s['safeLoginTitle'], style: refText(context, size: 14, weight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(s['safeLoginBody'], style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint, height: 1.35)),
+            ]),
+          ),
         ]),
       ),
     ]);
@@ -308,7 +322,7 @@ class _SignInScreenState extends State<SignInScreen> {
         Text(
           s['codeTitle'],
           key: const Key('code-title'),
-          style: theme.textTheme.headlineMedium,
+          style: refText(context, size: 26, weight: FontWeight.w800, height: 1.2),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: ZSpace.sm),
@@ -350,8 +364,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           )
         else
-          OutlinedButton(
-            key: const Key('resend'),
+          RefSoftButton(
+            buttonKey: const Key('resend'),
             onPressed: c.busy
                 ? null
                 : () async {
@@ -360,7 +374,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       setState(() => _resent = true);
                     }
                   },
-            child: Text(s['resend']),
+            label: s['resend'],
           ),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -465,7 +479,7 @@ class _SmsCodeField extends StatelessWidget {
                             if (i > 0) const SizedBox(width: gap),
                             Expanded(
                               child: Container(
-                                height: 56,
+                                height: 60,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: colors.card,
@@ -473,6 +487,7 @@ class _SmsCodeField extends StatelessWidget {
                                     ZSpace.radius,
                                   ),
                                   border: Border.all(
+                                    width: enabled && focusNode.hasFocus && i == cursor.clamp(0, length - 1) ? 1.8 : 1,
                                     color: error != null
                                         ? colors.danger
                                         : enabled &&
@@ -519,6 +534,17 @@ class _SmsCodeField extends StatelessWidget {
       },
     );
   }
+}
+
+/// Gem mark + wordmark header of the auth screens.
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader();
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        const ZangarGemMark(size: 76),
+        Text('ZANGAR', textScaler: TextScaler.noScaling, style: refText(context, size: 28, weight: FontWeight.w800, color: ZHomeColors.of(context).logoText, height: 1.1)),
+      ]);
 }
 
 class _LanguageSwitch extends StatelessWidget {
