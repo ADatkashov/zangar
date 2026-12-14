@@ -434,6 +434,8 @@ void main() {
     await pump(t, api, size: const Size(400, 1400));
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('team-menu')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('open-schedule')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('day-on-5')));
@@ -694,8 +696,8 @@ void main() {
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
     expect(find.text('Ерлан'), findsOneWidget);
-    expect(find.text('Аккаунт привязан'), findsOneWidget);
-    expect(find.text('Аккаунт не привязан'), findsOneWidget);
+    expect(find.text('В ZANGAR Pro'), findsOneWidget);
+    expect(find.text('Не подключён'), findsOneWidget);
     final none = FakeApi([], team: []);
     await pump(t, none);
     await t.tap(find.byKey(const Key('tab-team')));
