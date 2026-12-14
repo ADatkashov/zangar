@@ -62,6 +62,9 @@ abstract class OrdersApi {
   /// The company's own finance over its settlement legs (today + all-time payable net of refunds).
   Future<PartnerFinance> financeSummary();
 
+  /// Team aggregates for an inclusive day range (ref 52); implementers without the endpoint may throw.
+  Future<TeamStats> teamStats(DateTime from, DateTime to) => throw UnimplementedError('teamStats');
+
   /// New requests and changes made by others on the partner's requests.
   Future<Feed> notifications();
   Future<void> markNotificationsRead();
@@ -316,6 +319,26 @@ class HttpOrdersApi implements OrdersApi {
           resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
         ),
     ];
+  }
+
+  @override
+  Future<TeamStats> teamStats(DateTime from, DateTime to) async {
+    String d(DateTime v) => '${v.year.toString().padLeft(4, '0')}-${v.month.toString().padLeft(2, '0')}-${v.day.toString().padLeft(2, '0')}';
+    final j = await _json(() => _req('GET', '/api/v1/partner/team-stats?from=${d(from)}&to=${d(to)}')) as Map<String, dynamic>;
+    return TeamStats(
+      activeEmployees: (j['activeEmployees'] as num).toInt(),
+      completedOrders: (j['completedOrders'] as num).toInt(),
+      revenueTenge: (j['revenueTenge'] as num).toInt(),
+      ratingAvg: (j['ratingAvg'] as num?)?.toDouble(),
+      dailyCompleted: [for (final v in (j['dailyCompleted'] as List)) (v as num).toInt()],
+      employees: [
+        for (final e in (j['employees'] as List).cast<Map<String, dynamic>>())
+          TeamEmployeeStats(id: e['id'] as String, completed: (e['completed'] as num).toInt(), published: (e['published'] as num).toInt(), rating: (e['rating'] as num?)?.toDouble()),
+      ],
+      busy: (j['busy'] as num).toInt(),
+      free: (j['free'] as num).toInt(),
+      inactive: (j['inactive'] as num).toInt(),
+    );
   }
 
   @override

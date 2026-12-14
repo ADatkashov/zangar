@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'estimate_line_screen.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 
@@ -14,10 +15,12 @@ class EstimateEditorScreen extends StatefulWidget {
     required this.api,
     required this.jobId,
     this.initialTitle = '',
+    this.orderNumber,
   });
   final JobsApi api;
   final String jobId;
   final String initialTitle;
+  final String? orderNumber;
 
   @override
   State<EstimateEditorScreen> createState() => _EstimateEditorScreenState();
@@ -49,17 +52,25 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       _lines.where((l) => l.kind == k).fold(0, (a, l) => a + l.totalTenge);
 
   Future<void> _addLine([int? index]) async {
-    final line = await showModalBottomSheet<EstimateLine>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _LineSheet(initial: index == null ? null : _lines[index]),
+    final result = await Navigator.of(context).push<Object>(
+      MaterialPageRoute(
+        builder: (_) => EstimateLineScreen(
+          initial: index == null ? null : _lines[index],
+          orderTitle: _title.text.trim().isEmpty ? widget.initialTitle : _title.text.trim(),
+          orderNumber: widget.orderNumber,
+        ),
+      ),
     );
-    if (line == null || !mounted) return;
+    if (result == null || !mounted) return;
     setState(() {
-      if (index == null) {
-        _lines.add(line);
-      } else {
-        _lines[index] = line;
+      if (result is EstimateLineDeleted) {
+        if (index != null) _lines.removeAt(index);
+      } else if (result is EstimateLine) {
+        if (index == null) {
+          _lines.add(result);
+        } else {
+          _lines[index] = result;
+        }
       }
       _error = null;
     });
@@ -334,172 +345,6 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               textStyle: t.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             child: Text(_busy ? '…' : s['send']),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LineSheet extends StatefulWidget {
-  const _LineSheet({this.initial});
-  final EstimateLine? initial;
-
-  @override
-  State<_LineSheet> createState() => _LineSheetState();
-}
-
-class _LineSheetState extends State<_LineSheet> {
-  late EstimateLineKind _kind =
-      widget.initial?.kind ?? EstimateLineKind.service;
-  late final _title = TextEditingController(text: widget.initial?.title ?? '');
-  late final _qty = TextEditingController(text: '${widget.initial?.qty ?? 1}');
-  late final _price = TextEditingController(
-    text: widget.initial?.unitPriceTenge.toString() ?? '',
-  );
-  late String _unit = widget.initial?.unit ?? 'шт';
-  String? _titleError, _qtyError, _priceError;
-
-  static const _units = ['шт', 'услуга', 'м', 'компл.'];
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _qty.dispose();
-    _price.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final s = Strings.of(context);
-    final title = _title.text.trim();
-    final qty = int.tryParse(_qty.text.replaceAll(RegExp(r'\s'), ''));
-    final price = int.tryParse(_price.text.replaceAll(RegExp(r'\s'), ''));
-    setState(() {
-      _titleError = title.isEmpty ? s['titleRequired'] : null;
-      _qtyError = (qty == null || qty < 1 || qty > 100000)
-          ? s['amountInvalid']
-          : null;
-      _priceError = (price == null || price < 1 || price > 10000000)
-          ? s['amountInvalid']
-          : null;
-    });
-    if (_titleError != null || _qtyError != null || _priceError != null) return;
-    Navigator.pop(
-      context,
-      EstimateLine(
-        kind: _kind,
-        title: title,
-        qty: qty!,
-        unit: _unit,
-        unitPriceTenge: price!,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    String unitLabel(String u) => switch (u) {
-      'услуга' => s['unit_service'],
-      'м' => s['unit_m'],
-      'компл.' => s['unit_set'],
-      _ => s['unit_pcs'],
-    };
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.initial == null ? s['addLine'] : s['editLine'],
-                style: t.titleMedium,
-              ),
-              const SizedBox(height: ZSpace.sm),
-              SegmentedButton<EstimateLineKind>(
-                segments: [
-                  ButtonSegment(
-                    value: EstimateLineKind.service,
-                    label: Text(
-                      s['lineService'],
-                      key: const Key('line-kind-service'),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: EstimateLineKind.material,
-                    label: Text(
-                      s['lineMaterial'],
-                      key: const Key('line-kind-material'),
-                    ),
-                  ),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (v) => setState(() => _kind = v.first),
-              ),
-              const SizedBox(height: ZSpace.md),
-              TextField(
-                key: const Key('line-title'),
-                controller: _title,
-                decoration: InputDecoration(
-                  labelText: s['lineTitle'],
-                  errorText: _titleError,
-                ),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('line-qty'),
-                      controller: _qty,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: s['lineQty'],
-                        errorText: _qtyError,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      key: const Key('line-unit'),
-                      initialValue: _units.contains(_unit) ? _unit : 'шт',
-                      decoration: InputDecoration(labelText: s['lineUnit']),
-                      items: [
-                        for (final u in _units)
-                          DropdownMenuItem(value: u, child: Text(unitLabel(u))),
-                      ],
-                      onChanged: (v) => setState(() => _unit = v ?? 'шт'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              TextField(
-                key: const Key('line-price'),
-                controller: _price,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: s['linePrice'],
-                  errorText: _priceError,
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              FilledButton(
-                key: const Key('line-save'),
-                onPressed: _save,
-                child: Text(s['saveLine']),
-              ),
-            ],
           ),
         ),
       ),

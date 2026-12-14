@@ -233,6 +233,40 @@ class SpecialistStats {
   final double? ratingAvg;
 }
 
+/// `GET /partner/team-stats` for an inclusive Asia/Almaty day range (ref 52).
+class TeamStats {
+  const TeamStats({
+    required this.activeEmployees,
+    required this.completedOrders,
+    required this.revenueTenge,
+    required this.dailyCompleted,
+    required this.employees,
+    required this.busy,
+    required this.free,
+    required this.inactive,
+    this.ratingAvg,
+  });
+  final int activeEmployees;
+  final int completedOrders;
+  final int revenueTenge;
+  final double? ratingAvg;
+
+  /// One count per day in ascending order including zeros.
+  final List<int> dailyCompleted;
+  final List<TeamEmployeeStats> employees;
+  final int busy;
+  final int free;
+  final int inactive;
+}
+
+class TeamEmployeeStats {
+  const TeamEmployeeStats({required this.id, required this.completed, required this.published, this.rating});
+  final String id;
+  final int completed;
+  final int published;
+  final double? rating;
+}
+
 enum DisputeStatus { open, resolved, rejected, cancelled }
 
 /// A customer report on a completed order and Control's decision, as the partner sees it (no customer identity).
