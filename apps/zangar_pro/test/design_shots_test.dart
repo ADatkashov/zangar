@@ -179,6 +179,37 @@ void main() {
     await trio(t, 'pro12', () => AvailabilityScreen(api: ui.FakeApi([]), initialAvailable: true));
   });
 
+  testWidgets('capture schedule', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    DateTime at(int h, int m, [int d = 0]) => DateTime(now.year, now.month, now.day + d, h, m);
+    ui.FakeApi data() => ui.FakeApi([
+      ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), title: 'Установка розетки'),
+      ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), title: 'Ремонт унитаза'),
+      ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления'),
+      ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана'),
+    ]);
+    for (final (name, mode) in [('pro57', 'schedule-mode-day'), ('pro58', 'schedule-mode-week'), ('pro56', 'schedule-mode-month')]) {
+      Future<void> go(WidgetTester t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-schedule');
+        if (mode == 'schedule-mode-day') return; // the default view
+        for (final dy in [-150.0, 300.0, -450.0]) {
+          if (find.byKey(Key(mode)).evaluate().isNotEmpty) break;
+          await t.drag(find.byType(Scrollable).first, Offset(0, dy));
+          await t.pumpAndSettle();
+        }
+        await t.ensureVisible(find.byKey(Key(mode)));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(Key(mode)));
+        await t.pumpAndSettle();
+      }
+      await captureScreen(t, name, shell(data()), settle: go);
+      await captureScreen(t, '${name}_dark', shell(data()), mode: ThemeMode.dark, settle: go);
+      await captureScreen(t, '${name}_320', shell(data()), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: go);
+    }
+  });
+
   testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
     final api = tripApi();
     Job rich(JobStatus st) => Job(

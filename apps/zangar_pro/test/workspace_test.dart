@@ -263,6 +263,7 @@ void main() {
         find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
       );
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('schedule-job-m1')), 150);
       expect(find.byKey(const Key('schedule-job-m1')), findsOneWidget);
     },
   );
