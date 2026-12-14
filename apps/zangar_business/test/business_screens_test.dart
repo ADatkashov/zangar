@@ -129,6 +129,7 @@ void main() {
     expect(find.text('Ерлан'), findsOneWidget);
     expect(find.text('Аккаунт привязан'), findsOneWidget);
 
+    await t.scrollUntilVisible(find.byKey(const Key('employee-orders')), 120);
     await t.tap(find.byKey(const Key('employee-orders')));
     await t.pumpAndSettle();
     for (final label in ['Все (2)', 'Активные (1)', 'Завершённые (1)', 'Отменённые (0)']) {
