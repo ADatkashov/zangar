@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.50.0
+  version: 1.51.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -290,6 +290,9 @@ paths:
         - {name: query, in: query, schema: {type: string, maxLength: 120}}
         - {name: categoryId, in: query, schema: {type: string, format: uuid}}
         - {name: sort, in: query, schema: {type: string, enum: [popular, price_asc, price_desc, rating], default: popular}}
+        - {name: minPrice, in: query, schema: {type: integer, minimum: 0}, description: "Only services whose price_from is at least this (whole tenge); 400 when negative or greater than maxPrice"}
+        - {name: maxPrice, in: query, schema: {type: integer, minimum: 0}, description: "Only services whose price_from is at most this (whole tenge)"}
+        - {name: minRating, in: query, schema: {type: number, minimum: 0, maximum: 5}, description: "Only services whose published-review average rating is at least this; unrated services are excluded while set"}
         - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
         - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
       responses:

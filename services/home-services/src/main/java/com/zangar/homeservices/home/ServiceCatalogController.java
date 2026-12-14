@@ -115,11 +115,17 @@ class ServiceCatalogController {
                          @RequestParam(defaultValue = "") String query,
                          @RequestParam(required = false) UUID categoryId,
                          @RequestParam(defaultValue = "popular") String sort,
+                         @RequestParam(required = false) Integer minPrice,
+                         @RequestParam(required = false) Integer maxPrice,
+                         @RequestParam(required = false) BigDecimal minRating,
                          @RequestParam(defaultValue = "0") int page,
                          @RequestParam(defaultValue = "20") int size) {
         String language = HomeController.lang(lang);
         if (query.length() > 120 || page < 0 || size < 1 || size > 100
-                || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
+                || (city != null && !city.matches("[a-z][a-z-]{1,39}"))
+                || (minPrice != null && minPrice < 0) || (maxPrice != null && maxPrice < 0)
+                || (minPrice != null && maxPrice != null && maxPrice < minPrice)
+                || (minRating != null && (minRating.signum() < 0 || minRating.compareTo(BigDecimal.valueOf(5)) > 0))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
         String order = switch (sort) {
@@ -142,9 +148,17 @@ class ServiceCatalogController {
                   AND (CAST(:category AS uuid) IS NULL OR o.category_id = :category)
                   AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities))))
                   AND (:query = '' OR strpos(lower(concat_ws(' ', o.title, o.title_kk, o.title_en, o.summary, o.summary_kk, o.summary_en)), lower(:query)) > 0)
+                  AND (CAST(:minPrice AS integer) IS NULL OR o.price_from >= :minPrice)
+                  AND (CAST(:maxPrice AS integer) IS NULL OR o.price_from <= :maxPrice)
+                  AND (CAST(:minRating AS numeric) IS NULL OR rt.rating >= :minRating)
                 """;
-        long total = jdbc.sql("SELECT count(*) FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id WHERE " + where)
-                .param("city", citySlug).param("category", categoryId).param("query", query.strip()).query(Long.class).single();
+        long total = jdbc.sql("SELECT count(*) FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id "
+                        + "LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating FROM booking_request b "
+                        + "JOIN review r ON r.booking_id = b.id AND r.consumer_subject = b.consumer_subject AND r.published "
+                        + "WHERE b.offer_id = o.id AND b.status = 'completed') rt ON true WHERE " + where)
+                .param("city", citySlug).param("category", categoryId).param("query", query.strip())
+                .param("minPrice", minPrice).param("maxPrice", maxPrice).param("minRating", minRating)
+                .query(Long.class).single();
         List<ServiceItem> rows = jdbc.sql("""
                 SELECT o.id, %s AS title, %s AS summary, o.category_id, o.price_from, o.price_type, o.currency,
                        coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
@@ -161,6 +175,7 @@ class ServiceCatalogController {
                 ORDER BY %s LIMIT :limit OFFSET :offset
                 """.formatted(title, summary, where, order))
                 .param("s", me).param("city", citySlug).param("category", categoryId).param("query", query.strip())
+                .param("minPrice", minPrice).param("maxPrice", maxPrice).param("minRating", minRating)
                 .param("limit", size + 1).param("offset", (long) page * size)
                 .query((rs, i) -> new ServiceItem(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("summary"),
                         rs.getObject("category_id", UUID.class), rs.getInt("price_from"), rs.getString("price_type"),

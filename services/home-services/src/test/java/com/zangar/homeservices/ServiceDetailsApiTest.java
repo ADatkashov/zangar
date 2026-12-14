@@ -397,6 +397,20 @@ class ServiceDetailsApiTest extends IntegrationBase {
         assertThat(ids(list(me, "?categoryId=" + plumbing + "&sort=price_desc"))).containsExactly(toilet, faucet);
         assertThat(ids(list(me, "?categoryId=" + electrical))).containsExactly(lamp);
 
+        // price range filters over price_from (both bounds, open-ended bounds, empty range)
+        assertThat(ids(list(me, "?categoryId=" + plumbing + "&minPrice=7000"))).containsExactly(toilet);
+        assertThat(ids(list(me, "?categoryId=" + plumbing + "&maxPrice=10000"))).containsExactly(faucet);
+        assertThat(list(me, "?categoryId=" + plumbing + "&minPrice=7000&maxPrice=10000").get("total").asInt()).isEqualTo(0);
+        mvc.perform(get("/api/v1/me/catalog/services?minPrice=-1").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/catalog/services?minPrice=9000&maxPrice=1000").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/catalog/services?minRating=6").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isBadRequest());
+
+        // rating filter: published reviews only; unrated services drop out while the filter is set
+        String reviewer = specialist(biz, "Фильтр Специалист");
+        completedWithReview(faucet, reviewer, 5, true);
+        assertThat(ids(list(me, "?minRating=4.5"))).containsExactly(faucet);
+        assertThat(list(me, "?categoryId=" + plumbing + "&minRating=4.5").get("total").asInt()).isEqualTo(1);
+
         assertThat(list(me, "").get("items").size()).as("no category: every active service of the city").isEqualTo(3);
         JsonNode found = search(me, "унитаз", "ru");
         assertThat(ids(found)).containsExactly(toilet);
