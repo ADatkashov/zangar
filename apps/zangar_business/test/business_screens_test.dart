@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/services/services_api.dart';
+import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_categories_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
@@ -10,10 +11,10 @@ import 'package:zangar_design/zangar_design.dart';
 import 'services_test.dart' show FakeServices;
 import 'ui_test.dart' show FakeApi, erlan;
 
-Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false, int? priceFrom, String? priceType}) => Order(
+Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false, int? priceFrom, String? priceType, String title = 'Электрик'}) => Order(
       id: id,
       status: status,
-      serviceTitle: 'Электрик',
+      serviceTitle: title,
       slot: slot,
       street: 'Абая 10',
       apartment: '25',
@@ -180,6 +181,53 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:true'));
     expect(find.text('Не работает'), findsNothing);
+  });
+
+  testWidgets('employee reviews: star breakdown and service filter come from the returned reviews only', (t) async {
+    OrderReview review(int rating, DateTime at, [String comment = '']) => OrderReview(rating: rating, comment: comment, createdAt: at);
+    final api = FakeApi([
+      job(OrderStatus.completed, id: 'r1', slot: DateTime(2026, 12, 8, 10), specialist: 'sp1', title: 'Сантехник'),
+      job(OrderStatus.completed, id: 'r2', slot: DateTime(2026, 12, 8, 11), specialist: 'sp1', title: 'Сантехник'),
+      job(OrderStatus.completed, id: 'r3', slot: DateTime(2026, 12, 8, 12), specialist: 'sp1', title: 'Электрик'),
+      job(OrderStatus.completed, id: 'r4', slot: DateTime(2026, 12, 8, 13), specialist: 'sp1', title: 'Электрик'),
+      job(OrderStatus.completed, id: 'other', slot: DateTime(2026, 12, 8, 14), specialist: 'sp2'),
+      job(OrderStatus.inProgress, id: 'live', slot: DateTime(2026, 12, 8, 15), specialist: 'sp1'),
+    ]);
+    api.feedbackById.addAll({
+      'r1': OrderFeedback(review: review(5, DateTime(2026, 12, 10, 12), 'Отлично')),
+      'r2': OrderFeedback(review: review(5, DateTime(2026, 12, 11, 12))),
+      'r3': OrderFeedback(review: review(4, DateTime(2026, 12, 12, 12), 'Хорошо')),
+      'r4': OrderFeedback(review: review(2, DateTime(2026, 12, 13, 12))),
+      'other': OrderFeedback(review: review(1, DateTime(2026, 12, 13, 12))),
+      'live': OrderFeedback(review: review(5, DateTime(2026, 12, 13, 12))),
+    });
+    await pumpScreen(t, EmployeeReviewsScreen(api: api, specialist: erlan));
+    expect(find.byKey(const Key('employee-reviews-average')), findsOneWidget);
+    expect(find.text('4,0'), findsWidgets); // breakdown + identity pill
+    expect(find.text('Все отзывы (4)'), findsOneWidget);
+    expect(find.text('4 отзывов'), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('employee-reviews-pct-5'))) as Text).data, '50%');
+    expect((t.widget(find.byKey(const Key('employee-reviews-pct-4'))) as Text).data, '25%');
+    expect((t.widget(find.byKey(const Key('employee-reviews-pct-3'))) as Text).data, '0%');
+    expect((t.widget(find.byKey(const Key('employee-reviews-pct-2'))) as Text).data, '25%');
+    expect((t.widget(find.byKey(const Key('employee-reviews-pct-1'))) as Text).data, '0%');
+    for (final id in ['r1', 'r2', 'r3', 'r4']) {
+      expect(find.byKey(Key('employee-review-$id')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('employee-review-other')), findsNothing);
+    expect(find.byKey(const Key('employee-review-live')), findsNothing);
+    expect(find.text('Отлично'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('employee-reviews-service-filter')));
+    await t.pumpAndSettle();
+    expect(find.text('Все услуги'), findsOneWidget);
+    await t.tap(find.text('Электрик').last);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('employee-review-r1')), findsNothing);
+    expect(find.byKey(const Key('employee-review-r3')), findsOneWidget);
+    expect(find.byKey(const Key('employee-review-r4')), findsOneWidget);
+    expect(find.text('3,0'), findsWidgets);
+    expect((t.widget(find.byKey(const Key('employee-reviews-pct-4'))) as Text).data, '50%');
   });
 
   testWidgets('employee: profile fields from the server render in the header', (t) async {

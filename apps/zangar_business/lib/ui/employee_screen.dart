@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'employee_activity_screen.dart';
+import 'employee_reviews_screen.dart';
 import 'order_screen.dart';
 import 'specialist_schedule_screen.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
@@ -150,6 +151,12 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   Future<void> _openOrders() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => EmployeeOrdersScreen(api: widget.api, specialist: _specialist)),
+    );
+  }
+
+  Future<void> _openReviews() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => EmployeeReviewsScreen(api: widget.api, specialist: _specialist)),
     );
   }
 
@@ -360,6 +367,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           FilledButton.icon(key: const Key('employee-edit'), onPressed: _busy ? null : _edit, icon: const Icon(Icons.edit_outlined), label: Text(s['employeeEditProfile'])),
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(key: const Key('employee-orders'), onPressed: _busy ? null : _openOrders, icon: const Icon(Icons.receipt_long_outlined), label: Text(s['employeeOrders'])),
+          const SizedBox(height: ZSpace.sm),
+          OutlinedButton.icon(key: const Key('employee-reviews'), onPressed: _busy ? null : _openReviews, icon: const Icon(Icons.star_outline), label: Text(s['employeeReviewsTitle'])),
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(key: const Key('employee-activity'), onPressed: _busy ? null : _openActivity, icon: const Icon(Icons.calendar_month_outlined), label: Text(s['employeeActivityTitle'])),
           const SizedBox(height: ZSpace.sm),
