@@ -176,8 +176,73 @@ class _PhotosSectionState extends State<PhotosSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s['photosTitle'], style: t.titleMedium),
+        Text(
+          visible.isEmpty
+              ? s['photosTitle']
+              : '${s['photosTitle']} (${visible.length})',
+          style: t.titleMedium,
+        ),
         const SizedBox(height: ZSpace.sm),
+        if (_canAdd)
+          Padding(
+            padding: const EdgeInsets.only(bottom: ZSpace.sm),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: z.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.photo_camera_outlined,
+                      color: z.primary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _kind == PhotoKind.before
+                              ? s['photoHintBeforeTitle']
+                              : s['photoHintAfterTitle'],
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: z.ink,
+                            height: 1.25,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _kind == PhotoKind.before
+                              ? s['photoHintBeforeBody']
+                              : s['photoHintAfterBody'],
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: z.ink,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (_loadError != null)
           Row(children: [
             Expanded(child: Text(s[_loadError!], style: t.bodyMedium?.copyWith(color: z.danger))),
