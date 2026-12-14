@@ -42,6 +42,7 @@ Future<void> captureScreen(
   ThemeMode mode = ThemeMode.light,
   Locale locale = const Locale('ru'),
   double textScale = 1,
+  double statusInset = 0,
   Future<void> Function(WidgetTester)? settle,
 }) async {
   await loadShotFonts();
@@ -61,7 +62,11 @@ Future<void> captureScreen(
         darkTheme: proDarkTheme(),
         themeMode: mode,
         builder: (c, w) => MediaQuery(
-          data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(c).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            padding: EdgeInsets.only(top: statusInset),
+            viewPadding: EdgeInsets.only(top: statusInset),
+          ),
           child: w!,
         ),
         home: screen,
