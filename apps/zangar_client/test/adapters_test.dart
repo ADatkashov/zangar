@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/auth/keystore_store.dart';
 import 'package:zangar_client/auth/web_auth_browser.dart';
 import 'package:zangar_client/config.dart';
+import 'package:zangar_identity/zangar_identity.dart';
 
 void main() {
   group('WebAuthBrowser', () {
@@ -31,11 +32,18 @@ void main() {
     expect(await s.read('k'), isNull);
   });
 
-  test('configuration: DEV issuer, zangar-client, exact registered redirect, no secret field', () {
-    final c = AppConfig.identity();
+  test('configuration: explicit DEV issuer, zangar-client, exact registered redirect, no secret field', () {
+    final c = IdentityConfig.forApp(IdentityApp.client, issuer: AppConfig.devIssuer);
     expect(c.issuer, AppConfig.devIssuer);
     expect(c.clientId, 'zangar-client');
     expect(c.redirectUri, 'zangar://callback');
     expect(c.redirectUri.contains('*'), isFalse);
+  });
+
+  test('configuration: no silent DEV defaults — unconfigured builds fail closed (audit P2-6)', () {
+    expect(AppConfig.issuer, isEmpty);
+    expect(AppConfig.homeServicesUrl, isEmpty);
+    expect(AppConfig.environmentLabel, isEmpty);
+    expect(() => AppConfig.identity(), throwsArgumentError);
   });
 }

@@ -76,7 +76,8 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: ZSpace.lg),
             FilledButton(key: const Key('sign-out'), onPressed: onSignOut, child: Text(s['signOut'])),
             const SizedBox(height: ZSpace.lg),
-            Text('${s['environment']}: ${AppConfig.environmentLabel}', style: t.bodySmall),
+            if (AppConfig.environmentLabel.isNotEmpty)
+              Text('${s['environment']}: ${AppConfig.environmentLabel}', style: t.bodySmall),
           ],
         ),
       ),
