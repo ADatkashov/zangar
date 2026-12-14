@@ -131,7 +131,8 @@ public class OrdersService {
                 completed ? finalPrice : null, OrdersRepository.iso(r.createdAt()), completed ? OrdersRepository.iso(r.completedAt()) : null,
                 cancelled ? OrdersRepository.iso(r.cancelledAt()) : null, "cancelled".equals(r.status()) ? r.cancelReason() : null,
                 r.specialistName() == null ? null : publicName(r.specialistName()),
-                r.reviewRating() == null ? null : new ReviewBrief(r.reviewRating(), Boolean.TRUE.equals(r.reviewPublished())), stages(r.status()));
+                r.reviewRating() == null ? null : new ReviewBrief(r.reviewRating(), Boolean.TRUE.equals(r.reviewPublished())), stages(r.status()),
+                "pending".equals(r.status()) ? OrdersRepository.iso(r.decisionDeadline()) : null, r.autoDeclined());
     }
 
     /** "Ерлан Сериков" -> "Ерлан С.": the surname never leaves the server in full. */

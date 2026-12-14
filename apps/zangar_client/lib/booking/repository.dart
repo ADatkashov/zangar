@@ -119,7 +119,7 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, Servic
   @override
   Future<EstimateDocumentData> estimateDocument(String id, {required String lang}) async => throw _e;
   @override
-  Future<void> cancelOrder(String id, {String? reason}) async => throw _e;
+  Future<void> cancelOrder(String id, {String? reason, String? category}) async => throw _e;
   @override
   Future<void> rescheduleOrder(String id, DateTime slot) async => throw _e;
   @override

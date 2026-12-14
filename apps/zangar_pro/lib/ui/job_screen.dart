@@ -374,6 +374,12 @@ class _JobScreenState extends State<JobScreen> {
                             style: t.titleSmall?.copyWith(color: z.danger),
                           ),
                           Text(s['cancelledBody'], style: t.bodyMedium),
+                          if (_job.cancelReasonCategory != null)
+                            Text(
+                              '${s['cancelCategoryTitle']}: ${s['cancelCategory_${_job.cancelReasonCategory}']}',
+                              key: const Key('job-cancel-category'),
+                              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                            ),
                         ],
                       ),
                     ),
@@ -423,6 +429,10 @@ class _JobScreenState extends State<JobScreen> {
                     icon: const Icon(Icons.directions_outlined),
                     label: Text(s['openDirections']),
                   ),
+                if (_job.customerName != null) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _JobFact(valueKey: const Key('job-customer'), icon: Icons.person_outline, value: '${s['customer']}: ${_job.customerName!}'),
+                ],
                 if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: ZSpace.sm),
                   _JobFact(icon: Icons.notes, value: _job.note!),

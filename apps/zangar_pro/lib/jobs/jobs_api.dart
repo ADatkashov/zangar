@@ -667,6 +667,8 @@ class HttpJobsApi implements JobsApi {
     version: (j['version'] as num?)?.toInt() ?? 0,
     latitude: (j['latitude'] as num?)?.toDouble(),
     longitude: (j['longitude'] as num?)?.toDouble(),
+    customerName: j['customerName'] as String?,
+    cancelReasonCategory: j['cancelReasonCategory'] as String?,
   );
 
   static JobStatus _status(String s) => switch (s) {

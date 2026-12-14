@@ -212,6 +212,15 @@ class StageTrack extends StatelessWidget {
 }
 
 /// One order in the list (screen №8).
+/// Remaining decision time (server deadline, B1) as "Остаётся 24:10"; expired reads as expired.
+String _decisionCountdownText(Strings s, DateTime deadline) {
+  final remaining = deadline.difference(DateTime.now());
+  if (remaining.isNegative || remaining == Duration.zero) return s['orDecisionExpired'];
+  final mm = remaining.inMinutes.toString().padLeft(2, '0');
+  final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
+  return '${s['orDecisionRemaining']} $mm:$ss';
+}
+
 class OrderCardView extends StatelessWidget {
   const OrderCardView({super.key, required this.order, required this.onOpen, required this.onRate});
   final OrderCardData order;
@@ -270,6 +279,10 @@ class OrderCardView extends StatelessWidget {
                   Icon(Icons.chevron_right_rounded, color: c.hint, size: u(48)),
                 ]),
                 if (o.stages.isNotEmpty && o.tab == OrdersTab.active) ...[SizedBox(height: u(30)), StageTrack(stages: o.stages)],
+                if (o.status == BookingStatus.pending && o.decisionDeadline != null) ...[
+                  SizedBox(height: u(18)),
+                  _Line(Icons.timer_outlined, _decisionCountdownText(s, o.decisionDeadline!)),
+                ],
                 if (done) ...[
                   SizedBox(height: u(24)),
                   Divider(color: c.cardBorder, height: 1),
@@ -301,7 +314,12 @@ class OrderCardView extends StatelessWidget {
                   Divider(color: c.cardBorder, height: 1),
                   SizedBox(height: u(20)),
                   if (o.cancelledAt != null) Text(s['orCancelledOn'].replaceAll('{d}', dateTimeText(s, o.cancelledAt!)), style: zHomeText(size: u(26), color: c.hint)),
-                  if (o.status == BookingStatus.cancelled)
+                  if (o.autoDeclined)
+                    Padding(
+                      padding: EdgeInsets.only(top: u(6)),
+                      child: Text(s['orAutoDeclined'], key: const Key('order-auto-declined'), style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink, height: 1.3)),
+                    )
+                  else if (o.status == BookingStatus.cancelled)
                     Padding(
                       padding: EdgeInsets.only(top: u(6)),
                       child: Text(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason'), style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink, height: 1.3)),

@@ -15,7 +15,7 @@ abstract interface class OrdersApi {
   Future<EstimateDocumentData> estimateDocument(String id, {required String lang});
 
   /// Cancels with an optional reason; a repeat answers 409 `invalid_state`.
-  Future<void> cancelOrder(String id, {String? reason});
+  Future<void> cancelOrder(String id, {String? reason, String? category});
 
   /// Moves the order to another slot (the same free slots the checkout offers).
   Future<void> rescheduleOrder(String id, DateTime slot);

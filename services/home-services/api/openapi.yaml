@@ -3428,6 +3428,8 @@ components:
         masterName: {type: [string, "null"]}
         review: {oneOf: [{$ref: '#/components/schemas/ReviewBrief'}, {type: "null"}]}
         stages: {type: array, items: {$ref: '#/components/schemas/OrderStage'}, description: "Empty for cancelled and declined orders."}
+        decisionDeadline: {type: [string, "null"], format: date-time, description: "Server decision deadline while pending (creation + 30 minutes); null otherwise"}
+        autoDeclined: {type: boolean, description: "True when the system auto-declined this order past its decision deadline"}
     OrderCounts:
       type: object
       required: [active, completed, cancelled]

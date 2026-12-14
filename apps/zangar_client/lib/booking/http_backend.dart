@@ -821,11 +821,14 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       EstimateDocumentData.fromJson(await _json(() => _get(_u('/api/v1/me/orders/$id/documents/estimate', {'lang': lang}))) as Map<String, dynamic>);
 
   @override
-  Future<void> cancelOrder(String id, {String? reason}) async {
+  Future<void> cancelOrder(String id, {String? reason, String? category}) async {
     final r = reason?.trim();
     await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/cancel'))
       ..headers.addAll(_jsonHeaders)
-      ..body = jsonEncode({if (r != null && r.isNotEmpty) 'reason': r}));
+      ..body = jsonEncode({
+        if (r != null && r.isNotEmpty) 'reason': r,
+        if (category != null && category.isNotEmpty) 'category': category,
+      }));
   }
 
   @override

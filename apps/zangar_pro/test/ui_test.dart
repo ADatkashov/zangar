@@ -15,6 +15,8 @@ Job job(
   DateTime? slot,
   String title = 'Электрик',
   int version = 1,
+  String? customerName,
+  String? cancelReasonCategory,
 }) => Job(
   id: id,
   status: s,
@@ -24,6 +26,8 @@ Job job(
   apartment: '25',
   note: 'Домофон 25',
   version: version,
+  customerName: customerName,
+  cancelReasonCategory: cancelReasonCategory,
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
@@ -519,6 +523,24 @@ void main() {
     expect(api.acceptInviteCalled, isTrue);
     expect(api.calls, contains('acceptInvite'));
     expect(find.byKey(const Key('account-waiting')), findsNothing);
+  });
+
+  testWidgets('job detail shows the masked customer name; cancelled job shows only the reason category', (t) async {
+    final api = FakeApi([
+      job(JobStatus.assigned, id: 'jc1', customerName: 'Айгерим Н.'),
+      job(JobStatus.cancelled, id: 'jc2', cancelReasonCategory: 'changed_plans'),
+    ]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-jc1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-customer')), findsOneWidget);
+    expect(find.textContaining('Айгерим Н.'), findsWidgets);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('job-jc2')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-cancel-category')), findsOneWidget);
+    expect(find.textContaining('Изменились планы'), findsWidgets);
   });
 
   testWidgets(

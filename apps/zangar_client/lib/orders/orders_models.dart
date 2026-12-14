@@ -66,6 +66,8 @@ class OrderCardData {
     required this.masterName,
     required this.review,
     required this.stages,
+    this.decisionDeadline,
+    this.autoDeclined = false,
   });
 
   final String id;
@@ -89,6 +91,12 @@ class OrderCardData {
   final String? masterName;
   final OrderReviewBrief? review;
   final List<OrderStage> stages;
+
+  /// Server decision deadline while pending (creation + 30 minutes); null otherwise.
+  final DateTime? decisionDeadline;
+
+  /// True when the system auto-declined this order past its decision deadline.
+  final bool autoDeclined;
 
   String get address {
     final a = apartment.trim();
@@ -123,6 +131,8 @@ class OrderCardData {
       masterName: j['masterName'] as String?,
       review: r == null ? null : OrderReviewBrief((r['rating'] as num).toInt(), r['published'] == true),
       stages: [for (final s in (j['stages'] as List<dynamic>? ?? const [])) OrderStage.fromJson(s as Map<String, dynamic>)],
+      decisionDeadline: _wallOrNull(j['decisionDeadline']),
+      autoDeclined: j['autoDeclined'] == true,
     );
   }
 }
