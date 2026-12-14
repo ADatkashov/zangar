@@ -1,6 +1,6 @@
 # ZANGAR Client — implementation matrix
 
-Last updated: 2026-12-12. Baseline: main `baddaf6` (Home Services API 1.27.0; dispute/support threads backend V22 merged as PR #225, client threads on this branch).
+Last updated: 2026-12-15. Baseline: main `0167187` (post #405 goldens fix-forward — main Client CI green again — and #411 tenge-glyph fix + checkout-details-to-ref-04; visual status per screen lives in `design/verification/client/MATRIX.md`, DESIGN_VERIFIED still pending device captures).
 Sources: the owner's actual Client reference set in `design/home-services/client/` (51 JPEGs received 2026-12-12,
 replacing the previous HS/FUT set; per-file mapping in that folder's README),
 code inventory of `apps/zangar_client/lib`, `packages/zangar_design`, `packages/zangar_identity`,

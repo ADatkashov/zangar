@@ -264,11 +264,42 @@ class _JobScreenState extends State<JobScreen> {
       JobAction.complete => ('confirmCompleteTitle', 'confirmCompleteBody'),
       JobAction.decline => ('declineTitle', 'declineBody'),
     };
+    final approvedTotal = _estimates
+        .where((e) => e.status == EstimateStatus.approved)
+        .fold<int>(0, (a, e) => a + e.amountTenge);
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s[titleKey]),
-        content: Text(s[bodyKey]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s[bodyKey]),
+            if (action == JobAction.complete) ...[
+              const SizedBox(height: ZSpace.sm),
+              _JobFact(
+                icon: Icons.photo_library_outlined,
+                value:
+                    '${s['photosBefore']}: ${_photos.where((p) => p.kind == PhotoKind.before).length}',
+              ),
+              const SizedBox(height: ZSpace.xs),
+              _JobFact(
+                icon: Icons.photo_library_outlined,
+                value:
+                    '${s['photosAfter']}: ${_photos.where((p) => p.kind == PhotoKind.after).length}',
+              ),
+              if (approvedTotal > 0) ...[
+                const SizedBox(height: ZSpace.xs),
+                _JobFact(
+                  icon: Icons.request_quote_outlined,
+                  value:
+                      '${s['approvedEstimateTotal']}: ${ProKit.money(approvedTotal)}',
+                ),
+              ],
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             key: const Key('dialog-cancel'),
@@ -453,14 +484,93 @@ class _JobScreenState extends State<JobScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_job.serviceTitle, style: t.titleMedium),
-                const SizedBox(height: ZSpace.xs),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: ProPalette.tile(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.build_outlined,
+                        size: 28,
+                        color: z.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _job.orderNumber == null
+                                ? _job.serviceTitle
+                                : s['orderNumberTitle'].replaceAll(
+                                    '{n}',
+                                    _job.orderNumber!,
+                                  ),
+                            style: t.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (_job.orderNumber != null)
+                            Text(
+                              _job.serviceTitle,
+                              style: t.bodyMedium?.copyWith(color: z.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    ProStatusPill(
+                      status: JobStatus.completed,
+                      label: statusLabel(s, JobStatus.completed),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.sm),
                 _JobFact(icon: Icons.location_on_outlined, value: _job.address),
                 const SizedBox(height: ZSpace.xs),
                 _JobFact(
                   icon: Icons.schedule,
                   value: formatWhen(s.lang, _job.slot),
                 ),
+                if (_estimates.any(
+                  (e) => e.status == EstimateStatus.approved,
+                )) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  Divider(color: z.outline.withValues(alpha: 0.6)),
+                  const SizedBox(height: ZSpace.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s['doneTotalLabel'],
+                          style: t.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        ProKit.money(
+                          _estimates
+                              .where((e) => e.status == EstimateStatus.approved)
+                              .fold<int>(0, (a, e) => a + e.amountTenge),
+                        ),
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: z.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -499,6 +609,9 @@ class _JobScreenState extends State<JobScreen> {
     final approvedTotal = _estimates
         .where((e) => e.status == EstimateStatus.approved)
         .fold<int>(0, (a, e) => a + e.amountTenge);
+    final approvedEstimate = _estimates
+        .where((e) => e.status == EstimateStatus.approved)
+        .firstOrNull;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 58,
@@ -999,7 +1112,114 @@ class _JobScreenState extends State<JobScreen> {
                     value:
                         '${s['photosAfter']}: ${_photos.where((p) => p.kind == PhotoKind.after).length}',
                   ),
-                  if (approvedTotal > 0) ...[
+                  if (approvedEstimate != null &&
+                      approvedEstimate.lines.isNotEmpty) ...[
+                    const SizedBox(height: ZSpace.sm),
+                    // Ref 53: completed works checklist from the approved estimate lines.
+                    if (approvedEstimate.lines.any(
+                      (l) => l.kind == EstimateLineKind.service,
+                    )) ...[
+                      Text(
+                        s['doneWorksTitle'],
+                        style: t.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: ZSpace.xs),
+                      for (final l in approvedEstimate.lines)
+                        if (l.kind == EstimateLineKind.service)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.check_circle,
+                                  size: 18,
+                                  color: z.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(l.title)),
+                                Text(
+                                  '${l.qty} ${l.unit}',
+                                  style: t.bodySmall?.copyWith(
+                                    color: z.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                    if (approvedEstimate.lines.any(
+                      (l) => l.kind == EstimateLineKind.material,
+                    )) ...[
+                      const SizedBox(height: ZSpace.xs),
+                      Text(
+                        s['doneMaterialsTitle'],
+                        style: t.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: ZSpace.xs),
+                      for (final l in approvedEstimate.lines)
+                        if (l.kind == EstimateLineKind.material)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(l.title)),
+                                Text(
+                                  '${l.qty} ${l.unit}',
+                                  style: t.bodySmall?.copyWith(
+                                    color: z.muted,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  ProKit.money(l.totalTenge),
+                                  style: t.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                    const SizedBox(height: ZSpace.xs),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ProPalette.tile(dark),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s['doneTotalLabel'],
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                color: z.ink,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            ProKit.money(approvedTotal),
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: z.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else if (approvedTotal > 0) ...[
                     const SizedBox(height: ZSpace.xs),
                     _JobFact(
                       icon: Icons.request_quote_outlined,

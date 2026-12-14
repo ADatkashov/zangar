@@ -145,13 +145,31 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
             ),
             SizedBox(height: u(34)),
             ZCheckoutSectionTitle(s['coDateTime']),
-            ZPickerField(
-              key: const Key('checkout-time'),
-              icon: Icons.calendar_month_outlined,
-              text: c.slot == null ? s['coPickDate'] : whenLabel(s, c.slot!, offer.slotMinutes, c.today),
-              placeholder: c.slot == null,
-              onTap: _pickTime,
-              errorText: timeError,
+            // Reference: two side-by-side pills (date | time), both opening the same picker sheet.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ZPickerField(
+                    key: const Key('checkout-date'),
+                    icon: Icons.calendar_month_outlined,
+                    text: c.slot == null ? s['coPickDate'] : dateLabel(s, c.slot!, c.today),
+                    placeholder: c.slot == null,
+                    onTap: _pickTime,
+                  ),
+                ),
+                SizedBox(width: u(24)),
+                Expanded(
+                  child: ZPickerField(
+                    key: const Key('checkout-time'),
+                    icon: Icons.schedule_outlined,
+                    text: c.slot == null ? s['coPickTime'] : timeRangeLabel(c.slot!, offer.slotMinutes),
+                    placeholder: c.slot == null,
+                    onTap: _pickTime,
+                    errorText: timeError,
+                  ),
+                ),
+              ],
             ),
             SizedBox(height: u(34)),
             ZCheckoutSectionTitle(s['coDescription']),
@@ -165,10 +183,12 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
             ZCheckoutSectionTitle(s['coPhotos'], hint: s['coOptional']),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(37)),
-              child: Wrap(spacing: u(20), runSpacing: u(20), children: [
+              child: Wrap(spacing: u(18), runSpacing: u(18), children: [
                 for (final p in c.photos)
                   ZPhotoTile(
                     key: ValueKey('photo-${p.localId}'),
+                    tileWidth: 210,
+                    tileHeight: 150,
                     image: p.bytes != null ? Image.memory(p.bytes!, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: _brokenImage) : Image.network(p.url!, fit: BoxFit.cover, errorBuilder: _brokenImage),
                     uploading: p.state == PhotoState.uploading,
                     failed: p.state == PhotoState.failed,
@@ -177,15 +197,15 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                     onRetry: () => c.retryPhoto(p),
                     retryLabel: s['coRetryPhoto'],
                   ),
-                if (c.photos.length < maxPhotos) ZAddPhotoTile(label: s['coAddPhoto'], onTap: _addPhoto),
+                if (c.photos.length < maxPhotos) ZAddPhotoTile(label: s['coAddPhoto'], tileWidth: 262, tileHeight: 150, onTap: _addPhoto),
               ]),
             ),
             if (problem == 'coPhotoFailed' || problem == 'coPhotosWait') CheckoutNote(s[problem!]),
             SizedBox(height: u(34)),
             ZCheckoutSectionTitle(s['coExtra']),
             ZCheckoutCard(children: [
-              ZSwitchRow(key: const Key('urgent-row'), icon: Icons.bolt_outlined, title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
-              ZSwitchRow(key: const Key('materials-row'), icon: Icons.shopping_cart_outlined, title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
+              ZSwitchRow(key: const Key('urgent-row'), icon: Icons.verified_user_outlined, title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
+              ZSwitchRow(key: const Key('materials-row'), icon: Icons.build_outlined, title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
             ]),
           ],
         );
