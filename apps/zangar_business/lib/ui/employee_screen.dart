@@ -223,7 +223,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   Widget _contactChips(Strings s) {
     final theme = Theme.of(context);
     final z = ZangarColors.of(context);
-    Widget chip(IconData icon, String text, {Widget? trailing, Key? key}) => Expanded(
+    Widget chip(IconData icon, String text, {Widget? trailing, Key? key, Key? textKey}) => Expanded(
       child: Container(
         key: key,
         padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 12),
@@ -231,7 +231,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         child: Row(children: [
           Icon(icon, size: 22, color: const Color(0xFF7025EF)),
           const SizedBox(width: ZSpace.sm),
-          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: z.ink))),
+          Flexible(child: Text(text, key: textKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: z.ink))),
           if (trailing != null) ...[const SizedBox(width: 4), trailing],
         ]),
       ),
@@ -239,7 +239,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: ZSpace.md),
       child: Row(children: [
-        if (_specialist.phone != null) ...[chip(Icons.phone_outlined, _specialist.phone!, key: const Key('employee-phone-chip')), const SizedBox(width: ZSpace.sm)],
+        if (_specialist.phone != null) ...[chip(Icons.phone_outlined, _specialist.phone!, key: const Key('employee-phone-chip'), textKey: const Key('employee-phone')), const SizedBox(width: ZSpace.sm)],
         chip(Icons.smartphone_outlined, s['teamInPro'], key: const Key('employee-pro-chip'), trailing: Icon(_specialist.linked ? Icons.check_circle : Icons.info_outline, size: 20, color: _specialist.linked ? const Color(0xFF16A34A) : z.muted)),
       ]),
     );
@@ -248,8 +248,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   Widget _navRows(Strings s) {
     final theme = Theme.of(context);
     final z = ZangarColors.of(context);
-    final specialty = _specialist.specialtyFor(s.lang);
-    Widget row(IconData icon, String title, String? sub, VoidCallback onTap, Key key) => InkWell(
+    Widget row(IconData icon, String title, String? sub, VoidCallback onTap, Key key, {Key? subKey}) => InkWell(
       key: key,
       borderRadius: BorderRadius.circular(20),
       onTap: _busy ? null : onTap,
@@ -266,7 +265,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
+              if (sub != null && sub.isNotEmpty) Text(sub, key: subKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
             ]),
           ),
           const Icon(Icons.chevron_right, color: Color(0xFF7025EF)),
@@ -278,8 +277,10 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
       child: DecoratedBox(
         decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))]),
         child: Column(children: [
-          row(Icons.work_outline, s['teamMainInfo'], _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}', _edit, const Key('employee-row-info')),
-          row(Icons.handyman_outlined, s['teamSpecializations'], specialty, _edit, const Key('employee-row-spec')),
+          row(Icons.work_outline, s['teamMainInfo'], _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}', _edit, const Key('employee-row-info'), subKey: const Key('employee-experience')),
+          // No subtitle: the identity card already shows the specialty (ref 49),
+          // and the contract has no separate specialization description to repeat it.
+          row(Icons.handyman_outlined, s['teamSpecializations'], null, _edit, const Key('employee-row-spec')),
           row(Icons.calendar_month_outlined, s['specialistScheduleTitle'], null, _openSchedule, const Key('employee-row-schedule')),
         ]),
       ),
@@ -333,18 +334,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                           style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
                         ),
                       ],
-                      if (_specialist.phone != null) ...[
-                        const SizedBox(height: ZSpace.xs),
-                        Text(_specialist.phone!, key: const Key('employee-phone'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                      ],
-                      if (_specialist.experienceYears != null) ...[
-                        const SizedBox(height: ZSpace.xs),
-                        Text(
-                          '${s['specialistExperience']}: ${_specialist.experienceYears}',
-                          key: const Key('employee-experience'),
-                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-                        ),
-                      ],
+                      // Ref 49: phone lives only in the contact chip below and
+                      // experience only in the «Основная информация» row subtitle.
                       if (_stats?.ratingAvg != null) ...[
                         const SizedBox(height: ZSpace.xs),
                         Row(children: [

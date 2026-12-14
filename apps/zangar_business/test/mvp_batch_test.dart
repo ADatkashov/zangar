@@ -596,6 +596,8 @@ void main() {
     await t.tap(find.text('Новый Мастер'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-invite-resend')), 120);
+    await t.ensureVisible(find.byKey(const Key('employee-invite-resend')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-invite-status')), findsOneWidget);
     await t.tap(find.byKey(const Key('employee-invite-resend')));
     await t.pumpAndSettle();
