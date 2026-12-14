@@ -162,7 +162,10 @@ class PartnerContractsApiTest extends IntegrationBase {
         mvc.perform(get(period).with(BookingApiTest.as(j.business(), "business")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.busy").value(0))
                 .andExpect(jsonPath("$.free").value(1)).andExpect(jsonPath("$.inactive").value(0))
-                .andExpect(jsonPath("$.dailyCompleted").value(java.util.List.of(0, 1, 0)))
+                .andExpect(jsonPath("$.dailyCompleted.length()").value(3))
+                .andExpect(jsonPath("$.dailyCompleted[0]").value(0))
+                .andExpect(jsonPath("$.dailyCompleted[1]").value(1))
+                .andExpect(jsonPath("$.dailyCompleted[2]").value(0))
                 .andExpect(jsonPath("$.completedOrders").value(1))
                 .andExpect(jsonPath("$.employees[0].completed").value(1))
                 .andExpect(jsonPath("$.ratingAvg").value(org.hamcrest.Matchers.nullValue()));
