@@ -11,6 +11,7 @@ import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
+import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 
@@ -91,6 +92,32 @@ void main() {
     a.statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 342, activeOrders: 2, publishedReviews: 126, ratingAvg: 4.9);
     final sp = (await a.specialists()).first;
     await captureScreen(t, 'employee', EmployeeScreen(api: a, specialist: sp));
+  });
+
+  testWidgets('capture employee activity week', skip: !shotsEnabled, (t) async {
+    Order busy(String id, String title, String street, int hour, int duration) => Order(
+          id: id,
+          status: OrderStatus.assigned,
+          serviceTitle: title,
+          slot: DateTime(2026, 12, 16, hour),
+          slotMinutes: duration,
+          street: street,
+          apartment: '',
+          version: 2,
+          specialistId: 'sp1',
+          specialistName: 'Ерлан',
+          serviceId: 'svc1',
+          orderNumber: 'Z-100001',
+        );
+    const sp0 = Specialist(id: 'sp1', name: 'Ерлан Ахметов', linked: true, active: true, specialtyRu: 'Сантехник', experienceYears: 5);
+    final a = FakeApi([], team: const [sp0]);
+    a.orders.addAll([
+      busy('a1', 'Установка смесителя', 'ул. Абая, 123, кв. 45', 9, 120),
+      busy('a2', 'Ремонт унитаза', 'ул. Сатпаева, 56', 12, 120),
+      busy('a3', 'Замена труб', 'пр. Достык, 78, кв. 12', 15, 150),
+    ]);
+    a.days = [for (var weekday = 1; weekday <= 6; weekday++) WorkDay(weekday: weekday, start: '09:00', end: '19:00')];
+    await captureScreen(t, 'activity_week', EmployeeActivityScreen(api: a, specialist: sp0, initialMonth: DateTime(2026, 12, 16)));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

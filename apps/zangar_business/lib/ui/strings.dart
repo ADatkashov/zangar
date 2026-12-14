@@ -415,8 +415,19 @@ class Strings {
       'employeeStatsTitle': 'Статистика',
       'employeePublishedReviews': 'Опубликованные отзывы',
       'employeeStatsFailed': 'Не удалось загрузить статистику',
-      'employeeActivityTitle': 'Календарь активности',
+      'employeeActivityTitle': 'Календарь занятости',
       'employeeActivityEmptyDay': 'В этот день заказов нет',
+      'activityWeek': 'Неделя',
+      'activityMonthMode': 'Месяц',
+      'activityList': 'Список',
+      'activityScheduleShort': 'График',
+      'activityFree': 'Свободно',
+      'activityFreeLabel': 'свободно',
+      'activityLoad': 'загрузка',
+      'activityOrder1': 'заказ',
+      'activityOrder2': 'заказа',
+      'activityOrder5': 'заказов',
+      'nextPeriod': 'Следующий период',
       'teamStatsTitle': 'Статистика команды',
       'serviceStatsTitle': 'Статистика услуги',
       'svcStatsTotal': 'Всего заказов',
@@ -827,8 +838,19 @@ class Strings {
       'employeeStatsTitle': 'Статистика',
       'employeePublishedReviews': 'Жарияланған пікірлер',
       'employeeStatsFailed': 'Статистиканы жүктеу мүмкін болмады',
-      'employeeActivityTitle': 'Белсенділік күнтізбесі',
+      'employeeActivityTitle': 'Жұмыс күнтізбесі',
       'employeeActivityEmptyDay': 'Бұл күні тапсырыс жоқ',
+      'activityWeek': 'Апта',
+      'activityMonthMode': 'Ай',
+      'activityList': 'Тізім',
+      'activityScheduleShort': 'Кесте',
+      'activityFree': 'Бос',
+      'activityFreeLabel': 'бос',
+      'activityLoad': 'жүктеме',
+      'activityOrder1': 'тапсырыс',
+      'activityOrder2': 'тапсырыс',
+      'activityOrder5': 'тапсырыс',
+      'nextPeriod': 'Келесі кезең',
       'teamStatsTitle': 'Команда статистикасы',
       'serviceStatsTitle': 'Қызмет статистикасы',
       'svcStatsTotal': 'Барлық тапсырыстар',
@@ -1239,8 +1261,19 @@ class Strings {
       'employeeStatsTitle': 'Statistics',
       'employeePublishedReviews': 'Published reviews',
       'employeeStatsFailed': 'Could not load statistics',
-      'employeeActivityTitle': 'Activity calendar',
+      'employeeActivityTitle': 'Busy calendar',
       'employeeActivityEmptyDay': 'No orders this day',
+      'activityWeek': 'Week',
+      'activityMonthMode': 'Month',
+      'activityList': 'List',
+      'activityScheduleShort': 'Schedule',
+      'activityFree': 'Free',
+      'activityFreeLabel': 'free',
+      'activityLoad': 'load',
+      'activityOrder1': 'order',
+      'activityOrder2': 'orders',
+      'activityOrder5': 'orders',
+      'nextPeriod': 'Next period',
       'teamStatsTitle': 'Team statistics',
       'serviceStatsTitle': 'Service statistics',
       'svcStatsTotal': 'Total orders',
@@ -1257,6 +1290,12 @@ class Strings {
 const monthsRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const monthsKk = ['қаң', 'ақп', 'нау', 'сәу', 'мам', 'мау', 'шіл', 'там', 'қыр', 'қаз', 'қар', 'жел'];
 const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthsFullRu = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const monthsFullKk = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+const monthsFullEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const weekdaysFullRu = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+const weekdaysFullKk = ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі', 'Жексенбі'];
+const weekdaysFullEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const weekdaysRu = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const weekdaysKk = ['дс', 'сс', 'ср', 'бс', 'жм', 'сн', 'жс'];
 const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
