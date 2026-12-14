@@ -216,23 +216,23 @@ class _TodayScreenState extends State<TodayScreen> {
       child: Row(
         children: [
           Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: BoxShape.circle),
-            child: const Icon(Icons.work_outline, color: _violet, size: 28),
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFEBE3FD), shape: BoxShape.circle),
+            child: const Icon(Icons.event_available_outlined, color: _violet, size: 40),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s['todayOrders'], style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(s['todayOrders'], style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.xs),
                 Wrap(
                   spacing: ZSpace.sm,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('$orders', key: const Key('today-orders-count'), style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text('$orders', key: const Key('today-orders-count'), style: text.displaySmall?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
                     if (delta != null)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -273,16 +273,21 @@ class _TodayScreenState extends State<TodayScreen> {
     final colors = ZangarColors.of(context);
     return Container(
       key: key,
-      padding: const EdgeInsets.all(ZSpace.sm),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.md, ZSpace.sm, ZSpace.md),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.8), width: 1.5),
+        boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 10, offset: Offset(0, 3))],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: iconColor, size: 24),
-          const SizedBox(height: ZSpace.xs),
-          Text('$value', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: colors.muted)),
+          Icon(icon, color: iconColor, size: 32),
+          const SizedBox(height: ZSpace.sm),
+          Text('$value', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodyMedium?.copyWith(color: colors.ink)),
         ],
       ),
     );
@@ -295,13 +300,13 @@ class _TodayScreenState extends State<TodayScreen> {
     Widget metric(IconData icon, String value, String label, {Key? valueKey}) => Expanded(
           child: Column(
             children: [
-              Icon(icon, color: _violet, size: 26),
+              Icon(icon, color: _violet, size: 32),
               const SizedBox(height: ZSpace.xs),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(value, key: valueKey, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(value, key: valueKey, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               ),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: colors.muted)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyMedium?.copyWith(color: colors.muted)),
             ],
           ),
         );
@@ -310,7 +315,7 @@ class _TodayScreenState extends State<TodayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s['todayKeyMetrics'], style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(s['todayKeyMetrics'], style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: ZSpace.sm),
           Divider(height: 1, color: colors.outline.withValues(alpha: 0.6)),
           const SizedBox(height: ZSpace.md),
@@ -340,7 +345,7 @@ class _TodayScreenState extends State<TodayScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
-            child: Text('${s['todayAttention']} (${attention.length})', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            child: Text('${s['todayAttention']} (${attention.length})', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           ),
           Divider(height: 1, color: colors.outline.withValues(alpha: 0.6)),
           for (var i = 0; i < attention.length; i++) ...[
@@ -361,12 +366,12 @@ class _TodayScreenState extends State<TodayScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                        child: Icon(icon, color: iconColor, size: 22),
+                        child: Icon(icon, color: iconColor, size: 28),
                       ),
-                      const SizedBox(width: ZSpace.sm),
+                      const SizedBox(width: ZSpace.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,17 +380,17 @@ class _TodayScreenState extends State<TodayScreen> {
                               order.orderNumber.isEmpty ? order.serviceTitle : order.orderNumber,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                             ),
                             Text(
                               order.orderNumber.isEmpty ? formatWhen(s.lang, order.slot) : order.serviceTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall?.copyWith(color: colors.muted),
+                              style: text.bodyMedium?.copyWith(color: colors.ink),
                             ),
                             Text(
                               attention[i].reason,
-                              style: text.bodySmall?.copyWith(
+                              style: text.bodyMedium?.copyWith(
                                 color: pending || order.urgent ? colors.danger : colors.muted,
                                 fontWeight: pending || order.urgent ? FontWeight.w600 : null,
                               ),
