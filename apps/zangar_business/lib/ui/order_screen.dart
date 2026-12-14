@@ -13,6 +13,7 @@ import 'reschedule_sheet.dart';
 import 'queue_screen.dart' show DecisionDeadlineLabel, cancelCategoryLabel, cancelledByLabel, kindOf, statusLabel;
 import 'services_screen.dart' show formatPrice;
 import 'specialist_picker.dart';
+import 'biz_chrome.dart';
 import 'strings.dart';
 
 /// Builds the order-location map. Injectable so widget tests substitute a harmless
@@ -317,35 +318,13 @@ class _OrderScreenState extends State<OrderScreen> {
               Row(
                 children: [
                   BackButton(color: Colors.white, onPressed: () => Navigator.of(context).maybePop()),
-                  const ZangarSparkleMark(size: 26, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
-                  const SizedBox(width: ZSpace.sm),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'ZANGAR',
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(6)),
-                          child: const Text(
-                            'BUSINESS',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: ZSpace.xs),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: MediaQuery.withNoTextScaling(child: const BizBrand())),
                     ),
                   ),
-                  const Spacer(),
                   if (_order.canReschedule)
                     PopupMenuButton<String>(
                       key: const Key('order-menu'),
@@ -391,7 +370,7 @@ class _OrderScreenState extends State<OrderScreen> {
     };
     final muted = _order.status == OrderStatus.declined || _order.status == OrderStatus.cancelled;
     final done = _order.status == OrderStatus.completed;
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < labels.length; i++) ...[
@@ -403,7 +382,7 @@ class _OrderScreenState extends State<OrderScreen> {
                   height: 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: (done || i < current) ? Colors.white : Colors.transparent,
+                    color: (done || i < current) ? Colors.white : const Color(0xFF6F2CEA),
                     border: Border.all(color: Colors.white.withValues(alpha: muted ? 0.35 : 0.9), width: 2),
                   ),
                   child: Icon(
@@ -433,19 +412,21 @@ class _OrderScreenState extends State<OrderScreen> {
               ],
             ),
           ),
-          if (i < labels.length - 1)
-            SizedBox(
-              width: 16,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Container(
-                  height: 2,
-                  color: Colors.white.withValues(alpha: done || i < current ? 0.95 : 0.4),
-                ),
-              ),
-            ),
         ],
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, c) => Stack(
+        children: [
+          Positioned(
+            top: 14,
+            left: c.maxWidth / 8,
+            right: c.maxWidth / 8,
+            child: Container(height: 2, color: Colors.white.withValues(alpha: muted ? 0.3 : 0.7)),
+          ),
+          row,
+        ],
+      ),
     );
   }
 
