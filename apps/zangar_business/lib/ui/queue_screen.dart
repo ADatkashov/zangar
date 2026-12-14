@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_chrome.dart';
 import 'decline_sheet.dart';
 import 'incoming_order_screen.dart';
 import 'order_screen.dart';
@@ -70,54 +71,54 @@ class DecisionDeadlineLabel extends StatelessWidget {
     return Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: expired || urgent ? colors.danger : colors.muted,
-          ),
+        fontWeight: FontWeight.w600,
+        color: expired || urgent ? colors.danger : colors.muted,
+      ),
     );
   }
 }
 
 /// Who cancelled the order, as the server's actor role. The consumer's free-text reason is never shown here.
 String cancelledByLabel(Strings s, Order order) => switch (order.cancelledBy) {
-      'consumer' => s['cancelledByConsumer'],
-      'business' => s['cancelledByBusiness'],
-      'pro' => s['cancelledByPro'],
-      'control' => s['cancelledByControl'],
-      _ => s['ntf_cancel'],
-    };
+  'consumer' => s['cancelledByConsumer'],
+  'business' => s['cancelledByBusiness'],
+  'pro' => s['cancelledByPro'],
+  'control' => s['cancelledByControl'],
+  _ => s['ntf_cancel'],
+};
 
 String actorLabel(Strings s, String role) => switch (role) {
-      'consumer' => s['actorConsumer'],
-      'business' => s['actorBusiness'],
-      'pro' => s['actorPro'],
-      'control' => s['actorControl'],
-      _ => s['actorSystem'],
-    };
+  'consumer' => s['actorConsumer'],
+  'business' => s['actorBusiness'],
+  'pro' => s['actorPro'],
+  'control' => s['actorControl'],
+  _ => s['actorSystem'],
+};
 
 /// History action names are the server's event actions; unknown ones fall back to the generic wording.
 String eventActionLabel(Strings s, String action) => switch (action) {
-      'create' => s['ntf_create'],
-      'confirm' => s['ntf_confirm'],
-      'decline' => s['ntf_decline'],
-      'cancel' => s['ntf_cancel'],
-      'auto_decline' => s['ntf_auto_decline'],
-      'assign' => s['ntf_assign'],
-      'accept' => s['ntf_accept'],
-      'depart' => s['ntf_depart'],
-      'arrive' => s['ntf_arrive'],
-      'start' => s['ntf_start'],
-      'complete' => s['ntf_complete'],
-      'reschedule' => s['ntf_reschedule'],
-      'estimate_proposed' => s['ntf_estimate_proposed'],
-      'estimate_approved' => s['ntf_estimate_approved'],
-      'estimate_rejected' => s['ntf_estimate_rejected'],
-      'estimate_withdrawn' => s['ntf_estimate_withdrawn'],
-      'review' => s['ntf_review'],
-      'completion_confirmed' => s['ntf_completion_confirmed'],
-      'dispute_opened' => s['ntf_dispute_opened'],
-      'dispute_resolved' || 'dispute_rejected' => s['ntf_dispute_decided'],
-      _ => s['ntf_generic'],
-    };
+  'create' => s['ntf_create'],
+  'confirm' => s['ntf_confirm'],
+  'decline' => s['ntf_decline'],
+  'cancel' => s['ntf_cancel'],
+  'auto_decline' => s['ntf_auto_decline'],
+  'assign' => s['ntf_assign'],
+  'accept' => s['ntf_accept'],
+  'depart' => s['ntf_depart'],
+  'arrive' => s['ntf_arrive'],
+  'start' => s['ntf_start'],
+  'complete' => s['ntf_complete'],
+  'reschedule' => s['ntf_reschedule'],
+  'estimate_proposed' => s['ntf_estimate_proposed'],
+  'estimate_approved' => s['ntf_estimate_approved'],
+  'estimate_rejected' => s['ntf_estimate_rejected'],
+  'estimate_withdrawn' => s['ntf_estimate_withdrawn'],
+  'review' => s['ntf_review'],
+  'completion_confirmed' => s['ntf_completion_confirmed'],
+  'dispute_opened' => s['ntf_dispute_opened'],
+  'dispute_resolved' || 'dispute_rejected' => s['ntf_dispute_decided'],
+  _ => s['ntf_generic'],
+};
 
 String statusLabel(Strings s, OrderStatus st) => switch (st) {
   OrderStatus.pending => s['sPending'],
@@ -167,7 +168,10 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentLoad();
+    final resumed =
+        state == AppLifecycleState.resumed &&
+        widget.autoRefreshInterval != null;
+    if (resumed) _silentLoad();
   }
 
   /// Timer/resume reload: keeps the current list on screen; a failure keeps the old data too
@@ -177,14 +181,16 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     _load(silent: true);
   }
 
-  bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ?? _filter) {
-        _OrderFilter.all => true,
-        _OrderFilter.newOrders => order.status == OrderStatus.pending,
-        _OrderFilter.active => order.isOpen && order.status != OrderStatus.pending,
-        _OrderFilter.completed => order.status == OrderStatus.completed,
-        _OrderFilter.cancelled =>
-          order.status == OrderStatus.cancelled || order.status == OrderStatus.declined,
-      };
+  bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ??
+      _filter) {
+    _OrderFilter.all => true,
+    _OrderFilter.newOrders => order.status == OrderStatus.pending,
+    _OrderFilter.active => order.isOpen && order.status != OrderStatus.pending,
+    _OrderFilter.completed => order.status == OrderStatus.completed,
+    _OrderFilter.cancelled =>
+      order.status == OrderStatus.cancelled ||
+          order.status == OrderStatus.declined,
+  };
 
   int _filterCount(List<Order> orders, _OrderFilter filter) =>
       orders.where((o) => _matchesFilter(o, filter)).length;
@@ -225,7 +231,8 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || silent) return; // silent reload failure: keep showing the current list
+      // silent reload failure: keep showing the current list
+      if (!mounted || silent) return;
       setState(() {
         _error = e;
         _loading = false;
@@ -239,7 +246,9 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     // everything else opens the order detail as before.
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => o.canDecide ? IncomingOrderScreen(order: o, api: widget.api) : OrderScreen(order: o, api: widget.api),
+        builder: (_) => o.canDecide
+            ? IncomingOrderScreen(order: o, api: widget.api)
+            : OrderScreen(order: o, api: widget.api),
       ),
     );
     if (mounted) _load(); // the list always reflects the server
@@ -292,7 +301,12 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     if (action == OrderAction.decline) {
       final choice = await showDeclineSheet(context);
       if (choice == null || !mounted) return null;
-      return widget.api.act(order.id, action, declineReason: choice.reason, declineComment: choice.comment);
+      return widget.api.act(
+        order.id,
+        action,
+        declineReason: choice.reason,
+        declineComment: choice.comment,
+      );
     }
     if (!mounted) return null;
     return widget.api.act(order.id, action);
@@ -312,48 +326,35 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     return widget.api.assign(order.id, selected.id);
   }
 
+  bool _searchOpen = false;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final hasOrders = _orders != null && _orders!.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        leading: Icon(
-          Icons.business_outlined,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        titleSpacing: 0,
-        title: Text(
-          'ZANGAR Business',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        actions: [
-          IconButton(
-            key: const Key('refresh'),
-            tooltip: s['refresh'],
-            onPressed: _loading || _working ? null : _load,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              0,
-            ),
-            child: Text(
-              s['queue'],
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+          BizHeader(
+            title: s['queue'],
+            leftTitle: true,
+            trailing: [
+              IconButton(
+                key: const Key('orders-search-toggle'),
+                tooltip: s['ordersSearchHint'],
+                onPressed: () => setState(() => _searchOpen = !_searchOpen),
+                icon: const Icon(Icons.search, color: Colors.white),
+              ),
+              IconButton(
+                key: const Key('refresh'),
+                tooltip: s['refresh'],
+                onPressed: _loading || _working ? null : _load,
+                icon: const Icon(Icons.refresh, color: Colors.white),
+              ),
+            ],
+            bottom: hasOrders ? _filters(s) : null,
           ),
-          if (_orders != null && _orders!.isNotEmpty) _filters(s),
           Expanded(child: _body(s)),
         ],
       ),
@@ -369,40 +370,36 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
       _OrderFilter.completed: s['orderTabCompleted'],
       _OrderFilter.cancelled: s['orderTabCancelled'],
     };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            key: const Key('orders-search'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_searchOpen || _query.isNotEmpty) ...[
+          BizSearchField(
+            fieldKey: const Key('orders-search'),
             controller: _search,
+            hint: s['ordersSearchHint'],
             onChanged: (value) => setState(() => _query = value),
-            decoration: InputDecoration(
-              hintText: s['ordersSearchHint'],
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-            ),
           ),
           const SizedBox(height: ZSpace.sm),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final filter in _OrderFilter.values) ...[
-                  FilterChip(
-                    key: Key('orders-filter-${filter.name}'),
-                    label: Text('${labels[filter]} (${_filterCount(orders, filter)})'),
-                    selected: _filter == filter,
-                    onSelected: (_) => setState(() => _filter = filter),
-                  ),
-                  const SizedBox(width: ZSpace.xs),
-                ],
-              ],
-            ),
-          ),
         ],
-      ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final filter in _OrderFilter.values) ...[
+                _FilterPill(
+                  key: Key('orders-filter-${filter.name}'),
+                  label: labels[filter]!,
+                  count: _filterCount(orders, filter),
+                  selected: _filter == filter,
+                  onTap: () => setState(() => _filter = filter),
+                ),
+                const SizedBox(width: ZSpace.xs + 2),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -460,7 +457,9 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
         onAction: _load,
       );
     }
-    final visible = orders.where((o) => _matchesFilter(o) && _matchesQuery(o)).toList();
+    final visible = orders
+        .where((o) => _matchesFilter(o) && _matchesQuery(o))
+        .toList();
     if (visible.isEmpty) {
       return ZEmptyState(
         key: const Key('orders-no-results'),
@@ -485,122 +484,287 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final disabled = _working || _loading;
-    return ZCard(
+    final price = priceText(s, order);
+    final text = theme.textTheme;
+    return Material(
       key: Key('order-${order.id}'),
-      onTap: _working ? null : () => _open(order),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.xs,
-            children: [
-              if (order.orderNumber.isNotEmpty)
-                Text('№ ${order.orderNumber}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-              Text(order.serviceTitle, style: theme.textTheme.titleMedium),
-              ZStatusBadge(
-                kind: kindOf(order.status),
-                label: statusLabel(s, order.status),
+      color: colors.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: _working ? null : () => _open(order),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: colors.outline.withValues(alpha: .5)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x142A0C8C),
+                blurRadius: 12,
+                offset: Offset(0, 3),
               ),
-              if (order.urgent)
-                ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
             ],
           ),
-          const SizedBox(height: ZSpace.sm),
-          _QueueFact(
-            icon: Icons.schedule,
-            value: formatWhen(s.lang, order.slot),
+          padding: const EdgeInsets.all(ZSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      serviceGlyph(order.serviceTitle),
+                      color: colors.primary,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: ZSpace.sm + 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          order.orderNumber.isNotEmpty
+                              ? '№${order.orderNumber}'
+                              : order.serviceTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (order.orderNumber.isNotEmpty)
+                          Text(
+                            order.serviceTitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        _QueueFact(
+                          icon: Icons.location_on_outlined,
+                          value: order.address,
+                        ),
+                        const SizedBox(height: 2),
+                        _QueueFact(
+                          icon: Icons.calendar_today_outlined,
+                          value: formatWhen(s.lang, order.slot),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: ZSpace.xs),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 118),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (price != null)
+                          Text(
+                            price,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: ZStatusBadge(
+                            kind: kindOf(order.status),
+                            label: statusLabel(s, order.status),
+                          ),
+                        ),
+                        if (order.urgent) ...[
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: ZStatusBadge(
+                              kind: ZStatusKind.danger,
+                              label: s['urgentOrder'],
+                            ),
+                          ),
+                        ],
+                        Icon(Icons.chevron_right, color: colors.muted),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (order.canDecide && order.decisionDeadline != null) ...[
+                const SizedBox(height: ZSpace.xs),
+                DecisionDeadlineLabel(
+                  key: Key('order-decision-deadline-${order.id}'),
+                  deadline: order.decisionDeadline!,
+                ),
+              ],
+              if (order.customerName != null) ...[
+                const SizedBox(height: ZSpace.xs),
+                _QueueFact(
+                  icon: Icons.person_outline,
+                  value: order.customerName!,
+                ),
+              ],
+              if (order.cancelledBy != null) ...[
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  cancelledByLabel(s, order),
+                  key: Key('order-cancelled-by-${order.id}'),
+                  style: TextStyle(color: colors.danger),
+                ),
+              ],
+              if (cancelCategoryLabel(s, order) != null) ...[
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  cancelCategoryLabel(s, order)!,
+                  key: Key('order-cancel-category-${order.id}'),
+                  style: TextStyle(color: colors.muted),
+                ),
+              ],
+              if (order.specialistName != null) ...[
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  '${s['specialist']}: ${order.specialistName}',
+                  style: TextStyle(color: colors.muted),
+                ),
+              ],
+              if (order.canDecide) ...[
+                const SizedBox(height: ZSpace.sm),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final confirm = FilledButton(
+                      key: Key('queue-confirm-${order.id}'),
+                      onPressed: disabled
+                          ? null
+                          : () =>
+                                _run(() => _decide(order, OrderAction.confirm)),
+                      child: Text(s['confirm'], textAlign: TextAlign.center),
+                    );
+                    final decline = OutlinedButton(
+                      key: Key('queue-decline-${order.id}'),
+                      onPressed: disabled
+                          ? null
+                          : () =>
+                                _run(() => _decide(order, OrderAction.decline)),
+                      child: Text(s['decline'], textAlign: TextAlign.center),
+                    );
+                    if (bounds.maxWidth >= 280 &&
+                        MediaQuery.textScalerOf(context).scale(16) <= 20) {
+                      return Row(
+                        children: [
+                          Expanded(child: confirm),
+                          const SizedBox(width: ZSpace.sm),
+                          Expanded(child: decline),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        confirm,
+                        const SizedBox(height: ZSpace.xs),
+                        decline,
+                      ],
+                    );
+                  },
+                ),
+              ],
+              if (order.status == OrderStatus.confirmed) ...[
+                const SizedBox(height: ZSpace.sm),
+                FilledButton(
+                  key: Key('queue-assign-${order.id}'),
+                  onPressed: disabled ? null : () => _run(() => _assign(order)),
+                  child: Text(s['assign']),
+                ),
+              ],
+            ],
           ),
-          if (order.canDecide && order.decisionDeadline != null) ...[
-            const SizedBox(height: ZSpace.xs),
-            DecisionDeadlineLabel(
-              key: Key('order-decision-deadline-${order.id}'),
-              deadline: order.decisionDeadline!,
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? const Color(0xFF5B21D9) : Colors.white;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? Colors.white : Colors.white.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? const Color(0xFFEDE3FE)
+                          : Colors.white.withValues(alpha: .18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-          const SizedBox(height: ZSpace.xs),
-          _QueueFact(icon: Icons.location_on_outlined, value: order.address),
-          if (order.customerName != null) ...[
-            const SizedBox(height: ZSpace.xs),
-            _QueueFact(icon: Icons.person_outline, value: order.customerName!),
-          ],
-          if (priceText(s, order) != null) ...[
-            const SizedBox(height: ZSpace.xs),
-            _QueueFact(icon: Icons.payments_outlined, value: priceText(s, order)!),
-          ],
-          if (order.cancelledBy != null) ...[
-            const SizedBox(height: ZSpace.xs),
-            Text(
-              cancelledByLabel(s, order),
-              key: Key('order-cancelled-by-${order.id}'),
-              style: TextStyle(color: colors.danger),
-            ),
-          ],
-          if (cancelCategoryLabel(s, order) != null) ...[
-            const SizedBox(height: ZSpace.xs),
-            Text(
-              cancelCategoryLabel(s, order)!,
-              key: Key('order-cancel-category-${order.id}'),
-              style: TextStyle(color: colors.muted),
-            ),
-          ],
-          if (order.specialistName != null) ...[
-            const SizedBox(height: ZSpace.xs),
-            Text(
-              '${s['specialist']}: ${order.specialistName}',
-              style: TextStyle(color: colors.muted),
-            ),
-          ],
-          if (order.canDecide) ...[
-            const SizedBox(height: ZSpace.sm),
-            LayoutBuilder(
-              builder: (context, bounds) {
-                final confirm = FilledButton(
-                  key: Key('queue-confirm-${order.id}'),
-                  onPressed: disabled
-                      ? null
-                      : () => _run(() => _decide(order, OrderAction.confirm)),
-                  child: Text(s['confirm'], textAlign: TextAlign.center),
-                );
-                final decline = OutlinedButton(
-                  key: Key('queue-decline-${order.id}'),
-                  onPressed: disabled
-                      ? null
-                      : () => _run(() => _decide(order, OrderAction.decline)),
-                  child: Text(s['decline'], textAlign: TextAlign.center),
-                );
-                if (bounds.maxWidth >= 280 &&
-                    MediaQuery.textScalerOf(context).scale(16) <= 20) {
-                  return Row(
-                    children: [
-                      Expanded(child: confirm),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(child: decline),
-                    ],
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    confirm,
-                    const SizedBox(height: ZSpace.xs),
-                    decline,
-                  ],
-                );
-              },
-            ),
-          ],
-          if (order.status == OrderStatus.confirmed) ...[
-            const SizedBox(height: ZSpace.sm),
-            FilledButton(
-              key: Key('queue-assign-${order.id}'),
-              onPressed: disabled ? null : () => _run(() => _assign(order)),
-              child: Text(s['assign']),
-            ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

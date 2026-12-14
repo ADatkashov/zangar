@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
+import '../ui/pro_chrome.dart';
 import '../ui/jobs_screen.dart';
 import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
@@ -92,15 +93,23 @@ class _ProShellState extends State<ProShell> {
     final s = Strings.of(context);
     final body = switch (_tab) {
       0 => DashboardScreen(
-        key: _dashEpoch == 0 ? const Key('tab-body-home') : Key('tab-body-home-$_dashEpoch'),
+        key: _dashEpoch == 0
+            ? const Key('tab-body-home')
+            : Key('tab-body-home-$_dashEpoch'),
         api: widget.api,
         openJobs: () => _select(1),
         autoRefreshInterval: widget.autoRefreshInterval,
         onRestrictedChanged: (value) {
-          if (mounted && _restricted != value) setState(() => _restricted = value);
+          if (mounted && _restricted != value) {
+            setState(() => _restricted = value);
+          }
         },
       ),
-      1 => JobsScreen(key: const Key('tab-body-orders'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
+      1 => JobsScreen(
+        key: const Key('tab-body-orders'),
+        api: widget.api,
+        autoRefreshInterval: widget.autoRefreshInterval,
+      ),
       2 => ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
       _ => ProfileScreen(
         key: const Key('tab-body-profile'),
@@ -123,37 +132,10 @@ class _ProShellState extends State<ProShell> {
     }
     return Scaffold(
       appBar: AppBar(
-        // Reference 10 header: emerald sparkle + ZANGAR + PRO pill, bell with a red dot.
-        title: Row(
-          children: [
-            const ZangarSparkleMark(
-              size: 28,
-              colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)],
-            ),
-            const SizedBox(width: ZSpace.sm),
-            Flexible(
-              child: Text(
-                'ZANGAR',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(width: ZSpace.xs),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFF047857),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: const Text(
-                'PRO',
-                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6),
-              ),
-            ),
-          ],
-        ),
+        // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
+        toolbarHeight: 58,
+        titleSpacing: 16,
+        title: const ProBrandRow(),
         actions: [
           Stack(
             clipBehavior: Clip.none,
@@ -162,48 +144,53 @@ class _ProShellState extends State<ProShell> {
                 key: const Key('open-notifications'),
                 tooltip: s['notificationsTitle'],
                 onPressed: _openNotifications,
+                iconSize: 30,
                 icon: const Icon(Icons.notifications_none_outlined),
               ),
               if (_unread > 0)
                 const Positioned(
                   top: 8,
-                  right: 8,
+                  right: 9,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(color: Color(0xFFFF4D4F), shape: BoxShape.circle),
-                    child: SizedBox(width: 10, height: 10),
+                    decoration: BoxDecoration(
+                      color: ProPalette.badgeRed,
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox(width: 11, height: 11),
                   ),
                 ),
             ],
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _select,
-        destinations: [
-          NavigationDestination(
-            key: const Key('tab-home'),
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
+      bottomNavigationBar: ProBottomNav(
+        selected: _tab,
+        onSelected: _select,
+        items: [
+          ProNavItem(
+            itemKey: const Key('tab-home'),
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
             label: s['tabHome'],
           ),
-          NavigationDestination(
-            key: const Key('tab-orders'),
-            icon: const Icon(Icons.assignment_outlined),
-            selectedIcon: const Icon(Icons.assignment),
+          ProNavItem(
+            itemKey: const Key('tab-orders'),
+            icon: Icons.assignment_outlined,
+            selectedIcon: Icons.assignment,
             label: s['tabOrders'],
           ),
-          NavigationDestination(
-            key: const Key('tab-schedule'),
-            icon: const Icon(Icons.calendar_month_outlined),
-            selectedIcon: const Icon(Icons.calendar_month),
+          ProNavItem(
+            itemKey: const Key('tab-schedule'),
+            icon: Icons.calendar_month_outlined,
+            selectedIcon: Icons.calendar_month,
             label: s['tabSchedule'],
           ),
-          NavigationDestination(
-            key: const Key('tab-profile'),
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
+          ProNavItem(
+            itemKey: const Key('tab-profile'),
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
             label: s['tabProfile'],
           ),
         ],

@@ -8,7 +8,8 @@ import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
 import 'estimate_editor_screen.dart';
 import 'job_map_screen.dart';
-import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'pro_chrome.dart';
+import 'jobs_screen.dart' show statusLabel;
 import 'photos_section.dart';
 import 'strings.dart';
 
@@ -321,7 +322,12 @@ class _JobScreenState extends State<JobScreen> {
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(s['jobDetails'])),
+      appBar: AppBar(
+        toolbarHeight: 58,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: const ProBrandRow(),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -386,6 +392,7 @@ class _JobScreenState extends State<JobScreen> {
     if (_justCompleted) return _doneScreen(s);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final actions = _job.nextActions;
     final next = actions
         .where((action) => action != JobAction.decline)
@@ -398,10 +405,28 @@ class _JobScreenState extends State<JobScreen> {
         .where((e) => e.status == EstimateStatus.approved)
         .fold<int>(0, (a, e) => a + e.amountTenge);
     return Scaffold(
-      appBar: AppBar(title: Text(s['jobDetails'])),
+      appBar: AppBar(
+        toolbarHeight: 58,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: const ProBrandRow(),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
+          Row(
+            children: [
+              const BackButton(key: Key('job-back'), style: ButtonStyle(iconSize: WidgetStatePropertyAll(28))),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  s['jobDetails'],
+                  style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           if (_job.status == JobStatus.cancelled)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.md),
@@ -433,218 +458,220 @@ class _JobScreenState extends State<JobScreen> {
                 ),
               ),
             ),
+          if (_job.status != JobStatus.accepted && _job.status != JobStatus.completed && _job.status != JobStatus.cancelled) ...[
+            _StatusBanner(status: _job.status, s: s),
+            const SizedBox(height: ZSpace.sm),
+          ],
+          if (_job.status != JobStatus.assigned && _job.status != JobStatus.cancelled) ...[
+            _JobProgress(status: _job.status, strings: s),
+            const SizedBox(height: ZSpace.sm),
+          ],
           _JobRefCard(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _job.orderNumber == null
-                            ? _job.serviceTitle
-                            : s['orderNumberTitle'].replaceAll('{n}', _job.orderNumber!),
-                        key: const Key('job-order-number'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _job.orderNumber == null
+                              ? _job.serviceTitle
+                              : s['orderNumberTitle'].replaceAll('{n}', _job.orderNumber!),
+                          key: const Key('job-order-number'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: z.ink),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: ZSpace.sm),
-                    Flexible(
-                      child: ZStatusBadge(
-                        key: const Key('job-status'),
-                        kind: kindOf(_job.status),
-                        label: statusLabel(s, _job.status),
+                      const SizedBox(width: ZSpace.sm),
+                      Flexible(
+                        child: ProStatusPill(
+                          key: const Key('job-status'),
+                          status: _job.status,
+                          label: statusLabel(s, _job.status),
+                          big: true,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: ZSpace.md),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
-                        borderRadius: BorderRadius.circular(14),
+                const SizedBox(height: 12),
+                Divider(height: 1, color: z.outline.withValues(alpha: 0.5)),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(16)),
+                        child: Icon(Icons.handyman_outlined, color: z.primary, size: 30),
                       ),
-                      child: const Icon(Icons.handyman_outlined, color: Color(0xFF047857), size: 24),
-                    ),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Text(
-                        _job.serviceTitle,
-                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          _job.serviceTitle,
+                          style: TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: ZSpace.md),
-                Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
-                const SizedBox(height: ZSpace.md),
-                Row(
-                  children: [
-                    const Icon(Icons.calendar_month_outlined, color: Color(0xFF047857), size: 24),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 12),
+                _SubCard(
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_today_outlined, color: z.primary, size: 28),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_dateLine(s), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink, height: 1.25)),
+                            Text(_timeLine(), style: TextStyle(fontSize: 15, color: z.muted, height: 1.3)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _SubCard(
+                  child: InkWell(
+                    key: const Key('job-map-open'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => JobMapScreen(job: _job, onDirections: _openDirections),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
                         children: [
-                          Text(
-                            _dateLine(s),
-                            style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                          Icon(Icons.location_on_outlined, color: z.primary, size: 28),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              _job.address,
+                              key: const Key('job-address'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink, height: 1.3),
+                            ),
                           ),
-                          Text(
-                            _timeLine(),
-                            style: t.bodyMedium?.copyWith(color: z.muted),
-                          ),
+                          const SizedBox(width: 4),
+                          Icon(Icons.chevron_right, color: z.muted, size: 26),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
+                if ((_job.status == JobStatus.accepted || _job.status == JobStatus.enRoute) && _job.street.trim().isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('job-directions'),
+                      onPressed: _openDirections,
+                      icon: const Icon(Icons.directions_outlined),
+                      label: Text(s['openDirections']),
+                    ),
+                  ),
+                if (_job.customerName != null) ...[
+                  const SizedBox(height: 10),
+                  _SubCard(
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_outline, color: z.primary, size: 28),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s['customer'], style: TextStyle(fontSize: 14, color: z.muted, height: 1.2)),
+                              Text(
+                                _job.customerName!,
+                                key: const Key('job-customer'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink, height: 1.3),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_callable) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            key: const Key('job-call'),
+                            tooltip: s['callCustomer'],
+                            onPressed: _busy ? null : _callCustomer,
+                            icon: Icon(Icons.call_outlined, color: z.primary, size: 26),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              backgroundColor: ProPalette.tile(dark),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+                if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _SubCard(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.description_outlined, color: z.primary, size: 28),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s['jobDescriptionTitle'], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink)),
+                              const SizedBox(height: 2),
+                              Text(_job.note!, style: TextStyle(fontSize: 15, color: z.ink, height: 1.3)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_job.materialsNeeded) ...[
+                  const SizedBox(height: 10),
+                  _SubCard(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.layers_outlined, color: z.primary, size: 28),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s['materialsTitle'], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink)),
+                              const SizedBox(height: 2),
+                              Text(
+                                _job.note != null && _job.note!.trim().isNotEmpty ? _job.note! : s['materialsClarify'],
+                                style: TextStyle(fontSize: 15, color: z.ink, height: 1.3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
-          _JobRefCard(
-            padding: EdgeInsets.zero,
-            child: InkWell(
-              key: const Key('job-map-open'),
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => JobMapScreen(
-                    job: _job,
-                    onDirections: _openDirections,
-                  ),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(ZSpace.md),
-                child: Row(
-                  children: [
-                    const Icon(Icons.location_on_outlined, color: Color(0xFF047857), size: 24),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Text(
-                        _job.address,
-                        key: const Key('job-address'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    const SizedBox(width: ZSpace.xs),
-                    Icon(Icons.chevron_right, color: z.muted),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if ((_job.status == JobStatus.accepted || _job.status == JobStatus.enRoute) && _job.street.trim().isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('job-directions'),
-                onPressed: _openDirections,
-                icon: const Icon(Icons.directions_outlined),
-                label: Text(s['openDirections']),
-              ),
-            ),
-          if (_job.customerName != null) ...[
-            const SizedBox(height: ZSpace.md),
-            _JobRefCard(
-              child: Row(
-                children: [
-                  const Icon(Icons.person_outline, color: Color(0xFF047857), size: 24),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['customer'], style: t.bodySmall?.copyWith(color: z.muted)),
-                        Text(
-                          _job.customerName!,
-                          key: const Key('job-customer'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (_callable) ...[
-                    const SizedBox(width: ZSpace.sm),
-                    IconButton(
-                      key: const Key('job-call'),
-                      tooltip: s['callCustomer'],
-                      onPressed: _busy ? null : _callCustomer,
-                      icon: const Icon(Icons.call_outlined, color: Color(0xFF047857)),
-                      style: IconButton.styleFrom(
-                        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (_job.note != null && _job.note!.trim().isNotEmpty) ...[
-            const SizedBox(height: ZSpace.md),
-            _JobRefCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.description_outlined, color: Color(0xFF047857), size: 24),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['jobDescriptionTitle'], style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: ZSpace.xs),
-                        Text(_job.note!, style: t.bodyMedium?.copyWith(color: z.muted)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (_job.materialsNeeded) ...[
-            const SizedBox(height: ZSpace.md),
-            _JobRefCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.layers_outlined, color: Color(0xFF047857), size: 24),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['materialsTitle'], style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: ZSpace.xs),
-                        Text(
-                          _job.note != null && _job.note!.trim().isNotEmpty ? _job.note! : s['materialsClarify'],
-                          style: t.bodyMedium?.copyWith(color: z.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (_job.status != JobStatus.assigned) ...[
-            const SizedBox(height: ZSpace.md),
-            _JobProgress(status: _job.status, strings: s),
-          ],
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
             Text(s['priceTitle'], style: t.titleMedium),
@@ -831,6 +858,13 @@ class _JobScreenState extends State<JobScreen> {
                                   onPressed: _busy
                                       ? null
                                       : () => _confirmThenRun(next),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(52),
+                                    backgroundColor: const Color(0xFF028156),
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+                                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+                                  ),
                                   child: Text(
                                     _busy ? '…' : _label(s, next),
                                     textAlign: TextAlign.center,
@@ -880,6 +914,25 @@ class _JobScreenState extends State<JobScreen> {
 }
 
 /// White reference card (20dp radius) over the page background; theme-aware surface.
+/// Outlined inner card of the reference (16dp radius, hairline border) inside the big white card.
+class _SubCard extends StatelessWidget {
+  const _SubCard({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: z.outline.withValues(alpha: 0.55)),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _JobRefCard extends StatelessWidget {
   const _JobRefCard({required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
 
@@ -893,7 +946,7 @@ class _JobRefCard extends StatelessWidget {
       color: z.card,
       elevation: 1,
       shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
       child: Padding(padding: padding, child: child),
     );
   }
@@ -925,6 +978,7 @@ class _JobFact extends StatelessWidget {
   }
 }
 
+/// Horizontal five-step progress of refs 29/33 (Принят → В пути → На месте → В работе → Завершён).
 class _JobProgress extends StatelessWidget {
   const _JobProgress({required this.status, required this.strings});
 
@@ -933,47 +987,113 @@ class _JobProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ZangarColors.of(context);
-    return ZCard(
+    final z = ZangarColors.of(context);
+    final steps = JobStatus.values.where((s) => s != JobStatus.cancelled).skip(1).toList();
+    final icons = {
+      JobStatus.accepted: Icons.check,
+      JobStatus.enRoute: Icons.directions_car_filled,
+      JobStatus.arrived: Icons.location_on,
+      JobStatus.inProgress: Icons.build,
+      JobStatus.completed: Icons.check,
+    };
+    return Container(
       key: const Key('job-progress'),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
+      decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final step in JobStatus.values.where((s) => s != JobStatus.cancelled).skip(1))
-            Semantics(
-              key: Key('job-step-${step.name}'),
-              selected: step == status,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-                child: Row(
+          for (var i = 0; i < steps.length; i++)
+            Expanded(
+              child: Semantics(
+                key: Key('job-step-${steps[i].name}'),
+                selected: steps[i] == status,
+                child: Column(
                   children: [
-                    Icon(
-                      step.index < status.index ||
-                              (step == status && step == JobStatus.completed)
-                          ? Icons.check_circle
-                          : step == status
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                      size: 20,
-                      color: step.index <= status.index
-                          ? colors.primary
-                          : colors.muted,
+                    SizedBox(
+                      height: 30,
+                      child: Row(
+                        children: [
+                          Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : (steps[i].index <= status.index ? z.primary : z.outline))),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: steps[i].index <= status.index ? z.primary : z.card,
+                              border: Border.all(color: steps[i].index <= status.index ? z.primary : z.outline, width: 1.5),
+                            ),
+                            child: Icon(
+                              steps[i].index < status.index ? Icons.check : icons[steps[i]],
+                              size: 16,
+                              color: steps[i].index <= status.index ? Colors.white : z.muted,
+                            ),
+                          ),
+                          Expanded(child: Container(height: 3, color: i == steps.length - 1 ? Colors.transparent : (steps[i].index < status.index ? z.primary : z.outline))),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Text(
-                        statusLabel(strings, step),
-                        style: TextStyle(
-                          color: step.index > status.index
-                              ? colors.muted
-                              : null,
-                          fontWeight: step == status ? FontWeight.w700 : null,
-                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      statusLabel(strings, steps[i]),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.2,
+                        color: steps[i].index > status.index ? z.muted : z.primary,
+                        fontWeight: steps[i] == status ? FontWeight.w800 : FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft banner above the job card (refs 21/29/31/33): what the job is waiting for right now.
+class _StatusBanner extends StatelessWidget {
+  const _StatusBanner({required this.status, required this.s});
+  final JobStatus status;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final (IconData icon, String title, String body) = switch (status) {
+      JobStatus.assigned => (Icons.event_available_outlined, s['bnAssignedT'], s['bnAssignedB']),
+      JobStatus.enRoute => (Icons.directions_car_filled, statusLabel(s, status), s['bnEnRouteB']),
+      JobStatus.arrived => (Icons.location_on, statusLabel(s, status), s['bnArrivedB']),
+      _ => (Icons.play_arrow_rounded, s['bnWorkT'], s['bnWorkB']),
+    };
+    return Container(
+      key: const Key('job-banner'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6), borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: z.primary, shape: status == JobStatus.assigned ? BoxShape.rectangle : BoxShape.circle, borderRadius: status == JobStatus.assigned ? BorderRadius.circular(12) : null),
+            child: Icon(icon, color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w800, color: z.ink, height: 1.2)),
+                Text(body, style: TextStyle(fontSize: 14, color: z.ink.withValues(alpha: 0.75), height: 1.3)),
+              ],
+            ),
+          ),
         ],
       ),
     );

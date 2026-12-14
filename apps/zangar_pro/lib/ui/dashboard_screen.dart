@@ -9,12 +9,19 @@ import 'availability_card.dart';
 import 'job_screen.dart';
 import 'restricted_state.dart';
 import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'pro_chrome.dart';
 import 'strings.dart';
 
 /// Home tab (reference 10): title, master identity, the availability card, today's summary
 /// and the next job — all from the server.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.api, this.openJobs, this.autoRefreshInterval, this.onRestrictedChanged});
+  const DashboardScreen({
+    super.key,
+    required this.api,
+    this.openJobs,
+    this.autoRefreshInterval,
+    this.onRestrictedChanged,
+  });
   final JobsApi api;
 
   /// Reports the ref-8 restricted state so the shell can replace the tab chrome with the
@@ -32,7 +39,8 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   ProMe? _me;
   List<Job> _jobs = const [];
   Object? _error;
@@ -68,7 +76,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentLoad();
+    if (state == AppLifecycleState.resumed &&
+        widget.autoRefreshInterval != null) {
+      _silentLoad();
+    }
   }
 
   /// Timer/resume reload: data stays visible; a failure keeps the current dashboard.
@@ -128,7 +139,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   /// «Мои заказы сегодня» + «Смотреть все». Below 360dp the link drops under the title so
   /// 320dp/200% text cannot squeeze the title narrower than its first word.
   Widget _summaryHeader(BuildContext context, Strings s, TextStyle? style) {
-    final title = Text(s['myJobsToday'], style: style?.copyWith(fontWeight: FontWeight.w700));
+    final title = Text(
+      s['myJobsToday'],
+      style: style?.copyWith(fontWeight: FontWeight.w700),
+    );
     if (widget.openJobs == null) return title;
     final link = TextButton(
       key: const Key('summary-view-all'),
@@ -136,17 +150,33 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(s['viewAll'], maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
-          const Icon(Icons.chevron_right, size: 16),
+          Flexible(
+            child: Text(
+              s['viewAll'],
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Icon(Icons.chevron_right, size: 22),
         ],
       ),
     );
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 360) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, link]);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [title, link],
+          );
         }
-        return Row(children: [Expanded(child: title), link]);
+        return Row(
+          children: [
+            Expanded(child: title),
+            link,
+          ],
+        );
       },
     );
   }
@@ -238,7 +268,6 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const emerald = Color(0xFF047857);
     final initials = me.name
         .trim()
         .split(RegExp(r'\s+'))
@@ -246,45 +275,74 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         .take(2)
         .map((w) => w[0].toUpperCase())
         .join();
+    final heading = TextStyle(
+      fontFamily: 'Manrope',
+      fontWeight: FontWeight.w800,
+      color: z.ink,
+    );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, ZSpace.md),
         children: [
-          Text(s['tabHome'], style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
-                child: Text(
-                  initials.isEmpty ? 'Z' : initials,
-                  style: const TextStyle(color: emerald, fontSize: 22, fontWeight: FontWeight.w800),
-                ),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${s['greeting']}, ${me.name}!',
-                      key: const Key('dashboard-greeting'),
-                      style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      me.specialtyFor(s.lang) ?? me.partnerName,
-                      style: t.bodyMedium?.copyWith(color: z.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Text(
+              s['tabHome'],
+              style: heading.copyWith(fontSize: 34, height: 1.2),
+            ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(left: 9),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // No licensed/real photo exists for a master (no photo API): initials avatar, same 97dp circle.
+                Container(
+                  width: MediaQuery.sizeOf(context).width < 360 ? 64 : 97,
+                  height: MediaQuery.sizeOf(context).width < 360 ? 64 : 97,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(dark),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    initials.isEmpty ? 'Z' : initials,
+                    textScaler: TextScaler.noScaling,
+                    style: heading.copyWith(color: z.primary, fontSize: 32),
+                  ),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${s['greeting']},\n${me.name}!',
+                        key: const Key('dashboard-greeting'),
+                        style: heading.copyWith(
+                          fontSize: 22.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        me.specialtyFor(s.lang) ?? me.partnerName,
+                        style: t.bodyLarge?.copyWith(
+                          color: z.muted,
+                          fontSize: 18,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           AvailabilityCard(
             api: widget.api,
             initialAvailable: me.available,
@@ -292,82 +350,79 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               if (mounted) setState(() => _me = updated);
             },
           ),
-          if (fresh.isNotEmpty) ...[
+          // Ref 14 banner only for a new order that is not already the highlighted next job below.
+          if (fresh.isNotEmpty &&
+              (next.isEmpty || fresh.first.id != next.first.id)) ...[
             const SizedBox(height: ZSpace.md),
-            ZCard(
+            _NewJobBanner(
               key: const Key('new-job-banner'),
-              child: Column(
+              title: s['newJobBanner'],
+              body: s['newJobBannerBody'],
+              job:
+                  '${fresh.first.serviceTitle} · ${formatWhen(s.lang, fresh.first.slot)}',
+              openLabel: s['openJob'],
+              onOpen: () => _open(fresh.first),
+            ),
+          ],
+          const SizedBox(height: 7),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: _summaryHeader(
+              context,
+              s,
+              heading.copyWith(fontSize: 22, height: 1.2),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: IntrinsicHeight(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.notifications_active_outlined,
-                        color: z.primary,
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Text(s['newJobBanner'], style: t.titleMedium),
-                      ),
-                    ],
+                  Expanded(
+                    flex: 151,
+                    child: _SummaryTile(
+                      key: const Key('summary-assigned'),
+                      icon: Icons.calendar_today_outlined,
+                      plainIcon: true,
+                      value: assignedToday,
+                      label: s['assignedCount'],
+                    ),
                   ),
-                  const SizedBox(height: ZSpace.xs),
-                  Text(
-                    s['newJobBannerBody'],
-                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    flex: 145,
+                    child: _SummaryTile(
+                      key: const Key('summary-inwork'),
+                      icon: Icons.play_arrow_rounded,
+                      value: inWorkToday,
+                      label: s['inWorkCount'],
+                    ),
                   ),
-                  const SizedBox(height: ZSpace.sm),
-                  Text(
-                    '${fresh.first.serviceTitle} · ${formatWhen(s.lang, fresh.first.slot)}',
-                    style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: ZSpace.sm),
-                  FilledButton(
-                    key: const Key('new-job-open'),
-                    onPressed: () => _open(fresh.first),
-                    child: Text(s['openJob']),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    flex: 150,
+                    child: _SummaryTile(
+                      key: const Key('summary-done'),
+                      icon: Icons.check_rounded,
+                      value: doneToday,
+                      label: s['doneTodayCount'],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
-          const SizedBox(height: ZSpace.lg),
-          _summaryHeader(context, s, t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _SummaryTile(
-                  key: const Key('summary-assigned'),
-                  icon: Icons.calendar_month_outlined,
-                  value: assignedToday,
-                  label: s['assignedCount'],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: _SummaryTile(
-                  key: const Key('summary-inwork'),
-                  icon: Icons.play_circle,
-                  value: inWorkToday,
-                  label: s['inWorkCount'],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: _SummaryTile(
-                  key: const Key('summary-done'),
-                  icon: Icons.check_circle,
-                  value: doneToday,
-                  label: s['doneTodayCount'],
-                ),
-              ),
-            ],
           ),
-          const SizedBox(height: ZSpace.lg),
-          Text(s['nextJob'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: ZSpace.sm),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              s['nextJob'],
+              style: heading.copyWith(fontSize: 22, height: 1.2),
+            ),
+          ),
+          const SizedBox(height: 13),
           if (next.isEmpty)
             ZCard(
               child: Text(
@@ -376,104 +431,283 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               ),
             )
           else
-            Material(
+            _NextJobCard(
               key: const Key('next-job-card'),
-              color: z.card,
-              elevation: 1,
-              shadowColor: Colors.black.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(20),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => _open(next.first),
-                child: Padding(
-                  padding: const EdgeInsets.all(ZSpace.md),
+              job: next.first,
+              s: s,
+              onOpen: () => _open(next.first),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ref 14 banner: emerald gradient card with a bell, white text and the order below it.
+class _NewJobBanner extends StatelessWidget {
+  const _NewJobBanner({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.job,
+    required this.openLabel,
+    required this.onOpen,
+  });
+  final String title;
+  final String body;
+  final String job;
+  final String openLabel;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0A8A5C), Color(0xFF087552)],
+        ),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.notifications_none_rounded,
+                color: Colors.white,
+                size: 40,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontFamily: 'Manrope',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      body,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.3,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            job,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 46,
+            child: FilledButton(
+              key: const Key('new-job-open'),
+              onPressed: onOpen,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: z.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                openLabel,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «Ближайший заказ» card of ref 10: tool tile, title + soft status pill, address/time rows and a
+/// full-width emerald button.
+class _NextJobCard extends StatelessWidget {
+  const _NextJobCard({
+    super.key,
+    required this.job,
+    required this.s,
+    required this.onOpen,
+  });
+  final Job job;
+  final Strings s;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final badge = job.status == JobStatus.assigned
+        ? (z.primary, ProPalette.tile(dark))
+        : switch (kindOf(job.status)) {
+            ZStatusKind.success ||
+            ZStatusKind.confirmed => (z.primary, ProPalette.tile(dark)),
+            ZStatusKind.pending ||
+            ZStatusKind.declined => (z.pending.fg, z.pending.bg),
+            ZStatusKind.danger => (z.danger, z.card),
+            ZStatusKind.neutral => (z.neutral.fg, z.neutral.bg),
+          };
+    final row = t.bodyLarge?.copyWith(fontSize: 15, height: 1.2, color: z.ink);
+    Widget fact(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: z.muted),
+          const SizedBox(width: 9),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: row,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: z.card,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.3 : 0.07),
+            blurRadius: 16,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(dark),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.handyman_outlined,
+                    color: z.primary,
+                    size: 30,
+                  ),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
-                              borderRadius: BorderRadius.circular(14),
+                          Text(
+                            job.serviceTitle,
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 18.5,
+                              fontWeight: FontWeight.w800,
+                              color: z.ink,
+                              height: 1.2,
                             ),
-                            child: const Icon(Icons.handyman_outlined, color: emerald, size: 24),
                           ),
-                          const SizedBox(width: ZSpace.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: ZSpace.sm,
-                                  runSpacing: ZSpace.xs,
-                                  alignment: WrapAlignment.spaceBetween,
-                                  children: [
-                                    Text(next.first.serviceTitle, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                                    ZStatusBadge(
-                                      kind: kindOf(next.first.status),
-                                      label: statusLabel(s, next.first.status),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: ZSpace.xs),
-                                Row(
-                                  children: [
-                                    Icon(Icons.location_on_outlined, size: 16, color: z.muted),
-                                    const SizedBox(width: ZSpace.xs),
-                                    Flexible(
-                                      child: Text(
-                                        next.first.address,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.bodyMedium?.copyWith(color: z.muted),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Row(
-                                  children: [
-                                    Icon(Icons.schedule_outlined, size: 16, color: z.muted),
-                                    const SizedBox(width: ZSpace.xs),
-                                    Flexible(
-                                      child: Text(
-                                        formatWhen(s.lang, next.first.slot),
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.bodyMedium?.copyWith(color: z.muted),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badge.$2,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              job.status == JobStatus.assigned
+                                  ? s['sAssignedShort']
+                                  : statusLabel(s, job.status),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: badge.$1,
+                                height: 1.3,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: ZSpace.md),
-                      SizedBox(
-                        height: 48,
-                        child: FilledButton.icon(
-                          key: const Key('next-job-open'),
-                          onPressed: () => _open(next.first),
-                          icon: const Icon(Icons.navigation, size: 18),
-                          label: Text(s['openJob'], style: const TextStyle(fontWeight: FontWeight.w700)),
-                          style: FilledButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                        ),
+                      fact(Icons.location_on_outlined, job.address),
+                      fact(
+                        Icons.schedule_outlined,
+                        formatWhen(s.lang, job.slot),
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 17),
+          SizedBox(
+            height: 46,
+            child: FilledButton.icon(
+              key: const Key('next-job-open'),
+              onPressed: onOpen,
+              icon: const Icon(Icons.near_me, size: 22),
+              label: Text(
+                s['openJob'],
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                ),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF028156),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -486,48 +720,66 @@ class _SummaryTile extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.label,
+    this.plainIcon = false,
   });
   final IconData icon;
   final int value;
   final String label;
 
+  /// Calendar tile: bare outlined icon; the other two sit in a soft round badge (reference).
+  final bool plainIcon;
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const emerald = Color(0xFF047857);
     return Container(
-      padding: const EdgeInsets.all(ZSpace.sm),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF173325) : const Color(0xFFE7F6EC),
+        color: ProPalette.tile(dark),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white,
-                  shape: BoxShape.circle,
+              if (plainIcon)
+                Icon(icon, color: z.primary, size: 24)
+              else
+                Container(
+                  width: 31,
+                  height: 31,
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? const Color(0xFF1F5B3F)
+                        : const Color(0xFFC6EFD2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: z.primary, size: 20),
                 ),
-                child: Icon(icon, color: emerald, size: 20),
+              const SizedBox(width: 12),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: z.ink,
+                  height: 1.1,
+                ),
               ),
-              const SizedBox(width: ZSpace.sm),
-              Text('$value', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             ],
           ),
-          const SizedBox(height: ZSpace.xs),
+          const SizedBox(height: 2),
           Text(
             label,
             maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: t.bodyMedium?.copyWith(color: z.muted),
+            style: TextStyle(fontSize: 14.5, height: 1.2, color: z.ink),
           ),
         ],
       ),

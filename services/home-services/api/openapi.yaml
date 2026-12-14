@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.53.0
+  version: 1.55.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -671,6 +671,22 @@ paths:
         '403': {description: not_a_partner}
         '404': {description: specialist_not_found}
         '422': {description: invalid_schedule}
+  /api/v1/partner/team-stats:
+    get:
+      operationId: getPartnerTeamStats
+      summary: Own company team statistics (business role)
+      description: |
+        Inclusive range of 1–366 Asia/Almaty days. Completed orders use slot date, published reviews on
+        completed jobs use review creation date and simulated payable minus clawback uses settlement date.
+        Active, inactive and busy counts describe current state. Busy means an active employee with an
+        assigned, accepted, en_route, arrived or in_progress job. Free means active and not busy.
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/TeamStatsView'}}}}
+        '400': {description: invalid_period}
+        '403': {description: not_a_partner}
   /api/v1/partner/specialists/{id}/stats:
     get:
       operationId: getPartnerSpecialistStats
@@ -2955,13 +2971,18 @@ components:
     PartnerBookingRequest:
       type: object
       description: Same as BookingRequest without updatedAt and without any consumer identity.
-      required: [id, status, serviceId, serviceTitle, slot, street, apartment, createdAt]
+      required: [id, status, serviceId, serviceTitle, slot, slotMinutes, street, apartment, createdAt]
       properties:
         id: {type: string, format: uuid}
         status: {$ref: '#/components/schemas/Status'}
         serviceId: {type: string, format: uuid}
         serviceTitle: {type: string}
         slot: {type: string, format: date-time}
+        slotMinutes:
+          type: integer
+          minimum: 15
+          maximum: 480
+          description: Duration captured at booking creation, preserved across rescheduling and offer edits. Older bookings use the duration at migration.
         street: {type: string}
         apartment: {type: string}
         note: {type: [string, 'null']}
@@ -3012,6 +3033,32 @@ components:
         activeOrders: {type: integer, format: int64, description: Live requests (pending through in_progress)}
         cancelledOrders: {type: integer, format: int64}
         declinedOrders: {type: integer, format: int64}
+    TeamStatsView:
+      type: object
+      required: [activeEmployees, completedOrders, revenueTenge, ratingAvg, dailyCompleted, employees, busy, free, inactive]
+      properties:
+        activeEmployees: {type: integer}
+        completedOrders: {type: integer, format: int64}
+        revenueTenge: {type: integer, format: int64}
+        ratingAvg: {type: [number, 'null'], description: Published review mean rounded to one decimal or null if none}
+        dailyCompleted:
+          type: array
+          description: One count per day in ascending date order including zeros
+          items: {type: integer, format: int64}
+        employees:
+          type: array
+          items: {$ref: '#/components/schemas/TeamEmployee'}
+        busy: {type: integer}
+        free: {type: integer}
+        inactive: {type: integer}
+    TeamEmployee:
+      type: object
+      required: [id, completed, rating, published]
+      properties:
+        id: {type: string, format: uuid}
+        completed: {type: integer, format: int64}
+        rating: {type: [number, 'null']}
+        published: {type: integer, format: int64}
     SpecialistStats:
       type: object
       required: [specialistId, completedOrders, activeOrders, publishedReviews]

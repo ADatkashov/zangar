@@ -8,6 +8,7 @@ import '../shell/app_settings.dart';
 import '../shell/company_edit_screen.dart';
 import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
+import 'biz_chrome.dart';
 import 'disputes_screen.dart';
 import 'overview_screen.dart';
 import 'queue_screen.dart';
@@ -72,16 +73,18 @@ class _HomeShellState extends State<HomeShell> {
             scheduleLoader: widget.api.schedule,
           ),
       },
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: BizNavFrame(
+        child: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _select,
         destinations: [
-          NavigationDestination(key: const Key('tab-overview'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: s['overview']),
-          NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.inbox_outlined), label: s['queue']),
-          NavigationDestination(key: const Key('tab-services'), icon: const Icon(Icons.home_repair_service_outlined), selectedIcon: const Icon(Icons.home_repair_service), label: s['svcTitle']),
-          NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), label: s['team']),
+          NavigationDestination(key: const Key('tab-overview'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s['overview']),
+          NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.assignment_outlined), selectedIcon: const Icon(Icons.assignment), label: s['queue']),
+          NavigationDestination(key: const Key('tab-services'), icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view_rounded), label: s['svcTitle']),
+          NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['team']),
           NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
         ],
+      ),
       ),
     );
   }

@@ -27,7 +27,7 @@
 
 | № | Экран | Референс | Route / UI state | Статус | API | Тесты | Ограничения |
 |---|---|---|---|---|---|---|---|
-| 1 | Splash Screen | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | SplashScreen (существ.) | IMPLEMENTED | существующие | — |  |
+| 1 | Splash Screen | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | SplashScreen (существ.) | IMPLEMENTED | существующие | — Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED (`design/verification/pro/ref01-splash.jpg`). |
 | 2 | Вход по номеру телефона | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | SignInScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 3 | Подтверждение шестизначного SMS-кода | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | phone_signin OTP 6 цифр (существ.) | IMPLEMENTED | существующие | — | В референсе 4 цифры — ошибка макета; используется серверная длина 6 (ADR-009). |
 | 4 | Регистрация профиля мастера | — | состояние sign-in (аккаунт создаётся Keycloak) | IMPLEMENTED | существующие | — | Аккаунт создаёт Keycloak при первом входе; отдельного экрана регистрации в Identity нет. |
@@ -36,13 +36,13 @@
 | 7 | Аккаунт не привязан к компании | WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg | state: not-linked (существ. ZStateView) | IMPLEMENTED | 403 not_a_specialist | — |  |
 | 8 | Доступ к аккаунту ограничен | WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg | state: restricted (новый, код доступа) | IMPLEMENTED | — | — | Закрыт в #377 (`8f9c6d6f`): backend `403 account_restricted` (API 1.53.0, V34 `specialist.restricted`, ADR-011; ставит только Control `PUT /control/specialists/{id}/restriction`, поддержка при этом работает), экран `RestrictedState` по референсу (полноэкранный в shell, есть в Dashboard/Jobs/Schedule, кнопка в поддержку + retry). Локальный harness-скриншот с фейк-данными совпал с референсом; DESIGN_VERIFIED ждёт здорового GH capture (нужна restricted-фикстура на DEV через новый Control-эндпоинт). |
 | 9 | Мастер деактивирован компанией | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | state: specialist_deactivated (новый) | IMPLEMENTED | 403 specialist_deactivated | backend: ProWorkspaceApiTest |  |
-| 10 | Dashboard мастера | WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg | Tab Главная (новый DashboardScreen) | IMPLEMENTED | — | — | Rebuilt to the reference (2026-12-14): emerald sparkle + ZANGAR/PRO pill header with red-dot bell, «Главная» title, master row (initials avatar — no photo API/licensed photo exists, documented deviation; specialty from `GET /pro/me` API 1.46.0, partner name fallback), big emerald availability card, pastel-green today tiles (assigned/in-work/done from real jobs) with «Смотреть все» -> Orders tab, next-job card with icon tile/address/time rows and a full-width open button. Committed light/dark screenshots predate this rebuild; DESIGN_VERIFIED only after a fresh capture is compared side-by-side. |
+| 10 | Dashboard мастера | WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg | Tab Главная (новый DashboardScreen) | IMPLEMENTED | — | — | Rebuilt to the reference (2026-12-14): emerald sparkle + ZANGAR/PRO pill header with red-dot bell, «Главная» title, master row (initials avatar — no photo API/licensed photo exists, documented deviation; specialty from `GET /pro/me` API 1.46.0, partner name fallback), big emerald availability card, pastel-green today tiles (assigned/in-work/done from real jobs) with «Смотреть все» -> Orders tab, next-job card with icon tile/address/time rows and a full-width open button. Pixel audit 2026-12-14: headless capture compared side-by-side with the JPEG (`design/verification/pro/ref10-home.jpg`), visual status DESIGN_LOCAL_VERIFIED (initials avatar and Material icon glyphs are accepted deviations); DESIGN_VERIFIED needs a device capture. |
 | 11 | Сводка заказов за сегодня | WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg | блок сводки Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 12 | Переключение статуса доступности | WhatsApp Image 2026-12-12 at 22.22.30.jpeg | switch доступности Dashboard (новый) | IMPLEMENTED | PUT /pro/availability | backend: ProWorkspaceApiTest |  |
 | 13 | Мастер недоступен для новых заказов | WhatsApp Image 2026-12-12 at 22.22.29.jpeg | state доступности Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 14 | Новый назначенный заказ — уведомление | WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg | баннер нового заказа Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 15 | Центр уведомлений | WhatsApp Image 2026-12-12 at 22.22.29 (3).jpeg | NotificationsScreen route из шапки (существ. view) | IMPLEMENTED | GET /pro/notifications | — |  |
-| 16 | Все заказы | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | Tab Заказы сегмент Все (новый) | IMPLEMENTED | GET /pro/jobs | — |  |
+| 16 | Все заказы | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | Tab Заказы сегмент Все (новый) | IMPLEMENTED | GET /pro/jobs | — Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED (`design/verification/pro/ref16-orders.jpg`); refs 17/18/19 card variants DESIGN_IN_PROGRESS. |
 | 17 | Новые назначенные заказы | WhatsApp Image 2026-12-12 at 22.22.31.jpeg | сегмент Новые (новый) | IMPLEMENTED | — | — |  |
 | 18 | Активные заказы | WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg | сегмент Активные (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
 | 19 | История заказов | WhatsApp Image 2026-12-12 at 22.22.31 (1).jpeg | сегмент История (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
@@ -50,7 +50,7 @@
 | 21 | Детали нового заказа | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | JobScreen assigned (существ.) | IMPLEMENTED | существующие | — |  |
 | 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IMPLEMENTED | — | — |  |
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | диалог decline (существ.) | IMPLEMENTED | существующие | — |  |
-| 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. |
+| 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED top part (`design/verification/pro/ref24-job.jpg`). |
 | 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  |
 | 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IMPLEMENTED | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. |
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | JobMapScreen: карта + маршрут SDK + чип расстояния + карточка заказа + «Начать маршрут» | IMPLEMENTED (DESIGN_LOCAL_VERIFIED) | device GPS + KUNDE Maps routing | workspace_test | Кнопка «слои» не воспроизведена (в SDK нет слоёв); маркер назначения — нативный круг SDK, а не пин-дом. См. design/verification/VISUAL_MATRIX.md |
@@ -175,14 +175,14 @@
 | 55 | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | #053 |  |
 | 54 | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | #054 |  |
 | 52 | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | #055 |  |
-| 62 | WhatsApp Image 2026-12-12 at 22.22.38.jpeg | #056 | коллаж расписания (56-60), не отдельный экран |
-| 62 | WhatsApp Image 2026-12-12 at 22.22.38 (1).jpeg | #057 | коллаж расписания, дубль набора |
+| 56–60 | WhatsApp Image 2026-12-12 at 22.22.38.jpeg | #056 | коллаж расписания с лентой дат |
+| 56–60 | WhatsApp Image 2026-12-12 at 22.22.38 (1).jpeg | #057 | коллаж расписания с сеткой месяца и часовым поясом |
 | 60 | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | #058 |  |
 | 56 | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | #059 |  |
 | 57 | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | #060 |  |
 | 58 | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | #061 |  |
 | 59 | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | #062 |  |
-| 63 | WhatsApp Image 2026-12-12 at 22.22.39 (2).jpeg | #063 | повреждённый дубль с искажённым текстом, не реализуется |
+| 16–20? | WhatsApp Image 2026-12-12 at 22.22.39 (2).jpeg | #063 | список заказов с искажённым текстом, точный вариант не определён |
 | 62 | WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg | #064 |  |
 | 65 | WhatsApp Image 2026-12-12 at 22.22.40.jpeg | #065 |  |
 | 63 | WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg | #066 |  |

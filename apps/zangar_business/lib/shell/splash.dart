@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/biz_chrome.dart';
 import '../ui/strings.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -21,30 +22,45 @@ class SplashScreen extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: dark
-                  ? const [Color(0xFF201044), Color(0xFF39177D), Color(0xFF6238A3)]
-                  : const [Color(0xFF351080), Color(0xFF4B16AB), Color(0xFF8350CB)],
+                  ? const [
+                      Color(0xFF201044),
+                      Color(0xFF39177D),
+                      Color(0xFF6238A3),
+                    ]
+                  : const [
+                      Color(0xFF3A0FA0),
+                      Color(0xFF6A34EA),
+                      Color(0xFFC29DFC),
+                    ],
             ),
           ),
-          child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.all(ZSpace.lg),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - 2 * ZSpace.lg)
-                        .clamp(0.0, double.infinity)
-                        .toDouble(),
-                  ),
-                  child: Center(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: reduceMotion ? 1.0 : 0.85, end: 1.0),
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 360),
-                      curve: Curves.easeOut,
-                      builder: (context, opacity, child) =>
-                          Opacity(opacity: opacity, child: child),
-                      child: const _WelcomeContent(),
+          child: CustomPaint(
+            key: const Key('splash-waves'),
+            painter: _SplashWavesPainter(dark: dark),
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(ZSpace.lg),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (constraints.maxHeight - 2 * ZSpace.lg)
+                          .clamp(0.0, double.infinity)
+                          .toDouble(),
+                    ),
+                    child: Center(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          begin: reduceMotion ? 1.0 : 0.85,
+                          end: 1.0,
+                        ),
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 360),
+                        curve: Curves.easeOut,
+                        builder: (context, opacity, child) =>
+                            Opacity(opacity: opacity, child: child),
+                        child: const _WelcomeContent(),
+                      ),
                     ),
                   ),
                 ),
@@ -55,6 +71,62 @@ class SplashScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Soft translucent wave bands behind the content (ref 01).
+class _SplashWavesPainter extends CustomPainter {
+  const _SplashWavesPainter({required this.dark});
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final a = dark ? 0.5 : 1.0;
+    // Dark lobe on the left-centre.
+    final dk = Path()
+      ..moveTo(0, h * 0.37)
+      ..cubicTo(w * 0.35, h * 0.38, w * 0.55, h * 0.22, w, h * 0.2)
+      ..lineTo(w, h * 0.62)
+      ..cubicTo(w * 0.7, h * 0.48, w * 0.2, h * 0.5, 0, h * 0.7)
+      ..close();
+    canvas.drawPath(
+      dk,
+      Paint()..color = const Color(0xFF2A0C8C).withValues(alpha: 0.30 * a),
+    );
+    // Bright upper-right band.
+    final up = Path()
+      ..moveTo(w * 0.45, 0)
+      ..cubicTo(w * 0.7, h * 0.14, w * 0.9, h * 0.1, w, h * 0.07)
+      ..lineTo(w, 0)
+      ..close();
+    canvas.drawPath(
+      up,
+      Paint()..color = Colors.white.withValues(alpha: 0.10 * a),
+    );
+    // Light lower sweep.
+    final lo = Path()
+      ..moveTo(0, h * 0.62)
+      ..cubicTo(w * 0.35, h * 0.72, w * 0.55, h * 0.95, w * 0.8, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      lo,
+      Paint()..color = Colors.white.withValues(alpha: 0.10 * a),
+    );
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = Colors.white.withValues(alpha: 0.14 * a);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.42, h * 0.38)
+        ..cubicTo(w * 0.7, h * 0.3, w * 0.85, h * 0.2, w, h * 0.21),
+      edge,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SplashWavesPainter old) => old.dark != dark;
 }
 
 class _WelcomeContent extends StatelessWidget {
@@ -74,9 +146,10 @@ class _WelcomeContent extends StatelessWidget {
             child: Column(
               children: [
                 const SizedBox(
-                  width: 72,
-                  height: 61,
-                  child: CustomPaint(painter: ZangarMarkPainter(Colors.white)),
+                  key: Key('splash-mark'),
+                  width: 84,
+                  height: 80,
+                  child: CustomPaint(painter: BizCloverPainter()),
                 ),
                 const SizedBox(height: ZSpace.sm),
                 Text(
@@ -84,13 +157,15 @@ class _WelcomeContent extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: textTheme.displaySmall?.copyWith(
                     color: Colors.white,
+                    fontSize: 52,
+                    height: 1.1,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: ZSpace.xs),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF5622AC),
+                    color: const Color(0xFF5A27CC),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Padding(
@@ -113,17 +188,22 @@ class _WelcomeContent extends StatelessWidget {
           ),
           const SizedBox(height: ZSpace.lg),
           Image.asset(
+            key: const Key('splash-briefcase'),
             'assets/welcome_briefcase.png',
-            width: 240,
-            height: 150,
+            width: 220,
+            height: 138,
             fit: BoxFit.contain,
             excludeFromSemantics: true,
           ),
           const SizedBox(height: ZSpace.md),
           Text(
+            key: const Key('splash-tagline'),
             Strings.of(context)['welcomeTagline'],
             textAlign: TextAlign.center,
-            style: textTheme.headlineSmall?.copyWith(color: Colors.white),
+            style: textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w400,
+            ),
           ),
         ],
       ),

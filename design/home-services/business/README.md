@@ -43,16 +43,16 @@ included in this set.
 | 30 | `11.19.36 (2).jpeg` | Cancelled order (reason, initiator) |
 | 31 | `11.19.36 (3).jpeg` | Disputes list |
 | 32 | `11.19.36 (4).jpeg` | Dispute detail (positions of parties) |
-| 33 | `11.19.37.jpeg` | My services list |
-| 34 | `11.19.37 (1).jpeg` | Add service — step 1: category |
-| 35 | `11.19.37 (2).jpeg` | Add service — step 2: main info |
-| 36 | `11.19.37 (3).jpeg` | Add service — step 3: price & options |
-| 37 | `11.19.37 (4).jpeg` | Add service — step 4: photos |
-| 38 | `11.19.38.jpeg` | Add service — step 5: review & publish |
-| 39 | `11.19.38 (1).jpeg` | Service published (success) |
-| 40 | `11.19.38 (2).jpeg` | Service details |
-| 41 | `11.19.38 (3).jpeg` | Service statistics |
-| 42 | `11.19.38 (4).jpeg` | Edit service |
+| 33 | `11.19.36 (5).jpeg` | My services list |
+| 34 | `11.19.37.jpeg` | Add service — step 1: category |
+| 35 | `11.19.37 (1).jpeg` | Add service — step 2: main info |
+| 36 | `11.19.37 (2).jpeg` | Add service — step 3: price & options |
+| 37 | `11.19.37 (3).jpeg` | Add service — step 4: photos |
+| 38 | `11.19.37 (4).jpeg` | Add service — step 5: review & publish |
+| 39 | `11.19.38.jpeg` | Service published (success) |
+| 40 | `11.19.38 (1).jpeg` | Service details |
+| 41 | `11.19.38 (2).jpeg` | Service statistics |
+| 42 | `11.19.38 (3).jpeg` | Edit service |
 | 43 | `11.19.39.jpeg` | Service status (activate/deactivate) |
 | 44 | `11.19.39 (1).jpeg` | Deactivate service confirmation |
 | 45 | `11.19.39 (2).jpeg` | Categories list |

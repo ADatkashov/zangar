@@ -309,8 +309,7 @@ public class BookingService {
         repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
         expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
-        UUID offerId = repo.offerIdOf(id).orElseThrow(BookingService::notFound);
-        Offer offer = repo.offerForBooking(offerId)
+        Offer offer = repo.offerForReschedule(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
         LocalDate day = slot.atZone(ZONE).toLocalDate();
@@ -351,6 +350,23 @@ public class BookingService {
         UUID partner = partner(subject);
         expireDue(partner, null);
         return repo.partnerBookings(partner, status);
+    }
+
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public TeamStatsView teamStats(String subject, String from, String to) {
+        UUID company = partner(subject);
+        if (from != null && to != null && from.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && to.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            try {
+                LocalDate start = LocalDate.parse(from);
+                LocalDate end = LocalDate.parse(to);
+                if (start.getYear() > 0 && !end.isBefore(start) && end.isBefore(start.plusDays(366))) {
+                    return repo.teamStats(company, start, end.plusDays(1));
+                }
+            } catch (java.time.format.DateTimeParseException ignored) {
+                // Invalid calendar date uses the same public range error.
+            }
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_period", "Select 1 to 366 days inclusive");
     }
 
     /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
@@ -437,7 +453,7 @@ public class BookingService {
         // an out-of-schedule specialist is refused before any transition is attempted.
         PartnerBookingView current = repo.partnerBooking(partner, id).orElse(null);
         if (current != null) {
-            int slotMinutes = repo.offerForBooking(current.serviceId()).map(o -> o.slotMinutes()).orElse(60);
+            int slotMinutes = current.slotMinutes();
             if (!repo.specialistWithinSchedule(specialistId, OffsetDateTime.parse(current.slot()), slotMinutes)) {
                 throw new ApiException(HttpStatus.CONFLICT, "specialist_not_available", "The specialist does not work at this time");
             }

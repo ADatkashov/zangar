@@ -201,12 +201,16 @@ void main() {
       await shell(t, FakeApi([]), onSignOut: () => out++);
       await tab(t, 'tab-profile');
       await t.scrollUntilVisible(find.byKey(const Key('profile-help')), 200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('profile-help')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-help')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
       Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), 200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('profile-theme')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-theme')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('theme-opt-dark')));
@@ -232,6 +236,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Көмек және қолдау'), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('sign-out')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('sign-out')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('logout-confirm')), findsOneWidget);

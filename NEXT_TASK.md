@@ -1,8 +1,25 @@
 # Next task
 
+## Codex handoff · 2026-12-14 · baseline 65087c7
+
+- Merged after the wave plan below: W1 #378, Pro #380, Business W2 and W5 #379. Repeat visual checks, including all five wizard states. W3 and W4 are separate backend workstreams. W6–W10 remain open pending evidence.
+- Claude's #381 (Business team), #382 (Client foundation), #383 (Pro job states) were drafts at takeover. Review each current head before squash. Preserve the additional Client welcome commit 893008d on claude/client-design-auth-1797264570 when integrating #382.
+- Original JPEG inventory decoded 51 Client + 68 Business + 95 Pro files on 65087c7. Four comparator tests passed locally. See design/verification/VISUAL_MATRIX.md for per-file geometry. No visual or DEV status raised by this inventory.
+- Reference index audit after #384. Contact sheets reviewed across all three apps. Corrected Business filenames (including 28, 33–42 and 47–51) and Pro intake #056, #057, #063. Client ref 50 is a summary sheet. Render comparisons still required.
+- Next capture Business statistics ref 52 on the old screen and compare the W3 replacement at the same geometry. Single-order DEV E2E and final four APKs outstanding.
+
 ## PIXEL-PERFECT DESIGN AUDIT (owner requirement 2026-12-14) — read first
 
-The owner reassigned development to Claude Code because the shipped screens drift from the reference JPEGs. **Functional statuses do not prove visual conformance.** Source of truth = original JPEGs in `design/home-services/{client,business,pro}`. Process, local capture harness (`apps/zangar_pro/test/support/shot.dart`, `scripts/design_compare.py`, Flutter 3.50.1 installable locally, no emulator needed) and the visual matrix: `design/verification/VISUAL_MATRIX.md`. Reference canvas = 1024×1536 px = 512×768 dp @2x. Done: Pro ref 27 (DESIGN_LOCAL_VERIFIED). Next: audit every reference against a headless capture, starting with the priority screens in the owner brief (Client splash/home/catalog/checkout/orders/profile; Business splash/auth/home/orders/service wizard/team/calendar; Pro splash/auth/home/job/schedule/profile), then W2–W10 below.
+Functional statuses do NOT prove visual conformance. Source of truth = original JPEGs in `design/home-services/{client,business,pro}`. Harness + process: `design/verification/VISUAL_MATRIX.md`; per-app evidence matrices: `design/verification/{client,business,pro}/MATRIX.md`. Local capture needs no emulator (Flutter 3.50.1 from storage.googleapis.com/flutter_infra_release; ZANGAR_SHOTS/ZANGAR_FONTS/ZANGAR_DESIGN_FONTS env; `scripts/design_compare.py`). Canvas: Client/Pro refs 1024x1536 = 512x768dp @2x; Business refs 800x1600 = 400x800dp @2x.
+
+State at 2026-12-14 ~19:20 UTC (all parallel agents hit the 5-hour limit, resets 19:10 UTC; resume them via SendMessage or start fresh from these notes):
+- Merged to main: Pro #378 (ref 27), #380 (refs 10,16,24,1; chrome/nav), #383 (job-details banner+stepper, refs 21/29/31/33 partial); Business #379 (splash 01, services 33, wizard 34-38), #381 (team 47); Client #382 (bundled-fonts fix, nav, profile 08, splash 24, orders 07).
+- Open draft PRs: Client #389 (welcome ref 25), Business #390 (profile rework, no design status claimed yet). Merge when CI is green on head (AGENTS.md).
+- Nothing is DESIGN_VERIFIED (needs device/DEV emulator capture). ~190 of ~207 references are still NOT_AUDITED or UI_IMPLEMENTED with known diffs; see the three MATRIX.md files.
+- Next actions: Client auth group (26 sign-in, 27 SMS 6 cells, 46 logged-out, 30 city picker), then checkout 04/05/32, history 11, catalog, search, settings. Business: Home 11-13, KPI 14 (charts on real data), orders queue 16, order card, calendar, company profile 63-65, onboarding/auth 02-10. Pro: orders variants 17/18/19, Home states 12-14, schedule 56-58, profile 66, estimate 39-45, photos/completion 46-55, reviews/disputes/support, states 81-88.
+- Findings: Client theme previously never resolved bundled fonts (fixed with `zangarLightTheme(bundledFonts: true)`); phone sign-in visuals are in shared `zangar_phone_signin`; mocks are not mutually consistent (brand header, tab counts) — Pro follows ref 10 / 4 tabs.
+- Deviations recorded, not faked: no wallet/promo/Plus blocks (no backend), no pager dots on splash (no real carousel), no consumer identity in Pro.
+- Backend `8f9c6d6f` (API 1.53.0, V34) and later home-services PRs (#385 W3, #386 W4) are NOT deployed to DEV yet; DEV APKs not rebuilt for this audit.
 
 ## Active claims (parallel agents, updated 2026-12-12)
 

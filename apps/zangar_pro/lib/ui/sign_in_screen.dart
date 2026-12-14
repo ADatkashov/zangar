@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import '../auth/pro_auth.dart';
+import 'pro_chrome.dart';
 import 'strings.dart';
 
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
@@ -52,11 +53,39 @@ class _SignInScreenState extends State<SignInScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(ZSpace.lg),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.handyman_outlined, size: 40, color: z.primary),
-              const SizedBox(height: ZSpace.md),
-              Text(s['signInTitle'], key: const Key('sign-in-title'), style: t.headlineMedium),
+              // Ref 2: centered brand block, then the left-aligned title and hint.
+              Align(
+                alignment: Alignment.center,
+                child: Column(
+                  children: [
+                    const ProHouseMark(size: 76),
+                    const SizedBox(height: 6),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: 'ZANGAR ', style: TextStyle(color: z.ink)),
+                          TextSpan(text: 'Pro', style: TextStyle(color: ProPalette.emeraldBright, fontWeight: FontWeight.w500)),
+                        ],
+                      ),
+                      textScaler: TextScaler.noScaling,
+                      style: const TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 1.5),
+                    ),
+                    Text(
+                      'HOME SERVICES',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(fontSize: 11, letterSpacing: 5, color: z.ink, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 40),
+              Text(
+                s['signInTitle'],
+                key: const Key('sign-in-title'),
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
+              ),
               const SizedBox(height: ZSpace.sm),
-              Text(s['signInBody'], style: t.bodyLarge?.copyWith(color: z.muted)),
+              Text(s['signInBody'], style: t.bodyLarge?.copyWith(color: z.muted, fontSize: 15.5)),
               const SizedBox(height: ZSpace.lg),
               if (_nativePhone && !busy)
                 PhoneSignInView(controller: _phone)

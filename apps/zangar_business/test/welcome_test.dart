@@ -37,6 +37,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(Image), findsOneWidget);
+        for (final k in [
+          'splash-mark',
+          'splash-briefcase',
+          'splash-tagline',
+          'splash-waves',
+        ]) {
+          expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+        }
         await tester.ensureVisible(find.text(entry.value));
         expect(find.text(entry.value).hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);

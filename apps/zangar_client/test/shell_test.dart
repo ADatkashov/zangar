@@ -121,6 +121,17 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
+    testWidgets('profile orders shortcut switches to the existing orders tab', (t) async {
+      final orders = FakeOrdersApi([FakeOrder('current', status: BookingStatus.inProgress)]);
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, orders: orders);
+      await tapTab(t, 'tab-profile');
+      await t.ensureVisible(find.byKey(const Key('menu-orders')));
+      await tapTab(t, 'menu-orders');
+      expect(find.byKey(const Key('order-card-current')), findsOneWidget);
+      await tapTab(t, 'tab-profile');
+      expect(find.byKey(const Key('menu-orders')), findsOneWidget);
+    });
+
     testWidgets('orders use server statuses to show active, completed and cancelled orders', (t) async {
       final orders = FakeOrdersApi([
         FakeOrder('current', status: BookingStatus.inProgress),

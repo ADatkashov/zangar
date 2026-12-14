@@ -2,9 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/ui/job_screen.dart';
+import 'package:zangar_pro/ui/estimate_editor_screen.dart';
+import 'package:zangar_pro/ui/reviews_screen.dart';
+import 'package:zangar_pro/ui/disputes_screen.dart';
+import 'package:zangar_pro/ui/support_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 
 import 'support/shot.dart';
+import 'ui_test.dart' as ui show FakeApi, job;
+import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/shell/pro_shell.dart';
+import 'package:zangar_pro/shell/splash.dart';
 
 /// Neutral stand-in for the native map (the real MapLibre view cannot render
 /// in a headless test). Used only by design captures.
@@ -63,5 +72,97 @@ void main() {
             CustomPaint(painter: _FakeMapPainter()),
       ),
     );
+  });
+
+  ProShell shell(ui.FakeApi api) => ProShell(api: api, settings: AppSettings(), onSignOut: () {});
+
+  testWidgets('capture pro 1 splash', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'pro01', const SplashScreen(), settle: (t) => t.pump(const Duration(milliseconds: 300)));
+  });
+
+  testWidgets('capture pro 10 home', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    final api = ui.FakeApi([
+      ui.job(JobStatus.assigned, id: 'a', slot: DateTime(now.year, now.month, now.day, 14), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.assigned, id: 'b', slot: DateTime(now.year, now.month, now.day, 15)),
+      ui.job(JobStatus.assigned, id: 'c', slot: DateTime(now.year, now.month, now.day, 17)),
+      ui.job(JobStatus.inProgress, id: 'd', slot: DateTime(now.year, now.month, now.day, 16)),
+      ui.job(JobStatus.completed, id: 'e', slot: DateTime(now.year, now.month, now.day, 8)),
+      ui.job(JobStatus.completed, id: 'f', slot: DateTime(now.year, now.month, now.day, 7)),
+    ]);
+    await captureScreen(t, 'pro10', shell(api));
+    await captureScreen(t, 'pro10_dark', shell(api), mode: ThemeMode.dark);
+    await captureScreen(t, 'pro10_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
+  });
+
+  ui.FakeApi tripApi() {
+    final now = DateTime.now();
+    DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
+    return ui.FakeApi([
+      ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя'),
+      ui.job(JobStatus.inProgress, id: 'b', slot: at(10), title: 'Ремонт стиральной машины'),
+      ui.job(JobStatus.enRoute, id: 'c', slot: at(16), title: 'Прочистка канализации'),
+      ui.job(JobStatus.completed, id: 'd', slot: at(8), title: 'Замена розетки'),
+    ]);
+  }
+
+  Future<void> tab(WidgetTester t, String key) async {
+    await t.tap(find.byKey(Key(key)));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('capture tabs', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    await captureScreen(t, 'pro16', shell(api), settle: (t) async {
+      await t.pumpAndSettle();
+      await tab(t, 'tab-orders');
+    });
+    await captureScreen(t, 'pro56', shell(api), settle: (t) async {
+      await t.pumpAndSettle();
+      await tab(t, 'tab-schedule');
+    });
+    await captureScreen(t, 'pro66', shell(api), settle: (t) async {
+      await t.pumpAndSettle();
+      await tab(t, 'tab-profile');
+    });
+  });
+
+  /// light 512x768 + dark + 320dp/200% kk (the audit's required samples per group).
+  Future<void> trio(WidgetTester t, String name, Widget Function() w) async {
+    await captureScreen(t, name, w());
+    await captureScreen(t, '${name}_dark', w(), mode: ThemeMode.dark);
+    await captureScreen(t, '${name}_320', w(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
+  }
+
+  testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    Job rich(JobStatus st) => Job(
+      id: 'r',
+      status: st,
+      serviceTitle: 'Установка смесителя',
+      slot: DateTime(2026, 12, 14, 14),
+      street: 'Алматы, ул. Абая, 150',
+      apartment: 'кв. 45',
+      note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
+      version: 1,
+      orderNumber: '4587',
+      customerName: 'Айнур М.',
+      materialsNeeded: true,
+      latitude: 43.24,
+      longitude: 76.89,
+    );
+    await trio(t, 'pro24', () => JobScreen(job: rich(JobStatus.accepted), api: api));
+    await trio(t, 'pro21', () => JobScreen(job: rich(JobStatus.assigned), api: api));
+    await trio(t, 'pro29', () => JobScreen(job: rich(JobStatus.enRoute), api: api));
+    await trio(t, 'pro31', () => JobScreen(job: rich(JobStatus.arrived), api: api));
+    await trio(t, 'pro33', () => JobScreen(job: rich(JobStatus.inProgress), api: api));
+    await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Замена смесителя'));
+  });
+
+  testWidgets('capture lists', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    await captureScreen(t, 'pro61', ReviewsScreen(api: api));
+    await captureScreen(t, 'pro64', DisputesScreen(api: api));
+    await captureScreen(t, 'pro76', SupportScreen(api: api));
   });
 }

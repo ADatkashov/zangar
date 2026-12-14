@@ -8,6 +8,7 @@ import 'orders/orders_api.dart';
 import 'services/services_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/splash.dart';
+import 'ui/biz_chrome.dart';
 import 'ui/home_shell.dart';
 import 'ui/sign_in_screen.dart';
 
@@ -15,9 +16,9 @@ import 'ui/sign_in_screen.dart';
 /// shared design-system indigo primary. Only this app recolors - the shared tokens and
 /// the other three apps keep their themes. Pairs are AA for text on their surfaces:
 /// `#7025EF` on white is ~6.5:1; the dark primary is a light violet on the dark ground.
-ZangarColors _businessColors(ZangarColors base, {required Color primary, required Color onPrimary, required Color primaryContainer, required Color onPrimaryContainer}) => ZangarColors(
-      background: base.background,
-      card: base.card,
+ZangarColors _businessColors(ZangarColors base, {Color? background, Color? card, required Color primary, required Color onPrimary, required Color primaryContainer, required Color onPrimaryContainer}) => ZangarColors(
+      background: background ?? base.background,
+      card: card ?? base.card,
       ink: base.ink,
       muted: base.muted,
       outline: base.outline,
@@ -42,6 +43,7 @@ ThemeData _businessTheme(ThemeData base, ZangarColors z) => base.copyWith(
         onPrimaryContainer: z.onPrimaryContainer,
       ),
       extensions: [z],
+      scaffoldBackgroundColor: z.background,
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(ZSpace.minTarget, ZSpace.minTarget),
@@ -54,11 +56,7 @@ ThemeData _businessTheme(ThemeData base, ZangarColors z) => base.copyWith(
           borderSide: BorderSide(color: z.primary, width: 2),
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: z.card,
-        indicatorColor: z.primaryContainer,
-        height: 68,
-      ),
+      navigationBarTheme: bizNavigationBarTheme(z),
     );
 
 /// Light theme for ZANGAR Business: shared layout/typography, violet accent.
@@ -66,6 +64,8 @@ ThemeData businessLightTheme() => _businessTheme(
       zangarLightTheme(),
       _businessColors(
         ZangarColors.light,
+        background: const Color(0xFFF7F5FD),
+        card: const Color(0xFFFFFFFF),
         primary: const Color(0xFF7025EF),
         onPrimary: const Color(0xFFFFFFFF),
         primaryContainer: const Color(0xFFF1EAFE),
