@@ -11,6 +11,7 @@ import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
+import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
@@ -137,6 +138,17 @@ void main() {
     ]);
     a.days = [for (var weekday = 1; weekday <= 6; weekday++) WorkDay(weekday: weekday, start: '09:00', end: '19:00')];
     await captureScreen(t, 'activity_week', EmployeeActivityScreen(api: a, specialist: sp0, initialMonth: DateTime(2026, 12, 16)));
+  });
+
+  testWidgets('capture disputes', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final now = DateTime.now();
+    a.disputeListData = [
+      PartnerDisputeItem(id: 'd1', bookingId: 'o1', orderNumber: 'HS-45829', serviceTitle: 'Замена смесителя', reason: 'quality', description: 'Протекает смеситель после замены', status: DisputeStatus.open, createdAt: now.copyWith(hour: 16, minute: 42)),
+      PartnerDisputeItem(id: 'd2', bookingId: 'o2', orderNumber: 'HS-45790', serviceTitle: 'Установка розетки', reason: 'price', description: 'Клиент оспаривает итоговую сумму', status: DisputeStatus.resolved, createdAt: now.copyWith(hour: 12, minute: 10)),
+      PartnerDisputeItem(id: 'd3', bookingId: 'o3', orderNumber: 'HS-45631', serviceTitle: 'Ремонт унитаза', reason: 'no_show', description: 'Мастер не приехал в согласованное время', status: DisputeStatus.rejected, createdAt: now.subtract(const Duration(days: 1)).copyWith(hour: 14, minute: 5)),
+    ];
+    await captureScreen(t, 'disputes', DisputesScreen(api: a));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

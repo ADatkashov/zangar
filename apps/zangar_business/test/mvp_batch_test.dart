@@ -364,6 +364,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('dispute-card-d1')), findsOneWidget);
     expect(find.text('Розетка не работает'), findsOneWidget);
+    expect(find.byKey(const Key('dispute-search')), findsOneWidget);
+    expect(find.byKey(const Key('dispute-status-d1')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('dispute-search')), 'zzz-no-match');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('disputes-search-empty')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('dispute-search')), 'Розетка');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('dispute-card-d1')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('dispute-filter-resolved')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dispute-filter-resolved')));
