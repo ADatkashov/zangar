@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/shell/app_settings.dart';
+import 'package:zangar_control/ui/access_denied_screen.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -219,6 +220,33 @@ void main() {
     await t.tap(find.text('Все заказы'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('section-orders')), findsOneWidget);
+  });
+
+  testWidgets('access denied screen (slot 005) offers home and settings exits', (t) async {
+    var home = 0;
+    var settings = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: AccessDeniedScreen(
+          key: const Key('forbidden'),
+          onHome: () => home++,
+          onSettings: () => settings++,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('forbidden')), findsOneWidget);
+    await t.tap(find.byKey(const Key('access-home')));
+    await t.pumpAndSettle();
+    expect(home, 1);
+    await t.tap(find.byKey(const Key('access-settings')));
+    await t.pumpAndSettle();
+    expect(settings, 1);
+    expect(t.takeException(), isNull);
   });
 
   test('settings persist and ignore unknown values', () async {

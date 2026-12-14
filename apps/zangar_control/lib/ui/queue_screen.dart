@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
+import 'access_denied_screen.dart';
 import 'dispute_screen.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
@@ -23,9 +24,15 @@ class QueueScreen extends StatefulWidget {
     required this.api,
     this.onSignOut,
     this.partners,
+    this.onGoHome,
+    this.onGoSettings,
   });
   final DisputesApi api;
   final PartnersApi? partners;
+
+  /// Exits offered by the access-denied state (slot 005); null hides the button.
+  final VoidCallback? onGoHome;
+  final VoidCallback? onGoSettings;
 
   /// Shown as an app-bar action only when set (the shell keeps sign-out in the profile).
   final VoidCallback? onSignOut;
@@ -128,11 +135,10 @@ class _QueueScreenState extends State<QueueScreen> {
     final e = _error;
     if (e != null) {
       if (e is ControlApiException && e.forbidden) {
-        return ZStateView(
+        return AccessDeniedScreen(
           key: const Key('forbidden'),
-          icon: Icons.lock_outline,
-          title: s['forbiddenTitle'],
-          message: s['forbiddenBody'],
+          onHome: widget.onGoHome,
+          onSettings: widget.onGoSettings,
         );
       }
       return ZErrorState(
