@@ -11,8 +11,9 @@ import '../security/security_screen.dart';
 import '../ui/ref_widgets.dart';
 import '../ui/strings.dart';
 import 'addresses_screen.dart';
+import 'edit_profile_screen.dart';
 import 'notifications_screen.dart';
-import 'profile_tab.dart' show showLogoutConfirmation, showNameEditSheet;
+import 'profile_tab.dart' show showLogoutConfirmation;
 import 'scope.dart';
 import 'support_screen.dart';
 
@@ -81,7 +82,7 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(u(32)),
-                                  onTap: () => showNameEditSheet(context, profile),
+                                  onTap: () => _push(context, EditProfileScreen(profile: profile)),
                                   child: Padding(
                                     padding: EdgeInsets.all(u(28)),
                                     child: Row(

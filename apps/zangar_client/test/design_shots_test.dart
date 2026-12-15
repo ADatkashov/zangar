@@ -20,6 +20,7 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/security/security_api.dart' show SecurityCredential, SecuritySession;
 import 'package:zangar_client/security/security_screen.dart';
+import 'package:zangar_client/disputes/threads_api.dart' show DisputeThreadRef, SupportThreadRef, ThreadMessage, ThreadPhotoRef;
 import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
 import 'package:zangar_client/shell/support_center.dart' show SupportCenter, SupportRequest, SupportCategory;
 import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
@@ -31,6 +32,7 @@ import 'support.dart' show Harness;
 import 'orders_fakes.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
+import 'threads_test.dart' show FakeThreadsApi;
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -304,7 +306,7 @@ void main() {
     await t.tap(find.byKey(const Key('profile-card')));
     await pause(t);
     await t.enterText(find.byKey(const Key('profile-name')), 'Ануар');
-    await t.tap(find.byKey(const Key('profile-name-save')));
+    await t.tap(find.byKey(const Key('profile-save-changes')));
     await pause(t);
     await t.ensureVisible(find.byKey(const Key('menu-settings')));
     await t.tap(find.byKey(const Key('menu-settings')));
@@ -487,6 +489,95 @@ void main() {
     await t.tap(find.byKey(const Key('history-dispute')));
     await pause(t);
     await shotOf(t, key, '16-dispute');
+  });
+
+  testWidgets('P13 dispute and support threads', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final threads = FakeThreadsApi()
+      ..seed(const DisputeThreadRef('d1', 'd1'), [
+        ThreadMessage(
+          id: 'm1',
+          authorRole: 'consumer',
+          body: 'Смеситель протекает, прикрепляю фото.',
+          photos: const [
+            ThreadPhotoRef(id: 'tp1', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
+            ThreadPhotoRef(id: 'tp2', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
+            ThreadPhotoRef(id: 'tp3', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
+          ],
+          createdAt: DateTime(2026, 12, 12, 19, 12),
+        ),
+        ThreadMessage(id: 'm2', authorRole: 'control', body: 'Спор принят. Мы рассмотрим его в течение 24 часов.', photos: const [], createdAt: DateTime(2026, 12, 12, 19, 40)),
+      ]);
+    final backend = FakeBackend(services: _svc)
+      ..homeData = _home()
+      ..disputeList.add(Dispute(id: 'd1', reason: DisputeReason.quality, description: 'Смеситель установлен, но протекает, вода капает под раковиной.', status: DisputeStatus.open));
+    final orders = FakeOrdersApi([completedOrder('d1')..disputeOpen = true]);
+    await signedIn(t, backend, openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), orders: orders, threads: threads);
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('orders-tab-completed')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('order-card-d1')));
+    await pause(t);
+    await t.scrollUntilVisible(find.byKey(const Key('history-dispute-open')), 250, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('history-dispute-open')));
+    await pause(t);
+    await shotOf(t, key, '17-dispute');
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+
+    // Support thread (ref 44): seeded answered request + control replies.
+    final supportApi = FakeSupport()
+      ..stored.add(
+        SupportRequest(id: 's1', category: SupportCategory.order, message: 'Добрый день! Оформил заказ №12345, но мастер до сих пор не назначен. Помогите, пожалуйста.', answered: true, createdAt: DateTime(2026, 12, 6, 14, 20), reply: 'Мастер назначен.', repliedAt: DateTime(2026, 12, 6, 16, 12)),
+      );
+    final supportThreads = FakeThreadsApi()
+      ..seed(const SupportThreadRef('s1'), [
+        ThreadMessage(id: 'sm1', authorRole: 'control', body: 'Здравствуйте! Спасибо за обращение. Мы уже проверяем ваш заказ и вернёмся с ответом в ближайшее время.', photos: const [], createdAt: DateTime(2026, 12, 6, 15, 5)),
+        ThreadMessage(id: 'sm2', authorRole: 'control', body: 'Мастер назначен. Проверьте детали заказа в разделе «Заказы».', photos: const [], createdAt: DateTime(2026, 12, 6, 16, 12)),
+      ]);
+    final key2 = GlobalKey();
+    await signedIn(
+      t,
+      FakeBackend(services: _svc)..homeData = _home(),
+      openServices: false,
+      wrap: (c) => RepaintBoundary(key: key2, child: c),
+      support: SupportCenter(remote: supportApi),
+      threads: supportThreads,
+    );
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('menu-support')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('support-appeals')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('support-request-s1')));
+    await pause(t);
+    await shotOf(t, key2, '44-support-thread');
+  });
+
+
+  testWidgets('P14 edit profile', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c));
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('profile-card')));
+    await pause(t);
+    await t.enterText(find.byKey(const Key('profile-name')), 'Арсылан');
+    await t.enterText(find.byKey(const Key('profile-surname')), 'Даткашов');
+    await pause(t);
+    await shotOf(t, key, '20-edit-profile');
   });
 
   testWidgets('P10 home offline state', skip: !shotsEnabled, (t) async {
