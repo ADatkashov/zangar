@@ -318,15 +318,31 @@ class OrderPhoto {
 
 enum EstimateStatus { proposed, approved, rejected, withdrawn }
 
+/// One line of an estimate (`EstimateLineView`): a work or material row.
+class EstimateLine {
+  const EstimateLine({required this.id, required this.kind, required this.title, required this.qty, required this.unit, required this.unitPriceTenge, required this.lineTotalTenge, required this.position});
+  final String id;
+  final String kind; // service | material
+  final String title;
+  final int qty;
+  final String unit;
+  final int unitPriceTenge;
+  final int lineTotalTenge;
+  final int position;
+}
+
 /// A price the specialist proposed on site (`estimate`) or additional work (`extra`); the customer decides. Read-only for the partner.
 class OrderEstimate {
-  const OrderEstimate({required this.id, required this.extra, required this.title, required this.amountTenge, required this.status, this.note});
+  const OrderEstimate({required this.id, required this.extra, required this.title, required this.amountTenge, required this.status, this.note, this.lines = const [], this.createdAt, this.decidedAt});
   final String id;
   final bool extra;
   final String title;
   final int amountTenge;
   final EstimateStatus status;
   final String? note;
+  final List<EstimateLine> lines;
+  final DateTime? createdAt;
+  final DateTime? decidedAt;
 }
 
 /// One grid slot of a day. [start] is the wire value (with the Almaty offset) that must be sent back unchanged.

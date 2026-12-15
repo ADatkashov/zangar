@@ -701,7 +701,7 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
           ],
           const SizedBox(height: ZSpace.lg),
-          HistorySection(orderId: _order.id, api: widget.api),
+          HistorySection(orderId: _order.id, api: widget.api, order: _order),
           if (_order.canReschedule) ...[
             const SizedBox(height: ZSpace.md),
             OutlinedButton.icon(
@@ -713,7 +713,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ],
           if (_order.specialistId != null) ...[
             const SizedBox(height: ZSpace.lg),
-            EstimatesSection(key: ValueKey('estimates-${_order.id}-${_order.status.name}'), orderId: _order.id, api: widget.api),
+            EstimatesSection(key: ValueKey('estimates-${_order.id}-${_order.status.name}'), orderId: _order.id, api: widget.api, order: _order),
             const SizedBox(height: ZSpace.lg),
             _photos(context),
           ],
