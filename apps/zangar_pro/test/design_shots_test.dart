@@ -752,6 +752,117 @@ void main() {
     );
   });
 
+  testWidgets('capture completion 53 54 55', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    final job = api.jobs.firstWhere((j) => j.status == JobStatus.inProgress);
+    // Seed the server truth the report screens render: an approved estimate
+    // (works + materials, 6 100 ₸) and uploaded before/after photos.
+    api.estimates_.add(
+      const Estimate(
+        id: 'e1',
+        kind: EstimateKind.estimate,
+        title: 'Ремонт смесителя',
+        amountTenge: 6100,
+        status: EstimateStatus.approved,
+        lines: [
+          EstimateLine(
+            kind: EstimateLineKind.service,
+            title: 'Диагностика смесителя',
+            qty: 1,
+            unit: 'шт',
+            unitPriceTenge: 0,
+          ),
+          EstimateLine(
+            kind: EstimateLineKind.service,
+            title: 'Замена картриджа смесителя',
+            qty: 1,
+            unit: 'шт',
+            unitPriceTenge: 0,
+          ),
+          EstimateLine(
+            kind: EstimateLineKind.service,
+            title: 'Проверка герметичности и тест',
+            qty: 1,
+            unit: 'шт',
+            unitPriceTenge: 0,
+          ),
+          EstimateLine(
+            kind: EstimateLineKind.material,
+            title: 'Картридж для смесителя (35 мм)',
+            qty: 1,
+            unit: 'шт',
+            unitPriceTenge: 5500,
+          ),
+          EstimateLine(
+            kind: EstimateLineKind.material,
+            title: 'Уплотнительное кольцо',
+            qty: 2,
+            unit: 'шт',
+            unitPriceTenge: 300,
+          ),
+        ],
+      ),
+    );
+    for (var i = 1; i <= 3; i++) {
+      api.photos_.add(
+        JobPhoto(
+          id: 'before$i',
+          kind: PhotoKind.before,
+          status: PhotoStatus.uploaded,
+          sizeBytes: 1000,
+        ),
+      );
+      api.photos_.add(
+        JobPhoto(
+          id: 'after$i',
+          kind: PhotoKind.after,
+          status: PhotoStatus.uploaded,
+          sizeBytes: 1000,
+        ),
+      );
+    }
+
+    Future<void> toReport(WidgetTester t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-complete')));
+      await t.pumpAndSettle();
+    }
+
+    await captureScreen(
+      t,
+      'pro53',
+      JobScreen(job: job, api: api),
+      logical: const Size(400, 800),
+      settle: toReport,
+    );
+    await captureScreen(
+      t,
+      'pro54',
+      JobScreen(job: job, api: api),
+      logical: const Size(400, 800),
+      settle: (t) async {
+        await toReport(t);
+        await t.tap(find.byKey(const Key('final-continue')));
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'pro55',
+      JobScreen(job: job, api: api),
+      logical: const Size(450, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('action-complete')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('final-continue')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('action-confirm')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'pro39', const EstimateLineScreen(), statusInset: 24);
     await captureScreen(

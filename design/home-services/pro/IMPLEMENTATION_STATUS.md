@@ -56,7 +56,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 18 | Активные заказы | WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg | сегмент Активные (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
 | 19 | История заказов | WhatsApp Image 2026-12-12 at 22.22.31 (1).jpeg | сегмент История (JobsScreen существ.) | IMPLEMENTED | существующие | — |  |
 | 20 | Фильтрация заказов | WhatsApp Image 2026-12-12 at 22.22.30 (1).jpeg | BottomSheet фильтра (новый) | IMPLEMENTED | — | — |  |
-| 21 | Детали нового заказа | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | JobScreen assigned (существ.) | IMPLEMENTED | существующие | — |  |
+| 21 | Детали нового заказа | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | JobScreen assigned (существ.) | IMPLEMENTED | существующие | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref21-job.jpg` (capture `pro21`; одиночная карточка assigned, баннер сохранён; строки категории и чата нет в контракте).
 | 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IMPLEMENTED | — | — |  |
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | полноэкранный `_DeclineScreen` (волна 8) | IMPLEMENTED | `POST /pro/jobs/{id}/decline` + `ProDeclineRequest` (API 1.57.0) | backend: `LifecycleApiTest.proDeclineWithReasonStoresDetailOnTheEvent`; flutter: decline flow widget test | Визуально: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref23-decline.jpg` (capture `pro23`, два круга сравнения; счётчик комментария 0/240 вместо мока 0/500 — лимит audit-event detail ≤300 в БД) |
 | 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED top part (`design/verification/pro/ref24-job.jpg`). |
@@ -88,9 +88,9 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 50 | Загрузка фотографий | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | прогресс загрузки (существ.) | IMPLEMENTED | существующие | — |  |
 | 51 | Ошибка загрузки фотографии | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | ошибка+retry фото (существ.) | IMPLEMENTED | существующие | — |  |
 | 52 | Фото после выполнения работ | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | PhotosSection after (существ.) | IMPLEMENTED | существующие | — |  |
-| 53 | Итоговый отчёт о выполненной работе | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | итоговая сводка перед complete (новый) | IMPLEMENTED | — | — |  |
-| 54 | Подтверждение завершения заказа | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | диалог подтверждения complete (новый) | IMPLEMENTED | — | — |  |
-| 55 | Заказ успешно завершён | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | экран успеха после complete (новый) | IMPLEMENTED | — | — |  |
+| 53 | Итоговый отчёт о выполненной работе | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | итоговая сводка перед complete (новый) | IMPLEMENTED | — | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref53-final-report.jpg` (capture `pro53`, полноэкранный отчёт; комментария мастера нет в контракте complete, пилюля показывает реальный статус).
+| 54 | Подтверждение завершения заказа | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | диалог подтверждения complete (новый) | IMPLEMENTED | — | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref54-complete-confirm.jpg` (capture `pro54`; строки длительности нет — нет таймстампов в ProJob).
+| 55 | Заказ успешно завершён | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | экран успеха после complete (новый) | IMPLEMENTED | — | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref55-completed.jpg` (capture `pro55`; медальон с лучами, пилюля «Завершён», иконки на кнопках).
 | 56 | Календарь заказов | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | Tab Расписание: месяц (новый) | IMPLEMENTED | — | — | Коллажи #056/#057 — не отдельные экраны. |
 | 57 | Расписание на день | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | Tab Расписание: день (новый) | IMPLEMENTED | — | — |  |
 | 58 | Расписание на неделю | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | Tab Расписание: неделя (новый) | IMPLEMENTED | — | — |  |
@@ -144,7 +144,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 11 | WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg | #013 |  |
 | 12 | WhatsApp Image 2026-12-12 at 22.22.30.jpeg | #014 |  |
 | 20 | WhatsApp Image 2026-12-12 at 22.22.30 (1).jpeg | #015 |  |
-| 21 | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | #016 |  |
+| 21 | WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg | #016 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref21-job.jpg` (capture `pro21`; одиночная карточка assigned, баннер сохранён; строки категории и чата нет в контракте).
 | 18 | WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg | #017 |  |
 | 16 | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | #018 |  |
 | 17 | WhatsApp Image 2026-12-12 at 22.22.31.jpeg | #019 |  |
@@ -180,9 +180,9 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 51 | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | #049 |  |
 | 46 | WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg | #050 |  |
 | 50 | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | #051 |  |
-| 53 | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | #052 |  |
-| 55 | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | #053 |  |
-| 54 | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | #054 |  |
+| 53 | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | #052 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref53-final-report.jpg` (capture `pro53`, полноэкранный отчёт; комментария мастера нет в контракте complete, пилюля показывает реальный статус).
+| 55 | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | #053 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref55-completed.jpg` (capture `pro55`; медальон с лучами, пилюля «Завершён», иконки на кнопках).
+| 54 | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | #054 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref54-complete-confirm.jpg` (capture `pro54`; строки длительности нет — нет таймстампов в ProJob).
 | 52 | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | #055 |  |
 | 56–60 | WhatsApp Image 2026-12-12 at 22.22.38.jpeg | #056 | коллаж расписания с лентой дат |
 | 56–60 | WhatsApp Image 2026-12-12 at 22.22.38 (1).jpeg | #057 | коллаж расписания с сеткой месяца и часовым поясом |
