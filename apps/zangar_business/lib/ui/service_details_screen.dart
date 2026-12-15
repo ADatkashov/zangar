@@ -1,0 +1,316 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../services/services_api.dart';
+import 'biz_chrome.dart';
+import 'services_screen.dart' show ServiceFormScreen, confirmDeactivateService, formatPrice;
+import 'strings.dart';
+
+/// Read-only service details (ref 40): hero card with cover/status/title/
+/// category/price, gallery row, description and duration rows with edit
+/// pencils, the published banner, and Edit / Deactivate actions. Editing
+/// itself stays in [ServiceFormScreen]; deactivation keeps the shared
+/// confirmation sheet. «Тип услуги» has no backend field and is not shown.
+class ServiceDetailsScreen extends StatefulWidget {
+  const ServiceDetailsScreen({super.key, required this.api, required this.offer});
+  final ServicesApi api;
+  final OfferService offer;
+
+  @override
+  State<ServiceDetailsScreen> createState() => _ServiceDetailsScreenState();
+}
+
+class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
+  late OfferService _offer = widget.offer;
+  List<GalleryImage> _gallery = const [];
+  ServiceCategory? _category;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    ServiceCategory? category;
+    try {
+      for (final c in await widget.api.categories()) {
+        if (c.id == _offer.categoryId) category = c;
+      }
+    } catch (_) {
+      // category line stays hidden
+    }
+    List<GalleryImage> gallery = const [];
+    try {
+      gallery = [for (final g in await widget.api.gallery(_offer.id)) if (g.available) g]..sort((a, b) => a.order.compareTo(b.order));
+    } catch (_) {
+      // gallery row shows only the add tile
+    }
+    if (!mounted) return;
+    setState(() {
+      _gallery = gallery;
+      if (category != null) _category = category;
+    });
+  }
+
+  Future<void> _openEdit() async {
+    if (_busy) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ServiceFormScreen(api: widget.api, existing: _offer)),
+    );
+    if (!mounted) return;
+    try {
+      final fresh = await widget.api.list();
+      for (final o in fresh) {
+        if (o.id == _offer.id) setState(() => _offer = o);
+      }
+    } catch (_) {
+      // keep the last known row
+    }
+    await _load();
+  }
+
+  Future<void> _toggleActive() async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    if (_offer.active && !await confirmDeactivateService(context, _offer)) return;
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.api.setActive(_offer.id, active: !_offer.active);
+      if (!mounted) return;
+      setState(() {
+        _offer = OfferService(
+          id: _offer.id,
+          title: _offer.title,
+          summary: _offer.summary,
+          priceFrom: _offer.priceFrom,
+          masterName: _offer.masterName,
+          included: _offer.included,
+          workStart: _offer.workStart,
+          workEnd: _offer.workEnd,
+          slotMinutes: _offer.slotMinutes,
+          active: !_offer.active,
+          categoryId: _offer.categoryId,
+          imageUrl: _offer.imageUrl,
+        );
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['svcSaveFailed'])));
+    }
+  }
+
+  Widget _cover(double size) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final url = _offer.imageUrl;
+    if (url == null || url.isEmpty) {
+      return Container(
+        width: size,
+        height: size,
+        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+        child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 36),
+      );
+    }
+    return Image.network(
+      url,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stack) => Container(
+        width: size,
+        height: size,
+        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+        child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 36),
+      ),
+    );
+  }
+
+  Widget _thumb(GalleryImage image) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget fallback() => Container(
+          width: 84,
+          height: 84,
+          color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          child: const Icon(Icons.image_outlined, color: Color(0xFF7025EF), size: 28),
+        );
+    final url = image.url;
+    if (url == null || url.isEmpty) return fallback();
+    return Image.network(url, width: 84, height: 84, fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback());
+  }
+
+  Widget _row(Strings s, IconData icon, String title, String value, Key editKey) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
+            child: Icon(icon, color: const Color(0xFF7025EF), size: 22),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(value, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+              ],
+            ),
+          ),
+          IconButton(
+            key: editKey,
+            tooltip: s['svcEditService'],
+            onPressed: _busy ? null : _openEdit,
+            icon: const Icon(Icons.edit_outlined, color: Color(0xFF7025EF), size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final category = _category?.title(s.lang);
+    return Scaffold(
+      appBar: BizAppBar(
+        title: Text(s['svcDetailsTitle']),
+        actions: [
+          IconButton(key: const Key('svc-details-menu'), tooltip: s['svcEditService'], onPressed: _busy ? null : _openEdit, icon: const Icon(Icons.more_horiz)),
+        ],
+      ),
+      body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
+        ZCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(borderRadius: BorderRadius.circular(16), child: _cover(120)),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          key: const Key('svc-details-status'),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: _offer.active ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(_offer.active ? Icons.check_circle : Icons.info_outline, size: 14, color: _offer.active ? const Color(0xFF067647) : colors.muted),
+                            const SizedBox(width: 4),
+                            Text(_offer.active ? s['svcPublishedPill'] : s['svcInactive'], style: theme.textTheme.bodySmall?.copyWith(color: _offer.active ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700)),
+                          ]),
+                        ),
+                        const SizedBox(height: ZSpace.xs),
+                        Text(_offer.title, key: const Key('svc-details-title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                        if (category != null) ...[
+                          const SizedBox(height: ZSpace.xs),
+                          Row(children: [
+                            const Icon(Icons.layers_outlined, color: Color(0xFF7025EF), size: 18),
+                            const SizedBox(width: 4),
+                            Flexible(child: Text(category, key: const Key('svc-details-category'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted))),
+                          ]),
+                        ],
+                        const SizedBox(height: ZSpace.xs),
+                        Text(formatPrice(_offer.priceFrom), key: const Key('svc-details-price'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: ZSpace.md),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final image in _gallery)
+                      Padding(
+                        padding: const EdgeInsets.only(right: ZSpace.sm),
+                        child: ClipRRect(borderRadius: BorderRadius.circular(14), child: _thumb(image)),
+                      ),
+                    Material(
+                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        key: const Key('svc-details-add-photo'),
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _busy ? null : _openEdit,
+                        child: SizedBox(
+                          width: 84,
+                          height: 84,
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.add, color: Color(0xFF7025EF), size: 26),
+                            Text(s['svcPhotosAdd'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: ZSpace.md),
+        ZCard(
+          child: Column(
+            children: [
+              _row(s, Icons.description_outlined, s['svcDescriptionLabel'], _offer.summary, const Key('svc-details-edit-description')),
+              Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
+              _row(s, Icons.schedule_outlined, s['svcDurationLabel'], formatServiceDuration(s, _offer.slotMinutes), const Key('svc-details-edit-duration')),
+            ],
+          ),
+        ),
+        if (_offer.active) ...[
+          const SizedBox(height: ZSpace.md),
+          Container(
+            key: const Key('svc-details-banner'),
+            padding: const EdgeInsets.all(ZSpace.md),
+            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(child: Text(s['svcDetailsBanner'], style: theme.textTheme.bodyMedium)),
+            ]),
+          ),
+        ],
+        const SizedBox(height: ZSpace.md),
+        FilledButton.icon(
+          key: const Key('svc-details-edit'),
+          onPressed: _busy ? null : _openEdit,
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          icon: const Icon(Icons.edit_outlined),
+          label: Text(s['svcEditService']),
+        ),
+        const SizedBox(height: ZSpace.sm),
+        OutlinedButton.icon(
+          key: const Key('svc-details-toggle'),
+          onPressed: _busy ? null : _toggleActive,
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+            foregroundColor: const Color(0xFF7025EF),
+            side: const BorderSide(color: Color(0xFF7025EF)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          icon: const Icon(Icons.power_settings_new),
+          label: Text(_offer.active ? s['svcDeactivateService'] : s['svcActivateService']),
+        ),
+      ]),
+    );
+  }
+}

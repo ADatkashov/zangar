@@ -12,6 +12,8 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
+import 'package:zangar_business/ui/service_categories_screen.dart';
+import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_business/ui/specialist_schedule_screen.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
@@ -160,6 +162,38 @@ void main() {
     ];
     const sp = Specialist(id: 'sp1', name: 'Ерлан Ахметов', linked: true, active: true, specialtyRu: 'Сантехник', experienceYears: 5);
     await captureScreen(t, 'specialist_schedule', SpecialistScheduleScreen(api: a, specialist: sp));
+  });
+
+  testWidgets('capture service published', skip: !shotsEnabled, (t) async {
+    final svc = _svc();
+    final offer = (await svc.list()).first;
+    await captureScreen(t, 'service_published', ServicePublishedScreen(api: svc, offer: offer));
+  });
+
+  testWidgets('capture service categories', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'service_categories', ServiceCategoriesScreen(api: _svc()));
+  });
+
+  testWidgets('capture service details', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'service_details', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-services')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('service-s1')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture service edit', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'service_edit', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-services')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('service-s1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('svc-details-edit')));
+      await t.pumpAndSettle();
+    });
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

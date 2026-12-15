@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_categories_screen.dart';
+import 'service_details_screen.dart';
 import 'service_photos.dart';
 import 'service_wizard.dart';
 import 'strings.dart';
@@ -162,6 +163,18 @@ class _ServicesScreenState extends State<ServicesScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Ref 40: a card tap opens the read-only details first; editing starts
+  /// from there (the card menu still edits directly).
+  Future<void> _openDetails(OfferService offer) async {
+    if (_busy) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ServiceDetailsScreen(api: widget.api, offer: offer),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _edit([OfferService? offer]) async {
@@ -432,7 +445,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
       elevation: 0,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: _busy ? null : () => _edit(offer),
+        onTap: _busy ? null : () => _openDetails(offer),
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
@@ -611,18 +624,54 @@ class ServicePublishedScreen extends StatefulWidget {
 
 class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
   bool _busy = false;
+  ServiceCategory? _category;
 
-  Future<void> _edit() async {
+  @override
+  void initState() {
+    super.initState();
+    _loadCategory();
+  }
+
+  Future<void> _loadCategory() async {
+    try {
+      for (final c in await widget.api.categories()) {
+        if (c.id == widget.offer.categoryId && mounted) setState(() => _category = c);
+      }
+    } catch (_) {
+      // category line stays hidden
+    }
+  }
+
+  Future<void> _view() async {
     if (_busy) return;
-    setState(() => _busy = true);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ServiceFormScreen(api: widget.api, existing: widget.offer),
+        builder: (_) => ServiceDetailsScreen(api: widget.api, offer: widget.offer),
       ),
     );
-    // The caller reloads from the server when this screen pops.
-    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _addAnother() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => ServiceFormScreen(api: widget.api),
+      ),
+    );
+  }
+
+  Widget _thumb(double size) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final url = widget.offer.imageUrl;
+    Widget fallback() => Container(
+          width: size,
+          height: size,
+          color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 32),
+        );
+    if (url == null || url.isEmpty) return fallback();
+    return Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback());
   }
 
   @override
@@ -631,6 +680,14 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final offer = widget.offer;
+    final category = _category?.title(s.lang);
+    final buttonStyle = FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)));
+    final outlineStyle = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+      foregroundColor: const Color(0xFF7025EF),
+      side: const BorderSide(color: Color(0xFF7025EF)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
     return Scaffold(
       appBar: BizAppBar(title: Text(s['svcPublishedTitle'])),
       body: ListView(
@@ -638,88 +695,150 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           const SizedBox(height: ZSpace.md),
-          Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: colors.success.bg,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.check, size: 38, color: colors.success.fg),
-            ),
-          ),
+          Center(child: CustomPaint(key: const Key('svc-published-badge'), size: const Size(190, 150), painter: _PublishedBadgePainter())),
           const SizedBox(height: ZSpace.md),
           Text(
-            s['svcPublishedTitle'],
+            s['svcPublishedSuccessTitle'],
             key: const Key('svc-published-title'),
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall,
+            style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: ZSpace.sm),
           Text(
-            s['svcPublishedBody'],
+            s['svcPublishedNamed'].replaceAll('{title}', offer.title),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
           ),
           const SizedBox(height: ZSpace.lg),
           ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: ZSpace.sm,
-                  runSpacing: ZSpace.xs,
-                  children: [
-                    Text(
-                      offer.title,
-                      key: const Key('svc-published-offer'),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    ZStatusBadge(
-                      kind: offer.active
-                          ? ZStatusKind.success
-                          : ZStatusKind.neutral,
-                      label: offer.active ? s['svcActive'] : s['svcInactive'],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.sm),
-                Text(offer.summary, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  '${offer.masterName} · ${offer.workStart}–${offer.workEnd}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.muted,
+                ClipRRect(borderRadius: BorderRadius.circular(14), child: _thumb(76)),
+                const SizedBox(width: ZSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              offer.title,
+                              key: const Key('svc-published-offer'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          const SizedBox(width: ZSpace.sm),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: offer.active ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                            child: Text(offer.active ? s['svcActiveShort'] : s['svcInactive'], style: theme.textTheme.bodySmall?.copyWith(color: offer.active ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+                      if (category != null) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Row(children: [
+                          const Icon(Icons.layers_outlined, color: Color(0xFF7025EF), size: 18),
+                          const SizedBox(width: 4),
+                          Flexible(child: Text(category, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted))),
+                        ]),
+                      ],
+                      const SizedBox(height: ZSpace.xs),
+                      Row(children: [
+                        const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF), size: 18),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text(formatServiceDuration(s, offer.slotMinutes), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted))),
+                      ]),
+                      const SizedBox(height: ZSpace.xs),
+                      Text(formatPrice(offer.priceFrom), key: const Key('svc-published-price'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    ],
                   ),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                Text(
-                  '${s['svcFrom']} ${formatPrice(offer.priceFrom)}',
-                  style: theme.textTheme.titleSmall,
                 ),
               ],
             ),
           ),
           const SizedBox(height: ZSpace.lg),
-          FilledButton(
-            key: const Key('svc-published-done'),
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: Text(s['svcPublishedDone']),
+          FilledButton.icon(
+            key: const Key('svc-published-view'),
+            onPressed: _busy ? null : _view,
+            style: buttonStyle,
+            icon: const Icon(Icons.visibility_outlined),
+            label: Text(s['svcViewService']),
           ),
           const SizedBox(height: ZSpace.sm),
           OutlinedButton.icon(
-            key: const Key('svc-published-edit'),
-            onPressed: _busy ? null : _edit,
-            icon: const Icon(Icons.edit_outlined),
-            label: Text(s['svcEdit']),
+            key: const Key('svc-published-add'),
+            onPressed: _busy ? null : _addAnother,
+            style: outlineStyle,
+            icon: const Icon(Icons.add),
+            label: Text(s['svcAddAnother']),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          OutlinedButton(
+            key: const Key('svc-published-done'),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            style: outlineStyle,
+            child: Text(s['svcBackToServices']),
           ),
         ],
       ),
     );
   }
+}
+
+/// Ref 39 success illustration: rotated white rounded square with a thick
+/// violet border and a green check, surrounded by short colored rays.
+class _PublishedBadgePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final rayColors = [const Color(0xFF7025EF), const Color(0xFFFFC400), const Color(0xFF22C55E), const Color(0xFFF43F5E)];
+    final rayPaint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 7;
+    const angles = [-2.6, -2.2, -1.7, -1.2, -0.7, -0.2, 0.5, 2.8];
+    for (var i = 0; i < angles.length; i++) {
+      final a = angles[i];
+      rayPaint.color = rayColors[i % rayColors.length];
+      canvas.drawLine(
+        center + Offset.fromDirection(a, 72),
+        center + Offset.fromDirection(a, 90),
+        rayPaint,
+      );
+    }
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-0.1);
+    final rect = Rect.fromCenter(center: Offset.zero, width: 128, height: 128);
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(34));
+    final fill = Paint()..color = Colors.white;
+    canvas.drawRRect(rrect, fill);
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 15
+      ..color = const Color(0xFF7025EF);
+    canvas.drawRRect(rrect.deflate(7), border);
+    final check = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 13
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF22C55E);
+    final path = Path()
+      ..moveTo(-28, 2)
+      ..lineTo(-8, 22)
+      ..lineTo(30, -24);
+    canvas.drawPath(path, check);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 final _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
@@ -1013,7 +1132,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     String? err(String k, String key) => _invalid.contains(k) ? s[key] : null;
     return Scaffold(
       appBar: BizAppBar(
-        title: Text(widget.existing == null ? s['svcAdd'] : s['svcEdit']),
+        title: Text(widget.existing == null ? s['svcAdd'] : s['svcEditingTitle']),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
