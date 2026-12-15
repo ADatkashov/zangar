@@ -41,6 +41,7 @@ class FakeOrders implements ControlOrdersApi {
     createdAt: DateTime(2026, 12, 7, 9),
     latitude: 43.2366,
     longitude: 76.9251,
+    specialistId: 'sp2',
   );
 
   @override
@@ -245,4 +246,34 @@ void main() {
       expect(orders.calls, ['list:all']);
     },
   );
+
+  testWidgets('map view: markers only for orders with a point, list below opens detail', (t) async {
+    t.view.physicalSize = const Size(800, 1600);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.localesTestValue = [const Locale('ru')];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    final orders = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: OrdersScreen(api: orders),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ord-view-map')));
+    // Map tiles keep animating: settle with finite pumps.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('ord-map-view')), findsOneWidget);
+    expect(find.byKey(const Key('ord-map-item-o2')), findsOneWidget);
+    expect(find.byKey(const Key('ord-map-item-o1')), findsNothing);
+    await t.tap(find.byKey(const Key('ord-map-item-o2')));
+    // The detail map keeps tile animations running: settle with finite pumps.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('order-map')), findsOneWidget);
+  });
 }

@@ -269,6 +269,7 @@ class _ControlShellState extends State<ControlShell> {
     _Section.specialists => SpecialistsScreen(
       key: const Key('section-specialists'),
       api: widget.partners,
+      orders: widget.orders,
       onGoHome: () => _select(_Section.overview),
       onGoSettings: () => _select(_Section.settings),
     ),

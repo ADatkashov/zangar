@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR Control — карта заказов, история специалиста, карточка услуги (2026-12-15)
+
+- Закрыты оставшиеся реализуемые без новых контрактов слоты: **047** карта активных заказов (переключатель Список/Карта, маркеры KUNDE по текущей выборке, список открывает карточку; маршруты/ETA/клиент не имитируются — нет данных), **030** история заказов специалиста (backend `specialistId` в `ControlOrderView`, API 1.65.0; секция в диалоге специалиста), **056** карточка услуги (диалог фактов по тапу в каталоге). Доказательства: `design/verification/control/ref047_after.png` (тайлы в harness не рендерятся — спиннер; маркеры/список подтверждены виджет-тестом). Локально: backend компилируется, Flutter analyze чистый, все тесты проходят.
+- Осталось в Control без backend: 027/031/032/035 (агрегаты/очередь), 048 (нет intentId в заказе), 054-057/059-060, финансы/маркетинг/аналитика/география/админы (061-108), настройки 110-113/115-117. DEV capture по-прежнему заблокирован инфраструктурой (см. секцию ниже).
+
 ## ZANGAR Control — DEV capture blocked by emulator infra (2026-12-15)
 
 - Control visual loop is locally complete for all contract-backed groups (Главная/Заказы/Споры/Поддержка/Клиенты/Бизнес/Каталог/Специалисты/Настройки; PRs #452/#458/#459/#460 merged, main API 1.64.0). DEV authenticated screenshots for `VISUAL_VERIFIED` were attempted 3× via `dev-app-login-capture.yml` (`role=control`, synthetic DEV number `+77019990004`, APK run `49632319450` on main `4600af8`): runs `49634223729` (emulator `Failed to find ColorBuffer` right after phone request), `49634932290` and `49636572288` (phone + SMS challenge submitted, then `Timed out waiting for signed-in navigation`; no artifacts). All 8 latest capture runs on GitHub fail the same way across roles/days — systemic emulator/runner issue, same `ColorBuffer` blocker already recorded by the Pro lane. **Do not burn more OTP attempts until runner health changes; VISUAL_VERIFIED/DONE stay 0 for Control.**

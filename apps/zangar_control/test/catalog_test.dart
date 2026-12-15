@@ -79,6 +79,13 @@ void main() {
     expect(find.byKey(const Key('service-s1')), findsOneWidget);
     expect(find.textContaining('12 000'), findsWidgets);
 
+    // Service card dialog (slot 056): facts from the list row.
+    await t.tap(find.byKey(const Key('service-s1')));
+    await t.pumpAndSettle();
+    expect(find.text('Об услуге'), findsOneWidget);
+    await t.tap(find.text('Закрыть'));
+    await t.pumpAndSettle();
+
     // Search narrows the services list; reset restores it.
     await t.enterText(find.byKey(const Key('cat-search')), 'отсутствует');
     await t.pumpAndSettle();

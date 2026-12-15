@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import 'access_denied_screen.dart';
+import 'orders_screen.dart' show orderStatusKind, orderStatusLabel;
 import 'strings.dart';
 
 /// Specialists section (slots 026, 028-029, 033-034): global list across all
@@ -13,8 +15,9 @@ import 'strings.dart';
 /// history/rating per specialist (030-032 — no control aggregates), and
 /// availability control (035 — Pro self-service).
 class SpecialistsScreen extends StatefulWidget {
-  const SpecialistsScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const SpecialistsScreen({super.key, required this.api, this.orders, this.onGoHome, this.onGoSettings});
   final PartnersApi api;
+  final ControlOrdersApi? orders;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -74,7 +77,7 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
   Future<void> _showFacts(GlobalSpecialist g) async {
     await showDialog<void>(
       context: context,
-      builder: (_) => _SpecialistDialog(api: widget.api, initial: g),
+      builder: (_) => _SpecialistDialog(api: widget.api, orders: widget.orders, initial: g),
     );
     if (mounted) _load();
   }
@@ -418,8 +421,9 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
 }
 
 class _SpecialistDialog extends StatefulWidget {
-  const _SpecialistDialog({required this.api, required this.initial});
+  const _SpecialistDialog({required this.api, required this.initial, this.orders});
   final PartnersApi api;
+  final ControlOrdersApi? orders;
   final GlobalSpecialist initial;
 
   @override
@@ -526,6 +530,51 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
                 value: _g.restricted,
                 onChanged: _busy ? null : _setRestricted,
               ),
+              if (widget.orders != null) ...[
+                const Divider(height: 18),
+                Text(s['spOrdersHistory'], style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: ZSpace.xs),
+                FutureBuilder<List<ControlOrder>>(
+                  key: Key('sp-history-${_g.id}'),
+                  future: widget.orders!.list().then(
+                    (all) => [for (final o in all) if (o.specialistId == _g.id) o].take(8).toList(),
+                  ),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 40);
+                    final history = snapshot.data;
+                    if (snapshot.hasError || history == null) {
+                      return Text(s['dirFailed'], key: const Key('sp-history-error'), style: Theme.of(context).textTheme.bodySmall);
+                    }
+                    if (history.isEmpty) {
+                      return Text(s['spEmpty'], key: const Key('sp-history-empty'), style: Theme.of(context).textTheme.bodySmall);
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final o in history)
+                          Padding(
+                            key: Key('sp-history-order-${o.id}'),
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    o.orderNumber.isNotEmpty ? '${o.orderNumber} · ${o.serviceTitle}' : o.serviceTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Flexible(
+                                  child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
               if (!_g.linked) ...[
                 const SizedBox(height: ZSpace.sm),
                 TextField(
