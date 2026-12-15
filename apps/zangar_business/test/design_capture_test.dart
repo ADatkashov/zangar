@@ -18,6 +18,7 @@ import 'package:zangar_business/ui/specialist_schedule_screen.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'services_test.dart' show FakeServices;
 import 'support/shot.dart';
@@ -215,6 +216,22 @@ void main() {
     await captureScreen(t, 'decline', OrderScreen(order: rich, api: _api()), settle: (t) async {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-decline')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final now = DateTime.now();
+    a.feedData = Feed(unread: 2, items: [
+      FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Замена смесителя', action: 'create', status: 'pending', at: now.copyWith(hour: 14, minute: 26), read: false),
+      FeedItem(id: 2, bookingId: 'o2', serviceTitle: 'Установка розетки', action: 'completion_confirmed', status: 'completed', at: now.copyWith(hour: 13, minute: 10), read: true),
+      FeedItem(id: 3, bookingId: 'o3', serviceTitle: 'Прочистка засора', action: 'confirm', status: 'confirmed', at: now.copyWith(hour: 12, minute: 37), read: false),
+      FeedItem(id: 4, bookingId: 'o1', serviceTitle: 'Замена смесителя', action: 'decline', status: 'declined', at: now.subtract(const Duration(days: 1)).copyWith(hour: 19, minute: 48), read: true),
+    ]);
+    await captureScreen(t, 'notifications', HomeShell(api: a, services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-notifications')));
       await t.pumpAndSettle();
     });
   });

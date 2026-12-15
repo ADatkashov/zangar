@@ -465,8 +465,16 @@ void main() {
     await t.tap(find.byKey(const Key('tab-notifications')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
-    expect(find.text('Новая заявка'), findsOneWidget);
+    expect(find.text('Новый заказ'), findsOneWidget);
+    expect(find.text('Электрик'), findsWidgets);
+    expect(find.byKey(const Key('notifications-mark-all')), findsOneWidget);
     expect(api.feedRead, isTrue);
+    await t.tap(find.byKey(const Key('ntf-filter-company')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('notifications-empty')), findsOneWidget); // no company-category source in the feed
+    await t.tap(find.byKey(const Key('ntf-filter-all')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('notification-1')), findsOneWidget);
   });
 
   testWidgets('assigned order shows the specialist estimates read-only and reschedules through the server grid', (t) async {
