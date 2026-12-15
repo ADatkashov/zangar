@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'employee_activity_screen.dart';
 import 'strings.dart';
 
 /// Weekly working hours of one specialist. Only the days that are switched on restrict
@@ -30,6 +31,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
   bool _failed = false;
   bool _busy = false;
   String? _message;
+  bool _exceptions = false;
 
   @override
   void initState() {
@@ -93,13 +95,157 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     }
   }
 
+  String get _initials {
+    final parts = widget.specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
+  }
+
+  Future<void> _openActivity() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => EmployeeActivityScreen(api: widget.api, specialist: widget.specialist)),
+    );
+  }
+
+  /// Ref 51 identity card: initials avatar (no photo field), name, specialty,
+  /// mint activity pill; the calendar button opens the busy calendar (ref 53).
+  Widget _identityCard(Strings s) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final specialty = widget.specialist.specialtyFor(s.lang);
+    final activeOn = widget.specialist.active && widget.specialist.available;
+    return ZCard(
+      key: const Key('spec-identity'),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
+            child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: ZSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.specialist.name, key: const Key('spec-identity-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                if (specialty != null) Text(specialty, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                const SizedBox(height: ZSpace.xs),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: activeOn ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: activeOn ? const Color(0xFF16A34A) : colors.muted)),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          !widget.specialist.active ? s['inactive'] : widget.specialist.available ? s['employeeActive'] : s['offShift'],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: activeOn ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          OutlinedButton(
+            key: const Key('spec-open-activity'),
+            onPressed: _openActivity,
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.all(ZSpace.sm),
+              foregroundColor: const Color(0xFF7025EF),
+              side: BorderSide(color: colors.outline),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              minimumSize: const Size(48, 48),
+            ),
+            child: const Icon(Icons.calendar_month_outlined, size: 24),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeBar(Strings s) {
+    final theme = Theme.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget segment(bool exceptions, String label, Key key) {
+      final selected = _exceptions == exceptions;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Material(
+            color: selected ? const Color(0xFF7025EF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              key: key,
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => _exceptions = exceptions),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: selected ? Colors.white : theme.textTheme.bodyMedium?.color, fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(color: dark ? const Color(0xFF241A3F) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(children: [
+          segment(false, s['scheduleWeekTab'], const Key('spec-mode-week')),
+          segment(true, s['scheduleExceptionsTab'], const Key('spec-mode-exceptions')),
+        ]),
+      ),
+    );
+  }
+
+  Widget _timePill(String time, Key key, VoidCallback onPressed) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: colors.outline.withValues(alpha: 0.7))),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(12),
+        onTap: onPressed,
+        child: SizedBox(
+          width: 104,
+          height: 44,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(time, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(width: 2),
+            Icon(Icons.expand_more, size: 18, color: colors.muted),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final rows = _rows;
-    final days = [s['mon'], s['tue'], s['wed'], s['thu'], s['fri'], s['sat'], s['sun']];
+    final days = switch (s.lang) { 'kk' => weekdaysFullKk, 'en' => weekdaysFullEn, _ => weekdaysFullRu };
     return Scaffold(
       appBar: BizAppBar(title: Text(s['specialistScheduleTitle'])),
       body: _failed
@@ -107,27 +253,74 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
           : rows == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-                  Text(s['specialistScheduleHint'], style: t.bodyMedium?.copyWith(color: z.muted)),
+                  _identityCard(s),
                   const SizedBox(height: ZSpace.md),
-                  for (var i = 0; i < 7; i++)
+                  _modeBar(s),
+                  const SizedBox(height: ZSpace.md),
+                  if (_exceptions)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                      child: ZCard(
-                        key: Key('spec-day-${i + 1}'),
-                        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
-                          Switch(key: Key('spec-day-on-${i + 1}'), value: rows[i].on, onChanged: (v) => setState(() => rows[i].on = v)),
-                          SizedBox(width: 44, child: Text(days[i], style: t.titleSmall)),
-                          if (rows[i].on) ...[
-                            OutlinedButton(key: Key('spec-day-start-${i + 1}'), onPressed: () => _pick(rows[i], true), child: Text(rows[i].start)),
-                            const Text('–'),
-                            OutlinedButton(key: Key('spec-day-end-${i + 1}'), onPressed: () => _pick(rows[i], false), child: Text(rows[i].end)),
-                          ] else
-                            Text(s['dayOff'], style: t.bodyMedium?.copyWith(color: z.muted)),
-                        ]),
+                      padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                      child: Text(s['scheduleExceptionsUnavailable'], key: const Key('spec-exceptions-note'), style: t.bodyMedium?.copyWith(color: z.muted)),
+                    )
+                  else ...[
+                    ZCard(
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < 7; i++) ...[
+                            Padding(
+                              key: Key('spec-day-${i + 1}'),
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  Checkbox(
+                                    key: Key('spec-day-on-${i + 1}'),
+                                    value: rows[i].on,
+                                    onChanged: (v) => setState(() => rows[i].on = v ?? false),
+                                    activeColor: const Color(0xFF7025EF),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  Expanded(child: Text(days[i], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                                  if (rows[i].on) ...[
+                                    _timePill(rows[i].start, Key('spec-day-start-${i + 1}'), () => _pick(rows[i], true)),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.xs),
+                                      child: Text('–', style: t.bodyMedium?.copyWith(color: z.muted)),
+                                    ),
+                                    _timePill(rows[i].end, Key('spec-day-end-${i + 1}'), () => _pick(rows[i], false)),
+                                  ] else
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
+                                      decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(12)),
+                                      child: Text(s['dayOff'], style: t.bodyMedium?.copyWith(color: z.muted)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (i < 6) Divider(height: 1, color: z.outline.withValues(alpha: 0.5)),
+                          ],
+                        ],
                       ),
                     ),
-                  if (_message != null) Padding(padding: const EdgeInsets.symmetric(vertical: ZSpace.sm), child: Text(_message!, key: const Key('spec-schedule-message'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                  FilledButton(key: const Key('spec-schedule-save'), onPressed: _busy ? null : _save, child: Text(_busy ? '…' : s['save'])),
+                    const SizedBox(height: ZSpace.md),
+                    Container(
+                      padding: const EdgeInsets.all(ZSpace.md),
+                      decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
+                        const SizedBox(width: ZSpace.sm),
+                        Expanded(child: Text(s['scheduleInfoBanner'], style: t.bodyMedium)),
+                      ]),
+                    ),
+                    const SizedBox(height: ZSpace.md),
+                    if (_message != null) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(_message!, key: const Key('spec-schedule-message'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                    FilledButton(
+                      key: const Key('spec-schedule-save'),
+                      onPressed: _busy ? null : _save,
+                      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      child: Text(s['saveSchedule']),
+                    ),
+                  ],
                 ]),
     );
   }

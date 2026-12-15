@@ -12,6 +12,7 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
+import 'package:zangar_business/ui/specialist_schedule_screen.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
@@ -149,6 +150,16 @@ void main() {
       PartnerDisputeItem(id: 'd3', bookingId: 'o3', orderNumber: 'HS-45631', serviceTitle: 'Ремонт унитаза', reason: 'no_show', description: 'Мастер не приехал в согласованное время', status: DisputeStatus.rejected, createdAt: now.subtract(const Duration(days: 1)).copyWith(hour: 14, minute: 5)),
     ];
     await captureScreen(t, 'disputes', DisputesScreen(api: a));
+  });
+
+  testWidgets('capture specialist schedule', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    a.specialistScheduleData['sp1'] = [
+      for (var weekday = 1; weekday <= 5; weekday++) WorkDay(weekday: weekday, start: '09:00', end: '19:00'),
+      const WorkDay(weekday: 6, start: '10:00', end: '18:00'),
+    ];
+    const sp = Specialist(id: 'sp1', name: 'Ерлан Ахметов', linked: true, active: true, specialtyRu: 'Сантехник', experienceYears: 5);
+    await captureScreen(t, 'specialist_schedule', SpecialistScheduleScreen(api: a, specialist: sp));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

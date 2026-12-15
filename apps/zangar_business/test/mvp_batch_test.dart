@@ -708,7 +708,7 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('employee-schedule')), 100);
     await t.tap(find.byKey(const Key('employee-schedule')));
     await t.pumpAndSettle();
-    expect(find.text('Рабочее расписание'), findsOneWidget);
+    expect(find.text('Рабочий график'), findsOneWidget);
     await t.tap(find.byKey(const Key('spec-day-on-2')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('spec-schedule-save')));
