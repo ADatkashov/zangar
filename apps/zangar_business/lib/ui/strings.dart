@@ -246,6 +246,22 @@ class Strings {
       'svcPublishedTitle': 'Услуга опубликована',
       'svcPublishedBody': 'Услуга доступна клиентам в каталоге ZANGAR Client.',
       'svcPublishedDone': 'К списку услуг',
+      'svcPublishedSuccessTitle': 'Услуга успешно опубликована!',
+      'svcPublishedNamed': 'Услуга «{title}» прошла проверку и теперь доступна клиентам в ZANGAR Client.',
+      'svcViewService': 'Просмотреть услугу',
+      'svcAddAnother': 'Добавить ещё услугу',
+      'svcBackToServices': 'Вернуться в мои услуги',
+      'svcDetailsTitle': 'Детали услуги',
+      'svcPublishedPill': 'Опубликована',
+      'svcDescriptionLabel': 'Описание',
+      'svcDurationLabel': 'Продолжительность',
+      'svcEditService': 'Редактировать услугу',
+      'svcDetailsBanner': 'Услуга опубликована и доступна клиентам в ZANGAR Client.',
+      'svcEditingTitle': 'Редактирование услуги',
+      'svcDeactivateService': 'Деактивировать услугу',
+      'svcActivateService': 'Активировать услугу',
+      'svcActiveShort': 'Активна',
+      'svcUpTo': 'до',
       'svcDeactivateTitle': 'Деактивировать услугу?',
       'svcDeactivateBody': 'Услуга будет скрыта из каталога клиентов, но все ранее оформленные заказы сохранятся. Вы сможете активировать её позже.',
       'svcDeactivateConfirm': 'Деактивировать',
@@ -691,6 +707,22 @@ class Strings {
       'svcPublishedTitle': 'Қызмет жарияланды',
       'svcPublishedBody': 'Қызмет ZANGAR Client каталогында клиенттерге қолжетімді.',
       'svcPublishedDone': 'Қызметтер тізіміне',
+      'svcPublishedSuccessTitle': 'Қызмет сәтті жарияланды!',
+      'svcPublishedNamed': '«{title}» қызметі тексеруден өтті және енді ZANGAR Client клиенттеріне қолжетімді.',
+      'svcViewService': 'Қызметті қарау',
+      'svcAddAnother': 'Тағы бір қызмет қосу',
+      'svcBackToServices': 'Менің қызметтеріме оралу',
+      'svcDetailsTitle': 'Қызмет мәліметтері',
+      'svcPublishedPill': 'Жарияланған',
+      'svcDescriptionLabel': 'Сипаттама',
+      'svcDurationLabel': 'Ұзақтығы',
+      'svcEditService': 'Қызметті өңдеу',
+      'svcDetailsBanner': 'Қызмет жарияланған және ZANGAR Client клиенттеріне қолжетімді.',
+      'svcEditingTitle': 'Қызметті өңдеу',
+      'svcDeactivateService': 'Қызметті өшіру',
+      'svcActivateService': 'Қызметті белсендіру',
+      'svcActiveShort': 'Белсенді',
+      'svcUpTo': 'дейін',
       'svcDeactivateTitle': 'Қызметті өшіру керек пе?',
       'svcDeactivateBody': 'Қызмет клиенттер каталогынан жасырылады, бірақ бұрын рәсімделген тапсырыстар сақталады. Кейінірек қайта қосуға болады.',
       'svcDeactivateConfirm': 'Өшіру',
@@ -1136,6 +1168,22 @@ class Strings {
       'svcPublishedTitle': 'Service published',
       'svcPublishedBody': 'The service is available to customers in the ZANGAR Client catalog.',
       'svcPublishedDone': 'Back to services',
+      'svcPublishedSuccessTitle': 'Service published successfully!',
+      'svcPublishedNamed': 'The service "{title}" passed review and is now available to customers in ZANGAR Client.',
+      'svcViewService': 'View service',
+      'svcAddAnother': 'Add another service',
+      'svcBackToServices': 'Back to my services',
+      'svcDetailsTitle': 'Service details',
+      'svcPublishedPill': 'Published',
+      'svcDescriptionLabel': 'Description',
+      'svcDurationLabel': 'Duration',
+      'svcEditService': 'Edit service',
+      'svcDetailsBanner': 'The service is published and available to customers in ZANGAR Client.',
+      'svcEditingTitle': 'Editing service',
+      'svcDeactivateService': 'Deactivate service',
+      'svcActivateService': 'Activate service',
+      'svcActiveShort': 'Active',
+      'svcUpTo': 'up to',
       'svcDeactivateTitle': 'Deactivate this service?',
       'svcDeactivateBody': 'The service will be hidden from the customer catalog, but orders already placed will be kept. You can reactivate it later.',
       'svcDeactivateConfirm': 'Deactivate',
@@ -1412,6 +1460,26 @@ String formatDayTime(Strings s, DateTime t) {
   if (diff == 1) return '${s['yesterdayWord']}, $time';
   return formatWhen(s.lang, t);
 }
+
+/// Service duration as the mocks phrase it («до 1 часа», refs 39/40) from the
+/// stored slot length; whole hours use the localized hour word, the rest
+/// falls back to hours+minutes. Zero/negative renders as an em dash.
+String formatServiceDuration(Strings s, int slotMinutes) {
+  if (slotMinutes <= 0) return '—';
+  final h = slotMinutes ~/ 60;
+  final m = slotMinutes % 60;
+  return switch (s.lang) {
+    'kk' => m == 0 ? '${s['svcUpTo']} $h сағ' : '${s['svcUpTo']} $h сағ $m мин',
+    'en' => m == 0 ? '${s['svcUpTo']} $h ${h == 1 ? 'hour' : 'hours'}' : '${s['svcUpTo']} $h h $m min',
+    _ => m == 0
+        ? '${s['svcUpTo']} $h ${_hourWordRu(h)}'
+        : h == 0
+            ? '${s['svcUpTo']} $m мин'
+            : '${s['svcUpTo']} $h ч $m мин',
+  };
+}
+
+String _hourWordRu(int h) => h % 10 == 1 && h % 100 != 11 ? 'часа' : h % 10 >= 2 && h % 10 <= 4 && (h % 100 < 10 || h % 100 >= 20) ? 'часа' : 'часов';
 
 String formatWhen(String lang, DateTime t) {
   final m = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[t.month - 1];

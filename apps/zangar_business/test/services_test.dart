@@ -154,6 +154,8 @@ void main() {
     expect(find.textContaining('8 000 ₸'), findsNWidgets(2));
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('svc-details-edit')));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('svc-price')), '9500');
     await t.ensureVisible(find.byKey(const Key('svc-category')));
     await t.tap(find.byKey(const Key('svc-category')));
@@ -165,6 +167,22 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, ['update:o1:9500:09:00:c1']);
     expect(find.textContaining('9 500 ₸'), findsOneWidget);
+  });
+
+  testWidgets('details: hero from the server row, deactivate confirms then toggles', (t) async {
+    final api = FakeServices([offer()]);
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('service-o1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-details-title')), findsOneWidget);
+    expect((t.widget<Text>(find.byKey(const Key('svc-details-title'))).data), 'Электрик');
+    expect(find.byKey(const Key('svc-details-banner')), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-details-toggle')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
+    await confirmDeactivate(t);
+    expect(api.calls, contains('active:o1:false'));
+    expect(find.byKey(const Key('svc-details-banner')), findsNothing);
   });
 
   testWidgets('create validates locally first, then sends once; an empty list and a load failure are shown honestly', (t) async {
@@ -217,6 +235,9 @@ void main() {
     expect(find.text('Услуга опубликована'), findsWidgets);
     expect(t.widget<Text>(find.byKey(const Key('svc-published-offer'))).data, 'Сантехник');
     expect(find.textContaining('000 ₸'), findsOneWidget); // formatPrice groups with a non-breaking space
+    await t.scrollUntilVisible(find.byKey(const Key('svc-published-done')), 120);
+    await t.ensureVisible(find.byKey(const Key('svc-published-done')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-published-done')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('service-n1')), findsOneWidget);
@@ -226,6 +247,8 @@ void main() {
     final api = FakeServices([offer()]);
     await pump(t, api);
     await t.tap(find.byKey(const Key('service-o1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('svc-details-edit')));
     await t.pumpAndSettle();
     api.saveError = const ServicesApiException(409, 'schedule_locked');
     await t.enterText(find.byKey(const Key('svc-end')), '14:00');
