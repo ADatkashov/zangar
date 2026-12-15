@@ -108,10 +108,12 @@ void main() {
     await tapKey(t, 'checkout-next');
 
     expect(find.byKey(const Key('checkout-confirm')), findsOneWidget);
-    expect(find.textContaining('Не работает розетка'), findsOneWidget);
+    expect(find.textContaining('Не работает розетка'), findsWidgets);
     expect(find.textContaining('Подъезд 2, Этаж 5'), findsOneWidget);
-    expect(find.text('Срочный заказ'), findsOneWidget);
-    expect(find.textContaining('Стоимость материалов не входит'), findsOneWidget);
+    // Ref 32 composition: urgency/materials are set on the details step and submitted (asserted
+    // below on the payload), not repeated as summary rows on the confirmation page.
+    expect(find.byKey(const Key('confirm-estimate')), findsOneWidget);
+    expect(find.byKey(const Key('checkout-description')), findsOneWidget);
     expect(find.textContaining('Предварительная цена'), findsOneWidget);
     expect(b.submits, 0);
 

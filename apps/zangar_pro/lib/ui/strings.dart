@@ -68,7 +68,7 @@ class Strings {
       'appName': 'ZANGAR Pro',
       'signInTitle': 'Вход в аккаунт',
       'signInBody':
-          'Войдите аккаунтом мастера, чтобы видеть назначенные заказы.',
+          'Введите номер телефона, чтобы войти или создать аккаунт в ZANGAR Pro.',
       'signIn': 'Войти',
       'signingIn': 'Открываем вход…',
       'signInCancelled': 'Вход отменён.',
@@ -511,6 +511,24 @@ class Strings {
       'faq3A': 'На экране заказа добавьте фото «до» и «после» через камеру или галерею; загрузка подтверждается сервером.',
       'faq4Q': 'Как изменить доступность?',
       'faq4A': 'На главной или в расписании включите доступность — компания будет назначать вам новые заказы.',
+      'faq5Q': 'Как формируется оплата?',
+      'faq5A':
+          'Стоимость формируется из согласованной с клиентом сметы: работы и материалы, которые клиент подтвердил. Итоговая сумма фиксируется в заказе.',
+      'faq6Q': 'Как настроить расписание?',
+      'faq6A':
+          'Рабочий график устанавливает компания в ZANGAR Business. Вы можете только включать и выключать свою доступность для новых заказов.',
+      'faq7Q': 'Как изменить данные профиля?',
+      'faq7A':
+          'Личные данные и специализацию ведёт компания. Обратитесь к администратору вашей компании — правки появятся в приложении автоматически.',
+      'deviceCurrent': 'Текущее',
+      'passkeyHeroBody':
+          'Входите в аккаунт с помощью отпечатка, Face ID или кода устройства.',
+      'passkeyHowTitle': 'Как это работает?',
+      'helpHeroTitle': 'Чем мы можем помочь?',
+      'helpHeroBody': 'Ответы на частые вопросы и связь с поддержкой ZANGAR',
+      'helpFaqTitle': 'Часто задаваемые вопросы',
+      'writeToSupport': 'Написать в поддержку',
+      'supportReplyNote': 'Ответим в рабочее время',
       'logoutTitle': 'Выйти из аккаунта?',
       'logoutBody': 'Вы выйдете из ZANGAR Pro на этом устройстве. Для повторного входа потребуется номер телефона и код из SMS.',
       'logoutConfirm': 'Выйти',
@@ -599,7 +617,7 @@ class Strings {
       'appName': 'ZANGAR Pro',
       'signInTitle': 'Аккаунтқа кіру',
       'signInBody':
-          'Тағайындалған тапсырыстарды көру үшін шебер аккаунтымен кіріңіз.',
+          'ZANGAR Pro аккаунтына кіру немесе құру үшін телефон нөміріңізді енгізіңіз.',
       'signIn': 'Кіру',
       'signingIn': 'Кіру ашылуда…',
       'signInCancelled': 'Кіру болдырылмады.',
@@ -1043,6 +1061,24 @@ class Strings {
       'faq3A': 'Тапсырыс экранында камера немесе галерея арқылы «дейін» және «кейін» фотоларын қосыңыз; жүктеу сервермен расталады.',
       'faq4Q': 'Қолжетімділікті қалай өзгертесіз?',
       'faq4A': 'Басты бетте немесе кестеде қолжетімділікті қосыңыз — компания сізге жаңа тапсырыстар тағайындайды.',
+      'faq5Q': 'Төлем қалай қалыптасады?',
+      'faq5A':
+          'Құны клиентпен келісілген сметадан қалыптасады: клиент растаған жұмыстар мен материалдар. Қорытынды сома тапсырыста бекітіледі.',
+      'faq6Q': 'Жұмыс кестесін қалай реттеуге болады?',
+      'faq6A':
+          'Жұмыс кестесін компания ZANGAR Business-та белгілейді. Сіз тек жаңа тапсырыстар үшін қолжетімділігіңізді қоса/өшіре аласыз.',
+      'faq7Q': 'Профиль деректерін қалай өзгертуге болады?',
+      'faq7A':
+          'Жеке деректер мен мамандануды компания жүргізеді. Компанияңыздың әкімшісіне жүгініңіз — өзгерістер қосымшада автоматты түрде пайда болады.',
+      'deviceCurrent': 'Ағымдағы',
+      'passkeyHeroBody':
+          'Аккаунтқа саусақ ізі, Face ID немесе құрылғы коды арқылы кіріңіз.',
+      'passkeyHowTitle': 'Бұл қалай жұмыс істейді?',
+      'helpHeroTitle': 'Қалай көмектесе аламыз?',
+      'helpHeroBody': 'Жиі қойылатын сұрақтарға жауаптар және ZANGAR қолдауымен байланыс',
+      'helpFaqTitle': 'Жиі қойылатын сұрақтар',
+      'writeToSupport': 'Қолдауға жазу',
+      'supportReplyNote': 'Жұмыс уақытында жауап береміз',
       'logoutTitle': 'Аккаунттан шығу керек пе?',
       'logoutBody': 'Сіз осы құрылғыда ZANGAR Pro-дан шығасыз. Қайта кіру үшін телефон нөмірі мен SMS коды қажет болады.',
       'logoutConfirm': 'Шығу',
@@ -1130,7 +1166,7 @@ class Strings {
       'appName': 'ZANGAR Pro',
       'signInTitle': 'Sign in to your account',
       'signInBody':
-          'Sign in with your specialist account to see assigned jobs.',
+          'Enter your phone number to sign in or create a ZANGAR Pro account.',
       'signIn': 'Sign in',
       'signingIn': 'Opening sign-in…',
       'signInCancelled': 'Sign-in cancelled.',
@@ -1574,6 +1610,24 @@ class Strings {
       'faq3A': 'On the job screen add before and after photos from the camera or gallery; the server confirms each upload.',
       'faq4Q': 'How do I change availability?',
       'faq4A': 'Turn availability on at Home or in Schedule and your company can assign you new jobs.',
+      'faq5Q': 'How is payment formed?',
+      'faq5A':
+          'The price comes from the estimate the customer approved: the works and materials they confirmed. The total is fixed on the job.',
+      'faq6Q': 'How do I set my schedule?',
+      'faq6A':
+          'Your company sets the working schedule in ZANGAR Business. You can only turn your availability for new jobs on or off.',
+      'faq7Q': 'How do I change my profile data?',
+      'faq7A':
+          'Your company manages your personal data and specialty. Ask your company administrator — the changes will appear in the app automatically.',
+      'deviceCurrent': 'Current',
+      'passkeyHeroBody':
+          'Sign in with your fingerprint, Face ID or device PIN.',
+      'passkeyHowTitle': 'How does it work?',
+      'helpHeroTitle': 'How can we help?',
+      'helpHeroBody': 'Answers to frequent questions and contact with ZANGAR support',
+      'helpFaqTitle': 'Frequently asked questions',
+      'writeToSupport': 'Write to support',
+      'supportReplyNote': 'We reply during working hours',
       'logoutTitle': 'Sign out?',
       'logoutBody': 'You will sign out of ZANGAR Pro on this device. Signing in again needs your phone number and an SMS code.',
       'logoutConfirm': 'Sign out',

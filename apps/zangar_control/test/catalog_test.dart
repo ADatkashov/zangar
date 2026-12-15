@@ -79,6 +79,13 @@ void main() {
     expect(find.byKey(const Key('service-s1')), findsOneWidget);
     expect(find.textContaining('12 000'), findsWidgets);
 
+    // Service card dialog (slot 056): facts from the list row.
+    await t.tap(find.byKey(const Key('service-s1')));
+    await t.pumpAndSettle();
+    expect(find.text('Об услуге'), findsOneWidget);
+    await t.tap(find.text('Закрыть'));
+    await t.pumpAndSettle();
+
     // Search narrows the services list; reset restores it.
     await t.enterText(find.byKey(const Key('cat-search')), 'отсутствует');
     await t.pumpAndSettle();
@@ -111,6 +118,12 @@ void main() {
     await t.pumpAndSettle();
     expect(cat.calls.last, 'save:new:Окна:true');
     expect(find.byKey(const Key('category-c2')), findsOneWidget);
+
+    // Cities availability (slot 059): dictionary city with live counts.
+    await t.tap(find.byKey(const Key('cat-seg-cities')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('cat-city-almaty')), findsOneWidget);
+    expect(find.textContaining('Партнёров: 1'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('tab-more')));
     await t.pumpAndSettle();

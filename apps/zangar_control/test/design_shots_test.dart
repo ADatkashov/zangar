@@ -25,7 +25,7 @@ Widget _shell() => ControlShell(
       partners: FakePartners(),
       support: FakeSupport(),
       catalog: FakeCatalog(),
-      orders: FakeOrders(),
+      orders: FakeOrders()..extra.add(FakeOrders.orderWithPoint),
       settings: AppSettings(),
       onSignOut: () {},
     );
@@ -70,6 +70,37 @@ void main() {
 
   testWidgets('capture specialists', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-specialists-light', _shell(), settle: _go('tab-specialists'));
+  });
+
+  testWidgets('capture orders map', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-orders-map-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-orders')(t);
+      await t.tap(find.byKey(const Key('ord-view-map')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+    });
+  });
+
+  testWidgets('capture order payment', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-order-payment-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-orders')(t);
+      await t.tap(find.byKey(const Key('order-o2')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      await t.ensureVisible(find.byKey(const Key('tab-payment')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('tab-payment')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+    });
+  });
+
+  testWidgets('capture catalog cities', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-catalog-cities-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-catalog')(t);
+      await t.tap(find.byKey(const Key('cat-seg-cities')));
+      await t.pumpAndSettle();
+    });
   });
 
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {

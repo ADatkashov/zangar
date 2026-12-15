@@ -360,7 +360,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 key: const Key('profile-help'),
                 icon: Icons.help_outline,
                 label: s['helpTitle'],
-                onTap: () => _push(const _HelpScreen()),
+                onTap: () => _push(_HelpScreen(api: widget.api)),
               ),
               _MenuRow(
                 key: const Key('profile-about'),
@@ -1251,11 +1251,76 @@ class _PasskeyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(s['passkeyTitle'])),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
-        children: [Text(s['passkeyBody'])],
+        children: [
+          // Ref 74 layout without invented data: the mock's key list, «Активно»
+          // pill and add button need a passkey-registry API the SDK does not
+          // expose, so the hero and the how-it-works card carry the honest copy.
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: ProPalette.tile(dark),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: z.primary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.fingerprint,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s['passkeyTitle'], style: t.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(s['passkeyHeroBody'], style: t.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.shield_outlined, color: z.primary, size: 22),
+                    const SizedBox(width: 8),
+                    Text(
+                      s['passkeyHowTitle'],
+                      style: t.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.sm),
+                Text(s['passkeyBody'], style: t.bodyMedium),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1277,10 +1342,27 @@ class _DevicesScreen extends StatelessWidget {
             key: const Key('device-current'),
             child: Row(
               children: [
-                const Icon(Icons.smartphone_outlined),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(
+                      Theme.of(context).brightness == Brightness.dark,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.smartphone_outlined,
+                    color: ZangarColors.of(context).primary,
+                    size: 24,
+                  ),
+                ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(child: Text(s['thisDevice'], style: t.titleMedium)),
-                ZStatusBadge(kind: ZStatusKind.success, label: s['published']),
+                ZStatusBadge(
+                  kind: ZStatusKind.success,
+                  label: s['deviceCurrent'],
+                ),
               ],
             ),
           ),
@@ -1293,28 +1375,144 @@ class _DevicesScreen extends StatelessWidget {
 }
 
 class _HelpScreen extends StatelessWidget {
-  const _HelpScreen();
+  const _HelpScreen({required this.api});
+
+  final JobsApi api;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Ref 76 order: orders, payment, estimate, photos, schedule, profile,
+    // availability. Icons mirror the mock's per-question glyphs.
+    const faqIcons = {
+      1: Icons.call_outlined,
+      5: Icons.payments_outlined,
+      2: Icons.receipt_long_outlined,
+      3: Icons.photo_camera_outlined,
+      6: Icons.calendar_month_outlined,
+      7: Icons.person_outline,
+      4: Icons.schedule_outlined,
+    };
     return Scaffold(
       appBar: AppBar(title: Text(s['helpTitle'])),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          Text(s['helpBody']),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: ProPalette.tile(dark),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['helpHeroTitle'],
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(s['helpHeroBody'], style: t.bodyMedium),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: ZSpace.md),
+                Icon(Icons.headset_mic, color: z.primary, size: 56),
+              ],
+            ),
+          ),
           const SizedBox(height: ZSpace.md),
-          Text(s['supportBody'], key: const Key('support-body')),
+          Text(
+            s['helpFaqTitle'],
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: z.ink,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          ZCard(
+            child: Column(
+              children: [
+                for (final n in [1, 5, 2, 3, 6, 7, 4])
+                  ExpansionTile(
+                    key: Key('faq-$n'),
+                    leading: Icon(
+                      faqIcons[n],
+                      color: z.primary,
+                      size: 24,
+                    ),
+                    title: Text(s['faq${n}Q']),
+                    children: [ListTile(title: Text(s['faq${n}A']))],
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: ZSpace.md),
-          for (final n in [1, 2, 3, 4])
-            Card(
-              child: ExpansionTile(
-                key: Key('faq-$n'),
-                title: Text(s['faq${n}Q']),
-                children: [ListTile(title: Text(s['faq${n}A']))],
+          FilledButton(
+            key: const Key('help-write-support'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SupportScreen(api: api),
               ),
             ),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.chat_bubble_outline, size: 24),
+                const SizedBox(width: ZSpace.sm),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        s['writeToSupport'],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.labelLarge?.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        s['supportReplyNote'],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(s['helpBody']),
+          const SizedBox(height: ZSpace.sm),
+          Text(s['supportBody'], key: const Key('support-body')),
         ],
       ),
     );

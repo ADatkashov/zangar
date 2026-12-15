@@ -4,6 +4,7 @@ import 'package:zangar_control/ui/specialists_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'onboarding_test.dart' show FakePartners;
+import 'orders_test.dart' show FakeOrders;
 
 Future<void> _pump(WidgetTester t, FakePartners api) async {
   t.view.physicalSize = const Size(800, 1600);
@@ -15,7 +16,7 @@ Future<void> _pump(WidgetTester t, FakePartners api) async {
     theme: zangarLightTheme(),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: SpecialistsScreen(api: api),
+    home: SpecialistsScreen(api: api, orders: FakeOrders()..extra.add(FakeOrders.orderWithPoint)),
   ));
   await t.pumpAndSettle();
 }
@@ -45,6 +46,7 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
     expect(find.text('Специалист'), findsOneWidget);
+    expect(find.byKey(const Key('sp-history-order-o2')), findsOneWidget);
 
     // Verify documents via the existing control endpoint.
     await t.tap(find.byKey(const Key('sp-verify-sp2')));

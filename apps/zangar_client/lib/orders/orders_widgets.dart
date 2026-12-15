@@ -178,7 +178,14 @@ class StageTrack extends StatelessWidget {
         return Container(width: size, height: size, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: ordersGradient)), child: Icon(Icons.check_rounded, color: Colors.white, size: u(30)));
       }
       if (st.current) {
-        return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, border: Border.all(color: c.accent, width: u(6))));
+        // Ref 07: the current step is a filled marker with its own glyph (wrench/calendar).
+        final icon = switch (st.code) {
+          'work' => Icons.handyman_rounded,
+          'master_waiting' || 'master_assigned' => Icons.calendar_month_outlined,
+          'master_en_route' || 'master_arrived' => Icons.location_on_outlined,
+          _ => Icons.schedule_rounded,
+        };
+        return Container(width: size, height: size, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: ordersGradient)), child: Icon(icon, color: Colors.white, size: u(26)));
       }
       return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, border: Border.all(color: c.dotIdle, width: u(4))));
     }
@@ -269,7 +276,7 @@ class OrderCardView extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                      if (o.category != null && o.category!.isNotEmpty) Padding(padding: EdgeInsets.only(top: u(4)), child: Text(o.category!, style: zHomeText(size: u(26), color: c.hint))),
+                      if (o.category != null && o.category!.isNotEmpty) Padding(padding: EdgeInsets.only(top: u(4)), child: Text(o.category!, style: zHomeText(size: u(26), color: c.accent))),
                       SizedBox(height: u(10)),
                       _Line(Icons.calendar_today_outlined, intervalText(s, o.slot, o.slotEnd)),
                       SizedBox(height: u(6)),

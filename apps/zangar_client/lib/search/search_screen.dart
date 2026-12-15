@@ -11,6 +11,7 @@ import '../catalog/catalog_repository.dart' show CatalogService;
 import '../checkout/scope.dart' show CheckoutScope;
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
+import '../service_details/strings_details.dart' show groupedNumber;
 import '../shell/city_api.dart' show CitiesApi, NotConnectedCitiesApi;
 import '../shell/city_picker_screen.dart' show CityPickerScreen;
 import '../shell/scope.dart' show ShellScope;
@@ -251,6 +252,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final ctl = _ctl!;
     return Scaffold(
       key: const Key('search-screen'),
+      backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
           unit: ZHomeScale.unitFor(box.maxWidth),
@@ -260,10 +262,18 @@ class _SearchScreenState extends State<SearchScreen> {
             return SafeArea(
               bottom: false,
               child: Column(children: [
-                ZCheckoutHeader(title: s['srTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(u(40), u(8), u(40), 0),
-                  child: TextField(
+                  padding: EdgeInsets.fromLTRB(u(16), u(16), u(40), 0),
+                  child: Row(children: [
+                    IconButton(
+                      key: const Key('checkout-back'),
+                      tooltip: s['detailsBack'],
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52)),
+                    ),
+                    SizedBox(width: u(8)),
+                    Expanded(
+                      child: TextField(
                     key: const Key('search-input'),
                     controller: _text,
                     autofocus: true,
@@ -290,8 +300,10 @@ class _SearchScreenState extends State<SearchScreen> {
                       fillColor: c.field,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide.none),
                     ),
-                    onChanged: _changed,
-                  ),
+                        onChanged: _changed,
+                      ),
+                    ),
+                  ]),
                 ),
                 SizedBox(height: u(16)),
                 _tabs(context, ctl),
@@ -353,12 +365,12 @@ class _SearchScreenState extends State<SearchScreen> {
             key: key,
             onTap: onTap,
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: u(18), vertical: u(12)),
+              padding: EdgeInsets.symmetric(horizontal: u(14), vertical: u(12)),
               decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(44)), border: Border.all(color: c.cardBorder)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, color: c.accent, size: u(34)),
                 SizedBox(width: u(8)),
-                Text(label, style: zHomeText(size: u(25), weight: FontWeight.w700, color: c.ink)),
+                Text(label, style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.ink)),
                 Icon(Icons.expand_more_rounded, color: c.hint, size: u(34)),
               ]),
             ),
@@ -370,7 +382,7 @@ class _SearchScreenState extends State<SearchScreen> {
         scrollDirection: Axis.horizontal,
         child: Row(children: [
           chip(const Key('search-city'), Icons.location_on_outlined, cityName ?? s['city'], _openCity),
-          SizedBox(width: u(16)),
+          SizedBox(width: u(12)),
           if (ctl.tab == SearchTab.services) ...[
             chip(
               const Key('search-filters'),
@@ -378,7 +390,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ctl.activeFilterCount == 0 ? s['srFilters'] : '${s['srFilters']} • ${ctl.activeFilterCount}',
               _openFilters,
             ),
-            SizedBox(width: u(16)),
+            SizedBox(width: u(12)),
             chip(const Key('search-sort'), Icons.swap_vert_rounded, _sortLabel(s, ctl.sort), _openSort),
           ],
         ]),
@@ -415,7 +427,7 @@ class _SearchScreenState extends State<SearchScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), u(40)),
         children: [
-          Text('${s['srFound']} ${ctl.totalOf(ctl.tab) ?? items}', key: const Key('search-found'), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
+          Text(_foundText(s, ctl, ctl.totalOf(ctl.tab) ?? items), key: const Key('search-found'), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
           SizedBox(height: u(18)),
           for (final w in _cards(context, ctl)) ...[w, SizedBox(height: u(18))],
           if (ctl.hasMore)
@@ -471,7 +483,16 @@ String _priceOf(Strings s, CatalogService item) => switch (item.priceType) {
     };
 
 String _ratingOf(Strings s, double? rating, int reviewCount) =>
-    rating == null ? '' : '${rating.toStringAsFixed(1).replaceAll('.', ',')} (${s['srReviews'].replaceAll('{n}', '$reviewCount')})';
+    rating == null ? '' : '${rating.toStringAsFixed(1).replaceAll('.', ',')} (${groupedNumber(reviewCount)})';
+
+/// «Найдено 12 услуг» for the services tab (Russian plural); other tabs/languages keep the generic label.
+String _foundText(Strings s, CatalogSearchController ctl, int n) {
+  if (ctl.tab != SearchTab.services || s.lang != 'ru') return '${s['srFound']} $n';
+  final mod10 = n % 10;
+  final mod100 = n % 100;
+  final form = mod10 == 1 && mod100 != 11 ? 'услуга' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'услуги' : 'услуг';
+  return 'Найдено $n $form';
+}
 
 Widget _image(String? url, String? cacheKey, double Function(double) u, ZHomeColors c) {
   final placeholder = ColoredBox(color: c.tile, child: Center(child: Icon(Icons.home_repair_service_rounded, color: c.icon, size: u(64))));
@@ -510,13 +531,13 @@ class _ServiceCard extends StatelessWidget {
                   Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint, height: 1.25)),
                 ],
                 SizedBox(height: u(10)),
-                if (item.rating != null)
-                  Row(children: [
+                Row(children: [
+                  if (item.rating != null) ...[
                     Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
                     SizedBox(width: u(6)),
                     Flexible(child: Text(_ratingOf(s, item.rating, item.reviewCount), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink))),
-                  ]),
-                Row(children: [
+                    SizedBox(width: u(20)),
+                  ],
                   Icon(Icons.work_outline_rounded, color: c.hint, size: u(34)),
                   SizedBox(width: u(6)),
                   Flexible(child: Text(_priceOf(s, item), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.ink))),
