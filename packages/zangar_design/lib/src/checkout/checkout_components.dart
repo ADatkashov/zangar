@@ -20,10 +20,14 @@ class ZCheckoutHeader extends StatelessWidget {
     required this.title,
     required this.backLabel,
     required this.onBack,
+    this.centerTitle = false,
   });
   final String title;
   final String backLabel;
   final VoidCallback? onBack;
+
+  /// Center the title between the back button and an equal spacer (confirmation-style headers).
+  final bool centerTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +61,7 @@ class ZCheckoutHeader extends StatelessWidget {
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
+              textAlign: centerTitle ? TextAlign.center : TextAlign.start,
               style: zHomeText(
                 size: u(42),
                 weight: FontWeight.w800,
@@ -65,6 +70,7 @@ class ZCheckoutHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (centerTitle) SizedBox(width: u(96)),
         ],
       ),
     );
@@ -201,14 +207,18 @@ class ZCheckoutServiceCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.price,
-    required this.rating,
+    this.subtitle,
+    this.rating,
     this.image,
   });
   final String title;
 
+  /// One/two-line service summary under the title (confirmation screens); null hides it.
+  final String? subtitle;
+
   /// Already formatted ("от 6 000 ₸"); null hides it.
   final String? price;
-  final Widget rating;
+  final Widget? rating;
   final Widget? image;
 
   @override
@@ -252,6 +262,20 @@ class ZCheckoutServiceCard extends StatelessWidget {
                     height: 1.2,
                   ),
                 ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  SizedBox(height: u(8)),
+                  Text(
+                    subtitle!,
+                    key: const Key('checkout-service-subtitle'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: zHomeText(
+                      size: u(26),
+                      color: c.hint,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
                 if (price != null) ...[
                   SizedBox(height: u(8)),
                   Text(
@@ -265,8 +289,10 @@ class ZCheckoutServiceCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                SizedBox(height: u(8)),
-                rating,
+                if (rating != null) ...[
+                  SizedBox(height: u(8)),
+                  rating!,
+                ],
               ],
             ),
           ),

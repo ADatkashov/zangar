@@ -181,6 +181,8 @@ void main() {
     await t.tap(find.byKey(const Key('slot-14:00')));
     await pause(t);
     await shotOf(t, key, '04-checkout-details');
+    await t.enterText(find.byKey(const Key('checkout-description')), 'Течёт смеситель на кухне. Нужна замена.');
+    await pause(t);
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     await shotOf(t, key, '05-checkout-address');
