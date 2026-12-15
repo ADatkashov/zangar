@@ -9,7 +9,7 @@ import 'decline_screen.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'history_section.dart';
-import 'reschedule_sheet.dart';
+import 'reschedule_screen.dart';
 import 'queue_screen.dart' show DecisionDeadlineLabel, cancelCategoryLabel, cancelledByLabel, kindOf, statusLabel;
 import 'services_screen.dart' show formatPrice;
 import 'specialist_picker.dart';
@@ -216,6 +216,7 @@ class _OrderScreenState extends State<OrderScreen> {
         assignedId: _order.specialistId,
         api: widget.api,
         slot: _order.slot,
+        order: _order,
       );
     } catch (_) {
       if (mounted) setState(() => _message = s['actionFailed']);

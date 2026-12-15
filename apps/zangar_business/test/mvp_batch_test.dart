@@ -733,7 +733,8 @@ void main() {
     expect(find.text('Не работает в это время'), findsOneWidget);
     await t.tap(find.byKey(const Key('pick-sp1')));
     await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNull);
+    // The busy sp1 cannot be picked; preselection has moved to the free sp2.
+    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNotNull);
     await t.tap(find.byKey(const Key('pick-sp2')));
     await t.pumpAndSettle();
     expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNotNull);
