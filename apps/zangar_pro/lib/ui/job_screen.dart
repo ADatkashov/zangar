@@ -10,6 +10,7 @@ import 'estimate_editor_screen.dart';
 import 'job_map_screen.dart';
 import 'pro_chrome.dart';
 import 'jobs_screen.dart' show statusLabel;
+import 'job_card.dart' show relativeDay;
 import 'photos_section.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
@@ -318,10 +319,10 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   Future<void> _reportProblem() async {
-    final sent = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _ProblemSheet(api: widget.api, jobId: _job.id),
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => _ProblemScreen(api: widget.api, job: _job),
+      ),
     );
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -331,10 +332,10 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   Future<void> _requestReschedule() async {
-    final sent = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _RescheduleSheet(api: widget.api, job: _job),
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => _RescheduleScreen(api: widget.api, job: _job),
+      ),
     );
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1718,17 +1719,20 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-/// Records a problem on the job for the company (support request + audit event on the server).
-class _ProblemSheet extends StatefulWidget {
-  const _ProblemSheet({required this.api, required this.jobId});
+/// Ref 35: report a problem on site as a full screen (order card, rose banner, reason
+/// radio cards, comment with a 0/500 counter). Photo attach is not wired for Pro problem
+/// reports on the backend (the endpoint creates the support request server-side), so the
+/// mock's photo row is deliberately absent rather than a dead button.
+class _ProblemScreen extends StatefulWidget {
+  const _ProblemScreen({required this.api, required this.job});
   final JobsApi api;
-  final String jobId;
+  final Job job;
 
   @override
-  State<_ProblemSheet> createState() => _ProblemSheetState();
+  State<_ProblemScreen> createState() => _ProblemScreenState();
 }
 
-class _ProblemSheetState extends State<_ProblemSheet> {
+class _ProblemScreenState extends State<_ProblemScreen> {
   String _reason = 'materials';
   final _comment = TextEditingController();
   String? _error;
@@ -1754,7 +1758,7 @@ class _ProblemSheetState extends State<_ProblemSheet> {
     });
     try {
       await widget.api.problemReport(
-        widget.jobId,
+        widget.job.id,
         reasonCode: _reason,
         comment: comment,
       );
@@ -1773,75 +1777,274 @@ class _ProblemSheetState extends State<_ProblemSheet> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s['problemTitle'], style: t.titleMedium),
-              const SizedBox(height: ZSpace.sm),
-              Text(s['problemReason'], style: t.titleSmall),
-              RadioGroup<String>(
-                groupValue: _reason,
-                onChanged: (v) => setState(() => _reason = v ?? _reason),
-                child: Column(
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final job = widget.job;
+    return Scaffold(
+      appBar: AppBar(title: Text(s['problemScreenTitle'])),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    for (final code in const [
-                      'materials',
-                      'volume',
-                      'access',
-                      'other',
-                    ])
-                      RadioListTile<String>(
-                        key: Key('problem-reason-$code'),
-                        value: code,
-                        title: Text(s['reason_$code']),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: ProPalette.tile(dark),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      child: Icon(
+                        Icons.build_outlined,
+                        color: z.primary,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            job.orderNumber == null
+                                ? job.serviceTitle
+                                : s['orderNumberTitle'].replaceAll(
+                                    '{n}',
+                                    job.orderNumber!,
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (job.orderNumber != null)
+                            Text(
+                              job.serviceTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.bodyMedium?.copyWith(color: z.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ProStatusPill(
+                      status: job.status,
+                      label: statusLabel(s, job.status),
+                    ),
                   ],
                 ),
-              ),
-              TextField(
-                key: const Key('problem-comment'),
-                controller: _comment,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: s['problemComment'],
-                  errorText: _error,
+                const SizedBox(height: ZSpace.sm),
+                _JobFact(
+                  icon: Icons.calendar_today_outlined,
+                  value: formatWhen(s.lang, job.slot),
+                ),
+                const SizedBox(height: ZSpace.xs),
+                _JobFact(
+                  icon: Icons.location_on_outlined,
+                  value: job.address,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF3A1A20) : const Color(0xFFFDE6E4),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: z.danger,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.error_outline,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['problemTitle'],
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        s['problemBannerBody'],
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: z.ink,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(
+            s['problemReason'],
+            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: ZSpace.xs),
+          for (final code in const [
+            'materials',
+            'volume',
+            'technical',
+            'access',
+            'other',
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: InkWell(
+                key: Key('problem-reason-$code'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _reason = code),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _reason == code
+                        ? z.primary.withValues(alpha: 0.08)
+                        : z.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _reason == code
+                          ? z.primary
+                          : z.outline.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _reason == code
+                                ? z.primary
+                                : z.outline,
+                            width: 2,
+                          ),
+                        ),
+                        child: _reason == code
+                            ? Center(
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: z.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(s['reason_$code'])),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: ZSpace.md),
-              FilledButton(
-                key: const Key('problem-send'),
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy ? '…' : s['sendRequest']),
-              ),
-            ],
+            ),
+          Text(
+            s['problemComment'],
+            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-        ),
+          const SizedBox(height: ZSpace.xs),
+          TextField(
+            key: const Key('problem-comment'),
+            controller: _comment,
+            maxLines: 3,
+            maxLength: 500,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: s['problemCommentHint'],
+              errorText: _error,
+              counterText: '',
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${_comment.text.length}/500',
+              style: t.bodySmall?.copyWith(color: z.muted),
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          FilledButton.icon(
+            key: const Key('problem-send'),
+            onPressed: _busy ? null : _submit,
+            icon: const Icon(Icons.send, size: 20),
+            label: Text(_busy ? '…' : s['sendRequest']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          FilledButton(
+            key: const Key('problem-cancel'),
+            onPressed: () => Navigator.pop(context, false),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              backgroundColor: z.skeleton,
+              foregroundColor: z.ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(s['cancelAction']),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Asks the company to move the visit; the company decides via its normal reschedule flow.
-class _RescheduleSheet extends StatefulWidget {
-  const _RescheduleSheet({required this.api, required this.job});
+/// Ref 36: ask the company to move the visit, as a full screen (order card with the
+/// current slot, new date/time picker rows, reason with a 0/200 counter). The company
+/// decides through its normal reschedule flow; this only records the request.
+class _RescheduleScreen extends StatefulWidget {
+  const _RescheduleScreen({required this.api, required this.job});
   final JobsApi api;
   final Job job;
 
   @override
-  State<_RescheduleSheet> createState() => _RescheduleSheetState();
+  State<_RescheduleScreen> createState() => _RescheduleScreenState();
 }
 
-class _RescheduleSheetState extends State<_RescheduleSheet> {
+class _RescheduleScreenState extends State<_RescheduleScreen> {
   late DateTime _date = DateTime(
     widget.job.slot.year,
     widget.job.slot.month,
@@ -1905,72 +2108,243 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
     }
   }
 
+  Widget _pickerRow(
+    BuildContext context,
+    Key key,
+    IconData icon,
+    String label,
+    String value,
+    VoidCallback onTap,
+  ) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: z.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: z.outline.withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: z.primary, size: 26),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: t.bodySmall?.copyWith(color: z.muted),
+                  ),
+                  Text(
+                    value,
+                    style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: z.muted, size: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md + MediaQuery.of(context).viewInsets.bottom,
+    final z = ZangarColors.of(context);
+    final job = widget.job;
+    return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 72,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s['rescheduleTitle']),
+            Text(
+              s['rescheduleSubtitle'],
+              style: t.bodyMedium?.copyWith(color: z.muted),
+            ),
+          ],
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s['rescheduleTitle'], style: t.titleMedium),
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                '${s['currentWhen']}: ${formatWhen(s.lang, widget.job.slot)}',
-                style: t.bodyMedium,
-              ),
-              const SizedBox(height: ZSpace.md),
-              Text(s['rescheduleNewWhen'], style: t.titleSmall),
-              const SizedBox(height: ZSpace.xs),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('reschedule-date'),
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      label: Text(formatWhen(s.lang, _date)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: z.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.build,
+                        color: Colors.white,
+                        size: 26,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('reschedule-time'),
-                      onPressed: _pickTime,
-                      icon: const Icon(Icons.schedule),
-                      label: Text(_time.format(context)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            job.orderNumber == null
+                                ? job.serviceTitle
+                                : s['orderNumberTitle'].replaceAll(
+                                    '{n}',
+                                    job.orderNumber!,
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (job.orderNumber != null)
+                            Text(
+                              job.serviceTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              TextField(
-                key: const Key('reschedule-reason'),
-                controller: _reason,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  labelText: s['rescheduleReason'],
-                  errorText: _error,
+                    const SizedBox(width: 8),
+                    ProStatusPill(
+                      status: job.status,
+                      label: statusLabel(s, job.status),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              FilledButton(
-                key: const Key('reschedule-send'),
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy ? '…' : s['sendRequest']),
-              ),
-            ],
+                const SizedBox(height: ZSpace.sm),
+                _JobFact(
+                  icon: Icons.location_on_outlined,
+                  value: job.address,
+                ),
+                const SizedBox(height: ZSpace.xs),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 20,
+                      color: z.muted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${s['currentWhen']}:',
+                            style: t.bodySmall?.copyWith(color: z.muted),
+                          ),
+                          Text(
+                            formatWhen(s.lang, job.slot),
+                            style: t.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+          const SizedBox(height: ZSpace.md),
+          Text(
+            s['rescheduleNewWhen'],
+            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: ZSpace.xs),
+          _pickerRow(
+            context,
+            const Key('reschedule-date'),
+            Icons.calendar_month_outlined,
+            s['rescheduleNewDate'],
+            relativeDay(s, _date),
+            _pickDate,
+          ),
+          const SizedBox(height: ZSpace.sm),
+          _pickerRow(
+            context,
+            const Key('reschedule-time'),
+            Icons.schedule,
+            s['rescheduleNewTime'],
+            _time.format(context),
+            _pickTime,
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(
+            s['rescheduleReason'],
+            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: ZSpace.xs),
+          TextField(
+            key: const Key('reschedule-reason'),
+            controller: _reason,
+            maxLines: 2,
+            maxLength: 200,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              errorText: _error,
+              counterText: '',
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${_reason.text.length}/200',
+              style: t.bodySmall?.copyWith(color: z.muted),
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          FilledButton.icon(
+            key: const Key('reschedule-send'),
+            onPressed: _busy ? null : _submit,
+            icon: const Icon(Icons.send, size: 20),
+            label: Text(_busy ? '…' : s['sendRequest']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          FilledButton(
+            key: const Key('reschedule-cancel'),
+            onPressed: () => Navigator.pop(context, false),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              backgroundColor: z.skeleton,
+              foregroundColor: z.ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(s['cancelAction']),
+          ),
+        ],
       ),
     );
   }
