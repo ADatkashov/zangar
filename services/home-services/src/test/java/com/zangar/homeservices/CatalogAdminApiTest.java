@@ -58,7 +58,8 @@ class CatalogAdminApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[?(@.id=='" + offer + "')].active").value(true));
         mvc.perform(post("/api/v1/control/services/00000000-0000-4000-8000-000000000999/deactivate").with(BookingApiTest.control())).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/control/clients").with(BookingApiTest.control())).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].orders").isNumber()).andExpect(jsonPath("$[0].phone").doesNotExist());
+                .andExpect(jsonPath("$[0].orders").isNumber()).andExpect(jsonPath("$[0].phone").doesNotExist())
+                .andExpect(jsonPath("$[0].firstOrderAt").isNotEmpty());
         // a partner may only pick an existing active category
         mvc.perform(put("/api/v1/partner/services/" + offer).with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
                 .content("{\"title\":\"T\",\"summary\":\"S\",\"priceFrom\":1000,\"masterName\":\"M\",\"categoryId\":\"00000000-0000-4000-8000-000000000999\"}"))

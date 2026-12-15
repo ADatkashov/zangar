@@ -9,6 +9,7 @@ import '../partners/partners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
+import '../ui/clients_screen.dart';
 import '../ui/directory_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
@@ -41,7 +42,13 @@ enum _Section {
 }
 
 class _Dest {
-  const _Dest(this.section, this.key, this.labelKey, this.icon, this.selectedIcon);
+  const _Dest(
+    this.section,
+    this.key,
+    this.labelKey,
+    this.icon,
+    this.selectedIcon,
+  );
   final _Section section;
   final String key;
   final String labelKey;
@@ -50,20 +57,104 @@ class _Dest {
 }
 
 const _allDestinations = <_Dest>[
-  _Dest(_Section.overview, 'tab-overview', 'tabOverview', Icons.home_outlined, Icons.home),
-  _Dest(_Section.clients, 'tab-clients', 'tabClients', Icons.people_outline, Icons.people),
-  _Dest(_Section.business, 'tab-business', 'tabBusiness', Icons.business_outlined, Icons.business),
-  _Dest(_Section.specialists, 'tab-specialists', 'tabSpecialists', Icons.badge_outlined, Icons.badge),
-  _Dest(_Section.orders, 'tab-orders', 'tabOrders', Icons.receipt_long_outlined, Icons.receipt_long),
-  _Dest(_Section.catalog, 'tab-catalog', 'tabCatalog', Icons.inventory_2_outlined, Icons.inventory_2),
-  _Dest(_Section.finance, 'tab-finance', 'tabFinance', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet),
-  _Dest(_Section.disputesSupport, 'tab-disputes-support', 'tabDisputesSupport', Icons.support_agent_outlined, Icons.support_agent),
-  _Dest(_Section.reviews, 'tab-reviews', 'tabReviews', Icons.star_outline, Icons.star),
-  _Dest(_Section.marketing, 'tab-marketing', 'tabMarketing', Icons.campaign_outlined, Icons.campaign),
-  _Dest(_Section.analytics, 'tab-analytics', 'tabAnalytics', Icons.analytics_outlined, Icons.analytics),
-  _Dest(_Section.geography, 'tab-geography', 'tabGeography', Icons.place_outlined, Icons.place),
-  _Dest(_Section.admins, 'tab-admins', 'tabAdmins', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings),
-  _Dest(_Section.settings, 'tab-settings', 'tabSettings', Icons.settings_outlined, Icons.settings),
+  _Dest(
+    _Section.overview,
+    'tab-overview',
+    'tabOverview',
+    Icons.home_outlined,
+    Icons.home,
+  ),
+  _Dest(
+    _Section.clients,
+    'tab-clients',
+    'tabClients',
+    Icons.people_outline,
+    Icons.people,
+  ),
+  _Dest(
+    _Section.business,
+    'tab-business',
+    'tabBusiness',
+    Icons.business_outlined,
+    Icons.business,
+  ),
+  _Dest(
+    _Section.specialists,
+    'tab-specialists',
+    'tabSpecialists',
+    Icons.badge_outlined,
+    Icons.badge,
+  ),
+  _Dest(
+    _Section.orders,
+    'tab-orders',
+    'tabOrders',
+    Icons.receipt_long_outlined,
+    Icons.receipt_long,
+  ),
+  _Dest(
+    _Section.catalog,
+    'tab-catalog',
+    'tabCatalog',
+    Icons.inventory_2_outlined,
+    Icons.inventory_2,
+  ),
+  _Dest(
+    _Section.finance,
+    'tab-finance',
+    'tabFinance',
+    Icons.account_balance_wallet_outlined,
+    Icons.account_balance_wallet,
+  ),
+  _Dest(
+    _Section.disputesSupport,
+    'tab-disputes-support',
+    'tabDisputesSupport',
+    Icons.support_agent_outlined,
+    Icons.support_agent,
+  ),
+  _Dest(
+    _Section.reviews,
+    'tab-reviews',
+    'tabReviews',
+    Icons.star_outline,
+    Icons.star,
+  ),
+  _Dest(
+    _Section.marketing,
+    'tab-marketing',
+    'tabMarketing',
+    Icons.campaign_outlined,
+    Icons.campaign,
+  ),
+  _Dest(
+    _Section.analytics,
+    'tab-analytics',
+    'tabAnalytics',
+    Icons.analytics_outlined,
+    Icons.analytics,
+  ),
+  _Dest(
+    _Section.geography,
+    'tab-geography',
+    'tabGeography',
+    Icons.place_outlined,
+    Icons.place,
+  ),
+  _Dest(
+    _Section.admins,
+    'tab-admins',
+    'tabAdmins',
+    Icons.admin_panel_settings_outlined,
+    Icons.admin_panel_settings,
+  ),
+  _Dest(
+    _Section.settings,
+    'tab-settings',
+    'tabSettings',
+    Icons.settings_outlined,
+    Icons.settings,
+  ),
 ];
 
 const _primaryMobile = <_Section>[
@@ -113,7 +204,8 @@ class ControlShell extends StatefulWidget {
 }
 
 class _ControlShellState extends State<ControlShell> {
-  final GlobalKey<ScaffoldState> _compactScaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _compactScaffoldKey =
+      GlobalKey<ScaffoldState>();
   _Section _section = _Section.overview;
   bool _collapsed = false;
   int _disputesSegment = 0; // 0 = disputes, 1 = support
@@ -121,122 +213,172 @@ class _ControlShellState extends State<ControlShell> {
   void _select(_Section section) => setState(() => _section = section);
 
   void _openDisputesSupport(int segment) => setState(() {
-        _section = _Section.disputesSupport;
-        _disputesSegment = segment;
-      });
+    _section = _Section.disputesSupport;
+    _disputesSegment = segment;
+  });
 
   List<_Dest> get _destinations => [
-        for (final d in _allDestinations)
-          if (switch (d.section) {
-            _Section.orders => widget.orders != null,
-            _Section.clients || _Section.catalog => widget.catalog != null,
-            _ => true,
-          })
-            d,
-      ];
+    for (final d in _allDestinations)
+      if (switch (d.section) {
+        _Section.orders => widget.orders != null,
+        _Section.clients || _Section.catalog => widget.catalog != null,
+        _ => true,
+      })
+        d,
+  ];
 
   String _label(Strings s, _Section section) =>
       s[_allDestinations.firstWhere((d) => d.section == section).labelKey];
 
-  Widget _blocked(Strings s, _Section section, IconData icon, String bodyKey) => BlockedScreen(
-        icon: icon,
-        title: s[_allDestinations.firstWhere((d) => d.section == section).labelKey],
-        body: s[bodyKey],
-      );
+  Widget _blocked(
+    Strings s,
+    _Section section,
+    IconData icon,
+    String bodyKey,
+  ) => BlockedScreen(
+    icon: icon,
+    title: s[_allDestinations.firstWhere((d) => d.section == section).labelKey],
+    body: s[bodyKey],
+  );
 
   Widget _body(Strings s) => switch (_section) {
-        _Section.overview => OverviewScreen(
-            disputes: widget.api,
-            support: widget.support,
-            orders: widget.orders,
-            partners: widget.partners,
-            catalog: widget.catalog,
-            onDisputes: () => _openDisputesSupport(0),
-            onSupport: () => _openDisputesSupport(1),
-            onOrders: () => _select(_Section.orders),
-          ),
-        _Section.clients => DirectoryScreen(
-            key: const Key('section-clients'),
-            partners: widget.partners,
-            catalog: widget.catalog,
-            applications: widget.applications,
-            initialPart: DirectoryPart.clients,
-          ),
-        _Section.business => DirectoryScreen(
-            key: const Key('section-business'),
-            partners: widget.partners,
-            catalog: widget.catalog,
-            applications: widget.applications,
-            initialPart: DirectoryPart.partners,
-          ),
-        _Section.specialists => SpecialistAccountsScreen(key: const Key('section-specialists'), api: widget.partners),
-        _Section.orders => OrdersScreen(key: const Key('section-orders'), api: widget.orders!),
-        _Section.catalog => DirectoryScreen(
-            key: const Key('section-catalog'),
-            partners: widget.partners,
-            catalog: widget.catalog,
-            applications: widget.applications,
-            initialPart: DirectoryPart.services,
-          ),
-        _Section.finance => _blocked(s, _Section.finance, Icons.account_balance_wallet_outlined, 'blockedFinance'),
-        _Section.disputesSupport => Column(
-            key: const Key('section-disputes-support'),
-            children: [
-              SafeArea(
-                bottom: false,
-                child: SizedBox(
-                  height: 52,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: ZSpace.xs),
-                        child: ChoiceChip(
-                          key: const Key('seg-disputes'),
-                          label: Text(s['tabQueue']),
-                          selected: _disputesSegment == 0,
-                          onSelected: (_) => setState(() => _disputesSegment = 0),
-                        ),
-                      ),
-                      ChoiceChip(
-                        key: const Key('seg-support'),
-                        label: Text(s['tabSupport']),
-                        selected: _disputesSegment == 1,
-                        onSelected: (_) => setState(() => _disputesSegment = 1),
-                      ),
-                    ],
+    _Section.overview => OverviewScreen(
+      disputes: widget.api,
+      support: widget.support,
+      orders: widget.orders,
+      partners: widget.partners,
+      catalog: widget.catalog,
+      onDisputes: () => _openDisputesSupport(0),
+      onSupport: () => _openDisputesSupport(1),
+      onOrders: () => _select(_Section.orders),
+    ),
+    _Section.clients => ClientsScreen(
+      key: const Key('section-clients'),
+      api: widget.catalog!,
+      onGoHome: () => _select(_Section.overview),
+      onGoSettings: () => _select(_Section.settings),
+    ),
+    _Section.business => DirectoryScreen(
+      key: const Key('section-business'),
+      partners: widget.partners,
+      catalog: widget.catalog,
+      applications: widget.applications,
+      initialPart: DirectoryPart.partners,
+    ),
+    _Section.specialists => SpecialistAccountsScreen(
+      key: const Key('section-specialists'),
+      api: widget.partners,
+    ),
+    _Section.orders => OrdersScreen(
+      key: const Key('section-orders'),
+      api: widget.orders!,
+    ),
+    _Section.catalog => DirectoryScreen(
+      key: const Key('section-catalog'),
+      partners: widget.partners,
+      catalog: widget.catalog,
+      applications: widget.applications,
+      initialPart: DirectoryPart.services,
+    ),
+    _Section.finance => _blocked(
+      s,
+      _Section.finance,
+      Icons.account_balance_wallet_outlined,
+      'blockedFinance',
+    ),
+    _Section.disputesSupport => Column(
+      key: const Key('section-disputes-support'),
+      children: [
+        SafeArea(
+          bottom: false,
+          child: SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZSpace.md,
+                vertical: ZSpace.xs,
+              ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: ZSpace.xs),
+                  child: ChoiceChip(
+                    key: const Key('seg-disputes'),
+                    label: Text(s['tabQueue']),
+                    selected: _disputesSegment == 0,
+                    onSelected: (_) => setState(() => _disputesSegment = 0),
                   ),
                 ),
-              ),
-              Expanded(
-                child: _disputesSegment == 0
-                    ? QueueScreen(
-                        key: const Key('tab-body-queue'),
-                        api: widget.api,
-                        onGoHome: () => _select(_Section.overview),
-                        onGoSettings: () => _select(_Section.settings),
-                      )
-                    : SupportQueueScreen(key: const Key('tab-body-support'), api: widget.support),
-              ),
-            ],
+                ChoiceChip(
+                  key: const Key('seg-support'),
+                  label: Text(s['tabSupport']),
+                  selected: _disputesSegment == 1,
+                  onSelected: (_) => setState(() => _disputesSegment = 1),
+                ),
+              ],
+            ),
           ),
-        _Section.reviews => widget.reviews == null
-            ? _blocked(s, _Section.reviews, Icons.star_outline, 'blockedReviews')
-            : ReviewsScreen(
-                key: const Key('section-reviews'),
-                api: widget.reviews!,
-                onGoHome: () => _select(_Section.overview),
-                onGoSettings: () => _select(_Section.settings),
-              ),
-        _Section.marketing => _blocked(s, _Section.marketing, Icons.campaign_outlined, 'blockedMarketing'),
-        _Section.analytics => _blocked(s, _Section.analytics, Icons.analytics_outlined, 'blockedAnalytics'),
-        _Section.geography => _blocked(s, _Section.geography, Icons.place_outlined, 'blockedGeography'),
-        _Section.admins => _blocked(s, _Section.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
-        _Section.settings => ProfileScreen(settings: widget.settings, onSignOut: widget.onSignOut),
-      };
+        ),
+        Expanded(
+          child: _disputesSegment == 0
+              ? QueueScreen(
+                  key: const Key('tab-body-queue'),
+                  api: widget.api,
+                  onGoHome: () => _select(_Section.overview),
+                  onGoSettings: () => _select(_Section.settings),
+                )
+              : SupportQueueScreen(
+                  key: const Key('tab-body-support'),
+                  api: widget.support,
+                ),
+        ),
+      ],
+    ),
+    _Section.reviews =>
+      widget.reviews == null
+          ? _blocked(s, _Section.reviews, Icons.star_outline, 'blockedReviews')
+          : ReviewsScreen(
+              key: const Key('section-reviews'),
+              api: widget.reviews!,
+              onGoHome: () => _select(_Section.overview),
+              onGoSettings: () => _select(_Section.settings),
+            ),
+    _Section.marketing => _blocked(
+      s,
+      _Section.marketing,
+      Icons.campaign_outlined,
+      'blockedMarketing',
+    ),
+    _Section.analytics => _blocked(
+      s,
+      _Section.analytics,
+      Icons.analytics_outlined,
+      'blockedAnalytics',
+    ),
+    _Section.geography => _blocked(
+      s,
+      _Section.geography,
+      Icons.place_outlined,
+      'blockedGeography',
+    ),
+    _Section.admins => _blocked(
+      s,
+      _Section.admins,
+      Icons.admin_panel_settings_outlined,
+      'blockedAdmins',
+    ),
+    _Section.settings => ProfileScreen(
+      settings: widget.settings,
+      onSignOut: widget.onSignOut,
+    ),
+  };
 
-  Widget _sidebar(Strings s, {required bool collapsed, VoidCallback? onToggleCollapse, bool popOnSelect = false}) {
+  Widget _sidebar(
+    Strings s, {
+    required bool collapsed,
+    VoidCallback? onToggleCollapse,
+    bool popOnSelect = false,
+  }) {
     final destinations = _destinations;
     return Container(
       key: const Key('control-sidebar'),
@@ -253,7 +395,12 @@ class _ControlShellState extends State<ControlShell> {
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(collapsed ? 14 : 18, 18, collapsed ? 14 : 18, 20),
+              padding: EdgeInsets.fromLTRB(
+                collapsed ? 14 : 18,
+                18,
+                collapsed ? 14 : 18,
+                20,
+              ),
               child: Row(
                 children: [
                   Container(
@@ -277,7 +424,8 @@ class _ControlShellState extends State<ControlShell> {
                           Text(
                             'ZANGAR',
                             maxLines: 1,
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.4,
@@ -286,7 +434,8 @@ class _ControlShellState extends State<ControlShell> {
                           Text(
                             'Control',
                             maxLines: 1,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: Colors.white70),
                           ),
                         ],
                       ),
@@ -310,9 +459,14 @@ class _ControlShellState extends State<ControlShell> {
                           if (popOnSelect) Navigator.of(context).pop();
                         },
                         child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: collapsed ? 10 : 12, vertical: 11),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: collapsed ? 10 : 12,
+                            vertical: 11,
+                          ),
                           decoration: BoxDecoration(
-                            color: _section == d.section ? _accent : Colors.transparent,
+                            color: _section == d.section
+                                ? _accent
+                                : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -320,7 +474,9 @@ class _ControlShellState extends State<ControlShell> {
                               Icon(
                                 _section == d.section ? d.selectedIcon : d.icon,
                                 size: 21,
-                                color: _section == d.section ? Colors.white : Colors.white70,
+                                color: _section == d.section
+                                    ? Colors.white
+                                    : Colors.white70,
                               ),
                               if (!collapsed) ...[
                                 const SizedBox(width: 12),
@@ -329,9 +485,16 @@ class _ControlShellState extends State<ControlShell> {
                                     s[d.labelKey],
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                          color: _section == d.section ? Colors.white : Colors.white70,
-                                          fontWeight: _section == d.section ? FontWeight.w600 : FontWeight.normal,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: _section == d.section
+                                              ? Colors.white
+                                              : Colors.white70,
+                                          fontWeight: _section == d.section
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
                                         ),
                                   ),
                                 ),
@@ -352,16 +515,26 @@ class _ControlShellState extends State<ControlShell> {
                   borderRadius: BorderRadius.circular(10),
                   onTap: onToggleCollapse,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
-                        Icon(collapsed ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left, size: 20, color: Colors.white70),
+                        Icon(
+                          collapsed
+                              ? Icons.keyboard_double_arrow_right
+                              : Icons.keyboard_double_arrow_left,
+                          size: 20,
+                          color: Colors.white70,
+                        ),
                         if (!collapsed) ...[
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               s['navCollapse'],
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: Colors.white70),
                             ),
                           ),
                         ],
@@ -382,7 +555,11 @@ class _ControlShellState extends State<ControlShell> {
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6))),
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
+          ),
+        ),
       ),
       child: Row(
         children: [
@@ -391,14 +568,19 @@ class _ControlShellState extends State<ControlShell> {
               _label(s, _section),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           IconButton(
             key: const Key('theme-toggle'),
             tooltip: isDark ? 'Light' : 'Dark',
-            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-            onPressed: () => widget.settings.setTheme(isDark ? ThemeMode.light : ThemeMode.dark),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            ),
+            onPressed: () => widget.settings.setTheme(
+              isDark ? ThemeMode.light : ThemeMode.dark,
+            ),
           ),
           if (showAdminChip)
             InkWell(
@@ -413,10 +595,20 @@ class _ControlShellState extends State<ControlShell> {
                     CircleAvatar(
                       radius: 15,
                       backgroundColor: _accent,
-                      child: const Text('A', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                      child: const Text(
+                        'A',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Text(s['adminTitle'], style: Theme.of(context).textTheme.bodyMedium),
+                    Text(
+                      s['adminTitle'],
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                     const Icon(Icons.expand_more, size: 18),
                   ],
                 ),
@@ -432,7 +624,9 @@ class _ControlShellState extends State<ControlShell> {
     final s = Strings.of(context);
     return LayoutBuilder(
       builder: (context, bounds) {
-        final wide = bounds.maxWidth >= 960 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+        final wide =
+            bounds.maxWidth >= 960 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 20;
         if (wide) {
           return Scaffold(
             body: Row(
@@ -440,7 +634,8 @@ class _ControlShellState extends State<ControlShell> {
                 _sidebar(
                   s,
                   collapsed: _collapsed,
-                  onToggleCollapse: () => setState(() => _collapsed = !_collapsed),
+                  onToggleCollapse: () =>
+                      setState(() => _collapsed = !_collapsed),
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(
@@ -457,7 +652,8 @@ class _ControlShellState extends State<ControlShell> {
         }
         final primary = [
           for (final section in _primaryMobile)
-            if (_destinations.any((d) => d.section == section)) _destinations.firstWhere((d) => d.section == section),
+            if (_destinations.any((d) => d.section == section))
+              _destinations.firstWhere((d) => d.section == section),
         ];
         final primaryIndex = primary.indexWhere((d) => d.section == _section);
         return Scaffold(
@@ -467,14 +663,22 @@ class _ControlShellState extends State<ControlShell> {
             actions: [
               IconButton(
                 key: const Key('theme-toggle-compact'),
-                icon: Icon(Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                icon: Icon(
+                  Theme.of(context).brightness == Brightness.dark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                ),
                 onPressed: () => widget.settings.setTheme(
-                  Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+                  Theme.of(context).brightness == Brightness.dark
+                      ? ThemeMode.light
+                      : ThemeMode.dark,
                 ),
               ),
             ],
           ),
-          drawer: Drawer(child: _sidebar(s, collapsed: false, popOnSelect: true)),
+          drawer: Drawer(
+            child: _sidebar(s, collapsed: false, popOnSelect: true),
+          ),
           body: _body(s),
           bottomNavigationBar: NavigationBar(
             selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
@@ -487,7 +691,12 @@ class _ControlShellState extends State<ControlShell> {
             },
             destinations: [
               for (final d in primary)
-                NavigationDestination(key: Key(d.key), icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: s[d.labelKey]),
+                NavigationDestination(
+                  key: Key(d.key),
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.selectedIcon),
+                  label: s[d.labelKey],
+                ),
               NavigationDestination(
                 key: const Key('tab-more'),
                 icon: const Icon(Icons.menu),
