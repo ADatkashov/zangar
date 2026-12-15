@@ -5,6 +5,7 @@ import 'services_test.dart' show FakeServices;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/orders_api.dart';
+import 'package:zangar_business/ui/decline_screen.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -560,7 +561,7 @@ void main() {
     await t.tap(find.byKey(const Key('queue-decline-o1')));
     await t.pumpAndSettle();
     expect(api.calls, isEmpty);
-    await t.tap(find.text('Назад'));
+    await t.tap(find.byKey(const Key('decline-cancel')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('queue-confirm-o1')));
     await t.pumpAndSettle();
@@ -659,14 +660,24 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
-    expect(api.calls, ['events:o1', 'events:o1']); // only the history + stepper timeline loads; decline is not sent before a reason is chosen
-    expect(t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed, isNull);
-    await t.tap(find.byKey(const Key('decline-reason-overloaded')));
+    expect(api.calls, ['events:o1', 'events:o1']); // only the history + stepper timeline loads; decline is not sent before confirmation
+    expect(find.text('Отказ от заказа'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed, isNotNull); // first reason preselected (ref 23)
+    await t.scrollUntilVisible(find.byKey(const Key('decline-reason-other')), 120, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('decline-comment')), 'Все заняты');
+    await t.tap(find.byKey(const Key('decline-reason-other')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('decline-comment')), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('decline-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, contains('decline:o1:overloaded:Все заняты'));
+    expect(api.calls, isNot(contains(startsWith('decline:')))); // «Другая причина» requires a comment
+    expect(find.textContaining('Укажите комментарий'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('decline-comment')), 'Все заняты');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('decline-confirm')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('decline:o1:other:Все заняты'));
     expect(find.text('Отклонена'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
@@ -678,6 +689,49 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Отменена'), findsOneWidget);
     expect(find.byKey(const Key('action-cancel')), findsNothing);
+  });
+
+  testWidgets('decline screen: no overflow at 320dp/200% in ru and kk, light and dark', (t) async {
+    final pending = Order(
+      id: 'o1',
+      status: OrderStatus.pending,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime(2026, 12, 8, 15),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 1,
+      serviceId: 'svc1',
+      orderNumber: 'Z-100099',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    for (final lang in ['ru', 'kk']) {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        t.view.physicalSize = const Size(320, 640) * 2;
+        t.view.devicePixelRatio = 2;
+        addTearDown(t.view.reset);
+        t.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        t.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+        await t.pumpWidget(MaterialApp(
+          key: UniqueKey(),
+          theme: zangarLightTheme(),
+          darkTheme: zangarDarkTheme(),
+          themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+          locale: Locale(lang),
+          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: DeclineOrderScreen(order: pending),
+        ));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: '$lang $brightness');
+        expect(find.byKey(const Key('decline-confirm')), findsOneWidget);
+        expect(find.byKey(const Key('decline-cancel')), findsOneWidget);
+      }
+    }
   });
 
   testWidgets('a double tap sends the action once', (t) async {

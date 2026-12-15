@@ -6,7 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'decline_sheet.dart';
+import 'decline_screen.dart';
 import 'incoming_order_screen.dart';
 import 'order_screen.dart';
 import 'specialist_picker.dart';
@@ -306,7 +306,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
 
   Future<Order?> _decide(Order order, OrderAction action) async {
     if (action == OrderAction.decline) {
-      final choice = await showDeclineSheet(context);
+      final choice = await showDeclineScreen(context, order);
       if (choice == null || !mounted) return null;
       return widget.api.act(
         order.id,

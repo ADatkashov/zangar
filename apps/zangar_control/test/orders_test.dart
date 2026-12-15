@@ -14,6 +14,7 @@ import 'support_test.dart' show FakeSupport;
 class FakeOrders implements ControlOrdersApi {
   final calls = <String>[];
   final viewed = <String>[];
+  final extra = <ControlOrder>[];
 
   static final order = ControlOrder(
     id: 'o1',
@@ -45,7 +46,8 @@ class FakeOrders implements ControlOrdersApi {
   @override
   Future<List<ControlOrder>> list({String? status}) async {
     calls.add('list:${status ?? 'all'}');
-    return status == null || status == 'completed' ? [order] : [];
+    if (status == null) return [order, ...extra];
+    return status == 'completed' ? [order] : [];
   }
 
   @override
@@ -107,11 +109,15 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('order-o1')), findsOneWidget);
       expect(find.text('Мастер ТОО · 08.12.2026, 10:00'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('filter-pending')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('filter-pending')));
       await t.pumpAndSettle();
       // First list:all is the dashboard overview fetch, second is this screen.
       expect(orders.calls, ['list:all', 'list:all', 'list:pending']);
       expect(find.byKey(const Key('orders-empty')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('filter-all')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('filter-all')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('order-o1')));
@@ -171,6 +177,52 @@ void main() {
       expect(orders.single.latitude, 43.2366);
       expect(orders.single.longitude, 76.9251);
       expect(orders.single.hasMapPoint, isTrue);
+    },
+  );
+
+  testWidgets(
+    'problems filter keeps only non-terminal orders with a passed slot; summary shows status counts',
+    (t) async {
+      t.view.physicalSize = const Size(800, 1600);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      t.platformDispatcher.localesTestValue = [const Locale('ru')];
+      addTearDown(t.platformDispatcher.clearLocalesTestValue);
+      final now = DateTime.now();
+      final orders = FakeOrders()
+        ..extra.add(
+          ControlOrder(
+            id: 'o9',
+            status: 'pending',
+            serviceTitle: 'Сантехника',
+            partnerName: 'Мастер ТОО',
+            specialistName: null,
+            slot: now.subtract(const Duration(days: 1)),
+            street: 'Абая 11',
+            apartment: '26',
+            createdAt: now.subtract(const Duration(days: 2)),
+          ),
+        );
+      await t.pumpWidget(
+        MaterialApp(
+          theme: zangarLightTheme(),
+          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: OrdersScreen(api: orders),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('orders-summary')), findsOneWidget);
+      expect(find.byKey(const Key('order-o1')), findsOneWidget);
+      expect(find.byKey(const Key('order-o9')), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('filter-problems')));
+      await t.pumpAndSettle();
+      // Completed orders are excluded even though the slot passed long ago.
+      expect(find.byKey(const Key('order-o9')), findsOneWidget);
+      expect(find.byKey(const Key('order-o1')), findsNothing);
+      expect(find.byKey(const Key('orders-summary')), findsNothing);
+      expect(orders.calls.last, 'list:all');
     },
   );
 }
