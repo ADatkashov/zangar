@@ -420,6 +420,46 @@ void main() {
     );
   });
 
+  testWidgets('capture filter and client 20 34', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    await captureScreen(
+      t,
+      'pro20',
+      shell(api),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-orders');
+        await t.tap(find.byKey(const Key('jobs-filter')));
+        await t.pumpAndSettle();
+      },
+    );
+    final clientJob = Job(
+      id: 'r',
+      status: JobStatus.accepted,
+      serviceTitle: 'Установка смесителя',
+      slot: DateTime(2026, 12, 14, 14),
+      street: 'Алматы, ул. Абая, 150',
+      apartment: 'кв. 45',
+      note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
+      version: 1,
+      orderNumber: '4587',
+      customerName: 'Айнур М.',
+      materialsNeeded: true,
+      latitude: 43.24,
+      longitude: 76.89,
+    );
+    await captureScreen(
+      t,
+      'pro34',
+      JobScreen(job: clientJob, api: api),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('job-customer-card')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('capture lists', skip: !shotsEnabled, (t) async {
     final api = tripApi();
     await captureScreen(t, 'pro61', ReviewsScreen(api: api));

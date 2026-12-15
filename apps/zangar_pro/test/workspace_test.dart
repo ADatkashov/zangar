@@ -211,10 +211,74 @@ void main() {
     await t.tap(find.byKey(const Key('jobs-filter')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('filter-query')), 'смесител');
+    for (var i = 0; i < 6; i++) {
+      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
+      await t.drag(find.byType(ListView).first, const Offset(0, -250));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('filter-apply')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('job-mixer')), findsOneWidget);
     expect(find.byKey(const Key('job-socket')), findsNothing);
+
+    // The status chips narrow further (ref 20): cancelled-only hides both assigned jobs.
+    await t.tap(find.byKey(const Key('jobs-filter')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-status-cancelled')));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
+      await t.drag(find.byType(ListView).first, const Offset(0, -250));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-mixer')), findsNothing);
+    expect(find.byKey(const Key('jobs-empty')), findsOneWidget);
+  });
+
+  testWidgets('orders filter sort by time puts the earliest slot first', (
+    t,
+  ) async {
+    final now = DateTime.now();
+    DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
+    final api = FakeApi([
+      job(JobStatus.completed, id: 'done', slot: at(8)),
+      job(JobStatus.assigned, id: 'new', slot: at(20)),
+    ]);
+    await pumpScreen(t, api, JobsScreen(api: api));
+    // Default (server) order: the assigned job ranks before the completed one.
+    final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
+    final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
+    expect(newY, lessThan(doneY));
+
+    await t.tap(find.byKey(const Key('jobs-filter')));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      if (find.byKey(const Key('filter-sort-time')).evaluate().isNotEmpty) break;
+      await t.drag(find.byType(ListView).first, const Offset(0, -250));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('filter-sort-time')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-sort-time')));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
+      await t.drag(find.byType(ListView).first, const Offset(0, -250));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    final newY2 = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
+    final doneY2 = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
+    expect(doneY2, lessThan(newY2));
   });
 
   testWidgets(
