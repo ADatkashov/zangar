@@ -64,6 +64,10 @@ void main() {
     await captureScreen(t, 'ctrl-catalog-light', _shell(), settle: _go('tab-catalog'));
   });
 
+  testWidgets('capture specialists', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-specialists-light', _shell(), settle: _go('tab-specialists'));
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });

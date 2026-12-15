@@ -151,6 +151,19 @@ class BookingRepository {
                         iso(rs.getObject(4, OffsetDateTime.class)), iso(rs.getObject(5, OffsetDateTime.class)))).list();
     }
 
+    /** Control's global specialists list: every partner's staff, newest first. The Keycloak subject never leaves the service. */
+    List<ControlSpecialistView> controlSpecialists() {
+        return jdbc.sql("""
+                SELECT s.id, s.name, s.partner_id, p.name, s.subject IS NOT NULL, s.active, s.verified, s.restricted,
+                       s.created_at, s.phone, s.specialty_ru, s.specialty_kk, s.specialty_en
+                FROM specialist s JOIN partner p ON p.id = s.partner_id
+                ORDER BY s.created_at DESC, s.id DESC LIMIT 500""")
+                .query((rs, n) -> new ControlSpecialistView(rs.getObject(1, UUID.class), rs.getString(2),
+                        rs.getObject(3, UUID.class), rs.getString(4), rs.getBoolean(5), rs.getBoolean(6),
+                        rs.getBoolean(7), rs.getBoolean(8), iso(rs.getObject(9, OffsetDateTime.class)),
+                        rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13))).list();
+    }
+
     List<ServiceView> activeOffers(String city, UUID category) {
         return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
                 .param("c", city).param("cat", category).query(this::offerRow).list();

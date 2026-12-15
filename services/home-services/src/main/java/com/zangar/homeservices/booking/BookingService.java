@@ -888,6 +888,8 @@ public class BookingService {
 
     public List<ControlClientView> controlClients() { return repo.controlClients(); }
 
+    public List<ControlSpecialistView> controlSpecialists() { return repo.controlSpecialists(); }
+
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw notFound();
         return repo.audit(bookingId);

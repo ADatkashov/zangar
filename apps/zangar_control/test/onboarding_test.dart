@@ -18,6 +18,37 @@ class FakePartners implements PartnersApi {
   @override
   Future<List<Specialist>> specialists(String partnerId) async => List.of(specialistItems);
 
+  var globalItems = [
+    GlobalSpecialist(
+      id: 'sp1',
+      name: 'Жумабеков Айдос',
+      partnerId: 'p1',
+      partnerName: 'Мастер ТОО',
+      linked: true,
+      verified: true,
+      createdAt: DateTime(2026, 12, 10, 10, 24),
+      phone: '+7 701 345 67 89',
+      specialtyRu: 'Сантехник',
+      specialtyKk: 'Сантехник',
+      specialtyEn: 'Plumber',
+    ),
+    GlobalSpecialist(
+      id: 'sp2',
+      name: 'Сарсенова Алия',
+      partnerId: 'p1',
+      partnerName: 'Мастер ТОО',
+      restricted: true,
+      createdAt: DateTime(2026, 12, 9, 15, 50),
+      phone: '+7 707 112 33 44',
+      specialtyRu: 'Мастер по ремонту',
+      specialtyKk: 'Жөндеу шебері',
+      specialtyEn: 'Repair master',
+    ),
+  ];
+
+  @override
+  Future<List<GlobalSpecialist>> controlSpecialists() async => List.of(globalItems);
+
   @override
   Future<void> setSpecialistVerified(String specialistId, bool verified) async {
     verificationCalls.add('$specialistId:$verified');
@@ -31,8 +62,10 @@ class FakePartners implements PartnersApi {
   }
 
   @override
-  Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject) =>
-      throw UnimplementedError();
+  Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject) async {
+    calls.add('link:$partnerId:$specialistId:$memberSubject');
+    return Specialist(id: specialistId, name: '', linked: true);
+  }
 
   Object? partnerError;
   final calls = <String>[];

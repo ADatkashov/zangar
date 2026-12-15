@@ -15,7 +15,7 @@ import '../ui/clients_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
 import '../ui/queue_screen.dart';
-import '../ui/specialist_accounts_screen.dart';
+import '../ui/specialists_screen.dart';
 import '../ui/strings.dart';
 import '../ui/support_queue_screen.dart';
 import 'app_settings.dart';
@@ -266,9 +266,11 @@ class _ControlShellState extends State<ControlShell> {
       onGoHome: () => _select(_Section.overview),
       onGoSettings: () => _select(_Section.settings),
     ),
-    _Section.specialists => SpecialistAccountsScreen(
+    _Section.specialists => SpecialistsScreen(
       key: const Key('section-specialists'),
       api: widget.partners,
+      onGoHome: () => _select(_Section.overview),
+      onGoSettings: () => _select(_Section.settings),
     ),
     _Section.orders => OrdersScreen(
       key: const Key('section-orders'),

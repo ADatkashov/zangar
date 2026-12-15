@@ -45,8 +45,64 @@ class Specialist {
       Specialist(id: id, name: name, linked: linked, verified: verified ?? this.verified, restricted: restricted ?? this.restricted);
 }
 
+/// A specialist in Control's global list (across all partner tenants).
+/// The Keycloak subject is never exposed; [linked] tells whether one exists.
+class GlobalSpecialist {
+  const GlobalSpecialist({
+    required this.id,
+    required this.name,
+    required this.partnerId,
+    required this.partnerName,
+    this.linked = false,
+    this.active = true,
+    this.verified = false,
+    this.restricted = false,
+    this.createdAt,
+    this.phone,
+    this.specialtyRu,
+    this.specialtyKk,
+    this.specialtyEn,
+  });
+  final String id;
+  final String name;
+  final String partnerId;
+  final String partnerName;
+  final bool linked;
+  final bool active;
+  final bool verified;
+  final bool restricted;
+  final DateTime? createdAt;
+  final String? phone;
+  final String? specialtyRu;
+  final String? specialtyKk;
+  final String? specialtyEn;
+
+  String? specialty(String lang) => switch (lang) {
+        'kk' => specialtyKk ?? specialtyRu,
+        'en' => specialtyEn ?? specialtyRu,
+        _ => specialtyRu,
+      };
+
+  GlobalSpecialist copyWith({bool? verified, bool? restricted, bool? linked}) => GlobalSpecialist(
+        id: id,
+        name: name,
+        partnerId: partnerId,
+        partnerName: partnerName,
+        linked: linked ?? this.linked,
+        active: active,
+        verified: verified ?? this.verified,
+        restricted: restricted ?? this.restricted,
+        createdAt: createdAt,
+        phone: phone,
+        specialtyRu: specialtyRu,
+        specialtyKk: specialtyKk,
+        specialtyEn: specialtyEn,
+      );
+}
+
 abstract class PartnersApi {
   Future<List<Partner>> partners();
+  Future<List<GlobalSpecialist>> controlSpecialists();
   Future<List<Specialist>> specialists(String partnerId);
   Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject);
 
@@ -96,6 +152,26 @@ class HttpPartnersApi implements PartnersApi {
         ordersCount: ((j['orders'] as num?) ?? 0).toInt(),
         specialistsCount: ((j['specialists'] as num?) ?? 0).toInt(),
       );
+
+  @override
+  Future<List<GlobalSpecialist>> controlSpecialists() async => [
+        for (final j in await _list('/api/v1/control/specialists'))
+          GlobalSpecialist(
+            id: j['id'] as String,
+            name: j['name'] as String,
+            partnerId: j['partnerId'] as String,
+            partnerName: j['partnerName'] as String,
+            linked: (j['linked'] as bool?) ?? false,
+            active: (j['active'] as bool?) ?? true,
+            verified: (j['verified'] as bool?) ?? false,
+            restricted: (j['restricted'] as bool?) ?? false,
+            createdAt: j['createdAt'] == null ? null : HttpDisputesApi.wall(j['createdAt'] as String),
+            phone: j['phone'] as String?,
+            specialtyRu: j['specialtyRu'] as String?,
+            specialtyKk: j['specialtyKk'] as String?,
+            specialtyEn: j['specialtyEn'] as String?,
+          ),
+      ];
 
   @override
   Future<List<Specialist>> specialists(String partnerId) async => [

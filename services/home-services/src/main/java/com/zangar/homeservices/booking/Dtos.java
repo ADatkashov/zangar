@@ -191,6 +191,12 @@ public final class Dtos {
      * {@code inviteStatus} is pending/expired while an unlinked invitation is outstanding (B13), null otherwise.
      * {@code restricted} is the platform-level temporary restriction (ref 8, ADR-011), set only by Control.
      */
+    /** Control's global specialists list row: identity, tenant, verification/link state (no Keycloak subject). */
+    public record ControlSpecialistView(UUID id, String name, UUID partnerId, String partnerName,
+                                        boolean linked, boolean active, boolean verified, boolean restricted,
+                                        String createdAt, String phone,
+                                        String specialtyRu, String specialtyKk, String specialtyEn) {}
+
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
                                  String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
                                  String inviteStatus, boolean verified, boolean restricted) {}
