@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR Control — этап 8 заказы: мониторинг и проблемные (2026-12-15)
+
+- Слоты 036/038 на существующих данных: в `OrdersScreen` добавлены статус-сводка (`orders-summary`, счётчики по загруженному списку) и фильтр «Требуют внимания» (незавершённые с прошедшим слотом; fetch all + клиентский `problemOrders`, честный lower-bound при капе списка). Контейнер чипов заменён на eager `SingleChildScrollView+Row` (как в Overview — lazy ListView ломал тапы). Смета (041) по-прежнему BLOCKED: control read-контракта сметы нет. Локально: analyze чистый, тесты 44 passed/9 skipped.
+- Next action: этап 8 продолжение — backend `GET /control/booking-requests/{id}` со сметой для слота 041 (или расширение control-детали), этап 5 (Клиенты — решение по Keycloak admin plane), этап 17 (визуальная проверка + DEV-скриншоты role=control), этап 19 (web-упаковка deep links).
+
 ## ZANGAR Control — этап 11 отзывы: backend список + модерация (2026-12-15)
 ## Client captures batch 2 + bundledFonts app fix (2026-12-15)
 
