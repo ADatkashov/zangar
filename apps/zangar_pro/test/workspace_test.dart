@@ -441,6 +441,11 @@ void main() {
       await pumpScreen(t, api, DisputesScreen(api: api));
       await t.tap(find.byKey(const Key('dispute-d1')));
       await t.pumpAndSettle();
+      for (var i = 0; i < 6; i++) {
+        if (find.byKey(const Key('thread-input')).evaluate().isNotEmpty) break;
+        await t.drag(find.byType(ListView).first, const Offset(0, -250));
+        await t.pumpAndSettle();
+      }
       await t.enterText(
         find.byKey(const Key('thread-input')),
         'Приеду и исправлю',

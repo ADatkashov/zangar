@@ -118,7 +118,7 @@ class _ThreadViewState extends State<ThreadView> {
         const SizedBox(height: ZSpace.sm),
         if (messages.isEmpty)
           Text(
-            s['noDisputesBody'],
+            s['threadEmpty'],
             style: t.bodyMedium?.copyWith(color: z.muted),
           )
         else

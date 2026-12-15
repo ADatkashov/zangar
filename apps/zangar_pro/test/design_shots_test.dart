@@ -282,7 +282,117 @@ void main() {
         }
       },
     );
+    Future<void> toBanner(String key) async {
+      await t.pumpAndSettle();
+      for (var i = 0; i < 12; i++) {
+        final f = find.byKey(Key(key));
+        if (f.evaluate().isNotEmpty) {
+          final dy = t.getCenter(f).dy;
+          if (dy >= 0 && dy < 500) break;
+        }
+        await t.drag(find.byType(ListView).first, const Offset(0, -250));
+        await t.pumpAndSettle();
+      }
+    }
+
+    final api44 = tripApi();
+    api44.estimates_.add(
+      const Estimate(
+        id: 'e44',
+        kind: EstimateKind.estimate,
+        title: 'Замена и подключение смесителя',
+        amountTenge: 36200,
+        status: EstimateStatus.approved,
+        lines: [
+          EstimateLine(kind: EstimateLineKind.service, title: 'Замена смесителя', qty: 1, unit: 'услуга', unitPriceTenge: 8000),
+          EstimateLine(kind: EstimateLineKind.service, title: 'Демонтаж старого смесителя', qty: 1, unit: 'услуга', unitPriceTenge: 3000),
+          EstimateLine(kind: EstimateLineKind.material, title: 'Смеситель (кухонный)', qty: 1, unit: 'шт', unitPriceTenge: 24000),
+          EstimateLine(kind: EstimateLineKind.material, title: 'Уплотнительная лента', qty: 1, unit: 'шт', unitPriceTenge: 1200),
+        ],
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro44',
+      JobScreen(job: rich(JobStatus.arrived), api: api44),
+      settle: (_) => toBanner('estimate-banner-e44'),
+      logical: const Size(450, 800),
+    );
+    final api45 = tripApi();
+    api45.estimates_.add(
+      const Estimate(
+        id: 'e45',
+        kind: EstimateKind.estimate,
+        title: 'Замена и подключение смесителя',
+        amountTenge: 45800,
+        status: EstimateStatus.rejected,
+        lines: [
+          EstimateLine(kind: EstimateLineKind.service, title: 'Установка смесителя', qty: 1, unit: 'шт', unitPriceTenge: 8000),
+          EstimateLine(kind: EstimateLineKind.material, title: 'Смеситель (стандарт)', qty: 1, unit: 'шт', unitPriceTenge: 28000),
+        ],
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro45',
+      JobScreen(job: rich(JobStatus.arrived), api: api45),
+      settle: (_) => toBanner('estimate-banner-e45'),
+      logical: const Size(400, 800),
+    );
     await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458'));
+  });
+
+  testWidgets('capture review and dispute details 62 65', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    api.reviewsData.add(
+      ProReview(
+        id: 'rv1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        rating: 5,
+        comment: 'Отличная работа! Мастер приехал вовремя, быстро нашёл причину протечки и аккуратно заменил смеситель. Всё работает, никаких проблем.',
+        punctual: true,
+        quality: true,
+        tidy: true,
+        published: true,
+        createdAt: DateTime(2026, 12, 11, 16, 45),
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro62',
+      ReviewsScreen(api: api),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('review-rv1')));
+        await t.pumpAndSettle();
+      },
+    );
+    api.disputesData.add(
+      ProDispute(
+        id: 'dp1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        reason: 'quality',
+        description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 10, 14, 26),
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro65',
+      DisputesScreen(api: api),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('dispute-dp1')));
+        await t.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('capture lists', skip: !shotsEnabled, (t) async {
