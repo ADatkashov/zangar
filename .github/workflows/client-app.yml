@@ -66,12 +66,12 @@ jobs:
           export ZANGAR_FONTS="$(dirname "$(command -v flutter)")/cache/artifacts/material_fonts"
           export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
           export ZANGAR_SHOTS="$RUNNER_TEMP/client-shots"
-          flutter test --no-pub test/design_shots_test.dart --plain-name P1 -r expanded
+          flutter test --no-pub test/design_shots_test.dart -r expanded
           git rev-parse HEAD > "$ZANGAR_SHOTS/source.txt"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request' && contains(github.head_ref, 'client-design')
         with:
-          name: client-design-P1
+          name: client-design-shots
           path: ${{ runner.temp }}/client-shots
           retention-days: 30
           if-no-files-found: error

@@ -173,8 +173,8 @@ class _ZangarAppState extends State<ZangarApp> {
       builder: (context, _) => MaterialApp(
         title: 'ZANGAR',
         debugShowCheckedModeBanner: false,
-        theme: zangarLightTheme(),
-        darkTheme: zangarDarkTheme(),
+        theme: zangarLightTheme(bundledFonts: true),
+        darkTheme: zangarDarkTheme(bundledFonts: true),
         themeMode: _settings.themeMode,
         locale: _settings.locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

@@ -11,11 +11,25 @@ import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/home/home_models.dart';
 
 import 'package:zangar_client/app.dart';
+import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogService;
+import 'package:zangar_client/favorites/favorites_screen.dart';
+import 'package:zangar_client/orders/orders_models.dart' show EstimateLineData;
+import 'package:zangar_client/payments/payment_methods_screen.dart';
+import 'package:zangar_client/payments/payment_screen.dart';
+import 'package:zangar_client/payments/payments_api.dart';
+import 'package:zangar_client/security/security_api.dart' show SecurityCredential, SecuritySession;
+import 'package:zangar_client/security/security_screen.dart';
+import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
+import 'package:zangar_client/shell/support_center.dart' show SupportCenter, SupportRequest, SupportCategory;
 import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
 import 'checkout_fakes.dart';
+import 'favorites_test.dart' show FakeFavoritesApi;
+import 'notifications_test.dart' show FakeNotifications;
+import 'security_test.dart' show FakeSecurityApi;
 import 'support.dart' show Harness;
 import 'orders_fakes.dart';
 import 'support/shot.dart';
+import 'support_test.dart' show FakeSupport;
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -188,10 +202,12 @@ void main() {
     await signedIn(t, b, openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c));
     phoneChrome(t);
     await pause(t);
-    await t.tap(find.byType(TextField).first);
+    // The home search bar is a tappable pill (not a TextField): tapping it opens the catalog with the field focused.
+    await t.tap(find.text('Найти услугу или мастера'));
     await pause(t);
     await t.enterText(find.byType(TextField).first, 'Смес');
     await t.pump(const Duration(milliseconds: 600));
+    await t.testTextInput.receiveAction(TextInputAction.search);
     await pause(t);
     await shotOf(t, key, '31-search');
   });
@@ -211,6 +227,196 @@ void main() {
     await shotOf(t, key, '11-order-history');
   });
 
+  testWidgets('P7 notifications and empty orders', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final api = FakeNotifications([
+      AppNotification(id: 4, bookingId: 'b4', serviceTitle: 'Установка смесителя', status: BookingStatus.completed, at: DateTime(2026, 12, 3, 7), read: false),
+      AppNotification(id: 3, bookingId: 'b3', serviceTitle: 'Замена розетки', status: BookingStatus.inProgress, at: DateTime(2026, 12, 3, 6), read: false),
+      AppNotification(id: 2, bookingId: 'b2', serviceTitle: 'Монтаж освещения', status: BookingStatus.confirmed, at: DateTime(2026, 12, 2, 18), read: true),
+      AppNotification(id: 1, bookingId: 'b1', serviceTitle: 'Электрик', status: BookingStatus.cancelled, at: DateTime(2026, 11, 28, 10), read: true),
+    ]);
+    final center = NotificationCenter(remote: api);
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), notifications: center, orders: FakeOrdersApi());
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('open-notifications')));
+    await pause(t);
+    await shotOf(t, key, '18-notifications');
+    await t.tap(find.byIcon(Icons.arrow_back));
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await shotOf(t, key, '48-empty-orders');
+  });
+
+  testWidgets('P7 profile destinations: addresses, support, settings, logout', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final supportApi = FakeSupport()
+      ..stored.addAll([
+        SupportRequest(id: 's2', category: SupportCategory.order, message: 'Мастер не приехал вовремя, что делать?', answered: true, createdAt: DateTime(2026, 12, 2, 12), reply: 'Мастер уже в пути, ожидайте до 15:00.', repliedAt: DateTime(2026, 12, 2, 13)),
+        SupportRequest(id: 's1', category: SupportCategory.payment, message: 'Дубликат списания по заказу Z-784390', answered: false, createdAt: DateTime(2026, 12, 1, 9)),
+      ]);
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), support: SupportCenter(remote: supportApi));
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('menu-addresses')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('add-address')));
+    await pause(t);
+    await shotOf(t, key, '33-add-address');
+    await t.enterText(find.byKey(const Key('address-label')), 'Дом');
+    await t.enterText(find.byKey(const Key('address-street')), 'ул. Сатпаева, 24');
+    await t.enterText(find.byKey(const Key('address-apartment')), '56');
+    await t.tap(find.byKey(const Key('address-save')));
+    await pause(t);
+    await shotOf(t, key, '19-addresses');
+    await t.tap(find.byIcon(Icons.arrow_back));
+    await pause(t);
+    await t.ensureVisible(find.byKey(const Key('menu-support')));
+    await t.tap(find.byKey(const Key('menu-support')));
+    await pause(t);
+    await shotOf(t, key, '41-support-hub');
+    final supportScroll = find.descendant(of: find.byType(Scrollable), matching: find.byKey(const Key('support-message')));
+    await t.scrollUntilVisible(supportScroll, 200, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
+    await shotOf(t, key, '42-create-appeal');
+    await t.scrollUntilVisible(find.byKey(const Key('support-request-s2')), 200, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
+    await shotOf(t, key, '43-my-appeals');
+    await t.tap(find.byIcon(Icons.arrow_back));
+    await pause(t);
+    await t.ensureVisible(find.byKey(const Key('menu-settings')));
+    await t.tap(find.byKey(const Key('menu-settings')));
+    await pause(t);
+    await shotOf(t, key, '34-settings');
+    await t.tap(find.byIcon(Icons.arrow_back));
+    await pause(t);
+    await t.ensureVisible(find.byKey(const Key('logout')));
+    await t.tap(find.byKey(const Key('logout')));
+    await pause(t);
+    await shotOf(t, key, '45-logout-dialog');
+    await t.tap(find.byKey(const Key('logout-cancel')));
+    await pause(t);
+  });
+
+  testWidgets('P8 standalone payments, security, favorites', skip: !shotsEnabled, (t) async {
+    final payments = _FakePaymentsApi();
+    await standalone(t, '09-pay', PaymentScreen(api: payments, orderId: 'o1', orderNumber: 'Z-100043', amountTenge: 15000));
+    await standalone(t, '21-pay-methods', PaymentMethodsScreen(api: payments));
+    final security = FakeSecurityApi()
+      ..sessionList = [
+        SecuritySession(id: '11111111-1111-4111-8111-111111111111', ipAddress: '1.2.3.4', startedAt: DateTime(2026, 12, 12, 10), lastAccessAt: DateTime(2026, 12, 12, 11), clients: const ['zangar-client'], current: true),
+        SecuritySession(id: '22222222-2222-4222-8222-222222222222', ipAddress: '5.6.7.8', startedAt: DateTime(2026, 12, 11, 10), lastAccessAt: DateTime(2026, 12, 11, 11), clients: const ['zangar-client'], current: false),
+      ]
+      ..credentialList = const [
+        SecurityCredential(id: '33333333-3333-4333-8333-333333333333', type: 'password'),
+        SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn', label: 'Pixel'),
+      ];
+    await standalone(t, '38-security', SecurityScreen(api: security));
+    await standalone(
+      t,
+      '22-favorites',
+      FavoritesScreen(
+        api: FakeFavoritesApi(const [
+          CatalogService(id: 'p1', title: 'Установка смесителя', description: 'Установка, замена и подключение смесителей', priceFromTenge: 6000, rating: 4.9, reviewCount: 328, favorite: true),
+          CatalogService(id: 'p2', title: 'Монтаж освещения', description: 'Люстры, споты, бра', priceFromTenge: 5000, rating: 4.8, reviewCount: 192, favorite: true),
+        ]),
+      ),
+    );
+  });
+
+  testWidgets('P9 review and estimate flows', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final orders = FakeOrdersApi([
+      completedOrder('c1', price: 15000),
+      FakeOrder(
+        'e1',
+        number: 'Z-784395',
+        status: BookingStatus.inProgress,
+        title: 'Замена розетки',
+        master: 'Ерлан С.',
+        street: 'ул. Абая, 102',
+        events: ['create', 'assign', 'en_route', 'start'],
+        estimateLines: const [
+          EstimateLineData(id: 'l1', title: 'Розетка накладная', amount: 3500, status: 'proposed', note: null, extra: false),
+          EstimateLineData(id: 'l2', title: 'Работа мастера', amount: 5000, status: 'proposed', note: null, extra: false),
+        ],
+      ),
+    ]);
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), orders: orders);
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('orders-tab-completed')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('order-card-c1')));
+    await pause(t);
+    await t.scrollUntilVisible(find.byKey(const Key('history-rate')), 250, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('history-rate')));
+    await pause(t);
+    await shotOf(t, key, '10-review');
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+    await t.pumpAndSettle();
+    // Back from the history to the orders list.
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('orders-tab-active')));
+    await pause(t);
+    await t.ensureVisible(find.byKey(const Key('order-card-e1')));
+    await t.tap(find.byKey(const Key('order-card-e1')));
+    await pause(t);
+    await t.scrollUntilVisible(find.byKey(const Key('history-estimate')), 250, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('history-estimate')));
+    await pause(t);
+    await shotOf(t, key, '12-estimate');
+  });
+
+  testWidgets('P10 home offline state', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final b = FakeBackend(services: _svc)..homeError = Exception('offline');
+    await signedIn(t, b, openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c));
+    phoneChrome(t);
+    await pause(t);
+    await shotOf(t, key, '49-offline-home');
+  });
+
+}
+
+/// Minimal payments double for the P8 captures (same shape as payments_test's fake).
+class _FakePaymentsApi implements PaymentsApi {
+  final List<PaymentMethod> methodList = [
+    PaymentMethod(id: 'm-kaspi', provider: 'mock', brand: 'Kaspi.kz', last4: '4587', isDefault: true),
+    PaymentMethod(id: 'm-halyk', provider: 'mock', brand: 'Halyk Bank', last4: '1123', isDefault: false),
+    PaymentMethod(id: 'm-card', provider: 'mock', brand: 'Банковская карта', last4: '0002', isDefault: false),
+  ];
+  PaymentIntent? stored;
+
+  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, commissionTenge: 0, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00');
+
+  @override
+  Future<PaymentIntent?> orderPayment(String orderId) async => stored;
+  @override
+  Future<PaymentIntent> createIntent(String orderId, String idempotencyKey) async => stored = _intent('intent-1', 'created');
+  @override
+  Future<PaymentIntent> confirm(String intentId, String? methodId) async => stored = _intent(intentId, 'succeeded');
+  @override
+  Future<PaymentIntent> cancel(String intentId) async => stored = _intent(intentId, 'cancelled');
+  @override
+  Future<List<PaymentIntent>> payments() async => [_intent('intent-0', 'succeeded')];
+  @override
+  Future<List<PaymentMethod>> methods() async => methodList;
+  @override
+  Future<PaymentMethod> createMethod(String brand, String last4) async => PaymentMethod(id: 'm-new', provider: 'mock', brand: brand, last4: last4, isDefault: false);
+  @override
+  Future<void> deleteMethod(String methodId) async {}
 }
 
 class _Cities implements CitiesApi {
