@@ -292,7 +292,9 @@ void main() {
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-cancel-category')), findsOneWidget);
-    expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
+    // ref-30 card: the title and the structured category value are separate rows
+    expect(find.text('Причина отмены'), findsOneWidget);
+    expect(find.text('Изменились планы'), findsOneWidget);
   });
 
   testWidgets('order detail shows the masked customer name and honest mock call dialog', (t) async {
