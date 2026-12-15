@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.58.0
+  version: 1.59.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1365,9 +1365,9 @@ paths:
   /api/v1/control/disputes:
     get:
       operationId: listOpenDisputes
-      summary: Open disputes for the Control team
+      summary: Disputes queue for Control (every status, newest first, at most 200, with order context; no consumer identity)
       responses:
-        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/DisputeView'}}}}}
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlDispute'}}}}}
   /api/v1/control/disputes/{id}/resolve:
     post:
       operationId: resolveDispute
@@ -3685,6 +3685,27 @@ components:
         resolution: {type: [string, "null"]}
         createdAt: {type: string, format: date-time}
         resolvedAt: {type: string, format: date-time, nullable: true}
+    ControlDispute:
+      type: object
+      required: [id, bookingId, reason, description, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        reason: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [open, resolved, rejected, cancelled]}
+        resolution: {type: [string, "null"]}
+        createdAt: {type: string, format: date-time}
+        resolvedAt: {type: [string, 'null'], format: date-time}
+        orderNumber: {type: [string, 'null']}
+        serviceTitle: {type: [string, 'null']}
+        partnerName: {type: [string, 'null']}
+        specialistName: {type: [string, 'null']}
+        priceType: {type: [string, 'null']}
+        priceFrom: {type: [integer, 'null']}
+        currency: {type: [string, 'null']}
+        slot: {type: [string, 'null'], format: date-time}
+        completedAt: {type: [string, 'null'], format: date-time}
     ThreadMessageInput:
       type: object
       required: [id, body]

@@ -54,14 +54,20 @@ class _OverviewScreenState extends State<OverviewScreen> {
     (30, 0, 'period-month', 'periodMonth'),
   ];
   int _periodIndex = 0;
-  (int, int) get _period => (_periods[_periodIndex].$1, _periods[_periodIndex].$2);
+  (int, int) get _period =>
+      (_periods[_periodIndex].$1, _periods[_periodIndex].$2);
 
   String _rangeLabel() {
     final (days, ago) = _period;
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day).subtract(Duration(days: ago));
+    final start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: ago));
     final end = start.add(Duration(days: days - 1));
-    String fmt(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+    String fmt(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
     return start == end ? fmt(start) : '${fmt(start)} – ${fmt(end)}';
   }
 
@@ -71,8 +77,17 @@ class _OverviewScreenState extends State<OverviewScreen> {
     _load();
   }
 
+  Future<int?> _openDisputesCount() async {
+    try {
+      final all = await widget.disputes.list();
+      return all.where((d) => d.isOpen).length;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _load() {
-    _disputes = _count(widget.disputes.open);
+    _disputes = _openDisputesCount();
     _support = _count(widget.support.open);
     _orders = _fetch(widget.orders?.list);
     _clients = _count(widget.catalog?.clients);
@@ -88,7 +103,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
     }
   }
 
-  Future<List<ControlOrder>?> _fetch(Future<List<ControlOrder>> Function()? fetch) async {
+  Future<List<ControlOrder>?> _fetch(
+    Future<List<ControlOrder>> Function()? fetch,
+  ) async {
     if (fetch == null) return null;
     try {
       return await fetch();
@@ -134,7 +151,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   key: const Key('period-range'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: ZangarColors.of(context).muted),
                 ),
               ),
             ),
@@ -162,7 +180,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
         const SizedBox(height: ZSpace.sm),
         LayoutBuilder(
           builder: (context, bounds) {
-            final cardWidth = bounds.maxWidth >= 640 ? (bounds.maxWidth - ZSpace.md) / 2 : bounds.maxWidth;
+            final cardWidth = bounds.maxWidth >= 640
+                ? (bounds.maxWidth - ZSpace.md) / 2
+                : bounds.maxWidth;
             return Wrap(
               spacing: ZSpace.md,
               runSpacing: ZSpace.md,
@@ -196,7 +216,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
         const SizedBox(height: ZSpace.md),
         FutureBuilder<List<ControlOrder>?>(
           future: _orders,
-          builder: (context, snapshot) => _Charts(orders: snapshot.data, loaded: snapshot.connectionState == ConnectionState.done),
+          builder: (context, snapshot) => _Charts(
+            orders: snapshot.data,
+            loaded: snapshot.connectionState == ConnectionState.done,
+          ),
         ),
         const SizedBox(height: ZSpace.md),
         FutureBuilder<List<ControlOrder>?>(
@@ -213,7 +236,13 @@ class _OverviewScreenState extends State<OverviewScreen> {
 }
 
 class _Kpis extends StatelessWidget {
-  const _Kpis({required this.ordersFuture, required this.clients, required this.partners, required this.period, this.onOrders});
+  const _Kpis({
+    required this.ordersFuture,
+    required this.clients,
+    required this.partners,
+    required this.period,
+    this.onOrders,
+  });
 
   final AsyncSnapshot<List<ControlOrder>?> ordersFuture;
   final Future<int?> clients;
@@ -228,64 +257,106 @@ class _Kpis extends StatelessWidget {
     final s = Strings.of(context);
     final now = DateTime.now();
     final orders = ordersFuture.data;
-    final counts = orders == null ? null : periodCounts(orders, period.$1, period.$2, now);
+    final counts = orders == null
+        ? null
+        : periodCounts(orders, period.$1, period.$2, now);
     final problems = orders == null ? null : problemOrders(orders, now).length;
     final t = Theme.of(context).textTheme;
-    Widget card(String label, IconData icon, Widget value, {VoidCallback? onTap}) => ZCard(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    Widget card(
+      String label,
+      IconData icon,
+      Widget value, {
+      VoidCallback? onTap,
+    }) => ZCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: const Color(0xFF7939E4).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(9)),
-                    child: Icon(icon, size: 19, color: const Color(0xFF7939E4)),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: Theme.of(context).textTheme.bodySmall?.color), maxLines: 2)),
-                ],
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 19, color: const Color(0xFF7939E4)),
               ),
-              const SizedBox(height: ZSpace.sm),
-              value,
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                child: Text(
+                  label,
+                  style: t.bodyMedium?.copyWith(
+                    color: Theme.of(context).textTheme.bodySmall?.color,
+                  ),
+                  maxLines: 2,
+                ),
+              ),
             ],
           ),
-        );
+          const SizedBox(height: ZSpace.sm),
+          value,
+        ],
+      ),
+    );
     Widget countValue(Future<int?> future, {int? limit}) => FutureBuilder<int?>(
-          future: future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(width: 56, height: 28);
-            final v = snapshot.data;
-            if (v == null) return Text(s['overviewUnavailable'], style: t.bodyMedium);
-            return Text(limit != null && v >= limit ? '≥$v' : '$v', style: t.headlineMedium);
-          },
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const ZSkeleton(width: 56, height: 28);
+        }
+        final v = snapshot.data;
+        if (v == null) {
+          return Text(s['overviewUnavailable'], style: t.bodyMedium);
+        }
+        return Text(
+          limit != null && v >= limit ? '≥$v' : '$v',
+          style: t.headlineMedium,
         );
+      },
+    );
     Widget plainValue(int? v) {
-      if (ordersFuture.connectionState != ConnectionState.done) return const ZSkeleton(width: 56, height: 28);
+      if (ordersFuture.connectionState != ConnectionState.done) {
+        return const ZSkeleton(width: 56, height: 28);
+      }
       if (v == null) return Text(s['overviewUnavailable'], style: t.bodyMedium);
       return Text('$v', style: t.headlineMedium);
     }
+
     Widget ordersValue() {
-      if (ordersFuture.connectionState != ConnectionState.done) return const ZSkeleton(width: 56, height: 28);
-      if (counts == null) return Text(s['overviewUnavailable'], style: t.bodyMedium);
-      final delta = counts.previous > 0 ? ((counts.current - counts.previous) / counts.previous * 100).round() : null;
+      if (ordersFuture.connectionState != ConnectionState.done) {
+        return const ZSkeleton(width: 56, height: 28);
+      }
+      if (counts == null) {
+        return Text(s['overviewUnavailable'], style: t.bodyMedium);
+      }
+      final delta = counts.previous > 0
+          ? ((counts.current - counts.previous) / counts.previous * 100).round()
+          : null;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${counts.current}', key: const Key('dash-orders-count'), style: t.headlineMedium),
+          Text(
+            '${counts.current}',
+            key: const Key('dash-orders-count'),
+            style: t.headlineMedium,
+          ),
           if (delta != null) ...[
             const SizedBox(width: ZSpace.xs),
             Icon(
               delta >= 0 ? Icons.arrow_upward : Icons.arrow_downward,
               size: 15,
-              color: delta >= 0 ? const Color(0xFF16A34A) : ZangarColors.of(context).danger,
+              color: delta >= 0
+                  ? const Color(0xFF16A34A)
+                  : ZangarColors.of(context).danger,
             ),
             Text(
               '$delta%',
               style: t.bodySmall?.copyWith(
-                color: delta >= 0 ? const Color(0xFF16A34A) : ZangarColors.of(context).danger,
+                color: delta >= 0
+                    ? const Color(0xFF16A34A)
+                    : ZangarColors.of(context).danger,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -294,13 +365,35 @@ class _Kpis extends StatelessWidget {
       );
     }
 
-    Widget ordersCard() => card(s['tabOrders'], Icons.receipt_long_outlined, ordersValue(), onTap: onOrders);
-    Widget clientsCard() => card(s['tabClients'], Icons.people_outline, countValue(clients, limit: 200));
-    Widget businessCard() => card(s['tabBusiness'], Icons.business_outlined, countValue(partners, limit: 200));
-    Widget problemsCard() => card(s['dashNeedsAttention'], Icons.warning_amber_outlined, plainValue(problems), onTap: onOrders);
+    Widget ordersCard() => card(
+      s['tabOrders'],
+      Icons.receipt_long_outlined,
+      ordersValue(),
+      onTap: onOrders,
+    );
+    Widget clientsCard() => card(
+      s['tabClients'],
+      Icons.people_outline,
+      countValue(clients, limit: 200),
+    );
+    Widget businessCard() => card(
+      s['tabBusiness'],
+      Icons.business_outlined,
+      countValue(partners, limit: 200),
+    );
+    Widget problemsCard() => card(
+      s['dashNeedsAttention'],
+      Icons.warning_amber_outlined,
+      plainValue(problems),
+      onTap: onOrders,
+    );
     return LayoutBuilder(
       builder: (context, bounds) {
-        final perRow = bounds.maxWidth >= 980 ? 4 : bounds.maxWidth >= 560 ? 2 : 1;
+        final perRow = bounds.maxWidth >= 980
+            ? 4
+            : bounds.maxWidth >= 560
+            ? 2
+            : 1;
         final width = (bounds.maxWidth - ZSpace.md * (perRow - 1)) / perRow;
         return Wrap(
           spacing: ZSpace.md,
@@ -335,7 +428,9 @@ class _Charts extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     if (!loaded) {
-      return const ZCard(child: SizedBox(height: 120, child: ZSkeleton(height: 96)));
+      return const ZCard(
+        child: SizedBox(height: 120, child: ZSkeleton(height: 96)),
+      );
     }
     final list = orders;
     if (list == null) {
@@ -347,17 +442,26 @@ class _Charts extends StatelessWidget {
     final days = dailyCounts(list, 14, DateTime.now());
     final counts = statusCounts(list);
     Color colorFor(String status) => switch (orderStatusKind(status)) {
-          ZStatusKind.pending => z.pending.fg,
-          ZStatusKind.confirmed => const Color(0xFF7939E4),
-          ZStatusKind.success => const Color(0xFF2FA46E),
-          ZStatusKind.declined => const Color(0xFF9AA1AD),
-          ZStatusKind.danger => z.danger,
-          ZStatusKind.neutral => z.muted,
-        };
+      ZStatusKind.pending => z.pending.fg,
+      ZStatusKind.confirmed => const Color(0xFF7939E4),
+      ZStatusKind.success => const Color(0xFF2FA46E),
+      ZStatusKind.declined => const Color(0xFF9AA1AD),
+      ZStatusKind.danger => z.danger,
+      ZStatusKind.neutral => z.muted,
+    };
     final anchorDay = list.isEmpty
         ? DateTime.now()
-        : list.map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day)).reduce((a, b) => a.isAfter(b) ? a : b);
-    String fmtDay(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
+        : list
+              .map(
+                (o) => DateTime(
+                  o.createdAt.year,
+                  o.createdAt.month,
+                  o.createdAt.day,
+                ),
+              )
+              .reduce((a, b) => a.isAfter(b) ? a : b);
+    String fmtDay(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
     final dynamics = ZCard(
       key: const Key('dash-dynamics'),
       child: Column(
@@ -366,7 +470,14 @@ class _Charts extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(s['dashDynamics'], style: t.titleMedium)),
-              Container(width: 9, height: 9, decoration: const BoxDecoration(color: Color(0xFF7939E4), shape: BoxShape.circle)),
+              Container(
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF7939E4),
+                  shape: BoxShape.circle,
+                ),
+              ),
               const SizedBox(width: 6),
               Text(s['tabOrders'], style: t.bodySmall),
             ],
@@ -386,7 +497,10 @@ class _Charts extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(fmtDay(anchorDay.subtract(const Duration(days: 13))), style: t.bodySmall),
+                Text(
+                  fmtDay(anchorDay.subtract(const Duration(days: 13))),
+                  style: t.bodySmall,
+                ),
                 Text(fmtDay(anchorDay), style: t.bodySmall),
               ],
             ),
@@ -412,7 +526,10 @@ class _Charts extends StatelessWidget {
                   height: 132,
                   child: CustomPaint(
                     painter: _DonutPainter(
-                      [for (final e in counts.entries) (colorFor(e.key), e.value)],
+                      [
+                        for (final e in counts.entries)
+                          (colorFor(e.key), e.value),
+                      ],
                       totalLabel: s['dashTotal'],
                       ink: t.titleLarge?.color ?? z.ink,
                       muted: z.muted,
@@ -428,15 +545,36 @@ class _Charts extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 7),
                           child: Row(
                             children: [
-                              Container(width: 10, height: 10, decoration: BoxDecoration(color: colorFor(entry.key), shape: BoxShape.circle)),
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: colorFor(entry.key),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
                               const SizedBox(width: ZSpace.sm),
-                              Expanded(child: Text(orderStatusLabel(s, entry.key), overflow: TextOverflow.ellipsis)),
-                              Text('${entry.value}', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                              Expanded(
+                                child: Text(
+                                  orderStatusLabel(s, entry.key),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                '${entry.value}',
+                                style: t.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                               const SizedBox(width: ZSpace.sm),
                               SizedBox(
                                 width: 52,
                                 child: Text(
-                                  _percent(s, entry.value, counts.values.fold<int>(0, (a, b) => a + b)),
+                                  _percent(
+                                    s,
+                                    entry.value,
+                                    counts.values.fold<int>(0, (a, b) => a + b),
+                                  ),
                                   textAlign: TextAlign.right,
                                   style: t.bodySmall?.copyWith(color: z.muted),
                                 ),
@@ -456,7 +594,13 @@ class _Charts extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, bounds) {
         if (bounds.maxWidth < 900) {
-          return Column(children: [dynamics, const SizedBox(height: ZSpace.md), statuses]);
+          return Column(
+            children: [
+              dynamics,
+              const SizedBox(height: ZSpace.md),
+              statuses,
+            ],
+          );
         }
         final width = (bounds.maxWidth - ZSpace.md) / 2;
         return Row(
@@ -491,11 +635,17 @@ class _DynamicsPainter extends CustomPainter {
     }
     final maxV = values.fold<int>(0, (a, b) => a > b ? a : b);
     if (maxV == 0) {
-      canvas.drawLine(Offset(0, size.height - 1), Offset(size.width, size.height - 1), grid);
+      canvas.drawLine(
+        Offset(0, size.height - 1),
+        Offset(size.width, size.height - 1),
+        grid,
+      );
       return;
     }
     Offset point(int i) {
-      final x = values.length == 1 ? size.width / 2 : size.width * i / (values.length - 1);
+      final x = values.length == 1
+          ? size.width / 2
+          : size.width * i / (values.length - 1);
       final y = size.height - 8 - (values[i] / maxV) * (size.height - 34);
       return Offset(x, y);
     }
@@ -524,7 +674,10 @@ class _DynamicsPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [const Color(0xFF7939E4).withValues(alpha: 0.32), const Color(0xFF7939E4).withValues(alpha: 0.03)],
+          colors: [
+            const Color(0xFF7939E4).withValues(alpha: 0.32),
+            const Color(0xFF7939E4).withValues(alpha: 0.03),
+          ],
         ).createShader(Offset.zero & size),
     );
     canvas.drawPath(
@@ -542,19 +695,40 @@ class _DynamicsPainter extends CustomPainter {
     }
     final p = point(maxIndex);
     canvas.drawCircle(p, 5, Paint()..color = const Color(0xFF7939E4));
-    canvas.drawCircle(p, 5, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 2);
+    canvas.drawCircle(
+      p,
+      5,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
     final label = TextPainter(
       text: TextSpan(
         text: '${values[maxIndex]}',
-        style: const TextStyle(color: Color(0xFF7939E4), fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'Manrope'),
+        style: const TextStyle(
+          color: Color(0xFF7939E4),
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'Manrope',
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    label.paint(canvas, Offset((p.dx - label.width / 2).clamp(0, size.width - label.width), (p.dy - label.height - 8).clamp(0, size.height)));
+    label.paint(
+      canvas,
+      Offset(
+        (p.dx - label.width / 2).clamp(0, size.width - label.width),
+        (p.dy - label.height - 8).clamp(0, size.height),
+      ),
+    );
   }
 
   @override
-  bool shouldRepaint(_DynamicsPainter old) => old.gridColor != gridColor || old.values.length != values.length || _nibling(old.values, values);
+  bool shouldRepaint(_DynamicsPainter old) =>
+      old.gridColor != gridColor ||
+      old.values.length != values.length ||
+      _nibling(old.values, values);
 
   static bool _nibling(List<int> a, List<int> b) {
     for (var i = 0; i < a.length && i < b.length; i++) {
@@ -566,7 +740,12 @@ class _DynamicsPainter extends CustomPainter {
 
 /// Donut of order statuses (ref 060): colored arcs, total in the center.
 class _DonutPainter extends CustomPainter {
-  const _DonutPainter(this.segments, {required this.totalLabel, required this.ink, required this.muted});
+  const _DonutPainter(
+    this.segments, {
+    required this.totalLabel,
+    required this.ink,
+    required this.muted,
+  });
   final List<(Color, int)> segments;
   final String totalLabel;
   final Color ink;
@@ -577,7 +756,10 @@ class _DonutPainter extends CustomPainter {
     final total = segments.fold<int>(0, (a, e) => a + e.$2);
     if (total == 0) return;
     final radius = size.shortestSide / 2 - 15;
-    final rect = Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: radius);
+    final rect = Rect.fromCircle(
+      center: Offset(size.width / 2, size.height / 2),
+      radius: radius,
+    );
     var start = -3.141592653589793 / 2;
     final gap = segments.length > 1 ? 0.03 : 0.0;
     for (final (color, value) in segments) {
@@ -596,22 +778,48 @@ class _DonutPainter extends CustomPainter {
       start += sweep;
     }
     final totalPainter = TextPainter(
-      text: TextSpan(text: '$total', style: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w800, fontFamily: 'Manrope')),
+      text: TextSpan(
+        text: '$total',
+        style: TextStyle(
+          color: ink,
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          fontFamily: 'Manrope',
+        ),
+      ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout(maxWidth: size.width);
     final labelPainter = TextPainter(
-      text: TextSpan(text: totalLabel, style: TextStyle(color: muted, fontSize: 11, fontFamily: 'Manrope')),
+      text: TextSpan(
+        text: totalLabel,
+        style: TextStyle(color: muted, fontSize: 11, fontFamily: 'Manrope'),
+      ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout(maxWidth: size.width);
     final cy = size.height / 2;
-    totalPainter.paint(canvas, Offset((size.width - totalPainter.width) / 2, cy - totalPainter.height / 2 - 8));
-    labelPainter.paint(canvas, Offset((size.width - labelPainter.width) / 2, cy + totalPainter.height / 2 - 6));
+    totalPainter.paint(
+      canvas,
+      Offset(
+        (size.width - totalPainter.width) / 2,
+        cy - totalPainter.height / 2 - 8,
+      ),
+    );
+    labelPainter.paint(
+      canvas,
+      Offset(
+        (size.width - labelPainter.width) / 2,
+        cy + totalPainter.height / 2 - 6,
+      ),
+    );
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) => old.totalLabel != totalLabel || old.segments.length != segments.length || _differs(old.segments, segments);
+  bool shouldRepaint(_DonutPainter old) =>
+      old.totalLabel != totalLabel ||
+      old.segments.length != segments.length ||
+      _differs(old.segments, segments);
 
   static bool _differs(List<(Color, int)> a, List<(Color, int)> b) {
     for (var i = 0; i < a.length && i < b.length; i++) {
@@ -634,7 +842,10 @@ class _LatestOrders extends StatelessWidget {
     if (!loaded) return const ZCard(child: ZSkeleton(height: 96));
     final list = orders;
     if (list == null) {
-      return ZCard(key: const Key('dash-latest-unavailable'), child: Text(s['overviewUnavailable'], style: t.bodyMedium));
+      return ZCard(
+        key: const Key('dash-latest-unavailable'),
+        child: Text(s['overviewUnavailable'], style: t.bodyMedium),
+      );
     }
     final latest = latestOrders(list, 5);
     return ZCard(
@@ -663,23 +874,43 @@ class _LatestOrders extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                          color: const Color(0xFF7939E4)
+                              .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.build_outlined, size: 20, color: Color(0xFF7939E4)),
+                        child: const Icon(
+                          Icons.build_outlined,
+                          size: 20,
+                          color: Color(0xFF7939E4),
+                        ),
                       ),
                       const SizedBox(width: ZSpace.sm),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(o.serviceTitle, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            Text('${o.partnerName} · ${_fmt(o.slot)}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(
+                              o.serviceTitle,
+                              style: t.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${o.partnerName} · ${_fmt(o.slot)}',
+                              style: t.bodySmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(width: ZSpace.sm),
-                      ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                      ZStatusBadge(
+                        kind: orderStatusKind(o.status),
+                        label: orderStatusLabel(s, o.status),
+                      ),
                     ],
                   ),
                 ),
@@ -689,7 +920,8 @@ class _LatestOrders extends StatelessWidget {
     );
   }
 
-  static String _fmt(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+  static String _fmt(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 }
 
 class _QueueSummary extends StatelessWidget {

@@ -104,7 +104,9 @@ class ReviewDisputeApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/control/disputes/" + did + "/resolve").with(BookingApiTest.control()).contentType("application/json").content(res))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
         mvc.perform(post("/api/v1/control/disputes/" + java.util.UUID.randomUUID() + "/resolve").with(BookingApiTest.control()).contentType("application/json").content(res)).andExpect(status().isNotFound());
-        mvc.perform(get("/api/v1/control/disputes").with(BookingApiTest.control())).andExpect(jsonPath("$[?(@.id=='" + did + "')]").isEmpty());
+        mvc.perform(get("/api/v1/control/disputes").with(BookingApiTest.control())).andExpect(jsonPath("$[?(@.id=='" + did + "')].status").value(org.hamcrest.Matchers.hasItem("resolved")))
+                .andExpect(jsonPath("$[?(@.id=='" + did + "')].orderNumber").value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.startsWith("Z-"))))
+                .andExpect(jsonPath("$[?(@.id=='" + did + "')].consumerSubject").doesNotExist());
         mvc.perform(get(path(j, "/disputes")).with(BookingApiTest.as(j.client(), "consumer"))).andExpect(jsonPath("$[0].status").value("resolved"));
         // a new dispute is possible once the previous one is decided
         mvc.perform(post(path(j, "/disputes")).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(DISPUTE)).andExpect(status().isCreated());

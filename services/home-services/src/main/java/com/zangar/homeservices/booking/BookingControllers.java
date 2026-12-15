@@ -518,7 +518,7 @@ class BookingControllers {
 
     @GetMapping("/control/disputes")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<DisputeView> controlDisputes() { return service.controlOpenDisputes(); }
+    List<ControlDisputeView> controlDisputes() { return service.controlDisputes(); }
 
     @PostMapping("/control/disputes/{id}/resolve")
     @PreAuthorize("hasAuthority('ROLE_control')")

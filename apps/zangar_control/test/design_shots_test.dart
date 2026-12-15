@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/ui/access_denied_screen.dart';
+import 'package:zangar_control/disputes/models.dart' show Dispute, DisputeStatus, ThreadMessage;
 import 'package:zangar_control/orders/orders_api.dart' show ControlEstimate, ControlEstimateLine;
+import 'package:zangar_control/ui/dispute_screen.dart';
 import 'package:zangar_control/ui/orders_screen.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 
@@ -99,6 +101,36 @@ void main() {
         await t.tap(find.byKey(const Key('tab-estimate')));
         await t.pumpAndSettle();
       },
+    );
+  });
+
+  testWidgets('capture dispute detail', skip: !shotsEnabled, (t) async {
+    final api = FakeApi([])
+      ..thread = [
+        ThreadMessage(id: 'm1', authorRole: 'consumer', body: 'После ремонта кран продолжает протекать. Прошу устранить проблему или вернуть оплату.', createdAt: DateTime(2026, 12, 11, 16, 50)),
+        ThreadMessage(id: 'm2', authorRole: 'pro', body: 'Исполнитель не согласен, считает работу выполненной', createdAt: DateTime(2026, 12, 11, 17, 20)),
+      ];
+    final dispute = Dispute(
+      id: 'd-100284',
+      bookingId: 'b-100546',
+      reason: 'quality',
+      description: 'Клиент утверждает, что услуга выполнена некачественно: после ремонта протекает кран.',
+      status: DisputeStatus.open,
+      createdAt: DateTime(2026, 12, 11, 16, 47),
+      orderNumber: 'Z-100546',
+      serviceTitle: 'Установка смесителя',
+      partnerName: 'ИП «МастерДом»',
+      specialistName: 'Тулешов Нурлан',
+      priceType: 'fixed',
+      priceFrom: 24000,
+      currency: 'KZT',
+      slot: DateTime(2026, 12, 11, 15, 30),
+      completedAt: DateTime(2026, 12, 11, 15, 30),
+    );
+    await captureScreen(
+      t,
+      'ctrl-dispute-detail-light',
+      DisputeScreen(dispute: dispute, api: api),
     );
   });
 

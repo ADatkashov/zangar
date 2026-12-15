@@ -309,6 +309,15 @@ public final class Dtos {
     public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
                               String createdAt, String resolvedAt) {}
 
+    /**
+     * Control's dispute queue row: the dispute plus its order context (all tenants).
+     * No consumer identity is exposed; the client side of a dispute is read from its thread.
+     */
+    public record ControlDisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
+                                     String createdAt, String resolvedAt, String orderNumber, String serviceTitle,
+                                     String partnerName, String specialistName, String priceType, Integer priceFrom,
+                                     String currency, String slot, String completedAt) {}
+
     /** One message in a dispute or support thread. The client generates {@code id} so a retry replays instead of duplicating. */
     public record ThreadMessageInput(@NotNull UUID id, @NotBlank @Size(max = 1000) String body,
                                      @Size(max = 5) List<@NotNull UUID> photoIds) {}

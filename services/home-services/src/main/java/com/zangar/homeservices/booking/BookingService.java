@@ -1101,7 +1101,7 @@ public class BookingService {
         return repo.disputes(id);
     }
 
-    public List<DisputeView> controlOpenDisputes() { return repo.openDisputes(); }
+    public List<ControlDisputeView> controlDisputes() { return repo.controlDisputes(); }
 
     @Transactional
     public DisputeView resolveDispute(String actor, UUID disputeId, ResolveDispute req) {
