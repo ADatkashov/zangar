@@ -331,11 +331,11 @@ void main() {
       await tapKey(t, 'history-manage');
       expect(find.byKey(const Key('manage-reschedule')), findsOneWidget);
       await tapKey(t, 'manage-cancel');
-      expect(find.text('Отменить заказ?'), findsOneWidget);
+      expect(find.text('Отмена заказа'), findsOneWidget);
       await t.enterText(find.byKey(const Key('cancel-reason')), 'Передумал');
       await t.tap(find.byKey(const Key('cancel-confirm')));
       await pause(t);
-      expect(api.cancels, ['k1:Передумал']);
+      expect(api.cancels, ['k1:Передумал:changed_plans']);
       expect(find.text('Отменён'), findsWidgets);
       expect(find.byKey(const Key('history-manage')), findsNothing); // the server no longer allows it
     });
@@ -350,17 +350,17 @@ void main() {
       expect(find.textContaining('автоматически отклонён'), findsWidgets);
     });
 
-    testWidgets('cancel sheet sends the picked category with the reason', (t) async {
+    testWidgets('cancel page sends the picked category with the reason', (t) async {
       final api = await openOrders(t, [FakeOrder('k9', number: 'ZG-9')]);
       await openHistory(t, 'k9');
       await tapKey(t, 'history-manage');
       await tapKey(t, 'manage-cancel');
-      await t.tap(find.byKey(const Key('cancel-category-price')));
+      await t.tap(find.byKey(const Key('cancel-category-specialist_request')));
       await pause(t);
-      await t.enterText(find.byKey(const Key('cancel-reason')), 'Дорого');
+      await t.enterText(find.byKey(const Key('cancel-reason')), 'Нашёл дешевле');
       await t.tap(find.byKey(const Key('cancel-confirm')));
       await pause(t);
-      expect(api.cancels, ['k9:Дорого:price']);
+      expect(api.cancels, ['k9:Нашёл дешевле:specialist_request']);
     });
 
     testWidgets('"Оставить заказ" sends nothing', (t) async {
@@ -390,7 +390,11 @@ void main() {
       await tapKey(t, 'history-manage');
       await tapKey(t, 'manage-reschedule');
       expect(find.byKey(const Key('resched-confirm')), findsOneWidget);
+      await t.tap(find.byKey(const Key('resched-open-days')));
+      await pause(t);
       await t.tap(find.byKey(const Key('resched-day-1')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('resched-open-slots')));
       await pause(t);
       await t.tap(find.byKey(const Key('resched-slot-15:00')));
       await t.pump();

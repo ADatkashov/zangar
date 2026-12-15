@@ -419,6 +419,33 @@ void main() {
     await shotOf(t, key, '12-estimate');
   });
 
+  testWidgets('P11 cancel and reschedule sheets (before)', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final orders = FakeOrdersApi([
+      FakeOrder('p1', number: 'Z-784392', status: BookingStatus.pending, title: 'Установка смесителя', street: 'ул. Абая, 150', events: ['create']),
+    ]);
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), orders: orders);
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('order-card-p1')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('history-manage')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('manage-cancel')));
+    await pause(t);
+    await shotOf(t, key, '15-cancel');
+    await t.tap(find.byKey(const Key('cancel-keep')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('history-manage')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('manage-reschedule')));
+    await pause(t);
+    await shotOf(t, key, '14-reschedule');
+  });
+
   testWidgets('P10 home offline state', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
