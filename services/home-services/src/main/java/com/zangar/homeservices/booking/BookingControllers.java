@@ -517,6 +517,39 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<DisputeView> partnerDisputes(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.partnerDisputes(jwt.getSubject(), id); }
 
+    @GetMapping("/partner/booking-requests/{id}/disputes/{disputeId}/messages")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<ThreadMessageView> partnerDisputeMessages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID disputeId) {
+        return service.partnerDisputeMessages(jwt.getSubject(), id, disputeId);
+    }
+
+    @PostMapping("/partner/booking-requests/{id}/disputes/{disputeId}/messages")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<ThreadMessageView> partnerPostDisputeMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID disputeId,
+                                                                  @Valid @RequestBody ThreadMessageInput body) {
+        var r = service.partnerPostDisputeMessage(jwt.getSubject(), id, disputeId, body);
+        return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
+    }
+
+    @PostMapping("/partner/booking-requests/{id}/disputes/{disputeId}/photos")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<ThreadPhotoUpload> partnerRequestDisputePhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID disputeId,
+                                                                  @Valid @RequestBody RequestThreadPhoto body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.partnerRequestDisputePhoto(jwt.getSubject(), id, disputeId, body));
+    }
+
+    @PostMapping("/partner/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/confirm")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ThreadPhotoView partnerConfirmDisputePhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID disputeId, @PathVariable UUID photoId) {
+        return service.partnerConfirmDisputePhoto(jwt.getSubject(), id, disputeId, photoId);
+    }
+
+    @GetMapping("/partner/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PhotoViewUrl partnerDisputePhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID disputeId, @PathVariable UUID photoId) {
+        return service.partnerDisputePhotoUrl(jwt.getSubject(), id, disputeId, photoId);
+    }
+
     @GetMapping("/control/disputes")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlDisputeView> controlDisputes() { return service.controlDisputes(); }
