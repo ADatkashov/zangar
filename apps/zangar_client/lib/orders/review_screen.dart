@@ -190,10 +190,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
         if (_problem == 'rvRatingRequired') note('rvRatingRequired'),
         SizedBox(height: u(36)),
         ZCheckoutSectionTitle(s['rvComment'], hint: s['rvCommentOptional']),
-        ZCheckoutTextArea(controller: _comment, maxLength: maxReviewComment, hint: s['rvCommentHint'], onChanged: ctl.setComment),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(37)),
+          child: ZCheckoutTextArea(controller: _comment, maxLength: maxReviewComment, hint: s['rvCommentHint'], onChanged: ctl.setComment),
+        ),
         SizedBox(height: u(34)),
-        ZCheckoutSectionTitle(s['rvPhotos'], hint: s['rvCommentOptional']),
-        Padding(padding: EdgeInsets.fromLTRB(u(45), 0, u(45), u(16)), child: Text(s['rvPhotoHint'].replaceAll('{n}', '$maxReviewPhotos'), style: zHomeText(size: u(26), color: c.hint))),
+        ZCheckoutSectionTitle(s['rvAddPhoto'], hint: s['rvCommentOptional']),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: u(37)),
           child: Wrap(spacing: u(20), runSpacing: u(20), children: [
@@ -208,7 +210,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 onRetry: () => ctl.retryPhoto(p),
                 retryLabel: s['rvRetryPhoto'],
               ),
-            if (ctl.photos.length < maxReviewPhotos) ZAddPhotoTile(label: s['rvAddPhoto'], onTap: _addPhoto),
+            if (ctl.photos.length < maxReviewPhotos) ZAddPhotoTile(label: s['rvAddShort'], onTap: _addPhoto),
           ]),
         ),
         if (notice != null) Padding(padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0), child: Text(s[notice].replaceAll('{n}', '$maxReviewPhotos'), key: const Key('review-photo-notice'), style: zHomeText(size: u(26), color: const Color(0xFFD93A3A)))),

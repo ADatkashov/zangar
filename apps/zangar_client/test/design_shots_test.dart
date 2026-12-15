@@ -11,7 +11,17 @@ import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/home/home_models.dart';
 
 import 'package:zangar_client/app.dart';
-import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogService;
+import 'package:zangar_client/booking/repository.dart' show NotConnectedBackend;
+import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogService, CatalogServicePage;
+import 'package:zangar_client/checkout/scope.dart' show CheckoutScope;
+import 'package:zangar_client/home/home_controller.dart' show HomeController;
+import 'package:zangar_client/search/search_api.dart' show SearchApi;
+import 'package:zangar_client/search/search_models.dart' show CatalogCompany, CatalogMaster, CompanyPage, MasterPage;
+import 'package:zangar_client/search/search_screen.dart' show SearchScreen;
+import 'package:zangar_client/shell/address_book.dart' show AddressBook;
+import 'package:zangar_client/shell/app_settings.dart' show AppSettings;
+import 'package:zangar_client/shell/scope.dart' show ShellScope;
+import 'package:zangar_client/shell/user_profile.dart' show UserProfile;
 import 'package:zangar_client/favorites/favorites_screen.dart';
 import 'package:zangar_client/orders/orders_models.dart' show EstimateLineData, OrderPhotoRef;
 import 'package:zangar_client/payments/payment_history_screen.dart';
@@ -203,17 +213,37 @@ void main() {
   testWidgets('P5 search', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
-    final b = FakeBackend(services: _svc)..homeData = _home();
-    await signedIn(t, b, openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c));
+    t.view.physicalSize = shotLogical * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
     phoneChrome(t);
-    await pause(t);
-    // The home search bar is a tappable pill (not a TextField): tapping it opens the catalog with the field focused.
-    await t.tap(find.text('Найти услугу или мастера'));
-    await pause(t);
-    await t.enterText(find.byType(TextField).first, 'Смес');
-    await t.pump(const Duration(milliseconds: 600));
-    await t.testTextInput.receiveAction(TextInputAction.search);
-    await pause(t);
+    await t.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: zangarLightTheme(bundledFonts: true),
+        darkTheme: zangarDarkTheme(bundledFonts: true),
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: ShellScope(
+          settings: AppSettings(),
+          addresses: AddressBook(),
+          profile: UserProfile(),
+          notifications: NotificationCenter(),
+          support: SupportCenter(),
+          home: HomeController(const NotConnectedBackend()),
+          child: CheckoutScope(
+            picker: FakePicker(),
+            uploader: FakeUploader(),
+            location: FakeLocation(),
+            mapBuilder: FakeMapHandle().builder,
+            child: SearchScreen(api: _ShotSearchApi(), initialQuery: 'Сантехник', city: 'almaty'),
+          ),
+        ),
+      ),
+    ));
+    await t.pumpAndSettle();
     await shotOf(t, key, '31-search');
   });
 
@@ -409,6 +439,8 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('history-rate')), 250, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('history-rate')));
     await pause(t);
+    await t.tap(find.byKey(const Key('star-5')));
+    await pause(t);
     await shotOf(t, key, '10-review');
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
@@ -595,6 +627,33 @@ void main() {
     await shotOf(t, key, '49-offline-home');
   });
 
+}
+
+/// Search double for the P5 capture: ref-31-like service rows (fixtures only, no photos).
+class _ShotSearchApi implements SearchApi {
+  static const _services = [
+    CatalogService(id: 's1', title: 'Сантехнические работы', description: 'Установка, ремонт и замена сантехники', priceFromTenge: 5000, rating: 4.9, reviewCount: 2340),
+    CatalogService(id: 's2', title: 'Установка унитаза', description: 'Монтаж и подключение унитаза', priceFromTenge: 15000, rating: 4.9, reviewCount: 815),
+    CatalogService(id: 's3', title: 'Ремонт смесителя', description: 'Устранение протечек, замена деталей', priceFromTenge: 3000, rating: 4.8, reviewCount: 1120),
+    CatalogService(id: 's4', title: 'Установка водонагревателя', description: 'Монтаж и подключение бойлера', priceFromTenge: 20000, rating: 4.9, reviewCount: 427),
+  ];
+
+  @override
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) async =>
+      CatalogServicePage(city: city ?? 'almaty', total: 12, items: _services, hasMore: false);
+
+  @override
+  Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20}) async => MasterPage(city: city ?? 'almaty', total: 48, items: const [
+        CatalogMaster(id: 'm1', name: 'Алмат С.', specialty: 'Сантехник', verified: true, rating: 4.9, reviewCount: 21),
+      ], hasMore: false);
+
+  @override
+  Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) async => CompanyPage(city: city ?? 'almaty', total: 6, items: const [
+        CatalogCompany(id: 'c1', name: 'FixCo', city: 'almaty', serviceCount: 4, rating: 4.7, reviewCount: 30),
+      ], hasMore: false);
+
+  @override
+  Future<void> setFavorite(String serviceId, bool favorite) async {}
 }
 
 /// Minimal payments double for the P8 captures (same shape as payments_test's fake).
