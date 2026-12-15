@@ -12,7 +12,10 @@ Widget _broken(BuildContext context, Object error, StackTrace? stack) => const C
 
 const checkoutConfirmRoute = 'checkout/confirm';
 
-/// Step 4: everything the user entered, in one place; "Подтвердить заказ" creates the real order (single flight, idempotent).
+/// Confirmation (reference 32): a single page without the stepper and with a centered title —
+/// service card, address/date rows that jump back to their step, the still-editable task
+/// description and photos (the controllers live in checkout state), the estimated-cost card
+/// and the pinned send button. Submitting is unchanged: one flight, idempotent.
 class CheckoutConfirmScreen extends StatefulWidget {
   const CheckoutConfirmScreen({super.key, required this.controller});
   final CheckoutController controller;
@@ -23,10 +26,28 @@ class CheckoutConfirmScreen extends StatefulWidget {
 
 class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
   CheckoutController get _c => widget.controller;
+  late final _desc = TextEditingController(text: _c.description);
+
+  @override
+  void dispose() {
+    _desc.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  final _scroll = ScrollController();
 
   Future<void> _confirm() async {
     final done = await _c.submit();
-    if (done == null || !mounted) return;
+    if (!mounted) return;
+    if (done == null) {
+      // The error note sits at the top of the list (always built); jump there so a failed
+      // submit from the pinned bar is actually seen.
+      if (_scroll.hasClients) {
+        await _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+      return;
+    }
     await Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(settings: const RouteSettings(name: 'checkout/placed'), builder: (_) => OrderPlacedScreen(result: done)),
       (route) => route.isFirst,
@@ -35,6 +56,63 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
 
   void _edit(String route) => Navigator.of(context).popUntil((r) => r.settings.name == route || r.isFirst);
 
+  void _priceInfo(String note) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(note)));
+
+  /// White rounded card without the inter-row dividers of [ZCheckoutCard] (section cards).
+  Widget _plainCard(BuildContext context, {required Key cardKey, required List<Widget> children}) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return Container(
+      key: cardKey,
+      margin: EdgeInsets.symmetric(horizontal: u(37)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(30)), border: Border.all(color: c.cardBorder, width: 1.2)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(u(30)),
+        child: Column(children: children),
+      ),
+    );
+  }
+
+  Widget _cardHeader(BuildContext context, IconData icon, Widget title) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(u(28), u(24), u(28), 0),
+      child: Row(children: [
+        Icon(icon, size: u(44), color: c.accent),
+        SizedBox(width: u(16)),
+        Expanded(child: title),
+      ]),
+    );
+  }
+
+  Widget _navRow(BuildContext context, {required Key key, required IconData icon, required String label, required String value, required VoidCallback? onTap}) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: u(56), child: Icon(icon, size: u(46), color: c.icon)),
+            SizedBox(width: u(22)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: zHomeText(size: u(23), color: c.hint, height: 1.2)),
+                SizedBox(height: u(4)),
+                Text(value, style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink, height: 1.3)),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, size: u(40), color: c.hint),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -42,7 +120,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
       listenable: _c,
       builder: (context, _) {
         final u = context.hpx;
-        final colors = ZHomeColors.of(context);
+        final c = ZHomeColors.of(context);
         final offer = _c.offer;
         final sending = _c.submitState == SubmitState.sending;
         final ready = _c.detailsProblem == null && _c.addressProblem == null;
@@ -61,64 +139,124 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
           SubmitState.rejected => s['coInvalidOrder'],
           _ => null,
         };
+        final photoProblem = (_c.detailsProblem == 'coPhotoFailed' || _c.detailsProblem == 'coPhotosWait') ? _c.detailsProblem : null;
         return PopScope(
           canPop: !sending,
           child: CheckoutStepFrame(
             pageKey: const Key('checkout-confirm'),
             step: 3,
+            title: s['coConfirmTitle'],
+            showStepper: false,
+            scrollController: _scroll,
             bar: ZCheckoutBar(label: sending ? s['coSending'] : s['coConfirmOrder'], busy: sending, onPressed: ready ? _confirm : null),
             children: [
-              ZCheckoutServiceCard(title: offer.title, price: priceLabel(s, offer.priceType, offer.priceFromTenge), rating: serviceRating(s, offer), image: networkImage(offer.photoUrl)),
+              ZCheckoutServiceCard(title: offer.title, subtitle: offer.summary, price: priceLabel(s, offer.priceType, offer.priceFromTenge), image: networkImage(offer.photoUrl)),
+              if (error != null) CheckoutNote(error, action: _c.submitState == SubmitState.failed ? s['coRetry'] : null, onAction: _c.submitState == SubmitState.failed ? _confirm : null),
               SizedBox(height: u(30)),
               ZCheckoutCard(children: [
-                ZSummaryRow(
-                  icon: Icons.calendar_month_outlined,
-                  label: s['coRowWhen'],
-                  value: _c.slot == null ? '—' : whenLabel(s, _c.slot!, offer.slotMinutes, _c.today),
-                  onChange: sending ? null : () => _edit(checkoutDetailsRoute),
-                  changeLabel: s['coChange'],
-                ),
-                ZSummaryRow(
+                _navRow(
+                  context,
+                  key: const Key('confirm-address-row'),
                   icon: Icons.location_on_outlined,
                   label: s['coRowAddress'],
                   value: addressLines.isEmpty ? '—' : addressLines,
-                  onChange: sending ? null : () => _edit(checkoutAddressRoute),
-                  changeLabel: s['coChange'],
+                  onTap: sending ? null : () => _edit(checkoutAddressRoute),
                 ),
-                if (_c.description.trim().isNotEmpty)
-                  ZSummaryRow(icon: Icons.notes_rounded, label: s['coRowDescription'], value: _c.description.trim(), onChange: sending ? null : () => _edit(checkoutDetailsRoute), changeLabel: s['coChange']),
-                if (_c.photos.isNotEmpty)
-                  ZSummaryRow(
-                    icon: Icons.photo_library_outlined,
-                    label: s['coRowPhotos'],
-                    value: '${_c.photos.length}',
-                    onChange: sending ? null : () => _edit(checkoutDetailsRoute),
-                    changeLabel: s['coChange'],
-                    extra: Wrap(spacing: u(12), runSpacing: u(12), children: [
+                _navRow(
+                  context,
+                  key: const Key('confirm-date-row'),
+                  icon: Icons.calendar_month_outlined,
+                  label: s['coRowWhen'],
+                  value: _c.slot == null ? '—' : whenLabel(s, _c.slot!, offer.slotMinutes, _c.today),
+                  onTap: sending ? null : () => _edit(checkoutDetailsRoute),
+                ),
+              ]),
+              SizedBox(height: u(30)),
+              _plainCard(
+                context,
+                cardKey: const Key('confirm-description-card'),
+                children: [
+                  _cardHeader(
+                    context,
+                    Icons.description_outlined,
+                    Text(s['coTaskDescription'], style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(u(28), u(16), u(28), u(20)),
+                    child: ZCheckoutTextArea(controller: _desc, maxLength: maxDescription, hint: s['coDescriptionHint'], onChanged: _c.setDescription, minLines: 2),
+                  ),
+                ],
+              ),
+              SizedBox(height: u(30)),
+              _plainCard(
+                context,
+                cardKey: const Key('confirm-photos-card'),
+                children: [
+                  _cardHeader(
+                    context,
+                    Icons.photo_library_outlined,
+                    Text.rich(TextSpan(children: [
+                      TextSpan(text: s['coPhotos'], style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                      TextSpan(text: ' ${s['coOptional']}', style: zHomeText(size: u(26), color: c.hint, height: 1.2)),
+                    ])),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(u(28), u(16), u(28), u(24)),
+                    child: Wrap(spacing: u(18), runSpacing: u(18), children: [
                       for (final p in _c.photos)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(u(14)),
-                          child: SizedBox(
-                            width: u(110),
-                            height: u(110),
-                            child: p.bytes != null ? Image.memory(p.bytes!, fit: BoxFit.cover, errorBuilder: _broken) : Image.network(p.url!, fit: BoxFit.cover, errorBuilder: _broken),
-                          ),
+                        ZPhotoTile(
+                          key: ValueKey('photo-${p.localId}'),
+                          tileWidth: 210,
+                          tileHeight: 150,
+                          image: p.bytes != null ? Image.memory(p.bytes!, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: _broken) : Image.network(p.url!, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: _broken),
+                          uploading: p.state == PhotoState.uploading,
+                          failed: p.state == PhotoState.failed,
+                          onRemove: sending ? null : () => _c.removePhoto(p),
+                          removeLabel: s['coRemovePhoto'],
+                          onRetry: () => _c.retryPhoto(p),
+                          retryLabel: s['coRetryPhoto'],
                         ),
+                      if (_c.photos.length < maxPhotos)
+                        ZAddPhotoTile(label: s['coAddPhoto'], tileWidth: 262, tileHeight: 150, onTap: sending ? null : () => _edit(checkoutDetailsRoute)),
                     ]),
                   ),
-                ZSummaryRow(icon: Icons.bolt_outlined, label: s['coRowUrgent'], value: _c.urgent ? s['coUrgentYes'] : s['coUrgentNo'], onChange: sending ? null : () => _edit(checkoutDetailsRoute), changeLabel: s['coChange']),
-                ZSummaryRow(
-                  icon: Icons.shopping_cart_outlined,
-                  label: s['coRowMaterials'],
-                  value: _c.materialsNeeded ? s['coMaterialsYes'] : s['coMaterialsNo'],
-                  onChange: sending ? null : () => _edit(checkoutDetailsRoute),
-                  changeLabel: s['coChange'],
-                ),
-                ZSummaryRow(icon: Icons.payments_outlined, label: s['coRowPrice'], value: priceLabel(s, offer.priceType, offer.priceFromTenge), valueColor: colors.price),
-              ]),
-              CheckoutNote(s['coPriceNote'], error: false),
+                ],
+              ),
+              if (photoProblem != null) CheckoutNote(s[photoProblem]),
+              SizedBox(height: u(30)),
+              _plainCard(
+                context,
+                cardKey: const Key('confirm-cost-card'),
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        SizedBox(width: u(56), child: Icon(Icons.account_balance_wallet_outlined, size: u(46), color: c.icon)),
+                        SizedBox(width: u(22)),
+                        Expanded(child: Text(s['coEstimateCost'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink, height: 1.25))),
+                        InkWell(
+                          key: const Key('confirm-price-info'),
+                          onTap: () => _priceInfo(s['coPriceNote']),
+                          customBorder: const CircleBorder(),
+                          child: Padding(
+                            padding: EdgeInsets.all(u(8)),
+                            child: Icon(Icons.info_outline_rounded, size: u(40), color: c.hint),
+                          ),
+                        ),
+                        SizedBox(width: u(8)),
+                        Text(priceLabel(s, offer.priceType, offer.priceFromTenge), key: const Key('confirm-estimate'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                      ]),
+                      SizedBox(height: u(8)),
+                      Padding(
+                        padding: EdgeInsets.only(left: u(78)),
+                        child: Text(s['coPriceNote'], style: zHomeText(size: u(24), color: c.hint, height: 1.3)),
+                      ),
+                    ]),
+                  ),
+                ],
+              ),
               CheckoutNote(s['coConfirmNote'], error: false),
-              if (error != null) CheckoutNote(error, action: _c.submitState == SubmitState.failed ? s['coRetry'] : null, onAction: _c.submitState == SubmitState.failed ? _confirm : null),
             ],
           ),
         );

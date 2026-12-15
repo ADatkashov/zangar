@@ -9,11 +9,17 @@ import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatPrice,
 
 /// Frame of one checkout step: the header, the 4-step indicator, the scrolling content and the pinned bottom bar.
 class CheckoutStepFrame extends StatelessWidget {
-  const CheckoutStepFrame({super.key, required this.pageKey, required this.step, required this.children, required this.bar, this.scrollController, this.physics});
+  const CheckoutStepFrame({super.key, required this.pageKey, required this.step, required this.children, required this.bar, this.scrollController, this.physics, this.title, this.showStepper = true});
   final Key pageKey;
 
   /// 1 = details, 2 = address, 3 = confirmation (the service step is the screen the user came from).
   final int step;
+
+  /// Header title override; null keeps the shared checkout title.
+  final String? title;
+
+  /// The confirmation step draws no stepper (reference 32) and centers its title.
+  final bool showStepper;
   final List<Widget> children;
   final Widget bar;
   final ScrollController? scrollController;
@@ -34,8 +40,8 @@ class CheckoutStepFrame extends StatelessWidget {
             return SafeArea(
               bottom: false,
               child: Column(children: [
-                ZCheckoutHeader(title: s['coTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                ZCheckoutStepper(labels: [s['coStepService'], s['coStepDetails'], s['coStepAddress'], s['coStepConfirm']], current: step),
+                ZCheckoutHeader(title: title ?? s['coTitle'], backLabel: s['detailsBack'], centerTitle: !showStepper, onBack: () => Navigator.of(context).maybePop()),
+                if (showStepper) ZCheckoutStepper(labels: [s['coStepService'], s['coStepDetails'], s['coStepAddress'], s['coStepConfirm']], current: step),
                 Expanded(
                   child: ListView(
                     controller: scrollController,
