@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/ui/access_denied_screen.dart';
+import 'package:zangar_control/orders/orders_api.dart' show ControlEstimate, ControlEstimateLine;
+import 'package:zangar_control/ui/orders_screen.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 
 import 'catalog_test.dart' show FakeCatalog;
@@ -48,6 +50,56 @@ void main() {
 
   testWidgets('capture disputes', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-disputes-light', _shell(), settle: _go('tab-disputes-support'));
+  });
+
+  testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
+    await captureScreen(
+      t,
+      'ctrl-order-detail-light',
+      OrderDetailScreen(order: FakeOrders.order, api: FakeOrders()),
+    );
+  });
+
+  testWidgets('capture order estimate', skip: !shotsEnabled, (t) async {
+    final api = FakeOrders()
+      ..estimatesData = [
+        ControlEstimate(
+          id: 'e1',
+          kind: 'estimate',
+          title: 'Смеситель и работа',
+          amountTenge: 18000,
+          status: 'approved',
+          createdAt: DateTime(2026, 12, 12, 13),
+          decidedAt: DateTime(2026, 12, 12, 13, 42),
+          lines: [
+            ControlEstimateLine(id: 'l1', kind: 'service', title: 'Демонтаж старого смесителя', qty: 1, unit: 'шт', unitPriceTenge: 3000, lineTotalTenge: 3000),
+            ControlEstimateLine(id: 'l2', kind: 'service', title: 'Установка нового смесителя', qty: 1, unit: 'шт', unitPriceTenge: 7000, lineTotalTenge: 7000),
+            ControlEstimateLine(id: 'l3', kind: 'material', title: 'Смеситель', qty: 1, unit: 'шт', unitPriceTenge: 8000, lineTotalTenge: 8000),
+          ],
+        ),
+        ControlEstimate(
+          id: 'e2',
+          kind: 'extra',
+          title: 'Дополнительные работы',
+          amountTenge: 6000,
+          status: 'approved',
+          createdAt: DateTime(2026, 12, 12, 14),
+          decidedAt: DateTime(2026, 12, 12, 14, 5),
+          lines: [
+            ControlEstimateLine(id: 'l4', kind: 'service', title: 'Замена гибкой подводки (комплект)', qty: 1, unit: 'шт', unitPriceTenge: 4500, lineTotalTenge: 4500),
+            ControlEstimateLine(id: 'l5', kind: 'service', title: 'Герметизация соединений', qty: 1, unit: 'шт', unitPriceTenge: 1500, lineTotalTenge: 1500),
+          ],
+        ),
+      ];
+    await captureScreen(
+      t,
+      'ctrl-order-estimate-light',
+      OrderDetailScreen(order: FakeOrders.order, api: api),
+      settle: (t) async {
+        await t.tap(find.byKey(const Key('tab-estimate')));
+        await t.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('capture access denied', skip: !shotsEnabled, (t) async {

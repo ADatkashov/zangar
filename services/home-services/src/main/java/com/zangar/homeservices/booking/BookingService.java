@@ -945,6 +945,12 @@ public class BookingService {
         return repo.estimates(id);
     }
 
+    /** Control read of a booking's estimates (all tenants); estimate lines carry no consumer identity. */
+    public List<EstimateView> controlEstimates(UUID id) {
+        if (!repo.bookingExists(id)) throw notFound();
+        return repo.estimates(id);
+    }
+
     private ApiException estimateConflict(UUID booking, UUID estimate) {
         return repo.estimateOpen(booking, estimate)
                 ? new ApiException(HttpStatus.CONFLICT, "invalid_state", "The price was already decided or withdrawn")

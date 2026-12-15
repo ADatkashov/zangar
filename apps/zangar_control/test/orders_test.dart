@@ -72,6 +72,11 @@ class FakeOrders implements ControlOrdersApi {
     ControlPhoto(id: 'p1', kind: 'after', sizeBytes: 2048),
   ];
 
+  var estimatesData = <ControlEstimate>[];
+
+  @override
+  Future<List<ControlEstimate>> estimates(String id) async => List.of(estimatesData);
+
   @override
   Future<String> photoViewUrl(String id, String photoId) async {
     viewed.add(photoId);
@@ -128,8 +133,16 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('order-o1')));
       await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const Key('tab-statuses')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-statuses')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('event-1')), findsOneWidget);
       expect(find.textContaining('Создан · Ожидает'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('tab-photos')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-photos')));
+      await t.pumpAndSettle();
       await t.ensureVisible(find.byKey(const Key('evidence-p1')));
       await t.tap(find.byKey(const Key('evidence-p1')));
       await t.pumpAndSettle();

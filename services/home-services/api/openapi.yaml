@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.57.0
+  version: 1.58.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1121,6 +1121,16 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlOrder'}}}}}
         '422': {description: invalid_status}
+  /api/v1/control/booking-requests/{id}/estimates:
+    get:
+      operationId: listControlEstimates
+      summary: Estimates and extra work of a request for Control oversight (role control AND audience zangar-control-api)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {description: booking_not_found}
   /api/v1/control/booking-requests/{id}/events:
     get:
       operationId: listBookingAudit

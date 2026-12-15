@@ -1,6 +1,7 @@
 package com.zangar.homeservices;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -40,6 +41,20 @@ class ControlOrdersApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')]").isNotEmpty())
                 .andExpect(jsonPath("$[?(@.id=='" + b.id() + "')]").isEmpty());
         mvc.perform(get("/api/v1/control/booking-requests?status=bogus").with(BookingApiTest.control())).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test void controlReadsEstimatesAndOthersMayNot() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job j = flow.jobAtArrived(9);
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/start").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/estimates").with(BookingApiTest.as(j.pro(), "pro")).contentType("application/json")
+                .content("{\"kind\":\"estimate\",\"title\":\"Смеситель и работа\",\"amountTenge\":15000}")).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/estimates").with(BookingApiTest.control())).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Смеситель и работа"))
+                .andExpect(jsonPath("$[0].amountTenge").value(15000))
+                .andExpect(jsonPath("$[0].status").value("proposed"));
+        mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/estimates").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/control/booking-requests/" + java.util.UUID.randomUUID() + "/estimates").with(BookingApiTest.control())).andExpect(status().isNotFound());
     }
 
     @Test void onlyControlMayList() throws Exception {

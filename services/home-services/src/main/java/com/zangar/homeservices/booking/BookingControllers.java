@@ -384,6 +384,10 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<AuditEntry> audit(@PathVariable UUID id) { return service.audit(id); }
 
+    @GetMapping("/control/booking-requests/{id}/estimates")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<EstimateView> controlEstimates(@PathVariable UUID id) { return service.controlEstimates(id); }
+
     // ---- estimates and extra work ---------------------------------------------------------------------------------
 
     @GetMapping("/pro/jobs/{id}/estimates")
