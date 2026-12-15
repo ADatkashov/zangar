@@ -628,6 +628,8 @@ void main() {
       }
       await t.tap(find.byKey(const Key('action-complete')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('final-continue')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-confirm')));
       await t.pumpAndSettle();
       expect(api.calls, [
@@ -801,6 +803,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-complete')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('final-continue')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-confirm')));
       await t.pumpAndSettle();
       expect(
@@ -822,6 +826,8 @@ void main() {
       await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 100);
       expect(find.byKey(const Key('propose-price')), findsOneWidget);
       await t.tap(find.byKey(const Key('action-complete')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('final-continue')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-confirm')));
       await t.pumpAndSettle();
