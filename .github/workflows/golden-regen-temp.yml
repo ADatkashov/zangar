@@ -1,0 +1,31 @@
+name: Golden regen (temporary)
+# TEMPORARY: regenerate Linux goldens for the checkout address / order history screens changed
+# by client-design-checkout-pass2 (Windows renders goldens differently; CI is authoritative).
+# Delete this file once the regenerated PNGs are committed.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regen:
+    name: Regenerate goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/zangar_client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Regenerate checkout and orders goldens
+        run: flutter test --update-goldens test/checkout_golden_test.dart test/orders_golden_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens-checkout-pass2
+          path: apps/zangar_client/test/goldens
+          retention-days: 7
