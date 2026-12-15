@@ -81,6 +81,20 @@ void main() {
     });
   });
 
+  testWidgets('capture order payment', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-order-payment-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-orders')(t);
+      await t.tap(find.byKey(const Key('order-o2')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      await t.ensureVisible(find.byKey(const Key('tab-payment')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('tab-payment')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+    });
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });
