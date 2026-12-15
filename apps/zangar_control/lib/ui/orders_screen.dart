@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import '../shell/overview_stats.dart';
 import 'strings.dart';
 
 String orderStatusLabel(Strings s, String status) => s['st_$status'];
@@ -43,6 +44,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
   List<ControlOrder>? _items;
   bool _failed = false;
   String? _filter;
+  bool _problemsOnly = false;
+
+  /// Active list token: a status, null (all), or the client-side 'problems' view.
+  String? get _token => _problemsOnly ? 'problems' : _filter;
 
   @override
   void initState() {
@@ -51,17 +56,54 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _load() async {
-    final f = _filter;
+    final token = _token;
     setState(() {
       _failed = false;
       _items = null;
     });
     try {
-      final r = await widget.api.list(status: f);
-      if (mounted && f == _filter) setState(() => _items = r);
+      // The problems view (slot 038) has no server filter: fetch all, then keep
+      // non-terminal orders whose slot already passed (same rule as the dashboard).
+      final r = await widget.api.list(
+        status: token == 'problems' ? null : token,
+      );
+      final visible = token == 'problems'
+          ? problemOrders(r, DateTime.now())
+          : r;
+      if (mounted && token == _token) setState(() => _items = visible);
     } catch (_) {
-      if (mounted && f == _filter) setState(() => _failed = true);
+      if (mounted && token == _token) setState(() => _failed = true);
     }
+  }
+
+  /// Monitoring summary (slot 036): per-status counts over the fetched list.
+  Widget _summary(Strings s, List<ControlOrder> items) {
+    final z = ZangarColors.of(context);
+    final counts = statusCounts(items);
+    Color colorFor(String status) => switch (orderStatusKind(status)) {
+      ZStatusKind.pending => z.pending.fg,
+      ZStatusKind.confirmed => const Color(0xFF7939E4),
+      ZStatusKind.success => const Color(0xFF2FA46E),
+      ZStatusKind.declined => const Color(0xFF9AA1AD),
+      ZStatusKind.danger => z.danger,
+      ZStatusKind.neutral => z.muted,
+    };
+    return Padding(
+      key: const Key('orders-summary'),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
+      child: Wrap(
+        spacing: ZSpace.xs,
+        runSpacing: ZSpace.xs,
+        children: [
+          for (final entry in counts.entries)
+            Chip(
+              avatar: Icon(Icons.circle, size: 10, color: colorFor(entry.key)),
+              label: Text('${orderStatusLabel(s, entry.key)} · ${entry.value}'),
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -75,32 +117,55 @@ class _OrdersScreenState extends State<OrdersScreen> {
       body: Column(
         children: [
           SizedBox(
-            height: 52,
-            child: ListView(
+            height: 54,
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
                 horizontal: ZSpace.md,
                 vertical: ZSpace.xs,
               ),
-              children: [
-                for (final f in _filters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: ZSpace.xs),
-                    child: ChoiceChip(
-                      key: Key('filter-${f ?? 'all'}'),
-                      label: Text(
-                        f == null ? s['filterAll'] : orderStatusLabel(s, f),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final f in _filters) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: ZSpace.xs),
+                      child: ChoiceChip(
+                        key: Key('filter-${f ?? 'all'}'),
+                        label: Text(
+                          f == null ? s['filterAll'] : orderStatusLabel(s, f),
+                        ),
+                        selected: !_problemsOnly && _filter == f,
+                        onSelected: (_) {
+                          _problemsOnly = false;
+                          _filter = f;
+                          _load();
+                        },
                       ),
-                      selected: _filter == f,
-                      onSelected: (_) {
-                        _filter = f;
-                        _load();
-                      },
                     ),
-                  ),
-              ],
+                    if (f == null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: ZSpace.xs),
+                        child: ChoiceChip(
+                          key: const Key('filter-problems'),
+                          label: Text(s['dashNeedsAttention']),
+                          selected: _problemsOnly,
+                          onSelected: (_) {
+                            _problemsOnly = true;
+                            _load();
+                          },
+                        ),
+                      ),
+                  ],
+                ],
+              ),
             ),
           ),
+          if (items != null &&
+              _filter == null &&
+              !_problemsOnly &&
+              items.isNotEmpty)
+            _summary(s, items),
           Expanded(
             child: _failed
                 ? ZStateView(
