@@ -37,8 +37,8 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | № | Экран | Референс | Route / UI state | Статус | API | Тесты | Ограничения |
 |---|---|---|---|---|---|---|---|
 | 1 | Splash Screen | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | SplashScreen (существ.) | IMPLEMENTED | существующие | — Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED (`design/verification/pro/ref01-splash.jpg`). |
-| 2 | Вход по номеру телефона | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | SignInScreen (существ.) | IMPLEMENTED | существующие | — |  |
-| 3 | Подтверждение шестизначного SMS-кода | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | phone_signin OTP 6 цифр (существ.) | IMPLEMENTED | существующие | — | В референсе 4 цифры — ошибка макета; используется серверная длина 6 (ADR-009). |
+| 2 | Вход по номеру телефона | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | SignInScreen (существ.) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref02-signin-phone.jpg` (capture `pro02` через фейковую IdentitySession; флаг-селектор и кнопка — shared package).
+| 3 | Подтверждение шестизначного SMS-кода | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | phone_signin OTP 6 цифр (существ.) | IMPLEMENTED | существующие | — | В референсе 4 цифры — ошибка макета; используется серверная длина 6 (ADR-009). | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref03-signin-otp.jpg` (capture `pro03` с инжектнутым challenge; 6 цифр по серверу, не 4 как в макете).
 | 4 | Регистрация профиля мастера | — | состояние sign-in (аккаунт создаётся Keycloak) | IMPLEMENTED | существующие | — | Аккаунт создаёт Keycloak при первом входе; отдельного экрана регистрации в Identity нет. |
 | 5 | Ожидание подключения к компании | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | state: not-linked + ожидание (новый) | IMPLEMENTED | 403 not_a_specialist | backend: ProWorkspaceApiTest (коды доступа) |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref05-waiting.jpg` (capture `pro05`).
 | 6 | Мастер успешно подключён к компании | WhatsApp Image 2026-12-12 at 22.22.27.jpeg | state после линка: баннер/дашборд (новый) | IMPLEMENTED | GET /pro/me | — |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref06-linked.jpg` (capture `pro06`, экран успеха после invite-accept; строка «Проверенная компания» отсутствует — нет поля в ProMe).
@@ -60,7 +60,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 22 | Подтверждение назначения | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | диалог подтверждения accept (новый) | IMPLEMENTED | — | — |  |
 | 23 | Отказ от назначения | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | полноэкранный `_DeclineScreen` (волна 8) | IMPLEMENTED | `POST /pro/jobs/{id}/decline` + `ProDeclineRequest` (API 1.57.0) | backend: `LifecycleApiTest.proDeclineWithReasonStoresDetailOnTheEvent`; flutter: decline flow widget test | Визуально: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref23-decline.jpg` (capture `pro23`, два круга сравнения; счётчик комментария 0/240 вместо мока 0/500 — лимит audit-event detail ≤300 в БД) |
 | 24 | Детали активного заказа | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | JobScreen (существ.) | IMPLEMENTED | существующие | — | Rebuilt top part to the reference (2026-12-14): order-number header card with status pill, service tile, date/time fact, separate address card (map), client card with masked name + B2 call button, description and materials cards. Earlier committed screenshots predate this rebuild; DESIGN_VERIFIED pending a healthy capture run. Pixel audit 2026-12-14: DESIGN_LOCAL_VERIFIED top part (`design/verification/pro/ref24-job.jpg`). |
-| 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  |
+| 25 | Отменённый заказ | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | JobScreen cancelled (новый; статус в списке) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref25-cancelled.jpg` (capture `pro25`).
 | 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IMPLEMENTED | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref26-map.jpg` (capture `pro26`; принята компоновка ref 26 как first-variant, ref 27 остался вариантом).
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | JobMapScreen: карта + маршрут SDK + чип расстояния + карточка заказа + «Начать маршрут» | IMPLEMENTED (DESIGN_LOCAL_VERIFIED) | device GPS + KUNDE Maps routing | workspace_test | Кнопка «слои» не воспроизведена (в SDK нет слоёв); маркер назначения — нативный круг SDK, а не пин-дом. См. design/verification/VISUAL_MATRIX.md |
 | 28 | Подтверждение выезда | WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg | диалог подтверждения depart (новый) | IMPLEMENTED | — | — |  |
@@ -72,46 +72,46 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 34 | Информация о клиенте и связь с ним | WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg | карточка клиента в JobScreen (новый, без телефона/имени) | IMPLEMENTED | POST /pro/jobs/{id}/call (API 1.50.0) | backend: ProWorkspaceApiTest.proCanRequestCallForOwnJobOnly | Телефон по-прежнему не экспонируется Pro (доменное правило); вместо номера — маскированное имя (B2) и call-through сессия `POST /pro/jobs/{id}/call` (mock на DEV). Кнопка чата из референса не построена: чат-контракта consumer↔Pro нет, треды — consumer↔Control. |
 | 35 | Возникла проблема при выполнении заказа | WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg | sheet проблемы POST /pro/jobs/{id}/problem (новый) | IMPLEMENTED | POST /pro/jobs/{id}/problem | backend: ProWorkspaceApiTest |  |
 | 36 | Запрос переноса даты и времени | WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg | sheet запроса переноса (новый) | IMPLEMENTED | POST /pro/jobs/{id}/reschedule-request | backend: ProWorkspaceApiTest |  |
-| 37 | Результат рассмотрения запроса на перенос | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | детали обращения поддержки (новый) | IMPLEMENTED | GET /pro/support-requests/{id} + сообщения | — |  |
+| 37 | Результат рассмотрения запроса на перенос | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | детали обращения поддержки (новый) | IMPLEMENTED | GET /pro/support-requests/{id} + сообщения | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref37-reschedule-result.jpg` (capture `pro37`; отдельного экрана результата нет — решение приходит тредом поддержки, структурированного контракта нет).
 | 38 | Создание сметы | WhatsApp Image 2026-12-12 at 22.22.34 (3).jpeg | EstimateEditor screen (новый) | IMPLEMENTED | POST /pro/jobs/{id}/estimates (lines) | backend: EstimateApiTest + ProWorkspaceApiTest (lines) |  |
 | 39 | Добавление позиции в смету | WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg | строка редактора сметы (новый) | IMPLEMENTED | — | — |  |
 | 40 | Редактирование позиции сметы | WhatsApp Image 2026-12-12 at 22.22.35.jpeg | редактирование строки (новый) | IMPLEMENTED | — | — |  |
-| 41 | Предварительный просмотр сметы | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | preview сметы в редакторе (новый) | IMPLEMENTED | — | — |  |
+| 41 | Предварительный просмотр сметы | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | preview сметы в редакторе (новый) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; превью живёт внутри редактора, отдельного экрана нет).
 | 42 | Отправка сметы клиенту | WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg | отправка из редактора (новый) | IMPLEMENTED | — | — |  |
 | 43 | Ожидание согласования сметы | WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg | бейдж proposed в JobScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 44 | Смета согласована | WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg | бейдж approved (существ.) | IMPLEMENTED | существующие | — |  |
 | 45 | Смета отклонена — редактирование | WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg | новая смета после rejected (новый явный CTA) | IMPLEMENTED | — | — | Отклонённая смета финальна (доменное правило); мастер создаёт новую смету — существующий owner-сценарий. |
-| 46 | Фото до начала работ | WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg | PhotosSection before (существ.) | IMPLEMENTED | существующие | — |  |
+| 46 | Фото до начала работ | WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg | PhotosSection before (существ.) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref46-photo-before.jpg` (capture `pro46`; inline-секция вместо отдельного экрана).
 | 47 | Камера — фотографирование результата | WhatsApp Image 2026-12-12 at 22.22.36.jpeg | image_picker camera (существ.) | IMPLEMENTED | существующие | — | Камера — системный picker, не кастомная камера макета. |
 | 48 | Выбор фотографий из галереи | WhatsApp Image 2026-12-12 at 22.22.36 (1).jpeg | image_picker gallery (существ.) | IMPLEMENTED | существующие | — |  |
-| 49 | Предварительный просмотр фотографии | WhatsApp Image 2026-12-12 at 22.22.36 (2).jpeg | preview фото (существ.) | IMPLEMENTED | существующие | — |  |
-| 50 | Загрузка фотографий | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | прогресс загрузки (существ.) | IMPLEMENTED | существующие | — |  |
-| 51 | Ошибка загрузки фотографии | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | ошибка+retry фото (существ.) | IMPLEMENTED | существующие | — |  |
-| 52 | Фото после выполнения работ | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | PhotosSection after (существ.) | IMPLEMENTED | существующие | — |  |
+| 49 | Предварительный просмотр фотографии | WhatsApp Image 2026-12-12 at 22.22.36 (2).jpeg | preview фото (существ.) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref49-photo-preview.jpg` (capture `pro49` с фейковым picker; диалог подтверждения вместо полноэкранного превью).
+| 50 | Загрузка фотографий | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | прогресс загрузки (существ.) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref50-photo-upload.jpg` (capture `pro50` с gated uploader; inline-прогресс вместо экрана загрузки).
+| 51 | Ошибка загрузки фотографии | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | ошибка+retry фото (существ.) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref51-photo-error.jpg` (capture `pro51` с падающим uploader; inline retry вместо модалки).
+| 52 | Фото после выполнения работ | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | PhotosSection after (существ.) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref52-photo-after.jpg` (capture `pro52`; inline-секция вместо отдельного экрана).
 | 53 | Итоговый отчёт о выполненной работе | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | итоговая сводка перед complete (новый) | IMPLEMENTED | — | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref53-final-report.jpg` (capture `pro53`, полноэкранный отчёт; комментария мастера нет в контракте complete, пилюля показывает реальный статус).
 | 54 | Подтверждение завершения заказа | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | диалог подтверждения complete (новый) | IMPLEMENTED | — | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref54-complete-confirm.jpg` (capture `pro54`; строки длительности нет — нет таймстампов в ProJob).
 | 55 | Заказ успешно завершён | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | экран успеха после complete (новый) | IMPLEMENTED | — | — |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref55-completed.jpg` (capture `pro55`; медальон с лучами, пилюля «Завершён», иконки на кнопках).
 | 56 | Календарь заказов | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | Tab Расписание: месяц (новый) | IMPLEMENTED | — | — | Коллажи #056/#057 — не отдельные экраны. |
 | 57 | Расписание на день | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | Tab Расписание: день (новый) | IMPLEMENTED | — | — |  |
 | 58 | Расписание на неделю | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | Tab Расписание: неделя (новый) | IMPLEMENTED | — | — |  |
-| 59 | Мой рабочий график | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | экран графика компании read-only (новый) | IMPLEMENTED | — | — |  |
-| 60 | Управление доступностью | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | экран доступности (новый, API готов) | IMPLEMENTED | — | — | Рабочие дни/интервалы задаёт компания (Business); мастер меняет только свою доступность. |
-| 61 | Отзывы клиентов | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | ReviewsScreen (новый) | IMPLEMENTED | GET /pro/reviews | backend: ProWorkspaceApiTest |  |
+| 59 | Мой рабочий график | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | экран графика компании read-only (новый) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref59-schedule.jpg` (capture `pro59`; перерывов/недоступных блоков нет в контракте графика компании).
+| 60 | Управление доступностью | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | экран доступности (новый, API готов) | IMPLEMENTED | — | — | Рабочие дни/интервалы задаёт компания (Business); мастер меняет только свою доступность. | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref60-availability-form.jpg` (capture `pro60`; полная форма доступности — вариант ref 12, контракт только boolean).
+| 61 | Отзывы клиентов | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | ReviewsScreen (новый) | IMPLEMENTED | GET /pro/reviews | backend: ProWorkspaceApiTest |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref61-reviews.jpg` (capture `pro61`; имён/фото авторов нет по приватности, per-star счётчиков нет в контракте).
 | 62 | Детали отзыва | WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg | детали отзыва (новый) | IMPLEMENTED | — | — |  |
 | 63 | Рейтинг мастера | WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg | блок рейтинга в профиле/me (новый) | IMPLEMENTED | GET /pro/me (published rating) | — | #063 — повреждённый дубль, пропущен. |
-| 64 | Список споров по моим заказам | WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg | DisputesScreen (новый) | IMPLEMENTED | GET /pro/disputes | backend: ProWorkspaceApiTest |  |
+| 64 | Список споров по моим заказам | WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg | DisputesScreen (новый) | IMPLEMENTED | GET /pro/disputes | backend: ProWorkspaceApiTest |  | Волна 12: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref64-disputes.jpg` (capture `pro64`; карточка приведена к референсу).
 | 65 | Детали спора | WhatsApp Image 2026-12-12 at 22.22.40.jpeg | детали спора+сообщения (новый) | IMPLEMENTED | GET|POST /pro/disputes/{id}/messages | — | V22 проектировал тред consumer↔Control; по плану владельца Pro — участник треда, решение остаётся за Control (V24). |
 | 66 | Профиль мастера | WhatsApp Image 2026-12-12 at 22.22.40 (5).jpeg | Tab Профиль (расширение существ.) | IMPLEMENTED | — | — | Перестроен по ref 66 в #374 (`da47577e`): emerald-банд с идентичностью, группы строк, pill «Подтверждена» (реальный `verified` из API 1.52.0), «Расписание» с живым «Сегодня: N заказ(а)», язык/тема — bottom-sheet; локальный harness-скриншот с фейк-данными совпал с референсом сверху донизу — DESIGN_VERIFIED ждёт здорового GH capture. |
 | 67 | Редактирование личных данных | WhatsApp Image 2026-12-12 at 22.22.41 (2).jpeg | экран личных данных read-only (новый) | IMPLEMENTED | — | — | Имя специалиста ведёт компания (Business/Control); Pro не редактирует линку и компанию. | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref67-my-data.jpg` (read-only по контракту: полей фамилии/телефона/email/фото в ProMe нет).
 | 68 | Информация о компании | WhatsApp Image 2026-12-12 at 22.22.41 (4).jpeg | экран компании из /pro/me (новый) | IMPLEMENTED | GET /pro/me | — |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref68-company.jpg` (реквизиты/контакты компании отсутствуют в ProMe — показано только имя).
 | 69 | Моя специализация | WhatsApp Image 2026-12-12 at 22.22.41 (3).jpeg | экран специализации read-only (новый) | IMPLEMENTED | — | — | В модели специалиста нет специализаций/навыков: экран read-only из данных компании, не выдумываем. | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref69-specialization.jpg` (experienceYears добавлен в API 1.57.0; категорий/навыков в контракте нет).
-| 70 | Настройки приложения | WhatsApp Image 2026-12-12 at 22.22.42.jpeg | секция настроек профиля (существ. частично) | IMPLEMENTED | — | — |  |
-| 71 | Выбор языка | WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg | выбор языка (существ. сегменты) | IMPLEMENTED | существующие | — |  |
-| 72 | Выбор темы | WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg | выбор темы (существ. сегменты) | IMPLEMENTED | существующие | — |  |
+| 70 | Настройки приложения | WhatsApp Image 2026-12-12 at 22.22.42.jpeg | секция настроек профиля (существ. частично) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `ref71-language.jpg`/`ref72-theme.jpg` (отдельного экрана настроек нет; тумблеры ref 70 без контракта — не фейкуются).
+| 71 | Выбор языка | WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg | выбор языка (существ. сегменты) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref71-language.jpg` (capture `pro71`; bottom sheet вместо полноэкранного выбора).
+| 72 | Выбор темы | WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg | выбор темы (существ. сегменты) | IMPLEMENTED | существующие | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref72-theme.jpg` (capture `pro72`; bottom sheet вместо полноэкранного выбора).
 | 73 | Безопасность аккаунта | WhatsApp Image 2026-12-12 at 22.22.41.jpeg | экран безопасности (новый) | IMPLEMENTED | — | — | Пароли/2FA — Keycloak; приложение не хранит пароль. | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref73-security.jpg` (смена пароля/2FA/биометрия/сессии отсутствуют в контракте — не фейкуются).
-| 74 | Управление Passkey | WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg | экран Passkey (новый) | IMPLEMENTED | — | — | Passkey — возможности zangar_identity/Keycloak; экран не имитирует ключи при отсутствии API. |
-| 75 | Активные устройства | WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg | экран активных устройств (новый) | IMPLEMENTED | — | — | Список устройств — только если SDK даст сессии; иначе честное состояние текущей сессии. |
-| 76 | Помощь и поддержка | WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg | экран помощи (новый) | IMPLEMENTED | — | — |  |
+| 74 | Управление Passkey | WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg | экран Passkey (новый) | IMPLEMENTED | — | — | Passkey — возможности zangar_identity/Keycloak; экран не имитирует ключи при отсутствии API. | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref74-passkey.jpg` (capture `pro74`; реестра ключей нет в SDK — честный hero+info, без фейкового списка).
+| 75 | Активные устройства | WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg | экран активных устройств (новый) | IMPLEMENTED | — | — | Список устройств — только если SDK даст сессии; иначе честное состояние текущей сессии. | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref75-devices.jpg` (capture `pro75`; только текущая сессия, списка устройств нет в SDK).
+| 76 | Помощь и поддержка | WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg | экран помощи (новый) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref76-help.jpg` (capture `pro76help`; hero, FAQ с иконками, CTA в поддержку; строки справочного центра нет — нет URL-конфига).
 | 77 | Создание обращения | WhatsApp Image 2026-12-12 at 22.22.42 (5).jpeg | создание обращения (новый) | IMPLEMENTED | PUT /pro/support-requests/{id} | backend: ProWorkspaceApiTest |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref77-support-create.jpg` (темы и вложений нет в контракте создания Pro).
 | 78 | Мои обращения | WhatsApp Image 2026-12-12 at 22.22.43.jpeg | список обращений (новый) | IMPLEMENTED | GET /pro/support-requests | — |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref78-support-list.jpg` (статусы контракта open/answered; человеческих номеров обращений нет).
 | 79 | Детали обращения | WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg | детали обращения+сообщения (новый) | IMPLEMENTED | GET /pro/support-requests/{id}/messages | — |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref79-support-detail.jpg`.
@@ -131,8 +131,8 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 |---|---|---|---|
 | 5 | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | #001 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref05-waiting.jpg` (capture `pro05`).
 | 6 | WhatsApp Image 2026-12-12 at 22.22.27.jpeg | #002 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref06-linked.jpg` (capture `pro06`, экран успеха после invite-accept; строка «Проверенная компания» отсутствует — нет поля в ProMe).
-| 2 | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | #003 |  |
-| 3 | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | #004 |  |
+| 2 | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | #003 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref02-signin-phone.jpg` (capture `pro02` через фейковую IdentitySession; флаг-селектор и кнопка — shared package).
+| 3 | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | #004 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref03-signin-otp.jpg` (capture `pro03` с инжектнутым challenge; 6 цифр по серверу, не 4 как в макете).
 | 1 | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | #005 |  |
 | 7 | WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg | #006 |  |
 | 9 | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | #007 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref09-deactivated.jpg` (capture `pro09`).
@@ -149,7 +149,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 16 | WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg | #018 |  |
 | 17 | WhatsApp Image 2026-12-12 at 22.22.31.jpeg | #019 |  |
 | 19 | WhatsApp Image 2026-12-12 at 22.22.31 (1).jpeg | #020 |  |
-| 25 | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | #021 |  |
+| 25 | WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg | #021 |  | Волна 12: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref25-cancelled.jpg` (capture `pro25`).
 | 23 | WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg | #022 |  |
 | 22 | WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg | #023 |  |
 | 24 | WhatsApp Image 2026-12-12 at 22.22.32.jpeg | #024 |  |
@@ -164,56 +164,56 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 29 | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | #033 |  |
 | 31 | WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg | #034 |  |
 | 36 | WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg | #035 |  |
-| 37 | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | #036 |  |
+| 37 | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | #036 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref37-reschedule-result.jpg` (capture `pro37`; отдельного экрана результата нет — решение приходит тредом поддержки, структурированного контракта нет).
 | 35 | WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg | #037 |  |
 | 39 | WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg | #038 |  |
 | 38 | WhatsApp Image 2026-12-12 at 22.22.34 (3).jpeg | #039 |  |
 | 43 | WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg | #040 |  |
 | 40 | WhatsApp Image 2026-12-12 at 22.22.35.jpeg | #041 |  |
 | 42 | WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg | #042 |  |
-| 41 | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | #043 |  |
+| 41 | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | #043 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; превью живёт внутри редактора, отдельного экрана нет).
 | 45 | WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg | #044 |  |
 | 44 | WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg | #045 |  |
 | 47 | WhatsApp Image 2026-12-12 at 22.22.36.jpeg | #046 |  |
 | 48 | WhatsApp Image 2026-12-12 at 22.22.36 (1).jpeg | #047 |  |
-| 49 | WhatsApp Image 2026-12-12 at 22.22.36 (2).jpeg | #048 |  |
-| 51 | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | #049 |  |
-| 46 | WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg | #050 |  |
-| 50 | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | #051 |  |
+| 49 | WhatsApp Image 2026-12-12 at 22.22.36 (2).jpeg | #048 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref49-photo-preview.jpg` (capture `pro49` с фейковым picker; диалог подтверждения вместо полноэкранного превью).
+| 51 | WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg | #049 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref51-photo-error.jpg` (capture `pro51` с падающим uploader; inline retry вместо модалки).
+| 46 | WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg | #050 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref46-photo-before.jpg` (capture `pro46`; inline-секция вместо отдельного экрана).
+| 50 | WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg | #051 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref50-photo-upload.jpg` (capture `pro50` с gated uploader; inline-прогресс вместо экрана загрузки).
 | 53 | WhatsApp Image 2026-12-12 at 22.22.37.jpeg | #052 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref53-final-report.jpg` (capture `pro53`, полноэкранный отчёт; комментария мастера нет в контракте complete, пилюля показывает реальный статус).
 | 55 | WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg | #053 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref55-completed.jpg` (capture `pro55`; медальон с лучами, пилюля «Завершён», иконки на кнопках).
 | 54 | WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg | #054 |  | Волна 11: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref54-complete-confirm.jpg` (capture `pro54`; строки длительности нет — нет таймстампов в ProJob).
-| 52 | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | #055 |  |
+| 52 | WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg | #055 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref52-photo-after.jpg` (capture `pro52`; inline-секция вместо отдельного экрана).
 | 56–60 | WhatsApp Image 2026-12-12 at 22.22.38.jpeg | #056 | коллаж расписания с лентой дат |
 | 56–60 | WhatsApp Image 2026-12-12 at 22.22.38 (1).jpeg | #057 | коллаж расписания с сеткой месяца и часовым поясом |
-| 60 | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | #058 |  |
+| 60 | WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg | #058 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref60-availability-form.jpg` (capture `pro60`; полная форма доступности — вариант ref 12, контракт только boolean).
 | 56 | WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg | #059 |  |
 | 57 | WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg | #060 |  |
 | 58 | WhatsApp Image 2026-12-12 at 22.22.39.jpeg | #061 |  |
-| 59 | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | #062 |  |
+| 59 | WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg | #062 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref59-schedule.jpg` (capture `pro59`; перерывов/недоступных блоков нет в контракте графика компании).
 | 16–20? | WhatsApp Image 2026-12-12 at 22.22.39 (2).jpeg | #063 | список заказов с искажённым текстом, точный вариант не определён |
 | 62 | WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg | #064 |  |
 | 65 | WhatsApp Image 2026-12-12 at 22.22.40.jpeg | #065 |  |
 | 63 | WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg | #066 |  |
-| 64 | WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg | #067 |  |
-| 61 | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | #068 |  |
-| 70 | WhatsApp Image 2026-12-12 at 22.22.40 (4).jpeg | #069 | вариант настроек уведомлений (часть №70) |
+| 64 | WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg | #067 |  | Волна 12: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref64-disputes.jpg` (capture `pro64`; карточка приведена к референсу).
+| 61 | WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg | #068 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref61-reviews.jpg` (capture `pro61`; имён/фото авторов нет по приватности, per-star счётчиков нет в контракте).
+| 70 | WhatsApp Image 2026-12-12 at 22.22.40 (4).jpeg | #069 | вариант настроек уведомлений (часть №70) | Волна 12: DESIGN_IN_PROGRESS, evidence `ref71-language.jpg`/`ref72-theme.jpg` (отдельного экрана настроек нет; тумблеры ref 70 без контракта — не фейкуются).
 | 66 | WhatsApp Image 2026-12-12 at 22.22.40 (5).jpeg | #070 |  |
 | 73 | WhatsApp Image 2026-12-12 at 22.22.41.jpeg | #071 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref73-security.jpg` (смена пароля/2FA/биометрия/сессии отсутствуют в контракте — не фейкуются).
-| 76 | WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg | #072 |  |
+| 76 | WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg | #072 |  | Волна 12: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref76-help.jpg` (capture `pro76help`; hero, FAQ с иконками, CTA в поддержку; строки справочного центра нет — нет URL-конфига).
 | 67 | WhatsApp Image 2026-12-12 at 22.22.41 (2).jpeg | #073 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref67-my-data.jpg` (read-only по контракту: полей фамилии/телефона/email/фото в ProMe нет).
 | 69 | WhatsApp Image 2026-12-12 at 22.22.41 (3).jpeg | #074 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref69-specialization.jpg` (experienceYears добавлен в API 1.57.0; категорий/навыков в контракте нет).
 | 68 | WhatsApp Image 2026-12-12 at 22.22.41 (4).jpeg | #075 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref68-company.jpg` (реквизиты/контакты компании отсутствуют в ProMe — показано только имя).
-| 70 | WhatsApp Image 2026-12-12 at 22.22.42.jpeg | #076 |  |
-| 71 | WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg | #077 |  |
-| 71 | WhatsApp Image 2026-12-12 at 22.22.42 (2).jpeg | #078 | вариант выбора языка |
-| 72 | WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg | #079 |  |
-| 74 | WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg | #080 |  |
+| 70 | WhatsApp Image 2026-12-12 at 22.22.42.jpeg | #076 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `ref71-language.jpg`/`ref72-theme.jpg` (отдельного экрана настроек нет; тумблеры ref 70 без контракта — не фейкуются).
+| 71 | WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg | #077 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref71-language.jpg` (capture `pro71`; bottom sheet вместо полноэкранного выбора).
+| 71 | WhatsApp Image 2026-12-12 at 22.22.42 (2).jpeg | #078 | вариант выбора языка | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref71-language.jpg` (capture `pro71`; bottom sheet вместо полноэкранного выбора).
+| 72 | WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg | #079 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref72-theme.jpg` (capture `pro72`; bottom sheet вместо полноэкранного выбора).
+| 74 | WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg | #080 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref74-passkey.jpg` (capture `pro74`; реестра ключей нет в SDK — честный hero+info, без фейкового списка).
 | 77 | WhatsApp Image 2026-12-12 at 22.22.42 (5).jpeg | #081 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref77-support-create.jpg` (темы и вложений нет в контракте создания Pro).
 | 78 | WhatsApp Image 2026-12-12 at 22.22.43.jpeg | #082 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref78-support-list.jpg` (статусы контракта open/answered; человеческих номеров обращений нет).
-| 75 | WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg | #083 |  |
-| 72 | WhatsApp Image 2026-12-12 at 22.22.43 (2).jpeg | #084 | вариант выбора темы |
-| 74 | WhatsApp Image 2026-12-12 at 22.22.43 (3).jpeg | #085 | вариант Passkey |
+| 75 | WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg | #083 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref75-devices.jpg` (capture `pro75`; только текущая сессия, списка устройств нет в SDK).
+| 72 | WhatsApp Image 2026-12-12 at 22.22.43 (2).jpeg | #084 | вариант выбора темы | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref72-theme.jpg` (capture `pro72`; bottom sheet вместо полноэкранного выбора).
+| 74 | WhatsApp Image 2026-12-12 at 22.22.43 (3).jpeg | #085 | вариант Passkey | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref74-passkey.jpg` (capture `pro74`; реестра ключей нет в SDK — честный hero+info, без фейкового списка).
 | 79 | WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg | #086 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref79-support-detail.jpg`.
 | 80 | WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg | #087 |  | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref80-logout.jpg` (bottom sheet как на референсе).
 | 85 | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | #088 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref85-empty-reviews.jpg`.
