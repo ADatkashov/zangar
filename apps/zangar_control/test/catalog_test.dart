@@ -119,6 +119,12 @@ void main() {
     expect(cat.calls.last, 'save:new:Окна:true');
     expect(find.byKey(const Key('category-c2')), findsOneWidget);
 
+    // Cities availability (slot 059): dictionary city with live counts.
+    await t.tap(find.byKey(const Key('cat-seg-cities')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('cat-city-almaty')), findsOneWidget);
+    expect(find.textContaining('Партнёров: 1'), findsOneWidget);
+
     await t.tap(find.byKey(const Key('tab-more')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('tab-clients')));
