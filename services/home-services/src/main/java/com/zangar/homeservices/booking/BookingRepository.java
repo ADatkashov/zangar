@@ -1242,6 +1242,28 @@ class BookingRepository {
         return jdbc.sql(DISPUTE_SELECT + "WHERE status = 'open' ORDER BY created_at, id LIMIT 200").query(BookingRepository::disputeRow).list();
     }
 
+    /** Control's dispute queue: every status, newest first, with order context (no consumer identity). */
+    List<ControlDisputeView> controlDisputes() {
+        return jdbc.sql("""
+                SELECT d.id, d.booking_id, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at,
+                       b.order_number, o.title, p.name, sp.name, b.price_type, b.price_from, b.currency, b.slot_start,
+                       (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'completed' ORDER BY ev.id DESC LIMIT 1)
+                FROM dispute d
+                JOIN booking_request b ON b.id = d.booking_id
+                JOIN service_offer o ON o.id = b.offer_id
+                JOIN partner p ON p.id = b.partner_id
+                LEFT JOIN specialist sp ON sp.id = b.specialist_id
+                ORDER BY d.created_at DESC, d.id DESC LIMIT 200""")
+                .query((rs, n) -> new ControlDisputeView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+                        iso(rs.getObject(7, OffsetDateTime.class)),
+                        rs.getObject(8, OffsetDateTime.class) == null ? null : iso(rs.getObject(8, OffsetDateTime.class)),
+                        rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12),
+                        rs.getString(13), rs.getObject(14, Integer.class), rs.getString(15),
+                        iso(rs.getObject(16, OffsetDateTime.class)),
+                        rs.getObject(17, OffsetDateTime.class) == null ? null : iso(rs.getObject(17, OffsetDateTime.class)))).list();
+    }
+
     Optional<DisputeView> dispute(UUID id) {
         return jdbc.sql(DISPUTE_SELECT + "WHERE id = :id").param("id", id).query(BookingRepository::disputeRow).optional();
     }

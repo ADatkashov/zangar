@@ -1,5 +1,5 @@
-/// Mirrors the Home Services `DisputeView` as returned to Control. The app never decides a status: only the server does.
-enum DisputeStatus { open, resolved, rejected }
+/// Mirrors the Home Services dispute views as returned to Control. The app never decides a status: only the server does.
+enum DisputeStatus { open, resolved, rejected, cancelled }
 
 enum DisputeOutcome { resolved, rejected }
 
@@ -12,6 +12,16 @@ class Dispute {
     required this.status,
     this.resolution,
     required this.createdAt,
+    this.resolvedAt,
+    this.orderNumber = '',
+    this.serviceTitle = '',
+    this.partnerName = '',
+    this.specialistName,
+    this.priceType,
+    this.priceFrom,
+    this.currency,
+    this.slot,
+    this.completedAt,
   });
 
   final String id;
@@ -23,8 +33,48 @@ class Dispute {
   final DisputeStatus status;
   final String? resolution;
   final DateTime createdAt;
+  final DateTime? resolvedAt;
+
+  /// Order context from the Control queue projection; empty on older servers.
+  /// No consumer identity is ever part of this contract.
+  final String orderNumber;
+  final String serviceTitle;
+  final String partnerName;
+  final String? specialistName;
+  final String? priceType;
+  final int? priceFrom;
+  final String? currency;
+  final DateTime? slot;
+  final DateTime? completedAt;
 
   bool get isOpen => status == DisputeStatus.open;
+}
+
+/// One message in a dispute thread (consumer / pro / control authors).
+class ThreadMessage {
+  const ThreadMessage({
+    required this.id,
+    required this.authorRole,
+    required this.body,
+    required this.createdAt,
+    this.photos = const [],
+  });
+  final String id;
+  final String authorRole;
+  final String body;
+  final DateTime createdAt;
+  final List<ThreadPhoto> photos;
+}
+
+class ThreadPhoto {
+  const ThreadPhoto({
+    required this.id,
+    required this.contentType,
+    required this.sizeBytes,
+  });
+  final String id;
+  final String contentType;
+  final int sizeBytes;
 }
 
 class ControlApiException implements Exception {
