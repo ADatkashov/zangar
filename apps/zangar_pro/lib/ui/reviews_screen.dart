@@ -3,6 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'job_screen.dart';
+import 'jobs_screen.dart' show statusLabel;
+import 'pro_chrome.dart';
 import 'strings.dart';
 
 Widget starsRow(int rating) => Row(
@@ -190,10 +193,37 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     );
   }
 
+  /// Ref 62: opens the reviewed job (loaded fresh from the server list by booking id).
+  Future<void> _openJob(String bookingId) async {
+    final s = Strings.of(context);
+    try {
+      final jobs = await widget.api.list();
+      final job = jobs.where((j) => j.id == bookingId).firstOrNull;
+      if (!mounted) return;
+      if (job == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(s['loadFailedBody'])));
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => JobScreen(job: job, api: widget.api),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(s['loadFailedBody'])));
+    }
+  }
+
   void _open(ProReview r) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
@@ -201,18 +231,135 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           body: ListView(
             padding: const EdgeInsets.all(ZSpace.md),
             children: [
+              // Ref 62 order card: icon tile, order number + service, completed pill, chevron to the job.
+              ZCard(
+                child: InkWell(
+                  key: const Key('review-order-card'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _openJob(r.bookingId),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final tile = Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: ProPalette.tile(dark),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.build_outlined,
+                            color: z.primary,
+                            size: 24,
+                          ),
+                        );
+                        final title = Text(
+                          r.orderNumber == null
+                              ? r.serviceTitle
+                              : s['orderNumberTitle'].replaceAll(
+                                  '{n}',
+                                  r.orderNumber!,
+                                ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        );
+                        final subtitle = r.orderNumber == null
+                            ? null
+                            : Text(
+                                r.serviceTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.bodyMedium?.copyWith(color: z.muted),
+                              );
+                        final pill = ProStatusPill(
+                          status: JobStatus.completed,
+                          label: statusLabel(s, JobStatus.completed),
+                        );
+                        final chevron = Icon(
+                          Icons.chevron_right,
+                          color: z.muted,
+                          size: 24,
+                        );
+                        // Narrow phones (the ref canvas is 369dp): the pill drops to the
+                        // subtitle line so the order number never truncates mid-word.
+                        if (constraints.maxWidth < 380) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  tile,
+                                  const SizedBox(width: 12),
+                                  Expanded(child: title),
+                                  chevron,
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child:
+                                        subtitle ??
+                                        const SizedBox.shrink(),
+                                  ),
+                                  pill,
+                                ],
+                              ),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            tile,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [title, ?subtitle],
+                              ),
+                            ),
+                            pill,
+                            const SizedBox(width: 4),
+                            chevron,
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: ZSpace.md),
               ZCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
                         starsRow(r.rating),
-                        Text('${r.rating},0', style: t.titleLarge),
+                        const Spacer(),
+                        Text(
+                          '${r.rating}${s.lang == 'en' ? '.0' : ',0'}',
+                          style: const TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: ZSpace.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            formatWhen(s.lang, r.createdAt),
+                            style: t.bodySmall?.copyWith(color: z.muted),
+                          ),
+                        ),
                         ZStatusBadge(
                           kind: r.published
                               ? ZStatusKind.success
@@ -222,14 +369,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                               : s['notPublished'],
                         ),
                       ],
-                    ),
-                    Text(
-                      '${r.serviceTitle}${r.orderNumber == null ? '' : ' · № ${r.orderNumber}'}',
-                      style: t.bodyMedium?.copyWith(color: z.muted),
-                    ),
-                    Text(
-                      formatWhen(s.lang, r.createdAt),
-                      style: t.bodySmall?.copyWith(color: z.muted),
                     ),
                     if (r.comment != null && r.comment!.trim().isNotEmpty) ...[
                       const SizedBox(height: ZSpace.sm),
@@ -267,6 +406,18 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(height: ZSpace.md),
+              FilledButton(
+                key: const Key('review-to-job'),
+                onPressed: () => _openJob(r.bookingId),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(s['toJob']),
               ),
             ],
           ),

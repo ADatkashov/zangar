@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'pro_chrome.dart';
 import 'strings.dart';
 import 'thread_view.dart';
 
@@ -154,6 +155,120 @@ class _DisputesScreenState extends State<DisputesScreen> {
     );
   }
 
+  /// Ref 65 review-status stepper, derived from the server status only (no invented timestamps):
+  /// created is always done, review is current while open, all steps done once decided.
+  Widget _disputeStatusSteps(
+    Strings s,
+    TextTheme t,
+    ZangarColors z,
+    ProDispute d,
+  ) {
+    final decided = d.status != 'open';
+    Widget marker(int state) {
+      if (state == 0) {
+        return Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle),
+          child: const Icon(Icons.check, color: Colors.white, size: 16),
+        );
+      }
+      return Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: state == 1 ? z.primary : z.outline,
+            width: 2,
+          ),
+        ),
+        child: Center(
+          child: Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: state == 1 ? z.primary : z.outline,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget step(String title, String? sub, int state, bool last) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          children: [
+            marker(state),
+            if (!last)
+              Container(
+                width: 2,
+                height: 18,
+                color: state == 0 ? z.primary : z.outline,
+              ),
+          ],
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: t.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: state == 2 ? z.muted : z.ink,
+                ),
+              ),
+              if (sub != null)
+                Text(sub, style: t.bodySmall?.copyWith(color: z.muted)),
+              if (!last) const SizedBox(height: 4),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          s['disputeStatusTitle'],
+          style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: ZSpace.xs),
+        ZCard(
+          child: Column(
+            children: [
+              step(
+                s['disputeStepCreated'],
+                formatWhen(s.lang, d.createdAt),
+                0,
+                false,
+              ),
+              step(
+                s['disputeStepReview'],
+                decided ? null : s['disputeDecidedByControl'],
+                decided ? 0 : 1,
+                false,
+              ),
+              step(
+                s['disputeStepDecision'],
+                d.resolution != null && d.resolution!.trim().isNotEmpty
+                    ? d.resolution
+                    : null,
+                decided ? 0 : 2,
+                true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   void _open(ProDispute d) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
@@ -166,44 +281,146 @@ class _DisputesScreenState extends State<DisputesScreen> {
           body: ListView(
             padding: const EdgeInsets.all(ZSpace.md),
             children: [
+              // Ref 65 order card: icon tile, order number + service, status badge.
               ZCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
-                      alignment: WrapAlignment.spaceBetween,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final tile = Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: ProPalette.tile(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.build_outlined,
+                        color: z.primary,
+                        size: 24,
+                      ),
+                    );
+                    final title = Text(
+                      d.orderNumber == null
+                          ? d.serviceTitle
+                          : s['orderNumberTitle'].replaceAll(
+                              '{n}',
+                              d.orderNumber!,
+                            ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                    final subtitle = d.orderNumber == null
+                        ? null
+                        : Text(
+                            d.serviceTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyMedium?.copyWith(color: z.muted),
+                          );
+                    final badge = ZStatusBadge(
+                      kind: _badge(s, d.status).$1,
+                      label: _badge(s, d.status).$2,
+                    );
+                    // Narrow phones: the badge drops to the subtitle line (see reviews).
+                    if (constraints.maxWidth < 380) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              tile,
+                              const SizedBox(width: 12),
+                              Expanded(child: title),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Expanded(child: subtitle ?? const SizedBox.shrink()),
+                              badge,
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${s['orderNumberLabel']} №${d.orderNumber ?? ''} · ${d.serviceTitle}',
-                          style: t.titleMedium,
+                        tile,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [title, ?subtitle],
+                          ),
                         ),
-                        ZStatusBadge(
-                          kind: _badge(s, d.status).$1,
-                          label: _badge(s, d.status).$2,
-                        ),
+                        const SizedBox(width: 8),
+                        badge,
                       ],
-                    ),
-                    const SizedBox(height: ZSpace.sm),
-                    Text(s['disputeReason'], style: t.titleSmall),
-                    Text(_reasonLabel(s, d.reason), style: t.bodyMedium),
-                    const SizedBox(height: ZSpace.sm),
-                    Text(d.description, style: t.bodyLarge),
-                    if (d.resolution != null &&
-                        d.resolution!.trim().isNotEmpty) ...[
-                      const Divider(height: ZSpace.lg),
-                      Text(s['supportReply'], style: t.titleSmall),
-                      Text(d.resolution!, style: t.bodyMedium),
-                    ],
-                  ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: ZSpace.md),
               Text(
-                s['disputeDecidedByControl'],
-                style: t.bodySmall?.copyWith(color: z.muted),
+                s['disputeReason'],
+                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
+              const SizedBox(height: ZSpace.xs),
+              ZCard(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color:
+                            Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF3A1A20)
+                            : const Color(0xFFFDE6E4),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.warning_amber,
+                        color: z.danger,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _reasonLabel(s, d.reason),
+                            style: t.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(d.description, style: t.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (d.resolution != null && d.resolution!.trim().isNotEmpty) ...[
+                const SizedBox(height: ZSpace.md),
+                Text(
+                  s['supportReply'],
+                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: ZSpace.xs),
+                ZCard(child: Text(d.resolution!, style: t.bodyMedium)),
+              ],
+              const SizedBox(height: ZSpace.md),
+              _disputeStatusSteps(s, t, z, d),
               const SizedBox(height: ZSpace.md),
               ThreadView(
                 load: () => widget.api.disputeMessages(d.id),
