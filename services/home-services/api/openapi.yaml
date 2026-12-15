@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.55.0
+  version: 1.56.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -521,6 +521,37 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/reviews:
+    get:
+      operationId: listControlReviews
+      summary: Reviews for Control moderation, newest first (Control; optional published filter)
+      parameters:
+        - {name: published, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, bookingId, orderNumber, serviceTitle, partnerName, rating, published, createdAt]
+                  properties:
+                    id: {type: string, format: uuid}
+                    bookingId: {type: string, format: uuid}
+                    orderNumber: {type: string}
+                    serviceTitle: {type: string}
+                    partnerName: {type: string}
+                    rating: {type: integer}
+                    comment: {type: string, nullable: true}
+                    punctual: {type: boolean}
+                    quality: {type: boolean}
+                    tidy: {type: boolean}
+                    published: {type: boolean}
+                    createdAt: {type: string}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /api/v1/control/reviews/{id}/publication:
     put:
       operationId: setReviewPublication

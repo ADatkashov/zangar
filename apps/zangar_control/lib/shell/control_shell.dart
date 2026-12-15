@@ -6,10 +6,12 @@ import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/directory_screen.dart';
 import '../ui/orders_screen.dart';
+import '../ui/reviews_screen.dart';
 import '../ui/queue_screen.dart';
 import '../ui/specialist_accounts_screen.dart';
 import '../ui/strings.dart';
@@ -86,6 +88,7 @@ class ControlShell extends StatefulWidget {
     this.orders,
     this.catalog,
     this.applications,
+    this.reviews,
     required this.settings,
     required this.onSignOut,
   });
@@ -99,6 +102,9 @@ class ControlShell extends StatefulWidget {
   /// Services, categories and clients; shown inside the directory when the app provides it.
   final CatalogApi? catalog;
   final ApplicationsApi? applications;
+
+  /// Reviews moderation queue; the section shows an honest blocked state when absent.
+  final ReviewsApi? reviews;
   final AppSettings settings;
   final VoidCallback onSignOut;
 
@@ -215,7 +221,14 @@ class _ControlShellState extends State<ControlShell> {
               ),
             ],
           ),
-        _Section.reviews => _blocked(s, _Section.reviews, Icons.star_outline, 'blockedReviews'),
+        _Section.reviews => widget.reviews == null
+            ? _blocked(s, _Section.reviews, Icons.star_outline, 'blockedReviews')
+            : ReviewsScreen(
+                key: const Key('section-reviews'),
+                api: widget.reviews!,
+                onGoHome: () => _select(_Section.overview),
+                onGoSettings: () => _select(_Section.settings),
+              ),
         _Section.marketing => _blocked(s, _Section.marketing, Icons.campaign_outlined, 'blockedMarketing'),
         _Section.analytics => _blocked(s, _Section.analytics, Icons.analytics_outlined, 'blockedAnalytics'),
         _Section.geography => _blocked(s, _Section.geography, Icons.place_outlined, 'blockedGeography'),

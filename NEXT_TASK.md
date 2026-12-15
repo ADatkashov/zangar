@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR Control — этап 11 отзывы: backend список + модерация (2026-12-15)
+
+- Полный цикл: backend `GET /api/v1/control/reviews?published=` (ControlReview без персональных данных потребителя; OpenAPI 1.56.0, ContractDrift 225 ops; тест `OrdersApiTest.controlReviewsListFiltersByPublication` — компиляция локально подтверждена, интеграционный прогон только в CI: Docker-демон на рабочей машине недоступен) + Flutter `ReviewsScreen` (фильтры Все/На проверке/Опубликованные, критерии отзыва, публикация/снятие существующим PUT, forbidden → AccessDenied). Локально: Flutter analyze чистый, тесты 43 passed/9 skipped.
+- Next action: этап 8 (Заказы: проблемные/monitoring клиентскими фильтрами поверх существующего списка — без backend; смета 041 — read-контракт), этап 5/6 (Клиенты/Бизнес-заказы — решения по backend), этап 17 (визуальная проверка + DEV-скриншоты role=control).
+
 ## ZANGAR Control — этап 7 специалисты: проверка и ограничение (2026-12-15)
 
 - Реализованы слоты 029/034 на существующих backend-эндпоинтах: модель `Specialist` дополнена `verified`/`restricted` (сервер их уже отдаёт), `PartnersApi.setSpecialistVerified/setSpecialistRestricted`, в `SpecialistAccountsScreen` — кнопки верификации и ограничения (ограничение только после подтверждающего диалога, снятие прямое, busy-состояние против двойных тапов, ошибка — SnackBar, список перезагружается). Попутно исправлен `controlJson`: ответы 204 теперь успех (иначе все 204-эндпоинты падали бы как ошибки). Локально: analyze чистый, тесты 40 passed/9 skipped (новый тест действий в `onboarding_test.dart`).
