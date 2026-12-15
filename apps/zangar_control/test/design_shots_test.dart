@@ -95,6 +95,14 @@ void main() {
     });
   });
 
+  testWidgets('capture catalog cities', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-catalog-cities-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-catalog')(t);
+      await t.tap(find.byKey(const Key('cat-seg-cities')));
+      await t.pumpAndSettle();
+    });
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });

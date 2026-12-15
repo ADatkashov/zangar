@@ -19,7 +19,8 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  int _segment = 0; // 0 services, 1 categories
+  int _segment = 0; // 0 services, 1 categories, 2 cities
+  Future<List<CityRow>>? _citiesFuture;
   List<CatalogService>? _services;
   List<Category> _categories = const [];
   Object? _error;
@@ -172,12 +173,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
               children: [
                 _tab('cat-seg-services', s['dirServices'], _segment == 0, () => setState(() => _segment = 0)),
                 _tab('cat-seg-categories', s['dirCategories'], _segment == 1, () => setState(() => _segment = 1)),
+                _tab('cat-seg-cities', s['catCitiesTab'], _segment == 2, () => setState(() => _segment = 2)),
               ],
             ),
           ),
           const Divider(height: 1),
           Expanded(
-            child: _segment == 1 ? _categoriesTab(s) : _servicesTab(s),
+            child: _segment == 1
+                ? _categoriesTab(s)
+                : _segment == 2
+                ? _citiesTab(s)
+                : _servicesTab(s),
           ),
         ],
       ),
@@ -560,6 +566,85 @@ class _CatalogScreenState extends State<CatalogScreen> {
           ),
         const Divider(height: 1),
       ],
+    );
+  }
+
+  /// Cities availability (slot 059): active dictionary cities with live counts from
+  /// the loaded control services list (capped server-side — counts are a lower bound).
+  Widget _citiesTab(Strings s) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    _citiesFuture ??= widget.catalog.cities(s.lang);
+    return FutureBuilder<List<CityRow>>(
+      key: const Key('cat-cities-future'),
+      future: _citiesFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: const [
+              Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(key: Key('cat-cities-loading'), height: 64)),
+            ],
+          );
+        }
+        if (snapshot.hasError) {
+          return ZStateView(
+            key: const Key('cat-cities-failed'),
+            icon: Icons.cloud_off_outlined,
+            title: s['dirFailed'],
+            actionLabel: s['retry'],
+            onAction: () => setState(() => _citiesFuture = null),
+          );
+        }
+        final cities = snapshot.data ?? const <CityRow>[];
+        if (cities.isEmpty) {
+          return ZEmptyState(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']);
+        }
+        final services = _services ?? const <CatalogService>[];
+        int activeIn(String slug) => services.where((c) => c.city == slug && c.active).length;
+        int partnersIn(String slug) => services.where((c) => c.city == slug).map((c) => c.partnerName).toSet().length;
+        return ListView(
+          key: const Key('cat-cities-list'),
+          padding: const EdgeInsets.all(ZSpace.md),
+          children: [
+            for (final city in cities)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ZCard(
+                  key: Key('cat-city-${city.slug}'),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.location_city_outlined, size: 19, color: Color(0xFF7939E4)),
+                      ),
+                      const SizedBox(width: ZSpace.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(city.name, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(
+                              '${city.slug} · ${s['catCityServices']}: ${activeIn(city.slug)} · ${s['catCityPartners']}: ${partnersIn(city.slug)}',
+                              style: t.bodySmall?.copyWith(color: z.muted),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
