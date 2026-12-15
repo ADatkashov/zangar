@@ -240,7 +240,8 @@ public final class Dtos {
      */
     public record ProMeView(UUID id, String name, String partnerName, boolean active, boolean available,
                             BigDecimal ratingAvg, int publishedReviews, int totalReviews, int completedJobs,
-                            String specialtyRu, String specialtyKk, String specialtyEn, boolean verified) {}
+                            String specialtyRu, String specialtyKk, String specialtyEn, boolean verified,
+                            Integer experienceYears) {}
 
     /** The specialist toggles only their own availability for new assignments. */
     public record AvailabilityInput(@NotNull Boolean available) {}

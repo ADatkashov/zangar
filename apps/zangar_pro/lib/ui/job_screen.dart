@@ -852,6 +852,7 @@ class _JobScreenState extends State<JobScreen> {
                         builder: (_) => JobMapScreen(
                           job: _job,
                           onDirections: _openDirections,
+                          onCall: _callCustomer,
                         ),
                       ),
                     ),
@@ -2471,7 +2472,11 @@ class _ClientScreenState extends State<_ClientScreen> {
   void _openMap() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) =>
-          JobMapScreen(job: widget.job, onDirections: _openDirections),
+          JobMapScreen(
+            job: widget.job,
+            onDirections: _openDirections,
+            onCall: _call,
+          ),
     ),
   );
 
@@ -2764,6 +2769,7 @@ class _ConfirmActionScreenState extends State<_ConfirmActionScreen> {
       builder: (_) => JobMapScreen(
         job: widget.job,
         onDirections: widget.onDirections ?? () {},
+        onCall: widget.onCall,
       ),
     ),
   );

@@ -603,6 +603,155 @@ void main() {
     );
   });
 
+  testWidgets('capture linked success and map 6 26', skip: !shotsEnabled, (t) async {
+    final waiting = tripApi()
+      ..meError = const JobsApiException(403, 'not_a_specialist')
+      ..acceptClearsError = true;
+    await captureScreen(
+      t,
+      'pro06',
+      shell(waiting),
+      logical: const Size(450, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('account-waiting-accept')));
+        await t.pumpAndSettle();
+      },
+    );
+    final route = MapRoute({
+      'distance_m': 4700,
+      'duration_s': 960,
+      'steps': <Object>[],
+      'geometry': {
+        'coordinates': [
+          [76.88, 43.23],
+          [76.89, 43.24],
+        ],
+      },
+    });
+    final mapJob = Job(
+      id: 'j',
+      status: JobStatus.inProgress,
+      serviceTitle: 'Ремонт смесителя',
+      slot: DateTime(2026, 12, 15, 14),
+      street: 'Алматы, ул. Абая, 150',
+      apartment: 'кв. 45',
+      note: 'Протекает смеситель на кухне, нужен ремонт или замена.',
+      version: 1,
+      latitude: 43.24,
+      longitude: 76.89,
+      orderNumber: '12458',
+      customerName: 'Айнур М.',
+    );
+    await captureScreen(
+      t,
+      'pro26',
+      JobMapScreen(
+        job: mapJob,
+        onDirections: () {},
+        onCall: () {},
+        routeLoader: (d, l) async =>
+            RouteLeg(origin: const GeoPoint(43.23, 76.88), route: route),
+        mapBuilder: (c, center, dark, lang, ready) =>
+            CustomPaint(painter: _FakeMapPainter()),
+      ),
+    );
+  });
+
+  testWidgets('capture profile sub-screens', skip: !shotsEnabled, (t) async {
+    Future<void> profileTap(
+      String name,
+      String key, {
+      bool narrow = false,
+      ui.FakeApi? api,
+    }) async {
+      await captureScreen(
+        t,
+        name,
+        shell(api ?? tripApi()),
+        logical: narrow ? const Size(369, 800) : const Size(512, 768),
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await tab(t, 'tab-profile');
+          for (var i = 0; i < 8; i++) {
+            if (find.byKey(Key(key)).evaluate().isNotEmpty) break;
+            await t.drag(find.byType(ListView).first, const Offset(0, -250));
+            await t.pumpAndSettle();
+          }
+          await t.ensureVisible(find.byKey(Key(key)));
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(Key(key)));
+          await t.pumpAndSettle();
+        },
+      );
+    }
+
+    await profileTap('pro67', 'profile-data');
+    await profileTap('pro68', 'profile-company');
+    final specApi = tripApi();
+    specApi.meData = const ProMe(
+      name: 'Тестовый мастер',
+      partnerName: 'Тестовая компания',
+      available: true,
+      publishedReviews: 0,
+      totalReviews: 0,
+      completedJobs: 0,
+      specialtyRu: 'Мастер по сантехнике',
+      specialtyKk: 'Сантехник шебері',
+      specialtyEn: 'Plumber',
+      verified: true,
+      experienceYears: 7,
+    );
+    await profileTap('pro69', 'profile-spec', api: specApi);
+    await profileTap('pro73', 'profile-security');
+    await profileTap('pro76help', 'profile-help');
+    await profileTap('pro80', 'sign-out', narrow: true);
+  });
+
+  testWidgets('capture support flows 77 78 79', skip: !shotsEnabled, (t) async {
+    final empty = tripApi();
+    await captureScreen(
+      t,
+      'pro77',
+      SupportScreen(api: empty),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+      },
+    );
+    final seeded = tripApi();
+    seeded.supportData.add(
+      SupportReq(
+        id: 'sr1',
+        category: 'order',
+        message: 'Не открывается заказ, нужна помощь',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 14, 10, 30),
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro78',
+      SupportScreen(api: seeded),
+      logical: const Size(369, 800),
+    );
+    await captureScreen(
+      t,
+      'pro79',
+      SupportScreen(api: seeded),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-sr1')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'pro39', const EstimateLineScreen(), statusInset: 24);
     await captureScreen(

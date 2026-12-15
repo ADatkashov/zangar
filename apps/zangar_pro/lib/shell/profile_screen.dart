@@ -149,25 +149,96 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Ref 80: sign-out is a bottom sheet (drag handle, close button, rose logout tile,
+  /// centered copy, red confirm + grey cancel), not a centered dialog.
   Future<void> _signOut() async {
     final s = Strings.of(context);
-    final yes = await showDialog<bool>(
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final yes = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s['logoutTitle']),
-        content: Text(s['logoutBody']),
-        actions: [
-          TextButton(
-            key: const Key('logout-cancel'),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(s['cancel']),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: z.outline,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  key: const Key('logout-close'),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? const Color(0xFF3A1A20)
+                        : const Color(0xFFFDE6E4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.logout, color: z.danger, size: 30),
+                ),
+              ),
+              const SizedBox(height: ZSpace.md),
+              Text(
+                s['logoutTitle'],
+                textAlign: TextAlign.center,
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: ZSpace.sm),
+              Text(
+                s['logoutBody'],
+                textAlign: TextAlign.center,
+                style: t.bodyMedium?.copyWith(color: z.muted),
+              ),
+              const SizedBox(height: ZSpace.lg),
+              FilledButton(
+                key: const Key('logout-confirm'),
+                onPressed: () => Navigator.pop(ctx, true),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  backgroundColor: z.danger,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(s['logoutConfirm']),
+              ),
+              const SizedBox(height: ZSpace.sm),
+              FilledButton(
+                key: const Key('logout-cancel'),
+                onPressed: () => Navigator.pop(ctx, false),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  backgroundColor: z.skeleton,
+                  foregroundColor: z.ink,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(s['cancelAction']),
+              ),
+            ],
           ),
-          FilledButton(
-            key: const Key('logout-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s['logoutConfirm']),
-          ),
-        ],
+        ),
       ),
     );
     if (yes == true) widget.onSignOut();
@@ -205,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.handyman_outlined,
                 label: s['specializationsPlural'],
                 subtitle: me?.specialtyFor(s.lang),
-                onTap: () => _push(const _SpecializationScreen()),
+                onTap: () => _push(_SpecializationScreen(api: widget.api)),
               ),
               _MenuRow(
                 key: const Key('profile-verification'),
@@ -669,27 +740,108 @@ class _CompanyScreenState extends State<_CompanyScreen> {
               children: [
                 if (_me == null) const ZSkeleton(height: 120),
                 if (_me != null) ...[
-                  ZCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  // Ref 68 hero: mint card with the company mark, name and the
+                  // connected pill. Requisites/contacts from the mock are not in
+                  // the Pro contract (/pro/me carries the partner name only).
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: ProPalette.tile(
+                        Theme.of(context).brightness == Brightness.dark,
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
                       children: [
-                        Row(
-                          children: [
-                            Icon(Icons.business_outlined, color: z.primary),
-                            const SizedBox(width: ZSpace.sm),
-                            Expanded(
-                              child: Text(
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: z.card,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.apartment_outlined,
+                            color: z.primary,
+                            size: 30,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
                                 _me!.partnerName,
                                 key: const Key('company-name'),
-                                style: t.titleLarge,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: z.primary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.check,
+                                      color: Colors.white,
+                                      size: 14,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      s['companyConnected'],
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: ZSpace.xs),
-                        ZStatusBadge(
-                          kind: ZStatusKind.success,
-                          label: s['companyConnected'],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: ZSpace.md),
+                  ZCard(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.apartment_outlined,
+                          color: z.primary,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s['companyNameLabel'],
+                                style: t.bodySmall?.copyWith(color: z.muted),
+                              ),
+                              Text(
+                                _me!.partnerName,
+                                style: t.bodyLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -705,6 +857,14 @@ class _CompanyScreenState extends State<_CompanyScreen> {
     );
   }
 }
+
+String _initials(String name) => name
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((w) => w.isNotEmpty)
+    .take(2)
+    .map((w) => w[0].toUpperCase())
+    .join();
 
 class _MyDataScreen extends StatefulWidget {
   const _MyDataScreen({required this.api});
@@ -750,18 +910,52 @@ class _MyDataScreenState extends State<_MyDataScreen> {
               children: [
                 if (_me == null) const ZSkeleton(height: 120),
                 if (_me != null) ...[
+                  // Ref 67 composition (avatar + icon-labeled fields) with the
+                  // contract's real fields only: name and company, read-only.
+                  // Surname/patronymic/phone/email/birthdate/city and photo upload
+                  // have no Pro contract fields and are not faked.
+                  Center(
+                    child: Container(
+                      width: 84,
+                      height: 84,
+                      decoration: BoxDecoration(
+                        color: ProPalette.tile(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          _initials(_me!.name),
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: ZangarColors.of(context).primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: ZSpace.md),
                   TextField(
                     key: const Key('my-name'),
                     readOnly: true,
                     controller: TextEditingController(text: _me!.name),
-                    decoration: InputDecoration(labelText: s['account']),
+                    decoration: InputDecoration(
+                      labelText: s['account'],
+                      prefixIcon: const Icon(Icons.person_outline),
+                    ),
                   ),
                   const SizedBox(height: ZSpace.sm),
                   TextField(
                     key: const Key('my-company'),
                     readOnly: true,
                     controller: TextEditingController(text: _me!.partnerName),
-                    decoration: InputDecoration(labelText: s['companyInfo']),
+                    decoration: InputDecoration(
+                      labelText: s['companyInfo'],
+                      prefixIcon: const Icon(Icons.apartment_outlined),
+                    ),
                   ),
                   const SizedBox(height: ZSpace.md),
                   Text(s['myDataNote']),
@@ -772,30 +966,179 @@ class _MyDataScreenState extends State<_MyDataScreen> {
   }
 }
 
-class _SpecializationScreen extends StatelessWidget {
-  const _SpecializationScreen();
+/// Ref 69 composition with the contract's real fields only: the specialty lines and
+/// experience the company set on the specialist record, plus verification. Category
+/// chips, skills, qualification/about blocks and every edit/save affordance from the
+/// mock have no Pro contract fields and are not faked.
+class _SpecializationScreen extends StatefulWidget {
+  const _SpecializationScreen({required this.api});
+  final JobsApi api;
+
+  @override
+  State<_SpecializationScreen> createState() => _SpecializationScreenState();
+}
+
+class _SpecializationScreenState extends State<_SpecializationScreen> {
+  ProMe? _me;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final me = await widget.api.me();
+      if (mounted) setState(() => _me = me);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  String _experienceLabel(Strings s, int n) {
+    final word = switch (s.lang) {
+      'ru' =>
+        n == 1
+            ? s['experienceOne']
+            : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14))
+            ? s['experienceFew']
+            : s['experienceMany'],
+      _ => n == 1 ? s['experienceOne'] : s['experienceMany'],
+    };
+    return '$n $word';
+  }
+
+  Widget _factRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Row(
+      children: [
+        Icon(icon, color: z.primary, size: 24),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: t.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: z.ink,
+                ),
+              ),
+              Text(value, style: t.bodyMedium?.copyWith(color: z.muted)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final me = _me;
+    final specialty = me?.specialtyFor(s.lang);
     return Scaffold(
       appBar: AppBar(title: Text(s['specialization'])),
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          ZCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      body: _error != null
+          ? ZErrorState(
+              title: s['loadFailedTitle'],
+              message: s['loadFailedBody'],
+              retryLabel: s['retry'],
+              onRetry: _load,
+            )
+          : ListView(
+              padding: const EdgeInsets.all(ZSpace.md),
               children: [
-                Icon(Icons.info_outline, color: z.muted),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(s['specNote'])),
+                if (me == null) const ZSkeleton(height: 120),
+                if (me != null) ...[
+                  if (specialty != null && specialty.isNotEmpty)
+                    ZCard(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: ProPalette.tile(dark),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.handyman_outlined,
+                              color: z.primary,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  specialty,
+                                  style: t.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  s['mainSpecialization'],
+                                  style: t.bodyMedium?.copyWith(
+                                    color: z.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (me.experienceYears != null) ...[
+                    const SizedBox(height: ZSpace.md),
+                    ZCard(
+                      child: _factRow(
+                        context,
+                        Icons.work_outline,
+                        s['experienceTitle'],
+                        _experienceLabel(s, me.experienceYears!),
+                      ),
+                    ),
+                  ],
+                  if (me.verified) ...[
+                    const SizedBox(height: ZSpace.md),
+                    ZCard(
+                      child: _factRow(
+                        context,
+                        Icons.verified_user_outlined,
+                        s['verificationTitle'],
+                        s['verifiedYes'],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: ZSpace.md),
+                  ZCard(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline, color: z.muted),
+                        const SizedBox(width: ZSpace.sm),
+                        Expanded(child: Text(s['specNote'])),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -803,9 +1146,71 @@ class _SpecializationScreen extends StatelessWidget {
 class _SecurityScreen extends StatelessWidget {
   const _SecurityScreen();
 
+  Widget _securityCard(
+    BuildContext context,
+    Key key,
+    IconData icon,
+    String label,
+    String subtitle,
+    VoidCallback onTap,
+  ) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ZCard(
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: ProPalette.tile(dark),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: z.primary, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: t.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodyMedium?.copyWith(color: z.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: z.muted, size: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    // Ref 73 rows (change password, phone confirmation, 2FA/biometric switches,
+    // session list, sign-out everywhere) have no Pro identity contract fields:
+    // sign-in is phone OTP only, the app stores no password, and the identity
+    // SDK exposes no session list here - so only the real Passkey/devices
+    // info rows are shown, restyled as separate cards. Nothing is faked.
     return Scaffold(
       appBar: AppBar(title: Text(s['securityTitle'])),
       body: ListView(
@@ -813,21 +1218,22 @@ class _SecurityScreen extends StatelessWidget {
         children: [
           Text(s['securityBody']),
           const SizedBox(height: ZSpace.md),
-          _MenuCard(
-            children: [
-              _MenuRow(
-                key: const Key('security-passkey'),
-                icon: Icons.fingerprint,
-                label: s['passkeyTitle'],
-                onTap: () => _push(context, const _PasskeyScreen()),
-              ),
-              _MenuRow(
-                key: const Key('security-devices'),
-                icon: Icons.devices_outlined,
-                label: s['devicesTitle'],
-                onTap: () => _push(context, const _DevicesScreen()),
-              ),
-            ],
+          _securityCard(
+            context,
+            const Key('security-passkey'),
+            Icons.fingerprint,
+            s['passkeyTitle'],
+            s['passkeyBody'],
+            () => _push(context, const _PasskeyScreen()),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          _securityCard(
+            context,
+            const Key('security-devices'),
+            Icons.devices_outlined,
+            s['devicesTitle'],
+            s['devicesBody'],
+            () => _push(context, const _DevicesScreen()),
           ),
         ],
       ),

@@ -389,7 +389,7 @@ void main() {
   );
 
   testWidgets(
-    'job map: real route shows the distance chip, route row and external-maps chip; layout holds at 320dp / 200% in RU, KK and EN',
+    'job map: real route shows the distance chip and copy-address; layout holds at 320dp / 200% in RU, KK and EN',
     (t) async {
       final leg = RouteLeg(
         origin: const GeoPoint(43.23, 76.88),
@@ -446,15 +446,13 @@ void main() {
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: lang);
         expect(find.byKey(const Key('route-distance-chip')), findsOneWidget);
-        expect(find.byKey(const Key('route-row')), findsOneWidget);
+        expect(find.byKey(const Key('route-copy-address')), findsOneWidget);
         expect(find.byKey(const Key('route-comment')), findsOneWidget);
         expect(find.byKey(const Key('route-order-title')), findsOneWidget);
       }
-      await t.ensureVisible(find.byKey(const Key('route-open-external')));
-      await t.tap(find.byKey(const Key('route-open-external')));
       await t.ensureVisible(find.byKey(const Key('route-start')));
       await t.tap(find.byKey(const Key('route-start')));
-      expect(directions, 2);
+      expect(directions, 1);
     },
   );
 

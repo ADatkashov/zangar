@@ -3292,6 +3292,7 @@ components:
         specialtyKk: {type: [string, 'null'], description: "Partner-editable specialty in Kazakh; null until filled"}
         specialtyEn: {type: [string, 'null'], description: "Partner-editable specialty in English; null until filled"}
         verified: {type: boolean, description: "Profile verified by Control; shown as the Верификация pill in the Pro profile"}
+        experienceYears: {type: [integer, 'null'], description: Partner-editable years of experience; null until filled}
     AvailabilityInput:
       type: object
       required: [available]

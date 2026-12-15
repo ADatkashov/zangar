@@ -564,6 +564,11 @@ void main() {
     expect(api.acceptInviteCalled, isTrue);
     expect(api.calls, contains('acceptInvite'));
     expect(find.byKey(const Key('account-waiting')), findsNothing);
+    // Ref 6: the just-linked success screen appears once, then continues to the dashboard.
+    expect(find.byKey(const Key('linked-success')), findsOneWidget);
+    await t.tap(find.byKey(const Key('linked-continue')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('linked-success')), findsNothing);
   });
 
   testWidgets('job detail shows the masked customer name; cancelled job shows only the reason category', (t) async {
