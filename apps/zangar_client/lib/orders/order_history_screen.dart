@@ -150,7 +150,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final dispute = d.dispute;
     if (dispute == null) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => DisputeThreadScreen(bookingId: d.card.id, dispute: dispute, orderNumber: d.card.orderNumber, serviceTitle: d.card.serviceTitle),
+      builder: (_) => DisputeThreadScreen(bookingId: d.card.id, dispute: dispute, orderNumber: d.card.orderNumber, serviceTitle: d.card.serviceTitle, imageUrl: d.card.imageUrl),
     ));
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
