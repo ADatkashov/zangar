@@ -68,7 +68,15 @@ class ClientRow {
   final DateTime? firstOrderAt;
 }
 
+/// An active platform city (dictionary, read-only for Control).
+class CityRow {
+  const CityRow({required this.slug, required this.name});
+  final String slug;
+  final String name;
+}
+
 abstract class CatalogApi {
+  Future<List<CityRow>> cities(String lang);
   Future<List<Category>> categories();
   Future<Category> saveCategory({
     String? id,
@@ -132,6 +140,15 @@ class HttpCatalogApi implements CatalogApi {
         createdAt: j['createdAt'] == null ? null : HttpDisputesApi.wall(j['createdAt'] as String),
       ),
   ];
+
+  @override
+  Future<List<CityRow>> cities(String lang) async => [
+        for (final j in ((await _call(
+          'GET',
+          '/api/v1/cities?lang=$lang',
+        )) as List<dynamic>).cast<Map<String, dynamic>>())
+          CityRow(slug: j['slug'] as String, name: j['name'] as String),
+      ];
 
   @override
   Future<List<Category>> categories() async => [

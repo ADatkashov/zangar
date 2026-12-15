@@ -370,6 +370,7 @@ class _ControlShellState extends State<ControlShell> {
     _Section.settings => ProfileScreen(
       settings: widget.settings,
       onSignOut: widget.onSignOut,
+      catalog: widget.catalog,
     ),
   };
 

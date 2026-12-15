@@ -21,6 +21,12 @@ class FakeCatalog implements CatalogApi {
   Future<List<Category>> categories() async => List.of(cats);
 
   @override
+  Future<List<CityRow>> cities(String lang) async => const [
+        CityRow(slug: 'almaty', name: 'Алматы'),
+        CityRow(slug: 'astana', name: 'Астана'),
+      ];
+
+  @override
   Future<Category> saveCategory({String? id, required String titleRu, required String titleKk, required String titleEn, required int sortOrder, required bool active}) async {
     calls.add('save:${id ?? 'new'}:$titleRu:$active');
     final c = Category(id: id ?? 'c2', titleRu: titleRu, titleKk: titleKk, titleEn: titleEn, sortOrder: sortOrder, active: active);
@@ -113,5 +119,17 @@ void main() {
     await t.tap(find.byKey(const Key('tab-clients')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('client-u1')), findsOneWidget);
+
+    // Settings: cities dictionary from the public endpoint (slot 114).
+    await t.tap(find.byKey(const Key('tab-more')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('tab-settings')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('tab-settings')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('set-city-almaty')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('set-city-almaty')), findsOneWidget);
+    expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
   });
 }
