@@ -22,7 +22,6 @@ import 'package:zangar_client/security/security_api.dart' show SecurityCredentia
 import 'package:zangar_client/security/security_screen.dart';
 import 'package:zangar_client/disputes/threads_api.dart' show DisputeThreadRef, SupportThreadRef, ThreadMessage, ThreadPhotoRef;
 import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
-import 'package:zangar_client/disputes/threads_api.dart' show DisputeThreadRef, SupportThreadRef, ThreadMessage, ThreadPhotoRef;
 import 'package:zangar_client/shell/support_center.dart' show SupportCenter, SupportRequest, SupportCategory;
 import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
 import 'checkout_fakes.dart';
