@@ -71,6 +71,17 @@ class _SignInScreenState extends State<SignInScreen> {
     _flow.editPhone();
   }
 
+  /// Ref 03 shows the destination grouped («+7 700 123 45 67»); other
+  /// formats stay as the server returned them.
+  String _groupPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (phone.startsWith('+7') && digits.length == 11) {
+      final n = digits.substring(1);
+      return '+7 ${n.substring(0, 3)} ${n.substring(3, 6)} ${n.substring(6, 8)} ${n.substring(8)}';
+    }
+    return phone;
+  }
+
   String _error(NativeSignInError error) => text(switch (error) {
     NativeSignInError.invalidPhone => 'invalid_phone',
     NativeSignInError.invalidCode => 'invalid',
@@ -82,16 +93,36 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Widget _language() => PopupMenuButton<String>(
     tooltip: onboardingText(context, 'language'),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.language, size: 20),
-          const SizedBox(width: 6),
-          Text(Localizations.localeOf(context).languageCode.toUpperCase()),
-          const Icon(Icons.arrow_drop_down),
+    // Ref 02: white pill with the violet globe.
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
         ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.language, size: 20, color: Color(0xFF7025EF)),
+            const SizedBox(width: 6),
+            Text(
+              Localizations.localeOf(context).languageCode.toUpperCase(),
+              style: const TextStyle(color: Color(0xFF7025EF), fontWeight: FontWeight.w700),
+            ),
+            const Icon(Icons.arrow_drop_down, color: Color(0xFF7025EF)),
+          ],
+        ),
       ),
     ),
     onSelected: (language) => widget.settings?.setLanguage(language),
@@ -101,46 +132,77 @@ class _SignInScreenState extends State<SignInScreen> {
     ],
   );
 
-  Widget _phoneInput(bool busy) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      DropdownButton<String>(
-        value: _country,
-        onChanged: busy
-            ? null
-            : (value) {
-                if (value != null) setState(() => _country = value);
-              },
-        items: [
-          for (final entry in _prefixes.entries)
-            DropdownMenuItem(
-              value: entry.key,
-              child: Text('${entry.key} ${entry.value}'),
+  Widget _phoneInput(bool busy) {
+    // Ref 02: external label over one boxed field — country selector,
+    // divider, national number.
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            text('loginPhone'),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-        ],
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: TextField(
-          key: const Key('phone-field'),
-          controller: _number,
-          enabled: !busy,
-          keyboardType: TextInputType.phone,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()\-]')),
-            if (_prefixes[_country] == '+7')
-              TextInputFormatter.withFunction(_formatNationalNumber),
-          ],
-          decoration: InputDecoration(
-            labelText: text('loginPhone'),
-            hintText: '700 123 45 67',
           ),
-          onSubmitted: (_) => _submitPhone(),
         ),
-      ),
-    ],
-  );
+        Container(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: [
+              DropdownButton<String>(
+                value: _country,
+                underline: const SizedBox.shrink(),
+                onChanged: busy
+                    ? null
+                    : (value) {
+                        if (value != null) setState(() => _country = value);
+                      },
+                items: [
+                  for (final entry in _prefixes.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text('${entry.key} ${entry.value}'),
+                    ),
+                ],
+              ),
+              Container(width: 1, height: 28, color: scheme.outlineVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  key: const Key('phone-field'),
+                  controller: _number,
+                  enabled: !busy,
+                  keyboardType: TextInputType.phone,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()\-]')),
+                    if (_prefixes[_country] == '+7')
+                      TextInputFormatter.withFunction(_formatNationalNumber),
+                  ],
+                  decoration: const InputDecoration(
+                    hintText: '700 123 45 67',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                  ),
+                  onSubmitted: (_) => _submitPhone(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   TextEditingValue _formatNationalNumber(
     TextEditingValue oldValue,
@@ -256,7 +318,7 @@ class _SignInScreenState extends State<SignInScreen> {
         key: ValueKey(otp),
         title: text(otp ? 'otp' : 'signIn'),
         subtitle: otp
-            ? '${text('otpHint')}\n${_flow.phone ?? ''}'
+            ? '${text('otpHint')}\n${_groupPhone(_flow.phone ?? '')}'
             : text('signInHint'),
         onBack: otp && !busy ? _editPhone : null,
         trailing: otp || widget.settings == null ? null : _language(),
@@ -277,11 +339,27 @@ class _SignInScreenState extends State<SignInScreen> {
                       _code.clear();
                       _flow.resendCode();
                     },
-              child: Text(
-                _flow.resendSeconds > 0
-                    ? '${text('resend')} · ${_flow.resendSeconds} s'
-                    : text('resend'),
-              ),
+              child: _flow.resendSeconds > 0
+                  ? RichText(
+                      text: TextSpan(
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        children: [
+                          TextSpan(
+                            text: text('resendWait').split('{t}').first,
+                          ),
+                          TextSpan(
+                            text:
+                                '${(_flow.resendSeconds ~/ 60).toString().padLeft(2, '0')}:${(_flow.resendSeconds % 60).toString().padLeft(2, '0')}',
+                            style: const TextStyle(
+                              color: Color(0xFF7025EF),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          TextSpan(text: text('resendWait').split('{t}').last),
+                        ],
+                      ),
+                    )
+                  : Text(text('resend')),
             ),
           ] else
             _phoneInput(busy),
@@ -314,6 +392,7 @@ class _SignInScreenState extends State<SignInScreen> {
               label: text('getCode'),
               onPressed: busy ? null : _submitPhone,
               icon: Icons.arrow_forward,
+              iconAtEnd: true,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
