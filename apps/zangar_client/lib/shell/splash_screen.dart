@@ -18,26 +18,26 @@ class SplashScreen extends StatelessWidget {
         key: const Key('splash'),
         child: SafeArea(
           child: Align(
-            alignment: const Alignment(0, 0.04),
+            alignment: const Alignment(0, -0.06),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const ZangarGemMark(size: 150),
+                  const ZangarGemMark(size: 124),
                   const SizedBox(height: 10),
                   Text(
                     'ZANGAR',
                     textScaler: TextScaler.noScaling,
-                    style: zHomeText(size: 52, weight: FontWeight.w800, color: Colors.white, letterSpacing: 1.2, height: 1.1),
+                    style: zHomeText(size: 44, weight: FontWeight.w800, color: Colors.white, letterSpacing: 0.8, height: 1.1),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 20),
                   Text(
                     s['splashTagline'],
                     textAlign: TextAlign.center,
-                    style: zHomeText(size: 15, weight: FontWeight.w500, color: Colors.white.withValues(alpha: 0.78), height: 1.35),
+                    style: zHomeText(size: 14, weight: FontWeight.w500, color: Colors.white.withValues(alpha: 0.78), height: 1.35),
                   ),
-                  const SizedBox(height: 64),
+                  const SizedBox(height: 48),
                   const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white70)),
                 ],
               ),

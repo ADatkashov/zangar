@@ -146,7 +146,14 @@ class _SignInScreenState extends State<SignInScreen> {
                   if (showCode)
                     BackButton(
                       key: const Key('code-back'),
+                      color: ZHomeColors.of(context).accent,
                       onPressed: c.editPhone,
+                    )
+                  else if (!busyPhase && Navigator.of(context).canPop())
+                    BackButton(
+                      key: const Key('phone-back'),
+                      color: ZHomeColors.of(context).accent,
+                      onPressed: () => Navigator.of(context).pop(),
                     )
                   else
                     const SizedBox.shrink(),
@@ -172,32 +179,10 @@ class _SignInScreenState extends State<SignInScreen> {
                           double.infinity,
                         ),
                       ),
-                      child: showCode
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                body,
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: ZSpace.lg,
-                                  ),
-                                  child: RefGradientButton(
-                                    buttonKey: const Key('confirm'),
-                                    onPressed: c.codeDead
-                                        ? null
-                                        : () => c.submitCode(_code.text),
-                                    label: s['confirm'],
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Align(
-                              alignment: busyPhase
-                                  ? Alignment.center
-                                  : Alignment.topCenter,
-                              child: body,
-                            ),
+                      child: Align(
+                        alignment: busyPhase ? Alignment.center : Alignment.topCenter,
+                        child: body,
+                      ),
                     ),
                   ),
                 ),
@@ -234,9 +219,9 @@ class _SignInScreenState extends State<SignInScreen> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const _BrandHeader(),
       const SizedBox(height: ZSpace.lg),
-      Text(s['phoneTitle'], key: const Key('welcome-title'), style: refText(context, size: 26, weight: FontWeight.w800, height: 1.2), textAlign: TextAlign.center),
+      Text(s['phoneTitle'], key: const Key('welcome-title'), style: refText(context, size: 28, weight: FontWeight.w800, height: 1.2), textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.sm),
-      Text(s['phoneBody'], style: refText(context, size: 14, weight: FontWeight.w500, color: ZHomeColors.of(context).hint, height: 1.4), textAlign: TextAlign.center),
+      Text(s['phoneBody'], style: refText(context, size: 16, weight: FontWeight.w500, color: ZHomeColors.of(context).hint, height: 1.4), textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.lg),
       Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(s['phoneLabel'], style: refText(context, size: 13, weight: FontWeight.w700))),
       TextField(
@@ -251,9 +236,9 @@ class _SignInScreenState extends State<SignInScreen> {
           hintText: s['phoneHint'],
           filled: true,
           fillColor: ZHomeColors.of(context).card,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ZHomeColors.of(context).accent, width: 1.6)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: ZHomeColors.of(context).accent, width: 1.6)),
           prefixIcon: Padding(
             padding: const EdgeInsets.only(left: 12, right: 10),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -281,19 +266,17 @@ class _SignInScreenState extends State<SignInScreen> {
         const Expanded(child: Divider()),
       ]),
       const SizedBox(height: ZSpace.sm),
-      RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signIn, icon: Icons.vpn_key_outlined, label: s['passkeySignIn'], height: 52),
-      const SizedBox(height: ZSpace.md),
-      Text(s['smsHint'], textAlign: TextAlign.center, style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint)),
+      RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signIn, icon: Icons.key_rounded, label: s['passkeySignIn'], height: 52),
       const SizedBox(height: ZSpace.md),
       Container(
         key: const Key('safe-login-note'),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: ZHomeColors.of(context).accentSoft.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: ZHomeColors.of(context).accentSoft, borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: ZHomeColors.of(context).accentSoft, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: ZHomeColors.of(context).card, borderRadius: BorderRadius.circular(12)),
             child: Icon(Icons.verified_user_outlined, color: ZHomeColors.of(context).accent),
           ),
           const SizedBox(width: 12),
@@ -315,21 +298,32 @@ class _SignInScreenState extends State<SignInScreen> {
     final left = c.resendSeconds;
     final error = _codeErrorText(s);
     final length = ch?.codeLength ?? 6;
+    final mm = (left ~/ 60).toString().padLeft(2, '0');
+    final ss = (left % 60).toString().padLeft(2, '0');
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _BrandHeader(),
+        const SizedBox(height: ZSpace.lg),
         Text(
           s['codeTitle'],
           key: const Key('code-title'),
-          style: refText(context, size: 26, weight: FontWeight.w800, height: 1.2),
+          style: refText(context, size: 28, weight: FontWeight.w800, height: 1.2),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: ZSpace.sm),
         Text(
-          '${s['codeSentTo']} ${maskPhone(c.phone ?? '')}',
+          s['codeSentTo'],
           key: const Key('code-sent-to'),
-          style: refText(context, size: 15, weight: FontWeight.w600, height: 1.4),
+          style: refText(context, size: 15, weight: FontWeight.w500, height: 1.4),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          maskPhone(c.phone ?? ''),
+          key: const Key('code-phone-number'),
+          style: refText(context, size: 16.5, weight: FontWeight.w800, height: 1.3),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: ZSpace.lg),
@@ -353,7 +347,7 @@ class _SignInScreenState extends State<SignInScreen> {
         const SizedBox(height: ZSpace.md),
         if (left > 0)
           Text(
-            '${s['resendIn']} $left ${s['resendSecondsUnit']}',
+            '${s['resendIn']} $mm:$ss',
             key: const Key('resend-wait'),
             textAlign: TextAlign.center,
             style: refText(context, size: 14, weight: FontWeight.w500),
@@ -371,6 +365,12 @@ class _SignInScreenState extends State<SignInScreen> {
                   },
             label: s['resend'],
           ),
+        const SizedBox(height: ZSpace.lg),
+        RefGradientButton(
+          buttonKey: const Key('confirm'),
+          onPressed: dead ? null : () => c.submitCode(_code.text),
+          label: s['confirm'],
+        ),
         const SizedBox(height: ZSpace.sm),
         RefSoftButton(buttonKey: const Key('change-phone'), onPressed: c.editPhone, label: s['changePhone'], ink: true),
       ],
@@ -403,6 +403,7 @@ class _SmsCodeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
+    final h = ZHomeColors.of(context);
     final digitStyle = refText(context, size: 24, weight: FontWeight.w600);
     const gap = ZSpace.sm;
 
@@ -466,13 +467,11 @@ class _SmsCodeField extends StatelessWidget {
                             if (i > 0) const SizedBox(width: gap),
                             Expanded(
                               child: Container(
-                                height: 60,
+                                height: 64,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: colors.card,
-                                  borderRadius: BorderRadius.circular(
-                                    ZSpace.radius,
-                                  ),
+                                  borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     width: enabled && focusNode.hasFocus && i == cursor.clamp(0, length - 1) ? 1.8 : 1,
                                     color: error != null
@@ -480,8 +479,8 @@ class _SmsCodeField extends StatelessWidget {
                                         : enabled &&
                                               focusNode.hasFocus &&
                                               i == cursor.clamp(0, length - 1)
-                                        ? colors.primary
-                                        : colors.outline,
+                                        ? h.accent
+                                        : h.cardBorder,
                                   ),
                                 ),
                                 child: Text(
@@ -529,8 +528,8 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        const ZangarGemMark(size: 76),
-        Text('ZANGAR', textScaler: TextScaler.noScaling, style: refText(context, size: 28, weight: FontWeight.w800, color: ZHomeColors.of(context).logoText, height: 1.1)),
+        const ZangarGemMark(size: 62),
+        Text('ZANGAR', textScaler: TextScaler.noScaling, style: refText(context, size: 24, weight: FontWeight.w800, color: ZHomeColors.of(context).logoText, height: 1.1)),
       ]);
 }
 
