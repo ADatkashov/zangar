@@ -98,6 +98,10 @@ public final class Dtos {
 
     public record PartnerView(UUID id, String name) {}
 
+    /** Control's companies list row: tenant profile plus activity counters (no personal data). */
+    public record ControlPartnerView(UUID id, String name, String tradeName, String city, String phone,
+                                     String createdAt, long services, long orders, long specialists) {}
+
     /**
      * Partner-side view of a request: what the master needs to do the job. The only consumer identity is the
      * masked display name (B2, owner decision 2026-12-13); no phone number or subject ever leaves the service.

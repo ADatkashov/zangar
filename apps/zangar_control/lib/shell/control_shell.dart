@@ -9,6 +9,7 @@ import '../partners/partners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
+import '../ui/business_screen.dart';
 import '../ui/clients_screen.dart';
 import '../ui/directory_screen.dart';
 import '../ui/orders_screen.dart';
@@ -258,12 +259,12 @@ class _ControlShellState extends State<ControlShell> {
       onGoHome: () => _select(_Section.overview),
       onGoSettings: () => _select(_Section.settings),
     ),
-    _Section.business => DirectoryScreen(
+    _Section.business => BusinessScreen(
       key: const Key('section-business'),
       partners: widget.partners,
-      catalog: widget.catalog,
       applications: widget.applications,
-      initialPart: DirectoryPart.partners,
+      onGoHome: () => _select(_Section.overview),
+      onGoSettings: () => _select(_Section.settings),
     ),
     _Section.specialists => SpecialistAccountsScreen(
       key: const Key('section-specialists'),

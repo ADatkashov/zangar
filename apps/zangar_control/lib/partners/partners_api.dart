@@ -5,9 +5,26 @@ import 'package:http/http.dart' as http;
 import '../disputes/disputes_api.dart';
 
 class Partner {
-  const Partner({required this.id, required this.name});
+  const Partner({
+    required this.id,
+    required this.name,
+    this.tradeName,
+    this.city,
+    this.phone,
+    this.createdAt,
+    this.servicesCount = 0,
+    this.ordersCount = 0,
+    this.specialistsCount = 0,
+  });
   final String id;
   final String name;
+  final String? tradeName;
+  final String? city;
+  final String? phone;
+  final DateTime? createdAt;
+  final int servicesCount;
+  final int ordersCount;
+  final int specialistsCount;
 }
 
 class Specialist {
@@ -65,9 +82,20 @@ class HttpPartnersApi implements PartnersApi {
 
   @override
   Future<List<Partner>> partners() async => [
-    for (final j in await _list('/api/v1/control/partners'))
-      Partner(id: j['id'] as String, name: j['name'] as String),
+    for (final j in await _list('/api/v1/control/partners')) _partner(j as Map<String, dynamic>),
   ];
+
+  static Partner _partner(Map<String, dynamic> j) => Partner(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        tradeName: j['tradeName'] as String?,
+        city: j['city'] as String?,
+        phone: j['phone'] as String?,
+        createdAt: j['createdAt'] == null ? null : HttpDisputesApi.wall(j['createdAt'] as String),
+        servicesCount: ((j['services'] as num?) ?? 0).toInt(),
+        ordersCount: ((j['orders'] as num?) ?? 0).toInt(),
+        specialistsCount: ((j['specialists'] as num?) ?? 0).toInt(),
+      );
 
   @override
   Future<List<Specialist>> specialists(String partnerId) async => [
@@ -88,7 +116,7 @@ class HttpPartnersApi implements PartnersApi {
   @override
   Future<Partner> createPartner({required String name, required String memberSubject}) async {
     final j = await controlJson(send, timeout, () => _write('/api/v1/control/partners', {'name': name.trim(), 'memberSubject': memberSubject.trim()})) as Map<String, dynamic>;
-    return Partner(id: j['id'] as String, name: j['name'] as String);
+    return _partner(j);
   }
 
   @override
