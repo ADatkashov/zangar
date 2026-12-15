@@ -236,7 +236,6 @@ class _WorkPhotoGalleryState extends State<WorkPhotoGallery> {
                 child: Container(
                   constraints: BoxConstraints(minHeight: u(80)),
                   padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(10)),
-                  alignment: Alignment.center,
                   decoration: BoxDecoration(color: k == kind ? c.accent : c.card, border: k == kind ? null : Border.all(color: c.cardBorder), borderRadius: BorderRadius.circular(u(40))),
                   child: Text('${_label(s, k)} · ${widget.photos.where((p) => p.kind == k).length}', style: zHomeText(size: u(28), weight: FontWeight.w800, color: k == kind ? Colors.white : c.ink)),
                 ),
@@ -261,11 +260,25 @@ class _WorkPhotoGalleryState extends State<WorkPhotoGallery> {
                 button: true,
                 label: '${_label(s, kind)}, ${s['orViewerOf'].replaceAll('{i}', '${i + 1}').replaceAll('{n}', '${shown.length}')}',
                 excludeSemantics: true,
-                child: RemotePhoto(
-                  key: ValueKey('thumb-${shown[i].id}'),
-                  cacheKey: 'work-${shown[i].id}',
-                  load: () => widget.api.workPhotoUrl(widget.orderId, shown[i].id),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(photos: viewer, start: i))),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RemotePhoto(
+                      key: ValueKey('thumb-${shown[i].id}'),
+                      cacheKey: 'work-${shown[i].id}',
+                      load: () => widget.api.workPhotoUrl(widget.orderId, shown[i].id),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(photos: viewer, start: i))),
+                    ),
+                    Positioned(
+                      right: u(16),
+                      bottom: u(16),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: u(20), vertical: u(8)),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(u(40))),
+                        child: Text(_label(s, kind), style: zHomeText(size: u(22), weight: FontWeight.w700, color: const Color(0xFF1D1B2E))),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

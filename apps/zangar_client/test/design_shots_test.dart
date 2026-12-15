@@ -61,8 +61,8 @@ HomeData _home() => HomeData(
     );
 
 const _svc = [
-  ServiceOffer(id: 'p1', title: 'Установка смесителя', summary: 'Установка, замена и подключение смесителей', priceFromTenge: 6000, masterName: 'Алмат С.', rating: 4.9, reviews: 328),
-  ServiceOffer(id: 'p2', title: 'Монтаж освещения', summary: 'Люстры, споты, бра', priceFromTenge: 5000, masterName: 'Ерлан С.', rating: 4.8, reviews: 192),
+  ServiceOffer(id: 'p1', title: 'Установка смесителя', summary: 'Установка, замена и подключение смесителей', priceFromTenge: 6000, masterName: 'Алмат С.', rating: 4.9, reviews: 328, city: 'almaty'),
+  ServiceOffer(id: 'p2', title: 'Монтаж освещения', summary: 'Люстры, споты, бра', priceFromTenge: 5000, masterName: 'Ерлан С.', rating: 4.8, reviews: 192, city: 'almaty'),
 ];
 
 void main() {
@@ -185,13 +185,13 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
-    await shotOf(t, key, '05-checkout-address');
     await t.tap(find.byKey(const Key('checkout-address-field')));
     await pause(t);
     await t.enterText(find.byKey(const Key('address-search')), 'ул. Абая 1');
     await t.pump(const Duration(milliseconds: 600));
     await t.tap(find.byKey(const Key('use-manual')));
     await pause(t);
+    await shotOf(t, key, '05-checkout-address');
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     await shotOf(t, key, '32-checkout-confirm');
@@ -221,7 +221,11 @@ void main() {
     await loadShotFonts();
     final key = GlobalKey();
     final orders = FakeOrdersApi([
-      FakeOrder('a1', number: 'Z-784392', status: BookingStatus.inProgress, title: 'Установка смесителя', master: 'Ерлан С.', street: 'ул. Сатпаева, 24, кв. 56', events: ['create', 'assign', 'en_route', 'start']),
+      FakeOrder('a1', number: 'Z-784392', status: BookingStatus.inProgress, title: 'Установка смесителя', master: 'Ерлан С.', street: 'ул. Сатпаева, 24, кв. 56', events: ['create', 'assign', 'accept', 'depart', 'start'], photos: const [
+        OrderPhotoRef(id: 'ph1', kind: 'before'),
+        OrderPhotoRef(id: 'ph2', kind: 'evidence'),
+        OrderPhotoRef(id: 'ph3', kind: 'after'),
+      ]),
     ]);
     await signedIn(t, FakeBackend(services: _svc), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), orders: orders);
     phoneChrome(t);
