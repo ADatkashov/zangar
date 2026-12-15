@@ -172,7 +172,8 @@ void main() {
         await t.tap(find.byKey(Key(menu)));
         await pause(t);
         expect(find.byKey(Key(page)), findsOneWidget);
-        await t.tap(find.byType(BackButton));
+        final back = find.byKey(const Key('checkout-back'));
+        await t.tap(back.evaluate().isNotEmpty ? back : find.byType(BackButton));
         await pause(t);
       }
     });
@@ -188,15 +189,14 @@ void main() {
       await t.tap(find.byKey(const Key('address-save')));
       await pause(t);
       expect(find.text('Укажите улицу и дом'), findsOneWidget); // validation, nothing saved
-      await t.enterText(find.byKey(const Key('address-label')), 'Дом');
       await t.enterText(find.byKey(const Key('address-street')), 'ул. Абая 10');
       await t.enterText(find.byKey(const Key('address-apartment')), '5');
       await t.tap(find.byKey(const Key('address-save')));
       await pause(t);
       expect(find.byKey(const Key('addresses-empty')), findsNothing);
-      expect(find.text('Дом'), findsOneWidget);
+      expect(find.text('ул. Абая 10'), findsOneWidget);
 
-      await t.tap(find.byType(BackButton));
+      await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
       await tapTab(t, 'tab-home');
       await openHomeServices(t);
@@ -213,9 +213,9 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('checkout-address-field')));
       await pause(t);
-      final saved = find.textContaining('Дом');
-      expect(saved, findsOneWidget);
-      await t.tap(saved);
+      final saved = find.textContaining('ул. Абая 10');
+      expect(saved, findsWidgets);
+      await t.tap(saved.first);
       await pause(t);
       expect(find.text('ул. Абая 10'), findsWidgets);
       expect(t.widget<TextField>(find.widgetWithText(TextField, 'Кв. / офис')).controller!.text, '5');
@@ -276,7 +276,8 @@ void main() {
         await t.tap(find.byKey(Key(menu)));
         await pause(t);
         expect(t.takeException(), isNull, reason: menu);
-        await t.tap(find.byType(BackButton));
+        final back = find.byKey(const Key('checkout-back'));
+        await t.tap(back.evaluate().isNotEmpty ? back : find.byType(BackButton));
         await pause(t);
       }
     });

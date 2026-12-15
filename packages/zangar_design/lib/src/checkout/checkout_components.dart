@@ -1037,6 +1037,7 @@ class ZMapFrame extends StatelessWidget {
     required this.locateLabel,
     this.locating = false,
     this.overlay,
+    this.heightUnits = 346,
   });
   final Widget map;
   final VoidCallback? onLocate;
@@ -1044,13 +1045,17 @@ class ZMapFrame extends StatelessWidget {
   final bool locating;
   final Widget? overlay;
 
+  /// Frame height in reference pixels (the checkout address map is 346; the saved-address
+  /// form map of ref 33 is taller).
+  final double heightUnits;
+
   @override
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     return Container(
       margin: EdgeInsets.symmetric(horizontal: u(37)),
-      height: u(346),
+      height: u(heightUnits),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(u(36)),
         border: Border.all(color: c.cardBorder, width: 1.2),
