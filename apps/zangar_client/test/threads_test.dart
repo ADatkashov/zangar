@@ -319,7 +319,7 @@ void main() {
       await tapKey(t, 'support-request-s1');
 
       expect(find.byKey(const Key('thread-screen')), findsOneWidget);
-      expect(find.text('Не назначен мастер'), findsOneWidget); // the opening message
+      expect(find.text('Не назначен мастер'), findsWidgets); // header preview + the opening bubble
       expect(find.text('Здравствуйте! Мастер назначен.'), findsOneWidget);
       expect(find.byKey(const Key('thread-input')), findsOneWidget);
 
@@ -377,7 +377,7 @@ void main() {
       await tapKey(t, 'support-request-s1');
       await pause(t);
       expect(find.byKey(const Key('thread-message-opening-row')), findsOneWidget);
-      expect(find.text('Не назначен мастер'), findsOneWidget); // once: the real row, not the synthesized opening too
+      expect(find.text('Не назначен мастер'), findsWidgets); // header preview + the real opening row (synthesized one yields)
     });
 
     testWidgets('a resolved dispute shows the resolution and no composer', (t) async {

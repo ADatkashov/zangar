@@ -5,22 +5,25 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart' show DisputeReason;
 import '../booking/scope.dart';
+import '../checkout/checkout_common.dart' show networkImage;
 import '../checkout/photo_io.dart' show PhotoSource;
 import '../checkout/scope.dart';
 import '../orders/order_photos.dart';
+import '../orders/order_sheets.dart' show LavenderPill;
 import '../orders/orders_models.dart' show OrderDispute;
 import '../orders/orders_widgets.dart';
 import '../shell/support_center.dart' show SupportCategory, SupportRequest;
 import '../ui/feedback_section.dart' show reasonLabel;
 import '../ui/strings.dart';
+import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import 'scope.dart';
 import 'thread_controller.dart';
 import 'threads_api.dart';
 
 /// Ref 17 "Детали спора": the order, the dispute description and the message thread with Control.
-/// The reference also shows the master in the thread and a four-step stepper; the contract deliberately
-/// has neither (the thread is customer <-> Control, and intermediate states are not server facts), so
-/// neither is faked here. The status badge and the resolution are whatever the server decided.
+/// The reference also shows the master in the thread; the contract thread is customer <-> Control
+/// (a pro-authored row, if the server ever sends one, renders with the specialist label), and the
+/// stepper steps are derived only from the dispute status/resolution — intermediate facts are not invented.
 class DisputeThreadScreen extends StatefulWidget {
   const DisputeThreadScreen({
     super.key,
@@ -28,11 +31,13 @@ class DisputeThreadScreen extends StatefulWidget {
     required this.dispute,
     required this.orderNumber,
     required this.serviceTitle,
+    this.imageUrl,
   });
   final String bookingId;
   final OrderDispute dispute;
   final String orderNumber;
   final String serviceTitle;
+  final String? imageUrl;
 
   @override
   State<DisputeThreadScreen> createState() => _DisputeThreadScreenState();
@@ -82,6 +87,7 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       header: _DisputeHeader(
         serviceTitle: widget.serviceTitle,
         orderNumber: widget.orderNumber,
+        imageUrl: widget.imageUrl,
         status: _status,
         reason: _reason ?? widget.dispute.reason,
         description: _description,
@@ -95,6 +101,7 @@ class _DisputeHeader extends StatelessWidget {
   const _DisputeHeader({
     required this.serviceTitle,
     required this.orderNumber,
+    this.imageUrl,
     required this.status,
     required this.reason,
     this.description,
@@ -102,6 +109,7 @@ class _DisputeHeader extends StatelessWidget {
   });
   final String serviceTitle;
   final String orderNumber;
+  final String? imageUrl;
   final String status;
   final String reason;
   final String? description;
@@ -148,6 +156,13 @@ class _DisputeHeader extends StatelessWidget {
             ),
             child: Row(
               children: [
+                if (imageUrl != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(u(24)),
+                    child: SizedBox(width: u(160), height: u(140), child: networkImage(imageUrl) ?? ColoredBox(color: c.tile)),
+                  ),
+                  SizedBox(width: u(24)),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,6 +223,8 @@ class _DisputeHeader extends StatelessWidget {
               ],
             ),
           ),
+          SizedBox(height: u(28)),
+          _DisputeStepper(status: status),
           if (description != null && description!.isNotEmpty) ...[
             SizedBox(height: u(28)),
             Text(
@@ -265,6 +282,71 @@ class _DisputeHeader extends StatelessWidget {
   }
 }
 
+/// The four dispute steps (ref 17). Only facts the server carries are marked done: the dispute
+/// exists (opened), a decision exists when resolved/rejected, and closure when finished/cancelled.
+class _DisputeStepper extends StatelessWidget {
+  const _DisputeStepper({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    final decided = status == 'resolved' || status == 'rejected';
+    final done = [true, decided, decided, decided || status == 'cancelled'];
+    final labels = [s['thStepOpen'], s['thStepReview'], s['thStepDecision'], s['thStepDone']];
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: u(40)),
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(left: u(70), right: u(70), child: Container(height: 2, color: c.cardBorder)),
+              Row(
+                children: [
+                  for (var i = 0; i < 4; i++)
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: u(56),
+                          height: u(56),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: done[i] ? c.accent : c.card,
+                            border: Border.all(color: done[i] ? c.accent : c.cardBorder, width: 2),
+                          ),
+                          child: done[i] ? Icon(Icons.check_rounded, size: u(34), color: Colors.white) : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: u(10)),
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++)
+                Expanded(
+                  child: Text(
+                    labels[i],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: zHomeText(size: u(23), weight: done[i] ? FontWeight.w800 : FontWeight.w500, color: done[i] ? c.ink : c.hint),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Ref 44 "Обращение": the support card plus the correspondence. The opening message is the request
 /// itself (the server keeps it outside the thread); a customer reply reopens the request.
 class SupportThreadScreen extends StatelessWidget {
@@ -278,54 +360,108 @@ class SupportThreadScreen extends StatelessWidget {
     SupportCategory.other => s['supportCatOther'],
   };
 
+  IconData _categoryIcon(SupportCategory c) => switch (c) {
+        SupportCategory.order => Icons.build_outlined,
+        SupportCategory.payment => Icons.credit_card_outlined,
+        SupportCategory.app => Icons.phone_android_outlined,
+        SupportCategory.other => Icons.chat_bubble_outline_rounded,
+      };
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
+    final shortId = request.id.length > 8 ? request.id.substring(0, 8) : request.id;
+    final z = ZangarColors.of(context);
     return _ThreadView(
       ref: SupportThreadRef(request.id),
       titleKey: 'thSupportMessages',
+      titleOverride: s['thAppealTitle'].replaceAll('{n}', shortId),
+      groupedCard: true,
+      footerBanner: request.answered
+          ? Container(
+              key: const Key('support-thread-closed'),
+              padding: EdgeInsets.all(u(28)),
+              decoration: BoxDecoration(color: z.success.bg, borderRadius: BorderRadius.circular(u(32))),
+              child: Row(
+                children: [
+                  Container(
+                    width: u(84),
+                    height: u(84),
+                    decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
+                    child: Icon(Icons.check_rounded, size: u(46), color: z.success.fg),
+                  ),
+                  SizedBox(width: u(22)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['supportAppealClosed'], style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                        SizedBox(height: u(4)),
+                        Text(
+                          '${s['thResolvedAt']} ${formatDayShort(s.lang, request.repliedAt ?? request.createdAt)} ${(request.repliedAt ?? request.createdAt).year}, ${formatTime(request.repliedAt ?? request.createdAt)}',
+                          style: zHomeText(size: u(27), color: c.hint, height: 1.3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : null,
       header: Padding(
         padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
         child: Container(
           padding: EdgeInsets.all(u(28)),
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(u(40)),
+            borderRadius: BorderRadius.circular(u(36)),
             border: Border.all(color: c.cardBorder),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: u(96),
+                height: u(96),
+                decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
+                child: Icon(_categoryIcon(request.category), size: u(50), color: c.accent),
+              ),
+              SizedBox(width: u(24)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _categoryLabel(s, request.category),
-                      key: const Key('support-thread-category'),
-                      style: zHomeText(
-                        size: u(34),
-                        weight: FontWeight.w800,
-                        color: c.ink,
-                        height: 1.2,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _categoryLabel(s, request.category),
+                            key: const Key('support-thread-category'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: zHomeText(
+                              size: u(32),
+                              weight: FontWeight.w800,
+                              color: c.ink,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: u(12)),
+                        ZStatusBadge(
+                          key: const Key('support-thread-status'),
+                          kind: request.answered ? ZStatusKind.success : ZStatusKind.pending,
+                          label: request.answered ? s['supportAppealClosed'] : s['supportAppealOpen'],
+                        ),
+                      ],
                     ),
                     SizedBox(height: u(6)),
-                    Text(
-                      dateTimeText(s, request.createdAt),
-                      style: zHomeText(size: u(28), color: c.hint),
-                    ),
+                    Text(request.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint, height: 1.3)),
+                    SizedBox(height: u(6)),
+                    Text(dateTimeText(s, request.createdAt), style: zHomeText(size: u(26), color: c.hint)),
                   ],
-                ),
-              ),
-              Text(
-                request.answered ? s['supportAnswered'] : s['supportOpen'],
-                key: const Key('support-thread-status'),
-                style: zHomeText(
-                  size: u(26),
-                  weight: FontWeight.w800,
-                  color: request.answered ? c.accent : c.hint,
                 ),
               ),
             ],
@@ -352,6 +488,9 @@ class _ThreadView extends StatefulWidget {
     this.canPost = true,
     this.showCancelDispute = false,
     this.onCancelled,
+    this.titleOverride,
+    this.groupedCard = false,
+    this.footerBanner,
   });
   final ThreadRef ref;
   final String titleKey;
@@ -360,6 +499,15 @@ class _ThreadView extends StatefulWidget {
   final bool canPost;
   final bool showCancelDispute;
   final VoidCallback? onCancelled;
+
+  /// Centered header title replacing [titleKey] (ref 44 «Обращение #…»).
+  final String? titleOverride;
+
+  /// Wrap opening + messages in one card (ref 44 correspondence card).
+  final bool groupedCard;
+
+  /// Appended after the messages (ref 44 closed banner).
+  final Widget? footerBanner;
 
   @override
   State<_ThreadView> createState() => _ThreadViewState();
@@ -499,11 +647,40 @@ class _ThreadViewState extends State<_ThreadView> {
                   bottom: false,
                   child: Column(
                     children: [
-                      ZCheckoutHeader(
-                        title: s[widget.titleKey],
-                        backLabel: s['detailsBack'],
-                        onBack: () => Navigator.of(context).maybePop(),
-                      ),
+                      if (widget.titleOverride != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(u(14), u(14), u(14), u(8)),
+                          child: Row(
+                            children: [
+                              Semantics(
+                                button: true,
+                                label: s['detailsBack'],
+                                child: InkWell(
+                                  key: const Key('checkout-back'),
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                  child: SizedBox(width: u(96), height: u(96), child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent)),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  widget.titleOverride!,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink, height: 1.15),
+                                ),
+                              ),
+                              SizedBox(width: u(96)),
+                            ],
+                          ),
+                        )
+                      else
+                        ZCheckoutHeader(
+                          title: s[widget.titleKey],
+                          backLabel: s['detailsBack'],
+                          onBack: () => Navigator.of(context).maybePop(),
+                        ),
                       Expanded(
                         child:
                             ctl.loading &&
@@ -562,18 +739,47 @@ class _ThreadViewState extends State<_ThreadView> {
                                     // Attachments at creation (API 1.41.0): the server stores the opening
                                     // message (same body, with photos) as the first thread row; the synthesized
                                     // opening would duplicate it, so it yields to that first row.
-                                    if (widget.opening != null &&
-                                        (ctl.messages.isEmpty || ctl.messages.first.body != widget.opening!.body))
-                                      _MessageBubble(
-                                        message: widget.opening!,
-                                        ctl: ctl,
-                                      ),
-                                    for (final m in ctl.messages)
-                                      _MessageBubble(
-                                        key: Key('thread-message-${m.id}'),
-                                        message: m,
-                                        ctl: ctl,
-                                      ),
+                                    if (widget.groupedCard)
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
+                                        child: Container(
+                                          padding: EdgeInsets.all(u(24)),
+                                          decoration: BoxDecoration(
+                                            color: c.card,
+                                            borderRadius: BorderRadius.circular(u(36)),
+                                            border: Border.all(color: c.cardBorder),
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              if (widget.opening != null &&
+                                                  (ctl.messages.isEmpty || ctl.messages.first.body != widget.opening!.body))
+                                                _MessageBubble(message: widget.opening!, ctl: ctl, inset: false, grouped: true),
+                                              for (final m in ctl.messages)
+                                                _MessageBubble(key: Key('thread-message-${m.id}'), message: m, ctl: ctl, inset: false, grouped: true),
+                                              if (widget.footerBanner != null) ...[
+                                                SizedBox(height: u(20)),
+                                                widget.footerBanner!,
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    else ...[
+                                      if (widget.opening != null &&
+                                          (ctl.messages.isEmpty || ctl.messages.first.body != widget.opening!.body))
+                                        _MessageBubble(
+                                          message: widget.opening!,
+                                          ctl: ctl,
+                                        ),
+                                      for (final m in ctl.messages)
+                                        _MessageBubble(
+                                          key: Key('thread-message-${m.id}'),
+                                          message: m,
+                                          ctl: ctl,
+                                        ),
+                                      if (widget.footerBanner != null)
+                                        Padding(padding: EdgeInsets.fromLTRB(u(45), u(20), u(45), 0), child: widget.footerBanner!),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -585,10 +791,10 @@ class _ThreadViewState extends State<_ThreadView> {
                       if (widget.showCancelDispute && ctl.canPost)
                         Padding(
                           padding: EdgeInsets.fromLTRB(u(45), 0, u(45), u(24)),
-                          child: ZSoftButton(
-                            buttonKey: const Key('thread-cancel-dispute'),
+                          child: LavenderPill(
+                            key: const Key('thread-cancel-dispute'),
                             label: s['thCancelDispute'],
-                            onPressed: ctl.cancelling ? null : _cancelDispute,
+                            onPressed: ctl.cancelling ? () {} : _cancelDispute,
                           ),
                         ),
                     ],
@@ -879,16 +1085,27 @@ class _DraftThumb extends StatelessWidget {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({super.key, required this.message, required this.ctl});
+  const _MessageBubble({super.key, required this.message, required this.ctl, this.inset = true, this.grouped = false});
   final ThreadMessage message;
   final ThreadController ctl;
+
+  /// Horizontal page inset (false inside the grouped correspondence card, ref 44).
+  final bool inset;
+
+  /// Inside the grouped card: other participants' bubbles take the field fill.
+  final bool grouped;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    final author = message.mine ? s['thYou'] : s['thSupport'];
+    final author = message.mine
+        ? s['thYou']
+        : message.authorRole == 'pro'
+        ? s['thMaster']
+        : s['thSupport'];
+    final otherIcon = message.authorRole == 'pro' ? Icons.person_rounded : Icons.support_agent_rounded;
     final viewer = [
       for (final p in message.photos)
         ViewerPhoto(id: p.id, caption: author, load: () => ctl.photoUrl(p.id)),
@@ -896,9 +1113,9 @@ class _MessageBubble extends StatelessWidget {
     final bubble = Container(
       padding: EdgeInsets.all(u(24)),
       decoration: BoxDecoration(
-        color: message.mine ? c.accentSoft : c.card,
+        color: message.mine ? c.accentSoft : (grouped ? c.field : c.card),
         borderRadius: BorderRadius.circular(u(32)),
-        border: message.mine ? null : Border.all(color: c.cardBorder),
+        border: message.mine || grouped ? null : Border.all(color: c.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -946,7 +1163,7 @@ class _MessageBubble extends StatelessWidget {
           '$author, ${dateTimeText(s, message.createdAt)}${message.body.isEmpty ? '' : ': ${message.body}'}',
       excludeSemantics: true,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(u(45), u(18), u(45), 0),
+        padding: inset ? EdgeInsets.fromLTRB(u(45), u(18), u(45), 0) : EdgeInsets.only(top: u(18)),
         child: Align(
           alignment: message.mine
               ? Alignment.centerRight
@@ -962,12 +1179,13 @@ class _MessageBubble extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (!message.mine) ...[
-                      Icon(
-                        Icons.support_agent_rounded,
-                        color: c.accent,
-                        size: u(36),
+                      Container(
+                        width: u(76),
+                        height: u(76),
+                        decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
+                        child: Icon(otherIcon, color: c.accent, size: u(42)),
                       ),
-                      SizedBox(width: u(8)),
+                      SizedBox(width: u(16)),
                     ],
                     Flexible(
                       child: Text(
