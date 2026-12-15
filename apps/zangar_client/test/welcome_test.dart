@@ -96,7 +96,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.byKey(const Key('logged-out-title')), findsOneWidget);
-    expect(find.text('До новых встреч'), findsOneWidget);
+    expect(find.text('До новых встреч!'), findsOneWidget);
     await t.tap(find.byKey(const Key('logged-out-signin')));
     await t.pumpAndSettle();
     expect(tapped, isTrue);

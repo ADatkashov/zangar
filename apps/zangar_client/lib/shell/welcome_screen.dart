@@ -50,6 +50,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
+    final h = ZHomeColors.of(context);
     return Scaffold(
       key: const Key('welcome'),
       body: Stack(
@@ -61,11 +62,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             alignment: Alignment.centerRight,
             child: Padding(
               padding: const EdgeInsets.all(ZSpace.md),
-              child: ActionChip(
+              child: InkWell(
                 key: const Key('welcome-lang'),
-                avatar: const Icon(Icons.language_rounded, size: 18),
-                label: Text(widget.langCode.toUpperCase()),
-                onPressed: _cycleLanguage,
+                onTap: _cycleLanguage,
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: h.card,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: h.cardBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.language_rounded, size: 20, color: h.ink),
+                      const SizedBox(width: 6),
+                      Text(widget.langCode.toUpperCase(), style: zHomeText(size: 15, weight: FontWeight.w600, color: h.ink)),
+                      const SizedBox(width: 2),
+                      Icon(Icons.arrow_drop_down_rounded, size: 20, color: h.hint),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -78,27 +97,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 final slide = _slides[i];
                 final h = ZHomeColors.of(context);
                 return LayoutBuilder(builder: (context, box) {
-                  final scale = ((box.maxHeight - 250) / 230).clamp(0.55, 1.0);
+                  // The whole column must fit the PageView height at 400x800 (the house used to
+                  // clip into the dots); on short screens it scrolls instead of clipping.
+                  final houseW = (box.maxWidth - ZSpace.lg * 2).clamp(200.0, 330.0);
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: box.maxHeight),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        ZangarGemMark(size: 112 * scale.clamp(0.8, 1.0)),
+                        ZangarGemMark(size: box.maxHeight >= 520 ? 96 : 84),
                         Text('ZANGAR', style: zHomeText(size: 36, weight: FontWeight.w800, color: h.logoText, letterSpacing: 0.6), textScaler: TextScaler.noScaling),
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: 12),
                         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 270), child: Text(s[slide.title], key: Key('welcome-title-$i'), textAlign: TextAlign.center, style: zHomeText(size: 26, weight: FontWeight.w800, color: h.ink, height: 1.2))),
                         const SizedBox(height: ZSpace.sm),
                         Text(s[slide.body], textAlign: TextAlign.center, style: zHomeText(size: 14, weight: FontWeight.w500, color: h.hint, height: 1.35)),
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: 12),
                         if (i == 0)
-                          SizedBox(width: 330 * scale, height: 230 * scale, child: FittedBox(child: const _HouseIllustration()))
+                          SizedBox(width: houseW, height: houseW * 0.55, child: FittedBox(child: const _HouseIllustration()))
                         else
                           Container(
-                            width: 150 * scale,
-                            height: 150 * scale,
+                            width: 150,
+                            height: 150,
                             decoration: BoxDecoration(shape: BoxShape.circle, color: z.primaryContainer),
-                            child: Icon(slide.icon, size: 72 * scale, color: z.primary),
+                            child: Icon(slide.icon, size: 72, color: z.primary),
                           ),
                       ]),
                     ),
@@ -113,23 +134,27 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               for (var i = 0; i < _slides.length; i++)
                 Container(
                   key: Key('welcome-dot-$i'),
-                  width: i == _index ? 24 : 8,
-                  height: 8,
+                  width: 9,
+                  height: 9,
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(color: i == _index ? z.primary : z.skeleton, borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(color: i == _index ? z.primary : z.skeleton, shape: BoxShape.circle),
                 ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.md, ZSpace.lg, ZSpace.sm),
-            child: SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton(
-                key: const Key('welcome-next'),
-                onPressed: _next,
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF4A22E0), shape: const StadiumBorder()),
-                child: Text(s['welcomeNext']),
+            child: InkWell(
+              key: const Key('welcome-next'),
+              onTap: _next,
+              borderRadius: BorderRadius.circular(27),
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
+                  borderRadius: BorderRadius.circular(27),
+                ),
+                child: Text(s['welcomeNext'], style: zHomeText(size: 17, weight: FontWeight.w600, color: Colors.white)),
               ),
             ),
           ),
@@ -149,6 +174,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           TextButton(
             key: const Key('welcome-register'),
             onPressed: widget.onDone,
+            style: TextButton.styleFrom(foregroundColor: h.ink),
             child: Text.rich(TextSpan(text: '${s['welcomeNoAccount']} ', children: [TextSpan(text: s['welcomeRegister'], style: TextStyle(color: z.primary, fontWeight: FontWeight.w700))])),
           ),
           const SizedBox(height: ZSpace.sm),
