@@ -196,6 +196,29 @@ void main() {
     });
   });
 
+  testWidgets('capture decline', skip: !shotsEnabled, (t) async {
+    final rich = Order(
+      id: 'o23',
+      status: OrderStatus.pending,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 1,
+      serviceId: 's1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'decline', OrderScreen(order: rich, api: _api()), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-decline')));
+      await t.pumpAndSettle();
+    });
+  });
+
   testWidgets('capture today', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'today', TodayScreen(api: _api(), now: DateTime(2026, 12, 14, 12)));
   });
