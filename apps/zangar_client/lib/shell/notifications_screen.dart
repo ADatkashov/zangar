@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
+import '../booking/models.dart';
+import '../orders/order_history_screen.dart';
 import '../ui/components.dart';
 import '../ui/status_label.dart';
-import '../orders/order_history_screen.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatTime;
-import '../ui/theme.dart';
+import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import 'notification_center.dart';
 import 'scope.dart';
 
-/// Status changes of the customer's own orders (from the server). Opening the screen marks them as read.
+/// Status changes of the customer's own orders (from the server), grouped by day (ref 18).
+/// Opening the screen marks them as read on the server (badge clears); the unread dots keep
+/// the at-open snapshot for this visit. Filter chips and event titles/bodies from the
+/// reference need notification-type fields the contract does not carry yet — not faked.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -18,6 +22,8 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  Set<int> _unreadAtOpen = const {};
+
   @override
   void initState() {
     super.initState();
@@ -25,7 +31,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (!mounted) return;
       final center = ShellScope.of(context).notifications;
       await center.load();
-      if (mounted) await center.markAllRead(); // the items keep their "new" look for this visit; the badge clears on the server
+      if (!mounted) return;
+      setState(() => _unreadAtOpen = {for (final n in center.items) if (!n.read) n.id});
+      await center.markAllRead();
     });
   }
 
@@ -33,49 +41,162 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(orderId: n.bookingId)));
   }
 
+  (IconData icon, Color bg, Color fg) _medallion(AppNotification n) {
+    final z = ZangarColors.of(context);
+    return switch (n.status) {
+      BookingStatus.completed => (Icons.check_rounded, z.success.bg, z.success.fg),
+      BookingStatus.cancelled || BookingStatus.declined => (Icons.cancel_outlined, z.danger.withValues(alpha: 0.10), z.danger),
+      BookingStatus.inProgress => (Icons.build_outlined, ZHomeColors.of(context).tile, ZHomeColors.of(context).icon),
+      BookingStatus.pending => (Icons.schedule_rounded, ZHomeColors.of(context).tile, ZHomeColors.of(context).icon),
+      BookingStatus.confirmed || BookingStatus.assigned || BookingStatus.accepted || BookingStatus.enRoute || BookingStatus.arrived => (
+        Icons.person_outline_rounded,
+        ZHomeColors.of(context).tile,
+        ZHomeColors.of(context).icon
+      ),
+      null => (Icons.notifications_none, ZHomeColors.of(context).tile, ZHomeColors.of(context).hint),
+    };
+  }
+
+  String _groupLabel(Strings s, DateTime at) {
+    final now = DateTime.now();
+    final day = DateTime(at.year, at.month, at.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return s['notifToday'];
+    if (diff == 1) return s['notifYesterday'];
+    return formatDayShort(s.lang, at);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
+    final c = ZHomeColors.of(context);
     final center = ShellScope.of(context).notifications;
     return Scaffold(
-      appBar: AppBar(title: Text(s['notifications'])),
-      body: ListenableBuilder(
-        listenable: center,
-        builder: (context, _) => ListView(
-          key: const Key('notifications'),
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xl),
-          children: [
-            if (center.loadFailed)
-              StateMessage(
-                key: const Key('notifications-failed'),
-                icon: Icons.cloud_off_outlined,
-                title: s['notificationsFailed'],
-                actionLabel: s['retry'],
-                onAction: center.load,
-              )
-            else if (center.items.isEmpty && !center.loading)
-              StateMessage(key: const Key('notifications-empty'), icon: Icons.notifications_none, title: s['notificationsEmptyTitle'], body: s['notificationsEmptyBody']),
-            for (final n in center.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: ZCard(
-                  key: Key('notification-${n.id}'),
-                  onTap: () => _open(n),
-                  child: Row(children: [
-                    Icon(n.read ? Icons.notifications_none : Icons.notifications_active, color: n.read ? z.muted : z.primary),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(n.serviceTitle, style: Theme.of(context).textTheme.titleMedium),
-                        Text(n.status == null ? s['notificationGeneric'] : statusLabel(s, n.status!)),
-                        Text('${formatDay(s.lang, n.at)}, ${formatTime(n.at)}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-                      ]),
+      backgroundColor: c.page,
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(builder: (context, box) {
+          return ZHomeScale(
+            unit: ZHomeScale.unitFor(box.maxWidth),
+            child: Builder(builder: (context) {
+              final u = context.hpx;
+              return Column(
+                children: [
+                  ZCheckoutHeader(title: s['notifications'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                  Expanded(
+                    child: ListenableBuilder(
+                      listenable: center,
+                      builder: (context, _) {
+                        if (center.loadFailed) {
+                          return ListView(
+                            key: const Key('notifications'),
+                            padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
+                            children: [
+                              StateMessage(
+                                key: const Key('notifications-failed'),
+                                icon: Icons.cloud_off_outlined,
+                                title: s['notificationsFailed'],
+                                actionLabel: s['retry'],
+                                onAction: center.load,
+                              ),
+                            ],
+                          );
+                        }
+                        if (center.items.isEmpty && !center.loading) {
+                          return ListView(
+                            key: const Key('notifications'),
+                            padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
+                            children: [
+                              StateMessage(key: const Key('notifications-empty'), icon: Icons.notifications_none, title: s['notificationsEmptyTitle'], body: s['notificationsEmptyBody']),
+                            ],
+                          );
+                        }
+                        final children = <Widget>[];
+                        String? lastGroup;
+                        for (final n in center.items) {
+                          final group = _groupLabel(s, n.at);
+                          if (group != lastGroup) {
+                            lastGroup = group;
+                            children
+                              ..add(SizedBox(height: u(8)))
+                              ..add(Padding(
+                                padding: EdgeInsets.fromLTRB(u(37), u(20), u(37), u(16)),
+                                child: Text(group, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink)),
+                              ));
+                          }
+                          children.add(Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: _row(n)));
+                          children.add(SizedBox(height: u(20)));
+                        }
+                        return ListView(key: const Key('notifications'), padding: EdgeInsets.fromLTRB(0, u(8), 0, u(48)), children: children);
+                      },
                     ),
-                  ]),
+                  ),
+                ],
+              );
+            }),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _row(AppNotification n) {
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    final s = Strings.of(context);
+    final (icon, bg, fg) = _medallion(n);
+    final unread = _unreadAtOpen.contains(n.id);
+    return Container(
+      key: Key('notification-${n.id}'),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(u(32)),
+        border: Border.all(color: c.cardBorder, width: 1.2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(u(32)),
+        onTap: () => _open(n),
+        child: Padding(
+          padding: EdgeInsets.all(u(28)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: u(96),
+                height: u(96),
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                child: Icon(icon, size: u(50), color: fg),
+              ),
+              SizedBox(width: u(24)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(n.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                    SizedBox(height: u(6)),
+                    Text(
+                      n.status == null ? s['notificationGeneric'] : statusLabel(s, n.status!),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: zHomeText(size: u(28), color: c.hint, height: 1.3),
+                    ),
+                  ],
                 ),
               ),
-          ],
+              SizedBox(width: u(16)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(formatTime(n.at), style: zHomeText(size: u(26), color: c.hint)),
+                  if (unread) ...[
+                    SizedBox(height: u(12)),
+                    Container(width: u(18), height: u(18), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

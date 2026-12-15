@@ -231,11 +231,13 @@ void main() {
   testWidgets('P7 notifications and empty orders', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final api = FakeNotifications([
-      AppNotification(id: 4, bookingId: 'b4', serviceTitle: 'Установка смесителя', status: BookingStatus.completed, at: DateTime(2026, 12, 3, 7), read: false),
-      AppNotification(id: 3, bookingId: 'b3', serviceTitle: 'Замена розетки', status: BookingStatus.inProgress, at: DateTime(2026, 12, 3, 6), read: false),
-      AppNotification(id: 2, bookingId: 'b2', serviceTitle: 'Монтаж освещения', status: BookingStatus.confirmed, at: DateTime(2026, 12, 2, 18), read: true),
-      AppNotification(id: 1, bookingId: 'b1', serviceTitle: 'Электрик', status: BookingStatus.cancelled, at: DateTime(2026, 11, 28, 10), read: true),
+      AppNotification(id: 4, bookingId: 'b4', serviceTitle: 'Установка смесителя', status: BookingStatus.completed, at: today.add(const Duration(hours: 7)), read: false),
+      AppNotification(id: 3, bookingId: 'b3', serviceTitle: 'Замена розетки', status: BookingStatus.inProgress, at: today.add(const Duration(hours: 6)), read: false),
+      AppNotification(id: 2, bookingId: 'b2', serviceTitle: 'Монтаж освещения', status: BookingStatus.confirmed, at: today.subtract(const Duration(days: 1, hours: -18)), read: true),
+      AppNotification(id: 1, bookingId: 'b1', serviceTitle: 'Электрик', status: BookingStatus.cancelled, at: today.subtract(const Duration(days: 5, hours: -10)), read: true),
     ]);
     final center = NotificationCenter(remote: api);
     await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), notifications: center, orders: FakeOrdersApi());
@@ -244,7 +246,7 @@ void main() {
     await t.tap(find.byKey(const Key('open-notifications')));
     await pause(t);
     await shotOf(t, key, '18-notifications');
-    await t.tap(find.byIcon(Icons.arrow_back));
+    await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);
