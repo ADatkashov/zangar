@@ -67,6 +67,10 @@ void main() {
 
     await t.tap(find.byKey(const ValueKey('city-astana')));
     await t.pumpAndSettle();
+    expect(api.setSlug, isNull); // selection only; Continue saves (ref 30 flow)
+    expect(find.byType(CityPickerScreen), findsOneWidget);
+    await t.tap(find.byKey(const Key('city-continue')));
+    await t.pumpAndSettle();
     expect(api.setSlug, 'astana');
     expect(find.byType(CityPickerScreen), findsNothing);
   });
@@ -86,6 +90,7 @@ void main() {
     await _pump(t, api);
 
     await t.tap(find.byKey(const ValueKey('city-astana')));
+    await t.tap(find.byKey(const Key('city-continue')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('city-set-error')), findsOneWidget);
     expect(find.byType(CityPickerScreen), findsOneWidget);
