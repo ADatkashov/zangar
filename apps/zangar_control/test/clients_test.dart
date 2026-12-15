@@ -18,6 +18,9 @@ class FakeClients implements CatalogApi {
   Future<List<Category>> categories() async => [];
 
   @override
+  Future<List<CityRow>> cities(String lang) async => [];
+
+  @override
   Future<Category> saveCategory({
     String? id,
     required String titleRu,

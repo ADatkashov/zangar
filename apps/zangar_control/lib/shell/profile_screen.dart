@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../catalog/catalog_api.dart';
 import '../config.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 
-/// Account, theme, language, help and sign-out. Shows no tokens and no personal data.
+/// Settings (slots 109/114 partial): panel interface (persisted theme/language),
+/// session and access (account, environment, sign-out), system dictionaries
+/// (active cities, read-only), and an honest note for the areas that have no
+/// settings backend contract yet (110-113, 115-117). Shows no tokens/personal data.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.onSignOut});
+  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog});
   final AppSettings settings;
   final VoidCallback onSignOut;
+  final CatalogApi? catalog;
 
   @override
   Widget build(BuildContext context) {
@@ -17,52 +22,40 @@ class ProfileScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s['tabProfile'])),
+      appBar: AppBar(title: Text(s['tabSettings'])),
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(
           key: const Key('profile'),
           padding: const EdgeInsets.all(ZSpace.md),
           children: [
-            ZCard(
-              child: Row(children: [
-                CircleAvatar(radius: 26, backgroundColor: z.primaryContainer, child: Icon(Icons.admin_panel_settings_outlined, color: z.onPrimaryContainer)),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s['account'], key: const Key('account'), style: t.titleMedium),
-                    Text(s['signedInBody'], style: t.bodyMedium?.copyWith(color: z.muted)),
-                  ]),
-                ),
-              ]),
+            Text(s['setSubtitle'], style: t.bodyMedium?.copyWith(color: z.muted)),
+            const SizedBox(height: ZSpace.md),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final interface = _interfaceCard(context, s, t);
+                final session = _sessionCard(context, s, t, z);
+                if (bounds.maxWidth >= 900) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: interface),
+                      const SizedBox(width: ZSpace.md),
+                      Expanded(child: session),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    interface,
+                    const SizedBox(height: ZSpace.md),
+                    session,
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: ZSpace.lg),
-            Text(s['theme'], style: t.titleMedium),
-            const SizedBox(height: ZSpace.sm),
-            SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: ThemeMode.system, label: Text(s['themeSystem'], key: const Key('theme-system'))),
-                ButtonSegment(value: ThemeMode.light, label: Text(s['themeLight'], key: const Key('theme-light'))),
-                ButtonSegment(value: ThemeMode.dark, label: Text(s['themeDark'], key: const Key('theme-dark'))),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (v) => settings.setTheme(v.first),
-            ),
-            const SizedBox(height: ZSpace.lg),
-            Text(s['language'], style: t.titleMedium),
-            const SizedBox(height: ZSpace.sm),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 'kk', label: Text('Қазақша', key: Key('set-lang-kk'))),
-                ButtonSegment(value: 'ru', label: Text('Русский', key: Key('set-lang-ru'))),
-                ButtonSegment(value: 'en', label: Text('English', key: Key('set-lang-en'))),
-              ],
-              selected: {s.lang},
-              onSelectionChanged: (v) => settings.setLanguage(v.first),
-            ),
-            const SizedBox(height: ZSpace.lg),
+            const SizedBox(height: ZSpace.md),
             ZCard(
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.info_outline, color: z.muted),
@@ -73,13 +66,176 @@ class ProfileScreen extends StatelessWidget {
                 ])),
               ]),
             ),
-            const SizedBox(height: ZSpace.lg),
-            FilledButton(key: const Key('sign-out'), onPressed: onSignOut, child: Text(s['signOut'])),
-            const SizedBox(height: ZSpace.lg),
-            if (AppConfig.environmentLabel.isNotEmpty)
-              Text('${s['environment']}: ${AppConfig.environmentLabel}', style: t.bodySmall),
+            if (catalog != null) ...[
+              const SizedBox(height: ZSpace.md),
+              _CitiesCard(catalog: catalog!, lang: s.lang),
+            ],
+            const SizedBox(height: ZSpace.md),
+            ZCard(
+              key: const Key('set-blocked-note-card'),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.lock_outline, color: z.muted),
+                const SizedBox(width: ZSpace.md),
+                Expanded(
+                  child: Text(
+                    s['setBlockedNote'],
+                    key: const Key('set-blocked-note'),
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                ),
+              ]),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _interfaceCard(BuildContext context, Strings s, TextTheme t) {
+    return ZCard(
+      key: const Key('set-interface-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['setInterface'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.md),
+          Text(s['theme'], style: t.bodyMedium),
+          const SizedBox(height: ZSpace.xs),
+          SegmentedButton<ThemeMode>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: ThemeMode.system, label: Text(s['themeSystem'], key: const Key('theme-system'))),
+              ButtonSegment(value: ThemeMode.light, label: Text(s['themeLight'], key: const Key('theme-light'))),
+              ButtonSegment(value: ThemeMode.dark, label: Text(s['themeDark'], key: const Key('theme-dark'))),
+            ],
+            selected: {settings.themeMode},
+            onSelectionChanged: (v) => settings.setTheme(v.first),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(s['language'], style: t.bodyMedium),
+          const SizedBox(height: ZSpace.xs),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'kk', label: Text('Қазақша', key: Key('set-lang-kk'))),
+              ButtonSegment(value: 'ru', label: Text('Русский', key: Key('set-lang-ru'))),
+              ButtonSegment(value: 'en', label: Text('English', key: Key('set-lang-en'))),
+            ],
+            selected: {s.lang},
+            onSelectionChanged: (v) => settings.setLanguage(v.first),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sessionCard(BuildContext context, Strings s, TextTheme t, ZangarColors z) {
+    return ZCard(
+      key: const Key('set-session-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['setSession'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          Row(children: [
+            CircleAvatar(radius: 22, backgroundColor: z.primaryContainer, child: Icon(Icons.admin_panel_settings_outlined, color: z.onPrimaryContainer)),
+            const SizedBox(width: ZSpace.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s['account'], key: const Key('account'), style: t.titleSmall),
+                Text(s['signedInBody'], style: t.bodyMedium?.copyWith(color: z.muted)),
+              ]),
+            ),
+          ]),
+          if (AppConfig.environmentLabel.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.sm),
+            Text('${s['environment']}: ${AppConfig.environmentLabel}', style: t.bodySmall?.copyWith(color: z.muted)),
+          ],
+          const SizedBox(height: ZSpace.md),
+          Align(
+            alignment: Alignment.centerRight,
+            child: IntrinsicWidth(
+              child: FilledButton(key: const Key('sign-out'), onPressed: onSignOut, child: Text(s['signOut'])),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Read-only platform cities dictionary (slot 114) from the public cities endpoint.
+class _CitiesCard extends StatefulWidget {
+  const _CitiesCard({required this.catalog, required this.lang});
+  final CatalogApi catalog;
+  final String lang;
+
+  @override
+  State<_CitiesCard> createState() => _CitiesCardState();
+}
+
+class _CitiesCardState extends State<_CitiesCard> {
+  List<CityRow>? _items;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_CitiesCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lang != widget.lang) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final items = await widget.catalog.cities(widget.lang);
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final items = _items;
+    return ZCard(
+      key: const Key('set-cities-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['setCities'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          if (_failed)
+            Text(s['dirFailed'], key: const Key('set-cities-error'), style: t.bodyMedium?.copyWith(color: z.muted))
+          else if (items == null)
+            const ZSkeleton(height: 48)
+          else if (items.isEmpty)
+            Text(s['dirFailed'], key: const Key('set-cities-empty'), style: t.bodyMedium?.copyWith(color: z.muted))
+          else
+            for (final c in items)
+              Padding(
+                key: Key('set-city-${c.slug}'),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(c.name, style: t.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Text(c.slug, style: t.bodySmall?.copyWith(color: z.muted)),
+                  ],
+                ),
+              ),
+        ],
       ),
     );
   }

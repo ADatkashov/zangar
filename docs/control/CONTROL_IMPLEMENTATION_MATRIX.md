@@ -182,12 +182,12 @@
 | 106 | Администраторы: активные сессии | Администраторы | ref-104 | `/control/admins/sessions` | нет | BLOCKED | Keycloak sessions admin API не экспонируется |
 | 107 | Администраторы: журнал аудита | Администраторы | ref-186 | `/control/admins/audit` | нет единого audit log (есть booking events) | BLOCKED | нужен audit-контур сервиса |
 | 108 | Администраторы: события безопасности | Администраторы | ref-165 | `/control/admins/security-events` | нет | BLOCKED | — |
-| 109 | Настройки: системные | Настройки | ref-192 | `/control/settings` | нет | NOT_STARTED | UI нет; нужен backend-контракт настроек |
+| 109 | Настройки: системные | Настройки | ref-192 | `/control/settings` | нет (системные параметры) | UI_IMPLEMENTED | композиция экрана по ref-192: карточка «Интерфейс» (persisted тема/язык), карточка «Сеанс и доступ» (аккаунт/окружение/выход), карточка помощи; доказательства: `design/verification/control/ref109_before.png`, `ref109_after.png` (2 круга). Системные параметры из ref-192 (имя платформы, URL, часовой пояс, сессия/MFA) — нет backend-контракта, честная blocked-плашка на экране; полноценный слот — после контракта настроек |
 | 110 | Настройки: заказы | Настройки | ref-170 | `/control/settings/orders` | частично конфиг сервиса (env) | NOT_STARTED | UI нет |
 | 111 | Настройки: платежи | Настройки | ref-029 | `/control/settings/payments` | комиссия — env (`ZANGAR_PAYMENTS_COMMISSION_BPS`) | NOT_STARTED | UI нет; runtime-правки комиссии нет |
 | 112 | Настройки: уведомления | Настройки | ref-108, ref-169 (вариант) | `/control/settings/notifications` | нет | BLOCKED | каналов нет (§7) |
 | 113 | Настройки: feature flags | Настройки | ref-092 | `/control/settings/feature-flags` | есть fixture-сервис feature-flags (не production) | BLOCKED | production-контракт флагов не утверждён |
-| 114 | Настройки: справочники | Настройки | ref-133 | `/control/settings/dictionaries` | нет | NOT_STARTED | — |
+| 114 | Настройки: справочники | Настройки | ref-133 | `/control/settings/dictionaries` | `GET /cities?lang=` (существующий публичный словарь) | BACKEND_INTEGRATED | карточка «Города платформы» в настройках (читаемый список активных городов, slug); остальные справочники — нет control-контрактов |
 | 115 | Настройки: интеграции | Настройки | ref-173 | `/control/settings/integrations` | нет | BLOCKED | статус интеграций — по факту (§7) |
 | 116 | Настройки: состояние сервисов | Настройки | ref-139 | `/control/settings/services` | health есть у сервисов, агрегата нет | NOT_STARTED | можно собирать из actuator health — этап |
 | 117 | Настройки: техническое обслуживание | Настройки | ref-080 | `/control/settings/maintenance` | нет | NOT_STARTED | — |
