@@ -247,7 +247,8 @@ public final class Dtos {
     /** Control's order list: every tenant, no customer identity. Coordinates are the customer map point, when present. */
     public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
                                    String slot, String street, String apartment, String createdAt,
-                                   Double latitude, Double longitude) {}
+                                   Double latitude, Double longitude, String orderNumber, String priceType,
+                                   Integer priceFrom, String currency, Integer slotMinutes) {}
 
     public record TimelineEntry(String action, String status, String at) {}
 

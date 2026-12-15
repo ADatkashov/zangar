@@ -584,7 +584,8 @@ class BookingRepository {
     /** Control's view of all orders, newest first; {@code status} narrows the list when given. */
     List<ControlOrderView> controlOrders(String status, int limit) {
         return jdbc.sql("""
-                SELECT b.id, b.status, o.title, p.name, sp.name, b.slot_start, b.street, b.apartment, b.created_at, b.latitude, b.longitude
+                SELECT b.id, b.status, o.title, p.name, sp.name, b.slot_start, b.street, b.apartment, b.created_at, b.latitude, b.longitude,
+                       b.order_number, b.price_type, b.price_from, b.currency, b.slot_minutes
                 FROM booking_request b JOIN service_offer o ON o.id = b.offer_id JOIN partner p ON p.id = b.partner_id
                 LEFT JOIN specialist sp ON sp.id = b.specialist_id
                 WHERE (CAST(:st AS text) IS NULL OR b.status = :st)
@@ -592,7 +593,9 @@ class BookingRepository {
                 .param("st", status).param("n", limit)
                 .query((rs, n) -> new ControlOrderView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getString(5), iso(rs.getObject(6, OffsetDateTime.class)), rs.getString(7), rs.getString(8),
-                        iso(rs.getObject(9, OffsetDateTime.class)), rs.getObject(10, Double.class), rs.getObject(11, Double.class))).list();
+                        iso(rs.getObject(9, OffsetDateTime.class)), rs.getObject(10, Double.class), rs.getObject(11, Double.class),
+                        rs.getString(12), rs.getString(13), rs.getObject(14, Integer.class), rs.getString(15),
+                        rs.getObject(16, Integer.class))).list();
     }
 
     List<AuditEntry> audit(UUID booking) {
