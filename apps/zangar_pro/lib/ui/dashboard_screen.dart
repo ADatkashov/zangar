@@ -48,6 +48,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   List<Job> _jobs = const [];
   Object? _error;
   bool _loading = true;
+
+  /// Ref 6: shown once when a waiting (not-linked) dashboard first loads successfully,
+  /// i.e. the company link just became effective in this session.
+  bool _justLinked = false;
   bool _reportedRestricted = false;
   Timer? _autoTimer;
 
@@ -92,6 +96,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _load({bool silent = false}) async {
+    final wasWaiting =
+        _error is JobsApiException &&
+        (_error as JobsApiException).notLinked;
     if (!silent) {
       setState(() {
         _loading = true;
@@ -108,6 +115,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         _jobs = jobs;
         _loading = false;
         _error = null;
+        if (wasWaiting) _justLinked = true;
       });
     } catch (e) {
       if (!mounted || silent) return;
@@ -137,6 +145,116 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
     if (mounted) _load();
+  }
+
+  /// Ref 6: the just-linked success screen (handshake medallion, company card, continue).
+  /// The mock's «Проверенная компания» row is omitted: ProMe carries no company-verification
+  /// field, so the card shows the connected company name only.
+  Widget _linkedSuccess(Strings s, ProMe me) {
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ProCenteredState(
+      key: const Key('linked-success'),
+      illustration: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 190,
+            height: 170,
+            decoration: BoxDecoration(
+              color: z.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Icon(Icons.handshake_outlined, color: z.primary, size: 92),
+          Positioned(
+            top: -6,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: z.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check, color: Colors.white, size: 26),
+            ),
+          ),
+        ],
+      ),
+      title: s['linkedTitle'],
+      message: s['linkedBody'],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ZCard(
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(dark),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.apartment_outlined,
+                    color: z.primary,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        me.partnerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle,
+                            color: z.primary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              s['companyConnected'],
+                              style: t.bodyMedium?.copyWith(color: z.muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          FilledButton.icon(
+            key: const Key('linked-continue'),
+            onPressed: () => setState(() => _justLinked = false),
+            icon: const Icon(Icons.arrow_forward, size: 20),
+            label: Text(s['linkedContinue']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// «Мои заказы сегодня» + «Смотреть все». Below 360dp the link drops under the title so
@@ -411,6 +529,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         onRetry: _load,
       );
     }
+    if (_justLinked && _me != null) return _linkedSuccess(s, _me!);
     final me = _me!;
     final now = DateTime.now();
     bool sameDay(DateTime a) =>

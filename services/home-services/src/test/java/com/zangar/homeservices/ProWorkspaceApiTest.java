@@ -80,7 +80,7 @@ class ProWorkspaceApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/partner/specialists/" + t.specialist()).with(BookingApiTest.as(t.business(), "business"))
                 .contentType("application/json")
                 .content("{\"name\":\"Мастер " + t.pro() + "\",\"active\":true,\"available\":true,"
-                        + "\"specialtyRu\":\"Сантехник\",\"specialtyKk\":\"Сантехник\",\"specialtyEn\":\"Plumber\"}"))
+                        + "\"specialtyRu\":\"Сантехник\",\"specialtyKk\":\"Сантехник\",\"specialtyEn\":\"Plumber\",\"experienceYears\":7}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
@@ -94,7 +94,8 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.specialtyRu").value("Сантехник"))
                 .andExpect(jsonPath("$.specialtyKk").value("Сантехник"))
                 .andExpect(jsonPath("$.specialtyEn").value("Plumber"))
-                .andExpect(jsonPath("$.verified").value(false));
+                .andExpect(jsonPath("$.verified").value(false))
+                .andExpect(jsonPath("$.experienceYears").value(7));
         // Control marks the profile verified; the specialist then reads it on /pro/me.
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/verification")
                         .with(BookingApiTest.control()).contentType("application/json")

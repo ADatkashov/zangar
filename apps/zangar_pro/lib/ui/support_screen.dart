@@ -20,6 +20,16 @@ class _SupportScreenState extends State<SupportScreen> {
   List<SupportReq>? _requests;
   Object? _error;
   bool _loading = true;
+  String _statusFilter = 'all';
+  String _query = '';
+  bool _searchOpen = false;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -70,12 +80,38 @@ class _SupportScreenState extends State<SupportScreen> {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s['supportRequestsTitle'])),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('support-new'),
-        onPressed: _create,
-        icon: const Icon(Icons.add),
-        label: Text(s['newRequest']),
+      appBar: AppBar(
+        title: Text(s['supportRequestsTitle']),
+        actions: [
+          IconButton(
+            key: const Key('support-search-toggle'),
+            icon: const Icon(Icons.search),
+            onPressed: () => setState(() {
+              _searchOpen = !_searchOpen;
+              if (!_searchOpen) {
+                _query = '';
+                _search.clear();
+              }
+            }),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            key: const Key('support-new'),
+            onPressed: _create,
+            icon: const Icon(Icons.add, size: 20),
+            label: Text(s['newRequest']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
       ),
       body: _body(s, t, z),
     );
@@ -113,12 +149,112 @@ class _SupportScreenState extends State<SupportScreen> {
         onAction: _create,
       );
     }
+    final visible = requests.where((r) {
+      final statusOk = switch (_statusFilter) {
+        'open' => r.status == 'open',
+        'answered' => r.status == 'answered',
+        _ => true,
+      };
+      final queryOk =
+          _query.trim().isEmpty ||
+          _plainMessage(r.message).toLowerCase().contains(
+            _query.trim().toLowerCase(),
+          );
+      return statusOk && queryOk;
+    }).toList();
+    Widget chip(String value, String label, int count) {
+      final selected = _statusFilter == value;
+      return InkWell(
+        key: Key('support-filter-$value'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: () => setState(() => _statusFilter = value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? z.primary : z.skeleton,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : z.ink,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.25)
+                      : z.card,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : z.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          for (final r in requests)
+          if (_searchOpen) ...[
+            TextField(
+              key: const Key('support-search'),
+              controller: _search,
+              autofocus: true,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: s['searchHint'],
+                prefixIcon: const Icon(Icons.search),
+              ),
+            ),
+            const SizedBox(height: ZSpace.sm),
+          ],
+          Wrap(
+            spacing: ZSpace.sm,
+            runSpacing: ZSpace.sm,
+            children: [
+              chip('all', s['supportFilterAll'], requests.length),
+              chip(
+                'open',
+                s['supportFilterOpen'],
+                requests.where((r) => r.status == 'open').length,
+              ),
+              chip(
+                'answered',
+                s['supportFilterAnswered'],
+                requests.where((r) => r.status == 'answered').length,
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.md),
+          if (visible.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: ZSpace.lg),
+              child: Text(
+                s['noRequestsBody'],
+                textAlign: TextAlign.center,
+                style: t.bodyMedium?.copyWith(color: z.muted),
+              ),
+            ),
+          for (final r in visible)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
               child: ZCard(
@@ -127,12 +263,40 @@ class _SupportScreenState extends State<SupportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
-                      alignment: WrapAlignment.spaceBetween,
+                    Row(
                       children: [
-                        Text(_catLabel(s, r.category), style: t.titleMedium),
+                        Text(
+                          _catLabel(s, r.category),
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
+                        const Spacer(),
+                        Text(
+                          formatWhen(s.lang, r.createdAt),
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _titleLine(r.message),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (_previewLine(r.message).isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        _previewLine(r.message),
+                        style: t.bodyMedium?.copyWith(color: z.muted),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: ZSpace.sm),
+                    Row(
+                      children: [
                         ZStatusBadge(
                           kind: r.status == 'answered'
                               ? ZStatusKind.success
@@ -141,19 +305,9 @@ class _SupportScreenState extends State<SupportScreen> {
                               ? s['statusAnswered']
                               : s['statusOpen'],
                         ),
+                        const Spacer(),
+                        Icon(Icons.chevron_right, color: z.muted, size: 22),
                       ],
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(
-                      _plainMessage(r.message),
-                      style: t.bodyMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(
-                      formatWhen(s.lang, r.createdAt),
-                      style: t.bodySmall?.copyWith(color: z.muted),
                     ),
                   ],
                 ),
@@ -162,6 +316,14 @@ class _SupportScreenState extends State<SupportScreen> {
         ],
       ),
     );
+  }
+
+  /// Ref 78 card title: the first line of the human message (there is no subject field).
+  String _titleLine(String m) => _plainMessage(m).split('\n').first.trim();
+
+  String _previewLine(String m) {
+    final lines = _plainMessage(m).split('\n').skip(1).join(' ').trim();
+    return lines;
   }
 
   /// Server-recorded job reports carry a structured prefix; show the human remainder.
@@ -286,55 +448,102 @@ class _CreateRequestScreenState extends State<_CreateRequestScreen> {
     }
   }
 
+  String _catLabel(Strings s, String c) => switch (c) {
+    'order' => s['cat_order'],
+    'payment' => s['cat_payment'],
+    'app' => s['cat_app'],
+    _ => s['cat_other'],
+  };
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    // Ref 77: category as a dropdown field, description with a 0/1000 counter
+    // (the backend DTO caps the message at 1000). The mock's subject field and
+    // file attachments have no Pro contract fields and are not faked.
     return Scaffold(
       appBar: AppBar(title: Text(s['createRequestTitle'])),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          Text(s['category']),
+          Text(
+            s['category'],
+            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: ZSpace.xs),
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(
-                value: 'order',
-                label: Text(
-                  s['cat_order'],
-                  key: const Key('support-cat-order'),
+          PopupMenuButton<String>(
+            key: const Key('support-category-field'),
+            initialValue: _category,
+            position: PopupMenuPosition.under,
+            onSelected: (v) => setState(() => _category = v),
+            itemBuilder: (_) => [
+              for (final code in const ['order', 'payment', 'app', 'other'])
+                PopupMenuItem(
+                  key: Key('support-cat-$code'),
+                  value: code,
+                  child: Text(_catLabel(s, code)),
                 ),
-              ),
-              ButtonSegment(
-                value: 'app',
-                label: Text(s['cat_app'], key: const Key('support-cat-app')),
-              ),
-              ButtonSegment(
-                value: 'other',
-                label: Text(
-                  s['cat_other'],
-                  key: const Key('support-cat-other'),
-                ),
-              ),
             ],
-            selected: {_category},
-            onSelectionChanged: (v) => setState(() => _category = v.first),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: z.card,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: z.outline.withValues(alpha: 0.7)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.support_agent_outlined,
+                    color: z.primary,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(_catLabel(s, _category))),
+                  Icon(Icons.keyboard_arrow_down, color: z.muted, size: 26),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: ZSpace.md),
+          Text(
+            s['supportDescription'],
+            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: ZSpace.xs),
           TextField(
             key: const Key('support-message'),
             controller: _message,
             maxLines: 5,
+            maxLength: 1000,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: s['requestMessage'],
+              hintText: s['requestMessage'],
               errorText: _error,
+              counterText: '',
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${_message.text.length} / 1000',
+              style: t.bodySmall?.copyWith(color: z.muted),
             ),
           ),
           const SizedBox(height: ZSpace.lg),
-          FilledButton(
+          FilledButton.icon(
             key: const Key('support-send'),
             onPressed: _busy ? null : _submit,
-            child: Text(_busy ? '…' : s['sendRequest']),
+            icon: const Icon(Icons.send, size: 20),
+            label: Text(_busy ? '…' : s['sendShort']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
           ),
         ],
       ),
