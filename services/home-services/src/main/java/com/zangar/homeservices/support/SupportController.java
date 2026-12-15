@@ -29,6 +29,11 @@ class SupportController {
 
     record SupportView(UUID id, String category, UUID bookingId, String message, String status, String reply, OffsetDateTime createdAt, OffsetDateTime repliedAt) {}
 
+    /** Control queue row: the request plus its linked order context. No consumer identity is exposed. */
+    record ControlSupportView(UUID id, String category, UUID bookingId, String message, String status, String reply,
+                              OffsetDateTime createdAt, OffsetDateTime repliedAt, String orderNumber, String serviceTitle,
+                              String partnerName, String specialistName, OffsetDateTime slot) {}
+
     record SupportInput(@NotBlank @Pattern(regexp = "order|payment|app|other") String category, UUID bookingId, @NotBlank @Size(min = 5, max = 1000) String message,
                         @Size(max = 5) List<@jakarta.validation.constraints.NotNull UUID> photoIds) {}
 
@@ -52,7 +57,7 @@ class SupportController {
 
     @GetMapping("/api/v1/control/support-requests")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<SupportView> queue(@RequestParam(defaultValue = "open") @Pattern(regexp = "open|answered") String status) { return service.queue(status); }
+    List<ControlSupportView> queue(@RequestParam(required = false) @Pattern(regexp = "open|answered") String status) { return service.controlQueue(status); }
 
     @PostMapping("/api/v1/control/support-requests/{id}/reply")
     @PreAuthorize("hasAuthority('ROLE_control')")

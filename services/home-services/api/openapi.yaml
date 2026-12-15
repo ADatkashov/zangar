@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.59.0
+  version: 1.60.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2208,10 +2208,10 @@ paths:
   /api/v1/control/support-requests:
     get:
       operationId: listSupportQueue
-      summary: Control - support requests by status (default open, oldest first, at most 100)
-      parameters: [{name: status, in: query, required: false, schema: {type: string, enum: [open, answered], default: open}}]
+      summary: Control - support requests queue (every status newest first at most 200, or one status when filtered; with linked order context)
+      parameters: [{name: status, in: query, required: false, schema: {type: string, enum: [open, answered]}}]
       responses:
-        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SupportRequest'}}}}}
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlSupport'}}}}}
   /api/v1/control/support-requests/{id}/reply:
     post:
       operationId: replySupportRequest
@@ -2698,6 +2698,23 @@ components:
         reply: {type: [string, 'null']}
         createdAt: {type: string, format: date-time}
         repliedAt: {type: [string, 'null'], format: date-time}
+    ControlSupport:
+      type: object
+      required: [id, category, message, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [order, payment, app, other]}
+        bookingId: {type: [string, 'null'], format: uuid}
+        message: {type: string}
+        status: {type: string, enum: [open, answered]}
+        reply: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        repliedAt: {type: [string, 'null'], format: date-time}
+        orderNumber: {type: [string, 'null']}
+        serviceTitle: {type: [string, 'null']}
+        partnerName: {type: [string, 'null']}
+        specialistName: {type: [string, 'null']}
+        slot: {type: [string, 'null'], format: date-time}
     SupportRequestInput:
       type: object
       required: [category, message]

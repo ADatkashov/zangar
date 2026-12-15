@@ -4,7 +4,9 @@ import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/ui/access_denied_screen.dart';
 import 'package:zangar_control/disputes/models.dart' show Dispute, DisputeStatus, ThreadMessage;
 import 'package:zangar_control/orders/orders_api.dart' show ControlEstimate, ControlEstimateLine;
+import 'package:zangar_control/support/support_api.dart' show SupportRequest;
 import 'package:zangar_control/ui/dispute_screen.dart';
+import 'package:zangar_control/ui/support_queue_screen.dart';
 import 'package:zangar_control/ui/orders_screen.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 
@@ -131,6 +133,50 @@ void main() {
       t,
       'ctrl-dispute-detail-light',
       DisputeScreen(dispute: dispute, api: api),
+    );
+  });
+
+  testWidgets('capture support queue', skip: !shotsEnabled, (t) async {
+    final api = FakeSupport([
+      SupportRequest(
+        id: 's1',
+        category: 'order',
+        message: 'Мастер не приехал на заказ',
+        createdAt: DateTime(2026, 12, 14, 11, 24),
+        bookingId: 'b1',
+        orderNumber: 'Z-100531',
+        serviceTitle: 'Установка кондиционера',
+        partnerName: 'МастерДом',
+        specialistName: 'Руслан К.',
+        slot: DateTime(2026, 12, 14, 10),
+      ),
+      SupportRequest(id: 's2', category: 'payment', message: 'Не получается оплатить заказ', createdAt: DateTime(2026, 12, 14, 10, 5), status: 'answered', repliedAt: DateTime(2026, 12, 14, 12, 30)),
+    ]);
+    await captureScreen(t, 'ctrl-support-light', SupportQueueScreen(api: api));
+  });
+
+  testWidgets('capture support ticket', skip: !shotsEnabled, (t) async {
+    final api = FakeSupport()
+      ..thread = [
+        ThreadMessage(id: 'm1', authorRole: 'consumer', body: 'Здравствуйте! Мастер не приехал на согласованное время (сегодня, 10:00). Заказ Z-100531. Подскажите, что делать?', createdAt: DateTime(2026, 12, 14, 11, 24)),
+        ThreadMessage(id: 'm2', authorRole: 'control', body: 'Здравствуйте! Проверяем информацию по вашему заказу. Уточним у мастера причину задержки и вернёмся в ближайшее время.', createdAt: DateTime(2026, 12, 14, 11, 37)),
+      ];
+    final request = SupportRequest(
+      id: 'sup-104827',
+      category: 'order',
+      message: 'Мастер не приехал на заказ',
+      createdAt: DateTime(2026, 12, 14, 11, 24),
+      bookingId: 'b1',
+      orderNumber: 'Z-100531',
+      serviceTitle: 'Установка кондиционера',
+      partnerName: 'ИП «МастерДом»',
+      specialistName: 'Руслан К.',
+      slot: DateTime(2026, 12, 14, 10),
+    );
+    await captureScreen(
+      t,
+      'ctrl-support-ticket-light',
+      SupportReplyScreen(request: request, api: api),
     );
   });
 
