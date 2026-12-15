@@ -21,6 +21,39 @@ import 'settings_screen.dart';
 import 'support_screen.dart';
 import 'user_profile.dart';
 
+/// Ref 45: sign-out asks first. Only an explicit confirmation clears the local account data and
+/// signs out; dismissing the dialog keeps the session untouched. Shared by the profile tab and
+/// the settings hub (ref 34) so both logout paths behave identically.
+Future<void> showLogoutConfirmation(BuildContext context, AuthController controller) async {
+  final s = Strings.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(s['logoutTitle']),
+      content: Text(s['logoutBody']),
+      actions: [
+        TextButton(key: const Key('logout-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
+        FilledButton(key: const Key('logout-confirm'), onPressed: () => Navigator.of(context).pop(true), child: Text(s['logoutConfirm'])),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final scope = ShellScope.of(context);
+  scope.profile.clear();
+  scope.notifications.clear();
+  scope.support.clear();
+  await scope.addresses.clear(); // the next person on a shared phone must not see these
+  await controller.logout();
+}
+
+/// The name/surname edit sheet, shared by the profile identity row and the settings person card.
+Future<void> showNameEditSheet(BuildContext context, UserProfile profile) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _NameForm(profile: profile),
+    );
+
 /// Account hub: addresses, settings, support, sign-out. Shows no tokens and no personal data.
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key, required this.controller, this.onOpenOrders});
@@ -49,36 +82,9 @@ class _ProfileTabState extends State<ProfileTab> {
     return api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
   }
 
-  /// Ref 45: sign-out asks first. Only an explicit confirmation clears the local account data and
-  /// signs out; dismissing the dialog keeps the session untouched.
-  Future<void> _logout(BuildContext context) async {
-    final s = Strings.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s['logoutTitle']),
-        content: Text(s['logoutBody']),
-        actions: [
-          TextButton(key: const Key('logout-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
-          FilledButton(key: const Key('logout-confirm'), onPressed: () => Navigator.of(context).pop(true), child: Text(s['logoutConfirm'])),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    final scope = ShellScope.of(context);
-    scope.profile.clear();
-    scope.notifications.clear();
-    scope.support.clear();
-    await scope.addresses.clear(); // the next person on a shared phone must not see these
-    await controller.logout();
-  }
+  Future<void> _logout(BuildContext context) => showLogoutConfirmation(context, controller);
 
-  Future<void> _editName(BuildContext context, UserProfile profile) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => _NameForm(profile: profile),
-      );
+  Future<void> _editName(BuildContext context, UserProfile profile) => showNameEditSheet(context, profile);
 
   @override
   Widget build(BuildContext context) {
