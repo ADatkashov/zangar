@@ -58,19 +58,6 @@ jobs:
           path: apps/zangar_client/test/goldens
           retention-days: 7
           if-no-files-found: ignore
-      # TEMPORARY (confirm32-pass2): regenerate Linux goldens for the rebuilt confirmation
-      # screen; removed once the regenerated PNGs are committed.
-      - name: Regenerate confirm32 goldens (temporary)
-        if: github.event_name == 'pull_request' && contains(github.head_ref, 'confirm32-pass2')
-        continue-on-error: true
-        run: flutter test --update-goldens test/checkout_golden_test.dart
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && contains(github.head_ref, 'confirm32-pass2')
-        with:
-          name: goldens-confirm32
-          path: apps/zangar_client/test/goldens
-          retention-days: 7
-          if-no-files-found: ignore
       - name: Unit and widget tests (real shared SDK, fake browser/network)
         run: flutter test --reporter expanded
       - name: Capture Client design screens with synthetic data
