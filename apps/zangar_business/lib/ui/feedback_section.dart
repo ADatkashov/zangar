@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'dispute_detail_screen.dart';
 import 'strings.dart';
 
 String disputeReasonLabel(Strings s, String reason) => switch (reason) {
@@ -13,11 +14,15 @@ String disputeReasonLabel(Strings s, String reason) => switch (reason) {
       _ => s['reasonOther'],
     };
 
-/// What the customer said about a completed order: the rating and any reports with Control's decision. Read-only.
+/// What the customer said about a completed order: the rating (read-only) and
+/// any reports with Control's decision; a dispute card opens its thread detail.
 class FeedbackSection extends StatefulWidget {
-  const FeedbackSection({super.key, required this.orderId, required this.api});
+  const FeedbackSection({super.key, required this.orderId, required this.api, this.orderNumber = '', this.serviceTitle = '', this.priceLabel});
   final String orderId;
   final OrdersApi api;
+  final String orderNumber;
+  final String serviceTitle;
+  final String? priceLabel;
 
   @override
   State<FeedbackSection> createState() => _FeedbackSectionState();
@@ -79,6 +84,29 @@ class _FeedbackSectionState extends State<FeedbackSection> {
         const SizedBox(height: ZSpace.sm),
         ZCard(
           key: Key('feedback-dispute-$i'),
+          onTap: d.disputes[i].id.isEmpty
+              ? null
+              : () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DisputeDetailScreen(
+                        api: widget.api,
+                        bookingId: widget.orderId,
+                        disputeId: d.disputes[i].id,
+                        orderNumber: widget.orderNumber,
+                        serviceTitle: widget.serviceTitle,
+                        priceLabel: widget.priceLabel,
+                        reason: d.disputes[i].reason,
+                        description: d.disputes[i].description,
+                        status: d.disputes[i].status,
+                        resolution: d.disputes[i].resolution,
+                        createdAt: d.disputes[i].createdAt,
+                        resolvedAt: d.disputes[i].resolvedAt,
+                      ),
+                    ),
+                  );
+                  if (mounted) await _load();
+                },
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(disputeReasonLabel(s, d.disputes[i].reason), style: t.titleSmall),
             const SizedBox(height: ZSpace.xs),

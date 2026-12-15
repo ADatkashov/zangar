@@ -4,8 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'dispute_detail_screen.dart';
 import 'feedback_section.dart' show disputeReasonLabel;
-import 'order_screen.dart';
 import 'strings.dart';
 
 /// All disputes on the company's bookings (`GET /partner/disputes`), filterable by status.
@@ -72,23 +72,22 @@ class _DisputesScreenState extends State<DisputesScreen> {
   }
 
   Future<void> _open(PartnerDisputeItem dispute) async {
-    final s = Strings.of(context);
-    Order? order;
-    try {
-      final orders = await widget.api.list();
-      for (final o in orders) {
-        if (o.id == dispute.bookingId) order = o;
-      }
-    } catch (_) {
-      order = null;
-    }
-    if (!mounted) return;
-    if (order == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['actionFailed'])));
-      return;
-    }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OrderScreen(order: order!, api: widget.api)),
+      MaterialPageRoute<void>(
+        builder: (_) => DisputeDetailScreen(
+          api: widget.api,
+          bookingId: dispute.bookingId,
+          disputeId: dispute.id,
+          orderNumber: dispute.orderNumber,
+          serviceTitle: dispute.serviceTitle,
+          reason: dispute.reason,
+          description: dispute.description,
+          status: dispute.status,
+          resolution: dispute.resolution,
+          createdAt: dispute.createdAt,
+          resolvedAt: dispute.resolvedAt,
+        ),
+      ),
     );
     if (mounted) await _load();
   }

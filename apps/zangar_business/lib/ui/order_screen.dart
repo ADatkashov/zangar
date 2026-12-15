@@ -792,7 +792,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ],
           if (_order.status == OrderStatus.completed) ...[
             const SizedBox(height: ZSpace.lg),
-            FeedbackSection(orderId: _order.id, api: widget.api),
+            FeedbackSection(orderId: _order.id, api: widget.api, orderNumber: _order.orderNumber, serviceTitle: _order.serviceTitle, priceLabel: _priceLabel(s)),
           ],
           if (_message != null) ...[
             const SizedBox(height: ZSpace.md),
