@@ -127,6 +127,8 @@ void main() {
     await _pump(t, PaymentMethodsScreen(api: api));
 
     expect(find.textContaining('4587'), findsOneWidget);
+    await t.tap(find.byKey(const Key('method-add-toggle')));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('method-brand')), 'Test Card');
     await t.enterText(find.byKey(const Key('method-last4')), '4242');
     await t.tap(find.byKey(const Key('method-add')));

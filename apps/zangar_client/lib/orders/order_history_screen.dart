@@ -5,7 +5,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import '../checkout/checkout_common.dart' show networkImage;
+import '../booking/scope.dart' show BookingScope;
+import '../checkout/checkout_common.dart' show networkImage, whenLabel;
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/strings.dart';
@@ -149,12 +150,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _openPayment(OrderDetailData d) async {
     final api = OrdersScope.of(context).api;
     final paymentsApi = api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
+    final s = Strings.of(context);
+    final now = BookingScope.of(context).now();
+    final card = d.card;
+    final minutes = card.slotEnd?.difference(card.slot).inMinutes ?? 60;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => PaymentScreen(
         api: paymentsApi,
-        orderId: d.card.id,
-        orderNumber: d.card.orderNumber,
-        amountTenge: d.card.finalPrice ?? 0,
+        orderId: card.id,
+        orderNumber: card.orderNumber,
+        amountTenge: card.finalPrice ?? 0,
+        serviceTitle: card.serviceTitle,
+        serviceCategory: card.category,
+        slotLabel: whenLabel(s, card.slot, minutes, DateTime(now.year, now.month, now.day)),
+        streetLabel: [card.street, if (card.apartment.trim().isNotEmpty) '${s['apartment']} ${card.apartment.trim()}'].join(', '),
+        imageUrl: card.imageUrl,
       ),
     ));
     if (mounted) unawaited(_ctl!.load(silent: true));
