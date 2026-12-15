@@ -82,7 +82,12 @@ void main() {
     expect(find.byKey(const Key('dispute-d1')), findsOneWidget);
     expect(find.byKey(const Key('sign-out')), findsNothing);
     await tab(t, 'tab-business');
+    expect(find.byKey(const Key('biz-create-partner')), findsOneWidget);
+    await t.tap(find.byKey(const Key('biz-create-partner')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('partner-name')), findsOneWidget);
+    Navigator.of(t.element(find.byKey(const Key('partner-name')))).pop();
+    await t.pumpAndSettle();
     await tab(t, 'tab-settings');
     expect(find.byKey(const Key('support-body')), findsOneWidget);
     await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);

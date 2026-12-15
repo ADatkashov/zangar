@@ -616,6 +616,19 @@ class BookingRepository {
                 .query((rs, n) -> new PartnerView(rs.getObject("id", UUID.class), rs.getString("name"))).list();
     }
 
+    /** Control's companies list: profile facts plus activity counters, newest tenants first. */
+    List<ControlPartnerView> controlPartners() {
+        return jdbc.sql("""
+                SELECT p.id, p.name, p.trade_name, p.city, p.phone, p.created_at,
+                       (SELECT count(*) FROM service_offer o WHERE o.partner_id = p.id),
+                       (SELECT count(*) FROM booking_request b WHERE b.partner_id = p.id),
+                       (SELECT count(*) FROM specialist s WHERE s.partner_id = p.id)
+                FROM partner p ORDER BY p.created_at DESC, p.id DESC LIMIT 500""")
+                .query((rs, n) -> new ControlPartnerView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
+                        rs.getString(4), rs.getString(5), iso(rs.getObject(6, OffsetDateTime.class)),
+                        rs.getLong(7), rs.getLong(8), rs.getLong(9))).list();
+    }
+
     Optional<SpecialistView> linkSpecialist(UUID partnerId, UUID id, String subject) {
         return jdbc.sql("""
                 UPDATE specialist SET subject = :s

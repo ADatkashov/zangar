@@ -328,7 +328,7 @@ class BookingControllers {
 
     @GetMapping("/control/partners")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<PartnerView> controlPartners() { return service.controlPartners(); }
+    List<ControlPartnerView> controlPartners() { return service.controlPartners(); }
 
     @GetMapping("/control/partners/{id}/specialists")
     @PreAuthorize("hasAuthority('ROLE_control')")

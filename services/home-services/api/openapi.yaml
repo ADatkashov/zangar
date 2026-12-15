@@ -3243,6 +3243,13 @@ components:
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
+        tradeName: {type: [string, 'null']}
+        city: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        createdAt: {type: [string, 'null'], format: date-time}
+        services: {type: [integer, 'null']}
+        orders: {type: [integer, 'null']}
+        specialists: {type: [integer, 'null']}
     Specialist:
       type: object
       required: [id, name, linked, active, available]

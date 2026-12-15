@@ -836,7 +836,7 @@ public class BookingService {
     }
 
 
-    public List<PartnerView> controlPartners() { return repo.partners(); }
+    public List<ControlPartnerView> controlPartners() { return repo.controlPartners(); }
 
     public List<SpecialistView> controlSpecialists(UUID partnerId) {
         if (!repo.partnerExists(partnerId)) throw new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found");
