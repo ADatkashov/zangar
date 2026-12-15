@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:zangar_client/booking/http_backend.dart';
@@ -98,7 +97,7 @@ void main() {
     expect(api.markCalls, 1);
     expect(center.unread, 0);
     backend.unread = 0; // the server's count after the read marker moved
-    await t.tap(find.byIcon(Icons.arrow_back));
+    await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
     expect(find.byKey(const Key('unread-dot')), findsNothing);
   });
