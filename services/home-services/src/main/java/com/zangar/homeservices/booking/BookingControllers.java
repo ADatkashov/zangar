@@ -259,7 +259,8 @@ class BookingControllers {
 
     @PostMapping("/pro/jobs/{id}/decline")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    ProJobView proDecline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proAct(jwt.getSubject(), id, "decline"); }
+    ProJobView proDecline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                          @RequestBody(required = false) @Valid ProDeclineRequest body) { return service.proDecline(jwt.getSubject(), id, body); }
 
     @PostMapping("/pro/jobs/{id}/depart")
     @PreAuthorize("hasAuthority('ROLE_pro')")

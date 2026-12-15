@@ -175,6 +175,34 @@ class LifecycleApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[0].specialistId").value(other.toString()));
     }
 
+    @Test void proDeclineWithReasonStoresDetailOnTheEvent() throws Exception {
+        Team t = team();
+        UUID offer = offer(t.business());
+        String client = "c-" + uid();
+        UUID id = bookingAt(offer, client, 6, 10);
+        biz(t.business(), "confirm", id, 200);
+        assign(t.business(), id, t.specialist(), 200);
+
+        // an unknown reason code is refused and the assignment stands
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/decline").with(BookingApiTest.as(t.pro(), "pro"))
+                        .contentType("application/json").content("{\"reason\":\"bogus\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("validation_failed"));
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(jsonPath("$.length()").value(1));
+
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/decline").with(BookingApiTest.as(t.pro(), "pro"))
+                        .contentType("application/json").content("{\"reason\":\"far\",\"comment\":\"Далеко ехать\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("declined"));
+        assertThat(statusOf(client, id)).isEqualTo("confirmed");
+
+        // Control audit carries the same detail as the partner decline (B3 shape)
+        var audit = body(mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andReturn());
+        boolean audited = false;
+        for (var e : audit) if ("decline".equals(e.get("action").asString())) audited = "far: Далеко ехать".equals(e.get("detail").asString());
+        assertThat(audited).as("control audit pro decline detail").isTrue();
+    }
+
     @Test void slotStaysOccupiedAfterAssignmentAndIsFreedByCancellation() throws Exception {
         Team t = team();
         UUID offer = offer(t.business());

@@ -520,6 +520,12 @@ void main() {
       JobScreen(job: rich(JobStatus.arrived), api: tripApi()),
       settle: (_) => openAction('action-start'),
     );
+    await captureScreen(
+      t,
+      'pro23',
+      JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
+      settle: (_) => openAction('action-decline'),
+    );
   });
 
   testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {

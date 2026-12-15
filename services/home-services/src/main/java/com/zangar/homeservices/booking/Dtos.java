@@ -168,6 +168,16 @@ public final class Dtos {
             @Pattern(regexp = "^no_specialists|overloaded|out_of_scope|out_of_area|other$") String reason,
             @Size(max = 240) String comment) {}
 
+    /**
+     * Why the specialist declines an assignment (ref 23). Optional for backward compatibility:
+     * older clients send no body. The reason (and optional comment) is stored on the decline
+     * audit event detail exactly like the partner decline (B3): "reason" or "reason: comment",
+     * bounded by the same 300-char detail check (reason ≤10 + comment ≤240).
+     */
+    public record ProDeclineRequest(
+            @Pattern(regexp = "^busy|far|specialty|personal|other$") String reason,
+            @Size(max = 240) String comment) {}
+
     public record CreateSpecialist(@NotBlank @Size(max = 120) String name, @Size(max = 128) String memberSubject) {}
 
     public record LinkSpecialist(@NotBlank @Size(max = 128) String memberSubject) {}

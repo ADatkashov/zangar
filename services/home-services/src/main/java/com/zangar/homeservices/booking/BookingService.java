@@ -705,9 +705,28 @@ public class BookingService {
 
     public List<ProDisputeView> proDisputes(String subject) { return repo.proDisputesOf(specialist(subject)); }
 
+    /** Specialist declines an assignment (ref 23): the reason/comment rides on the audit event
+     * detail exactly like the partner decline (B3): "reason" or "reason: comment". */
+    @Transactional
+    public ProJobView proDecline(String subject, UUID id, ProDeclineRequest in) {
+        String detail = null;
+        if (in != null) {
+            String reason = in.reason() == null ? null : in.reason().strip();
+            String comment = in.comment() == null || in.comment().isBlank() ? null : in.comment().strip();
+            if (reason != null || comment != null) {
+                detail = (reason == null ? "" : reason) + (comment == null ? "" : (reason == null ? "" : ": ") + comment);
+            }
+        }
+        return proAct(subject, id, "decline", detail);
+    }
+
     /** accept | decline | depart | arrive | start | complete. Unknown actions never reach here (fixed routes). */
     @Transactional
     public ProJobView proAct(String subject, UUID id, String action) {
+        return proAct(subject, id, action, null);
+    }
+
+    private ProJobView proAct(String subject, UUID id, String action, String declineDetail) {
         UUID sp = specialist(subject);
         var scope = BookingRepository.Scope.ofSpecialist(sp);
         switch (action) {
@@ -724,7 +743,7 @@ public class BookingService {
             }
             case "decline" -> {
                 ProJobView before = repo.proJob(sp, id).orElseThrow(BookingService::notFound);
-                move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined");
+                move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingRepository.CLEAR, "The job can no longer be declined", declineDetail);
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
                 return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
                         before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory(), before.customerName());

@@ -327,9 +327,21 @@ class FakeApi implements JobsApi {
     return jobs;
   }
 
+  String? lastDeclineReason;
+  String? lastDeclineComment;
+
   @override
-  Future<Object> act(String id, JobAction action) async {
+  Future<Object> act(
+    String id,
+    JobAction action, {
+    String? declineReason,
+    String? declineComment,
+  }) async {
     calls.add('${action.name}:$id');
+    if (action == JobAction.decline) {
+      lastDeclineReason = declineReason;
+      lastDeclineComment = declineComment;
+    }
     if (gate != null) await gate!.future;
     final i = jobs.indexWhere((j) => j.id == id);
     if (stale) {
@@ -661,9 +673,20 @@ void main() {
       expect(api.calls, isEmpty);
       await t.tap(find.byKey(const Key('action-decline')));
       await t.pumpAndSettle();
+      expect(
+        t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed,
+        isNull,
+      ); // a reason is required (ref 23)
+      await t.tap(find.byKey(const Key('decline-reason-field')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('decline-reason-busy')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('decline-comment')), 'Все заняты');
       await t.tap(find.byKey(const Key('decline-confirm')));
       await t.pumpAndSettle();
       expect(api.calls, ['decline:j1']);
+      expect(api.lastDeclineReason, 'busy');
+      expect(api.lastDeclineComment, 'Все заняты');
       expect(find.byKey(const Key('jobs-empty')), findsOneWidget);
     },
   );
