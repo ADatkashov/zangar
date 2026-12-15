@@ -58,6 +58,19 @@ jobs:
           path: apps/zangar_client/test/goldens
           retention-days: 7
           if-no-files-found: ignore
+      # TEMPORARY (orders-pass2): regenerate Linux goldens for the order-card stepper/category
+      # restyle; removed once the regenerated PNGs are committed.
+      - name: Regenerate orders-pass2 goldens (temporary)
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'orders-pass2')
+        continue-on-error: true
+        run: flutter test --update-goldens test/orders_golden_test.dart test/catalog_test.dart
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.head_ref, 'orders-pass2')
+        with:
+          name: goldens-orders-pass2
+          path: apps/zangar_client/test/goldens
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Unit and widget tests (real shared SDK, fake browser/network)
         run: flutter test --reporter expanded
       - name: Capture Client design screens with synthetic data
