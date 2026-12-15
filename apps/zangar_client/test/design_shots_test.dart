@@ -285,14 +285,19 @@ void main() {
     await t.tap(find.byKey(const Key('menu-support')));
     await pause(t);
     await shotOf(t, key, '41-support-hub');
-    final supportScroll = find.descendant(of: find.byType(Scrollable), matching: find.byKey(const Key('support-message')));
-    await t.scrollUntilVisible(supportScroll, 200, scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('support-create')));
+    await pause(t);
     await shotOf(t, key, '42-create-appeal');
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('support-appeals')));
+    await pause(t);
     await t.scrollUntilVisible(find.byKey(const Key('support-request-s2')), 200, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await shotOf(t, key, '43-my-appeals');
-    await t.tap(find.byIcon(Icons.arrow_back));
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
     // Seed a name so the settings person card renders (remote-less profile keeps it locally).
     await t.ensureVisible(find.byKey(const Key('profile-card')));
