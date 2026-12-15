@@ -412,9 +412,12 @@ void main() {
       expect(find.byKey(const Key('history-dispute')), findsOneWidget);
       await reveal(t, 'history-rate');
       expect(find.byKey(const Key('history-rate')), findsOneWidget);
-      await tapKey(t, 'history-confirm');
+      await tapKey(t, 'history-work-result');
+      await t.tap(find.byKey(const Key('work-agree')));
+      await pause(t);
+      await tapKey(t, 'work-confirm');
       expect(api.confirms, ['f1']);
-      expect(find.byKey(const Key('history-confirm')), findsNothing);
+      expect(find.byKey(const Key('history-work-result')), findsNothing);
       expect(find.byKey(const Key('history-confirmed')), findsOneWidget);
     });
 
@@ -423,7 +426,7 @@ void main() {
       await openOrders(t, [o]);
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'f2');
-      expect(find.byKey(const Key('history-confirm')), findsNothing);
+      expect(find.byKey(const Key('history-work-result')), findsNothing);
       expect(find.byKey(const Key('history-dispute')), findsNothing);
       expect(find.byKey(const Key('history-dispute-open')), findsOneWidget);
     });
