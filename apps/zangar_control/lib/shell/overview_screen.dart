@@ -88,7 +88,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   void _load() {
     _disputes = _openDisputesCount();
-    _support = _count(widget.support.open);
+    _support = _count(() => widget.support.list(status: 'open'));
     _orders = _fetch(widget.orders?.list);
     _clients = _count(widget.catalog?.clients);
     _partners = _count(widget.partners?.partners);

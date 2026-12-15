@@ -111,8 +111,24 @@ class SupportService {
         return new Result(get(id), true);
     }
 
-    List<SupportView> queue(String status) {
-        return jdbc.sql("SELECT " + COLS + " FROM support_request WHERE status = :s ORDER BY created_at, id LIMIT 100").param("s", status).query((rs, n) -> map(rs)).list();
+    /** Control queue: every status (or one when filtered), newest first, with linked-order context. */
+    List<SupportController.ControlSupportView> controlQueue(String status) {
+        return jdbc.sql("""
+                SELECT s.id, s.category, s.booking_id, s.message, s.status, s.reply, s.created_at, s.replied_at,
+                       b.order_number, o.title, p.name, sp.name, b.slot_start
+                FROM support_request s
+                LEFT JOIN booking_request b ON b.id = s.booking_id
+                LEFT JOIN service_offer o ON o.id = b.offer_id
+                LEFT JOIN partner p ON p.id = b.partner_id
+                LEFT JOIN specialist sp ON sp.id = b.specialist_id
+                WHERE (CAST(:st AS text) IS NULL OR s.status = :st)
+                ORDER BY s.created_at DESC, s.id DESC LIMIT 200""")
+                .param("st", status)
+                .query((rs, n) -> new SupportController.ControlSupportView(
+                        rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getObject(8, OffsetDateTime.class),
+                        rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12), rs.getObject(13, OffsetDateTime.class)))
+                .list();
     }
 
     @Transactional

@@ -69,7 +69,8 @@ class SupportApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/control/support-requests/" + id + "/reply").with(BookingApiTest.control()).contentType("application/json").content("{\"reply\":\"Ещё раз\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("already_answered"));
         mvc.perform(get("/api/v1/me/support-requests").with(BookingApiTest.as(u, "consumer"))).andExpect(jsonPath("$[0].status").value("answered")).andExpect(jsonPath("$[0].reply").value("Обновите приложение"));
-        mvc.perform(get("/api/v1/control/support-requests").with(BookingApiTest.control())).andExpect(jsonPath("$[?(@.id=='" + id + "')]").isEmpty());
+        mvc.perform(get("/api/v1/control/support-requests").with(BookingApiTest.control())).andExpect(jsonPath("$[?(@.id=='" + id + "')].status").value(org.hamcrest.Matchers.hasItem("answered")))
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].consumerSubject").doesNotExist());
         mvc.perform(post("/api/v1/control/support-requests/" + UUID.randomUUID() + "/reply").with(BookingApiTest.control()).contentType("application/json").content("{\"reply\":\"x\"}"))
                 .andExpect(status().isNotFound());
     }
