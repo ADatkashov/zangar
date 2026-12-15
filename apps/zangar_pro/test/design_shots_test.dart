@@ -467,6 +467,61 @@ void main() {
     await captureScreen(t, 'pro76', SupportScreen(api: api));
   });
 
+  testWidgets('capture confirm screens 22 28 30 32', skip: !shotsEnabled, (t) async {
+    Job rich(JobStatus st) => Job(
+      id: 'r',
+      status: st,
+      serviceTitle: 'Установка смесителя',
+      slot: DateTime(2026, 12, 14, 14),
+      street: 'Алматы, ул. Абая, 150',
+      apartment: 'кв. 45',
+      note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
+      version: 1,
+      orderNumber: '4587',
+      customerName: 'Айнур М.',
+      materialsNeeded: true,
+      latitude: 43.24,
+      longitude: 76.89,
+    );
+    Future<void> openAction(String triggerKey) async {
+      await t.pumpAndSettle();
+      for (var i = 0; i < 10; i++) {
+        if (find.byKey(Key(triggerKey)).evaluate().isNotEmpty) break;
+        await t.drag(find.byType(ListView).first, const Offset(0, -250));
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(find.byKey(Key(triggerKey)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(triggerKey)));
+      await t.pumpAndSettle();
+    }
+
+    await captureScreen(
+      t,
+      'pro22',
+      JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
+      settle: (_) => openAction('action-accept'),
+    );
+    await captureScreen(
+      t,
+      'pro28',
+      JobScreen(job: rich(JobStatus.accepted), api: tripApi()),
+      settle: (_) => openAction('action-depart'),
+    );
+    await captureScreen(
+      t,
+      'pro30',
+      JobScreen(job: rich(JobStatus.enRoute), api: tripApi()),
+      settle: (_) => openAction('action-arrive'),
+    );
+    await captureScreen(
+      t,
+      'pro32',
+      JobScreen(job: rich(JobStatus.arrived), api: tripApi()),
+      settle: (_) => openAction('action-start'),
+    );
+  });
+
   testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'pro39', const EstimateLineScreen(), statusInset: 24);
     await captureScreen(

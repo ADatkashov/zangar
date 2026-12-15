@@ -161,6 +161,24 @@ class _JobScreenState extends State<JobScreen> {
         .showSnackBar(SnackBar(content: Text(s['directionsFailed'])));
   }
 
+  /// Applies a successful action result coming back from the confirm screen (refs 22/28/30/32)
+  /// or from the inline complete dialog: the server answer replaces the local job wholesale.
+  void _applyActionResult(Object result, JobAction action) {
+    final s = Strings.of(context);
+    if (result is JobHandedBack) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(s['handedBack'])));
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _job = result as Job;
+      if (action == JobAction.complete) _justCompleted = true;
+    });
+    _loadEstimates();
+  }
+
   Future<void> _run(JobAction action) async {
     if (_busy) return; // one request at a time: a double tap must not send the action twice
     final s = Strings.of(context);
@@ -171,52 +189,10 @@ class _JobScreenState extends State<JobScreen> {
     try {
       final result = await widget.api.act(_job.id, action);
       if (!mounted) return;
-      if (result is JobHandedBack) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s['handedBack'])));
-        Navigator.of(context).pop();
-        return;
-      }
-      setState(() {
-        _job = result as Job;
-        _busy = false;
-        if (action == JobAction.complete) _justCompleted = true;
-      });
-      _loadEstimates();
+      setState(() => _busy = false);
+      _applyActionResult(result, action);
     } on JobsApiException catch (e) {
-      if (!mounted) return;
-      if (e.estimatePending) {
-        _loadEstimates();
-        setState(() {
-          _busy = false;
-          _message = s['pricePending'];
-        });
-        return;
-      }
-      if (e.invalidState || e.notFound) {
-        // someone else changed the job (business reassigned or cancelled it): reload the truth
-        try {
-          final fresh = (await widget.api.list()).where((j) => j.id == _job.id);
-          if (!mounted) return;
-          if (fresh.isEmpty) {
-            Navigator.of(context).pop();
-            return;
-          }
-          setState(() {
-            _job = fresh.first;
-            _busy = false;
-            _message = s['actionStale'];
-          });
-          return;
-        } catch (_) {
-          // fall through to the generic failure
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _message = s['actionFailed'];
-      });
+      await _handleActionError(e);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -224,6 +200,45 @@ class _JobScreenState extends State<JobScreen> {
         _message = s['actionFailed'];
       });
     }
+  }
+
+  /// Shared failure path for inline actions and confirm-screen actions (refs 22/28/30/32):
+  /// a stale job (409) reloads the server state instead of pretending the action worked.
+  Future<void> _handleActionError(JobsApiException e) async {
+    final s = Strings.of(context);
+    if (!mounted) return;
+    if (e.estimatePending) {
+      _loadEstimates();
+      setState(() {
+        _busy = false;
+        _message = s['pricePending'];
+      });
+      return;
+    }
+    if (e.invalidState || e.notFound) {
+      // someone else changed the job (business reassigned or cancelled it): reload the truth
+      try {
+        final fresh = (await widget.api.list()).where((j) => j.id == _job.id);
+        if (!mounted) return;
+        if (fresh.isEmpty) {
+          Navigator.of(context).pop();
+          return;
+        }
+        setState(() {
+          _job = fresh.first;
+          _busy = false;
+          _message = s['actionStale'];
+        });
+        return;
+      } catch (_) {
+        // fall through to the generic failure
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _message = s['actionFailed'];
+    });
   }
 
   Future<void> _confirmDecline() async {
@@ -265,6 +280,29 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   Future<void> _confirmThenRun(JobAction action) async {
+    // Refs 22/28/30/32 are full screens, not dialogs; complete keeps its fact dialog (wave 3)
+    // and decline keeps its dialog until the backend accepts a reason/comment (wave 8).
+    if (action != JobAction.complete && action != JobAction.decline) {
+      final result = await Navigator.of(context).push<Object>(
+        MaterialPageRoute<Object>(
+          builder: (_) => _ConfirmActionScreen(
+            api: widget.api,
+            job: _job,
+            action: action,
+            onDecline: action == JobAction.accept ? _confirmDecline : null,
+            onCall: _callCustomer,
+            onDirections: _openDirections,
+          ),
+        ),
+      );
+      if (!mounted || result == null) return;
+      if (result is JobsApiException) {
+        await _handleActionError(result);
+        return;
+      }
+      _applyActionResult(result, action);
+      return;
+    }
     final s = Strings.of(context);
     final (titleKey, bodyKey) = switch (action) {
       JobAction.accept => ('confirmAcceptTitle', 'confirmAcceptBody'),
@@ -2678,6 +2716,598 @@ class _ClientScreenState extends State<_ClientScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Refs 22/28/30/32: action confirmations as full screens (were AlertDialogs).
+/// The screen performs the action itself and pops the server result back to the job
+/// screen, which applies it through the same outcome handling as inline actions.
+/// Documented gaps vs the mocks: no service category or price on ProJob (accept card),
+/// no slot end time (start-only values), no route distance here (the route screen
+/// computes it from the device location), no chat button (no consumer↔Pro chat),
+/// and the van illustrations are icon placeholders (no licensed illustration asset).
+class _ConfirmActionScreen extends StatefulWidget {
+  const _ConfirmActionScreen({
+    required this.api,
+    required this.job,
+    required this.action,
+    this.onDecline,
+    this.onCall,
+    this.onDirections,
+  });
+  final JobsApi api;
+  final Job job;
+  final JobAction action;
+  final VoidCallback? onDecline;
+  final VoidCallback? onCall;
+  final Future<void> Function()? onDirections;
+
+  @override
+  State<_ConfirmActionScreen> createState() => _ConfirmActionScreenState();
+}
+
+class _ConfirmActionScreenState extends State<_ConfirmActionScreen> {
+  bool _busy = false;
+
+  Future<void> _confirm() async {
+    if (_busy) return; // one request at a time: a double tap must not send twice
+    setState(() => _busy = true);
+    try {
+      final result = await widget.api.act(widget.job.id, widget.action);
+      if (!mounted) return;
+      Navigator.pop(context, result);
+    } on JobsApiException catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context, e);
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.pop(context, const JobsApiException(0, 'offline'));
+    }
+  }
+
+  void _openMap() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => JobMapScreen(
+        job: widget.job,
+        onDirections: widget.onDirections ?? () {},
+      ),
+    ),
+  );
+
+  Widget _fact(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    Widget? trailing,
+  }) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: z.primary, size: 26),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: z.ink,
+                    height: 1.25,
+                  ),
+                ),
+                Text(value, style: t.bodyLarge),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing],
+        ],
+      ),
+    );
+  }
+
+  Widget _illustration(BuildContext context, IconData mainIcon, IconData pinIcon) {
+    final z = ZangarColors.of(context);
+    return Container(
+      width: double.infinity,
+      height: 132,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            z.primary.withValues(alpha: 0.06),
+            z.primary.withValues(alpha: 0.16),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(mainIcon, color: z.primary, size: 64),
+          const SizedBox(width: 28),
+          Icon(pinIcon, color: z.primary, size: 44),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, IconData icon) {
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: ProPalette.tile(dark),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Icon(icon, color: z.primary, size: 30),
+    );
+  }
+
+  Widget _primaryButton(
+    BuildContext context,
+    Key key,
+    IconData icon,
+    String label,
+  ) {
+    return FilledButton.icon(
+      key: key,
+      onPressed: _busy ? null : _confirm,
+      icon: Icon(icon, size: 22),
+      label: Text(_busy ? '…' : label),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(54),
+        backgroundColor: ProKit.ctaOf(context),
+        foregroundColor: ProKit.onCtaOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        textStyle: Theme.of(
+          context,
+        ).textTheme.labelLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _cancelButton(BuildContext context, Key key, String label) {
+    final z = ZangarColors.of(context);
+    return FilledButton(
+      key: key,
+      onPressed: _busy ? null : () => Navigator.pop(context),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        backgroundColor: z.skeleton,
+        foregroundColor: z.ink,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final job = widget.job;
+    final (
+      String title,
+      String? subtitle,
+      IconData confirmIcon,
+      String confirmLabel,
+    ) = switch (widget.action) {
+      JobAction.accept => (
+        s['assignedTitle'],
+        s['assignedBody'],
+        Icons.check,
+        s['accept'],
+      ),
+      JobAction.depart => (
+        s['departScreenTitle'],
+        s['departQuestion'],
+        Icons.play_arrow,
+        s['departConfirmButton'],
+      ),
+      JobAction.arrive => (
+        s['arriveScreenTitle'],
+        null,
+        Icons.location_on_outlined,
+        s['arriveConfirmButton'],
+      ),
+      JobAction.start => (
+        s['startScreenTitle'],
+        null,
+        Icons.play_arrow,
+        s['startConfirmButton'],
+      ),
+      _ => (s['confirm'], null, Icons.check, s['confirm']),
+    };
+    final orderTitle = job.orderNumber == null
+        ? job.serviceTitle
+        : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
+
+    final header = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.action == JobAction.accept) ...[
+          _tile(context, Icons.plumbing),
+          const SizedBox(width: 14),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.action == JobAction.accept)
+                Text(orderTitle, style: t.bodyMedium?.copyWith(color: z.muted)),
+              Text(
+                widget.action == JobAction.accept
+                    ? job.serviceTitle
+                    : orderTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: z.ink,
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        ProStatusPill(status: job.status, label: statusLabel(s, job.status)),
+      ],
+    );
+
+    Widget mapIconButton(Key key) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(12),
+        onTap: _openMap,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: ProPalette.tile(dark),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(Icons.map_outlined, color: z.primary, size: 22),
+        ),
+      );
+    }
+
+    Widget mapChip(Key key, IconData icon, String label) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(12),
+        onTap: _openMap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: ProPalette.tile(dark),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: z.primary, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: z.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    Widget clientRow() {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(
+          children: [
+            Icon(Icons.person_outline, color: z.primary, size: 26),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s['customer'],
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: z.ink,
+                      height: 1.25,
+                    ),
+                  ),
+                  Text(job.customerName!, style: t.bodyLarge),
+                ],
+              ),
+            ),
+            if (widget.onCall != null)
+              InkWell(
+                key: const Key('confirm-call'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: widget.onCall,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(dark),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.call_outlined, color: z.primary, size: 24),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final children = <Widget>[];
+    if (subtitle != null) {
+      children.add(
+        Text(
+          subtitle,
+          style: widget.action == JobAction.depart
+              ? t.bodyLarge?.copyWith(fontSize: 17)
+              : t.bodyMedium?.copyWith(color: z.muted),
+          textAlign: widget.action == JobAction.depart
+              ? TextAlign.center
+              : TextAlign.start,
+        ),
+      );
+      children.add(const SizedBox(height: ZSpace.md));
+    }
+    if (widget.action == JobAction.depart) {
+      children.add(_illustration(context, Icons.directions_car, Icons.location_on));
+      children.add(const SizedBox(height: ZSpace.md));
+    }
+    if (widget.action == JobAction.arrive) {
+      children.add(_illustration(context, Icons.directions_car, Icons.flag));
+      children.add(const SizedBox(height: ZSpace.md));
+    }
+
+    Widget card(List<Widget> cardChildren) => ZCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: cardChildren,
+      ),
+    );
+    Widget hairline() => Divider(
+      height: 17,
+      color: z.outline.withValues(alpha: 0.55),
+    );
+
+    if (widget.action == JobAction.accept) {
+      final facts = <Widget>[
+        header,
+        hairline(),
+        _fact(
+          context,
+          Icons.location_on_outlined,
+          s['clientAddressLabel'],
+          job.address,
+          trailing: Icon(Icons.chevron_right, color: z.muted, size: 24),
+        ),
+        _fact(
+          context,
+          Icons.calendar_today_outlined,
+          s['dateAndTime'],
+          formatWhen(s.lang, job.slot),
+        ),
+        // No price field exists on ProJob: the mock's «от … ₸» pill is omitted, not invented.
+        if (job.note != null && job.note!.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.description_outlined, color: z.primary, size: 26),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['clientComment'],
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: z.ink,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: z.skeleton.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(job.note!, style: t.bodyMedium),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ];
+      children.add(card(facts));
+    } else if (widget.action == JobAction.start) {
+      children.add(
+        card([
+          header,
+          const SizedBox(height: ZSpace.sm),
+          _JobProgress(status: job.status, strings: s),
+        ]),
+      );
+      children.add(const SizedBox(height: ZSpace.md));
+      children.add(
+        card([
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _tile(context, Icons.handyman_outlined),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s['taskTitle'],
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: z.ink,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (job.note != null && job.note!.trim().isNotEmpty)
+                      Text(job.note!, style: t.bodyLarge),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          _fact(
+            context,
+            Icons.location_on_outlined,
+            s['clientAddressLabel'],
+            job.address,
+            trailing: mapChip(
+              const Key('confirm-open-map'),
+              Icons.navigation_outlined,
+              s['onMap'],
+            ),
+          ),
+          if (job.customerName != null) clientRow(),
+          _fact(
+            context,
+            Icons.calendar_today_outlined,
+            s['plannedTime'],
+            formatWhen(s.lang, job.slot),
+          ),
+          // The single note field already appears as the task text above;
+          // the mock's separate «Примечание клиента» block is not duplicated.
+        ]),
+      );
+    } else {
+      // Depart / arrive share address + planned-time facts (refs 28/30).
+      final facts = <Widget>[
+        header,
+        hairline(),
+        _fact(
+          context,
+          Icons.location_on_outlined,
+          s['clientAddressLabel'],
+          job.address,
+          trailing: widget.action == JobAction.arrive
+              ? mapIconButton(const Key('confirm-open-map'))
+              : null,
+        ),
+        _fact(
+          context,
+          Icons.calendar_today_outlined,
+          s['plannedTime'],
+          formatWhen(s.lang, job.slot),
+        ),
+        if (widget.action == JobAction.depart)
+          _fact(
+            context,
+            Icons.route_outlined,
+            s['distanceAndTime'],
+            '',
+            trailing: mapChip(
+              const Key('confirm-open-route'),
+              Icons.map_outlined,
+              s['openRoute'],
+            ),
+          ),
+        if (widget.action == JobAction.arrive && job.customerName != null)
+          clientRow(),
+      ];
+      children.add(card(facts));
+    }
+
+    // Buttons are pinned below the scrollable card (as on the estimate editor):
+    // at 200% text / small heights the confirm action must stay reachable.
+    final bottomButtons = <Widget>[
+      _primaryButton(
+        context,
+        const Key('action-confirm'),
+        confirmIcon,
+        confirmLabel,
+      ),
+      if (widget.action == JobAction.accept) ...[
+        const SizedBox(height: ZSpace.sm),
+        OutlinedButton(
+          key: const Key('confirm-decline-open'),
+          onPressed: _busy
+              ? null
+              : () {
+                  Navigator.pop(context);
+                  widget.onDecline?.call();
+                },
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            foregroundColor: z.primary,
+            side: BorderSide(color: z.primary.withValues(alpha: 0.5)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(s['decline']),
+        ),
+      ] else if (widget.action == JobAction.arrive) ...[
+        const SizedBox(height: ZSpace.sm),
+        _cancelButton(context, const Key('confirm-cancel'), s['stillEnRoute']),
+      ] else if (widget.action == JobAction.depart) ...[
+        const SizedBox(height: ZSpace.sm),
+        _cancelButton(context, const Key('confirm-cancel'), s['cancelAction']),
+      ],
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: children,
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: bottomButtons,
+          ),
+        ),
       ),
     );
   }
