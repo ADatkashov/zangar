@@ -262,10 +262,16 @@ void main() {
       await tapTab(t, 'tab-profile');
       await t.tap(find.byKey(const Key('menu-support')));
       await pause(t);
+      await t.tap(find.byKey(const Key('support-faq')));
+      await pause(t);
       await t.tap(find.byKey(const Key('faq-faqCancelQ')));
       await pause(t);
       expect(find.textContaining('Пока мастер не начал работу'), findsOneWidget);
-      await t.scrollUntilVisible(find.byKey(const Key('support-no-chat')), 100, scrollable: find.descendant(of: find.byKey(const Key('support')), matching: find.byType(Scrollable)).first);
+      await t.tap(find.byKey(const Key('checkout-back')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('support-create')));
+      await pause(t);
+      await t.scrollUntilVisible(find.byKey(const Key('support-no-chat')), 100, scrollable: find.descendant(of: find.byKey(const Key('support-create')), matching: find.byType(Scrollable)).first);
       expect(find.byKey(const Key('support-no-chat')), findsOneWidget);
     });
 

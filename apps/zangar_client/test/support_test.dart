@@ -82,11 +82,13 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('menu-support')));
     await t.pumpAndSettle();
-    Future<void> reveal(String key) => t.scrollUntilVisible(find.byKey(Key(key)), 100, scrollable: find.descendant(of: find.byKey(const Key('support')), matching: find.byType(Scrollable)).first);
-    await reveal('support-cat-payment');
+    await t.tap(find.byKey(const Key('support-create')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('support-category-field')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('support-cat-payment')));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('support-message')), 'abc');
-    await reveal('support-send');
     await t.tap(find.byKey(const Key('support-send')));
     await t.pumpAndSettle();
     expect(find.text('Опишите вопрос подробнее: минимум 5 символов.'), findsOneWidget);
@@ -94,10 +96,12 @@ void main() {
     await t.tap(find.byKey(const Key('support-send')));
     await t.pumpAndSettle();
     expect(api.stored.single.category, SupportCategory.payment);
-    await t.drag(find.byKey(const Key('support')), const Offset(0, -2000));
+    await t.tap(find.byKey(const Key('checkout-back')));
     await t.pumpAndSettle();
-    expect(find.text('Списали деньги дважды'), findsOneWidget); // in "my requests"
-    expect(find.text('Ожидает ответа'), findsOneWidget);
+    await t.tap(find.byKey(const Key('support-appeals')));
+    await t.pumpAndSettle();
+    expect(find.text('Списали деньги дважды'), findsOneWidget); // in "my appeals"
+    expect(find.text('Открыто'), findsWidgets); // filter chip + status pill
     // Control answers; reopening the screen loads the reply from the server.
     final r = api.stored.single;
     api.stored[0] = SupportRequest(id: r.id, category: r.category, message: r.message, answered: true, reply: 'Вернём деньги', createdAt: r.createdAt, repliedAt: DateTime(2026, 12, 7, 12));

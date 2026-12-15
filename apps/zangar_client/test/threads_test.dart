@@ -315,6 +315,7 @@ void main() {
       await t.tap(find.byKey(const Key('tab-profile')));
       await pause(t);
       await tapKey(t, 'menu-support');
+      await tapKey(t, 'support-appeals');
       await tapKey(t, 'support-request-s1');
 
       expect(find.byKey(const Key('thread-screen')), findsOneWidget);
@@ -329,7 +330,7 @@ void main() {
 
       await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
-      expect(find.byKey(const Key('support-request-s1')), findsOneWidget); // back on the hub, status reloaded
+      expect(find.byKey(const Key('support-request-s1')), findsOneWidget); // back on appeals, status reloaded
     });
 
     testWidgets('creating an appeal attaches photos uploaded against the future request id', (t) async {
@@ -340,6 +341,8 @@ void main() {
       await t.tap(find.byKey(const Key('tab-profile')));
       await pause(t);
       await tapKey(t, 'menu-support');
+      await tapKey(t, 'support-create');
+      await tapKey(t, 'support-add-photo');
       await tapKey(t, 'support-photo-gallery');
       await pause(t);
       expect(find.byKey(const Key('support-draft-photo-0')), findsOneWidget);
@@ -370,6 +373,7 @@ void main() {
       await t.tap(find.byKey(const Key('tab-profile')));
       await pause(t);
       await tapKey(t, 'menu-support');
+      await tapKey(t, 'support-appeals');
       await tapKey(t, 'support-request-s1');
       await pause(t);
       expect(find.byKey(const Key('thread-message-opening-row')), findsOneWidget);
