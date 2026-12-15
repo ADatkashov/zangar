@@ -22,6 +22,7 @@ class ControlOrder {
     this.currency,
     this.slotMinutes,
     this.specialistId,
+    this.paymentIntentId,
   });
   final String id;
 
@@ -52,6 +53,9 @@ class ControlOrder {
 
   /// Assigned specialist id, when assigned (drives the specialist order history).
   final String? specialistId;
+
+  /// Latest payment intent for the order, when one exists (drives the payment tab).
+  final String? paymentIntentId;
 
   bool get hasMapPoint => latitude != null && longitude != null;
 
@@ -134,6 +138,37 @@ class ControlEstimate {
   final List<ControlEstimateLine> lines;
 }
 
+/// One settlement leg of a payment intent (Control read, slot 048).
+class SettlementEntry {
+  const SettlementEntry({required this.kind, required this.amountTenge, this.provider, this.createdAt});
+  final String kind; // partner_payable | platform_commission | partner_clawback | …
+  final int amountTenge;
+  final String? provider;
+  final DateTime? createdAt;
+}
+
+/// Simulated settlement of one payment intent: server-computed net amounts plus legs.
+class OrderSettlement {
+  const OrderSettlement({
+    required this.status,
+    required this.provider,
+    required this.amountTenge,
+    required this.commissionTenge,
+    required this.refundedTenge,
+    required this.partnerPayableTenge,
+    required this.platformCommissionTenge,
+    required this.entries,
+  });
+  final String status;
+  final String provider;
+  final int amountTenge;
+  final int commissionTenge;
+  final int refundedTenge;
+  final int partnerPayableTenge;
+  final int platformCommissionTenge;
+  final List<SettlementEntry> entries;
+}
+
 abstract class ControlOrdersApi {
   /// Newest first; [status] narrows the list (server side).
   Future<List<ControlOrder>> list({String? status});
@@ -145,6 +180,9 @@ abstract class ControlOrdersApi {
 
   /// A fresh short-lived read URL. A credential: ask on every view, never store or log it.
   Future<String> photoViewUrl(String id, String photoId);
+
+  /// Settlement of the order's payment intent (Control read, slot 048).
+  Future<OrderSettlement> settlement(String intentId);
 }
 
 class HttpControlOrdersApi implements ControlOrdersApi {
@@ -180,6 +218,7 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           partnerName: j['partnerName'] as String,
           specialistName: j['specialistName'] as String?,
           specialistId: j['specialistId'] as String?,
+          paymentIntentId: j['paymentIntentId'] as String?,
           slot: _w(j['slot'] as String),
           street: (j['street'] as String?) ?? '',
           apartment: (j['apartment'] as String?) ?? '',
@@ -264,4 +303,27 @@ class HttpControlOrdersApi implements ControlOrdersApi {
       ((await _get('/api/v1/control/booking-requests/$id/photos/$photoId/view'))
               as Map<String, dynamic>)['url']
           as String;
+
+  @override
+  Future<OrderSettlement> settlement(String intentId) async {
+    final j = await _get('/api/v1/control/payments/$intentId/settlement') as Map<String, dynamic>;
+    return OrderSettlement(
+      status: j['status'] as String,
+      provider: j['provider'] as String,
+      amountTenge: (j['amountTenge'] as num).toInt(),
+      commissionTenge: (j['commissionTenge'] as num).toInt(),
+      refundedTenge: (j['refundedTenge'] as num).toInt(),
+      partnerPayableTenge: (j['partnerPayableTenge'] as num).toInt(),
+      platformCommissionTenge: (j['platformCommissionTenge'] as num).toInt(),
+      entries: [
+        for (final e in (j['entries'] as List<dynamic>).cast<Map<String, dynamic>>())
+          SettlementEntry(
+            kind: e['kind'] as String,
+            amountTenge: (e['amountTenge'] as num).toInt(),
+            provider: e['provider'] as String?,
+            createdAt: e['createdAt'] == null ? null : _w(e['createdAt'] as String),
+          ),
+      ],
+    );
+  }
 }

@@ -42,6 +42,7 @@ class FakeOrders implements ControlOrdersApi {
     latitude: 43.2366,
     longitude: 76.9251,
     specialistId: 'sp2',
+    paymentIntentId: 'pay-1',
   );
 
   @override
@@ -82,6 +83,24 @@ class FakeOrders implements ControlOrdersApi {
   Future<String> photoViewUrl(String id, String photoId) async {
     viewed.add(photoId);
     throw StateError('storage off');
+  }
+
+  @override
+  Future<OrderSettlement> settlement(String intentId) async {
+    calls.add('settlement:$intentId');
+    return OrderSettlement(
+      status: 'succeeded',
+      provider: 'mock',
+      amountTenge: 12000,
+      commissionTenge: 600,
+      refundedTenge: 0,
+      partnerPayableTenge: 11400,
+      platformCommissionTenge: 600,
+      entries: [
+        SettlementEntry(kind: 'partner_payable', amountTenge: 11400, provider: 'mock', createdAt: DateTime(2026, 12, 8, 12)),
+        SettlementEntry(kind: 'platform_commission', amountTenge: 600, provider: 'mock', createdAt: DateTime(2026, 12, 8, 12)),
+      ],
+    );
   }
 }
 
@@ -275,5 +294,15 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('order-map')), findsOneWidget);
+
+    // Payment tab (slot 048): server settlement of the order's intent.
+    await t.ensureVisible(find.byKey(const Key('tab-payment')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('tab-payment')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('pay-summary')), findsOneWidget);
+    expect(find.text('12 000 ₸'), findsWidgets);
+    expect(orders.calls, contains('settlement:pay-1'));
   });
 }
