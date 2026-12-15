@@ -49,6 +49,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _failed = false;
   String _segment = 'all';
   String _query = '';
+  bool _mapView = false;
   final _search = TextEditingController();
 
   @override
@@ -317,6 +318,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ChoiceChip(
+                    key: const Key('ord-view-list'),
+                    label: Text(s['ordViewList']),
+                    selected: !_mapView,
+                    onSelected: (_) => setState(() => _mapView = false),
+                  ),
+                  const SizedBox(width: ZSpace.xs),
+                  ChoiceChip(
+                    key: const Key('ord-view-map'),
+                    label: Text(s['ordViewMap']),
+                    selected: _mapView,
+                    onSelected: (_) => setState(() => _mapView = true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(
               ZSpace.md,
               0,
@@ -354,6 +379,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                     ],
                   )
+                : _mapView
+                ? _mapBody(s, visible)
                 : visible.isEmpty
                 ? ZStateView(
                     key: const Key('orders-empty'),
@@ -372,6 +399,77 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Active-orders map (slot 047, ref-063 composition): the same fetched list on the
+  /// KUNDE map — only orders carrying a customer point get a marker. Routes/ETA and
+  /// the client column are not faked (no such control data).
+  Widget _mapBody(Strings s, List<ControlOrder> items) {
+    final t = Theme.of(context).textTheme;
+    final points = [for (final o in items) if (o.hasMapPoint) o];
+    if (points.isEmpty) {
+      return ZEmptyState(key: const Key('ord-map-empty'), title: s['ordMapNoPoints']);
+    }
+    final center = GeoPoint(
+      points.fold<double>(0, (sum, o) => sum + o.latitude!) / points.length,
+      points.fold<double>(0, (sum, o) => sum + o.longitude!) / points.length,
+    );
+    return ListView(
+      key: const Key('ord-map-scroll'),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xl),
+      children: [
+        Text('${s['ordMapTitle']} (${points.length})', key: const Key('ord-map-title'), style: t.titleMedium),
+        const SizedBox(height: ZSpace.sm),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: 360,
+            child: KundeMapView(
+              key: const Key('ord-map-view'),
+              config: MapsConfig.fromEnvironment(language: s.lang),
+              initialCenter: center,
+              initialZoom: 12,
+              dark: Theme.of(context).brightness == Brightness.dark,
+              onReady: (controller) => controller.markers.setAll([
+                for (final o in points)
+                  MapMarker(id: o.id, point: GeoPoint(o.latitude!, o.longitude!), color: MapMarker.destination),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: ZSpace.md),
+        for (final o in points)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: ZCard(
+              key: Key('ord-map-item-${o.id}'),
+              onTap: () => _open(o),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          o.orderNumber.isNotEmpty ? '${o.orderNumber} · ${o.serviceTitle}' : o.serviceTitle,
+                          style: t.titleSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(o.address, style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: ZSpace.sm),
+                  Flexible(
+                    child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 

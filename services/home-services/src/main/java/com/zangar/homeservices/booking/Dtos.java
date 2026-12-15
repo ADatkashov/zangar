@@ -269,7 +269,7 @@ public final class Dtos {
     public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
                                    String slot, String street, String apartment, String createdAt,
                                    Double latitude, Double longitude, String orderNumber, String priceType,
-                                   Integer priceFrom, String currency, Integer slotMinutes) {}
+                                   Integer priceFrom, String currency, Integer slotMinutes, UUID specialistId) {}
 
     public record TimelineEntry(String action, String status, String at) {}
 

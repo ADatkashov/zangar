@@ -21,6 +21,7 @@ class ControlOrder {
     this.priceFrom,
     this.currency,
     this.slotMinutes,
+    this.specialistId,
   });
   final String id;
 
@@ -48,6 +49,9 @@ class ControlOrder {
 
   /// Slot duration snapshot in minutes; null on older servers (end time is never invented).
   final int? slotMinutes;
+
+  /// Assigned specialist id, when assigned (drives the specialist order history).
+  final String? specialistId;
 
   bool get hasMapPoint => latitude != null && longitude != null;
 
@@ -175,6 +179,7 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           serviceTitle: j['serviceTitle'] as String,
           partnerName: j['partnerName'] as String,
           specialistName: j['specialistName'] as String?,
+          specialistId: j['specialistId'] as String?,
           slot: _w(j['slot'] as String),
           street: (j['street'] as String?) ?? '',
           apartment: (j['apartment'] as String?) ?? '',

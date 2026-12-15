@@ -310,6 +310,48 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
+  Future<void> _showService(CatalogService c) async {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    Widget fact(String label, String value) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
+              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+            ],
+          ),
+        );
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(s['catServiceFacts']),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(c.title, style: t.titleMedium),
+              const SizedBox(height: ZSpace.sm),
+              fact(s['spThCompany'], c.partnerName),
+              fact(s['bizThCity'], c.city),
+              fact(s['catThCategory'], _categoryTitle(c.categoryId, s.lang) ?? '—'),
+              fact(s['catThPrice'], '${s['catFrom']} ${_money(c.priceFrom)} ₸'),
+              fact(s['catThStatus'], c.active ? s['catStPublished'] : s['catStHidden']),
+              if (c.featured) fact(s['catFeatured'], '★'),
+              if (c.createdAt != null) fact(s['catThCreated'], formatWhen(s.lang, c.createdAt!)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
+        ],
+      ),
+    );
+  }
+
   Widget _featuredButton(Strings s, CatalogService c) {
     return IconButton(
       key: Key('service-featured-${c.id}'),
@@ -336,6 +378,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         final cat = _categoryTitle(c.categoryId, s.lang);
         return ZCard(
           key: Key('service-${c.id}'),
+          onTap: () => _showService(c),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -428,10 +471,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ),
         const Divider(height: 1),
         for (final c in items)
-          Padding(
+          InkWell(
             key: Key('service-${c.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 8),
-            child: Row(
+            onTap: () => _showService(c),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 8),
+              child: Row(
               children: [
                 Expanded(
                   flex: 28,
@@ -510,6 +555,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         const Divider(height: 1),

@@ -25,7 +25,7 @@ Widget _shell() => ControlShell(
       partners: FakePartners(),
       support: FakeSupport(),
       catalog: FakeCatalog(),
-      orders: FakeOrders(),
+      orders: FakeOrders()..extra.add(FakeOrders.orderWithPoint),
       settings: AppSettings(),
       onSignOut: () {},
     );
@@ -70,6 +70,15 @@ void main() {
 
   testWidgets('capture specialists', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-specialists-light', _shell(), settle: _go('tab-specialists'));
+  });
+
+  testWidgets('capture orders map', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-orders-map-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-orders')(t);
+      await t.tap(find.byKey(const Key('ord-view-map')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+    });
   });
 
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
