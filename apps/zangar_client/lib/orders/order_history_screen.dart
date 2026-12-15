@@ -244,10 +244,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return [
       SizedBox(height: u(20)),
       _ServiceCard(order: o),
-      if (d.master != null) _MasterRow(master: d.master!),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), onDisputeThread: () => _openDisputeThread(d)),
-      OrderSectionTitle(s['orHEvents']),
       _Timeline(events: d.events, current: !terminal),
       OrderSectionTitle(s['orHPhotos']),
       WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
@@ -305,6 +303,8 @@ class _Placeholder extends StatelessWidget {
   }
 }
 
+/// Compact header card (ref 11): service photo, title, category, order number and the status
+/// pill. Slot/address/price live on the orders list and in the contact sheet.
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({required this.order});
   final OrderCardData order;
@@ -315,64 +315,25 @@ class _ServiceCard extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final o = order;
     final img = networkImage(o.imageUrl, cacheKey: 'order-${o.id}-${o.serviceId}');
-    final price = o.finalPrice != null ? formatPrice(o.finalPrice!) : null;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: u(40)),
       child: Container(
         key: const Key('history-service-card'),
-        padding: EdgeInsets.all(u(30)),
+        padding: EdgeInsets.all(u(26)),
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.cardBorder)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(s['orNumber'].replaceAll('{n}', o.orderNumber), key: const Key('history-number'), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink))),
-            OrderStatusBadge(status: o.status),
-          ]),
-          SizedBox(height: u(20)),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(u(26)), child: SizedBox(width: u(170), height: u(170), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.home_repair_service_outlined, color: c.icon, size: u(60))))),
-            SizedBox(width: u(26)),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(o.serviceTitle, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                if (o.category != null) Text(o.category!, style: zHomeText(size: u(26), color: c.hint)),
-                SizedBox(height: u(8)),
-                Text(intervalText(s, o.slot, o.slotEnd), style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink)),
-                Text(o.address, style: zHomeText(size: u(26), color: c.hint, height: 1.25)),
-                if (price != null) Padding(padding: EdgeInsets.only(top: u(6)), child: Text('${s['orFinalCost']}: $price', style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.price))),
-              ]),
-            ),
-          ]),
-        ]),
-      ),
-    );
-  }
-}
-
-class _MasterRow extends StatelessWidget {
-  const _MasterRow({required this.master});
-  final OrderMasterInfo master;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final img = networkImage(master.photoUrl, cacheKey: 'master-${master.name}');
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
-      child: Container(
-        padding: EdgeInsets.all(u(24)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-        child: Row(children: [
-          ClipOval(child: SizedBox(width: u(110), height: u(110), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.person_rounded, color: c.icon, size: u(60))))),
-          SizedBox(width: u(24)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(borderRadius: BorderRadius.circular(u(24)), child: SizedBox(width: u(150), height: u(130), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.home_repair_service_outlined, color: c.icon, size: u(52))))),
+          SizedBox(width: u(20)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['orHMaster'], style: zHomeText(size: u(24), color: c.hint)),
-              Text(master.name, key: const Key('history-master'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
-              if (master.specialty != null) Text(master.specialty!, style: zHomeText(size: u(26), color: c.hint)),
+              Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(29), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+              if (o.category != null) Text(o.category!, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), color: c.accent)),
+              SizedBox(height: u(6)),
+              Text(s['orNumber'].replaceAll('{n}', o.orderNumber), key: const Key('history-number'), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink)),
+              SizedBox(height: u(10)),
+              Align(alignment: Alignment.centerRight, child: OrderStatusBadge(status: o.status)),
             ]),
           ),
-          if (master.verified) Icon(Icons.verified_rounded, color: c.accent, size: u(48), semanticLabel: s['rvVerified']),
         ]),
       ),
     );
@@ -436,8 +397,8 @@ class _CompletionBlock extends StatelessWidget {
   }
 }
 
-/// The vertical history. Only events the server recorded are rows; while the order is active the latest one is the current step
-/// (light-purple background). Nothing "upcoming" is invented.
+/// The vertical history (ref 11), oldest first. Only events the server recorded are rows; while the order is active
+/// the latest one is the current step (ring marker, light-purple background). Nothing "upcoming" is invented.
 class _Timeline extends StatelessWidget {
   const _Timeline({required this.events, required this.current});
   final List<OrderEvent> events;
@@ -454,10 +415,9 @@ class _Timeline extends StatelessWidget {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    // Newest first reads like the reference; the server sends oldest first.
-    final rows = [for (final e in events) if (_known.contains(e.code)) e].reversed.toList();
+    final rows = [for (final e in events) if (_known.contains(e.code)) e];
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
+      padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
       child: Container(
         key: const Key('history-timeline'),
         padding: EdgeInsets.symmetric(vertical: u(14)),
@@ -466,7 +426,7 @@ class _Timeline extends StatelessWidget {
           for (var i = 0; i < rows.length; i++)
             _Row(
               event: rows[i],
-              highlighted: current && i == 0,
+              highlighted: current && i == rows.length - 1,
               last: i == rows.length - 1,
               detail: _detail(s, rows[i]),
             ),
@@ -477,14 +437,21 @@ class _Timeline extends StatelessWidget {
 
   String? _detail(Strings s, OrderEvent e) {
     final d = e.detail;
-    if (d == null || d.isEmpty) return null;
+    if (d != null && d.isNotEmpty) {
+      final fromDetail = switch (e.code) {
+        'reschedule' => () {
+            final t = DateTime.tryParse(d.length >= 16 ? d.substring(0, 16) : d);
+            return t == null ? null : s['orEvNewTime'].replaceAll('{t}', dateTimeText(s, t));
+          }(),
+        'assign' => s['orEvMaster'].replaceAll('{n}', d),
+        'cancel' => s['orEvReason'].replaceAll('{r}', d),
+        _ => null,
+      };
+      if (fromDetail != null) return fromDetail;
+    }
+    // Generic outcome line for the main lifecycle steps (ref 11's step descriptions).
     return switch (e.code) {
-      'reschedule' => () {
-          final t = DateTime.tryParse(d.length >= 16 ? d.substring(0, 16) : d);
-          return t == null ? null : s['orEvNewTime'].replaceAll('{t}', dateTimeText(s, t));
-        }(),
-      'assign' => s['orEvMaster'].replaceAll('{n}', d),
-      'cancel' => s['orEvReason'].replaceAll('{r}', d),
+      'create' || 'depart' || 'start' || 'complete' => s['orEvDesc_${e.code}'],
       _ => null,
     };
   }
@@ -502,6 +469,7 @@ class _Row extends StatelessWidget {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected';
+    final ring = highlighted && !bad;
     return Semantics(
       container: true,
       label: '${s['orEv_${event.code}']}, ${dateTimeText(s, event.at)}${detail == null ? '' : ', $detail'}${highlighted ? ', ${s['orHNow']}' : ''}',
@@ -516,7 +484,16 @@ class _Row extends StatelessWidget {
             SizedBox(
               width: u(50),
               child: Column(children: [
-                Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? const Color(0xFFD93A3A) : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
+                if (ring)
+                  Container(
+                    width: u(44),
+                    height: u(44),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.accent, width: u(5)), color: c.card),
+                    child: Container(width: u(18), height: u(18), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),
+                  )
+                else
+                  Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? const Color(0xFFD93A3A) : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
                 if (!last) Expanded(child: Container(width: u(4), color: c.dotIdle)),
               ]),
             ),
@@ -525,9 +502,9 @@ class _Row extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.only(bottom: last ? 0 : u(14)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['orEv_${event.code}'], style: zHomeText(size: u(32), weight: highlighted ? FontWeight.w800 : FontWeight.w700, color: c.ink, height: 1.2)),
-                  if (detail != null) Text(detail!, style: zHomeText(size: u(26), color: c.hint, height: 1.3)),
+                  Text(s['orEv_${event.code}'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
                   Text(dateTimeText(s, event.at), style: zHomeText(size: u(24), color: c.hint)),
+                  if (detail != null) Text(detail!, style: zHomeText(size: u(26), color: c.hint, height: 1.3)),
                 ]),
               ),
             ),

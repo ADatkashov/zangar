@@ -141,6 +141,8 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
           bar: ZCheckoutBar(label: s['coNext'], onPressed: _next),
           children: [
             ZCheckoutSectionTitle(s['coAddressTitle']),
+            _mapArea(s, colors, u),
+            SizedBox(height: u(24)),
             ZPickerField(
               key: const Key('checkout-address-field'),
               icon: Icons.location_on_outlined,
@@ -156,27 +158,27 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
               _ => const SizedBox.shrink(),
             },
             if (_c.hasPoint && _c.city != null && !_c.city!.contains(_c.latitude!, _c.longitude!)) CheckoutNote(s['coAddressOutside']),
-            SizedBox(height: u(24)),
-            _mapArea(s, colors, u),
             SizedBox(height: u(34)),
             ZCheckoutSectionTitle(s['coEntranceFloorApt']),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(37)),
-              child: Row(children: [
-                Expanded(child: ZMiniField(icon: Icons.door_front_door_outlined, controller: _entrance, label: s['coEntrance'], onChanged: _c.setEntrance)),
-                SizedBox(width: u(16)),
-                Expanded(child: ZMiniField(icon: Icons.layers_outlined, controller: _floor, label: s['coFloor'], onChanged: _c.setFloor)),
-                SizedBox(width: u(16)),
-                Expanded(child: ZMiniField(icon: Icons.apartment_outlined, controller: _apt, label: s['coApartment'], onChanged: _c.setApartment)),
-              ]),
+              child: _BorderlessFields(
+                child: Row(children: [
+                  Expanded(child: ZMiniField(icon: Icons.door_front_door_outlined, controller: _entrance, label: s['coEntrance'], onChanged: _c.setEntrance)),
+                  SizedBox(width: u(16)),
+                  Expanded(child: ZMiniField(icon: Icons.stairs_rounded, controller: _floor, label: s['coFloor'], onChanged: _c.setFloor)),
+                  SizedBox(width: u(16)),
+                  Expanded(child: ZMiniField(icon: Icons.apartment_outlined, controller: _apt, label: s['coApartment'], onChanged: _c.setApartment)),
+                ]),
+              ),
             ),
             SizedBox(height: u(24)),
-            ZCommentField(icon: Icons.chat_bubble_outline_rounded, title: s['coAddressComment'], hint: s['coAddressCommentHint'], controller: _comment, onChanged: _c.setAddressComment),
+            _BorderlessFields(child: ZCommentField(icon: Icons.chat_bubble_outline_rounded, title: s['coAddressComment'], hint: s['coAddressCommentHint'], controller: _comment, onChanged: _c.setAddressComment)),
             SizedBox(height: u(34)),
             ZCheckoutCard(children: [
               ZSwitchRow(
                 key: const Key('save-address-row'),
-                icon: Icons.bookmark_border_rounded,
+                icon: Icons.home_outlined,
                 title: s['coSaveAddress'],
                 subtitle: saved != null ? s['coAlreadySaved'] : s['coSaveAddressSub'],
                 value: saved != null || _c.saveAddress,
@@ -188,6 +190,29 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
       },
     );
   }
+}
+
+/// The shared mini/comment fields draw their own pill card and set `border: none`, but the app
+/// theme's enabled border still outlines the inner text field; neutralize it locally so the
+/// fields render as the reference's single pills.
+class _BorderlessFields extends StatelessWidget {
+  const _BorderlessFields({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: Theme.of(context).copyWith(
+          inputDecorationTheme: const InputDecorationTheme(
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            errorBorder: InputBorder.none,
+            focusedErrorBorder: InputBorder.none,
+          ),
+        ),
+        child: child,
+      );
 }
 
 /// Search and saved addresses. Picking one fills the address (and the point, when it has one) and moves the map there.
