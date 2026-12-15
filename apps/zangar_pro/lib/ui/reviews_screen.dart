@@ -100,10 +100,29 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     }
     final reviews = _reviews ?? const <ProReview>[];
     if (reviews.isEmpty) {
-      return ZEmptyState(
+      final z = ZangarColors.of(context);
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return ProCenteredState(
         key: const Key('reviews-empty'),
+        illustration: const ProClipboardIllustration(stars: true),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: ProPalette.tile(dark),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, color: z.primary, size: 24),
+              const SizedBox(width: 12),
+              Expanded(child: Text(s['reviewsEmptyInfo'])),
+            ],
+          ),
+        ),
       );
     }
     final me = _me;

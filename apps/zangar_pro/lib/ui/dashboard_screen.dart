@@ -13,6 +13,7 @@ import 'job_card.dart' show hhmm, relativeDay;
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'support_screen.dart';
 
 /// Home tab (reference 10): title, master identity, the availability card, today's summary
 /// and the next job — all from the server.
@@ -187,42 +188,216 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     if (_loading && _me == null && _error == null) {
+      // Ref 88: hero block, four stat tiles, then list rows (square + bars).
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
-        children: const [
-          ZSkeleton(height: 96),
-          SizedBox(height: ZSpace.md),
-          ZSkeleton(height: 160),
+        children: [
+          const ZSkeleton(height: 150),
+          const SizedBox(height: ZSpace.md),
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                Expanded(
+                  child: Column(
+                    children: [
+                      const ZSkeleton(height: 84),
+                      const SizedBox(height: 6),
+                      const ZSkeleton(width: 56, height: 12),
+                    ],
+                  ),
+                ),
+                if (i < 3) const SizedBox(width: ZSpace.sm),
+              ],
+            ],
+          ),
+          const SizedBox(height: ZSpace.md),
+          for (var i = 0; i < 3; i++) ...[
+            Row(
+              children: [
+                const ZSkeleton(width: 64, height: 64),
+                const SizedBox(width: ZSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ZSkeleton(width: i == 0 ? 170 : 130, height: 16),
+                      const SizedBox(height: ZSpace.sm),
+                      const ZSkeleton(width: 100, height: 14),
+                      const SizedBox(height: ZSpace.sm),
+                      const ZSkeleton(width: 64, height: 14),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: ZSpace.md),
+          ],
         ],
       );
     }
     final e = _error;
     if (e != null && _me == null) {
       if (e is JobsApiException && e.offline) {
-        return ZOfflineState(
+        return ProCenteredState(
           key: const Key('dashboard-offline'),
+          illustration: const ProOfflineIllustration(),
           title: s['offlineTitle'],
           message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
+          child: FilledButton.icon(
+            key: const Key('dashboard-offline-retry'),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh, size: 20),
+            label: Text(s['retry']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
         );
       }
       if (e is JobsApiException && e.deactivated) {
-        return ZStateView(
+        final z = ZangarColors.of(context);
+        return ProCenteredState(
           key: const Key('account-deactivated'),
-          icon: Icons.lock_outline,
+          illustration: const ProDeactivatedIllustration(),
           title: s['deactivatedTitle'],
           message: s['deactivatedBody'],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: ProPalette.tile(
+                    Theme.of(context).brightness == Brightness.dark,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: z.primary, size: 24),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(s['deactivatedInfo'])),
+                  ],
+                ),
+              ),
+              const SizedBox(height: ZSpace.md),
+              FilledButton.icon(
+                key: const Key('account-deactivated-support'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SupportScreen(api: widget.api),
+                  ),
+                ),
+                icon: const Icon(Icons.support_agent_outlined, size: 20),
+                label: Text(s['supportContactLink']),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       }
       if (e is JobsApiException && e.notLinked) {
-        return ZStateView(
+        final z = ZangarColors.of(context);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return ProCenteredState(
           key: const Key('account-waiting'),
-          icon: Icons.hourglass_empty,
+          illustration: const ProWaitingIllustration(),
           title: s['waitingLinkTitle'],
           message: s['waitingLinkBody'],
-          actionLabel: s['acceptInvite'],
-          onAction: _acceptInvite,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: CustomPaint(painter: _WaitingArcPainter()),
+                ),
+              ),
+              const SizedBox(height: ZSpace.sm),
+              Text(
+                s['waitingLinkNote'],
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: z.muted),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: ZSpace.md),
+              // The B13 invite accept stays reachable above the support plate
+              // (the mock shows only the passive spinner state).
+              FilledButton(
+                key: const Key('account-waiting-accept'),
+                onPressed: _acceptInvite,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(s['acceptInvite']),
+              ),
+              const SizedBox(height: ZSpace.md),
+              GestureDetector(
+                key: const Key('account-waiting-support'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SupportScreen(api: widget.api),
+                  ),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(dark),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.support_agent_outlined,
+                        color: z.primary,
+                        size: 28,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s['supportHelpTitle'],
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: z.ink,
+                              ),
+                            ),
+                            Text(
+                              s['supportContactLink'],
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: z.primary,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: z.muted, size: 24),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       }
       if (e is JobsApiException && e.restricted) {
@@ -923,4 +1098,22 @@ class _AssignedCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Static spinner arc of ref 5 (the mock shows a frozen arc; an animated indicator
+/// would also never let pumpAndSettle-style hosts settle).
+class _WaitingArcPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF047857);
+    final rect = Offset.zero & size;
+    canvas.drawArc(rect.deflate(3), -0.6, 4.4, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

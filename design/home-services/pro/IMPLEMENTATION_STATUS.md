@@ -40,11 +40,11 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 2 | Вход по номеру телефона | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | SignInScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 3 | Подтверждение шестизначного SMS-кода | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | phone_signin OTP 6 цифр (существ.) | IMPLEMENTED | существующие | — | В референсе 4 цифры — ошибка макета; используется серверная длина 6 (ADR-009). |
 | 4 | Регистрация профиля мастера | — | состояние sign-in (аккаунт создаётся Keycloak) | IMPLEMENTED | существующие | — | Аккаунт создаёт Keycloak при первом входе; отдельного экрана регистрации в Identity нет. |
-| 5 | Ожидание подключения к компании | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | state: not-linked + ожидание (новый) | IMPLEMENTED | 403 not_a_specialist | backend: ProWorkspaceApiTest (коды доступа) |  |
+| 5 | Ожидание подключения к компании | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | state: not-linked + ожидание (новый) | IMPLEMENTED | 403 not_a_specialist | backend: ProWorkspaceApiTest (коды доступа) |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref05-waiting.jpg` (capture `pro05`).
 | 6 | Мастер успешно подключён к компании | WhatsApp Image 2026-12-12 at 22.22.27.jpeg | state после линка: баннер/дашборд (новый) | IMPLEMENTED | GET /pro/me | — |  |
 | 7 | Аккаунт не привязан к компании | WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg | state: not-linked (существ. ZStateView) | IMPLEMENTED | 403 not_a_specialist | — |  |
 | 8 | Доступ к аккаунту ограничен | WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg | state: restricted (новый, код доступа) | IMPLEMENTED | — | — | Закрыт в #377 (`8f9c6d6f`): backend `403 account_restricted` (API 1.53.0, V34 `specialist.restricted`, ADR-011; ставит только Control `PUT /control/specialists/{id}/restriction`, поддержка при этом работает), экран `RestrictedState` по референсу (полноэкранный в shell, есть в Dashboard/Jobs/Schedule, кнопка в поддержку + retry). Локальный harness-скриншот с фейк-данными совпал с референсом; DESIGN_VERIFIED ждёт здорового GH capture (нужна restricted-фикстура на DEV через новый Control-эндпоинт). |
-| 9 | Мастер деактивирован компанией | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | state: specialist_deactivated (новый) | IMPLEMENTED | 403 specialist_deactivated | backend: ProWorkspaceApiTest |  |
+| 9 | Мастер деактивирован компанией | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | state: specialist_deactivated (новый) | IMPLEMENTED | 403 specialist_deactivated | backend: ProWorkspaceApiTest |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref09-deactivated.jpg` (capture `pro09`).
 | 10 | Dashboard мастера | WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg | Tab Главная (новый DashboardScreen) | IMPLEMENTED | — | — | Rebuilt to the reference (2026-12-14): emerald sparkle + ZANGAR/PRO pill header with red-dot bell, «Главная» title, master row (initials avatar — no photo API/licensed photo exists, documented deviation; specialty from `GET /pro/me` API 1.46.0, partner name fallback), big emerald availability card, pastel-green today tiles (assigned/in-work/done from real jobs) with «Смотреть все» -> Orders tab, next-job card with icon tile/address/time rows and a full-width open button. Pixel audit 2026-12-14: headless capture compared side-by-side with the JPEG (`design/verification/pro/ref10-home.jpg`), visual status DESIGN_LOCAL_VERIFIED (initials avatar and Material icon glyphs are accepted deviations); DESIGN_VERIFIED needs a device capture. |
 | 11 | Сводка заказов за сегодня | WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg | блок сводки Dashboard (новый) | IMPLEMENTED | — | — |  |
 | 12 | Переключение статуса доступности | WhatsApp Image 2026-12-12 at 22.22.30.jpeg | switch доступности Dashboard (новый) | IMPLEMENTED | PUT /pro/availability | backend: ProWorkspaceApiTest |  |
@@ -116,26 +116,26 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 78 | Мои обращения | WhatsApp Image 2026-12-12 at 22.22.43.jpeg | список обращений (новый) | IMPLEMENTED | GET /pro/support-requests | — |  |
 | 79 | Детали обращения | WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg | детали обращения+сообщения (новый) | IMPLEMENTED | GET /pro/support-requests/{id}/messages | — |  |
 | 80 | Подтверждение выхода из аккаунта | WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg | диалог подтверждения выхода (новый) | IMPLEMENTED | — | — |  |
-| 81 | Нет назначенных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | empty state сегмента Новые (новый) | IMPLEMENTED | — | — |  |
-| 82 | Нет активных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg | empty state Активные (существ.) | IMPLEMENTED | существующие | — |  |
-| 83 | История заказов пуста | WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg | empty state История (существ.) | IMPLEMENTED | существующие | — |  |
+| 81 | Нет назначенных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | empty state сегмента Новые (новый) | IMPLEMENTED | — | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref81-empty-fresh.jpg`.
+| 82 | Нет активных заказов | WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg | empty state Активные (существ.) | IMPLEMENTED | существующие | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref82-empty-active.jpg`.
+| 83 | История заказов пуста | WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg | empty state История (существ.) | IMPLEMENTED | существующие | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref83-empty-history.jpg`.
 | 84 | Нет уведомлений | WhatsApp Image 2026-12-12 at 22.22.44 (4).jpeg | empty notifications (существ.) | IMPLEMENTED | существующие | — |  |
-| 85 | Нет отзывов | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | empty отзывов (новый) | IMPLEMENTED | — | — |  |
-| 86 | Нет подключения к интернету | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | offline state (ZOfflineState, новый в местах) | IMPLEMENTED | — | — |  |
-| 87 | Ошибка сервера | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | error state (существ.) | IMPLEMENTED | существующие | — |  |
-| 88 | Skeleton UI | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | ZSkeleton (существ.) | IMPLEMENTED | существующие | — |  |
+| 85 | Нет отзывов | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | empty отзывов (новый) | IMPLEMENTED | — | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref85-empty-reviews.jpg`.
+| 86 | Нет подключения к интернету | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | offline state (ZOfflineState, новый в местах) | IMPLEMENTED | — | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref86-offline.jpg`.
+| 87 | Ошибка сервера | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | error state (существ.) | IMPLEMENTED | существующие | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref87-error.jpg` (тексты server-error именно для этого состояния).
+| 88 | Skeleton UI | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | ZSkeleton (существ.) | IMPLEMENTED | существующие | — |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref88-skeleton.jpg` (захват с gated list()).
 
 ## Инвентарь файлов референсов (порядок получения)
 
 | План | Файл | Получен № | Примечание |
 |---|---|---|---|
-| 5 | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | #001 |  |
+| 5 | WhatsApp Image 2026-12-12 at 22.22.26.jpeg | #001 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref05-waiting.jpg` (capture `pro05`).
 | 6 | WhatsApp Image 2026-12-12 at 22.22.27.jpeg | #002 |  |
 | 2 | WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg | #003 |  |
 | 3 | WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg | #004 |  |
 | 1 | WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg | #005 |  |
 | 7 | WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg | #006 |  |
-| 9 | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | #007 |  |
+| 9 | WhatsApp Image 2026-12-12 at 22.22.28.jpeg | #007 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref09-deactivated.jpg` (capture `pro09`).
 | 8 | WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg | #008 |  |
 | 13 | WhatsApp Image 2026-12-12 at 22.22.29.jpeg | #009 |  |
 | 10 | WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg | #010 |  |
@@ -216,14 +216,14 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 74 | WhatsApp Image 2026-12-12 at 22.22.43 (3).jpeg | #085 | вариант Passkey |
 | 79 | WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg | #086 |  |
 | 80 | WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg | #087 |  |
-| 85 | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | #088 |  |
-| 86 | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | #089 |  |
-| 82 | WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg | #090 |  |
-| 83 | WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg | #091 |  |
+| 85 | WhatsApp Image 2026-12-12 at 22.22.44.jpeg | #088 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref85-empty-reviews.jpg`.
+| 86 | WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg | #089 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref86-offline.jpg`.
+| 82 | WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg | #090 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref82-empty-active.jpg`.
+| 83 | WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg | #091 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref83-empty-history.jpg`.
 | 84 | WhatsApp Image 2026-12-12 at 22.22.44 (4).jpeg | #092 |  |
-| 81 | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | #093 |  |
-| 88 | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | #094 |  |
-| 87 | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | #095 |  |
+| 81 | WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg | #093 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref81-empty-fresh.jpg`.
+| 88 | WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg | #094 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref88-skeleton.jpg` (захват с gated list()).
+| 87 | WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg | #095 |  | Волна 9: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref87-error.jpg` (тексты server-error именно для этого состояния).
 
 ## Flutter-срез (PR pro ui)
 

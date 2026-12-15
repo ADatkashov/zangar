@@ -426,9 +426,26 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         children: [
           ...header,
           for (var i = 0; i < 3; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: ZSpace.md),
-              child: ZSkeleton(height: 96),
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.md),
+              child: Row(
+                children: [
+                  const ZSkeleton(width: 64, height: 64),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ZSkeleton(width: i == 0 ? 170 : 130, height: 16),
+                        const SizedBox(height: ZSpace.sm),
+                        const ZSkeleton(width: 100, height: 14),
+                        const SizedBox(height: ZSpace.sm),
+                        const ZSkeleton(width: 64, height: 14),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
         ],
       );
@@ -438,21 +455,32 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       if (e is JobsApiException && e.offline) {
         return _state(
           header,
-          ZOfflineState(
+          ProCenteredState(
             key: const Key('jobs-offline'),
+            illustration: const ProOfflineIllustration(),
             title: s['offlineTitle'],
             message: s['offlineBody'],
-            retryLabel: s['retry'],
-            onRetry: _load,
+            child: FilledButton.icon(
+              key: const Key('jobs-offline-retry'),
+              onPressed: _load,
+              icon: const Icon(Icons.refresh, size: 20),
+              label: Text(s['retry']),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
           ),
         );
       }
       if (e is JobsApiException && e.deactivated) {
         return _state(
           header,
-          ZStateView(
+          ProCenteredState(
             key: const Key('deactivated'),
-            icon: Icons.lock_outline,
+            illustration: const ProDeactivatedIllustration(),
             title: s['deactivatedTitle'],
             message: s['deactivatedBody'],
           ),
@@ -461,13 +489,21 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       if (e is JobsApiException && e.notLinked) {
         return _state(
           header,
-          ZStateView(
+          ProCenteredState(
             key: const Key('not-linked'),
-            icon: Icons.link_off,
+            illustration: const ProWaitingIllustration(),
             title: s['waitingLinkTitle'],
             message: s['waitingLinkBody'],
-            actionLabel: s['checkAgain'],
-            onAction: _load,
+            child: FilledButton(
+              onPressed: _load,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(s['checkAgain']),
+            ),
           ),
         );
       }
@@ -476,12 +512,23 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       }
       return _state(
         header,
-        ZErrorState(
+        ProCenteredState(
           key: const Key('jobs-error'),
-          title: s['loadFailedTitle'],
-          message: s['loadFailedBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
+          illustration: const ProServerIllustration(),
+          title: s['serverErrorTitle'],
+          message: s['serverErrorBody'],
+          child: FilledButton.icon(
+            key: const Key('jobs-error-retry'),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh, size: 20),
+            label: Text(s['retry']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -510,14 +557,32 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
             };
       return _state(
         header,
-        ZEmptyState(
+        ProCenteredState(
           key: const Key('jobs-empty'),
+          illustration: const ProClipboardIllustration(),
           title: title,
           message: body,
-          actionLabel: _filter.isActive ? s['reset'] : s['refresh'],
-          onAction: _filter.isActive
-              ? () => setState(() => _filter = const _Filter())
-              : _load,
+          child: Align(
+            alignment: Alignment.center,
+            child: FilledButton.icon(
+              key: const Key('jobs-empty-action'),
+              onPressed: _filter.isActive
+                  ? () => setState(() => _filter = const _Filter())
+                  : _load,
+              icon: const Icon(Icons.refresh, size: 20),
+              label: Text(_filter.isActive ? s['reset'] : s['refresh']),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(190, 50),
+                backgroundColor: ProPalette.tile(
+                  Theme.of(context).brightness == Brightness.dark,
+                ),
+                foregroundColor: ZangarColors.of(context).primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
         ),
       );
     }
