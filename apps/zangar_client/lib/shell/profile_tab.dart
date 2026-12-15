@@ -14,6 +14,7 @@ import '../ui/ref_widgets.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
 import 'addresses_screen.dart';
+import 'edit_profile_screen.dart';
 import 'guest_profile.dart';
 import 'scope.dart';
 import 'notifications_screen.dart';
@@ -118,7 +119,7 @@ class _ProfileTabState extends State<ProfileTab> {
                             _editName(context, profile);
                           });
                         }
-                        return _IdentityRow(name: profile.fullName, onTap: () => _editName(context, profile));
+                        return _IdentityRow(name: profile.fullName, onTap: () => _push(context, EditProfileScreen(profile: profile)));
                       },
                     ),
                     const SizedBox(height: 14),

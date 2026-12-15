@@ -20,8 +20,8 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/security/security_api.dart' show SecurityCredential, SecuritySession;
 import 'package:zangar_client/security/security_screen.dart';
-import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
 import 'package:zangar_client/disputes/threads_api.dart' show DisputeThreadRef, SupportThreadRef, ThreadMessage, ThreadPhotoRef;
+import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
 import 'package:zangar_client/shell/support_center.dart' show SupportCenter, SupportRequest, SupportCategory;
 import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
 import 'checkout_fakes.dart';
@@ -306,7 +306,7 @@ void main() {
     await t.tap(find.byKey(const Key('profile-card')));
     await pause(t);
     await t.enterText(find.byKey(const Key('profile-name')), 'Ануар');
-    await t.tap(find.byKey(const Key('profile-name-save')));
+    await t.tap(find.byKey(const Key('profile-save-changes')));
     await pause(t);
     await t.ensureVisible(find.byKey(const Key('menu-settings')));
     await t.tap(find.byKey(const Key('menu-settings')));
@@ -561,6 +561,22 @@ void main() {
     await t.tap(find.byKey(const Key('support-request-s1')));
     await pause(t);
     await shotOf(t, key2, '44-support-thread');
+  });
+
+  testWidgets('P14 edit profile', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c));
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('profile-card')));
+    await pause(t);
+    await t.enterText(find.byKey(const Key('profile-name')), 'Арсылан');
+    await t.enterText(find.byKey(const Key('profile-surname')), 'Даткашов');
+    await pause(t);
+    await shotOf(t, key, '20-edit-profile');
   });
 
   testWidgets('P10 home offline state', skip: !shotsEnabled, (t) async {
