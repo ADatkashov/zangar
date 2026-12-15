@@ -34,10 +34,21 @@ String statusLabel(Strings s, JobStatus st) => switch (st) {
 enum _Seg { all, fresh, active, history }
 
 class _Filter {
-  const _Filter({this.query = '', this.period = 'all'});
+  const _Filter({
+    this.query = '',
+    this.period = 'all',
+    this.status = 'all',
+    this.sort = 'default',
+  });
   final String query;
   final String period; // all | today | tomorrow | week
-  bool get isActive => query.trim().isNotEmpty || period != 'all';
+  final String status; // all | fresh | active | done | cancelled (ref 20 chips)
+  final String sort; // default (server order) | time (nearest slot first)
+  bool get isActive =>
+      query.trim().isNotEmpty ||
+      period != 'all' ||
+      status != 'all' ||
+      sort != 'default';
 
   bool matches(Job j) {
     final q = query.trim().toLowerCase();
@@ -45,6 +56,18 @@ class _Filter {
         !'${j.serviceTitle} ${j.address}'.toLowerCase().contains(q)) {
       return false;
     }
+    final statusOk = switch (status) {
+      'fresh' => j.status == JobStatus.assigned,
+      'active' =>
+        j.status == JobStatus.accepted ||
+            j.status == JobStatus.enRoute ||
+            j.status == JobStatus.arrived ||
+            j.status == JobStatus.inProgress,
+      'done' => j.status == JobStatus.completed,
+      'cancelled' => j.status == JobStatus.cancelled,
+      _ => true,
+    };
+    if (!statusOk) return false;
     final now = DateTime.now();
     bool sameDay(DateTime a, DateTime b) =>
         a.year == b.year && a.month == b.month && a.day == b.day;
@@ -170,10 +193,10 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openFilter() async {
-    final result = await showModalBottomSheet<_Filter>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _FilterSheet(initial: _filter),
+    final result = await Navigator.of(context).push<_Filter>(
+      MaterialPageRoute<_Filter>(
+        builder: (_) => _FilterScreen(initial: _filter),
+      ),
     );
     if (result != null && mounted) {
       _search.text = result.query;
@@ -299,7 +322,12 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
                   key: const Key('jobs-search'),
                   controller: _search,
                   onChanged: (v) => setState(
-                    () => _filter = _Filter(query: v, period: _filter.period),
+                    () => _filter = _Filter(
+                      query: v,
+                      period: _filter.period,
+                      status: _filter.status,
+                      sort: _filter.sort,
+                    ),
                   ),
                   textInputAction: TextInputAction.search,
                   style: const TextStyle(fontSize: 16),
@@ -462,6 +490,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
             .where((j) => _inSeg(j) && _filter.matches(j))
             .toList()
           ..sort((a, b) {
+            if (_filter.sort == 'time') return a.slot.compareTo(b.slot);
             int rank(JobStatus st) => st == JobStatus.completed
                 ? 1
                 : st == JobStatus.cancelled
@@ -649,17 +678,22 @@ class _SegChip extends StatelessWidget {
   }
 }
 
-class _FilterSheet extends StatefulWidget {
-  const _FilterSheet({required this.initial});
+/// Ref 20: order filters as a full screen (status chips, period chips, sort radios).
+/// Service-type checkboxes and sort-by-distance from the mock are absent: the Pro job
+/// model carries no service category and no distance, so those sections would be fake.
+class _FilterScreen extends StatefulWidget {
+  const _FilterScreen({required this.initial});
   final _Filter initial;
 
   @override
-  State<_FilterSheet> createState() => _FilterSheetState();
+  State<_FilterScreen> createState() => _FilterScreenState();
 }
 
-class _FilterSheetState extends State<_FilterSheet> {
+class _FilterScreenState extends State<_FilterScreen> {
   late final _query = TextEditingController(text: widget.initial.query);
   late String _period = widget.initial.period;
+  late String _status = widget.initial.status;
+  late String _sort = widget.initial.sort;
 
   @override
   void dispose() {
@@ -667,83 +701,241 @@ class _FilterSheetState extends State<_FilterSheet> {
     super.dispose();
   }
 
+  Widget _chip(String label, bool selected, VoidCallback onTap, Key key) {
+    final z = ZangarColors.of(context);
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: selected ? z.primary : z.skeleton,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (selected) ...[
+              const Icon(Icons.check, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: selected ? Colors.white : z.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionCard(
+    BuildContext context,
+    IconData icon,
+    String title,
+    Widget child,
+  ) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return ZCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: z.primary, size: 24),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.sm),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _radioRow(String value, String label, bool selected) {
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      child: InkWell(
+        key: Key('filter-sort-$value'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _sort = value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? z.primary.withValues(alpha: 0.08) : z.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? z.primary : z.outline.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? z.primary : z.outline,
+                    width: 2,
+                  ),
+                ),
+                child: selected
+                    ? Center(
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: z.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s['filterTitle'], style: t.titleMedium),
-              const SizedBox(height: ZSpace.md),
-              TextField(
-                key: const Key('filter-query'),
-                controller: _query,
-                decoration: InputDecoration(
-                  labelText: s['searchHint'],
-                  prefixIcon: const Icon(Icons.search),
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              Text(s['filterPeriod'], style: t.titleSmall),
-              const SizedBox(height: ZSpace.xs),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: 'all',
-                    label: Text(s['periodAll'], key: const Key('period-all')),
-                  ),
-                  ButtonSegment(
-                    value: 'today',
-                    label: Text(
-                      s['periodToday'],
-                      key: const Key('period-today'),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: 'tomorrow',
-                    label: Text(
-                      s['periodTomorrow'],
-                      key: const Key('period-tomorrow'),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: 'week',
-                    label: Text(s['periodWeek'], key: const Key('period-week')),
-                  ),
-                ],
-                selected: {_period},
-                onSelectionChanged: (v) => setState(() => _period = v.first),
-              ),
-              const SizedBox(height: ZSpace.lg),
-              FilledButton(
-                key: const Key('filter-apply'),
-                onPressed: () => Navigator.pop(
-                  context,
-                  _Filter(query: _query.text, period: _period),
-                ),
-                child: Text(s['apply']),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              OutlinedButton(
-                key: const Key('filter-reset'),
-                onPressed: () => Navigator.pop(context, const _Filter()),
-                child: Text(s['reset']),
-              ),
-            ],
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      appBar: AppBar(title: Text(s['filterTitle'])),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          Text(
+            s['filterSubtitle'],
+            style: t.bodyMedium?.copyWith(color: z.muted),
           ),
-        ),
+          const SizedBox(height: ZSpace.md),
+          TextField(
+            key: const Key('filter-query'),
+            controller: _query,
+            decoration: InputDecoration(
+              hintText: s['searchHint'],
+              prefixIcon: const Icon(Icons.search),
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          _sectionCard(
+            context,
+            Icons.layers_outlined,
+            s['filterStatus'],
+            Wrap(
+              spacing: ZSpace.sm,
+              runSpacing: ZSpace.sm,
+              children: [
+                for (final (value, labelKey) in const [
+                  ('all', 'filterStatusAll'),
+                  ('fresh', 'filterStatusNew'),
+                  ('active', 'filterStatusActive'),
+                  ('done', 'filterStatusDone'),
+                  ('cancelled', 'filterStatusCancelled'),
+                ])
+                  _chip(
+                    s[labelKey],
+                    _status == value,
+                    () => setState(() => _status = value),
+                    Key('filter-status-$value'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          _sectionCard(
+            context,
+            Icons.calendar_month_outlined,
+            s['filterPeriod'],
+            Wrap(
+              spacing: ZSpace.sm,
+              runSpacing: ZSpace.sm,
+              children: [
+                for (final (value, labelKey) in const [
+                  ('all', 'periodAll'),
+                  ('today', 'periodToday'),
+                  ('tomorrow', 'periodTomorrow'),
+                  ('week', 'periodWeek'),
+                ])
+                  _chip(
+                    s[labelKey],
+                    _period == value,
+                    () => setState(() => _period = value),
+                    Key('period-$value'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          _sectionCard(
+            context,
+            Icons.swap_vert,
+            s['filterSort'],
+            Column(
+              children: [
+                _radioRow('default', s['sortDefault'], _sort == 'default'),
+                _radioRow('time', s['sortTime'], _sort == 'time'),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.lg),
+          FilledButton(
+            key: const Key('filter-apply'),
+            onPressed: () => Navigator.pop(
+              context,
+              _Filter(
+                query: _query.text,
+                period: _period,
+                status: _status,
+                sort: _sort,
+              ),
+            ),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(s['apply']),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          FilledButton(
+            key: const Key('filter-reset'),
+            onPressed: () => Navigator.pop(context, const _Filter()),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              backgroundColor: dark
+                  ? ProPalette.tileDark
+                  : const Color(0xFFDDF4E6),
+              foregroundColor: z.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(s['reset']),
+          ),
+        ],
       ),
     );
   }
