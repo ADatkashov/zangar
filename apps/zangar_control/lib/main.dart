@@ -11,6 +11,7 @@ import 'shell/app_settings.dart';
 import 'disputes/disputes_api.dart';
 import 'catalog/catalog_api.dart';
 import 'orders/orders_api.dart';
+import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
 import 'support/support_api.dart';
 
@@ -27,6 +28,7 @@ Future<void> main() async {
   final orders = HttpControlOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final catalog = HttpCatalogApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final applications = ApplicationsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(ControlApp(applications: applications, auth: auth, api: api, partners: partners, support: support, orders: orders, catalog: catalog, settings: settings));
+  final reviews = HttpReviewsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  runApp(ControlApp(applications: applications, auth: auth, api: api, partners: partners, support: support, orders: orders, catalog: catalog, reviews: reviews, settings: settings));
   await auth.bootstrap();
 }

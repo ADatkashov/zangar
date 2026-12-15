@@ -384,6 +384,50 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(rated.get("review").get("published").asBoolean()).isTrue();
     }
 
+    @Test void controlReviewsListFiltersByPublication() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(41);
+        f.finish(j);
+        String id = j.id().toString();
+        JsonNode review = body(mvc.perform(post("/api/v1/booking-requests/" + id + "/review").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"rating\":4,\"comment\":\"Хорошо\",\"punctual\":true}")).andExpect(status().isCreated()).andReturn());
+        String rid = review.get("id").asString();
+        // a consumer token never reaches the moderation queue
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
+        // unpublished by default: visible in the pending queue with moderation context, no consumer identity
+        JsonNode pending = body(mvc.perform(get("/api/v1/control/reviews?published=false").with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
+        JsonNode found = null;
+        for (JsonNode r : pending) {
+            if (r.get("id").asString().equals(rid)) found = r;
+        }
+        assertThat(found).isNotNull();
+        assertThat(found.get("bookingId").asString()).isEqualTo(id);
+        assertThat(found.get("published").asBoolean()).isFalse();
+        assertThat(found.get("rating").asInt()).isEqualTo(4);
+        assertThat(found.get("comment").asText()).isEqualTo("Хорошо");
+        assertThat(found.get("punctual").asBoolean()).isTrue();
+        assertThat(found.get("quality").asBoolean()).isFalse();
+        assertThat(found.get("orderNumber").asText()).startsWith("Z-");
+        assertThat(found.get("serviceTitle").asText()).isNotBlank();
+        assertThat(found.get("partnerName").asText()).isNotBlank();
+        assertThat(found.has("consumerSubject")).isFalse();
+        // after publication it leaves the pending queue and enters the published list
+        mvc.perform(put("/api/v1/control/reviews/" + rid + "/publication").with(BookingApiTest.control())
+                .contentType("application/json").content("{\"published\":true}")).andExpect(status().isNoContent());
+        JsonNode stillPending = body(mvc.perform(get("/api/v1/control/reviews?published=false").with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
+        boolean leaked = false;
+        for (JsonNode r : stillPending) {
+            if (r.get("id").asString().equals(rid)) leaked = true;
+        }
+        assertThat(leaked).isFalse();
+        JsonNode publishedList = body(mvc.perform(get("/api/v1/control/reviews?published=true").with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
+        boolean listed = false;
+        for (JsonNode r : publishedList) {
+            if (r.get("id").asString().equals(rid)) listed = true;
+        }
+        assertThat(listed).isTrue();
+    }
+
     @Test void reviewIsRefusedOnAnotherCustomersAndOnACancelledOrderAndConcurrentSubmitsCreateOne() throws Exception {
         JobFlow f = new JobFlow(mvc);
         JobFlow.Job j = f.jobAtArrived(23);

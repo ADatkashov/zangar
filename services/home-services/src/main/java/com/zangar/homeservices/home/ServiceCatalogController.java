@@ -299,6 +299,37 @@ class ServiceCatalogController {
         return new CompanyPage(citySlug, total, List.copyOf(rows.subList(0, Math.min(size, rows.size()))), rows.size() > size);
     }
 
+    /**
+     * One review for Control moderation. No consumer identity is exposed (the consumer
+     * subject stays in Keycloak); order number, service and partner give the context.
+     */
+    record ControlReview(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName,
+                         int rating, String comment, boolean punctual, boolean quality, boolean tidy,
+                         boolean published, String createdAt) {}
+
+    @GetMapping("/api/v1/control/reviews")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    @Transactional(readOnly = true)
+    List<ControlReview> controlReviews(@RequestParam(required = false) Boolean published) {
+        return jdbc.sql("""
+                SELECT r.id, r.booking_id, b.order_number, o.title, p.name, r.rating, r.comment,
+                       r.punctual, r.quality, r.tidy, r.published, r.created_at
+                FROM review r
+                JOIN booking_request b ON b.id = r.booking_id
+                JOIN service_offer o ON o.id = b.offer_id
+                JOIN partner p ON p.id = o.partner_id
+                WHERE (:published IS NULL OR r.published = :published)
+                ORDER BY r.created_at DESC, r.id DESC
+                LIMIT 200
+                """)
+                .param("published", published)
+                .query((rs, i) -> new ControlReview(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getString(7),
+                        rs.getBoolean(8), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11),
+                        rs.getObject(12, java.time.OffsetDateTime.class).toString()))
+                .list();
+    }
+
     record Publication(@NotNull Boolean published) {}
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")

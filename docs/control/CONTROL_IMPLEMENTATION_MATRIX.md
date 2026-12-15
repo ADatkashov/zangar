@@ -149,8 +149,8 @@
 | 073 | Поддержка: карточка обращения | Споры и поддержка | ref-030 | `/control/support/{id}` | `GET/POST .../messages`, `.../reply`, photos | BACKEND_INTEGRATED | `ui/support_queue_screen.dart` |
 | 074 | Поддержка: SLA и показатели | Споры и поддержка | ref-190 | `/control/support/sla` | нет SLA-полей в контракте | NOT_STARTED | нужен backend или честный «не подключено» |
 | 075 | Поддержка: назначение ответственного | Споры и поддержка | ref-030 (действие) | `/control/support/{id}/assign` | нет assignee в контракте | BLOCKED | — |
-| 076 | Отзывы: все отзывы | Отзывы | ref-090 | `/control/reviews` | списка нет; есть только `PUT /control/reviews/{id}/publication` | BLOCKED | нужен `GET /control/reviews` |
-| 077 | Отзывы: модерация | Отзывы | ref-120 | `/control/reviews/moderation` | publication есть | BLOCKED | UI нет (зависит от 076) |
+| 076 | Отзывы: все отзывы | Отзывы | ref-090 | `/control/reviews` | `GET /control/reviews?published=` (добавлен, API 1.56.0, 225 ops) | BACKEND_INTEGRATED | `reviews/reviews_api.dart`, `ui/reviews_screen.dart` |
+| 077 | Отзывы: модерация | Отзывы | ref-120 | `/control/reviews/moderation` | `PUT /control/reviews/{id}/publication` | BACKEND_INTEGRATED | `ui/reviews_screen.dart` (фильтры Все/На проверке/Опубликованные, публикация/снятие кнопками; backend-тест `controlReviewsListFiltersByPublication`) |
 | 078 | Отзывы: карточка отзыва | Отзывы | ref-125 | `/control/reviews/{id}` | нет read | BLOCKED | — |
 | 079 | Отзывы: жалобы на отзывы | Отзывы | ref-157 | `/control/reviews/complaints` | нет | BLOCKED | — |
 | 080 | Отзывы: аналитика рейтингов | Отзывы | ref-124 | `/control/reviews/analytics` | нет | NOT_STARTED | — |
