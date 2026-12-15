@@ -13,7 +13,7 @@ import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/app.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogService;
 import 'package:zangar_client/favorites/favorites_screen.dart';
-import 'package:zangar_client/orders/orders_models.dart' show EstimateLineData;
+import 'package:zangar_client/orders/orders_models.dart' show EstimateLineData, OrderPhotoRef;
 import 'package:zangar_client/payments/payment_history_screen.dart';
 import 'package:zangar_client/payments/payment_methods_screen.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
@@ -444,6 +444,49 @@ void main() {
     await t.tap(find.byKey(const Key('manage-reschedule')));
     await pause(t);
     await shotOf(t, key, '14-reschedule');
+  });
+
+  testWidgets('P12 work result and dispute pages', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    final key = GlobalKey();
+    final orders = FakeOrdersApi([
+      FakeOrder(
+        'w1',
+        number: 'Z-784392',
+        status: BookingStatus.completed,
+        title: 'Установка смесителя',
+        master: 'Ерлан С.',
+        street: 'ул. Абая, 150',
+        finalPrice: 18000,
+        events: ['create', 'confirm', 'assign', 'accept', 'depart', 'arrive', 'start', 'complete'],
+        photos: const [
+          OrderPhotoRef(id: 'ph1', kind: 'before'),
+          OrderPhotoRef(id: 'ph2', kind: 'after'),
+          OrderPhotoRef(id: 'ph3', kind: 'after'),
+        ],
+      ),
+    ]);
+    await signedIn(t, FakeBackend(services: _svc)..homeData = _home(), openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c), orders: orders);
+    phoneChrome(t);
+    await pause(t);
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('orders-tab-completed')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('order-card-w1')));
+    await pause(t);
+    await t.scrollUntilVisible(find.byKey(const Key('history-work-result')), 250, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('history-work-result')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('work-agree')));
+    await pause(t);
+    await shotOf(t, key, '13-work-result');
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await pause(t);
+    await t.scrollUntilVisible(find.byKey(const Key('history-dispute')), 250, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('history-dispute')));
+    await pause(t);
+    await shotOf(t, key, '16-dispute');
   });
 
   testWidgets('P10 home offline state', skip: !shotsEnabled, (t) async {

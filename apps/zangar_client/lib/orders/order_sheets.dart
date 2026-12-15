@@ -116,8 +116,8 @@ class OrderServiceSummaryCard extends StatelessWidget {
 }
 
 /// Lavender secondary pill button of refs 14/15 (back to the order / cancel).
-class _LavenderPill extends StatelessWidget {
-  const _LavenderPill({super.key, required this.label, required this.onPressed});
+class LavenderPill extends StatelessWidget {
+  const LavenderPill({super.key, required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
@@ -145,8 +145,8 @@ class _LavenderPill extends StatelessWidget {
 }
 
 /// Lavender info plate of refs 14/15/42: info icon + honest note text.
-class _InfoPlate extends StatelessWidget {
-  const _InfoPlate({required this.text});
+class OrderInfoPlate extends StatelessWidget {
+  const OrderInfoPlate({super.key, required this.text});
 
   final String text;
 
@@ -322,7 +322,7 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
                         ),
                       ),
                       SizedBox(height: u(32)),
-                      _InfoPlate(text: s['cancelFreeNote']),
+                      OrderInfoPlate(text: s['cancelFreeNote']),
                     ],
                   ),
                 ),
@@ -339,7 +339,7 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
                           onPressed: () => Navigator.of(context).pop((reason: _reason.text.trim(), category: _category)),
                         ),
                         SizedBox(height: u(20)),
-                        _LavenderPill(key: const Key('cancel-keep'), label: s['cancelBackToOrder'], onPressed: () => Navigator.of(context).pop()),
+                        LavenderPill(key: const Key('cancel-keep'), label: s['cancelBackToOrder'], onPressed: () => Navigator.of(context).pop()),
                       ],
                     ),
                   ),
@@ -585,7 +585,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
                       children: [
                         GradientPill(key: const Key('resched-confirm'), label: s['rescheduleSend'], onPressed: _picked == null ? null : () => Navigator.of(context).pop(_picked)),
                         SizedBox(height: u(20)),
-                        _LavenderPill(key: const Key('resched-cancel'), label: s['cancel'], onPressed: () => Navigator.of(context).maybePop()),
+                        LavenderPill(key: const Key('resched-cancel'), label: s['cancel'], onPressed: () => Navigator.of(context).maybePop()),
                       ],
                     ),
                   ),
