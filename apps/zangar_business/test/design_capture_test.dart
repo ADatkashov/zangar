@@ -236,6 +236,64 @@ void main() {
     });
   });
 
+  testWidgets('capture assign picker', skip: !shotsEnabled, (t) async {
+    final seeded = _api();
+    seeded.statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 124, activeOrders: 1, publishedReviews: 126, ratingAvg: 4.9);
+    seeded.statsById['sp2'] = const SpecialistStats(specialistId: 'sp2', completedOrders: 98, activeOrders: 0, publishedReviews: 40, ratingAvg: 4.8);
+    final confirmed = Order(
+      id: 'o21',
+      status: OrderStatus.confirmed,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 1,
+      serviceId: 's1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'assign_picker', OrderScreen(order: confirmed, api: seeded), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-assign')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture reschedule', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    a.slotData = [
+      OrderSlot(start: '2026-12-16T10:00:00+05:00', at: DateTime(2026, 12, 16, 10), available: true),
+      OrderSlot(start: '2026-12-16T12:00:00+05:00', at: DateTime(2026, 12, 16, 12), available: true),
+      OrderSlot(start: '2026-12-16T14:00:00+05:00', at: DateTime(2026, 12, 16, 14), available: false),
+      OrderSlot(start: '2026-12-16T16:00:00+05:00', at: DateTime(2026, 12, 16, 16), available: true),
+    ];
+    final assigned = Order(
+      id: 'o26',
+      status: OrderStatus.assigned,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 2,
+      serviceId: 's1',
+      specialistId: 'sp1',
+      specialistName: 'Ерлан К.',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'reschedule', OrderScreen(order: assigned, api: a), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-reschedule')));
+      await t.pumpAndSettle();
+    });
+  });
+
   testWidgets('capture today', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'today', TodayScreen(api: _api(), now: DateTime(2026, 12, 14, 12)));
   });

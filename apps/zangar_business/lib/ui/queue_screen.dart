@@ -328,6 +328,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
       assignedId: order.specialistId,
       api: widget.api,
       slot: order.slot,
+      order: order,
     );
     if (!mounted || selected == null) return null;
     return widget.api.assign(order.id, selected.id);

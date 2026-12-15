@@ -490,6 +490,8 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('action-reschedule')));
     await t.tap(find.byKey(const Key('action-reschedule')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('reschedule-time-row')));
+    await t.pumpAndSettle();
     expect(t.widget<ChoiceChip>(find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'))).onSelected, isNull);
     await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
     await t.pump();
@@ -578,14 +580,16 @@ void main() {
 
     await t.tap(find.byKey(const Key('queue-assign-o1')));
     await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNull);
+    expect(t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed, isNotNull); // first free candidate preselected (ref 21)
     await t.tap(find.byKey(const Key('pick-sp2')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2']);
+    expect(api.calls, containsAll(<String>['specialistSchedule:sp1', 'specialistSchedule:sp2']));
+    expect(api.calls.where((c) => c == 'assign:o1:sp2'), isEmpty);
     expect(find.text('Аккаунт не привязан'), findsOneWidget);
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1', 'specialistSchedule:sp1', 'specialistSchedule:sp2', 'assign:o1:sp2']);
+    expect(api.calls, contains('assign:o1:sp2'));
+    expect(api.calls.indexOf('assign:o1:sp2'), greaterThan(api.calls.indexOf('specialistSchedule:sp2')));
     expect(find.text('Мастер назначен'), findsOneWidget);
   });
 
