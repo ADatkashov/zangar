@@ -16,6 +16,11 @@ class ControlOrder {
     required this.createdAt,
     this.latitude,
     this.longitude,
+    this.orderNumber = '',
+    this.priceType,
+    this.priceFrom,
+    this.currency,
+    this.slotMinutes,
   });
   final String id;
 
@@ -32,6 +37,17 @@ class ControlOrder {
   /// The customer's map point, when the order carries one (shown on the KUNDE map in the detail screen).
   final double? latitude;
   final double? longitude;
+
+  /// Human order number (`Z-…`) from the server snapshot; empty on older servers.
+  final String orderNumber;
+
+  /// Server price snapshot from creation; null on older servers. Never client-computed.
+  final String? priceType;
+  final int? priceFrom;
+  final String? currency;
+
+  /// Slot duration snapshot in minutes; null on older servers (end time is never invented).
+  final int? slotMinutes;
 
   bool get hasMapPoint => latitude != null && longitude != null;
 
@@ -118,6 +134,11 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           createdAt: _w(j['createdAt'] as String),
           latitude: (j['latitude'] as num?)?.toDouble(),
           longitude: (j['longitude'] as num?)?.toDouble(),
+          orderNumber: (j['orderNumber'] as String?) ?? '',
+          priceType: j['priceType'] as String?,
+          priceFrom: (j['priceFrom'] as num?)?.toInt(),
+          currency: j['currency'] as String?,
+          slotMinutes: (j['slotMinutes'] as num?)?.toInt(),
         ),
     ];
   }

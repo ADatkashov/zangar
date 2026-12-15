@@ -31,7 +31,10 @@ class ControlOrdersApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[0].partnerName").isNotEmpty())
                 .andExpect(jsonPath("$[0].consumerSubject").doesNotExist())
                 .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].latitude").value(org.hamcrest.Matchers.hasItem(43.24)))
-                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].longitude").value(org.hamcrest.Matchers.hasItem(76.89)));
+                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].longitude").value(org.hamcrest.Matchers.hasItem(76.89)))
+                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].orderNumber").value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.startsWith("Z-"))))
+                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].priceType").exists())
+                .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')].slotMinutes").exists());
         flow.finish(a);
         mvc.perform(get("/api/v1/control/booking-requests?status=completed").with(BookingApiTest.control())).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id=='" + a.id() + "')]").isNotEmpty())

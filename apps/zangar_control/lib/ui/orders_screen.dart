@@ -32,22 +32,24 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  static const _filters = [
-    null,
-    'pending',
-    'confirmed',
-    'assigned',
-    'in_progress',
-    'completed',
-    'cancelled',
+  /// Monitoring segments (ref 164): (id, label key). Counts and filtering are computed
+  /// client-side over the fetched list — the server list is capped, so every count is
+  /// an honest lower bound at the cap, never a fabricated total.
+  static const _segments = <(String, String)>[
+    ('all', 'ordSegAll'),
+    ('active', 'ordSegActive'),
+    ('scheduled', 'ordSegScheduled'),
+    ('completed', 'ordSegCompleted'),
+    ('problems', 'ordSegProblems'),
   ];
+  static const _inWork = {'accepted', 'en_route', 'arrived', 'in_progress'};
+  static const _scheduled = {'pending', 'confirmed', 'assigned'};
+
   List<ControlOrder>? _items;
   bool _failed = false;
-  String? _filter;
-  bool _problemsOnly = false;
-
-  /// Active list token: a status, null (all), or the client-side 'problems' view.
-  String? get _token => _problemsOnly ? 'problems' : _filter;
+  String _segment = 'all';
+  String _query = '';
+  final _search = TextEditingController();
 
   @override
   void initState() {
@@ -55,53 +57,132 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    final token = _token;
     setState(() {
       _failed = false;
       _items = null;
     });
     try {
-      // The problems view (slot 038) has no server filter: fetch all, then keep
-      // non-terminal orders whose slot already passed (same rule as the dashboard).
-      final r = await widget.api.list(
-        status: token == 'problems' ? null : token,
-      );
-      final visible = token == 'problems'
-          ? problemOrders(r, DateTime.now())
-          : r;
-      if (mounted && token == _token) setState(() => _items = visible);
+      final r = await widget.api.list();
+      if (mounted) setState(() => _items = r);
     } catch (_) {
-      if (mounted && token == _token) setState(() => _failed = true);
+      if (mounted) setState(() => _failed = true);
     }
   }
 
-  /// Monitoring summary (slot 036): per-status counts over the fetched list.
-  Widget _summary(Strings s, List<ControlOrder> items) {
-    final z = ZangarColors.of(context);
-    final counts = statusCounts(items);
-    Color colorFor(String status) => switch (orderStatusKind(status)) {
-      ZStatusKind.pending => z.pending.fg,
-      ZStatusKind.confirmed => const Color(0xFF7939E4),
-      ZStatusKind.success => const Color(0xFF2FA46E),
-      ZStatusKind.declined => const Color(0xFF9AA1AD),
-      ZStatusKind.danger => z.danger,
-      ZStatusKind.neutral => z.muted,
+  bool _inSegment(ControlOrder o, Set<String> problemIds) => switch (_segment) {
+    'active' => _inWork.contains(o.status),
+    'scheduled' => _scheduled.contains(o.status),
+    'completed' => o.status == 'completed',
+    'problems' => problemIds.contains(o.id),
+    _ => true,
+  };
+
+  bool _matches(ControlOrder o) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final hay =
+        '${o.orderNumber} ${o.serviceTitle} ${o.partnerName} ${o.specialistName ?? ''} ${o.address}'
+            .toLowerCase();
+    return hay.contains(q);
+  }
+
+  String _priceText(Strings s, ControlOrder o) {
+    final amount = o.priceFrom;
+    if (amount == null) return '—';
+    final digits = '$amount';
+    final grouped = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(' ');
+      grouped.write(digits[i]);
+    }
+    final symbol = (o.currency ?? 'KZT') == 'KZT' ? '₸' : o.currency!;
+    return switch (o.priceType) {
+      'fixed' => '$grouped $symbol',
+      'from' => '${s['priceFromPrefix']} $grouped $symbol',
+      _ => '—',
     };
+  }
+
+  String _timeRange(ControlOrder o) {
+    String p(int n) => n.toString().padLeft(2, '0');
+    final mins = o.slotMinutes;
+    if (mins == null || mins <= 0) return _when(Strings.of(context), o.slot);
+    final end = o.slot.add(Duration(minutes: mins));
+    return '${p(o.slot.day)}.${p(o.slot.month)} ${p(o.slot.hour)}:${p(o.slot.minute)} – ${p(end.hour)}:${p(end.minute)}';
+  }
+
+  Widget _kpi(
+    Strings s,
+    String key,
+    String label,
+    int? value,
+    IconData icon,
+    Color tint, {
+    String? delta,
+  }) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
     return Padding(
-      key: const Key('orders-summary'),
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
-      child: Wrap(
-        spacing: ZSpace.xs,
-        runSpacing: ZSpace.xs,
-        children: [
-          for (final entry in counts.entries)
-            Chip(
-              avatar: Icon(Icons.circle, size: 10, color: colorFor(entry.key)),
-              label: Text('${orderStatusLabel(s, entry.key)} · ${entry.value}'),
-              visualDensity: VisualDensity.compact,
-            ),
-        ],
+      padding: const EdgeInsets.only(right: ZSpace.md),
+      child: SizedBox(
+        width: 214,
+        child: ZCard(
+          key: Key(key),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 21, color: tint),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: t.bodySmall?.copyWith(color: z.muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          value == null ? '—' : '$value',
+                          style: t.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (delta != null) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            delta,
+                            style: t.bodySmall?.copyWith(
+                              color: const Color(0xFF16A34A),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -109,13 +190,107 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final items = _items;
+    final all = _items;
+    final now = DateTime.now();
+    final problemIds = all == null
+        ? <String>{}
+        : problemOrders(all, now).map((o) => o.id).toSet();
+    final visible = all == null
+        ? const <ControlOrder>[]
+        : [
+            for (final o in all)
+              if (_inSegment(o, problemIds) && _matches(o)) o,
+          ];
+    int segCount(String id) => all == null
+        ? 0
+        : switch (id) {
+            'active' => all.where((o) => _inWork.contains(o.status)).length,
+            'scheduled' =>
+              all.where((o) => _scheduled.contains(o.status)).length,
+            'completed' => all.where((o) => o.status == 'completed').length,
+            'problems' => problemIds.length,
+            _ => all.length,
+          };
+    final doneToday = all
+        ?.where(
+          (o) =>
+              o.status == 'completed' &&
+              o.createdAt.year == now.year &&
+              o.createdAt.month == now.month &&
+              o.createdAt.day == now.day,
+        )
+        .length;
+    final doneYesterday = all?.where((o) {
+      final y = now.subtract(const Duration(days: 1));
+      return o.status == 'completed' &&
+          o.createdAt.year == y.year &&
+          o.createdAt.month == y.month &&
+          o.createdAt.day == y.day;
+    }).length;
+    final doneDelta =
+        (doneToday != null && doneYesterday != null && doneYesterday > 0)
+        ? '${doneToday >= doneYesterday ? '+' : ''}${((doneToday - doneYesterday) / doneYesterday * 100).round()}%'
+        : null;
     return Scaffold(
-      appBar: AppBar(title: Text(s['ordersTitle'])),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (all != null)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(
+                ZSpace.md,
+                ZSpace.md,
+                ZSpace.md,
+                0,
+              ),
+              child: Row(
+                children: [
+                  _kpi(
+                    s,
+                    'kpi-active',
+                    s['ordKpiActive'],
+                    all.where((o) => o.isOpen).length,
+                    Icons.shopping_bag_outlined,
+                    const Color(0xFF7939E4),
+                  ),
+                  _kpi(
+                    s,
+                    'kpi-work',
+                    s['ordKpiWork'],
+                    segCount('active'),
+                    Icons.schedule_outlined,
+                    const Color(0xFF7939E4),
+                  ),
+                  _kpi(
+                    s,
+                    'kpi-scheduled',
+                    s['ordKpiScheduled'],
+                    segCount('scheduled'),
+                    Icons.calendar_month_outlined,
+                    const Color(0xFF7939E4),
+                  ),
+                  _kpi(
+                    s,
+                    'kpi-done',
+                    s['ordKpiDoneToday'],
+                    doneToday,
+                    Icons.check_circle_outline,
+                    const Color(0xFF2FA46E),
+                    delta: doneDelta,
+                  ),
+                  _kpi(
+                    s,
+                    'kpi-problems',
+                    s['ordSegProblems'],
+                    problemIds.length,
+                    Icons.warning_amber_outlined,
+                    z.danger,
+                  ),
+                ],
+              ),
+            ),
           SizedBox(
             height: 54,
             child: SingleChildScrollView(
@@ -127,45 +302,38 @@ class _OrdersScreenState extends State<OrdersScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final f in _filters) ...[
+                  for (final (id, labelKey) in _segments)
                     Padding(
                       padding: const EdgeInsets.only(right: ZSpace.xs),
                       child: ChoiceChip(
-                        key: Key('filter-${f ?? 'all'}'),
-                        label: Text(
-                          f == null ? s['filterAll'] : orderStatusLabel(s, f),
-                        ),
-                        selected: !_problemsOnly && _filter == f,
-                        onSelected: (_) {
-                          _problemsOnly = false;
-                          _filter = f;
-                          _load();
-                        },
+                        key: Key('seg-$id'),
+                        label: Text('${s[labelKey]} (${segCount(id)})'),
+                        selected: _segment == id,
+                        onSelected: (_) => setState(() => _segment = id),
                       ),
                     ),
-                    if (f == null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: ZSpace.xs),
-                        child: ChoiceChip(
-                          key: const Key('filter-problems'),
-                          label: Text(s['dashNeedsAttention']),
-                          selected: _problemsOnly,
-                          onSelected: (_) {
-                            _problemsOnly = true;
-                            _load();
-                          },
-                        ),
-                      ),
-                  ],
                 ],
               ),
             ),
           ),
-          if (items != null &&
-              _filter == null &&
-              !_problemsOnly &&
-              items.isNotEmpty)
-            _summary(s, items),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              0,
+              ZSpace.md,
+              ZSpace.sm,
+            ),
+            child: TextField(
+              key: const Key('orders-search'),
+              controller: _search,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: s['ordersSearchHint'],
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+              ),
+            ),
+          ),
           Expanded(
             child: _failed
                 ? ZStateView(
@@ -175,7 +343,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     actionLabel: s['retry'],
                     onAction: _load,
                   )
-                : items == null
+                : all == null
                 ? ListView(
                     padding: const EdgeInsets.all(ZSpace.md),
                     children: [
@@ -186,7 +354,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                     ],
                   )
-                : items.isEmpty
+                : visible.isEmpty
                 ? ZStateView(
                     key: const Key('orders-empty'),
                     icon: Icons.inbox_outlined,
@@ -195,70 +363,263 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   )
                 : RefreshIndicator(
                     onRefresh: _load,
-                    child: ListView(
-                      key: const Key('orders-list'),
-                      padding: const EdgeInsets.fromLTRB(
-                        ZSpace.md,
-                        ZSpace.xs,
-                        ZSpace.md,
-                        ZSpace.xl,
-                      ),
-                      children: [
-                        for (final o in items)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ZCard(
-                              key: Key('order-${o.id}'),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => OrderDetailScreen(
-                                    order: o,
-                                    api: widget.api,
-                                  ),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Wrap(
-                                    alignment: WrapAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: ZSpace.sm,
-                                    runSpacing: ZSpace.xs,
-                                    children: [
-                                      Text(
-                                        o.serviceTitle,
-                                        style: t.titleMedium,
-                                      ),
-                                      ZStatusBadge(
-                                        kind: orderStatusKind(o.status),
-                                        label: orderStatusLabel(s, o.status),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: ZSpace.xs),
-                                  Text(
-                                    '${o.partnerName} · ${_when(s, o.slot)}',
-                                    style: t.bodyMedium?.copyWith(
-                                      color: z.muted,
-                                    ),
-                                  ),
-                                  Text(
-                                    o.address,
-                                    style: t.bodyMedium?.copyWith(
-                                      color: z.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, bounds) => bounds.maxWidth >= 960
+                          ? _table(s, visible)
+                          : _cards(s, visible),
                     ),
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _cards(Strings s, List<ControlOrder> items) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return ListView(
+      key: const Key('orders-list'),
+      padding: const EdgeInsets.fromLTRB(
+        ZSpace.md,
+        ZSpace.xs,
+        ZSpace.md,
+        ZSpace.xl,
+      ),
+      children: [
+        for (final o in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: ZCard(
+              key: Key('order-${o.id}'),
+              onTap: () => _open(o),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: ZSpace.sm,
+                    runSpacing: ZSpace.xs,
+                    children: [
+                      Text(o.serviceTitle, style: t.titleMedium),
+                      ZStatusBadge(
+                        kind: orderStatusKind(o.status),
+                        label: orderStatusLabel(s, o.status),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: ZSpace.xs),
+                  Text(
+                    '${o.orderNumber.isEmpty ? o.partnerName : '${o.orderNumber} · ${o.partnerName}'} · ${_when(s, o.slot)}',
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                  Text(
+                    o.address,
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: ZSpace.sm),
+          child: Text(
+            '${s['ordersShown']}: ${items.length}',
+            key: const Key('orders-shown'),
+            style: t.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _table(Strings s, List<ControlOrder> items) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    Widget cell(
+      String text,
+      int flex, {
+      TextAlign align = TextAlign.start,
+      FontWeight? weight,
+    }) => Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        textAlign: align,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: t.bodyMedium?.copyWith(fontWeight: weight),
+      ),
+    );
+    Widget head(String text, int flex, {TextAlign align = TextAlign.start}) =>
+        Expanded(
+          flex: flex,
+          child: Text(
+            text,
+            textAlign: align,
+            style: t.bodySmall?.copyWith(
+              color: z.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+    return ListView(
+      key: const Key('orders-list'),
+      padding: const EdgeInsets.fromLTRB(
+        ZSpace.md,
+        ZSpace.xs,
+        ZSpace.md,
+        ZSpace.xl,
+      ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZSpace.sm,
+            vertical: ZSpace.sm,
+          ),
+          child: Row(
+            children: [
+              head(s['ordersThNumber'], 14),
+              head(s['ordersThService'], 26),
+              head(s['ordersThCompany'], 20),
+              head(s['ordersThAddress'], 30),
+              head(s['ordersThSpecialist'], 22),
+              head(s['ordersThStatus'], 20),
+              head(s['ordersThTime'], 20),
+              head(s['ordersThSum'], 14, align: TextAlign.right),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        for (final o in items)
+          InkWell(
+            key: Key('order-${o.id}'),
+            onTap: () => _open(o),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZSpace.sm,
+                vertical: 10,
+              ),
+              child: Row(
+                children: [
+                  cell(
+                    o.orderNumber.isEmpty ? '—' : o.orderNumber,
+                    14,
+                    weight: FontWeight.w600,
+                  ),
+                  Expanded(
+                    flex: 26,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.build_outlined,
+                          size: 17,
+                          color: Color(0xFF7939E4),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            o.serviceTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  cell(o.partnerName, 20),
+                  Expanded(
+                    flex: 30,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: z.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            o.address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 22,
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 13,
+                          backgroundColor: const Color(0xFF7939E4)
+                              .withValues(alpha: 0.14),
+                          child: Text(
+                            (o.specialistName ?? '').trim().isEmpty
+                                ? '—'
+                                : o.specialistName!.trim().substring(0, 1),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF7939E4),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            o.specialistName ?? '—',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 20,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ZStatusBadge(
+                        kind: orderStatusKind(o.status),
+                        label: orderStatusLabel(s, o.status),
+                      ),
+                    ),
+                  ),
+                  cell(_timeRange(o), 20),
+                  cell(
+                    _priceText(s, o),
+                    14,
+                    align: TextAlign.right,
+                    weight: FontWeight.w600,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.only(top: ZSpace.sm),
+          child: Text(
+            '${s['ordersShown']}: ${items.length}',
+            key: const Key('orders-shown'),
+            style: t.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _open(ControlOrder o) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderDetailScreen(order: o, api: widget.api),
       ),
     );
   }

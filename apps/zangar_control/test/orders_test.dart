@@ -109,16 +109,22 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('order-o1')), findsOneWidget);
       expect(find.text('Мастер ТОО · 08.12.2026, 10:00'), findsOneWidget);
-      await t.ensureVisible(find.byKey(const Key('filter-pending')));
+      await t.ensureVisible(find.byKey(const Key('seg-completed')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('filter-pending')));
+      await t.tap(find.byKey(const Key('seg-completed')));
       await t.pumpAndSettle();
-      // First list:all is the dashboard overview fetch, second is this screen.
-      expect(orders.calls, ['list:all', 'list:all', 'list:pending']);
+      // First list:all is the dashboard overview fetch, second is this screen;
+      // segments filter client-side over the fetched list (no refetch).
+      expect(orders.calls, ['list:all', 'list:all']);
+      expect(find.byKey(const Key('order-o1')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('seg-scheduled')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('seg-scheduled')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('orders-empty')), findsOneWidget);
-      await t.ensureVisible(find.byKey(const Key('filter-all')));
+      await t.ensureVisible(find.byKey(const Key('seg-all')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('filter-all')));
+      await t.tap(find.byKey(const Key('seg-all')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('order-o1')));
       await t.pumpAndSettle();
@@ -212,17 +218,18 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('orders-summary')), findsOneWidget);
+      expect(find.byKey(const Key('kpi-problems')), findsOneWidget);
       expect(find.byKey(const Key('order-o1')), findsOneWidget);
       expect(find.byKey(const Key('order-o9')), findsOneWidget);
 
-      await t.tap(find.byKey(const Key('filter-problems')));
+      await t.ensureVisible(find.byKey(const Key('seg-problems')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('seg-problems')));
       await t.pumpAndSettle();
       // Completed orders are excluded even though the slot passed long ago.
       expect(find.byKey(const Key('order-o9')), findsOneWidget);
       expect(find.byKey(const Key('order-o1')), findsNothing);
-      expect(find.byKey(const Key('orders-summary')), findsNothing);
-      expect(orders.calls.last, 'list:all');
+      expect(orders.calls, ['list:all']);
     },
   );
 }
