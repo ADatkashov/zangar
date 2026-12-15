@@ -10,8 +10,8 @@ import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/business_screen.dart';
+import '../ui/catalog_screen.dart';
 import '../ui/clients_screen.dart';
-import '../ui/directory_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
 import '../ui/queue_screen.dart';
@@ -274,12 +274,9 @@ class _ControlShellState extends State<ControlShell> {
       key: const Key('section-orders'),
       api: widget.orders!,
     ),
-    _Section.catalog => DirectoryScreen(
+    _Section.catalog => CatalogScreen(
       key: const Key('section-catalog'),
-      partners: widget.partners,
-      catalog: widget.catalog,
-      applications: widget.applications,
-      initialPart: DirectoryPart.services,
+      catalog: widget.catalog!,
     ),
     _Section.finance => _blocked(
       s,

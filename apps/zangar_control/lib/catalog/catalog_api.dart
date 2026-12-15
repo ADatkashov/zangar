@@ -36,6 +36,8 @@ class CatalogService {
     required this.priceFrom,
     required this.active,
     this.categoryId,
+    this.featured = false,
+    this.createdAt,
   });
   final String id;
   final String title;
@@ -44,6 +46,8 @@ class CatalogService {
   final int priceFrom;
   final bool active;
   final String? categoryId;
+  final bool featured;
+  final DateTime? createdAt;
 }
 
 /// A customer who placed orders. The phone number and order content never reach Control.
@@ -78,6 +82,9 @@ abstract class CatalogApi {
 
   /// Returns the refreshed list.
   Future<List<CatalogService>> setServiceActive(String id, bool active);
+
+  /// Marks the service as featured (popular list on the client Home). Returns the refreshed list.
+  Future<List<CatalogService>> setServiceFeatured(String id, bool featured);
   Future<List<ClientRow>> clients();
 }
 
@@ -121,6 +128,8 @@ class HttpCatalogApi implements CatalogApi {
         priceFrom: (j['priceFrom'] as num).toInt(),
         active: (j['active'] as bool?) ?? true,
         categoryId: j['categoryId'] as String?,
+        featured: (j['featured'] as bool?) ?? false,
+        createdAt: j['createdAt'] == null ? null : HttpDisputesApi.wall(j['createdAt'] as String),
       ),
   ];
 
@@ -171,6 +180,12 @@ class HttpCatalogApi implements CatalogApi {
           '/api/v1/control/services/$id/${active ? 'activate' : 'deactivate'}',
         ),
       );
+
+  @override
+  Future<List<CatalogService>> setServiceFeatured(String id, bool featured) async {
+    await _call('PUT', '/api/v1/control/services/$id/featured', {'featured': featured});
+    return services();
+  }
 
   @override
   Future<List<ClientRow>> clients() async => [
