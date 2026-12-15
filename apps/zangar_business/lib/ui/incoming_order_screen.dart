@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'decline_sheet.dart';
+import 'decline_screen.dart';
 import 'order_screen.dart';
 import 'queue_screen.dart' show priceText;
 import 'strings.dart';
@@ -53,7 +53,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
 
   Future<void> _decline() async {
     if (_busy) return;
-    final choice = await showDeclineSheet(context);
+    final choice = await showDeclineScreen(context, _order);
     if (choice == null || !mounted) return;
     final s = Strings.of(context);
     setState(() {
