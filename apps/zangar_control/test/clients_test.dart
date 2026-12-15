@@ -33,6 +33,10 @@ class FakeClients implements CatalogApi {
   @override
   Future<List<CatalogService>> setServiceActive(String id, bool active) async =>
       [];
+
+  @override
+  Future<List<CatalogService>> setServiceFeatured(String id, bool featured) async =>
+      [];
 }
 
 Future<void> _pump(

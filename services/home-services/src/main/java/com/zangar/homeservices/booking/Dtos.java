@@ -89,7 +89,7 @@ public final class Dtos {
                                 @NotBlank @Size(max = 60) String titleEn, @Min(0) @Max(10000) Integer sortOrder, Boolean active) {}
 
     /** Control's catalog row: an offer with its partner. */
-    public record ControlServiceView(UUID id, String title, String partnerName, String city, int priceFrom, boolean active, UUID categoryId) {}
+    public record ControlServiceView(UUID id, String title, String partnerName, String city, int priceFrom, boolean active, UUID categoryId, boolean featured, String createdAt) {}
 
     /** Control's client row: a customer who placed orders. The phone number stays in Identity; no order content is shown. */
     public record ControlClientView(String subject, String displayName, int orders, String lastOrderAt, String firstOrderAt) {}

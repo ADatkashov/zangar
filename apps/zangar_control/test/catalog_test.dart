@@ -12,7 +12,10 @@ import 'ui_test.dart' show FakeApi;
 class FakeCatalog implements CatalogApi {
   final calls = <String>[];
   var cats = [const Category(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical', sortOrder: 10, active: true)];
-  var items = [const CatalogService(id: 's1', title: 'Электрик', partnerName: 'Мастер ТОО', city: 'almaty', priceFrom: 5000, active: true, categoryId: 'c1')];
+  var items = [
+    CatalogService(id: 's1', title: 'Электрик', partnerName: 'Мастер ТОО', city: 'almaty', priceFrom: 12000, active: true, categoryId: 'c1', createdAt: DateTime(2026, 1, 15, 12, 40)),
+    CatalogService(id: 's2', title: 'Покраска стен', partnerName: 'Мастер ТОО', city: 'almaty', priceFrom: 2000, active: false, categoryId: 'c1', createdAt: DateTime(2026, 1, 12, 10, 15)),
+  ];
 
   @override
   Future<List<Category>> categories() async => List.of(cats);
@@ -31,7 +34,14 @@ class FakeCatalog implements CatalogApi {
   @override
   Future<List<CatalogService>> setServiceActive(String id, bool active) async {
     calls.add('active:$id:$active');
-    items = [for (final x in items) CatalogService(id: x.id, title: x.title, partnerName: x.partnerName, city: x.city, priceFrom: x.priceFrom, active: x.id == id ? active : x.active, categoryId: x.categoryId)];
+    items = [for (final x in items) CatalogService(id: x.id, title: x.title, partnerName: x.partnerName, city: x.city, priceFrom: x.priceFrom, active: x.id == id ? active : x.active, categoryId: x.categoryId, featured: x.featured, createdAt: x.createdAt)];
+    return items;
+  }
+
+  @override
+  Future<List<CatalogService>> setServiceFeatured(String id, bool featured) async {
+    calls.add('featured:$id:$featured');
+    items = [for (final x in items) CatalogService(id: x.id, title: x.title, partnerName: x.partnerName, city: x.city, priceFrom: x.priceFrom, active: x.active, categoryId: x.categoryId, featured: x.id == id ? featured : x.featured, createdAt: x.createdAt)];
     return items;
   }
 
@@ -60,17 +70,28 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-catalog')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('dir-services')));
+    expect(find.byKey(const Key('service-s1')), findsOneWidget);
+    expect(find.textContaining('12 000'), findsWidgets);
+
+    // Search narrows the services list; reset restores it.
+    await t.enterText(find.byKey(const Key('cat-search')), 'отсутствует');
     await t.pumpAndSettle();
-    expect(find.text('Мастер ТОО · almaty · 5000 ₸'), findsOneWidget);
+    expect(find.byKey(const Key('service-s1')), findsNothing);
+    expect(find.byKey(const Key('cat-services-empty')), findsOneWidget);
+    await t.tap(find.byKey(const Key('cat-reset')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('service-s1')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('service-featured-s1')));
+    await t.pumpAndSettle();
+    expect(cat.calls, ['featured:s1:true']);
+
     await t.tap(find.byKey(const Key('service-switch-s1')));
     await t.pumpAndSettle();
-    expect(cat.calls, ['active:s1:false']);
+    expect(cat.calls, ['featured:s1:true', 'active:s1:false']);
     expect(t.widget<Switch>(find.byKey(const Key('service-switch-s1'))).value, false);
 
-    await t.ensureVisible(find.byKey(const Key('dir-categories')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('dir-categories')));
+    await t.tap(find.byKey(const Key('cat-seg-categories')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('category-c1')), findsOneWidget);
     await t.tap(find.byKey(const Key('category-add')));
@@ -85,12 +106,12 @@ void main() {
     expect(cat.calls.last, 'save:new:Окна:true');
     expect(find.byKey(const Key('category-c2')), findsOneWidget);
 
-    await t.ensureVisible(find.byKey(const Key('dir-clients')));
+    await t.tap(find.byKey(const Key('tab-more')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('dir-clients')));
+    await t.ensureVisible(find.byKey(const Key('tab-clients')));
     await t.pumpAndSettle();
-    expect(find.text('Айдана'), findsOneWidget);
-    expect(find.byKey(const Key('client-orders-u1')), findsOneWidget);
-    expect(find.text('Последний заказ: 07.12.2026'), findsOneWidget);
+    await t.tap(find.byKey(const Key('tab-clients')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('client-u1')), findsOneWidget);
   });
 }

@@ -129,10 +129,11 @@ class BookingRepository {
 
     /** Control's catalog: every offer with its partner, including inactive ones. */
     List<ControlServiceView> controlServices() {
-        return jdbc.sql("SELECT o.id, o.title, p.name, o.city, o.price_from, o.active, o.category_id "
-                        + "FROM service_offer o JOIN partner p ON p.id = o.partner_id ORDER BY o.active DESC, p.name, o.title, o.id LIMIT 500")
+        return jdbc.sql("SELECT o.id, o.title, p.name, o.city, o.price_from, o.active, o.category_id, o.featured, o.created_at "
+                        + "FROM service_offer o JOIN partner p ON p.id = o.partner_id ORDER BY o.featured DESC, o.active DESC, p.name, o.title, o.id LIMIT 500")
                 .query((rs, n) -> new ControlServiceView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getInt(5), rs.getBoolean(6), rs.getObject(7, UUID.class))).list();
+                        rs.getInt(5), rs.getBoolean(6), rs.getObject(7, UUID.class), rs.getBoolean(8),
+                        iso(rs.getObject(9, OffsetDateTime.class)))).list();
     }
 
     /** Control moderates the catalog: deactivating hides the offer from customers; existing orders are untouched. */
