@@ -86,11 +86,58 @@ class ControlPhoto {
   final int sizeBytes;
 }
 
+/// One priced line of a specialist estimate (server recomputes line totals).
+class ControlEstimateLine {
+  const ControlEstimateLine({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.qty,
+    required this.unit,
+    required this.unitPriceTenge,
+    required this.lineTotalTenge,
+  });
+  final String id;
+  final String kind; // service | material
+  final String title;
+  final int qty;
+  final String unit;
+  final int unitPriceTenge;
+  final int lineTotalTenge;
+}
+
+/// A specialist estimate (`estimate`) or extra work (`extra`) on an order, read-only for Control.
+class ControlEstimate {
+  const ControlEstimate({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.amountTenge,
+    this.note,
+    required this.status,
+    required this.createdAt,
+    this.decidedAt,
+    this.lines = const [],
+  });
+  final String id;
+  final String kind;
+  final String title;
+  final int amountTenge;
+  final String? note;
+  final String status; // proposed | approved | rejected | withdrawn
+  final DateTime createdAt;
+  final DateTime? decidedAt;
+  final List<ControlEstimateLine> lines;
+}
+
 abstract class ControlOrdersApi {
   /// Newest first; [status] narrows the list (server side).
   Future<List<ControlOrder>> list({String? status});
   Future<List<AuditEvent>> events(String id);
   Future<List<ControlPhoto>> photos(String id);
+
+  /// Estimates and extra work proposed on the order (Control read, slot 041).
+  Future<List<ControlEstimate>> estimates(String id);
 
   /// A fresh short-lived read URL. A credential: ask on every view, never store or log it.
   Future<String> photoViewUrl(String id, String photoId);
@@ -170,6 +217,40 @@ class HttpControlOrdersApi implements ControlOrdersApi {
             kind: (j['kind'] as String?) ?? 'evidence',
             sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt(),
           ),
+    ];
+  }
+
+  @override
+  Future<List<ControlEstimate>> estimates(String id) async {
+    final body = await _get('/api/v1/control/booking-requests/$id/estimates');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        ControlEstimate(
+          id: j['id'] as String,
+          kind: (j['kind'] as String?) ?? 'estimate',
+          title: (j['title'] as String?) ?? '',
+          amountTenge: ((j['amountTenge'] as num?) ?? 0).toInt(),
+          note: j['note'] as String?,
+          status: (j['status'] as String?) ?? 'proposed',
+          createdAt: _w(j['createdAt'] as String),
+          decidedAt: j['decidedAt'] == null
+              ? null
+              : _w(j['decidedAt'] as String),
+          lines: [
+            for (final l
+                in ((j['lines'] as List<dynamic>?) ?? const [])
+                    .cast<Map<String, dynamic>>())
+              ControlEstimateLine(
+                id: l['id'] as String,
+                kind: (l['kind'] as String?) ?? 'service',
+                title: (l['title'] as String?) ?? '',
+                qty: ((l['qty'] as num?) ?? 0).toInt(),
+                unit: (l['unit'] as String?) ?? '',
+                unitPriceTenge: ((l['unitPriceTenge'] as num?) ?? 0).toInt(),
+                lineTotalTenge: ((l['lineTotalTenge'] as num?) ?? 0).toInt(),
+              ),
+          ],
+        ),
     ];
   }
 

@@ -635,13 +635,26 @@ class OrderDetailScreen extends StatefulWidget {
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  static const _tabs = <(String, String)>[
+    ('overview', 'odTabOverview'),
+    ('estimate', 'odTabEstimate'),
+    ('specialist', 'odTabSpecialist'),
+    ('photos', 'odTabPhotos'),
+    ('messages', 'odTabMessages'),
+    ('statuses', 'odTabStatuses'),
+  ];
+
   List<AuditEvent>? _events;
+  List<ControlEstimate>? _estimates;
   bool _failed = false;
+  bool _estimatesFailed = false;
+  int _tab = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadEstimates();
   }
 
   Future<void> _load() async {
@@ -654,108 +667,1023 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  Future<void> _loadEstimates() async {
+    setState(() => _estimatesFailed = false);
+    try {
+      final e = await widget.api.estimates(widget.order.id);
+      if (mounted) setState(() => _estimates = e);
+    } catch (_) {
+      if (mounted) setState(() => _estimatesFailed = true);
+    }
+  }
+
+  String _money(int amount) {
+    final digits = '$amount';
+    final grouped = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(' ');
+      grouped.write(digits[i]);
+    }
+    return '$grouped ₸';
+  }
+
+  String _priceText(Strings s, ControlOrder o) {
+    final amount = o.priceFrom;
+    if (amount == null) return '—';
+    final symbol = (o.currency ?? 'KZT') == 'KZT' ? '₸' : o.currency!;
+    final grouped = () {
+      final digits = '$amount';
+      final buf = StringBuffer();
+      for (var i = 0; i < digits.length; i++) {
+        if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
+        buf.write(digits[i]);
+      }
+      return '$buf';
+    }();
+    return switch (o.priceType) {
+      'fixed' => '$grouped $symbol',
+      'from' => '${s['priceFromPrefix']} $grouped $symbol',
+      _ => '—',
+    };
+  }
+
+  String _timeRange(Strings s, ControlOrder o) {
+    String p(int n) => n.toString().padLeft(2, '0');
+    final mins = o.slotMinutes;
+    if (mins == null || mins <= 0) return _when(s, o.slot);
+    final end = o.slot.add(Duration(minutes: mins));
+    final day =
+        o.slot.year == DateTime.now().year &&
+            o.slot.month == DateTime.now().month &&
+            o.slot.day == DateTime.now().day
+        ? s['todayWord']
+        : '${p(o.slot.day)}.${p(o.slot.month)}.${o.slot.year}';
+    return '$day, ${p(o.slot.hour)}:${p(o.slot.minute)} – ${p(end.hour)}:${p(end.minute)}';
+  }
+
+  String _duration(Strings s, int? mins) {
+    if (mins == null || mins <= 0) return '—';
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    return switch (s.lang) {
+      'kk' => m == 0 ? '≈ $h сағ' : '≈ $h сағ $m мин',
+      'en' => m == 0 ? '≈ $h ${h == 1 ? 'hour' : 'hours'}' : '≈ $h h $m min',
+      _ => m == 0 ? '≈ $h ч' : '≈ $h ч $m мин',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final o = widget.order;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          o.orderNumber.isEmpty
+              ? s['orderDetails']
+              : '${s['orderDetails']} ${o.orderNumber}',
+        ),
+        actions: [
+          IconButton(
+            key: const Key('detail-refresh'),
+            icon: const Icon(Icons.refresh),
+            tooltip: s['refresh'],
+            onPressed: () {
+              _load();
+              _loadEstimates();
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _summaryStrip(s, o),
+          SizedBox(
+            height: 54,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZSpace.md,
+                vertical: ZSpace.xs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < _tabs.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: ZSpace.xs),
+                      child: ChoiceChip(
+                        key: Key('tab-${_tabs[i].$1}'),
+                        label: Text(s[_tabs[i].$2]),
+                        selected: _tab == i,
+                        onSelected: (_) => setState(() => _tab = i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(child: _tabContent(s, o)),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryStrip(Strings s, ControlOrder o) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final o = widget.order;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+      child: ZCard(
+        key: const Key('detail-summary'),
+        child: Wrap(
+          spacing: ZSpace.lg,
+          runSpacing: ZSpace.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  o.orderNumber.isEmpty ? o.serviceTitle : o.orderNumber,
+                  style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  '${s['odCreated']}: ${_when(s, o.createdAt)}',
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
+              ],
+            ),
+            ZStatusBadge(
+              kind: orderStatusKind(o.status),
+              label: orderStatusLabel(s, o.status),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s['odSum'], style: t.bodySmall?.copyWith(color: z.muted)),
+                Text(
+                  _priceText(s, o),
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s['odCompany'],
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
+                Text(o.partnerName, style: t.bodyMedium),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabContent(Strings s, ControlOrder o) => switch (_tabs[_tab].$1) {
+    'estimate' => _estimateTab(s, o),
+    'specialist' => _specialistTab(s, o),
+    'photos' => _photosTab(s, o),
+    'messages' => ZStateView(
+      key: const Key('messages-blocked'),
+      icon: Icons.chat_bubble_outline,
+      title: s['odTabMessages'],
+      message: s['odMessagesBlocked'],
+    ),
+    'statuses' => _statusesTab(s, o),
+    _ => _overviewTab(s, o),
+  };
+
+  Widget _sectionTitle(IconData icon, String title) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Icon(icon, size: 19, color: const Color(0xFF7939E4)),
+        const SizedBox(width: ZSpace.xs),
+        Expanded(child: Text(title, style: t.titleSmall)),
+      ],
+    );
+  }
+
+  Widget _overviewTab(Strings s, ControlOrder o) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final addressCard = ZCard(
+      key: const Key('detail-address'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(Icons.location_on_outlined, s['odAddress']),
+          const SizedBox(height: ZSpace.sm),
+          Text(o.address, style: t.bodyLarge),
+          if (o.hasMapPoint) ...[
+            const SizedBox(height: ZSpace.md),
+            _ControlOrderMap(order: o),
+          ],
+        ],
+      ),
+    );
+    final serviceCard = ZCard(
+      key: const Key('detail-service'),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.build_outlined,
+              color: Color(0xFF7939E4),
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  o.serviceTitle,
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  o.partnerName,
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Text(
+            _priceText(s, o),
+            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+    final specialistCard = ZCard(
+      key: const Key('detail-specialist-mini'),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 21,
+            backgroundColor: const Color(0xFF7939E4).withValues(alpha: 0.14),
+            child: Text(
+              (o.specialistName ?? '').trim().isEmpty
+                  ? '—'
+                  : o.specialistName!.trim().substring(0, 1),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF7939E4),
+              ),
+            ),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s['odAssignedSpec'],
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
+                Text(
+                  o.specialistName ?? s['noSpecialist'],
+                  style: t.titleSmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final stepperCard = ZCard(
+      key: const Key('detail-stepper'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(Icons.timeline, s['odTabStatuses']),
+          const SizedBox(height: ZSpace.md),
+          _stepper(s, o),
+        ],
+      ),
+    );
+    final factsCard = ZCard(
+      key: const Key('detail-facts'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _fact(Icons.calendar_month_outlined, s['odWhen'], _timeRange(s, o)),
+          _fact(
+            Icons.schedule_outlined,
+            s['odDuration'],
+            _duration(s, o.slotMinutes),
+          ),
+          _fact(Icons.payments_outlined, s['odCost'], _priceText(s, o)),
+          _fact(Icons.business_outlined, s['odCompany'], o.partnerName),
+          Padding(
+            padding: const EdgeInsets.only(top: ZSpace.sm),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.flag_outlined,
+                  size: 19,
+                  color: Color(0xFF7939E4),
+                ),
+                const SizedBox(width: ZSpace.sm),
+                Expanded(
+                  child: Text(
+                    s['odTabStatuses'],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                ),
+                ZStatusBadge(
+                  kind: orderStatusKind(o.status),
+                  label: orderStatusLabel(s, o.status),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return ListView(
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        LayoutBuilder(
+          builder: (context, bounds) {
+            if (bounds.maxWidth < 900) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  stepperCard,
+                  const SizedBox(height: ZSpace.md),
+                  addressCard,
+                  const SizedBox(height: ZSpace.md),
+                  serviceCard,
+                  const SizedBox(height: ZSpace.md),
+                  specialistCard,
+                  const SizedBox(height: ZSpace.md),
+                  factsCard,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      addressCard,
+                      const SizedBox(height: ZSpace.md),
+                      serviceCard,
+                      const SizedBox(height: ZSpace.md),
+                      specialistCard,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: ZSpace.md),
+                Expanded(
+                  flex: 7,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      stepperCard,
+                      const SizedBox(height: ZSpace.md),
+                      factsCard,
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _fact(IconData icon, String label, String value) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 19, color: const Color(0xFF7939E4)),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Ref 016 stepper derived from the audit events (times stay empty until the event exists).
+  Widget _stepper(Strings s, ControlOrder o) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final events = _events ?? const <AuditEvent>[];
+    DateTime? firstAt(Set<String> statuses) {
+      for (final e in events) {
+        if (statuses.contains(e.toStatus)) return e.at;
+      }
+      return null;
+    }
+
+    final steps = <(String, DateTime?, bool)>[
+      (s['odCreated'], o.createdAt, true),
+      (
+        orderStatusLabel(s, 'assigned'),
+        firstAt({'assigned'}),
+        firstAt({
+              'assigned',
+              'accepted',
+              'en_route',
+              'arrived',
+              'in_progress',
+              'completed',
+            }) !=
+            null,
+      ),
+      (
+        orderStatusLabel(s, 'in_progress'),
+        firstAt({'accepted', 'en_route', 'arrived', 'in_progress'}),
+        firstAt({
+              'accepted',
+              'en_route',
+              'arrived',
+              'in_progress',
+              'completed',
+            }) !=
+            null,
+      ),
+      (
+        orderStatusLabel(s, 'completed'),
+        firstAt({'completed'}),
+        o.status == 'completed',
+      ),
+    ];
+    final currentIndex = o.status == 'completed'
+        ? 3
+        : const {
+            'accepted',
+            'en_route',
+            'arrived',
+            'in_progress',
+          }.contains(o.status)
+        ? 2
+        : const {'assigned'}.contains(o.status)
+        ? 1
+        : 0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < steps.length; i++) ...[
+          Expanded(
+            child: Column(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < currentIndex || steps[i].$2 != null
+                        ? const Color(0xFF7939E4)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: i <= currentIndex
+                          ? const Color(0xFF7939E4)
+                          : z.outline,
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(
+                    i < currentIndex ||
+                            (i == currentIndex && steps[i].$2 != null)
+                        ? Icons.check
+                        : (i == currentIndex
+                              ? Icons.play_arrow
+                              : Icons.circle_outlined),
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  steps[i].$1,
+                  textAlign: TextAlign.center,
+                  style: t.bodySmall?.copyWith(
+                    fontWeight: i == currentIndex
+                        ? FontWeight.w700
+                        : FontWeight.normal,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (steps[i].$2 != null)
+                  Text(
+                    '${steps[i].$2!.day.toString().padLeft(2, '0')}.${steps[i].$2!.month.toString().padLeft(2, '0')}, ${steps[i].$2!.hour.toString().padLeft(2, '0')}:${steps[i].$2!.minute.toString().padLeft(2, '0')}',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodySmall?.copyWith(color: z.muted),
+                  ),
+              ],
+            ),
+          ),
+          if (i < steps.length - 1)
+            Expanded(
+              child: Container(
+                height: 2,
+                margin: const EdgeInsets.only(top: 14),
+                color: i < currentIndex ? const Color(0xFF7939E4) : z.outline,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _specialistTab(Strings s, ControlOrder o) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        ZCard(
+          key: const Key('detail-specialist'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _sectionTitle(Icons.person_outline, s['odAssignedSpec']),
+              const SizedBox(height: ZSpace.md),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: const Color(0xFF7939E4)
+                        .withValues(alpha: 0.14),
+                    child: Text(
+                      (o.specialistName ?? '').trim().isEmpty
+                          ? '—'
+                          : o.specialistName!.trim().substring(0, 1),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF7939E4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          o.specialistName ?? s['noSpecialist'],
+                          style: t.titleMedium,
+                        ),
+                        Text(
+                          '${s['odCompany']}: ${o.partnerName}',
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: ZSpace.sm),
+              Text(
+                '${s['odTabStatuses']}: ${orderStatusLabel(s, o.status)}',
+                style: t.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _photosTab(Strings s, ControlOrder o) {
     String kind(String k) =>
         s[switch (k) {
           'before' => 'photoBefore',
           'after' => 'photoAfter',
           _ => 'photoEvidence',
         }];
+    return ListView(
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        EvidencePhotos(
+          key: ValueKey('photos-${o.id}'),
+          load: () async => [
+            for (final p in await widget.api.photos(o.id))
+              EvidencePhoto(
+                id: p.id,
+                kindLabel: kind(p.kind),
+                sizeBytes: p.sizeBytes,
+              ),
+          ],
+          viewUrl: (photoId) => widget.api.photoViewUrl(o.id, photoId),
+          title: s['photosTitle'],
+          emptyText: s['photosEmpty'],
+          errorText: s['photosError'],
+          retryLabel: s['retry'],
+          viewFailedText: s['photoViewFailed'],
+          closeLabel: s['close'],
+        ),
+      ],
+    );
+  }
+
+  Widget _statusesTab(Strings s, ControlOrder o) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
     final events = _events;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['orderDetails'])),
-      body: ListView(
+    if (_failed) {
+      return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: ZSpace.sm,
-                  runSpacing: ZSpace.xs,
-                  children: [
-                    Text(o.serviceTitle, style: t.titleMedium),
-                    ZStatusBadge(
-                      kind: orderStatusKind(o.status),
-                      label: orderStatusLabel(s, o.status),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.sm),
-                Text('${s['partner']}: ${o.partnerName}'),
-                Text(
-                  '${s['specialist']}: ${o.specialistName ?? s['noSpecialist']}',
-                ),
-                Text(_when(s, o.slot)),
-                Text(o.address),
-                if (o.hasMapPoint) ...[
-                  const SizedBox(height: ZSpace.md),
-                  _ControlOrderMap(order: o),
+          Text(
+            s['historyFailed'],
+            key: const Key('history-failed'),
+            style: t.bodyMedium?.copyWith(color: z.danger),
+          ),
+          TextButton(onPressed: _load, child: Text(s['retry'])),
+        ],
+      );
+    }
+    if (events == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: const [ZSkeleton(key: Key('history-loading'), height: 96)],
+      );
+    }
+    return ListView(
+      key: const Key('detail-statuses'),
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        for (var i = 0; i < events.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: ZSpace.sm),
+            child: ZCard(
+              key: Key('event-$i'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${s['act_${events[i].action}'] == 'act_${events[i].action}' ? events[i].action : s['act_${events[i].action}']} · ${orderStatusLabel(s, events[i].toStatus)}',
+                    style: t.titleSmall,
+                  ),
+                  Text(
+                    '${s['role_${events[i].actorRole}']} · ${_when(s, events[i].at)}',
+                    style: t.bodySmall?.copyWith(color: z.muted),
+                  ),
+                  if ((events[i].detail ?? '').isNotEmpty)
+                    Text(events[i].detail!),
                 ],
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: ZSpace.lg),
-          Text(s['historyTitle'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          if (_failed) ...[
-            Text(
-              s['historyFailed'],
-              key: const Key('history-failed'),
-              style: t.bodyMedium?.copyWith(color: z.danger),
-            ),
-            TextButton(onPressed: _load, child: Text(s['retry'])),
-          ] else if (events == null)
-            const ZSkeleton(key: Key('history-loading'), height: 96)
-          else
-            for (var i = 0; i < events.length; i++)
-              Padding(
-                key: Key('event-$i'),
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: ZCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      ],
+    );
+  }
+
+  Widget _estimateTab(Strings s, ControlOrder o) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    if (_estimatesFailed && _estimates == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZStateView(
+            key: const Key('estimates-failed'),
+            icon: Icons.cloud_off_outlined,
+            title: s['dirFailed'],
+            actionLabel: s['retry'],
+            onAction: _loadEstimates,
+          ),
+        ],
+      );
+    }
+    final estimates = _estimates;
+    if (estimates == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: const [ZSkeleton(key: Key('estimates-loading'), height: 160)],
+      );
+    }
+    ControlEstimate? latestOfKind(String kind) {
+      ControlEstimate? found;
+      for (final e in estimates) {
+        if (e.kind == kind) found = e;
+      }
+      return found;
+    }
+
+    final base = latestOfKind('estimate');
+    final extra = latestOfKind('extra');
+    if (base == null && extra == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZEmptyState(
+            key: const Key('estimates-empty'),
+            title: s['odEstimateNone'],
+          ),
+        ],
+      );
+    }
+    final materials = [
+      for (final e in [base, extra])
+        if (e != null) ...[
+          for (final l in e.lines)
+            if (l.kind == 'material') l.lineTotalTenge,
+        ],
+    ].fold<int>(0, (a, b) => a + b);
+    final grand = (base?.amountTenge ?? 0) + (extra?.amountTenge ?? 0);
+    final latest = [...estimates]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final head = latest.isEmpty ? null : latest.first;
+
+    Widget linesCard(String title, ControlEstimate e, bool withChecks) {
+      return ZCard(
+        key: Key('estimate-${e.kind}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: t.titleMedium),
+            const SizedBox(height: ZSpace.sm),
+            if (e.lines.isEmpty)
+              Text(e.title, style: t.bodyMedium)
+            else
+              for (var i = 0; i < e.lines.length; i++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Row(
                     children: [
-                      Text(
-                        '${s['act_${events[i].action}'] == 'act_${events[i].action}' ? events[i].action : s['act_${events[i].action}']} · ${orderStatusLabel(s, events[i].toStatus)}',
-                        style: t.titleSmall,
+                      if (withChecks)
+                        Icon(
+                          e.status == 'approved'
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank,
+                          size: 19,
+                          color: e.status == 'approved'
+                              ? const Color(0xFF7939E4)
+                              : z.muted,
+                        )
+                      else
+                        SizedBox(
+                          width: 30,
+                          child: Text(
+                            '${i + 1}',
+                            style: t.bodySmall?.copyWith(color: z.muted),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      const SizedBox(width: ZSpace.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              e.lines[i].title,
+                              style: t.bodyMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${e.lines[i].qty} ${e.lines[i].unit} · ${_money(e.lines[i].unitPriceTenge)}',
+                              style: t.bodySmall?.copyWith(color: z.muted),
+                            ),
+                          ],
+                        ),
                       ),
                       Text(
-                        '${s['role_${events[i].actorRole}']} · ${_when(s, events[i].at)}',
-                        style: t.bodySmall?.copyWith(color: z.muted),
+                        _money(e.lines[i].lineTotalTenge),
+                        style: t.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      if ((events[i].detail ?? '').isNotEmpty)
-                        Text(events[i].detail!),
                     ],
                   ),
                 ),
-              ),
-          const SizedBox(height: ZSpace.lg),
-          EvidencePhotos(
-            key: ValueKey('photos-${o.id}'),
-            load: () async => [
-              for (final p in await widget.api.photos(o.id))
-                EvidencePhoto(
-                  id: p.id,
-                  kindLabel: kind(p.kind),
-                  sizeBytes: p.sizeBytes,
+                if (i < e.lines.length - 1) const Divider(height: 1),
+              ],
+          ],
+        ),
+      );
+    }
+
+    final summary = ZCard(
+      key: const Key('estimate-summary'),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.build_outlined,
+              color: Color(0xFF7939E4),
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  o.serviceTitle,
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-            ],
-            viewUrl: (photoId) => widget.api.photoViewUrl(o.id, photoId),
-            title: s['photosTitle'],
-            emptyText: s['photosEmpty'],
-            errorText: s['photosError'],
-            retryLabel: s['retry'],
-            viewFailedText: s['photoViewFailed'],
-            closeLabel: s['close'],
+                Text(
+                  o.orderNumber.isEmpty
+                      ? o.partnerName
+                      : '${o.orderNumber} · ${o.partnerName}',
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${_timeRange(s, o)} · ${o.address}',
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final totalCard = ZCard(
+      key: const Key('estimate-total-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['odEstimateTotal'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          if (base != null)
+            _totalRow(s['odEstimateBase'], _money(base.amountTenge)),
+          if (extra != null)
+            _totalRow(s['odEstimateExtra'], _money(extra.amountTenge)),
+          _totalRow(s['odEstimateMaterials'], _money(materials)),
+          const SizedBox(height: ZSpace.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZSpace.sm,
+              vertical: ZSpace.sm,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFF7939E4).withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(s['odEstimateGrand'], style: t.titleSmall),
+                ),
+                Text(
+                  _money(grand),
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final statusCard = ZCard(
+      key: const Key('estimate-status-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s['odEstimateStatus'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          if (head != null) ...[
+            ZStatusBadge(
+              kind: head.status == 'approved'
+                  ? ZStatusKind.success
+                  : head.status == 'rejected'
+                  ? ZStatusKind.declined
+                  : ZStatusKind.pending,
+              label: s['est_${head.status}'],
+            ),
+            const SizedBox(height: ZSpace.xs),
+            Text(
+              _when(s, head.decidedAt ?? head.createdAt),
+              style: t.bodySmall?.copyWith(color: z.muted),
+            ),
+          ],
+        ],
+      ),
+    );
+    return ListView(
+      key: const Key('detail-estimate'),
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        LayoutBuilder(
+          builder: (context, bounds) {
+            if (bounds.maxWidth < 900) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  summary,
+                  const SizedBox(height: ZSpace.md),
+                  if (base != null) linesCard(s['odWorks'], base, false),
+                  if (base != null && extra != null)
+                    const SizedBox(height: ZSpace.md),
+                  if (extra != null) linesCard(s['odExtraWorks'], extra, true),
+                  const SizedBox(height: ZSpace.md),
+                  totalCard,
+                  const SizedBox(height: ZSpace.md),
+                  statusCard,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 7,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      summary,
+                      const SizedBox(height: ZSpace.md),
+                      if (base != null) linesCard(s['odWorks'], base, false),
+                      if (base != null && extra != null)
+                        const SizedBox(height: ZSpace.md),
+                      if (extra != null)
+                        linesCard(s['odExtraWorks'], extra, true),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: ZSpace.md),
+                SizedBox(
+                  width: 320,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      totalCard,
+                      const SizedBox(height: ZSpace.md),
+                      statusCard,
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _totalRow(String label, String value) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
+          ),
+          Text(
+            value,
+            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ],
       ),
