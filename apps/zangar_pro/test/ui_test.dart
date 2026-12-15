@@ -320,9 +320,12 @@ class FakeApi implements JobsApi {
     return estimates_[i];
   }
 
+  Completer<void>? listGate;
+
   @override
   Future<List<Job>> list() async {
     listCalls++;
+    if (listGate != null) await listGate!.future;
     if (listError != null) throw listError!;
     return jobs;
   }
@@ -524,7 +527,9 @@ void main() {
     bad
       ..listError = null
       ..jobs = [job(JobStatus.assigned)];
-    await t.tap(find.text('Повторить'));
+    await t.ensureVisible(find.byKey(const Key('jobs-error-retry')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('jobs-error-retry')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('job-j1')), findsOneWidget);
 

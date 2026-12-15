@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -525,6 +527,79 @@ void main() {
       'pro23',
       JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
       settle: (_) => openAction('action-decline'),
+    );
+  });
+
+  testWidgets('capture account states 5 8 9', skip: !shotsEnabled, (t) async {
+    final waiting = tripApi()
+      ..meError = const JobsApiException(403, 'not_a_specialist');
+    await captureScreen(t, 'pro05', shell(waiting));
+    final restricted = tripApi()
+      ..meError = const JobsApiException(403, 'account_restricted');
+    await captureScreen(t, 'pro08', shell(restricted));
+    final deactivated = tripApi()
+      ..meError = const JobsApiException(403, 'specialist_deactivated');
+    await captureScreen(t, 'pro09', shell(deactivated));
+  });
+
+  testWidgets('capture empty states 81-88', skip: !shotsEnabled, (t) async {
+    const logical = Size(369, 800);
+    Future<void> ordersSeg(String name, String seg) async {
+      final api = ui.FakeApi([]);
+      await captureScreen(
+        t,
+        name,
+        shell(api),
+        logical: logical,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await tab(t, 'tab-orders');
+          await t.tap(find.byKey(Key(seg)));
+          await t.pumpAndSettle();
+        },
+      );
+    }
+
+    await ordersSeg('pro81', 'seg-fresh');
+    await ordersSeg('pro82', 'seg-active');
+    await ordersSeg('pro83', 'seg-history');
+    await captureScreen(
+      t,
+      'pro85',
+      ReviewsScreen(api: ui.FakeApi([])),
+      logical: logical,
+    );
+    final offline = ui.FakeApi([])..listError = const JobsApiException(0, 'offline');
+    await captureScreen(
+      t,
+      'pro86',
+      shell(offline),
+      logical: logical,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-orders');
+      },
+    );
+    final broken = ui.FakeApi([])..listError = const JobsApiException(500, 'internal_error');
+    await captureScreen(
+      t,
+      'pro87',
+      shell(broken),
+      logical: logical,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-orders');
+      },
+    );
+    final gated = tripApi()..listGate = Completer<void>();
+    await captureScreen(
+      t,
+      'pro88',
+      shell(gated),
+      logical: logical,
+      settle: (t) async {
+        await t.pump(const Duration(milliseconds: 100));
+      },
     );
   });
 

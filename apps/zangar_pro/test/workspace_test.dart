@@ -172,7 +172,7 @@ void main() {
         ..meError = const JobsApiException(403, 'specialist_deactivated');
       await pumpScreen(t, deactivated, DashboardScreen(api: deactivated));
       expect(find.byKey(const Key('account-deactivated')), findsOneWidget);
-      expect(find.text('Аккаунт деактивирован компанией'), findsOneWidget);
+      expect(find.text('Ваш аккаунт деактивирован компанией'), findsOneWidget);
 
       // ref 8: restricted is its own full state with a working support CTA and retry
       final restricted = FakeApi([])
