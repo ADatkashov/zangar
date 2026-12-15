@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import '../onboarding/onboarding_api.dart';
 import '../orders/orders_api.dart';
@@ -10,6 +9,7 @@ import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
 import 'biz_chrome.dart';
 import 'disputes_screen.dart';
+import 'notifications_screen.dart';
 import 'overview_screen.dart';
 import 'queue_screen.dart';
 import 'reviews_screen.dart';
@@ -111,18 +111,7 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _openNotifications(Strings s) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => NotificationsView(
-          key: const Key('tab-body-notifications'),
-          load: widget.api.notifications,
-          markRead: widget.api.markNotificationsRead,
-          title: s['notificationsTitle'],
-          describe: (n) => describeFeedItem(n, (k) => s[k]),
-          formatWhen: (t) => formatWhen(s.lang, t),
-          emptyTitle: s['notificationsEmptyTitle'],
-          emptyBody: s['notificationsEmptyBody'],
-          failedText: s['notificationsFailed'],
-          retryLabel: s['retry'],
-        ),
+        builder: (_) => NotificationsScreen(key: const Key('tab-body-notifications'), api: widget.api),
       ),
     );
   }

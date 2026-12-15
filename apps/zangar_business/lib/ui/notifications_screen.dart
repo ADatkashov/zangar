@@ -1,0 +1,320 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../orders/models.dart';
+import '../orders/orders_api.dart';
+import 'biz_chrome.dart';
+import 'incoming_order_screen.dart';
+import 'order_screen.dart';
+import 'strings.dart';
+
+enum _NtfFilter { all, orders, company, system }
+
+/// Business notifications (ref 15): violet header with filter pills
+/// (Все / Заказы / Компания / Система), day sections (Сегодня/Вчера/дата),
+/// kind-tinted cards with medallion icons, HH:mm times and unread dots.
+/// The partner feed carries only booking events, so Компания/Система are
+/// honest empty tabs (no such source exists server-side); order numbers and
+/// payment amounts from the mock are likewise absent from the contract.
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key, required this.api});
+  final OrdersApi api;
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  Feed? _feed;
+  bool _failed = false;
+  bool _readAllLocal = false;
+  _NtfFilter _filter = _NtfFilter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    try {
+      final f = await widget.api.notifications();
+      if (!mounted) return;
+      setState(() => _feed = f);
+      if (f.unread > 0) {
+        try {
+          await widget.api.markNotificationsRead();
+        } catch (_) {
+          // the badge simply stays until the next visit
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _markAll() async {
+    try {
+      await widget.api.markNotificationsRead();
+    } catch (_) {
+      // dots stay; the next visit retries server-side
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _readAllLocal = true);
+  }
+
+  bool _isUnread(FeedItem n) => !n.read && !_readAllLocal;
+
+  Future<void> _open(FeedItem item) async {
+    final s = Strings.of(context);
+    Order? order;
+    try {
+      for (final o in await widget.api.list()) {
+        if (o.id == item.bookingId) order = o;
+      }
+    } catch (_) {
+      order = null;
+    }
+    if (!mounted) return;
+    final found = order;
+    if (found == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['actionFailed'])));
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => found.status == OrderStatus.pending
+            ? IncomingOrderScreen(order: found, api: widget.api)
+            : OrderScreen(order: found, api: widget.api),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  String _title(Strings s, FeedItem n) => switch (n.action) {
+        'create' => s['newOrderTitle'],
+        'confirm' => s['ntfTitleNeedsSpecialist'],
+        'complete' || 'completion_confirmed' => s['ntfTitleCompleted'],
+        _ => describeFeedItem(n, (k) => s[k]),
+      };
+
+  ({IconData icon, Color medallionBg, Color iconColor, Color? cardBg}) _kind(FeedItem n) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return switch (n.action) {
+      'create' => (
+          icon: Icons.event_available_outlined,
+          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          iconColor: const Color(0xFF7025EF),
+          cardBg: null,
+        ),
+      'complete' || 'completion_confirmed' || 'accept' => (
+          icon: Icons.check_circle_outline,
+          medallionBg: dark ? const Color(0xFF123524) : const Color(0xFFD9FBE7),
+          iconColor: const Color(0xFF16A34A),
+          cardBg: dark ? const Color(0xFF10231A) : const Color(0xFFEAF9F0),
+        ),
+      'confirm' => (
+          icon: Icons.schedule_outlined,
+          medallionBg: dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7),
+          iconColor: const Color(0xFFEA8A00),
+          cardBg: dark ? const Color(0xFF2A2118) : const Color(0xFFFEF3E2),
+        ),
+      _ when n.action.startsWith('dispute_') => (
+          icon: Icons.error_outline,
+          medallionBg: dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC),
+          iconColor: const Color(0xFFE5484D),
+          cardBg: dark ? const Color(0xFF2A1E22) : const Color(0xFFFDF0F0),
+        ),
+      'review' => (
+          icon: Icons.star_outline,
+          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          iconColor: const Color(0xFF7025EF),
+          cardBg: null,
+        ),
+      _ => (
+          icon: Icons.notifications_outlined,
+          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          iconColor: const Color(0xFF7025EF),
+          cardBg: null,
+        ),
+    };
+  }
+
+  Widget _pill(Strings s, _NtfFilter filter, String label, Key key, {bool unreadDot = false}) {
+    final theme = Theme.of(context);
+    final selected = _filter == filter;
+    return Padding(
+      padding: const EdgeInsets.only(right: ZSpace.sm),
+      child: Material(
+        color: selected ? Colors.white : Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => setState(() => _filter = filter),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 9),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? const Color(0xFF7025EF) : Colors.white, fontWeight: FontWeight.w700)),
+                if (unreadDot && !selected)
+                  Positioned(
+                    top: -2,
+                    right: -8,
+                    child: Container(
+                      key: const Key('ntf-orders-dot'),
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF43F5E)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filtersBar(Strings s) {
+    final hasUnread = (_feed?.items ?? const []).any(_isUnread);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        _pill(s, _NtfFilter.all, s['disputeAll'], const Key('ntf-filter-all')),
+        _pill(s, _NtfFilter.orders, s['ntfFilterOrders'], const Key('ntf-filter-orders'), unreadDot: hasUnread),
+        _pill(s, _NtfFilter.company, s['ntfFilterCompany'], const Key('ntf-filter-company')),
+        _pill(s, _NtfFilter.system, s['ntfFilterSystem'], const Key('ntf-filter-system')),
+      ]),
+    );
+  }
+
+  Widget _card(Strings s, FeedItem n) {
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final kind = _kind(n);
+    String p2(int v) => v.toString().padLeft(2, '0');
+    return Material(
+      key: Key('notification-${n.id}'),
+      color: kind.cardBg ?? colors.card,
+      borderRadius: BorderRadius.circular(18),
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: 0.05),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _open(n),
+        child: Padding(
+          padding: const EdgeInsets.all(ZSpace.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: kind.medallionBg, borderRadius: BorderRadius.circular(999)),
+                child: Icon(kind.icon, color: kind.iconColor, size: 24),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_title(s, n), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(n.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('${p2(n.at.hour)}:${p2(n.at.minute)}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                  if (_isUnread(n)) ...[
+                    const SizedBox(height: ZSpace.xs),
+                    Container(
+                      key: Key('notification-unread-${n.id}'),
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF43F5E)),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final feed = _feed;
+    final filtered = switch (_filter) {
+      _NtfFilter.all || _NtfFilter.orders => feed?.items ?? const <FeedItem>[],
+      _NtfFilter.company || _NtfFilter.system => const <FeedItem>[],
+    };
+    // Day sections in feed order (newest first from the server).
+    final sections = <(String, List<FeedItem>)>[];
+    for (final item in filtered) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final day = DateTime(item.at.year, item.at.month, item.at.day);
+      final label = day == today
+          ? s['todayWord']
+          : day == today.subtract(const Duration(days: 1))
+              ? s['yesterdayWord']
+              : formatDay(s.lang, item.at);
+      if (sections.isEmpty || sections.last.$1 != label) {
+        sections.add((label, [item]));
+      } else {
+        sections.last.$2.add(item);
+      }
+    }
+    return Scaffold(
+      appBar: BizAppBar(
+        title: Text(s['notificationsTitle']),
+        bottom: _filtersBar(s),
+        bottomHeight: 48,
+        actions: [
+          IconButton(
+            key: const Key('notifications-mark-all'),
+            tooltip: s['ntfMarkAllRead'],
+            onPressed: _feed == null ? null : _markAll,
+            icon: const Icon(Icons.done_all, color: Colors.white),
+          ),
+        ],
+      ),
+      body: _failed
+          ? ZErrorState(key: const Key('notifications-failed'), title: s['notificationsFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
+          : feed == null
+              ? ListView(padding: const EdgeInsets.all(ZSpace.md), children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))])
+              : filtered.isEmpty
+                  ? ZEmptyState(key: const Key('notifications-empty'), title: s['notificationsEmptyTitle'], message: s['notificationsEmptyBody'])
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        key: const Key('notifications'),
+                        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xl),
+                        children: [
+                          for (final (label, items) in sections) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(top: ZSpace.md, bottom: ZSpace.sm),
+                              child: Text(label, key: Key('ntf-section-$label'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                            ),
+                            for (final n in items)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: _card(s, n),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+    );
+  }
+}

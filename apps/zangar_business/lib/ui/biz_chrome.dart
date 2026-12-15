@@ -354,13 +354,18 @@ IconData serviceGlyph(String title) {
 /// Drop-in replacement for a plain [AppBar] on pushed screens: the violet [BizHeader]
 /// (back arrow when the route can pop, brand lockup, centered title, trailing actions).
 class BizAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const BizAppBar({super.key, this.title, this.actions, this.subtitle});
+  const BizAppBar({super.key, this.title, this.actions, this.subtitle, this.bottom, this.bottomHeight = 0});
   final Widget? title;
   final String? subtitle;
   final List<Widget>? actions;
 
+  /// Content rendered inside the violet header below the title (filter pills,
+  /// refs 15/33); [bottomHeight] is added to the preferred height.
+  final Widget? bottom;
+  final double bottomHeight;
+
   @override
-  Size get preferredSize => Size.fromHeight(subtitle == null ? subtitleHeight : subtitleHeight + 24);
+  Size get preferredSize => Size.fromHeight((subtitle == null ? subtitleHeight : subtitleHeight + 24) + bottomHeight);
   static const subtitleHeight = 118.0;
 
   @override
@@ -378,6 +383,7 @@ class BizAppBar extends StatelessWidget implements PreferredSizeWidget {
               title: text,
               compactTitle: true,
               subtitle: subtitle,
+              bottom: bottom,
               onBack: Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null,
               trailing: actions == null ? null : [IconTheme(data: const IconThemeData(color: Colors.white), child: Row(mainAxisSize: MainAxisSize.min, children: actions!))],
             ),
