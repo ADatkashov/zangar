@@ -277,12 +277,45 @@ enum DisputeStatus { open, resolved, rejected, cancelled }
 
 /// A customer report on a completed order and Control's decision, as the partner sees it (no customer identity).
 class OrderDispute {
-  const OrderDispute({required this.reason, required this.description, required this.status, this.resolution, required this.createdAt});
+  const OrderDispute({this.id = '', required this.reason, required this.description, required this.status, this.resolution, required this.createdAt, this.resolvedAt});
+  final String id;
   final String reason; // price | quality | no_show | damage | other
   final String description;
   final DisputeStatus status;
   final String? resolution;
   final DateTime createdAt;
+  final DateTime? resolvedAt;
+}
+
+/// One photo attached to a dispute-thread message (`ThreadPhotoView`): metadata
+/// only — the bytes are read through a fresh short-lived URL per view.
+class ThreadPhoto {
+  const ThreadPhoto({required this.id, required this.contentType, required this.sizeBytes, required this.status, required this.createdAt});
+  final String id;
+  final String contentType;
+  final int sizeBytes;
+  final String status; // requested | uploaded
+  final DateTime createdAt;
+}
+
+/// One dispute-thread message (`ThreadMessageView`); [authorRole] is
+/// consumer | business | pro | control. No author identity crosses the wire.
+class ThreadMessage {
+  const ThreadMessage({required this.id, required this.authorRole, required this.body, required this.photos, required this.createdAt});
+  final String id;
+  final String authorRole;
+  final String body;
+  final List<ThreadPhoto> photos;
+  final DateTime createdAt;
+}
+
+/// A reserved thread photo (`ThreadPhotoUpload`): the presigned [uploadUrl] is
+/// a credential — PUT the bytes there, then confirm; never log or store it.
+class ThreadPhotoUploadTicket {
+  const ThreadPhotoUploadTicket({required this.photo, required this.uploadUrl, required this.expiresAt});
+  final ThreadPhoto photo;
+  final String uploadUrl;
+  final DateTime expiresAt;
 }
 
 class OrderFeedback {

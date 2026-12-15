@@ -14,6 +14,7 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
+import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
 import 'package:zangar_business/ui/order_history_screen.dart';
@@ -572,6 +573,43 @@ void main() {
       await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 120, scrollable: find.byType(Scrollable).first);
       await t.pumpAndSettle();
     });
+  });
+
+  testWidgets('capture dispute detail', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    a.disputeThreads['o32:d1'] = [
+      ThreadMessage(
+        id: 'm1',
+        authorRole: 'consumer',
+        body: 'Смеситель начал протекать после замены, под раковиной лужа.',
+        photos: [ThreadPhoto(id: 'tp1', contentType: 'image/jpeg', sizeBytes: 4096, status: 'uploaded', createdAt: now)],
+        createdAt: now.copyWith(hour: 14, minute: 20),
+      ),
+      ThreadMessage(
+        id: 'm2',
+        authorRole: 'business',
+        body: 'Готовы выехать повторно и устранить протечку по гарантии.',
+        photos: const [],
+        createdAt: now.copyWith(hour: 14, minute: 48),
+      ),
+    ];
+    await captureScreen(
+      t,
+      'dispute_detail',
+      DisputeDetailScreen(
+        api: a,
+        bookingId: 'o32',
+        disputeId: 'd1',
+        orderNumber: 'HS-45829',
+        serviceTitle: 'Замена смесителя',
+        priceLabel: '18 000 ₸',
+        reason: 'quality',
+        description: 'Протечка после замены смесителя',
+        status: DisputeStatus.open,
+        createdAt: now.copyWith(hour: 14, minute: 20),
+      ),
+    );
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

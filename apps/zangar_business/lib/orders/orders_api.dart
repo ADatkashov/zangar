@@ -59,6 +59,22 @@ abstract class OrdersApi {
   /// All disputes of the company's bookings, newest first; [status] narrows when given.
   Future<List<PartnerDisputeItem>> partnerDisputes({String? status});
 
+  /// The dispute thread of one own booking (messages oldest first, with photo metadata).
+  Future<List<ThreadMessage>> partnerDisputeMessages(String bookingId, String disputeId);
+
+  /// Adds a business message to an open dispute; the client-generated [id] makes a retry replay.
+  Future<({ThreadMessage message, bool created})> partnerPostDisputeMessage(String bookingId, String disputeId,
+      {required String id, required String body, List<String> photoIds = const []});
+
+  /// Reserves a thread photo for this dispute; the upload URL is a credential.
+  Future<ThreadPhotoUploadTicket> partnerReserveDisputePhoto(String bookingId, String disputeId, {required String contentType, required int sizeBytes});
+
+  /// Marks a reserved thread photo uploaded once storage holds it (idempotent).
+  Future<ThreadPhoto> partnerConfirmDisputePhoto(String bookingId, String disputeId, String photoId);
+
+  /// A fresh short-lived read URL of one uploaded thread photo. A credential: ask per view.
+  Future<String> partnerDisputePhotoUrl(String bookingId, String disputeId, String photoId);
+
   /// The company's own finance over its settlement legs (today + all-time payable net of refunds).
   Future<PartnerFinance> financeSummary();
 
@@ -268,11 +284,13 @@ class HttpOrdersApi implements OrdersApi {
     return OrderFeedback(review: review, disputes: [
       for (final j in body as List<dynamic>)
         OrderDispute(
-          reason: ((j as Map<String, dynamic>)['reason'] as String?) ?? 'other',
+          id: (j as Map<String, dynamic>)['id'] as String? ?? '',
+          reason: j['reason'] as String? ?? 'other',
           description: (j['description'] as String?) ?? '',
           status: _disputeStatus(j['status'] as String?),
           resolution: j['resolution'] as String?,
           createdAt: _wall(j['createdAt'] as String),
+          resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
         ),
     ]);
   }
@@ -319,6 +337,75 @@ class HttpOrdersApi implements OrdersApi {
           resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
         ),
     ];
+  }
+
+  static ThreadPhoto _threadPhoto(Map<String, dynamic> j) => ThreadPhoto(
+        id: j['id'] as String,
+        contentType: (j['contentType'] as String?) ?? '',
+        sizeBytes: ((j['sizeBytes'] as num?) ?? 0).toInt(),
+        status: (j['status'] as String?) ?? '',
+        createdAt: _wall(j['createdAt'] as String),
+      );
+
+  static ThreadMessage _threadMessage(Map<String, dynamic> j) => ThreadMessage(
+        id: j['id'] as String,
+        authorRole: (j['authorRole'] as String?) ?? '',
+        body: (j['body'] as String?) ?? '',
+        photos: [for (final p in (j['photos'] as List<dynamic>? ?? const [])) _threadPhoto(p as Map<String, dynamic>)],
+        createdAt: _wall(j['createdAt'] as String),
+      );
+
+  @override
+  Future<List<ThreadMessage>> partnerDisputeMessages(String bookingId, String disputeId) async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$bookingId/disputes/$disputeId/messages'));
+    return [for (final j in body as List<dynamic>) _threadMessage(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<({ThreadMessage message, bool created})> partnerPostDisputeMessage(String bookingId, String disputeId,
+      {required String id, required String body, List<String> photoIds = const []}) async {
+    final res = await send(() => _req('POST', '/api/v1/partner/booking-requests/$bookingId/disputes/$disputeId/messages')
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'id': id, 'body': body, 'photoIds': photoIds})).timeout(timeout);
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      return (message: _threadMessage(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>), created: res.statusCode == 201);
+    }
+    var code = 'http_${res.statusCode}';
+    String? cid;
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) {
+        code = (p['code'] as String?) ?? code;
+        cid = p['correlationId'] as String?;
+      }
+    } on FormatException {
+      // not a problem body: keep the status-based code
+    }
+    throw OrdersApiException(res.statusCode, code, cid);
+  }
+
+  @override
+  Future<ThreadPhotoUploadTicket> partnerReserveDisputePhoto(String bookingId, String disputeId, {required String contentType, required int sizeBytes}) async {
+    final j = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$bookingId/disputes/$disputeId/photos')
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'contentType': contentType, 'sizeBytes': sizeBytes}), ok: const {201}) as Map<String, dynamic>;
+    return ThreadPhotoUploadTicket(
+      photo: _threadPhoto(j['photo'] as Map<String, dynamic>),
+      uploadUrl: j['uploadUrl'] as String,
+      expiresAt: _wall(j['expiresAt'] as String),
+    );
+  }
+
+  @override
+  Future<ThreadPhoto> partnerConfirmDisputePhoto(String bookingId, String disputeId, String photoId) async {
+    final j = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$bookingId/disputes/$disputeId/photos/$photoId/confirm')) as Map<String, dynamic>;
+    return _threadPhoto(j);
+  }
+
+  @override
+  Future<String> partnerDisputePhotoUrl(String bookingId, String disputeId, String photoId) async {
+    final j = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$bookingId/disputes/$disputeId/photos/$photoId/view')) as Map<String, dynamic>;
+    return j['url'] as String;
   }
 
   @override

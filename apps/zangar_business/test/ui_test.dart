@@ -320,6 +320,67 @@ class FakeApi implements OrdersApi {
     return disputeListData;
   }
 
+  /// In-memory dispute threads keyed `<bookingId>:<disputeId>` (W6 client tests).
+  final Map<String, List<ThreadMessage>> disputeThreads = {};
+  final Map<String, ThreadPhoto> disputePhotos = {};
+  int _threadPhotoSeq = 0;
+  Object? threadError;
+
+  String _threadKey(String bookingId, String disputeId) => '$bookingId:$disputeId';
+
+  @override
+  Future<List<ThreadMessage>> partnerDisputeMessages(String bookingId, String disputeId) async {
+    calls.add('partnerDisputeMessages:$disputeId');
+    if (threadError != null) throw threadError!;
+    return List.of(disputeThreads[_threadKey(bookingId, disputeId)] ?? const []);
+  }
+
+  @override
+  Future<({ThreadMessage message, bool created})> partnerPostDisputeMessage(String bookingId, String disputeId,
+      {required String id, required String body, List<String> photoIds = const []}) async {
+    calls.add('partnerPostDisputeMessage:$disputeId:$id');
+    if (threadError != null) throw threadError!;
+    final thread = disputeThreads.putIfAbsent(_threadKey(bookingId, disputeId), () => []);
+    for (final m in thread) {
+      if (m.id == id) return (message: m, created: false);
+    }
+    final message = ThreadMessage(
+      id: id,
+      authorRole: 'business',
+      body: body,
+      photos: [for (final pid in photoIds) if (disputePhotos[pid] != null) disputePhotos[pid]!],
+      createdAt: DateTime.now(),
+    );
+    thread.add(message);
+    return (message: message, created: true);
+  }
+
+  @override
+  Future<ThreadPhotoUploadTicket> partnerReserveDisputePhoto(String bookingId, String disputeId, {required String contentType, required int sizeBytes}) async {
+    calls.add('partnerReserveDisputePhoto:$disputeId');
+    if (threadError != null) throw threadError!;
+    final photo = ThreadPhoto(id: 'tp${++_threadPhotoSeq}', contentType: contentType, sizeBytes: sizeBytes, status: 'requested', createdAt: DateTime.now());
+    disputePhotos[photo.id] = photo;
+    return ThreadPhotoUploadTicket(photo: photo, uploadUrl: 'https://storage.test/put/dispute-photos/$disputeId/${photo.id}', expiresAt: DateTime.now().add(const Duration(hours: 1)));
+  }
+
+  @override
+  Future<ThreadPhoto> partnerConfirmDisputePhoto(String bookingId, String disputeId, String photoId) async {
+    calls.add('partnerConfirmDisputePhoto:$disputeId:$photoId');
+    if (threadError != null) throw threadError!;
+    final old = disputePhotos[photoId]!;
+    final photo = ThreadPhoto(id: old.id, contentType: old.contentType, sizeBytes: old.sizeBytes, status: 'uploaded', createdAt: old.createdAt);
+    disputePhotos[photoId] = photo;
+    return photo;
+  }
+
+  @override
+  Future<String> partnerDisputePhotoUrl(String bookingId, String disputeId, String photoId) async {
+    calls.add('partnerDisputePhotoUrl:$disputeId:$photoId');
+    if (threadError != null) throw threadError!;
+    return 'https://storage.test/view/dispute-photos/$disputeId/$photoId';
+  }
+
   @override
   Future<Order> assign(String id, String specialistId) async {
     calls.add('assign:$id:$specialistId');
