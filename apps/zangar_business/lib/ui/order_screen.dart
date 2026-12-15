@@ -10,7 +10,7 @@ import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'history_section.dart';
 import 'reschedule_screen.dart';
-import 'queue_screen.dart' show DecisionDeadlineLabel, cancelCategoryLabel, cancelledByLabel, kindOf, statusLabel;
+import 'queue_screen.dart' show DecisionDeadlineLabel, actorLabel, cancelledByLabel, kindOf, priceText, statusLabel;
 import 'services_screen.dart' show formatPrice;
 import 'specialist_picker.dart';
 import 'biz_chrome.dart';
@@ -41,6 +41,7 @@ class _OrderScreenState extends State<OrderScreen> {
   Specialist? _executor;
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
+  DateTime? _cancelledAt;
 
   @override
   void initState() {
@@ -84,6 +85,9 @@ class _OrderScreenState extends State<OrderScreen> {
       }
 
       setState(() {
+        for (final e in events) {
+          if (e.toStatus == 'cancelled') _cancelledAt = e.at;
+        }
         _stepTimes[0] = hhmm(firstAt);
         final started = statusAt('in_progress') ?? statusAt('accepted');
         if (started != null) _stepTimes[1] = hhmm(started);
@@ -301,7 +305,18 @@ class _OrderScreenState extends State<OrderScreen> {
   /// Violet reference header (ref 18): wordmark row, order title, lifecycle stepper.
   Widget _header(Strings s) {
     final t = Theme.of(context).textTheme;
-    final title = _order.orderNumber.isNotEmpty ? '${s['orderDetails']} №${_order.orderNumber}' : s['orderDetails'];
+    // Refs 24/30: in-execution and cancelled orders carry their own header
+    // title with the order number as a subtitle.
+    final inExecution = switch (_order.status) {
+      OrderStatus.accepted || OrderStatus.enRoute || OrderStatus.arrived || OrderStatus.inProgress => true,
+      _ => false,
+    };
+    final specialTitle = _order.status == OrderStatus.cancelled
+        ? s['cancelledOrderTitle']
+        : inExecution
+            ? s['executionTitle']
+            : null;
+    final title = specialTitle ?? (_order.orderNumber.isNotEmpty ? '${s['orderDetails']} №${_order.orderNumber}' : s['orderDetails']);
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -347,6 +362,14 @@ class _OrderScreenState extends State<OrderScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
               ),
+              if (specialTitle != null && _order.orderNumber.isNotEmpty) ...[
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  '${s['orderWord']} №${_order.orderNumber}',
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                ),
+              ],
               const SizedBox(height: ZSpace.md),
               _stepper(s),
             ],
@@ -426,6 +449,57 @@ class _OrderScreenState extends State<OrderScreen> {
             child: Container(height: 2, color: Colors.white.withValues(alpha: muted ? 0.3 : 0.7)),
           ),
           row,
+        ],
+      ),
+    );
+  }
+
+  Widget _cancelledCard(Strings s) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final category = _order.cancelReasonCategory;
+    final reason = category != null ? s['cancelCategory_$category'] : cancelledByLabel(s, _order);
+    Widget row(Key key, IconData icon, Color iconColor, String title, String value) => Padding(
+          key: key,
+          padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconColor == const Color(0xFFE5484D) ? const Color(0xFFFDECEC) : (dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF)),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(value, style: t.bodyMedium?.copyWith(color: z.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+    return _RefCard(
+      key: const Key('order-cancelled-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row(const Key('order-cancel-category'), Icons.event_busy_outlined, const Color(0xFFE5484D), s['cancelCategoryTitle'], reason),
+          Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
+          row(const Key('order-cancelled-by'), Icons.person_outline, const Color(0xFF7025EF), s['cancelInitiator'], actorLabel(s, _order.cancelledBy ?? '')),
+          if (_cancelledAt != null) ...[
+            Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
+            row(const Key('order-cancelled-at'), Icons.schedule_outlined, const Color(0xFF7025EF), s['cancelAtLabel'], formatDayTime(s, _cancelledAt!)),
+          ],
         ],
       ),
     );
@@ -570,17 +644,16 @@ class _OrderScreenState extends State<OrderScreen> {
                   const SizedBox(height: ZSpace.sm),
                   DecisionDeadlineLabel(key: const Key('order-decision-deadline'), deadline: _order.decisionDeadline!),
                 ],
-                if (_order.cancelledBy != null) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  _OrderFact(key: const Key('order-cancelled-by'), icon: Icons.cancel_outlined, value: cancelledByLabel(s, _order)),
-                ],
-                if (cancelCategoryLabel(s, _order) != null) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  _OrderFact(key: const Key('order-cancel-category'), icon: Icons.label_outline, value: cancelCategoryLabel(s, _order)!),
-                ],
               ],
             ),
           ),
+          // Ref 30: a cancelled order explains itself in its own card —
+          // structured reason category, initiator role and, when the timeline
+          // carries it, the cancellation time. Free-text reasons never show.
+          if (_order.status == OrderStatus.cancelled) ...[
+            const SizedBox(height: ZSpace.md),
+            _cancelledCard(s),
+          ],
           if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
             _RefCard(
@@ -750,12 +823,21 @@ class _OrderScreenState extends State<OrderScreen> {
                         key: const Key('action-confirm'),
                         onPressed: _busy
                             ? null
-                            : () => _guard(
-                                () => widget.api.act(
-                                  _order.id,
-                                  OrderAction.confirm,
-                                ),
-                              ),
+                            : () async {
+                                if (await confirmOrderAction(
+                                      context,
+                                      OrderAction.confirm,
+                                      order: _order,
+                                    ) &&
+                                    mounted) {
+                                  await _guard(
+                                    () => widget.api.act(
+                                      _order.id,
+                                      OrderAction.confirm,
+                                    ),
+                                  );
+                                }
+                              },
                         child: Text(_busy ? '…' : s['confirm']),
                       ),
                     if (_order.canDecide) ...[
@@ -830,12 +912,25 @@ Widget _kundeOrderMap(BuildContext context, double latitude, double longitude) {
 }
 
 /// Shared confirmation for request decisions from the queue and detail.
+/// Confirming acceptance uses the ref-19 bottom sheet (deadline + cost from
+/// the order itself); other actions keep the plain dialog.
 Future<bool> confirmOrderAction(
   BuildContext context,
-  OrderAction action,
-) async {
+  OrderAction action, {
+  Order? order,
+}) async {
   final s = Strings.of(context);
   final key = action.name;
+  if (action == OrderAction.confirm && order != null) {
+    final yes = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => _ConfirmAcceptSheet(order: order),
+    );
+    return yes == true;
+  }
   final yes = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -857,9 +952,121 @@ Future<bool> confirmOrderAction(
   return yes == true;
 }
 
-/// White reference card (20dp radius) over the page background; theme-aware surface.
+/// Ref-19 acceptance sheet: violet check emblem, the order number in the
+/// body, and a lilac tile with the execution deadline (slot end) and cost.
+class _ConfirmAcceptSheet extends StatelessWidget {
+  const _ConfirmAcceptSheet({required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final deadline = formatDayTime(s, order.slot.add(Duration(minutes: order.slotMinutes ?? 0)));
+    final price = priceText(s, order);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF7025EF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check, size: 40, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: ZSpace.md),
+            Text(
+              s['confirmTitle'],
+              key: const Key('confirm-sheet-title'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: ZSpace.sm),
+            Text(
+              s['confirmBodyOrder'].replaceAll('{number}', order.orderNumber),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+            ),
+            const SizedBox(height: ZSpace.md),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['confirmDeadline'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                        Text(deadline, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                  if (price != null) ...[
+                    Container(width: 1, height: 36, color: colors.outline.withValues(alpha: 0.7)),
+                    const SizedBox(width: ZSpace.md),
+                    const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF7025EF), size: 22),
+                    const SizedBox(width: ZSpace.sm),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['confirmCost'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                        Text(price, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: ZSpace.lg),
+            FilledButton(
+              key: const Key('confirm-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              child: Text(s['confirmAccept']),
+            ),
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton(
+              key: const Key('confirm-cancel'),
+              onPressed: () => Navigator.pop(context, false),
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              child: Text(s['cancel']),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// White reference card (20dp radius) over the page background;theme-aware surface.
 class _RefCard extends StatelessWidget {
-  const _RefCard({required this.child});
+  const _RefCard({super.key, required this.child});
 
   final Widget child;
   static const _padding = EdgeInsets.all(ZSpace.md);
@@ -877,21 +1084,3 @@ class _RefCard extends StatelessWidget {
   }
 }
 
-class _OrderFact extends StatelessWidget {
-  const _OrderFact({super.key, required this.icon, required this.value});
-  final IconData icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ZangarColors.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: colors.primary),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(child: Text(value)),
-      ],
-    );
-  }
-}

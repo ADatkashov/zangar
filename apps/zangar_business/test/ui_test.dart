@@ -663,6 +663,9 @@ void main() {
     expect(find.byKey(const Key('action-assign')), findsNothing); // cannot assign before confirming
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('confirm-sheet-title')), findsOneWidget);
+    await t.tap(find.byKey(const Key('confirm-confirm')));
+    await t.pumpAndSettle();
     expect(find.text('Подтверждена'), findsOneWidget);
     expect(find.text('Мастер не назначен'), findsOneWidget);
     await t.tap(find.byKey(const Key('action-assign')));
@@ -796,6 +799,8 @@ void main() {
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('confirm-confirm')));
     await t.pump();
     await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
     await t.pump();
@@ -812,6 +817,10 @@ void main() {
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('confirm-confirm')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('order-message')), 200);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-message')), findsOneWidget);
     expect(find.text('Отменена'), findsOneWidget);

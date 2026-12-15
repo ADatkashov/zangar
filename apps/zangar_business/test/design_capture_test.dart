@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/services/services_api.dart';
+import 'package:zangar_business/onboarding/onboarding_api.dart';
 import 'package:zangar_business/shell/app_settings.dart';
+import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/shell/splash.dart';
@@ -409,6 +411,167 @@ void main() {
       currency: 'KZT',
     );
     await captureScreen(t, 'estimate_detail', EstimateDetailScreen(api: a, order: assigned, estimate: estimate));
+  });
+
+  testWidgets('capture confirm sheet', skip: !shotsEnabled, (t) async {
+    final pending = Order(
+      id: 'o19',
+      status: OrderStatus.pending,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 1,
+      serviceId: 's1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'confirm_sheet', OrderScreen(order: pending, api: _api()), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture execution progress', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    a.eventData = [
+      OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: now.copyWith(hour: 14, minute: 20)),
+      OrderEvent(action: 'confirm', fromStatus: 'pending', toStatus: 'confirmed', actorRole: 'business', at: now.copyWith(hour: 14, minute: 32)),
+      OrderEvent(action: 'assign', fromStatus: 'confirmed', toStatus: 'assigned', actorRole: 'business', at: now.copyWith(hour: 14, minute: 36)),
+      OrderEvent(action: 'accept', fromStatus: 'assigned', toStatus: 'accepted', actorRole: 'pro', at: now.copyWith(hour: 15, minute: 0)),
+    ];
+    a.photoList = const [OrderPhoto(id: 'p1', kind: 'before', sizeBytes: 2048), OrderPhoto(id: 'p2', kind: 'after', sizeBytes: 4096)];
+    final assigned = Order(
+      id: 'o24',
+      status: OrderStatus.accepted,
+      serviceTitle: 'Замена смесителя',
+      slot: now.copyWith(hour: 15),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      note: 'Замена смесителя, проверка герметичности.',
+      version: 3,
+      serviceId: 's1',
+      specialistId: 'sp1',
+      specialistName: 'Ерлан К.',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+      customerName: 'Ануар М.',
+    );
+    await captureScreen(t, 'execution', OrderScreen(order: assigned, api: a));
+  });
+
+  testWidgets('capture cancelled order', skip: !shotsEnabled, (t) async {
+    final cancelled = Order(
+      id: 'o30',
+      status: OrderStatus.cancelled,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 2,
+      serviceId: 's1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+      cancelledBy: 'consumer',
+      cancelReasonCategory: 'changed_plans',
+    );
+    await captureScreen(t, 'cancelled', OrderScreen(order: cancelled, api: _api()));
+  });
+
+  testWidgets('capture deactivate sheet', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'deactivate_sheet', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-services')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('service-s1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('svc-details-toggle')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture category detail', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'category_detail', ServiceCategoriesScreen(api: _svc()), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('category-c1')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture employee orders', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final sp = (await a.specialists()).first;
+    await captureScreen(t, 'employee_orders', EmployeeScreen(api: a, specialist: sp), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('employee-orders')), 120);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-orders')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture company edit', skip: !shotsEnabled, (t) async {
+    await captureScreen(
+      t,
+      'company_edit',
+      CompanyEditScreen(
+        api: OnboardingApi(baseUrl: 'https://invalid.test', send: (_) async => throw StateError('no network in capture')),
+        initial: const CompanyProfile(
+          tradeName: 'ZANGAR Services',
+          legalName: 'ТОО «ZANGAR Services»',
+          sector: 'Бытовые услуги',
+          description: 'Сантехника, электрика, ремонт',
+          city: 'Алматы',
+          phone: '+7 701 123 45 67',
+          address: 'г. Алматы, ул. Толе би, 123',
+          status: 'ACTIVE',
+        ),
+      ),
+    );
+  });
+
+  testWidgets('capture activate dialog', skip: !shotsEnabled, (t) async {
+    const inactive = Specialist(id: 'sp9', name: 'Тимур С.', linked: true, active: false, specialtyRu: 'Сантехник');
+    await captureScreen(t, 'activate_dialog', EmployeeScreen(api: _api(), specialist: inactive), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 120);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-toggle')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture invite', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'invite', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-team')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('team-menu')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('team-invite')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture service stats card', skip: !shotsEnabled, (t) async {
+    final svc = _svc();
+    final offer = (await svc.list()).first;
+    await captureScreen(t, 'service_stats_card', ServiceEditScreen(api: svc, existing: offer), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 120, scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+    });
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {
