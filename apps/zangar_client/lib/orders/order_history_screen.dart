@@ -91,7 +91,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _reschedule(OrderDetailData d) async {
     final s = Strings.of(context);
     final api = OrdersScope.of(context).api;
-    final slot = await showRescheduleSheet(context, serviceId: d.card.serviceId, current: d.card.slot);
+    final slot = await showRescheduleSheet(context, order: d.card);
     if (slot == null || !mounted) return;
     final err = await _ctl!.act(() => api.rescheduleOrder(d.card.id, slot));
     if (!mounted) return;
@@ -109,7 +109,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _cancel(OrderDetailData d) async {
     final s = Strings.of(context);
     final api = OrdersScope.of(context).api;
-    final choice = await showCancelSheet(context);
+    final choice = await showCancelSheet(context, order: d.card);
     if (choice == null || !mounted) return;
     final err = await _ctl!.act(() => api.cancelOrder(d.card.id, reason: choice.reason, category: choice.category));
     if (!mounted) return;
