@@ -674,10 +674,14 @@ void main() {
     expect(find.text('Пригласить специалиста'), findsOneWidget);
     await t.enterText(find.byKey(const Key('specialist-name')), 'Новый Мастер');
     // phone is required for an invite
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(find.text('Укажите номер телефона'), findsOneWidget);
     await t.enterText(find.byKey(const Key('specialist-phone')), '+77010000099');
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('inviteSpecialist:+77010000099'));

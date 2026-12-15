@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_chrome.dart';
 import 'order_screen.dart';
 import 'strings.dart';
 
@@ -84,84 +85,18 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      body: Column(
-        children: [
-          _header(s),
-          Expanded(child: _body(s)),
+      appBar: BizAppBar(
+        title: Text(s['employeeReviewsTitle']),
+        actions: [
+          IconButton(
+            key: const Key('employee-reviews-refresh'),
+            tooltip: s['refresh'],
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
-    );
-  }
-
-  /// Violet reference header (ref 55): wordmark row with back/refresh, centered title.
-  Widget _header(Strings s) {
-    final t = Theme.of(context).textTheme;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF5B21B6), Color(0xFF7025EF), Color(0xFF8B5CF6)],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, ZSpace.md),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  BackButton(color: Colors.white, onPressed: () => Navigator.of(context).maybePop()),
-                  const ZangarSparkleMark(size: 26, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
-                  const SizedBox(width: ZSpace.sm),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'ZANGAR',
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(6)),
-                          child: const Text(
-                            'BUSINESS',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    key: const Key('employee-reviews-refresh'),
-                    tooltip: s['refresh'],
-                    onPressed: _loading ? null : _load,
-                    icon: const Icon(Icons.refresh, color: Colors.white),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                s['employeeReviewsTitle'],
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-        ),
-      ),
+      body: _body(s),
     );
   }
 
@@ -236,6 +171,12 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
 
   String _formatAverage(Strings s, double value) => value.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
 
+  /// Review dates in the mock carry no time («18 дек 2026»).
+  String _dateLabel(Strings s, DateTime d) {
+    final months = switch (s.lang) { 'kk' => monthsKk, 'en' => monthsEn, _ => monthsRu };
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
   /// `const Color(0xFF7025EF)` violet used across the Business reference headers/cards.
   static const _violet = Color(0xFF7025EF);
 
@@ -271,10 +212,22 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                     style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
                   ),
                 const SizedBox(height: ZSpace.xs),
-                if (widget.specialist.active)
-                  ZStatusBadge(kind: ZStatusKind.confirmed, label: s['employeeActive'])
-                else
-                  ZStatusBadge(kind: ZStatusKind.declined, label: s['inactive']),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: widget.specialist.active && widget.specialist.available ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: widget.specialist.active && widget.specialist.available ? const Color(0xFF16A34A) : colors.muted)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        !widget.specialist.active ? s['inactive'] : widget.specialist.available ? s['employeeActive'] : s['offShift'],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: widget.specialist.active && widget.specialist.available ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ]),
+                ),
               ],
             ),
           ),
@@ -487,7 +440,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      formatWhen(s.lang, review.createdAt),
+                      _dateLabel(s, review.createdAt),
                       style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
                     ),
                   ],

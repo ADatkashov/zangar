@@ -401,10 +401,14 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('add-specialist')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(find.text('Укажите имя.'), findsOneWidget);
     await t.enterText(find.byKey(const Key('specialist-name')), 'Новый мастер');
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('addSpecialist:Новый мастер'));
@@ -416,8 +420,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-edit')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-available')), 120, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-available')));
     await t.pump();
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:false'));

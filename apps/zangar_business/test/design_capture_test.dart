@@ -9,6 +9,7 @@ import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
@@ -292,6 +293,51 @@ void main() {
       await t.tap(find.byKey(const Key('action-reschedule')));
       await t.pumpAndSettle();
     });
+  });
+
+  testWidgets('capture add employee', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'add_employee', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-team')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('add-specialist')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture edit employee', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'edit_employee', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-team')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('specialist-sp1')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('employee-edit')), 120);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-edit')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture employee reviews', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    a.orders.add(Order(
+      id: 'o9',
+      status: OrderStatus.completed,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime(2026, 12, 16, 14),
+      slotMinutes: 120,
+      street: 'ул. Абая, 150',
+      apartment: '32',
+      version: 2,
+      specialistId: 'sp1',
+      serviceId: 's1',
+    ));
+    a.feedbackById['o9'] = OrderFeedback(
+      review: OrderReview(rating: 5, comment: 'Быстро приехал, качественно установил смеситель. Всё аккуратно, спасибо!', createdAt: DateTime(2026, 12, 18, 12)),
+    );
+    final sp = (await a.specialists()).first;
+    await captureScreen(t, 'employee_reviews', EmployeeReviewsScreen(api: a, specialist: sp));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

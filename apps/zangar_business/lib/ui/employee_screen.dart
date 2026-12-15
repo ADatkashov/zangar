@@ -11,7 +11,7 @@ import 'queue_screen.dart' show kindOf, statusLabel;
 import 'services_screen.dart' show formatPrice;
 import 'biz_chrome.dart';
 import 'strings.dart';
-import 'team_screen.dart' show SpecialistForm;
+import 'team_screen.dart' show SpecialistFormScreen;
 
 /// One specialist: the real server state, partner-editable profile fields (phone,
 /// specialization, experience), server-computed statistics, the ZANGAR Pro link, the
@@ -80,12 +80,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
 
   Future<void> _edit() async {
     if (_busy) return;
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (_) => SpecialistForm(api: widget.api, existing: _specialist),
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => SpecialistFormScreen(api: widget.api, existing: _specialist)),
     );
     if (saved == true && mounted) await _reload();
   }
