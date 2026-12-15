@@ -14,6 +14,7 @@ import 'package:zangar_client/app.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogService;
 import 'package:zangar_client/favorites/favorites_screen.dart';
 import 'package:zangar_client/orders/orders_models.dart' show EstimateLineData;
+import 'package:zangar_client/payments/payment_history_screen.dart';
 import 'package:zangar_client/payments/payment_methods_screen.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
@@ -305,8 +306,22 @@ void main() {
 
   testWidgets('P8 standalone payments, security, favorites', skip: !shotsEnabled, (t) async {
     final payments = _FakePaymentsApi();
-    await standalone(t, '09-pay', PaymentScreen(api: payments, orderId: 'o1', orderNumber: 'Z-100043', amountTenge: 15000));
+    await standalone(
+      t,
+      '09-pay',
+      PaymentScreen(
+        api: payments,
+        orderId: 'o1',
+        orderNumber: 'Z-100043',
+        amountTenge: 6000,
+        serviceTitle: 'Установка смесителя',
+        serviceCategory: 'Сантехника',
+        slotLabel: 'Завтра, 9 дек., 18:00 – 20:00',
+        streetLabel: 'ул. Сатпаева, 24, кв. 56',
+      ),
+    );
     await standalone(t, '21-pay-methods', PaymentMethodsScreen(api: payments));
+    await standalone(t, '09-history', PaymentHistoryScreen(api: payments));
     final security = FakeSecurityApi()
       ..sessionList = [
         SecuritySession(id: '11111111-1111-4111-8111-111111111111', ipAddress: '1.2.3.4', startedAt: DateTime(2026, 12, 12, 10), lastAccessAt: DateTime(2026, 12, 12, 11), clients: const ['zangar-client'], current: true),
@@ -410,7 +425,7 @@ class _FakePaymentsApi implements PaymentsApi {
   @override
   Future<PaymentIntent> cancel(String intentId) async => stored = _intent(intentId, 'cancelled');
   @override
-  Future<List<PaymentIntent>> payments() async => [_intent('intent-0', 'succeeded')];
+  Future<List<PaymentIntent>> payments() async => [_intent('intent-0', 'succeeded'), _intent('intent-9', 'partially_refunded')];
   @override
   Future<List<PaymentMethod>> methods() async => methodList;
   @override
