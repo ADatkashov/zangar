@@ -1142,6 +1142,24 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
           ZSpace.lg,
         ),
         children: [
+          // Ref 42: photos first, then the editable fields.
+          if (widget.existing != null) ...[
+            ServicePhotosSection(
+              api: widget.api,
+              serviceId: widget.existing!.id,
+              picker: widget.photoPicker,
+              uploader: widget.photoUploader,
+            ),
+            const SizedBox(height: ZSpace.lg),
+          ] else ...[
+            Text(
+              s['svcPhotosTitle'],
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: ZSpace.xs),
+            Text(s['svcPhotosAfterCreate'], style: TextStyle(color: z.muted)),
+            const SizedBox(height: ZSpace.md),
+          ],
           TextField(
             key: const Key('svc-title'),
             controller: _title,
@@ -1152,6 +1170,32 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.sm),
+          if (_categories.isNotEmpty) ...[
+            DropdownButtonFormField<String?>(
+              key: const Key('svc-category'),
+              initialValue: _categories.any((c) => c.id == _category)
+                  ? _category
+                  : null,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: s['svcCategory'],
+                prefixIcon: const Icon(Icons.layers_outlined, color: Color(0xFF7025EF)),
+              ),
+              items: [
+                DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text(s['svcNoCategory']),
+                ),
+                for (final c in _categories)
+                  DropdownMenuItem<String?>(
+                    value: c.id,
+                    child: Text(c.title(s.lang)),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _category = v),
+            ),
+            const SizedBox(height: ZSpace.sm),
+          ],
           TextField(
             key: const Key('svc-summary'),
             controller: _summary,
@@ -1163,15 +1207,40 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.sm),
-          TextField(
-            key: const Key('svc-price'),
-            controller: _price,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: s['svcPrice'],
-              suffixText: '₸',
-              errorText: err('price', 'svcPriceInvalid'),
-            ),
+          // Ref 42: cost and duration side by side.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('svc-price'),
+                  controller: _price,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: s['svcPrice'],
+                    suffixText: '₸',
+                    errorText: err('price', 'svcPriceInvalid'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  key: const Key('svc-slot'),
+                  initialValue: _slot,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: s['svcSlot']),
+                  items: [
+                    for (final m in {...slotChoices, _slot}.toList()..sort())
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(formatServiceDuration(s, m)),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _slot = v ?? _slot),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: ZSpace.md),
           TextField(
@@ -1224,61 +1293,10 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
               ),
             ],
           ),
-          if (_categories.isNotEmpty) ...[
-            const SizedBox(height: ZSpace.md),
-            DropdownButtonFormField<String?>(
-              key: const Key('svc-category'),
-              initialValue: _categories.any((c) => c.id == _category)
-                  ? _category
-                  : null,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: s['svcCategory']),
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(s['svcNoCategory']),
-                ),
-                for (final c in _categories)
-                  DropdownMenuItem<String?>(
-                    value: c.id,
-                    child: Text(c.title(s.lang)),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _category = v),
-            ),
-          ],
           const SizedBox(height: ZSpace.md),
-          DropdownButtonFormField<int>(
-            key: const Key('svc-slot'),
-            initialValue: _slot,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: s['svcSlot']),
-            items: [
-              for (final m in {...slotChoices, _slot}.toList()..sort())
-                DropdownMenuItem(
-                  value: m,
-                  child: Text('$m ${s['svcMinutes']}'),
-                ),
-            ],
-            onChanged: (v) => setState(() => _slot = v ?? _slot),
-          ),
           const SizedBox(height: ZSpace.lg),
           if (widget.existing != null) ...[
             _serviceStatsCard(s),
-            const SizedBox(height: ZSpace.lg),
-            ServicePhotosSection(
-              api: widget.api,
-              serviceId: widget.existing!.id,
-              picker: widget.photoPicker,
-              uploader: widget.photoUploader,
-            ),
-          ] else ...[
-            Text(
-              s['svcPhotosTitle'],
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: ZSpace.xs),
-            Text(s['svcPhotosAfterCreate'], style: TextStyle(color: z.muted)),
           ],
           if (_error != null) ...[
             const SizedBox(height: ZSpace.md),
@@ -1310,7 +1328,8 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
           child: FilledButton(
             key: const Key('svc-save'),
             onPressed: _sending ? null : _save,
-            child: Text(s['svcSave']),
+            style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            child: Text(s['svcSaveChanges']),
           ),
         ),
       ),

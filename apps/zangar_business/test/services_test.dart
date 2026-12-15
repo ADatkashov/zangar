@@ -251,6 +251,8 @@ void main() {
     await t.tap(find.byKey(const Key('svc-details-edit')));
     await t.pumpAndSettle();
     api.saveError = const ServicesApiException(409, 'schedule_locked');
+    await t.scrollUntilVisible(find.byKey(const Key('svc-end')), 100, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('svc-end')), '14:00');
     await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
