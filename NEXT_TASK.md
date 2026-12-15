@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR Control — DEV capture blocked by emulator infra (2026-12-15)
+
+- Control visual loop is locally complete for all contract-backed groups (Главная/Заказы/Споры/Поддержка/Клиенты/Бизнес/Каталог/Специалисты/Настройки; PRs #452/#458/#459/#460 merged, main API 1.64.0). DEV authenticated screenshots for `VISUAL_VERIFIED` were attempted 3× via `dev-app-login-capture.yml` (`role=control`, synthetic DEV number `+77019990004`, APK run `49632319450` on main `4600af8`): runs `49634223729` (emulator `Failed to find ColorBuffer` right after phone request), `49634932290` and `49636572288` (phone + SMS challenge submitted, then `Timed out waiting for signed-in navigation`; no artifacts). All 8 latest capture runs on GitHub fail the same way across roles/days — systemic emulator/runner issue, same `ColorBuffer` blocker already recorded by the Pro lane. **Do not burn more OTP attempts until runner health changes; VISUAL_VERIFIED/DONE stay 0 for Control.**
+- Next action (single step): when DEV capture is healthy again, ONE dispatch `dev-app-login-capture.yml` (`role=control`, newest successful main Control APK run), compare device shots against the local `design/verification/control/ref*_after.png` evidence, and only then raise matrix rows to VISUAL_VERIFIED. Until then, remaining Control slots all require new backend contracts (finance/marketing/analytics/geography/admins, settings 110-113/115-117, orders 045-048, catalog 054-057/059-060, specialists 027/030-035) — do not fake them.
+
 ## ZANGAR Pro visual waves 10+11 (2026-12-15) — merged #450 `9c9b6f0`, #453 `b6e4eb6`
 
 - **Wave 10 (#450 `9c9b6f0`, squash; CI green on head: Analyze and test x4, DEV APK x4, Emulator smoke x4, home-services, gitleaks):** linked-success ref 6 (one-time waiting→linked state), map layout ref 26 (first variant over ref 27), profile sub-screens refs 67/68/69/73, support refs 77/78 restored + sign-out bottom sheet ref 80; backend `experienceYears` added to `ProMeView` (additive, API 1.57.0 line) so ref 69's experience row is real. Main API has since moved to 1.62.0 via #428 — #450 merged CLEAN, no renumbering issue.
