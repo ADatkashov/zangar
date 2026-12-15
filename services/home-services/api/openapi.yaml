@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.63.0
+  version: 1.64.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1114,6 +1114,12 @@ paths:
       summary: Control - customers who placed orders (name when set, order count, last order); no phone or order content
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlClient'}}}}}
+  /api/v1/control/specialists:
+    get:
+      operationId: controlListSpecialists
+      summary: Control - every partner's specialist across tenants, newest first (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlSpecialist'}}}}}
   /api/v1/control/booking-requests:
     get:
       operationId: listControlBookingRequests
@@ -3012,6 +3018,23 @@ components:
         orders: {type: integer}
         lastOrderAt: {type: [string, 'null'], format: date-time}
         firstOrderAt: {type: [string, 'null'], format: date-time}
+    ControlSpecialist:
+      type: object
+      required: [id, name, partnerId, partnerName, linked, active, verified, restricted]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        linked: {type: boolean}
+        active: {type: boolean}
+        verified: {type: boolean}
+        restricted: {type: boolean}
+        createdAt: {type: [string, 'null'], format: date-time}
+        phone: {type: [string, 'null']}
+        specialtyRu: {type: [string, 'null']}
+        specialtyKk: {type: [string, 'null']}
+        specialtyEn: {type: [string, 'null']}
     UpdateService:
       type: object
       required: [title, summary, priceFrom, masterName]

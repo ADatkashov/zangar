@@ -19,6 +19,9 @@ class FakeCompanies implements PartnersApi {
   Future<List<Specialist>> specialists(String partnerId) async => List.of(team);
 
   @override
+  Future<List<GlobalSpecialist>> controlSpecialists() async => [];
+
+  @override
   Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject) => throw UnimplementedError();
 
   @override
