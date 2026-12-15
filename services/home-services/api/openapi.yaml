@@ -969,6 +969,7 @@ paths:
     post:
       operationId: proDeclineJob
       parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: false, content: {'application/json': {schema: {$ref: '#/components/schemas/ProDeclineRequest'}}}}
       responses:
         '200': {description: "assigned or accepted -> confirmed (the job returns to the business; response status is declined)", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
         '403': {description: "not_a_specialist"}
@@ -3150,6 +3151,12 @@ components:
       description: Optional reason taxonomy for a partner decline (B3). Both fields optional; unknown reason codes are refused.
       properties:
         reason: {type: [string, 'null'], enum: [no_specialists, overloaded, out_of_scope, out_of_area, other]}
+        comment: {type: [string, 'null'], maxLength: 240}
+    ProDeclineRequest:
+      type: object
+      description: Optional reason taxonomy for a specialist declining an assignment (ref 23). Both fields optional; unknown reason codes are refused. Stored on the decline audit event detail like the partner decline.
+      properties:
+        reason: {type: [string, 'null'], enum: [busy, far, specialty, personal, other]}
         comment: {type: [string, 'null'], maxLength: 240}
     CreateSpecialist:
       type: object

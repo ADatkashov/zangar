@@ -16,7 +16,14 @@ abstract class JobsApi {
   Future<List<Job>> list();
 
   /// Returns the updated job, or [JobHandedBack] after `decline`.
-  Future<Object> act(String id, JobAction action);
+  /// [declineReason]/[declineComment] are sent only for the decline action (ref 23):
+  /// both optional for backward compatibility with older servers.
+  Future<Object> act(
+    String id,
+    JobAction action, {
+    String? declineReason,
+    String? declineComment,
+  });
 
   /// B2: opens (or reuses) a platform-mediated call session to this job's customer.
   Future<CallSession> requestCall(String jobId);
@@ -165,12 +172,28 @@ class HttpJobsApi implements JobsApi {
   }
 
   @override
-  Future<Object> act(String id, JobAction action) async {
+  Future<Object> act(
+    String id,
+    JobAction action, {
+    String? declineReason,
+    String? declineComment,
+  }) async {
     final body = await _json(
-      () => http.Request(
-        'POST',
-        Uri.parse('$baseUrl/api/v1/pro/jobs/$id/${_paths[action]}'),
-      )..headers['Accept'] = 'application/json',
+      () {
+        final req = http.Request(
+          'POST',
+          Uri.parse('$baseUrl/api/v1/pro/jobs/$id/${_paths[action]}'),
+        )..headers['Accept'] = 'application/json';
+        if (action == JobAction.decline &&
+            (declineReason != null || declineComment != null)) {
+          req.headers['Content-Type'] = 'application/json';
+          req.body = jsonEncode({
+            'reason': declineReason,
+            'comment': declineComment,
+          });
+        }
+        return req;
+      },
     ) as Map<String, dynamic>;
     if (body['status'] == 'declined') return JobHandedBack(id);
     return _job(body);
