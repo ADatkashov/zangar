@@ -508,6 +508,40 @@ void main() {
     expect(api.calls, contains('reschedule:o1:2026-12-09T11:00:00+05:00'));
   });
 
+  testWidgets('estimate card opens the estimate detail and history header opens the chronology', (t) async {
+    final api = FakeApi([order(OrderStatus.assigned, sp: 'sp1')])
+      ..estimateData = [
+        OrderEstimate(
+          id: 'e1',
+          extra: false,
+          title: 'Замена розетки',
+          amountTenge: 5000,
+          status: EstimateStatus.proposed,
+          createdAt: DateTime(2026, 12, 8, 14, 32),
+          lines: const [
+            EstimateLine(id: 'l1', kind: 'service', title: 'Замена розетки', qty: 1, unit: 'шт', unitPriceTenge: 5000, lineTotalTenge: 5000, position: 0),
+          ],
+        ),
+      ];
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('estimate-e1')), 120);
+    await t.ensureVisible(find.byKey(const Key('estimate-e1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('estimate-e1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('estimate-detail-total')), findsOneWidget);
+    expect(find.text('Детали сметы'), findsOneWidget);
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('history-open')), 120);
+    await t.tap(find.byKey(const Key('history-open')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('history-order-card')), findsOneWidget);
+    expect(find.byKey(const Key('history-comments-row')), findsOneWidget);
+  });
+
   testWidgets('completed order shows the customer review and the report with the decision', (t) async {
     final api = FakeApi([order(OrderStatus.completed, sp: 'sp1')])
       ..feedbackData = OrderFeedback(

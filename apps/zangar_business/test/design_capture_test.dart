@@ -13,6 +13,8 @@ import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
+import 'package:zangar_business/ui/estimate_detail_screen.dart';
+import 'package:zangar_business/ui/order_history_screen.dart';
 import 'package:zangar_business/ui/service_categories_screen.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_business/ui/specialist_schedule_screen.dart';
@@ -338,6 +340,75 @@ void main() {
     );
     final sp = (await a.specialists()).first;
     await captureScreen(t, 'employee_reviews', EmployeeReviewsScreen(api: a, specialist: sp));
+  });
+
+  testWidgets('capture order history', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    a.eventData = [
+      OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: now.copyWith(hour: 14, minute: 20)),
+      OrderEvent(action: 'confirm', fromStatus: 'pending', toStatus: 'confirmed', actorRole: 'business', at: now.copyWith(hour: 14, minute: 32)),
+      OrderEvent(action: 'assign', fromStatus: 'confirmed', toStatus: 'assigned', actorRole: 'business', at: now.copyWith(hour: 14, minute: 36)),
+      OrderEvent(action: 'estimate_approved', fromStatus: 'in_progress', toStatus: 'in_progress', actorRole: 'consumer', at: now.copyWith(hour: 14, minute: 50)),
+      OrderEvent(action: 'complete', fromStatus: 'in_progress', toStatus: 'completed', actorRole: 'pro', at: now.copyWith(hour: 16, minute: 45)),
+      OrderEvent(action: 'completion_confirmed', fromStatus: 'completed', toStatus: 'completed', actorRole: 'consumer', at: now.copyWith(hour: 17, minute: 0)),
+    ];
+    a.photoList = [
+      OrderPhoto(id: 'p1', kind: 'before', sizeBytes: 2048),
+      OrderPhoto(id: 'p2', kind: 'after', sizeBytes: 4096),
+    ];
+    final done = Order(
+      id: 'o29',
+      status: OrderStatus.completed,
+      serviceTitle: 'Замена смесителя',
+      slot: now.copyWith(hour: 15),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 3,
+      serviceId: 's1',
+      specialistId: 'sp1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'order_history', OrderHistoryScreen(api: a, order: done));
+  });
+
+  testWidgets('capture estimate detail', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final created = DateTime.now().copyWith(hour: 14, minute: 32, second: 0, millisecond: 0, microsecond: 0);
+    final estimate = OrderEstimate(
+      id: 'e25',
+      extra: false,
+      title: 'Замена смесителя',
+      amountTenge: 18000,
+      status: EstimateStatus.proposed,
+      createdAt: created,
+      lines: [
+        EstimateLine(id: 'l1', kind: 'service', title: 'Замена смесителя', qty: 1, unit: 'шт', unitPriceTenge: 12000, lineTotalTenge: 12000, position: 0),
+        EstimateLine(id: 'l2', kind: 'material', title: 'Смеситель', qty: 1, unit: 'шт', unitPriceTenge: 6000, lineTotalTenge: 6000, position: 1),
+      ],
+    );
+    a.estimateData = [estimate];
+    final assigned = Order(
+      id: 'o25',
+      status: OrderStatus.assigned,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 2,
+      serviceId: 's1',
+      specialistId: 'sp1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'estimate_detail', EstimateDetailScreen(api: a, order: assigned, estimate: estimate));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

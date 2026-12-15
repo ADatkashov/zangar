@@ -380,6 +380,21 @@ class HttpOrdersApi implements OrdersApi {
             'withdrawn' => EstimateStatus.withdrawn,
             _ => EstimateStatus.proposed,
           },
+          lines: [
+            for (final l in (j['lines'] as List<dynamic>? ?? const []))
+              EstimateLine(
+                id: (l as Map<String, dynamic>)['id'] as String,
+                kind: (l['kind'] as String?) ?? 'service',
+                title: (l['title'] as String?) ?? '',
+                qty: ((l['qty'] as num?) ?? 1).toInt(),
+                unit: (l['unit'] as String?) ?? '',
+                unitPriceTenge: ((l['unitPriceTenge'] as num?) ?? 0).toInt(),
+                lineTotalTenge: ((l['lineTotalTenge'] as num?) ?? 0).toInt(),
+                position: ((l['position'] as num?) ?? 0).toInt(),
+              ),
+          ]..sort((a, b) => a.position.compareTo(b.position)),
+          createdAt: j['createdAt'] == null ? null : _wall(j['createdAt'] as String),
+          decidedAt: j['decidedAt'] == null ? null : _wall(j['decidedAt'] as String),
         ),
     ];
   }
