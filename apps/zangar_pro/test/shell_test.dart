@@ -205,6 +205,13 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-help')));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.byKey(const Key('support-body')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(find.byKey(const Key('support-body')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
       Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
       await t.pumpAndSettle();

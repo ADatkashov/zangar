@@ -1,5 +1,48 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+
+/// The four-petal mark from refs 02-10 in saturated violet (the header
+/// BizCloverMark is painted light for violet backgrounds).
+class _CloverMark extends StatelessWidget {
+  const _CloverMark({this.size = 46});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final petalW = size / 2 - 2;
+    final petalH = (size * 0.95 - 4) / 2;
+    Widget p(Color c, BorderRadius r) => Container(
+      width: petalW,
+      height: petalH,
+      decoration: BoxDecoration(color: c, borderRadius: r),
+    );
+
+    const big = Radius.circular(1000);
+    final r = Radius.circular(petalW * 0.35);
+    return SizedBox(
+      width: size,
+      height: size * 0.95,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              p(const Color(0xFF7025EF), BorderRadius.only(topLeft: big, topRight: r, bottomLeft: r)),
+              const SizedBox(width: 4),
+              p(const Color(0xFFA78BFA), BorderRadius.only(topRight: big, topLeft: r, bottomRight: r)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              p(const Color(0xFF7025EF), BorderRadius.only(bottomLeft: big, topLeft: r, bottomRight: r)),
+              const SizedBox(width: 4),
+              p(const Color(0xFF8B5CF6), BorderRadius.only(bottomRight: big, bottomLeft: r, topRight: r)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class OnboardingFrame extends StatelessWidget {
   const OnboardingFrame({
@@ -55,7 +98,16 @@ class OnboardingFrame extends StatelessWidget {
                   Center(
                     child: Column(
                       children: [
-                        const ZangarLogo(height: 26),
+                        // Refs 02-10: clover mark over the wordmark, pill under it.
+                        const _CloverMark(size: 46),
+                        const SizedBox(height: 6),
+                        Text(
+                          'ZANGAR',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1,
+                          ),
+                        ),
                         const SizedBox(height: 5),
                         DecoratedBox(
                           decoration: BoxDecoration(
@@ -64,8 +116,8 @@ class OnboardingFrame extends StatelessWidget {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 3,
+                              horizontal: 34,
+                              vertical: 4,
                             ),
                             child: Text(
                               'BUSINESS',
@@ -117,12 +169,16 @@ class OnboardingButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.secondary = false,
+    this.iconAtEnd = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool secondary;
+
+  /// Refs 02/04-06/10: the forward arrow follows the label.
+  final bool iconAtEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -159,11 +215,15 @@ class OnboardingButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
+              if (icon != null && !iconAtEnd) ...[
                 Icon(icon, size: 20),
                 const SizedBox(width: 8),
               ],
               Flexible(child: Text(label, textAlign: TextAlign.center)),
+              if (icon != null && iconAtEnd) ...[
+                const SizedBox(width: 8),
+                Icon(icon, size: 20),
+              ],
             ],
           ),
         ),
