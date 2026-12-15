@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.61.0
+  version: 1.62.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1450,6 +1450,53 @@ paths:
     get:
       operationId: viewDisputeThreadPhoto
       summary: Short-lived read URL of an uploaded dispute thread photo (consumer of the booking)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '404': {description: "booking_not_found | dispute_not_found | photo_not_found"}
+  /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages:
+    get:
+      operationId: listPartnerDisputeMessages
+      summary: The business dispute thread for one of the company's bookings (messages oldest first, with attached photo metadata)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ThreadMessageView'}}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+    post:
+      operationId: postPartnerDisputeMessage
+      summary: Adds a business message to an open dispute (client-generated id; a retry replays)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageInput'}}}}
+      responses:
+        '200': {description: Already existed, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadMessageView'}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+        '409': {description: "invalid_state (already decided | message id belongs to another thread)"}
+        '422': {description: "invalid_photos"}
+  /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos:
+    post:
+      operationId: reservePartnerDisputeThreadPhoto
+      summary: Reserve a thread photo for this dispute as the business (503 storage_not_configured without a provider)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestThreadPhoto'}}}}
+      responses:
+        '201': {description: reserved, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadPhotoUpload'}}}}
+        '404': {description: "booking_not_found | dispute_not_found"}
+        '409': {description: "invalid_state | photo_limit"}
+        '503': {description: "storage_not_configured"}
+  /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/confirm:
+    post:
+      operationId: confirmPartnerDisputeThreadPhoto
+      summary: Marks the photo uploaded once storage holds an image of the announced size and type (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: uploaded, content: {application/json: {schema: {$ref: '#/components/schemas/ThreadPhotoView'}}}}
+        '404': {description: "booking_not_found | dispute_not_found | photo_not_found"}
+        '409': {description: "not_uploaded"}
+  /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/view:
+    get:
+      operationId: viewPartnerDisputeThreadPhoto
+      summary: Short-lived read URL of an uploaded dispute thread photo (business of the booking)
       parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/DisputeId'}, {$ref: '#/components/parameters/PhotoId'}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
@@ -3752,7 +3799,7 @@ components:
       required: [id, authorRole, body, photos, createdAt]
       properties:
         id: {type: string, format: uuid}
-        authorRole: {type: string, enum: [consumer, control]}
+        authorRole: {type: string, enum: [consumer, control, pro, business]}
         body: {type: string}
         photos: {type: array, items: {$ref: '#/components/schemas/ThreadPhotoView'}}
         createdAt: {type: string, format: date-time}

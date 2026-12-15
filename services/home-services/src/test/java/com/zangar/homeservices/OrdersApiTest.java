@@ -546,6 +546,56 @@ class OrdersApiTest extends IntegrationBase {
                 .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isConflict());
     }
 
+    @Test void partnerDisputeThreadPostReadScopeAndPhotos() throws Exception {
+        JobFlow f = new JobFlow(mvc);
+        JobFlow.Job j = f.jobAtArrived(46);
+        f.finish(j);
+        String id = j.id().toString();
+        mvc.perform(post("/api/v1/booking-requests/" + id + "/disputes").with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json")
+                .content("{\"reason\":\"quality\",\"description\":\"После ремонта снова течёт\"}")).andExpect(status().isCreated());
+        String did = body(mvc.perform(get("/api/v1/booking-requests/" + id + "/disputes").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk()).andReturn()).get(0).get("id").asString();
+        String base = "/api/v1/partner/booking-requests/" + id + "/disputes/" + did;
+        // another company cannot read or post (tenant scope), and the consumer token has no partner access
+        String otherBiz = business();
+        mvc.perform(get(base + "/messages").with(BookingApiTest.as(otherBiz, "business"))).andExpect(status().isNotFound());
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(otherBiz, "business")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Чужой\"}")).andExpect(status().isNotFound());
+        mvc.perform(get(base + "/messages").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
+        // the owning business posts as `business`; a retry with the same client id replays without duplicating
+        String mid = UUID.randomUUID().toString();
+        String post = "{\"id\":\"" + mid + "\",\"body\":\"Компания на связи, мастер выедет на осмотр\"}";
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content(post))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.authorRole").value("business"))
+                .andExpect(jsonPath("$.body").value("Компания на связи, мастер выедет на осмотр"));
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content(post))
+                .andExpect(status().isOk());
+        mvc.perform(get(base + "/messages").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        // partner photo reserve/confirm/attach/view mirrors the consumer trio
+        String r = mvc.perform(post(base + "/photos").with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String pid = BookingApiTest.JSON.readTree(r).get("photo").get("id").asString();
+        mvc.perform(post(base + "/photos/" + pid + "/confirm").with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isConflict());
+        STORED.add("dispute-photos/" + did + "/" + pid);
+        mvc.perform(post(base + "/photos/" + pid + "/confirm").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("uploaded"));
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Фото узла после ремонта\",\"photoIds\":[\"" + pid + "\"]}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.photos.length()").value(1)).andExpect(jsonPath("$.photos[0].id").value(pid));
+        mvc.perform(get(base + "/photos/" + pid + "/view").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://storage.test/view/dispute-photos/" + did + "/" + pid));
+        mvc.perform(get("/api/v1/booking-requests/" + id + "/disputes/" + did + "/photos/" + pid + "/view").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk());
+        // deciding the dispute freezes partner posting and reserving
+        mvc.perform(post("/api/v1/control/disputes/" + did + "/resolve").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"outcome\":\"resolved\",\"resolution\":\"Мастер устранит по гарантии\"}")).andExpect(status().isOk());
+        mvc.perform(post(base + "/messages").with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Уже поздно\"}")).andExpect(status().isConflict());
+        mvc.perform(post(base + "/photos").with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":4096}")).andExpect(status().isConflict());
+    }
+
     @Test void pendingCardCarriesDecisionDeadlineAndAutoDeclinedAfterExpiry() throws Exception {
         String biz = business();
         UUID offer = offer(biz, "Дедлайн " + uid());
