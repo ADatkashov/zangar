@@ -94,6 +94,7 @@ void main() {
     expect(find.text('Неверный код. Проверьте SMS и попробуйте ещё раз.'), findsOneWidget);
     expect(find.byKey(const Key('code-field')), findsOneWidget);
 
+    await t.ensureVisible(find.byKey(const Key('change-phone')));
     await t.tap(find.byKey(const Key('change-phone')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
