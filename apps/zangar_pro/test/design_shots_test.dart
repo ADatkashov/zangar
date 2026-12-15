@@ -339,6 +339,31 @@ void main() {
       settle: (_) => toBanner('estimate-banner-e45'),
       logical: const Size(400, 800),
     );
+    Future<void> openFromJob(String triggerKey) async {
+      await t.pumpAndSettle();
+      for (var i = 0; i < 10; i++) {
+        if (find.byKey(Key(triggerKey)).evaluate().isNotEmpty) break;
+        await t.drag(find.byType(ListView).first, const Offset(0, -250));
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(find.byKey(Key(triggerKey)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(triggerKey)));
+      await t.pumpAndSettle();
+    }
+
+    await captureScreen(
+      t,
+      'pro35',
+      JobScreen(job: rich(JobStatus.arrived), api: tripApi()),
+      settle: (_) => openFromJob('job-problem-report'),
+    );
+    await captureScreen(
+      t,
+      'pro36',
+      JobScreen(job: rich(JobStatus.accepted), api: tripApi()),
+      settle: (_) => openFromJob('job-reschedule-request'),
+    );
     await captureScreen(t, 'pro38', EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458'));
   });
 
