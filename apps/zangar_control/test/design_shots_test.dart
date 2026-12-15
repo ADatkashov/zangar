@@ -56,6 +56,10 @@ void main() {
     await captureScreen(t, 'ctrl-disputes-light', _shell(), settle: _go('tab-disputes-support'));
   });
 
+  testWidgets('capture clients', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
+  });
+
   testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
     await captureScreen(
       t,

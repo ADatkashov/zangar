@@ -143,11 +143,11 @@ class BookingRepository {
     /** Customers who placed orders: profile name when set, order count and the latest order time. No phone, address or order content. */
     List<ControlClientView> controlClients() {
         return jdbc.sql("""
-                SELECT b.consumer_subject, up.display_name, count(*), max(b.created_at)
+                SELECT b.consumer_subject, up.display_name, count(*), max(b.created_at), min(b.created_at)
                 FROM booking_request b LEFT JOIN user_profile up ON up.subject = b.consumer_subject
                 GROUP BY b.consumer_subject, up.display_name ORDER BY max(b.created_at) DESC LIMIT 500""")
                 .query((rs, n) -> new ControlClientView(rs.getString(1), rs.getString(2), rs.getInt(3),
-                        iso(rs.getObject(4, OffsetDateTime.class)))).list();
+                        iso(rs.getObject(4, OffsetDateTime.class)), iso(rs.getObject(5, OffsetDateTime.class)))).list();
     }
 
     List<ServiceView> activeOffers(String city, UUID category) {
