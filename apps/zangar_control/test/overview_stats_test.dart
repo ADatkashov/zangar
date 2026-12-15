@@ -29,6 +29,14 @@ void main() {
     expect(ordersInPeriod(orders, 30, now).map((o) => o.id), ['a', 'b', 'c', 'd']);
   });
 
+  test('period counts split current vs previous equal windows', () {
+    // today (15.12) vs yesterday; week ending today vs the week before.
+    expect(periodCounts(orders, 1, 0, now), (current: 1, previous: 1));
+    expect(periodCounts(orders, 1, 1, now), (current: 1, previous: 0));
+    expect(periodCounts(orders, 7, 0, now), (current: 2, previous: 0));
+    expect(periodCounts(orders, 30, 0, now), (current: 4, previous: 0));
+  });
+
   test('status counts only present statuses', () {
     expect(statusCounts(orders), {'pending': 2, 'completed': 1, 'cancelled': 1});
     expect(statusCounts(const []), isEmpty);
