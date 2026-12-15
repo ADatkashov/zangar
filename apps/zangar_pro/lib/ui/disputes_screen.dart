@@ -119,15 +119,21 @@ class _DisputesScreenState extends State<DisputesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
-                      alignment: WrapAlignment.spaceBetween,
+                    // Ref 64: order number as the title, status pill top-right.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${s['orderNumberLabel']} №${d.orderNumber ?? ''} · ${d.serviceTitle}',
-                          style: t.titleMedium,
+                        Expanded(
+                          child: Text(
+                            d.orderNumber == null
+                                ? d.serviceTitle
+                                : '${s['orderNumberLabel']} №${d.orderNumber}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleMedium,
+                          ),
                         ),
+                        const SizedBox(width: ZSpace.sm),
                         ZStatusBadge(
                           kind: _badge(s, d.status).$1,
                           label: _badge(s, d.status).$2,
@@ -142,9 +148,25 @@ class _DisputesScreenState extends State<DisputesScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: ZSpace.xs),
-                    Text(
-                      '${_reasonLabel(s, d.reason)} · ${formatWhen(s.lang, d.createdAt)}',
-                      style: t.bodySmall?.copyWith(color: z.muted),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 16,
+                          color: z.muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          formatWhen(s.lang, d.createdAt),
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 20,
+                          color: z.muted,
+                        ),
+                      ],
                     ),
                   ],
                 ),

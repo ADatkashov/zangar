@@ -9,8 +9,19 @@ import 'strings.dart';
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.auth});
+  const SignInScreen({
+    super.key,
+    required this.auth,
+    this.requestPhoneCode,
+    this.verifyPhoneCode,
+  });
   final ProAuth auth;
+
+  /// Test seams for the design captures (the real session methods by default):
+  /// the OTP screen needs a server challenge, which a headless test cannot ask
+  /// the real Identity session for. Production passes null.
+  final RequestPhoneCode? requestPhoneCode;
+  final VerifyPhoneCode? verifyPhoneCode;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -18,8 +29,8 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   late final PhoneSignInController _phone = PhoneSignInController(
-    requestCode: widget.auth.session.requestPhoneCode,
-    verifyCode: widget.auth.session.verifyPhoneCode,
+    requestCode: widget.requestPhoneCode ?? widget.auth.session.requestPhoneCode,
+    verifyCode: widget.verifyPhoneCode ?? widget.auth.session.verifyPhoneCode,
     onSignedIn: widget.auth.completeNative,
     onBrowserFallback: widget.auth.signIn,
   );
