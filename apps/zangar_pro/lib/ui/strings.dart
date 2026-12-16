@@ -166,6 +166,7 @@ class Strings {
       'ntfEmptyBody': 'Здесь будут важные обновления по вашим заказам и работе',
       'legendMine': 'Мои заказы',
       'legendPlanned': 'Запланированы',
+      'legendUnavailable': 'Недоступен',
       'openDetails': 'Открыть детали',
       'unavailTitle': 'Вы недоступны',
       'unavailCardTitle': 'Недоступен для новых заказов',
@@ -721,6 +722,7 @@ class Strings {
       'ntfEmptyBody': 'Мұнда тапсырыстарыңыз бен жұмысыңыз туралы маңызды жаңартулар болады',
       'legendMine': 'Менің тапсырыстарым',
       'legendPlanned': 'Жоспарланған',
+      'legendUnavailable': 'Қолжетімді емес',
       'openDetails': 'Мәліметтерді ашу',
       'unavailTitle': 'Сіз қолжетімсізсіз',
       'unavailCardTitle': 'Жаңа тапсырыстарға қолжетімсіз',
@@ -1275,6 +1277,7 @@ class Strings {
       'ntfEmptyBody': 'Important updates about your orders and work will appear here',
       'legendMine': 'My jobs',
       'legendPlanned': 'Planned',
+      'legendUnavailable': 'Unavailable',
       'openDetails': 'Open details',
       'unavailTitle': 'You are unavailable',
       'unavailCardTitle': 'Unavailable for new jobs',
@@ -1813,12 +1816,27 @@ String weekdayShort(String lang, int weekday) => (lang == 'kk'
     ? weekdaysEn
     : weekdaysRu)[weekday - 1];
 
-/// Month + year header for the schedule month grid (e.g. "Дек 2026").
+const monthsRuNom = [
+  'Январь',
+  'Февраль',
+  'Март',
+  'Апрель',
+  'Май',
+  'Июнь',
+  'Июль',
+  'Август',
+  'Сентябрь',
+  'Октябрь',
+  'Ноябрь',
+  'Декабрь',
+];
+
+/// Month + year header for the schedule month grid (ref 56: «Декабрь 2026»).
 String monthLabel(String lang, DateTime t) {
   final m = (lang == 'kk'
-      ? monthsKk
+      ? monthsKkLong
       : lang == 'en'
-      ? monthsEn
-      : monthsRu)[t.month - 1];
+      ? monthsEnLong
+      : monthsRuNom)[t.month - 1];
   return '${m[0].toUpperCase()}${m.substring(1)} ${t.year}';
 }
