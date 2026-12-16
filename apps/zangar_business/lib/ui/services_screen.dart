@@ -452,6 +452,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
         onTap: _busy ? null : () => _openDetails(offer),
         child: Ink(
           decoration: BoxDecoration(
+            color: ZangarColors.of(context).card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: colors.outline.withValues(alpha: .6)),
             boxShadow: const [
@@ -705,13 +706,13 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
             s['svcPublishedSuccessTitle'],
             key: const Key('svc-published-title'),
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: ZSpace.sm),
           Text(
             s['svcPublishedNamed'].replaceAll('{title}', offer.title),
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+            style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 17),
           ),
           const SizedBox(height: ZSpace.lg),
           ZCard(

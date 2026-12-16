@@ -503,6 +503,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
         onTap: _working ? null : () => _open(order),
         child: Ink(
           decoration: BoxDecoration(
+            color: ZangarColors.of(context).card,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: colors.outline.withValues(alpha: .5)),
             boxShadow: const [
