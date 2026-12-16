@@ -69,6 +69,21 @@ void main() {
     expect(events, ['request +77011234567', 'verify 123456', 'signedIn']);
   });
 
+  testWidgets('code cells follow the server challenge length and fill as typed', (tester) async {
+    final c = make();
+    await tester.pumpWidget(host(c));
+    await tester.enterText(find.byKey(const Key('phone-field')), '+77011234567');
+    await tester.tap(find.byKey(const Key('phone-submit')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      expect(find.byKey(Key('code-cell-$i')), findsOneWidget);
+    }
+    await tester.enterText(find.byKey(const Key('code-field')), '42');
+    await tester.pump();
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+  });
+
   testWidgets('a wrong code shows the server error and keeps the screen', (tester) async {
     final c = make();
     await tester.pumpWidget(host(c));
