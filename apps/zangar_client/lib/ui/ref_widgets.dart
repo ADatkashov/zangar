@@ -72,13 +72,13 @@ class RefRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 40),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(children: [
             Icon(icon, size: 20, color: tone),
             const SizedBox(width: 12),
             Expanded(child: Text(label, style: refText(context, size: 13, weight: FontWeight.w600, color: danger ? tone : null))),
             if (value != null) ...[
-              Flexible(child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: refText(context, size: 12, weight: FontWeight.w500, color: c.hint))),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: Text(value!, maxLines: 1, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: refText(context, size: 12, weight: FontWeight.w500, color: c.hint))),
               const SizedBox(width: 6),
             ],
             if (chevron) Icon(Icons.chevron_right_rounded, size: 20, color: c.ink),

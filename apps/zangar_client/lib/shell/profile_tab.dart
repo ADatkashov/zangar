@@ -307,12 +307,12 @@ class _QuickTile extends StatelessWidget {
     return RefCard(
       onTap: onTap,
       radius: 16,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
+        constraints: const BoxConstraints(minHeight: 62),
         child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 22, color: c.accent),
-          const SizedBox(height: 6),
+          Icon(icon, size: 24, color: c.accent),
+          const SizedBox(height: 8),
           Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: refText(context, size: 11.5, weight: FontWeight.w600, height: 1.15)),
         ]),
       ),

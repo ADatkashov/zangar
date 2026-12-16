@@ -2,6 +2,7 @@
 const favoritesStrings = <String, Map<String, String>>{
   'ru': {
     'favTitle': 'Избранное',
+    'favServices': 'Услуги ({n})',
     'favEmpty': 'Пока нет избранных услуг',
     'favEmptySub': 'Нажмите на сердечко у услуги, и она появится здесь.',
     'favLoadFailed': 'Не удалось загрузить избранное. Проверьте соединение и повторите.',
@@ -10,6 +11,7 @@ const favoritesStrings = <String, Map<String, String>>{
   },
   'kk': {
     'favTitle': 'Таңдаулылар',
+    'favServices': 'Қызметтер ({n})',
     'favEmpty': 'Әзірге таңдаулы қызметтер жоқ',
     'favEmptySub': 'Қызметтегі жүрекшесін басыңыз, сонда ол осында пайда болады.',
     'favLoadFailed': 'Таңдаулылар жүктелмеді. Байланысты тексеріп, қайталап көріңіз.',
@@ -18,6 +20,7 @@ const favoritesStrings = <String, Map<String, String>>{
   },
   'en': {
     'favTitle': 'Favorites',
+    'favServices': 'Services ({n})',
     'favEmpty': 'No favorite services yet',
     'favEmptySub': 'Tap the heart on a service and it will appear here.',
     'favLoadFailed': 'Could not load favorites. Check your connection and try again.',
