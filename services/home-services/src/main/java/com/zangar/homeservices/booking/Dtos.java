@@ -236,7 +236,8 @@ public final class Dtos {
     public record ProJobView(UUID id, String status, String serviceTitle, String slot, String street, String apartment,
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
                              int problemPhotoCount, Double latitude, Double longitude, String cancelReasonCategory,
-                             String customerName, String slotEnd, String startedAt) {}
+                             String customerName, String slotEnd, String startedAt, String acceptedAt, String enRouteAt,
+                             String arrivedAt) {}
 
     /**
      * A platform-mediated call session (B2). {@code mode} is the provider's honesty label: {@code mock} on

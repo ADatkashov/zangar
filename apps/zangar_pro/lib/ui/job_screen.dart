@@ -1017,7 +1017,18 @@ class _JobScreenState extends State<JobScreen> {
           ],
           if (_job.status != JobStatus.assigned &&
               _job.status != JobStatus.cancelled) ...[
-            _JobProgress(status: _job.status, strings: s),
+            _JobProgress(
+              status: _job.status,
+              strings: s,
+              stepTimes: {
+                if (_job.acceptedAt != null)
+                  JobStatus.accepted: _job.acceptedAt!,
+                if (_job.enRouteAt != null) JobStatus.enRoute: _job.enRouteAt!,
+                if (_job.arrivedAt != null) JobStatus.arrived: _job.arrivedAt!,
+                if (_job.startedAt != null)
+                  JobStatus.inProgress: _job.startedAt!,
+              },
+            ),
             const SizedBox(height: ZSpace.sm),
           ],
           if (_job.status == JobStatus.enRoute) ...[
@@ -1858,10 +1869,18 @@ class _JobFact extends StatelessWidget {
 
 /// Horizontal five-step progress of refs 29/33 (Принят → В пути → На месте → В работе → Завершён).
 class _JobProgress extends StatelessWidget {
-  const _JobProgress({required this.status, required this.strings});
+  const _JobProgress({
+    required this.status,
+    required this.strings,
+    this.stepTimes = const {},
+  });
 
   final JobStatus status;
   final Strings strings;
+
+  /// When each step happened (refs 29/31/33 show the time under completed
+  /// steps); empty on older servers without the timestamps.
+  final Map<JobStatus, DateTime> stepTimes;
 
   @override
   Widget build(BuildContext context) {
@@ -1969,6 +1988,19 @@ class _JobProgress extends StatelessWidget {
                             : FontWeight.w500,
                       ),
                     ),
+                    if (stepTimes[steps[i]] != null)
+                      Text(
+                        steps[i] == JobStatus.inProgress
+                            ? '${strings['stepFrom']} ${hhmm(stepTimes[steps[i]]!)}'
+                            : hhmm(stepTimes[steps[i]]!),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: z.muted,
+                          height: 1.2,
+                        ),
+                      ),
                   ],
                 ),
               ),

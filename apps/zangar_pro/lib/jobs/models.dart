@@ -22,6 +22,9 @@ class Job {
     required this.slot,
     this.slotEnd,
     this.startedAt,
+    this.acceptedAt,
+    this.enRouteAt,
+    this.arrivedAt,
     required this.street,
     required this.apartment,
     this.note,
@@ -47,6 +50,12 @@ class Job {
   /// When the work started (latest in_progress booking event, API 1.70.0);
   /// null before start / on older servers. Drives the ref-33 elapsed chip.
   final DateTime? startedAt;
+
+  /// Step timestamps from the booking events (API 1.71.0), shown under the
+  /// progress stepper (ref 33); null before the step / on older servers.
+  final DateTime? acceptedAt;
+  final DateTime? enRouteAt;
+  final DateTime? arrivedAt;
   final String street;
   final String apartment;
   final String? note;
