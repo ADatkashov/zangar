@@ -123,6 +123,14 @@ void main() {
     await captureScreen(t, 'ctrl-analytics-light', _shell(), settle: _go('tab-analytics'));
   });
 
+  testWidgets('capture analytics clients', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-analytics-clients-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-analytics')(t);
+      await t.tap(find.byKey(const Key('ana-tab-clients')));
+      await t.pumpAndSettle();
+    });
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });

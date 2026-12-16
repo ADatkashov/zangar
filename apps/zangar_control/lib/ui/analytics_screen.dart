@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
+import '../partners/partners_api.dart';
 import '../shell/overview_stats.dart';
 import 'access_denied_screen.dart';
 import 'orders_screen.dart' show orderStatusKind, orderStatusLabel;
@@ -17,9 +18,10 @@ import 'strings.dart';
 /// stated on screen. Slots 090-096 (clients/business/specialists/services/
 /// retention/reports breakdowns) stay blocked in the matrix.
 class AnalyticsScreen extends StatefulWidget {
-  const AnalyticsScreen({super.key, required this.api, this.catalog, this.onGoHome, this.onGoSettings});
+  const AnalyticsScreen({super.key, required this.api, this.catalog, this.partners, this.onGoHome, this.onGoSettings});
   final ControlOrdersApi api;
   final CatalogApi? catalog;
+  final PartnersApi? partners;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -30,6 +32,12 @@ class AnalyticsScreen extends StatefulWidget {
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
   List<ControlOrder>? _orders;
   List<ControlPayment> _payments = const [];
+  List<ClientRow> _clients = const [];
+  List<Partner> _partners = const [];
+  List<GlobalSpecialist> _specialists = const [];
+  List<CatalogService> _services = const [];
+  List<ControlPayout> _payouts = const [];
+  int _tab = 0; // 0 overview, 1 clients, 2 business, 3 specialists, 4 services, 5 finance
   Map<String, String> _categoryNames = const {};
   Map<String, String> _cityNames = const {};
   Object? _error;
@@ -73,12 +81,53 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           cities = const {};
         }
       }
+      var clients = const <ClientRow>[];
+      var partners = const <Partner>[];
+      var specialists = const <GlobalSpecialist>[];
+      var services = const <CatalogService>[];
+      var payouts = const <ControlPayout>[];
+      try {
+        payouts = await widget.api.payouts();
+      } catch (_) {
+        payouts = const [];
+      }
+      final cat = widget.catalog;
+      if (cat != null) {
+        try {
+          clients = await cat.clients();
+        } catch (_) {
+          clients = const [];
+        }
+        try {
+          services = await cat.services();
+        } catch (_) {
+          services = const [];
+        }
+      }
+      final pApi = widget.partners;
+      if (pApi != null) {
+        try {
+          partners = await pApi.partners();
+        } catch (_) {
+          partners = const [];
+        }
+        try {
+          specialists = await pApi.controlSpecialists();
+        } catch (_) {
+          specialists = const [];
+        }
+      }
       if (!mounted) return;
       setState(() {
         _orders = orders;
         _payments = payments;
         _categoryNames = categories;
         _cityNames = cities;
+        _clients = clients;
+        _partners = partners;
+        _specialists = specialists;
+        _services = services;
+        _payouts = payouts;
         _loading = false;
       });
     } catch (e) {
@@ -133,6 +182,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ],
             ),
           ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _topTab('ana-tab-overview', s['anaTabOverview'], _tab == 0, () => setState(() => _tab = 0)),
+                _topTab('ana-tab-clients', s['anaTabClients'], _tab == 1, () => setState(() => _tab = 1)),
+                _topTab('ana-tab-business', s['anaTabBusiness'], _tab == 2, () => setState(() => _tab = 2)),
+                _topTab('ana-tab-specialists', s['anaTabSpecialists'], _tab == 3, () => setState(() => _tab = 3)),
+                _topTab('ana-tab-services', s['anaTabServices'], _tab == 4, () => setState(() => _tab = 4)),
+                _topTab('ana-tab-finance', s['anaTabFinance'], _tab == 5, () => setState(() => _tab = 5)),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
           Expanded(
             child: _loading && orders == null
                 ? ListView(
@@ -144,10 +209,251 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   )
                 : (_error != null && orders == null)
                 ? _errorBody(s)
-                : _body(s, orders ?? const []),
+                : _tab == 0
+                ? _body(s, orders ?? const [])
+                : _tabBody(s, orders ?? const []),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _topTab(String key, String label, bool selected, VoidCallback onTap) {
+    final t = Theme.of(context).textTheme;
+    const violet = Color(0xFF7939E4);
+    return InkWell(
+      key: Key(key),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: selected ? violet : Colors.transparent, width: 2)),
+        ),
+        child: Text(
+          label,
+          style: t.titleSmall?.copyWith(
+            color: selected ? violet : ZangarColors.of(context).muted,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<MapEntry<String, int>> _top(Map<String, int> m, int n) {
+    final entries = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return entries.take(n).toList();
+  }
+
+  Widget _groupCard(Strings s, String key, String title, List<MapEntry<String, int>> rows, String Function(String) label, int total) {
+    final t = Theme.of(context).textTheme;
+    final maxCount = rows.isEmpty ? 0 : rows.first.value;
+    return ZCard(
+      key: Key(key),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: t.titleMedium),
+          const SizedBox(height: ZSpace.md),
+          if (rows.isEmpty)
+            Text(s['dashNoOrders'], style: t.bodyMedium)
+          else
+            for (final e in rows) _barRow(label(e.key), e.value, maxCount, total),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabBody(Strings s, List<ControlOrder> orders) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return ListView(
+      key: Key('ana-tab-scroll-$_tab'),
+      padding: EdgeInsets.zero,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(ZSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              switch (_tab) {
+                1 => _clientsTab(s),
+                2 => _businessTab(s, orders),
+                3 => _specialistsTab(s),
+                4 => _servicesTab(s),
+                _ => _financeTab(s),
+              },
+              const SizedBox(height: ZSpace.md),
+              Text(s['anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kpiRow(List<Widget> kpis) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: kpis),
+    );
+  }
+
+  Widget _clientsTab(Strings s) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final clients = [..._clients]..sort((a, b) => b.orders.compareTo(a.orders));
+    final repeat = clients.isEmpty ? 0 : (clients.where((c) => c.orders > 1).length * 100 / clients.length).round();
+    final totalOrders = clients.fold<int>(0, (a, c) => a + c.orders);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _kpiRow([
+          _kpi('kpi-ana-clients', s['anaClientsCount'], '${clients.length}', Icons.people_outline, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-client-orders', s['anaOrders'], '$totalOrders', Icons.receipt_long_outlined, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-repeat', s['anaRepeatShare'], '$repeat%', Icons.replay_outlined, const Color(0xFF2FA46E)),
+        ]),
+        const SizedBox(height: ZSpace.md),
+        ZCard(
+          key: const Key('ana-top-clients'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s['anaTopClients'], style: t.titleMedium),
+              const SizedBox(height: ZSpace.md),
+              if (clients.isEmpty)
+                Text(s['dashNoOrders'], style: t.bodyMedium)
+              else
+                for (final c in clients.take(10))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            c.displayName?.trim().isNotEmpty == true ? c.displayName! : s['clientNoName'],
+                            style: t.bodyMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (c.lastOrderAt != null)
+                          Flexible(child: Text(formatWhen(s.lang, c.lastOrderAt!), style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        const SizedBox(width: ZSpace.sm),
+                        Flexible(child: Text('${c.orders}', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w800), textAlign: TextAlign.end)),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _businessTab(Strings s, List<ControlOrder> orders) {
+    final partners = _partners;
+    final now = DateTime.now();
+    final withServices = partners.where((p) => p.servicesCount > 0).length;
+    final fresh = partners.where((p) => p.createdAt != null && !p.createdAt!.isBefore(now.subtract(const Duration(days: 7)))).length;
+    final byCity = <String, int>{};
+    for (final p in partners) {
+      final slug = (p.city ?? '').isEmpty ? '—' : p.city!;
+      byCity[slug] = (byCity[slug] ?? 0) + 1;
+    }
+    final byPartner = <String, int>{};
+    for (final o in orders) {
+      byPartner[o.partnerName] = (byPartner[o.partnerName] ?? 0) + 1;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _kpiRow([
+          _kpi('kpi-ana-companies', s['anaCompanies'], '${partners.length}', Icons.business_outlined, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-with-services', s['anaWithServices'], '$withServices', Icons.handyman_outlined, const Color(0xFF2FA46E)),
+          _kpi('kpi-ana-new7', s['anaNew7'], '$fresh', Icons.auto_awesome_outlined, const Color(0xFF7939E4)),
+        ]),
+        const SizedBox(height: ZSpace.md),
+        _groupCard(s, 'ana-by-city-partners', s['anaByCityPartners'], _top(byCity, 8), (slug) => _cityNames[slug] ?? slug, partners.length),
+        const SizedBox(height: ZSpace.md),
+        _groupCard(s, 'ana-top-partners-tab', s['anaTopPartners'], _top(byPartner, 8), (name) => name, orders.length),
+      ],
+    );
+  }
+
+  Widget _specialistsTab(Strings s) {
+    final all = _specialists;
+    final linked = all.where((g) => g.linked).length;
+    final verified = all.where((g) => g.verified).length;
+    final byCompany = <String, int>{};
+    for (final g in all) {
+      byCompany[g.partnerName] = (byCompany[g.partnerName] ?? 0) + 1;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _kpiRow([
+          _kpi('kpi-ana-spec-total', s['anaSpecTotal'], '${all.length}', Icons.badge_outlined, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-spec-linked', s['anaSpecLinked'], '$linked', Icons.link, const Color(0xFF2FA46E)),
+          _kpi('kpi-ana-spec-verified', s['anaSpecVerified'], '$verified', Icons.fact_check_outlined, const Color(0xFFF59E0B)),
+        ]),
+        const SizedBox(height: ZSpace.md),
+        _groupCard(s, 'ana-by-company', s['anaByCompany'], _top(byCompany, 8), (name) => name, all.length),
+      ],
+    );
+  }
+
+  Widget _servicesTab(Strings s) {
+    final services = _services;
+    final active = services.where((c) => c.active).length;
+    final featured = services.where((c) => c.featured).length;
+    final catIds = services.map((c) => c.categoryId).whereType<String>().toSet();
+    final byCategory = <String, int>{};
+    final byCity = <String, int>{};
+    for (final c in services) {
+      if (!c.active) continue;
+      final cat = c.categoryId == null ? '—' : (_categoryNames[c.categoryId] ?? c.categoryId!);
+      byCategory[cat] = (byCategory[cat] ?? 0) + 1;
+      byCity[c.city] = (byCity[c.city] ?? 0) + 1;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _kpiRow([
+          _kpi('kpi-ana-svc-active', s['anaActiveServices'], '$active', Icons.handyman_outlined, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-svc-featured', s['anaFeatured'], '$featured', Icons.star_outline, const Color(0xFFF59E0B)),
+          _kpi('kpi-ana-svc-cats', s['anaCategoriesCount'], '${catIds.length}', Icons.category_outlined, const Color(0xFF2FA46E)),
+        ]),
+        const SizedBox(height: ZSpace.md),
+        _groupCard(s, 'ana-svc-by-category', s['anaByCategories'], _top(byCategory, 8), (name) => name, active),
+        const SizedBox(height: ZSpace.md),
+        _groupCard(s, 'ana-svc-by-city', s['anaByCities'], _top(byCity, 8), (slug) => _cityNames[slug] ?? slug, active),
+      ],
+    );
+  }
+
+  Widget _financeTab(Strings s) {
+    final succeeded = [for (final p in _payments) if (p.status == 'succeeded') p];
+    final paidOk = succeeded.fold<int>(0, (a, p) => a + p.amountTenge);
+    final commission = succeeded.fold<int>(0, (a, p) => a + p.commissionTenge);
+    final refunded = _payments.fold<int>(0, (a, p) => a + p.refundedTenge);
+    final net = _payouts.fold<int>(0, (a, p) => a + p.netTenge);
+    final byStatus = <String, int>{};
+    for (final p in _payments) {
+      byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _kpiRow([
+          _kpi('kpi-ana-fin-paid', s['anaPaymentsOk'], _money(paidOk), Icons.payments_outlined, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-fin-commission', s['anaFinCommission'], _money(commission), Icons.percent_outlined, const Color(0xFF7939E4)),
+          _kpi('kpi-ana-fin-refunded', s['anaFinRefunded'], _money(refunded), Icons.money_off_outlined, const Color(0xFFF59E0B)),
+          _kpi('kpi-ana-fin-net', s['anaFinPayoutsNet'], _money(net), Icons.account_balance_wallet_outlined, const Color(0xFF2FA46E)),
+        ]),
+        const SizedBox(height: ZSpace.md),
+        _groupCard(s, 'ana-by-pay-status', s['anaByPayStatus'], _top(byStatus, 8), (status) => paymentStatusLabel(s, status), _payments.length),
+      ],
     );
   }
 

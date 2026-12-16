@@ -364,6 +364,7 @@ class _ControlShellState extends State<ControlShell> {
             key: const Key('section-analytics'),
             api: widget.orders!,
             catalog: widget.catalog,
+            partners: widget.partners,
             onGoHome: () => _select(_Section.overview),
             onGoSettings: () => _select(_Section.settings),
           )
