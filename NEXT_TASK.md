@@ -1,5 +1,11 @@
 # Next task
 
+## Client visual audit round 3 — refs 08 and 22 polish (2026-12-16)
+
+- Profile (08): menu values («Русский», «Системная») now right-aligned next to the chevron (shared `RefRow`, also used by settings), tighter row height, taller quick tiles. Favorites (22): a real «Услуги (N)» tab chip with the true count.
+- Honest absences kept (no contract/data, nothing faked): wallet «Кошелёк ZANGAR / Пополнить», ZANGAR Plus banner, «Промокоды» tile, «Отзывы и оценки» row, phone/photo/verified badge in the identity row, Masters/Discounts tabs.
+- Evidence: `design/verification/client/ref08-after.png`, `ref22-after.png` (2 rounds); analyze clean; full client suite green. Statuses unchanged (no device frames).
+
 ## Client visual audit round 2 — refs 45, 48, 49 (2026-12-16)
 
 - Logout confirmation (45) rebuilt as the mock's white rounded card (red exit tile, gradient «Выйти», lavender cancel; keys preserved). Empty orders (48): larger medallion + search icon on «Выбрать услугу». Home failure (49): transport errors (not API status / not the unprovisioned seam) render the full-width offline state «Нет подключения к интернету» with «Повторить».

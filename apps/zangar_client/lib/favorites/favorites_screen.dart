@@ -94,15 +94,25 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                   onRefresh: () => ctl.load(s.lang, silent: true),
                                   child: ListView.separated(
                                     physics: const AlwaysScrollableScrollPhysics(),
-                                    padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), u(40)),
-                                    itemCount: ctl.items.length,
+                                    padding: EdgeInsets.fromLTRB(u(40), u(8), u(40), u(40)),
+                                    itemCount: ctl.items.length + 1,
                                     separatorBuilder: (_, _) => SizedBox(height: u(18)),
-                                    itemBuilder: (context, i) => _FavoriteCard(
-                                      key: Key('favorite-${ctl.items[i].id}'),
-                                      item: ctl.items[i],
-                                      onTap: () => openServiceDetails(context, ctl.items[i].id),
-                                      onRemove: () => ctl.remove(ctl.items[i].id),
-                                    ),
+                                    itemBuilder: (context, i) {
+                                      // Ref 22 tab row: only the real «Услуги» tab with its true count (Masters/Discounts have no data).
+                                      if (i == 0) {
+                                        return Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Container(
+                                            key: const Key('favorites-tab-services'),
+                                            padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(18)),
+                                            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF4A22E0), Color(0xFF6B3DFF)]), borderRadius: BorderRadius.circular(u(60))),
+                                            child: Text(s['favServices'].replaceAll('{n}', '${ctl.items.length}'), style: zHomeText(size: u(30), weight: FontWeight.w800, color: Colors.white)),
+                                          ),
+                                        );
+                                      }
+                                      final item = ctl.items[i - 1];
+                                      return _FavoriteCard(key: Key('favorite-${item.id}'), item: item, onTap: () => openServiceDetails(context, item.id), onRemove: () => ctl.remove(item.id));
+                                    },
                                   ),
                                 ),
                 ),
