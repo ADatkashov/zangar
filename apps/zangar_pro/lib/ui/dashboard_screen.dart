@@ -9,7 +9,7 @@ import 'availability_card.dart';
 import 'availability_screen.dart';
 import 'job_screen.dart';
 import 'restricted_state.dart';
-import 'job_card.dart' show hhmm, relativeDay;
+import 'job_card.dart' show relativeDay;
 import 'jobs_screen.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
@@ -990,7 +990,7 @@ class _NextJobCard extends StatelessWidget {
                       fact(Icons.location_on_outlined, job.address),
                       fact(
                         Icons.schedule_outlined,
-                        formatWhen(s.lang, job.slot),
+                        formatSlotRange(s.lang, job.slot, job.slotEnd),
                       ),
                     ],
                   ),
@@ -1173,7 +1173,7 @@ class _AssignedCard extends StatelessWidget {
           Divider(height: 1, color: z.outline),
           fact(Icons.location_on_outlined, job.address, chevron: true),
           fact(Icons.calendar_today_outlined, relativeDay(s, job.slot)),
-          fact(Icons.schedule_outlined, hhmm(job.slot)),
+          fact(Icons.schedule_outlined, formatTimeRange(job.slot, job.slotEnd)),
           const SizedBox(height: 14),
           SizedBox(
             height: 48,

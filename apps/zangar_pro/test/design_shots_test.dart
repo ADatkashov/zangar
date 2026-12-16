@@ -133,12 +133,12 @@ void main() {
   testWidgets('capture pro 10 home', skip: !shotsEnabled, (t) async {
     final now = DateTime.now();
     final api = ui.FakeApi([
-      ui.job(JobStatus.assigned, id: 'a', slot: DateTime(now.year, now.month, now.day, 14), title: 'Ремонт смесителя', orderNumber: 'Z-10458', customerName: 'Айнур М.'),
-      ui.job(JobStatus.assigned, id: 'b', slot: DateTime(now.year, now.month, now.day, 15), orderNumber: 'Z-10459', customerName: 'Ерлан К.'),
-      ui.job(JobStatus.assigned, id: 'c', slot: DateTime(now.year, now.month, now.day, 17), orderNumber: 'Z-10460', customerName: 'Динара С.'),
-      ui.job(JobStatus.inProgress, id: 'd', slot: DateTime(now.year, now.month, now.day, 16), orderNumber: 'Z-10457', customerName: 'Айгерім Н.'),
-      ui.job(JobStatus.completed, id: 'e', slot: DateTime(now.year, now.month, now.day, 8), orderNumber: 'Z-10451', customerName: 'Сергей И.'),
-      ui.job(JobStatus.completed, id: 'f', slot: DateTime(now.year, now.month, now.day, 7), orderNumber: 'Z-10449', customerName: 'Алия А.'),
+      ui.job(JobStatus.assigned, id: 'a', slot: DateTime(now.year, now.month, now.day, 14), slotEnd: DateTime(now.year, now.month, now.day, 16), title: 'Ремонт смесителя', orderNumber: 'Z-10458', customerName: 'Айнур М.'),
+      ui.job(JobStatus.assigned, id: 'b', slot: DateTime(now.year, now.month, now.day, 15), slotEnd: DateTime(now.year, now.month, now.day, 17), orderNumber: 'Z-10459', customerName: 'Ерлан К.'),
+      ui.job(JobStatus.assigned, id: 'c', slot: DateTime(now.year, now.month, now.day, 17), slotEnd: DateTime(now.year, now.month, now.day, 19), orderNumber: 'Z-10460', customerName: 'Динара С.'),
+      ui.job(JobStatus.inProgress, id: 'd', slot: DateTime(now.year, now.month, now.day, 16), slotEnd: DateTime(now.year, now.month, now.day, 18), orderNumber: 'Z-10457', customerName: 'Айгерім Н.'),
+      ui.job(JobStatus.completed, id: 'e', slot: DateTime(now.year, now.month, now.day, 8), slotEnd: DateTime(now.year, now.month, now.day, 10), orderNumber: 'Z-10451', customerName: 'Сергей И.'),
+      ui.job(JobStatus.completed, id: 'f', slot: DateTime(now.year, now.month, now.day, 7), slotEnd: DateTime(now.year, now.month, now.day, 9), orderNumber: 'Z-10449', customerName: 'Алия А.'),
     ]);
     await captureScreen(t, 'pro10', shell(api));
     await captureScreen(t, 'pro10_dark', shell(api), mode: ThemeMode.dark);
@@ -150,7 +150,7 @@ void main() {
     DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
     return ui.FakeApi([
       ui.job(JobStatus.assigned, id: 'a', slot: at(14), title: 'Ремонт смесителя', orderNumber: 'Z-10458', customerName: 'Айнур М.'),
-      ui.job(JobStatus.inProgress, id: 'b', slot: at(10), title: 'Ремонт стиральной машины', orderNumber: 'Z-10453', customerName: 'Алия А.'),
+      ui.job(JobStatus.inProgress, id: 'b', slot: at(10), slotEnd: at(12), title: 'Ремонт стиральной машины', orderNumber: 'Z-10453', customerName: 'Алия А.'),
       ui.job(JobStatus.enRoute, id: 'c', slot: at(16), title: 'Прочистка канализации', orderNumber: 'Z-10447', customerName: 'Ерлан К.'),
       ui.job(JobStatus.completed, id: 'd', slot: at(8), title: 'Замена розетки', orderNumber: 'Z-10432', customerName: 'Динара Н.'),
     ]);
@@ -251,11 +251,11 @@ void main() {
     DateTime at(int h, int m, [int d = 0]) => DateTime(now.year, now.month, now.day + d, h, m);
     ui.FakeApi data() {
       final api = ui.FakeApi([
-        ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), title: 'Ремонт смесителя', orderNumber: 'Z-100147'),
-        ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), title: 'Установка розетки', orderNumber: 'Z-100148'),
-        ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), title: 'Ремонт унитаза', orderNumber: 'Z-100149'),
-        ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления', orderNumber: 'Z-100150'),
-        ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана', orderNumber: 'Z-100140'),
+        ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), slotEnd: at(10, 30), title: 'Ремонт смесителя', orderNumber: 'Z-100147'),
+        ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), slotEnd: at(15, 0), title: 'Установка розетки', orderNumber: 'Z-100148'),
+        ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), slotEnd: at(18, 0), title: 'Ремонт унитаза', orderNumber: 'Z-100149'),
+        ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), slotEnd: at(12, 0, 2), title: 'Проверка отопления', orderNumber: 'Z-100150'),
+        ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), slotEnd: at(11, 0, -3), title: 'Замена крана', orderNumber: 'Z-100140'),
       ]);
       api.scheduleData.addAll([
         for (var d = 1; d <= 5; d++)
@@ -312,6 +312,7 @@ void main() {
       status: st,
       serviceTitle: 'Установка смесителя',
       slot: DateTime(2026, 12, 14, 14),
+      slotEnd: DateTime(2026, 12, 14, 16),
       street: 'Алматы, ул. Абая, 150',
       apartment: 'кв. 45',
       note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
@@ -520,6 +521,7 @@ void main() {
       status: JobStatus.accepted,
       serviceTitle: 'Установка смесителя',
       slot: DateTime(2026, 12, 14, 14),
+      slotEnd: DateTime(2026, 12, 14, 16),
       street: 'Алматы, ул. Абая, 150',
       apartment: 'кв. 45',
       note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
@@ -634,6 +636,7 @@ void main() {
       status: st,
       serviceTitle: 'Установка смесителя',
       slot: DateTime(2026, 12, 14, 14),
+      slotEnd: DateTime(2026, 12, 14, 16),
       street: 'Алматы, ул. Абая, 150',
       apartment: 'кв. 45',
       note: 'Демонтаж старого смесителя, установка нового смесителя, проверка герметичности.',
@@ -1237,6 +1240,7 @@ void main() {
       status: JobStatus.arrived,
       serviceTitle: 'Ремонт смесителя на кухне',
       slot: DateTime(2026, 1, 30, 14),
+      slotEnd: DateTime(2026, 1, 30, 17),
       street: 'Алматы, ул. Сатпаева, 90',
       apartment: 'кв. 45',
       version: 1,

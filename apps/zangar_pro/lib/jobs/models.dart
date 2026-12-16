@@ -20,6 +20,7 @@ class Job {
     required this.status,
     required this.serviceTitle,
     required this.slot,
+    this.slotEnd,
     required this.street,
     required this.apartment,
     this.note,
@@ -38,6 +39,9 @@ class Job {
 
   /// Almaty wall clock (the wire carries an offset; the UI shows the local time of the job).
   final DateTime slot;
+
+  /// Slot end (start plus the booked duration, API 1.69.0); null on older servers.
+  final DateTime? slotEnd;
   final String street;
   final String apartment;
   final String? note;

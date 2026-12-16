@@ -347,7 +347,7 @@ class _FreshCard extends StatelessWidget {
               _fact(
                 context,
                 Icons.calendar_today_outlined,
-                '${relativeDay(s, job.slot)}   ·   ${hhmm(job.slot)}',
+                '${relativeDay(s, job.slot)}   ·   ${formatTimeRange(job.slot, job.slotEnd)}',
               ),
               _fact(context, Icons.location_on_outlined, job.address),
               if (job.customerName != null)
@@ -467,7 +467,7 @@ class _ActiveCard extends StatelessWidget {
                       _fact(
                         context,
                         Icons.schedule_outlined,
-                        '${relativeDay(s, job.slot)}, ${hhmm(job.slot)}',
+                        '${relativeDay(s, job.slot)}, ${formatTimeRange(job.slot, job.slotEnd)}',
                         maxLines: 1,
                       ),
                       _fact(context, Icons.location_on_outlined, job.address),
@@ -523,7 +523,7 @@ class _HistoryCard extends StatelessWidget {
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final cancelled = job.status == JobStatus.cancelled;
-    final slot = '${formatDay(s.lang, job.slot)}, ${hhmm(job.slot)}';
+    final slot = '${formatDay(s.lang, job.slot)}, ${formatTimeRange(job.slot, job.slotEnd)}';
     return Container(
       decoration: _cardDeco(context),
       child: InkWell(

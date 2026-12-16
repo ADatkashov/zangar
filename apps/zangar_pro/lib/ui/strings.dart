@@ -1804,6 +1804,38 @@ const monthsEnLong = [
   'December',
 ];
 
+/// «14:00 – 16:00» when the server sent the slot end, start only otherwise
+/// (schedule/job time rows, refs 11/57/58).
+String formatTimeRange(DateTime start, DateTime? end) {
+  String p(int n) => n.toString().padLeft(2, '0');
+  final s = '${p(start.hour)}:${p(start.minute)}';
+  if (end == null ||
+      end.day != start.day ||
+      end.month != start.month ||
+      end.year != start.year) {
+    return s;
+  }
+  return '$s – ${p(end.hour)}:${p(end.minute)}';
+}
+
+/// [formatWhen] with the end time appended when the slot ends the same day
+/// (job detail date facts, refs 21/31: «15 янв, 14:00 – 16:00»).
+String formatSlotRange(String lang, DateTime start, DateTime? end) {
+  if (end == null ||
+      end.day != start.day ||
+      end.month != start.month ||
+      end.year != start.year) {
+    return formatWhen(lang, start);
+  }
+  String p(int n) => n.toString().padLeft(2, '0');
+  final m = (lang == 'kk'
+      ? monthsKk
+      : lang == 'en'
+      ? monthsEn
+      : monthsRu)[start.month - 1];
+  return '${start.day} $m, ${p(start.hour)}:${p(start.minute)} – ${p(end.hour)}:${p(end.minute)}';
+}
+
 /// Day with the full month name (schedule date headers, refs 57/59: «11 декабря»).
 String formatDayLong(String lang, DateTime t) {
   final m = (lang == 'kk'

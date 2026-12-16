@@ -13,6 +13,7 @@ Job job(
   JobStatus s, {
   String id = 'j1',
   DateTime? slot,
+  DateTime? slotEnd,
   String title = 'Электрик',
   int version = 1,
   String? customerName,
@@ -23,6 +24,7 @@ Job job(
   status: s,
   serviceTitle: title,
   slot: slot ?? DateTime(2026, 12, 8, 10),
+  slotEnd: slotEnd,
   street: 'Абая 10',
   apartment: '25',
   note: 'Домофон 25',

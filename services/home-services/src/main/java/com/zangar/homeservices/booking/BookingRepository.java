@@ -1029,9 +1029,15 @@ class BookingRepository {
 
     private static ProJobView proView(Row r) {
         BookingView v = r.view();
+        String slotEnd;
+        try {
+            slotEnd = iso(OffsetDateTime.parse(v.slot()).plusMinutes(r.slotMinutes()));
+        } catch (RuntimeException e) {
+            slotEnd = null;
+        }
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory(),
-                r.customerName());
+                r.customerName(), slotEnd);
     }
 
     /** The partner that employs the specialist (for read-only schedule lookups). */

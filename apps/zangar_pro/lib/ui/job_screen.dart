@@ -61,10 +61,7 @@ class _JobScreenState extends State<JobScreen> {
     return isToday ? '${s['today']}, $day' : day;
   }
 
-  String _timeLine() {
-    String p(int n) => n.toString().padLeft(2, '0');
-    return '${p(_job.slot.hour)}:${p(_job.slot.minute)}';
-  }
+  String _timeLine() => formatTimeRange(_job.slot, _job.slotEnd);
 
   bool get _hasOpen =>
       _estimates.any((e) => e.status == EstimateStatus.proposed);
@@ -413,7 +410,7 @@ class _JobScreenState extends State<JobScreen> {
         fact(
           Icons.calendar_today_outlined,
           s['dateAndTime'],
-          formatWhen(s.lang, job.slot),
+          formatSlotRange(s.lang, job.slot, job.slotEnd),
         ),
         fact(
           Icons.location_on_outlined,
@@ -2194,7 +2191,7 @@ class _ProblemScreenState extends State<_ProblemScreen> {
                 const SizedBox(height: ZSpace.sm),
                 _JobFact(
                   icon: Icons.calendar_today_outlined,
-                  value: formatWhen(s.lang, job.slot),
+                  value: formatSlotRange(s.lang, job.slot, job.slotEnd),
                 ),
                 const SizedBox(height: ZSpace.xs),
                 _JobFact(
@@ -2609,7 +2606,7 @@ class _RescheduleScreenState extends State<_RescheduleScreen> {
                             style: t.bodySmall?.copyWith(color: z.muted),
                           ),
                           Text(
-                            formatWhen(s.lang, job.slot),
+                            formatSlotRange(s.lang, job.slot, job.slotEnd),
                             style: t.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -3368,7 +3365,7 @@ class _FinalReportScreenState extends State<_FinalReportScreen> {
             ),
             factRow(
               Icons.calendar_today_outlined,
-              formatWhen(s.lang, job.slot),
+              formatSlotRange(s.lang, job.slot, job.slotEnd),
             ),
             factRow(Icons.location_on_outlined, job.address),
           ],
@@ -4290,7 +4287,7 @@ class _ConfirmActionScreenState extends State<_ConfirmActionScreen> {
           context,
           Icons.calendar_today_outlined,
           s['dateAndTime'],
-          formatWhen(s.lang, job.slot),
+          formatSlotRange(s.lang, job.slot, job.slotEnd),
         ),
         // No price field exists on ProJob: the mock's «от … ₸» pill is omitted, not invented.
         if (job.note != null && job.note!.trim().isNotEmpty)
@@ -4384,7 +4381,7 @@ class _ConfirmActionScreenState extends State<_ConfirmActionScreen> {
             context,
             Icons.calendar_today_outlined,
             s['plannedTime'],
-            formatWhen(s.lang, job.slot),
+            formatSlotRange(s.lang, job.slot, job.slotEnd),
           ),
           // The single note field already appears as the task text above;
           // the mock's separate «Примечание клиента» block is not duplicated.
@@ -4408,7 +4405,7 @@ class _ConfirmActionScreenState extends State<_ConfirmActionScreen> {
           context,
           Icons.calendar_today_outlined,
           s['plannedTime'],
-          formatWhen(s.lang, job.slot),
+          formatSlotRange(s.lang, job.slot, job.slotEnd),
         ),
         if (widget.action == JobAction.depart)
           _fact(
@@ -4658,7 +4655,7 @@ class _DeclineScreenState extends State<_DeclineScreen> {
                 const SizedBox(height: ZSpace.xs),
                 _JobFact(
                   icon: Icons.calendar_today_outlined,
-                  value: formatWhen(s.lang, job.slot),
+                  value: formatSlotRange(s.lang, job.slot, job.slotEnd),
                 ),
               ],
             ),
