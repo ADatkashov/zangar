@@ -248,7 +248,12 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                 children: [
                   Text(describeFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 16, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
                   const SizedBox(height: 2),
-                  Text(n.serviceTitle, style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3)),
+                  Text(
+                    n.orderNumber == null
+                        ? n.serviceTitle
+                        : '${s['orderNumberLabel']} №${n.orderNumber} · ${n.serviceTitle}',
+                    style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3),
+                  ),
                 ],
               ),
             ),
