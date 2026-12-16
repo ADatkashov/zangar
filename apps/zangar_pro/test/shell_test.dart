@@ -140,7 +140,7 @@ void main() {
 
       await tab(t, 'open-notifications');
       expect(find.byKey(const Key('notification-1')), findsOneWidget);
-      expect(find.text('Назначено задание'), findsOneWidget);
+      expect(find.text('Назначен новый заказ'), findsOneWidget);
       expect(api.feedRead, isTrue);
     },
   );
