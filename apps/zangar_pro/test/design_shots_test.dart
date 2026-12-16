@@ -291,14 +291,14 @@ void main() {
 
   testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
     final now = DateTime.now();
-    FeedItem item(int id, String action, String title, DateTime at, {bool read = false}) =>
-        FeedItem(id: id, bookingId: 'b$id', serviceTitle: title, action: action, status: 'x', at: at, read: read);
+    FeedItem item(int id, String action, String title, DateTime at, {bool read = false, String? orderNumber}) =>
+        FeedItem(id: id, bookingId: 'b$id', serviceTitle: title, action: action, status: 'x', at: at, read: read, orderNumber: orderNumber);
     DateTime at(int d, int h, int m) => DateTime(now.year, now.month, now.day - d, h, m);
     final feed = Feed(unread: 2, items: [
-      item(1, 'assign', 'Ремонт сантехники', at(0, 14, 32)),
-      item(2, 'reschedule', 'Установка розетки', at(0, 12, 18)),
+      item(1, 'assign', 'Ремонт сантехники', at(0, 14, 32), orderNumber: 'Z-100245'),
+      item(2, 'reschedule', 'Установка розетки', at(0, 12, 18), orderNumber: 'Z-100238'),
       item(3, 'accept', 'Замена смесителя', at(0, 10, 0), read: true),
-      item(4, 'complete', 'Прочистка канализации', at(1, 18, 47), read: true),
+      item(4, 'complete', 'Прочистка канализации', at(1, 18, 47), read: true, orderNumber: 'Z-100221'),
       item(5, 'review', 'Ремонт унитаза', at(1, 11, 6), read: true),
     ]);
     await trio(t, 'pro15', () => ProNotificationsScreen(load: () async => feed, markRead: () async {}));
