@@ -134,8 +134,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final today = _day(DateTime.now());
     final isToday = _selected == today;
     final dateLabel = isToday
-        ? '${s['today']}, ${formatDay(s.lang, _selected)}'
-        : formatDay(s.lang, _selected);
+        ? '${s['today']}, ${formatDayLong(s.lang, _selected)}'
+        : formatDayLong(s.lang, _selected);
     final jobs = _jobsOn(_selected);
 
     (Color, Color, Color) tint(JobStatus status) => switch (status) {
@@ -181,7 +181,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 onTap: _pickDay,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: ZSpace.md,
+                    horizontal: 12,
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
@@ -206,6 +206,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
                           style: t.bodyLarge?.copyWith(
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -756,7 +757,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      '${formatDay(s.lang, weekDays.first)} — ${formatDay(s.lang, weekDays.last)}',
+                      weekDays.first.month == weekDays.last.month
+                          ? '${weekDays.first.day} — ${formatDayLong(s.lang, weekDays.last)}'
+                          : '${formatDayLong(s.lang, weekDays.first)} — ${formatDayLong(s.lang, weekDays.last)}',
                       key: const Key('week-range'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -808,7 +811,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${s['dayJobs']}: ${formatDay(s.lang, _selected)}',
+                      '${s['dayJobs']}: ${formatDayLong(s.lang, _selected)}',
                       style: TextStyle(
                         fontFamily: 'Manrope',
                         fontSize: 19,

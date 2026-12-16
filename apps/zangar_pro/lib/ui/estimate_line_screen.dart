@@ -11,6 +11,47 @@ class EstimateLineDeleted {
   const EstimateLineDeleted();
 }
 
+/// Groups typed digits with spaces while typing («25000» -> «25 000»), keeping
+/// the cursor after the same digit count; deleting a separator deletes the
+/// digit before it instead of getting stuck. Digits only — the parser also
+/// strips whitespace.
+class _PriceGroupingFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final sel = newValue.selection;
+    var digitPos = digits.length;
+    if (sel.isValid && sel.start > 0) {
+      digitPos = newValue.text
+          .substring(0, sel.start)
+          .replaceAll(RegExp(r'\D'), '')
+          .length;
+    }
+    final oldDigits = oldValue.text.replaceAll(RegExp(r'\D'), '');
+    if (newValue.text.length < oldValue.text.length &&
+        digits.length == oldDigits.length &&
+        digitPos > 0) {
+      digits = digits.substring(0, digitPos - 1) + digits.substring(digitPos);
+      digitPos--;
+    }
+    if (digits.isEmpty) return const TextEditingValue(text: '');
+    final grouped = _groupThousands(int.tryParse(digits));
+    var offset = 0;
+    var seen = 0;
+    while (offset < grouped.length && seen < digitPos) {
+      if (grouped[offset] != ' ') seen++;
+      offset++;
+    }
+    return TextEditingValue(
+      text: grouped,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+  }
+}
+
 /// «12 000» for the price field (refs 39/40 show grouped money; the ₸ itself is
 /// the field's suffix, so only digits are grouped here). Empty when no value.
 String _groupThousands(int? value) {
@@ -251,6 +292,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
         keyboardType: TextInputType.number,
         size: _editing ? 17 : 19,
         errorText: _priceError,
+        inputFormatters: [_PriceGroupingFormatter()],
         onChanged: (_) => setState(() {}),
         suffix: Padding(
           padding: const EdgeInsets.only(right: 10),

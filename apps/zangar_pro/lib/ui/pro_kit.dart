@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -365,6 +366,7 @@ class ProTextInput extends StatelessWidget {
     this.maxLines = 1,
     this.hint,
     this.onChanged,
+    this.inputFormatters,
   });
   final TextEditingController controller;
   final Key? fieldKey;
@@ -376,6 +378,7 @@ class ProTextInput extends StatelessWidget {
   final int maxLines;
   final String? hint;
   final ValueChanged<String>? onChanged;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -393,6 +396,7 @@ class ProTextInput extends StatelessWidget {
                   key: fieldKey,
                   controller: controller,
                   keyboardType: keyboardType,
+                  inputFormatters: inputFormatters,
                   onChanged: onChanged,
                   maxLines: maxLines,
                   style: TextStyle(fontSize: size, color: z.ink, height: 1.2),

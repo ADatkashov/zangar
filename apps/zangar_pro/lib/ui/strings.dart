@@ -1734,6 +1734,59 @@ String formatDay(String lang, DateTime t) {
   return '${t.day} $m';
 }
 
+const monthsRuLong = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+];
+const monthsKkLong = [
+  'қаңтар',
+  'ақпан',
+  'наурыз',
+  'сәуір',
+  'мамыр',
+  'маусым',
+  'шілде',
+  'тамыз',
+  'қыркүйек',
+  'қазан',
+  'қараша',
+  'желтоқсан',
+];
+const monthsEnLong = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// Day with the full month name (schedule date headers, refs 57/59: «11 декабря»).
+String formatDayLong(String lang, DateTime t) {
+  final m = (lang == 'kk'
+      ? monthsKkLong
+      : lang == 'en'
+      ? monthsEnLong
+      : monthsRuLong)[t.month - 1];
+  return '${t.day} $m';
+}
+
 const weekdaysRu = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const weekdaysKk = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жк'];
 const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
