@@ -4,6 +4,7 @@ import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/ui/access_denied_screen.dart';
 import 'package:zangar_control/disputes/models.dart' show Dispute, DisputeStatus, ThreadMessage;
 import 'package:zangar_control/orders/orders_api.dart' show ControlEstimate, ControlEstimateLine;
+import 'package:zangar_control/reviews/reviews_api.dart' show ControlReview;
 import 'package:zangar_control/support/support_api.dart' show SupportRequest;
 import 'package:zangar_control/ui/dispute_screen.dart';
 import 'package:zangar_control/ui/support_queue_screen.dart';
@@ -12,6 +13,7 @@ import 'package:zangar_control/shell/control_shell.dart';
 
 import 'catalog_test.dart' show FakeAccountSecurity, FakeCatalog;
 import 'marketing_test.dart' show FakeBanners;
+import 'reviews_test.dart' show FakeReviews;
 import 'onboarding_test.dart' show FakePartners;
 import 'orders_test.dart' show FakeOrders;
 import 'support/shot.dart';
@@ -28,6 +30,23 @@ Widget _shell() => ControlShell(
       catalog: FakeCatalog(),
       orders: FakeOrders()..extra.add(FakeOrders.orderWithPoint),
       banners: FakeBanners(),
+      reviews: FakeReviews()
+        ..items = [
+          const ControlReview(
+            id: 'r1',
+            bookingId: 'o2',
+            orderNumber: 'Z-100501',
+            serviceTitle: 'Электрик',
+            partnerName: 'Мастер ТОО',
+            rating: 5,
+            comment: 'Качественно и быстро',
+            punctual: true,
+            quality: true,
+            tidy: false,
+            published: false,
+            createdAt: '2026-12-14T10:00:00Z',
+          ),
+        ],
       accountSecurity: FakeAccountSecurity(),
       settings: AppSettings(),
       onSignOut: () {},
@@ -140,6 +159,14 @@ void main() {
 
   testWidgets('capture geography', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-geography-light', _shell(), settle: _go('tab-geography'));
+  });
+
+  testWidgets('capture review detail', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-review-detail-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-reviews')(t);
+      await t.tap(find.byKey(const Key('review-r1')));
+      await t.pumpAndSettle();
+    });
   });
 
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {

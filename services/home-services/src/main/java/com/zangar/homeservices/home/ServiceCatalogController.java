@@ -330,6 +330,36 @@ class ServiceCatalogController {
                 .list();
     }
 
+    /** Full review with its order context for Control (slot 078); still no consumer identity. */
+    record ControlReviewDetail(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName,
+                               int rating, String comment, boolean punctual, boolean quality, boolean tidy,
+                               boolean published, String createdAt, String orderStatus, String slot,
+                               String street, String apartment) {}
+
+    @GetMapping("/api/v1/control/reviews/{id}")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    @Transactional(readOnly = true)
+    ControlReviewDetail controlReview(@PathVariable UUID id) {
+        return jdbc.sql("""
+                SELECT r.id, r.booking_id, b.order_number, o.title, p.name, r.rating, r.comment,
+                       r.punctual, r.quality, r.tidy, r.published, r.created_at,
+                       b.status, b.slot_start, b.street, b.apartment
+                FROM review r
+                JOIN booking_request b ON b.id = r.booking_id
+                JOIN service_offer o ON o.id = b.offer_id
+                JOIN partner p ON p.id = o.partner_id
+                WHERE r.id = :id
+                """)
+                .param("id", id)
+                .query((rs, i) -> new ControlReviewDetail(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getString(7),
+                        rs.getBoolean(8), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11),
+                        rs.getObject(12, java.time.OffsetDateTime.class).toString(), rs.getString(13),
+                        rs.getObject(14, java.time.OffsetDateTime.class).toString(), rs.getString(15), rs.getString(16)))
+                .optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "Review not found"));
+    }
+
     record Publication(@NotNull Boolean published) {}
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")

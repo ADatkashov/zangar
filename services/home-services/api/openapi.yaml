@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.76.0
+  version: 1.77.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -552,6 +552,39 @@ paths:
                     createdAt: {type: string}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+  /api/v1/control/reviews/{id}:
+    get:
+      operationId: getControlReview
+      summary: One review with its order context for Control moderation (Control)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, bookingId, orderNumber, serviceTitle, partnerName, rating, published, createdAt, orderStatus, slot]
+                properties:
+                  id: {type: string, format: uuid}
+                  bookingId: {type: string, format: uuid}
+                  orderNumber: {type: string}
+                  serviceTitle: {type: string}
+                  partnerName: {type: string}
+                  rating: {type: integer}
+                  comment: {type: string, nullable: true}
+                  punctual: {type: boolean}
+                  quality: {type: boolean}
+                  tidy: {type: boolean}
+                  published: {type: boolean}
+                  createdAt: {type: string}
+                  orderStatus: {type: string}
+                  slot: {type: string, format: date-time}
+                  street: {type: [string, 'null']}
+                  apartment: {type: [string, 'null']}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
   /api/v1/control/reviews/{id}/publication:
     put:
       operationId: setReviewPublication
