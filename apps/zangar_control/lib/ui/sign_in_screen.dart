@@ -9,7 +9,8 @@ import 'strings.dart';
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.auth});
+  const SignInScreen({super.key, required this.auth, this.onLanguage});
+  final ValueChanged<String>? onLanguage;
   final ControlAuth auth;
 
   @override
@@ -25,11 +26,11 @@ class _SignInScreenState extends State<SignInScreen> {
   );
 
   /// In-app phone sign-in is on for this build.
-  bool get _nativePhone => AppConfig.environmentLabel.toUpperCase() == 'DEV';
+  bool get _nativePhone => !widget.auth.isWeb && AppConfig.environmentLabel.toUpperCase() == 'DEV';
 
   @override
   void dispose() {
-    _phone.dispose();
+    if (_nativePhone) _phone.dispose();
     super.dispose();
   }
 
@@ -47,30 +48,256 @@ class _SignInScreenState extends State<SignInScreen> {
       ControlAuthPhase.signingIn => s['signingIn'],
       _ => null,
     };
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark ? z.primary : const Color(0xff7226d9);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(ZSpace.lg),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.admin_panel_settings_outlined, size: 40, color: z.primary),
-              const SizedBox(height: ZSpace.md),
-              Text(s['signInTitle'], key: const Key('sign-in-title'), style: t.headlineMedium),
-              const SizedBox(height: ZSpace.sm),
-              Text(s['signInBody'], style: t.bodyLarge?.copyWith(color: z.muted)),
-              const SizedBox(height: ZSpace.lg),
-              if (_nativePhone && !busy)
-                PhoneSignInView(controller: _phone)
-              else
-                FilledButton(key: const Key('sign-in'), onPressed: busy ? null : auth.signIn, child: Text(s['signIn'])),
-              if (note != null) ...[
-                const SizedBox(height: ZSpace.md),
-                Text(note, key: const Key('sign-in-note'), style: t.bodyMedium?.copyWith(color: auth.phase == ControlAuthPhase.failed ? z.danger : z.muted)),
-              ],
-            ]),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark ? [z.card, const Color(0xff221739)] : const [Color(0xfffaf8ff), Color(0xffece7ff)],
+          ),
+        ),
+        child: CustomPaint(
+          painter: _Waves(accent),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final wide = box.maxWidth >= 780;
+                final inset = wide ? 64.0 : 16.0;
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: inset, vertical: ZSpace.md),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    CustomPaint(painter: ZangarMarkPainter(accent), size: Size.square(wide ? 48 : 32)),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text.rich(
+                                        TextSpan(
+                                          text: 'ZANGAR ',
+                                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                                          children: [
+                                            TextSpan(
+                                              text: 'Control',
+                                              style: TextStyle(color: accent, fontWeight: FontWeight.w500),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    if (wide) ...[
+                                      const SizedBox(width: 32),
+                                      const Icon(Icons.home_outlined),
+                                      const SizedBox(width: 8),
+                                      Flexible(child: Text('Home Services', style: t.titleSmall)),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (widget.onLanguage != null)
+                                PopupMenuButton<String>(
+                                  key: const Key('sign-in-language'),
+                                  initialValue: Localizations.localeOf(context).languageCode,
+                                  onSelected: widget.onLanguage,
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(value: 'ru', child: Text('Русский')),
+                                    PopupMenuItem(value: 'kk', child: Text('Қазақша')),
+                                    PopupMenuItem(value: 'en', child: Text('English')),
+                                  ],
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.language, size: 20),
+                                        const SizedBox(width: 6),
+                                        Text(Localizations.localeOf(context).languageCode.toUpperCase()),
+                                        const Icon(Icons.expand_more, size: 18),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: (box.maxHeight - 100).clamp(0, double.infinity)),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(ZSpace.md),
+                              child: Container(
+                                constraints: const BoxConstraints(maxWidth: 720),
+                                padding: EdgeInsets.symmetric(horizontal: wide ? 76 : 16, vertical: wide ? 54 : 20),
+                                decoration: BoxDecoration(
+                                  color: dark ? z.card : const Color(0xfffcfbff),
+                                  border: Border.all(color: z.outline),
+                                  borderRadius: BorderRadius.circular(wide ? 30 : 20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accent.withValues(alpha: .10),
+                                      blurRadius: 36,
+                                      offset: const Offset(0, 14),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (wide)
+                                      const _LoginIllustration()
+                                    else
+                                      Icon(Icons.admin_panel_settings_outlined, size: 48, color: accent),
+                                    const SizedBox(height: ZSpace.md),
+                                    Text(
+                                      s['signInTitle'],
+                                      key: const Key('sign-in-title'),
+                                      textAlign: TextAlign.center,
+                                      style: (wide ? t.displaySmall : t.titleLarge)?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: ZSpace.sm),
+                                    Text(
+                                      s['controlIntro'],
+                                      textAlign: TextAlign.center,
+                                      style: (wide ? t.titleMedium : t.bodyLarge)?.copyWith(color: z.muted),
+                                    ),
+                                    SizedBox(height: wide ? 42 : ZSpace.lg),
+                                    if (_nativePhone && !busy)
+                                      PhoneSignInView(controller: _phone)
+                                    else ...[
+                                      Text(
+                                        s['signInBody'],
+                                        textAlign: TextAlign.center,
+                                        style: t.bodyMedium?.copyWith(color: z.muted),
+                                      ),
+                                      const SizedBox(height: ZSpace.md),
+                                      FilledButton.icon(
+                                        key: const Key('sign-in'),
+                                        onPressed: busy ? null : auth.signIn,
+                                        style: FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 56),
+                                          backgroundColor: const Color(0xff7226d9),
+                                          foregroundColor: Colors.white,
+                                        ),
+                                        icon: const Icon(Icons.login),
+                                        label: Text(s['signIn']),
+                                      ),
+                                    ],
+                                    if (note != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: ZSpace.md),
+                                        child: Text(
+                                          note,
+                                          key: const Key('sign-in-note'),
+                                          textAlign: TextAlign.center,
+                                          style: t.bodyMedium?.copyWith(
+                                            color: auth.phase == ControlAuthPhase.failed ? z.danger : z.muted,
+                                          ),
+                                        ),
+                                      ),
+                                    const Divider(height: 40),
+                                    Wrap(
+                                      alignment: WrapAlignment.center,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      spacing: 8,
+                                      children: [
+                                        Icon(Icons.shield_outlined, color: z.muted, size: 20),
+                                        Text(s['secureLogin'], style: t.bodyMedium?.copyWith(color: z.muted)),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _LoginIllustration extends StatelessWidget {
+  const _LoginIllustration();
+  @override
+  Widget build(BuildContext context) {
+    const violet = Color(0xff8950f3);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 260,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 484,
+              height: 210,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                gradient: const LinearGradient(colors: [Color(0x12b68aff), Color(0x38cdb6ff)]),
+              ),
+            ),
+            Transform.rotate(angle: -.09, child: const Icon(Icons.laptop_mac_outlined, size: 251, color: violet)),
+            const Positioned(top: 55, child: Icon(Icons.shield, size: 98, color: violet)),
+            const Positioned(top: 80, child: Icon(Icons.lock_outline, size: 40, color: Colors.white)),
+            for (final (x, y, icon) in [(-.56, .38, Icons.home_outlined), (.58, -.35, Icons.equalizer)])
+              Align(
+                alignment: Alignment(x, y),
+                child: Transform.rotate(
+                  angle: -.12,
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xfff5eeff),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: const [BoxShadow(color: Color(0x33865ce5), blurRadius: 16, offset: Offset(2, 8))],
+                    ),
+                    child: Icon(icon, color: violet, size: 46),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Waves extends CustomPainter {
+  const _Waves(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    for (final offset in [0.0, .24]) {
+      final path = Path()
+        ..moveTo(0, h * (.86 + offset))
+        ..cubicTo(w * .31, h * (.36 + offset), w * .52, h * (1 + offset), w * .77, h * (.59 + offset))
+        ..quadraticBezierTo(w * .88, h * (.38 + offset), w, h * (.31 + offset))
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: .045));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Waves old) => old.color != color;
 }

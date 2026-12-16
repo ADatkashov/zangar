@@ -1,0 +1,75 @@
+package com.zangar.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest(properties = {"control.issuer=https://identity.test/realms/dev", "control.origin=https://control.test",
+        "control.backend=https://home.test", "control.secret=test-only"})
+@AutoConfigureMockMvc
+class ControlWebTest {
+    @Autowired MockMvc mvc;
+    @MockitoBean JwtDecoder decoder;
+
+    @Test void anonymousRequestsDoNotRedirectToHtml() throws Exception {
+        mvc.perform(get("/control/session")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/control/reviews")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/control/reviews/1/publication").with(oidcLogin())).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").with(oidcLogin())).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").with(oidcLogin()).with(csrf())).andExpect(status().isNoContent());
+    }
+
+    @Test void loginUsesPkceAndFixedRedirect() throws Exception {
+        mvc.perform(get("/oauth2/authorization/control")).andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("client_id=zangar-control-web")))
+                .andExpect(header().string("Location", containsString("code_challenge_method=S256")))
+                .andExpect(header().string("Location", containsString("control.test")));
+        assertThat(org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ControlWeb.https("https://example.test/path", true))).isNotNull();
+    }
+
+    private Jwt access(String role, List<String> audiences) {
+        return Jwt.withTokenValue("test-access").header("alg", "RS256").subject("operator").claim("typ", "Bearer")
+                .claim("roles", List.of(role)).claim("azp", "zangar-control-web").audience(audiences)
+                .expiresAt(Instant.now().plusSeconds(300)).build();
+    }
+
+    @Test void rejectsIdTokensAndSubjectMismatch() throws Exception {
+        var audiences = List.of("zangar-api", "zangar-control-api");
+        when(decoder.decode(anyString())).thenReturn(
+                Jwt.withTokenValue("test-id").header("alg", "RS256").subject("operator").claim("typ", "ID")
+                        .claim("roles", List.of("control")).claim("azp", "zangar-control-web").audience(audiences)
+                        .expiresAt(Instant.now().plusSeconds(300)).build(), access("control", audiences));
+        for (String principal : List.of("operator", "different")) {
+            mvc.perform(get("/control/session").with(oidcLogin()).with(oauth2Client("control").principalName(principal)))
+                    .andExpect(status().isForbidden()).andExpect(header().doesNotExist("X-CSRF-TOKEN"));
+        }
+    }
+
+    @Test void sessionRequiresRoleAndBothAudiencesAndOnlyExposesCsrf() throws Exception {
+        List<String> audiences = List.of("zangar-api", "zangar-control-api");
+        when(decoder.decode(anyString())).thenReturn(access("consumer", audiences),
+                access("control", List.of("zangar-api")), access("control", audiences));
+        for (int i=0; i<2; i++) {
+            mvc.perform(get("/control/session").with(oidcLogin()).with(oauth2Client("control").principalName("operator")))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/control/session").with(oidcLogin()).with(oauth2Client("control").principalName("operator")))
+                .andExpect(status().isOk()).andExpect(header().exists("X-CSRF-TOKEN"))
+                .andExpect(content().string(""));
+    }
+}
