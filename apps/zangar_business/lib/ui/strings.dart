@@ -1878,6 +1878,20 @@ String serviceCountText(String lang, int n) {
   return '$n $word';
 }
 
+/// "1 отзыв" / "2 отзыва" / "5 отзывов" (Kazakh and English as in the dictionary).
+String reviewCountText(String lang, int n) {
+  final word = switch (lang) {
+    'en' => n == 1 ? 'review' : 'reviews',
+    'kk' => 'пікір',
+    _ => n % 10 == 1 && n % 100 != 11
+        ? 'отзыв'
+        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
+            ? 'отзыва'
+            : 'отзывов',
+  };
+  return '$n $word';
+}
+
 /// "12 дек, сб" for the day header of the summary screen.
 String formatDay(String lang, DateTime t) {
   final month = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[t.month - 1];

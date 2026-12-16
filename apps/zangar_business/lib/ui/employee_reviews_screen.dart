@@ -262,7 +262,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
               ),
               const SizedBox(height: ZSpace.xs),
               Text(
-                '${shown.length} ${s['employeeReviewsCountLabel']}',
+                reviewCountText(s.lang, shown.length),
                 key: const Key('employee-reviews-count'),
                 maxLines: 1,
                 softWrap: false,
@@ -329,7 +329,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                         ),
                         const SizedBox(width: ZSpace.sm),
                         SizedBox(
-                          width: 36,
+                          width: 44,
                           child: Text(
                             '${shown.isEmpty ? 0 : (shown.where((row) => row.review.rating == star).length * 100 / shown.length).round()}%',
                             key: Key('employee-reviews-pct-$star'),

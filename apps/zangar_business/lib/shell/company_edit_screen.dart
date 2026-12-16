@@ -158,6 +158,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
         prefixIcon: prefix == null ? null : Icon(prefix, color: const Color(0xFF7025EF)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         isDense: true,
+        counterText: '', // the live counter below the field is the only one (ref 63)
       );
 
   @override
