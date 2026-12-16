@@ -298,11 +298,11 @@ class _DisputesScreenState extends State<DisputesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(d.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800)),
                 if (d.orderNumber.isNotEmpty)
-                  Text('${s['orderWord']} №${d.orderNumber}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                  Text('${s['orderWord']} №${d.orderNumber}', style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                 const SizedBox(height: ZSpace.xs),
-                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 if (d.description.isNotEmpty) Text(d.description, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                 if ((d.resolution ?? '').isNotEmpty) ...[
                   const SizedBox(height: ZSpace.xs),
