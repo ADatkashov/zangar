@@ -789,6 +789,9 @@ void main() {
       );
       await t.tap(find.byKey(const Key('est-send')));
       await t.pumpAndSettle();
+      expect(find.byKey(const Key('est-preview-send')), findsOneWidget); // ref 41 preview before sending
+      await t.tap(find.byKey(const Key('est-preview-send')));
+      await t.pumpAndSettle();
       expect(api.calls, ['propose:Замена розетки:12000']);
       expect(find.text('Ждёт решения клиента'), findsOneWidget);
       expect(find.text('Ожидание согласования'), findsOneWidget);
@@ -856,12 +859,21 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('est-send')));
       await t.pumpAndSettle();
-      await t.drag(find.byType(ListView).first, const Offset(0, -400));
+      expect(find.byKey(const Key('est-preview-send')), findsOneWidget); // ref 41 preview before sending
+      await t.tap(find.byKey(const Key('est-preview-send')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Не удалось отправить цену. Попробуйте ещё раз.'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       await t.pumpAndSettle();
       expect(
         find.text('Не удалось отправить цену. Попробуйте ещё раз.'),
         findsOneWidget,
       );
+      await t.tap(find.byType(BackButton).first);
+      await t.pumpAndSettle();
       expect(
         find.byKey(const Key('est-send')),
         findsOneWidget,
