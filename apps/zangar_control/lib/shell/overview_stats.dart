@@ -12,16 +12,15 @@ List<ControlOrder> ordersInPeriod(List<ControlOrder> orders, int days, DateTime 
   return [for (final o in orders) if (!o.createdAt.isBefore(start) && !o.createdAt.isAfter(now)) o];
 }
 
-DateTime _dayStart(DateTime d) => DateTime(d.year, d.month, d.day);
-
 /// Counts for the current dashboard window ([days] long, ending today shifted
 /// [agoDays] back — yesterday is days=1, agoDays=1; today is days=1, agoDays=0) and
 /// the equal-length window right before it, for the honest period-over-period delta.
 /// Windows are whole Almaty-local days: [start, end) by createdAt.
 ({int current, int previous}) periodCounts(List<ControlOrder> orders, int days, int agoDays, DateTime now) {
-  final end = _dayStart(now).subtract(Duration(days: agoDays)).add(const Duration(days: 1));
-  final start = end.subtract(Duration(days: days));
-  final prevStart = start.subtract(Duration(days: days));
+  final range = dashboardDates(now, days, agoDays);
+  final end = DateTime(range.end.year, range.end.month, range.end.day + 1);
+  final start = range.start;
+  final prevStart = DateTime(start.year, start.month, start.day - days);
   var current = 0, previous = 0;
   for (final o in orders) {
     if (!o.createdAt.isBefore(start) && o.createdAt.isBefore(end)) {

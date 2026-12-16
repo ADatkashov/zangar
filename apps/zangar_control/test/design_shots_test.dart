@@ -90,6 +90,10 @@ void main() {
     await captureScreen(t, 'ctrl-overview-light', _shell(), logical: _tall);
   });
 
+  testWidgets('capture overview month', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-overview-month', _shell(), logical: _tall, settle: _go('period-month'));
+  });
+
   testWidgets('capture overview dark', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-overview-dark', _shell(), logical: _tall, mode: ThemeMode.dark);
   });

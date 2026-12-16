@@ -23,6 +23,28 @@ void main() {
     _o('d', 'cancelled', DateTime(2026, 11, 20, 9), DateTime(2026, 11, 20, 10)),
   ];
 
+  test('Dashboard periods end on the selected Almaty day across year boundaries', () {
+    final midnight = almatyWallNow(DateTime.utc(2026, 12, 31, 19));
+    expect(midnight, DateTime(2027, 1, 1));
+    expect(dashboardDates(midnight, 7, 0), (start: DateTime(2026, 12, 26), end: midnight));
+    expect(dashboardDates(midnight, 30, 0).start, DateTime(2026, 12, 3));
+    expect(dashboardDates(midnight, 1, 1).end, DateTime(2026, 12, 31));
+  });
+
+  test('chart and status breakdown match selected order count including idle days', () {
+    for (final (days, ago) in [(1, 0), (1, 1), (7, 0), (30, 0)]) {
+      final series = dashboardSeries(orders, days, ago, now);
+      final total = periodCounts(orders, days, ago, now).current;
+      expect(series.buckets.length, days == 1 ? 24 : days);
+      expect(series.buckets.reduce((a,b) => a+b), total);
+      expect(series.orders.length, total);
+    }
+    expect(dashboardSeries(orders, 1, 1, now).orders.single.id, 'b');
+    expect(dashboardSeries(orders, 1, 0, now).buckets[9], 1);
+    expect(dashboardSeries(orders, 7, 0, now).buckets, [0, 0, 0, 0, 0, 1, 1]);
+    expect(dashboardSeries(orders, 7, 0, DateTime(2027, 1, 1)).orders, isEmpty);
+  });
+
   test('period filter keeps the inclusive window', () {
     expect(ordersInPeriod(orders, 1, now).map((o) => o.id), ['a']);
     expect(ordersInPeriod(orders, 7, now).map((o) => o.id), ['a', 'b']);

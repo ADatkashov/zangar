@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
+import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../support/support_api.dart';
@@ -43,7 +44,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
   late Future<int?> _disputes;
   late Future<int?> _support;
   late Future<List<ControlOrder>?> _orders;
-  late Future<int?> _clients;
+  late Future<String?> _clients;
   late Future<int?> _partners;
 
   /// (length in days, days ago, chip key, label key) — ref 060 period pills.
@@ -87,8 +88,35 @@ class _OverviewScreenState extends State<OverviewScreen> {
     _disputes = _openDisputesCount();
     _support = _count(() => widget.support.list(status: 'open'));
     _orders = _fetch(widget.orders?.list);
-    _clients = _count(widget.catalog?.clients);
+    _clients = _clientTotal();
     _partners = _count(widget.partners?.partners);
+  }
+
+  Future<String?> _clientTotal() async {
+    final api = widget.catalog;
+    if (api == null) return null;
+    if (api is ClientPageApi) {
+      try {
+        final page = await (api as ClientPageApi).clientPage(
+          query: '',
+          activity: 'all',
+          sort: 'last',
+          limit: 1,
+          offset: 0,
+        );
+        return page.total.toString();
+      } on ControlApiException catch (e) {
+        if (!e.notFound) return null;
+      } catch (_) {
+        return null;
+      }
+    }
+    final total = await _count(api.clients);
+    return total == null
+        ? null
+        : total >= 500
+        ? '≥$total'
+        : '$total';
   }
 
   Future<int?> _count<T>(Future<List<T>> Function()? fetch) async {
@@ -114,53 +142,86 @@ class _OverviewScreenState extends State<OverviewScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final desktop = MediaQuery.sizeOf(context).width >= 960;
+    final chips = [
+      for (var i = 0; i < _periods.length; i++)
+        ChoiceChip(
+          key: Key(_periods[i].$3),
+          showCheckmark: false,
+          label: Text(s[_periods[i].$4]),
+          selected: _periodIndex == i,
+          onSelected: (_) => setState(() => _periodIndex = i),
+        ),
+    ];
+    final range = Text(
+      _rangeLabel(),
+      key: const Key('period-range'),
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+    final refresh = IconButton(
+      key: const Key('overview-refresh'),
+      onPressed: () => setState(_load),
+      icon: const Icon(Icons.refresh),
+      tooltip: s['refresh'],
+    );
+    final charts = <Widget>[
+      FutureBuilder<List<ControlOrder>?>(
+        future: _orders,
+        builder: (context, snapshot) => _Charts(
+          orders: snapshot.data,
+          period: _period,
+          now: _asOf,
+          loaded: snapshot.connectionState == ConnectionState.done,
+        ),
+      ),
+      const SizedBox(height: ZSpace.md),
+    ];
     return ListView(
       key: const Key('overview-scroll'),
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+        if (!desktop)
+          Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(spacing: ZSpace.xs, children: chips),
+                ),
+              ),
+              Flexible(child: range),
+              refresh,
+            ],
+          )
+        else
+          Wrap(
+            spacing: ZSpace.sm,
+            runSpacing: ZSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ...chips,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: ZangarColors.of(context).card,
+                  border: Border.all(color: ZangarColors.of(context).outline),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (var i = 0; i < _periods.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(right: ZSpace.xs),
-                        child: ChoiceChip(
-                          key: Key(_periods[i].$3),
-                          label: Text(s[_periods[i].$4]),
-                          selected: _periodIndex == i,
-                          onSelected: (_) => setState(() => _periodIndex = i),
-                        ),
-                      ),
+                    const Icon(Icons.calendar_today_outlined, size: 16),
+                    const SizedBox(width: ZSpace.sm),
+                    Flexible(child: range),
                   ],
                 ),
               ),
-            ),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.only(right: ZSpace.xs),
-                child: Text(
-                  _rangeLabel(),
-                  key: const Key('period-range'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: ZangarColors.of(context).muted),
-                ),
-              ),
-            ),
-            IconButton(
-              key: const Key('overview-refresh'),
-              onPressed: () => setState(_load),
-              icon: const Icon(Icons.refresh),
-              tooltip: s['refresh'],
-            ),
-          ],
-        ),
+              refresh,
+            ],
+          ),
         const SizedBox(height: ZSpace.md),
         FutureBuilder<List<ControlOrder>?>(
           future: _orders,
@@ -174,16 +235,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
           ),
         ),
         const SizedBox(height: ZSpace.md),
-        FutureBuilder<List<ControlOrder>?>(
-          future: _orders,
-          builder: (context, snapshot) => _Charts(
-            orders: snapshot.data,
-            period: _period,
-            now: _asOf,
-            loaded: snapshot.connectionState == ConnectionState.done,
-          ),
-        ),
-        const SizedBox(height: ZSpace.md),
+        if (desktop) ...charts,
         Text(s['dashQueues'], style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: ZSpace.sm),
         LayoutBuilder(
@@ -222,6 +274,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
           },
         ),
         const SizedBox(height: ZSpace.md),
+        if (!desktop) ...charts,
         FutureBuilder<List<ControlOrder>?>(
           future: _orders,
           builder: (context, snapshot) => _LatestOrders(
@@ -247,7 +300,7 @@ class _Kpis extends StatelessWidget {
 
   final AsyncSnapshot<List<ControlOrder>?> ordersFuture;
   final DateTime now;
-  final Future<int?> clients;
+  final Future<String?> clients;
   final Future<int?> partners;
 
   /// (length in days, days ago) — see OverviewScreen._periods.
@@ -302,7 +355,7 @@ class _Kpis extends StatelessWidget {
         ],
       ),
     );
-    Widget countValue(Future<int?> future, {int? limit}) => FutureBuilder<int?>(
+    Widget countValue<T>(Future<T?> future, {int? limit}) => FutureBuilder<T?>(
       future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -313,7 +366,7 @@ class _Kpis extends StatelessWidget {
           return Text(s['overviewUnavailable'], style: t.bodyMedium);
         }
         return Text(
-          limit != null && v >= limit ? '≥$v' : '$v',
+          limit != null && v is int && v >= limit ? '≥$v' : '$v',
           style: t.headlineMedium,
         );
       },
@@ -373,15 +426,12 @@ class _Kpis extends StatelessWidget {
       ordersValue(),
       onTap: onOrders,
     );
-    Widget clientsCard() => card(
-      s['tabClients'],
-      Icons.people_outline,
-      countValue(clients, limit: 500),
-    );
+    Widget clientsCard() =>
+        card(s['tabClients'], Icons.people_outline, countValue(clients));
     Widget businessCard() => card(
       s['tabBusiness'],
       Icons.business_outlined,
-      countValue(partners, limit: 200),
+      countValue(partners, limit: 500),
     );
     Widget problemsCard() => card(
       s['dashNeedsAttention'],
