@@ -1,5 +1,12 @@
 # Next task
 
+## Client visual audit round 2 — refs 45, 48, 49 (2026-12-16)
+
+- Logout confirmation (45) rebuilt as the mock's white rounded card (red exit tile, gradient «Выйти», lavender cancel; keys preserved). Empty orders (48): larger medallion + search icon on «Выбрать услугу». Home failure (49): transport errors (not API status / not the unprovisioned seam) render the full-width offline state «Нет подключения к интернету» with «Повторить».
+- Honest deviations kept: no illustrations (no licensed assets); 48 has no «Все» tab (server tabs are active/completed/cancelled) and tab-specific copy; 49 has no «Настройки сети» button (no platform-settings seam).
+- Evidence: `design/verification/client/ref45|48|49-after.png` (2 rounds); analyze clean; full client suite 293 passed / 24 skipped. Statuses unchanged (no device frames).
+- Remaining audit items: 08 profile and 22 favorites (blocked on wallet/Plus/promo/masters/discounts contracts), 17/44 threads, 41 quick help (no contact data), 34 settings (delete account blocked on legal decision).
+
 ## Client visual audit round — refs 12 and 38/39/40 (2026-12-16)
 
 - Re-audit of all rendered Client screens vs the owner JPEGs (headless harness, 44 captures). Fixed here: **ref 12** estimate approval rebuilt to the mock (header card with «Смета от мастера» pill, master row, estimate card with total + note, `Подтвердить смету` approving every pending line through the existing per-line endpoint, `Обсудить изменения` → support; per-line reject kept as a small action). **Refs 38/39/40** security hub + Passkey page + devices page (hub rows: sign-in, Passkey, devices). Honest absences: master chat bubble and materials photos (no contract), «Изменить номер телефона» row (no Identity endpoint).

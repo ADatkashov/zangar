@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
+import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
+import '../orders/orders_widgets.dart' show GradientPill;
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
 import '../service_details/service_details_screen.dart';
@@ -269,6 +271,22 @@ class _ErrorBlock extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     final notConnected = failure is ContractUnavailable;
+    // Ref 49: a transport failure (no HTTP status, not the unprovisioned seam) is shown as the offline state.
+    if (!notConnected && failure is! BookingApiException) {
+      return Padding(
+        key: const Key('home-error'),
+        padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(60)),
+        child: Column(children: [
+          Container(width: u(320), height: u(320), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(Icons.wifi_off_rounded, size: u(160), color: c.accent)),
+          SizedBox(height: u(48)),
+          Text(s['offlineTitle'], textAlign: TextAlign.center, style: zHomeText(size: u(48), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+          SizedBox(height: u(16)),
+          Text(s['offlineBody'], textAlign: TextAlign.center, style: zHomeText(size: u(32), color: c.ink.withValues(alpha: 0.75), height: 1.35)),
+          SizedBox(height: u(48)),
+          SizedBox(width: double.infinity, child: GradientPill(key: const Key('home-retry'), label: s['retry'], icon: Icons.refresh_rounded, onPressed: onRetry)),
+        ]),
+      );
+    }
     return Container(
       key: const Key('home-error'),
       padding: EdgeInsets.all(u(40)),
