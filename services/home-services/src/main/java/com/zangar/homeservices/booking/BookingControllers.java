@@ -373,6 +373,14 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
 
+    @GetMapping("/control/clients/page")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ControlClientPage clientPage(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "all") String activity,
+            @RequestParam(defaultValue = "last") String sort, @RequestParam(defaultValue = "10") int limit,
+            @RequestParam(defaultValue = "0") int offset) {
+        return service.clientPage(q, activity, sort, limit, offset);
+    }
+
     @GetMapping("/control/clients")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlClientView> controlClients() { return service.controlClients(); }

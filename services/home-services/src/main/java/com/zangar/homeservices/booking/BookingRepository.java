@@ -141,6 +141,51 @@ class BookingRepository {
         return jdbc.sql("UPDATE service_offer SET active = :a WHERE id = :id").param("id", id).param("a", active).update() > 0;
     }
 
+    /** One snapshot, including global KPIs and a count even for empty or out-of-range pages. */
+    ControlClientPage clientPage(String q, String activity, String sort, int limit, int offset) {
+        String order = switch (sort) {
+            case "name" -> "lower(display_name) ASC NULLS LAST";
+            case "orders" -> "orders DESC";
+            case "first" -> "first_at DESC";
+            default -> "last_at DESC";
+        };
+        String sql = """
+                WITH customers AS (
+                    SELECT b.consumer_subject AS subject, p.display_name, count(*) AS orders,
+                           max(b.created_at) AS last_at, min(b.created_at) AS first_at,
+                           max(b.created_at) >= now() - interval '720 hours' AS active,
+                           min(b.created_at) >= now() - interval '168 hours' AS recent
+                    FROM booking_request b LEFT JOIN user_profile p ON p.subject = b.consumer_subject
+                    GROUP BY b.consumer_subject, p.display_name
+                ), filtered AS (
+                    SELECT * FROM customers
+                    WHERE (strpos(lower(subject), lower(:q)) > 0 OR strpos(lower(coalesce(display_name, '')), lower(:q)) > 0)
+                      AND (:activity = 'all' OR (:activity = 'active' AND active)
+                        OR (:activity = 'inactive' AND NOT active) OR (:activity = 'recent' AND recent))
+                ), totals AS (
+                    SELECT count(*) AS total, count(*) FILTER (WHERE active) AS active_count,
+                           count(*) FILTER (WHERE recent) AS recent_count, (SELECT count(*) FROM filtered) AS matched
+                    FROM customers
+                ), page AS (
+                    SELECT * FROM filtered ORDER BY %s, subject LIMIT :limit OFFSET :offset
+                )
+                SELECT * FROM totals LEFT JOIN page ON true ORDER BY %s, subject
+                """.formatted(order, order);
+        return jdbc.sql(sql).param("q", q).param("activity", activity).param("limit", limit).param("offset", offset)
+                .query(rs -> {
+                    rs.next();
+                    long total = rs.getLong("total"), active = rs.getLong("active_count");
+                    long recent = rs.getLong("recent_count"), matched = rs.getLong("matched");
+                    var items = new java.util.ArrayList<ControlClientView>();
+                    do {
+                        String subject = rs.getString("subject");
+                        if (subject != null) items.add(new ControlClientView(subject, rs.getString("display_name"), rs.getInt("orders"),
+                                iso(rs.getObject("last_at", OffsetDateTime.class)), iso(rs.getObject("first_at", OffsetDateTime.class))));
+                    } while (rs.next());
+                    return new ControlClientPage(total, active, recent, matched, items);
+                });
+    }
+
     /** Customers who placed orders: profile name when set, order count and the latest order time. No phone, address or order content. */
     List<ControlClientView> controlClients() {
         return jdbc.sql("""

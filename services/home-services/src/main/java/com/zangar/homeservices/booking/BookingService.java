@@ -886,6 +886,15 @@ public class BookingService {
         return repo.controlServices();
     }
 
+    public ControlClientPage clientPage(String q, String activity, String sort, int limit, int offset) {
+        if (q.length() > 128 || q.indexOf(0) >= 0 || limit < 1 || limit > 100 || offset < 0
+                || !Set.of("all", "active", "inactive", "recent").contains(activity)
+                || !Set.of("last", "first", "orders", "name").contains(sort)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_client_filter", "Invalid client filter");
+        }
+        return repo.clientPage(q.strip(), activity, sort, limit, offset);
+    }
+
     public List<ControlClientView> controlClients() { return repo.controlClients(); }
 
     public List<ControlSpecialistView> controlSpecialists() { return repo.controlSpecialists(); }
