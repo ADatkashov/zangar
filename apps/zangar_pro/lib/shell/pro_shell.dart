@@ -62,6 +62,7 @@ class _ProShellState extends State<ProShell> {
       MaterialPageRoute<void>(
         builder: (_) => ProNotificationsScreen(
           load: widget.api.notifications,
+          api: widget.api,
           markRead: () async {
               await widget.api.markNotificationsRead();
               if (mounted) setState(() => _unread = 0);

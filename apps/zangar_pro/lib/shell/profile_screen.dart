@@ -80,6 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (_) => ProNotificationsScreen(
           load: widget.api.notifications,
           markRead: widget.api.markNotificationsRead,
+          api: widget.api,
         ),
       ),
     );

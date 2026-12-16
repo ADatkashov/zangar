@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../jobs/jobs_api.dart';
+import 'job_screen.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 
@@ -17,9 +19,19 @@ _Cat _catOf(FeedItem n) => switch (n.action) {
 /// the empty state is the bell illustration. Opening marks everything read on the server; the cards keep their
 /// unread look for this visit. No actor identity is carried by the feed.
 class ProNotificationsScreen extends StatefulWidget {
-  const ProNotificationsScreen({super.key, required this.load, required this.markRead});
+  const ProNotificationsScreen({
+    super.key,
+    required this.load,
+    required this.markRead,
+    this.api,
+  });
   final Future<Feed> Function() load;
   final Future<void> Function() markRead;
+
+  /// When set, tapping a card opens that booking's job (resolved fresh via
+  /// [JobsApi.list], like the review detail does). Null keeps cards inert
+  /// (standalone captures/tests).
+  final JobsApi? api;
 
   @override
   State<ProNotificationsScreen> createState() => _ProNotificationsScreenState();
@@ -188,6 +200,21 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     );
   }
 
+  Future<void> _openJob(FeedItem n) async {
+    final api = widget.api;
+    if (api == null) return;
+    try {
+      final jobs = await api.list();
+      final job = jobs.where((j) => j.id == n.bookingId).firstOrNull;
+      if (job == null || !mounted) return;
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => JobScreen(job: job, api: api)));
+    } catch (_) {
+      // the feed stays readable; the jobs tab surfaces load errors itself
+    }
+  }
+
   Widget _card(BuildContext context, Strings s, ZangarColors z, bool dark, FeedItem n) {
     final unread = !n.read;
     final cat = _catOf(n);
@@ -195,13 +222,17 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
         key: Key('notification-${n.id}'),
-        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: unread ? (dark ? ProPalette.tileDark : const Color(0xFFDDF4E6)) : z.card,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
         ),
-        child: Row(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: widget.api == null ? null : () => _openJob(n),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
@@ -231,6 +262,8 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               ],
             ),
           ],
+            ),
+          ),
         ),
       ),
     );
