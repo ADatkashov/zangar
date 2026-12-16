@@ -62,6 +62,7 @@ class GlobalSpecialist {
     this.specialtyRu,
     this.specialtyKk,
     this.specialtyEn,
+    this.available = true,
   });
   final String id;
   final String name;
@@ -76,6 +77,9 @@ class GlobalSpecialist {
   final String? specialtyRu;
   final String? specialtyKk;
   final String? specialtyEn;
+
+  /// Own on-shift switch (Pro self-service); read-only for Control.
+  final bool available;
 
   String? specialty(String lang) => switch (lang) {
         'kk' => specialtyKk ?? specialtyRu,
@@ -97,12 +101,22 @@ class GlobalSpecialist {
         specialtyRu: specialtyRu,
         specialtyKk: specialtyKk,
         specialtyEn: specialtyEn,
+        available: available,
       );
+}
+
+/// One weekly working day of a specialist (times HH:mm, Asia/Almaty).
+class ScheduleDay {
+  const ScheduleDay({required this.weekday, required this.start, required this.end});
+  final int weekday; // 1=Mon … 7=Sun
+  final String start;
+  final String end;
 }
 
 abstract class PartnersApi {
   Future<List<Partner>> partners();
   Future<List<GlobalSpecialist>> controlSpecialists();
+  Future<List<ScheduleDay>> specialistSchedule(String specialistId);
   Future<List<Specialist>> specialists(String partnerId);
   Future<Specialist> linkSpecialist(String partnerId, String specialistId, String memberSubject);
 
@@ -170,8 +184,23 @@ class HttpPartnersApi implements PartnersApi {
             specialtyRu: j['specialtyRu'] as String?,
             specialtyKk: j['specialtyKk'] as String?,
             specialtyEn: j['specialtyEn'] as String?,
+            available: (j['available'] as bool?) ?? true,
           ),
       ];
+
+  @override
+  Future<List<ScheduleDay>> specialistSchedule(String specialistId) async {
+    final j = await controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/specialists/$specialistId/schedule'))
+      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
+    return [
+      for (final d in (j['days'] as List<dynamic>).cast<Map<String, dynamic>>())
+        ScheduleDay(
+          weekday: (d['weekday'] as num).toInt(),
+          start: d['start'] as String,
+          end: d['end'] as String,
+        ),
+    ];
+  }
 
   @override
   Future<List<Specialist>> specialists(String partnerId) async => [

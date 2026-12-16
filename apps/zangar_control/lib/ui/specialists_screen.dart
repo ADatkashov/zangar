@@ -514,6 +514,7 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
               _factRow(s['spThCompany'], _g.partnerName),
               if (spec != null && spec.isNotEmpty) _factRow(s['spThSpecialty'], spec),
               if ((_g.phone ?? '').isNotEmpty) _factRow(s['spThPhone'], _g.phone!),
+              _factRow(s['spOnShift'], _g.available ? s['mktActiveSt'] : s['mktInactiveSt']),
               if (_g.createdAt != null) _factRow(s['spThCreated'], formatWhen(s.lang, _g.createdAt!)),
               const Divider(height: 18),
               SwitchListTile(
@@ -575,6 +576,48 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
                   },
                 ),
               ],
+              const Divider(height: 18),
+              Text(s['spSchedule'], style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: ZSpace.xs),
+              FutureBuilder<List<ScheduleDay>>(
+                key: Key('sp-schedule-${_g.id}'),
+                future: widget.api.specialistSchedule(_g.id),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 40);
+                  final days = snapshot.data;
+                  if (snapshot.hasError || days == null) {
+                    return Text(s['dirFailed'], key: const Key('sp-schedule-error'), style: Theme.of(context).textTheme.bodySmall);
+                  }
+                  if (days.isEmpty) {
+                    return Text(s['spNoSchedule'], key: const Key('sp-schedule-empty'), style: Theme.of(context).textTheme.bodySmall);
+                  }
+                  String wd(int w) => switch (w) {
+                        1 => s['wdMon'],
+                        2 => s['wdTue'],
+                        3 => s['wdWed'],
+                        4 => s['wdThu'],
+                        5 => s['wdFri'],
+                        6 => s['wdSat'],
+                        _ => s['wdSun'],
+                      };
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final d in days)
+                        Padding(
+                          key: Key('sp-schedule-day-${d.weekday}'),
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(wd(d.weekday), style: Theme.of(context).textTheme.bodyMedium)),
+                              Flexible(child: Text('${d.start}–${d.end}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
               if (!_g.linked) ...[
                 const SizedBox(height: ZSpace.sm),
                 TextField(
