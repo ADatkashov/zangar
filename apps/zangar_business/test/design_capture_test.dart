@@ -25,7 +25,10 @@ import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
+import 'package:zangar_business/ui/order_accepted_screen.dart';
 import 'package:zangar_business/ui/order_history_screen.dart';
+import 'package:zangar_business/ui/service_status_screen.dart';
+import 'package:zangar_business/ui/overview_screen.dart';
 import 'package:zangar_business/ui/service_categories_screen.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_business/ui/specialist_schedule_screen.dart';
@@ -776,6 +779,91 @@ void main() {
       });
       await t.pumpAndSettle();
     });
+  });
+
+  testWidgets('capture home', skip: !shotsEnabled, (t) async {
+    await captureScreen(
+      t,
+      'home',
+      OverviewScreen(
+        api: _api(),
+        services: _svc(),
+        openQueue: () {},
+        openServices: () {},
+        openTeam: () {},
+        openProfile: () {},
+        openNotifications: () {},
+        companyLoader: (_) async => const CompanyProfile(tradeName: 'Мастер Сервис Алматы', status: 'ACTIVE'),
+      ),
+    );
+  });
+
+  testWidgets('capture order photos', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final now = DateTime.now();
+    a.photoList = [
+      for (var i = 0; i < 3; i++) OrderPhoto(id: 'b$i', kind: 'before', sizeBytes: 2048),
+      for (var i = 0; i < 4; i++) OrderPhoto(id: 'a$i', kind: 'after', sizeBytes: 4096),
+    ];
+    final done = Order(
+      id: 'o27',
+      status: OrderStatus.completed,
+      serviceTitle: 'Замена смесителя',
+      slot: now.copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 3,
+      serviceId: 's1',
+      specialistId: 'sp1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+    );
+    await captureScreen(t, 'order_photos', OrderPhotosScreen(api: a, order: done));
+  });
+
+  testWidgets('capture pro link', skip: !shotsEnabled, (t) async {
+    final a = _api();
+    final sp = (await a.specialists()).first;
+    await captureScreen(t, 'pro_link', EmployeeScreen(api: a, specialist: sp), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('employee-pro-card')), 120);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-pro-card')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('capture service status', skip: !shotsEnabled, (t) async {
+    final svc = _svc();
+    final offer = (await svc.list()).first;
+    await captureScreen(t, 'service_status', ServiceStatusScreen(api: svc, offer: offer, categoryName: 'Сантехника'));
+  });
+
+  testWidgets('capture order accepted', skip: !shotsEnabled, (t) async {
+    final confirmed = Order(
+      id: 'o20',
+      status: OrderStatus.confirmed,
+      serviceTitle: 'Замена смесителя',
+      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slotMinutes: 120,
+      street: 'Алматы, ул. Абая, 150',
+      apartment: '32',
+      version: 2,
+      serviceId: 's1',
+      orderNumber: 'HS-45829',
+      priceType: 'fixed',
+      priceFrom: 18000,
+      currency: 'KZT',
+      customerName: 'Ануар М.',
+    );
+    await captureScreen(
+      t,
+      'order_accepted',
+      OrderAcceptedScreen(order: confirmed, onAssign: () async {}, onCall: () async {}),
+    );
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

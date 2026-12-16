@@ -69,13 +69,14 @@ class _DeactivateServiceSheet extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: colors.danger.withValues(alpha: .12),
+                  // Ref 44: peach tile with an orange pause emblem.
+                  color: const Color(0xFFF97316).withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(ZSpace.radius * 2),
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.pause_circle_outline,
                   size: 34,
-                  color: colors.danger,
+                  color: Color(0xFFF97316),
                 ),
               ),
             ),

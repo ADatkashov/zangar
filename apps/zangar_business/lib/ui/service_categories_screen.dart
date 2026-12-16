@@ -217,12 +217,37 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
     if (mounted) await _load();
   }
 
+  Widget _cover(OfferService offer) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final url = offer.imageUrl;
+    Widget fallback() => Container(
+          width: 84,
+          height: 84,
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 34),
+        );
+    if (url == null || url.isEmpty) return fallback();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image.network(
+        url,
+        width: 84,
+        height: 84,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) => fallback(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       appBar: BizAppBar(
-        title: Text(s['svcTitle']),
+        title: Text(s['svcInCategory']),
         actions: [IconButton(key: const Key('refresh-category-services'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh))],
       ),
       body: _body(s),
@@ -243,32 +268,46 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
+          // Ref 46 header: category tile + count, add-service pill at right.
           ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-                      child: Icon(Icons.category_outlined, color: colors.onPrimaryContainer),
-                    ),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(widget.title, key: const Key('category-title'), style: theme.textTheme.titleLarge),
-                          Text(serviceCountText(s.lang, offers.length), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                        ],
-                      ),
-                    ),
-                  ],
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.category_outlined, color: Color(0xFF7025EF), size: 28),
                 ),
-                const SizedBox(height: ZSpace.md),
-                FilledButton.tonalIcon(key: const Key('category-add-service'), onPressed: _loading ? null : () => _edit(), icon: const Icon(Icons.add), label: Text(s['svcAdd'])),
+                const SizedBox(width: ZSpace.md),
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.title, key: const Key('category-title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(serviceCountText(s.lang, offers.length), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  flex: 3,
+                  fit: FlexFit.loose,
+                  child: OutlinedButton.icon(
+                  key: const Key('category-add-service'),
+                  onPressed: _loading ? null : () => _edit(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF7025EF),
+                    side: const BorderSide(color: Color(0xFF7025EF)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                    padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
+                  ),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(s['svcAdd']),
+                  ),
+                ),
               ],
             ),
           ),
@@ -282,28 +321,51 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                 child: ZCard(
                   key: Key('category-service-${offer.id}'),
                   onTap: _loading ? null : () => _edit(offer),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: ZSpace.sm,
-                        runSpacing: ZSpace.xs,
-                        children: [
-                          Text(offer.title, style: theme.textTheme.titleMedium),
-                          ZStatusBadge(kind: offer.active ? ZStatusKind.success : ZStatusKind.neutral, label: offer.active ? s['svcActive'] : s['svcInactive']),
-                        ],
-                      ),
-                      const SizedBox(height: ZSpace.xs),
-                      Text('${s['svcFrom']} ${formatPrice(offer.priceFrom)}', style: theme.textTheme.titleSmall),
-                      const SizedBox(height: ZSpace.xs),
-                      Row(
-                        children: [
-                          Icon(Icons.schedule, size: 18, color: colors.primary),
-                          const SizedBox(width: ZSpace.sm),
-                          Flexible(child: Text('${offer.slotMinutes} ${s['svcMinutes']}', style: TextStyle(color: colors.muted))),
-                        ],
+                      _cover(offer),
+                      const SizedBox(width: ZSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    offer.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                                IconButton(
+                                  key: Key('category-service-more-${offer.id}'),
+                                  tooltip: s['svcEditService'],
+                                  onPressed: _loading ? null : () => _edit(offer),
+                                  icon: const Icon(Icons.more_horiz, color: Color(0xFF7025EF)),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ],
+                            ),
+                            Text(formatPrice(offer.priceFrom), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            const SizedBox(height: ZSpace.xs),
+                            Row(
+                              children: [
+                                const Icon(Icons.schedule_outlined, size: 18, color: Color(0xFF7025EF)),
+                                const SizedBox(width: ZSpace.xs),
+                                Flexible(child: Text(formatServiceDuration(s, offer.slotMinutes), style: TextStyle(color: colors.muted))),
+                              ],
+                            ),
+                            const SizedBox(height: ZSpace.xs),
+                            ZStatusBadge(
+                              kind: offer.active ? ZStatusKind.success : ZStatusKind.neutral,
+                              label: offer.active ? s['svcActiveShort'] : s['svcInactiveShort'],
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

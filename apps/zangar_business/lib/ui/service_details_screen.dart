@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'service_status_screen.dart';
 import 'services_screen.dart' show ServiceFormScreen, confirmDeactivateService, formatPrice;
 import 'strings.dart';
 
@@ -69,6 +70,26 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       // keep the last known row
     }
     await _load();
+  }
+
+  /// Ref 43: the dedicated status screen; on return the offer row is
+  /// re-read so a toggle done there shows here immediately.
+  Future<void> _openStatus() async {
+    if (_busy) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ServiceStatusScreen(api: widget.api, offer: _offer, categoryName: _category?.title(Strings.of(context).lang)),
+      ),
+    );
+    if (!mounted) return;
+    try {
+      final fresh = await widget.api.list();
+      for (final o in fresh) {
+        if (o.id == _offer.id) setState(() => _offer = o);
+      }
+    } catch (_) {
+      // keep the last known row
+    }
   }
 
   Future<void> _toggleActive() async {
@@ -296,6 +317,19 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           icon: const Icon(Icons.edit_outlined),
           label: Text(s['svcEditService']),
+        ),
+        const SizedBox(height: ZSpace.sm),
+        OutlinedButton.icon(
+          key: const Key('svc-details-status'),
+          onPressed: _busy ? null : _openStatus,
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+            foregroundColor: const Color(0xFF7025EF),
+            side: const BorderSide(color: Color(0xFF7025EF)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          icon: const Icon(Icons.tune_outlined),
+          label: Text(s['svcStatusTitle']),
         ),
         const SizedBox(height: ZSpace.sm),
         OutlinedButton.icon(

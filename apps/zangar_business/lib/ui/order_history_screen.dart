@@ -5,7 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'estimate_detail_screen.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel, priceText;
+import 'queue_screen.dart' show actorLabel, eventActionLabel, kindOf, priceText, statusLabel;
 import 'services_screen.dart' show formatPrice;
 import 'strings.dart';
 
@@ -325,36 +325,359 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 }
 
-/// The order photo report (ref 27) as its own screen: the shared
-/// [EvidencePhotos] list with fresh per-tap view URLs.
-class OrderPhotosScreen extends StatelessWidget {
+/// The order photo report (ref 27): order card, До/После segmented tabs
+/// (they scroll to their section), grouped photo grids with fresh view
+/// URLs, the uploaded-by-specialist note and the report history row.
+/// The specialist free-text comment has no partner field, so no such row
+/// is fabricated (mock-only content).
+class OrderPhotosScreen extends StatefulWidget {
   const OrderPhotosScreen({super.key, required this.api, required this.order});
   final OrdersApi api;
   final Order order;
 
   @override
-  Widget build(BuildContext context) {
+  State<OrderPhotosScreen> createState() => _OrderPhotosScreenState();
+}
+
+class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
+  List<OrderPhoto>? _photos;
+  bool _failed = false;
+  String _tab = 'before';
+  final _beforeKey = GlobalKey();
+  final _afterKey = GlobalKey();
+  final Map<String, Future<String>> _thumbFutures = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    try {
+      final photos = await widget.api.photos(widget.order.id);
+      if (mounted) setState(() => _photos = photos);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<String> _thumbUrl(String photoId) => _thumbFutures.putIfAbsent(
+        photoId,
+        () => widget.api.photoViewUrl(widget.order.id, photoId),
+      );
+
+  Future<void> _openPhoto(OrderPhoto photo) async {
     final s = Strings.of(context);
-    String kind(String k) => s[switch (k) { 'before' => 'photoBefore', 'after' => 'photoAfter', _ => 'photoEvidence' }];
-    return Scaffold(
-      appBar: BizAppBar(title: Text(s['photosTitle'])),
-      body: ListView(
-        key: const Key('order-photos-screen'),
-        padding: const EdgeInsets.all(ZSpace.md),
+    String? url;
+    try {
+      url = await widget.api.photoViewUrl(widget.order.id, photo.id);
+    } catch (_) {
+      url = null;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('report-photo-dialog'),
+        contentPadding: EdgeInsets.zero,
+        content: url == null
+            ? Padding(padding: const EdgeInsets.all(ZSpace.md), child: Text(s['photoViewFailed']))
+            : InteractiveViewer(
+                child: Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stack) => Padding(
+                    padding: const EdgeInsets.all(ZSpace.md),
+                    child: Text(s['photoViewFailed']),
+                  ),
+                ),
+              ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close']))],
+      ),
+    );
+  }
+
+  Future<void> _history(Strings s) async {
+    List<OrderEvent> events = const [];
+    try {
+      events = [
+        for (final e in await widget.api.events(widget.order.id))
+          if (e.action.contains('photo') || e.action == 'complete') e,
+      ];
+    } catch (_) {
+      events = const [];
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('report-history-dialog'),
+        title: Text(s['photoHistoryRow']),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: events.isEmpty
+              ? Text(s['historyEmpty'], style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(color: ZangarColors.of(dialogContext).muted))
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final e in events)
+                      ListTile(
+                        dense: true,
+                        title: Text('${eventActionLabel(s, e.action)} · ${actorLabel(s, e.actorRole)}'),
+                        trailing: Text(formatDayTime(s, e.at)),
+                      ),
+                  ],
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close']))],
+      ),
+    );
+  }
+
+  Widget _orderCard(Strings s) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final order = widget.order;
+    final price = priceText(s, order);
+    final completed = order.status == OrderStatus.completed;
+    return ZCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EvidencePhotos(
-            key: ValueKey('photos-${order.id}'),
-            load: () async => [for (final p in await api.photos(order.id)) EvidencePhoto(id: p.id, kindLabel: kind(p.kind), sizeBytes: p.sizeBytes)],
-            viewUrl: (photoId) => api.photoViewUrl(order.id, photoId),
-            title: s['photosTitle'],
-            emptyText: s['photosEmpty'],
-            errorText: s['photosError'],
-            retryLabel: s['retry'],
-            viewFailedText: s['photoViewFailed'],
-            closeLabel: s['close'],
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
+            child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
+          ),
+          const SizedBox(width: ZSpace.md),
+          Expanded(
+            child: Text(order.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (price != null)
+                  Text(price, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: ZSpace.xs),
+                ZStatusBadge(
+                  kind: kindOf(order.status),
+                  label: completed ? s['workDonePill'] : statusLabel(s, order.status),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _thumb(OrderPhoto photo) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      key: Key('report-photo-${photo.id}'),
+      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _openPhoto(photo),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: FutureBuilder<String>(
+                future: _thumbUrl(photo.id),
+                builder: (context, snap) {
+                  final url = snap.data;
+                  if (snap.hasError) {
+                    return const Center(
+                      child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+                    );
+                  }
+                  if (url == null) {
+                    return const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)));
+                  }
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) => const Center(
+                        child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              right: 6,
+              bottom: 6,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Icon(Icons.search, size: 15, color: Color(0xFF7025EF)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _section(Strings s, String title, List<OrderPhoto> photos, GlobalKey sectionKey) {
+    final theme = Theme.of(context);
+    return Column(
+      key: sectionKey,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: ZSpace.sm),
+        ZCard(
+          child: photos.isEmpty
+              ? Text(s['photosEmpty'], style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
+              : GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: ZSpace.sm,
+                    mainAxisSpacing: ZSpace.sm,
+                    childAspectRatio: 0.92,
+                  ),
+                  itemCount: photos.length,
+                  itemBuilder: (context, i) => _thumb(photos[i]),
+                ),
+        ),
+      ],
+    );
+  }
+
+  void _jump(String tab, GlobalKey sectionKey) {
+    setState(() => _tab = tab);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = sectionKey.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0.05);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final theme = Theme.of(context);
+    final colors = ZangarColors.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final order = widget.order;
+    final photos = _photos;
+    final before = [for (final p in photos ?? const <OrderPhoto>[]) if (p.kind == 'before') p];
+    final after = [for (final p in photos ?? const <OrderPhoto>[]) if (p.kind == 'after') p];
+    Widget seg(String tab, String label, Key key, VoidCallback onTap) {
+      final selected = _tab == tab;
+      return Expanded(
+        child: Material(
+          color: selected ? const Color(0xFF7025EF) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: selected ? Colors.white : colors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: BizAppBar(
+        title: Text(s['photoReportTitle']),
+        subtitle: order.orderNumber.isEmpty ? null : '${s['orderWord']} №${order.orderNumber}',
+      ),
+      body: _failed && photos == null
+          ? ZErrorState(key: const Key('report-photos-error'), title: s['photosError'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
+          : ListView(
+              key: const Key('order-photos-screen'),
+              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
+              children: [
+                _orderCard(s),
+                const SizedBox(height: ZSpace.md),
+                Text(s['photoMasterTitle'], style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: ZSpace.sm),
+                if (photos == null)
+                  const ZSkeleton(key: Key('report-photos-loading'), height: 220)
+                else ...[
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        seg('before', '${s['photoBeforeTab']} (${before.length})', const Key('report-tab-before'), () => _jump('before', _beforeKey)),
+                        seg('after', '${s['photoAfterTab']} (${after.length})', const Key('report-tab-after'), () => _jump('after', _afterKey)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: ZSpace.md),
+                  _section(s, '${s['photoBeforeTab']} (${before.length})', before, _beforeKey),
+                  const SizedBox(height: ZSpace.md),
+                  _section(s, '${s['photoAfterTab']} (${after.length})', after, _afterKey),
+                  if (photos.isNotEmpty) ...[
+                    const SizedBox(height: ZSpace.md),
+                    Container(
+                      padding: const EdgeInsets.all(ZSpace.md),
+                      decoration: BoxDecoration(
+                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                          const SizedBox(width: ZSpace.sm),
+                          Expanded(child: Text(s['photoUploadedNote'], style: theme.textTheme.bodyMedium)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+                const SizedBox(height: ZSpace.md),
+                Material(
+                  color: colors.card,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outline.withValues(alpha: 0.6))),
+                  child: InkWell(
+                    key: const Key('report-history-row'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: photos == null ? null : () => _history(s),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF), size: 22),
+                          const SizedBox(width: ZSpace.sm),
+                          Expanded(child: Text(s['photoHistoryRow'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                          Icon(Icons.chevron_right, color: colors.muted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
