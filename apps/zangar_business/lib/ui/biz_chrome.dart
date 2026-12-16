@@ -376,7 +376,7 @@ class BizAppBar extends StatelessWidget implements PreferredSizeWidget {
   final double bottomHeight;
 
   @override
-  Size get preferredSize => Size.fromHeight((subtitle == null ? subtitleHeight : subtitleHeight + 24) + bottomHeight);
+  Size get preferredSize => Size.fromHeight((title == null ? 72.0 : (subtitle == null ? subtitleHeight : subtitleHeight + 24)) + bottomHeight);
   static const subtitleHeight = 118.0;
 
   @override
