@@ -70,3 +70,33 @@ List<ControlOrder> latestOrders(List<ControlOrder> orders, int limit) {
     });
   return sorted.take(limit).toList();
 }
+
+/// Order timestamps are parsed as Almaty wall time by HttpDisputesApi.wall.
+/// Kazakhstan has used UTC+05:00 since March 2024.
+DateTime almatyWallNow(DateTime instant) {
+  final wall = instant.toUtc().add(const Duration(hours: 5));
+  return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second);
+}
+
+({DateTime start, DateTime end}) dashboardDates(DateTime now, int days, int ago) {
+  final end = DateTime(now.year, now.month, now.day - ago);
+  return (start: DateTime(end.year, end.month, end.day - days + 1), end: end);
+}
+
+/// Hourly for one day, otherwise one bucket per calendar day including idle days.
+({List<int> buckets, List<ControlOrder> orders}) dashboardSeries(
+  List<ControlOrder> orders, int days, int ago, DateTime now,
+) {
+  final range = dashboardDates(now, days, ago);
+  final start = DateTime.utc(range.start.year, range.start.month, range.start.day);
+  final buckets = List<int>.filled(days == 1 ? 24 : days, 0);
+  final selected = <ControlOrder>[];
+  for (final order in orders) {
+    final at = order.createdAt;
+    final index = DateTime.utc(at.year, at.month, at.day).difference(start).inDays;
+    if (index < 0 || index >= days) continue;
+    buckets[days == 1 ? at.hour : index]++;
+    selected.add(order);
+  }
+  return (buckets: buckets, orders: selected);
+}

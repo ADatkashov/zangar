@@ -57,15 +57,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
   (int, int) get _period =>
       (_periods[_periodIndex].$1, _periods[_periodIndex].$2);
 
+  late DateTime _asOf;
+
   String _rangeLabel() {
     final (days, ago) = _period;
-    final now = DateTime.now();
-    final start = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(Duration(days: ago));
-    final end = start.add(Duration(days: days - 1));
+    final (:start, :end) = dashboardDates(_asOf, days, ago);
     String fmt(DateTime d) =>
         '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
     return start == end ? fmt(start) : '${fmt(start)} – ${fmt(end)}';
@@ -87,6 +83,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
   }
 
   void _load() {
+    _asOf = almatyWallNow(DateTime.now());
     _disputes = _openDisputesCount();
     _support = _count(() => widget.support.list(status: 'open'));
     _orders = _fetch(widget.orders?.list);
@@ -172,7 +169,18 @@ class _OverviewScreenState extends State<OverviewScreen> {
             clients: _clients,
             partners: _partners,
             period: _period,
+            now: _asOf,
             onOrders: widget.onOrders,
+          ),
+        ),
+        const SizedBox(height: ZSpace.md),
+        FutureBuilder<List<ControlOrder>?>(
+          future: _orders,
+          builder: (context, snapshot) => _Charts(
+            orders: snapshot.data,
+            period: _period,
+            now: _asOf,
+            loaded: snapshot.connectionState == ConnectionState.done,
           ),
         ),
         const SizedBox(height: ZSpace.md),
@@ -216,14 +224,6 @@ class _OverviewScreenState extends State<OverviewScreen> {
         const SizedBox(height: ZSpace.md),
         FutureBuilder<List<ControlOrder>?>(
           future: _orders,
-          builder: (context, snapshot) => _Charts(
-            orders: snapshot.data,
-            loaded: snapshot.connectionState == ConnectionState.done,
-          ),
-        ),
-        const SizedBox(height: ZSpace.md),
-        FutureBuilder<List<ControlOrder>?>(
-          future: _orders,
           builder: (context, snapshot) => _LatestOrders(
             orders: snapshot.data,
             loaded: snapshot.connectionState == ConnectionState.done,
@@ -241,10 +241,12 @@ class _Kpis extends StatelessWidget {
     required this.clients,
     required this.partners,
     required this.period,
+    required this.now,
     this.onOrders,
   });
 
   final AsyncSnapshot<List<ControlOrder>?> ordersFuture;
+  final DateTime now;
   final Future<int?> clients;
   final Future<int?> partners;
 
@@ -255,11 +257,11 @@ class _Kpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final now = DateTime.now();
     final orders = ordersFuture.data;
     final counts = orders == null
         ? null
         : periodCounts(orders, period.$1, period.$2, now);
+    final capped = orders != null && orders.length >= 200;
     final problems = orders == null ? null : problemOrders(orders, now).length;
     final t = Theme.of(context).textTheme;
     Widget card(
@@ -321,7 +323,7 @@ class _Kpis extends StatelessWidget {
         return const ZSkeleton(width: 56, height: 28);
       }
       if (v == null) return Text(s['overviewUnavailable'], style: t.bodyMedium);
-      return Text('$v', style: t.headlineMedium);
+      return Text(capped ? '≥$v' : '$v', style: t.headlineMedium);
     }
 
     Widget ordersValue() {
@@ -331,14 +333,14 @@ class _Kpis extends StatelessWidget {
       if (counts == null) {
         return Text(s['overviewUnavailable'], style: t.bodyMedium);
       }
-      final delta = counts.previous > 0
+      final delta = !capped && counts.previous > 0
           ? ((counts.current - counts.previous) / counts.previous * 100).round()
           : null;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${counts.current}',
+            capped ? '≥${counts.current}' : '${counts.current}',
             key: const Key('dash-orders-count'),
             style: t.headlineMedium,
           ),
@@ -374,7 +376,7 @@ class _Kpis extends StatelessWidget {
     Widget clientsCard() => card(
       s['tabClients'],
       Icons.people_outline,
-      countValue(clients, limit: 200),
+      countValue(clients, limit: 500),
     );
     Widget businessCard() => card(
       s['tabBusiness'],
@@ -418,7 +420,14 @@ String _percent(Strings s, int value, int total) {
 }
 
 class _Charts extends StatelessWidget {
-  const _Charts({required this.orders, required this.loaded});
+  const _Charts({
+    required this.orders,
+    required this.loaded,
+    required this.period,
+    required this.now,
+  });
+  final (int, int) period;
+  final DateTime now;
   final List<ControlOrder>? orders;
   final bool loaded;
 
@@ -439,8 +448,10 @@ class _Charts extends StatelessWidget {
         child: Text(s['overviewUnavailable'], style: t.bodyMedium),
       );
     }
-    final days = dailyCounts(list, 14, DateTime.now());
-    final counts = statusCounts(list);
+    final series = dashboardSeries(list, period.$1, period.$2, now);
+    final days = series.buckets;
+    final counts = statusCounts(series.orders);
+    final range = dashboardDates(now, period.$1, period.$2);
     Color colorFor(String status) => switch (orderStatusKind(status)) {
       ZStatusKind.pending => z.pending.fg,
       ZStatusKind.confirmed => const Color(0xFF7939E4),
@@ -449,17 +460,6 @@ class _Charts extends StatelessWidget {
       ZStatusKind.danger => z.danger,
       ZStatusKind.neutral => z.muted,
     };
-    final anchorDay = list.isEmpty
-        ? DateTime.now()
-        : list
-              .map(
-                (o) => DateTime(
-                  o.createdAt.year,
-                  o.createdAt.month,
-                  o.createdAt.day,
-                ),
-              )
-              .reduce((a, b) => a.isAfter(b) ? a : b);
     String fmtDay(DateTime d) =>
         '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
     final dynamics = ZCard(
@@ -483,7 +483,8 @@ class _Charts extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ZSpace.md),
-          if (list.isEmpty)
+          if (list.length >= 200) Text(s['dashCap'], style: t.bodySmall),
+          if (series.orders.isEmpty)
             Text(s['dashNoOrders'], style: t.bodyMedium)
           else ...[
             SizedBox(
@@ -498,10 +499,13 @@ class _Charts extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  fmtDay(anchorDay.subtract(const Duration(days: 13))),
+                  period.$1 == 1 ? '00:00' : fmtDay(range.start),
                   style: t.bodySmall,
                 ),
-                Text(fmtDay(anchorDay), style: t.bodySmall),
+                Text(
+                  period.$1 == 1 ? '23:00' : fmtDay(range.end),
+                  style: t.bodySmall,
+                ),
               ],
             ),
           ],
@@ -518,74 +522,88 @@ class _Charts extends StatelessWidget {
           if (counts.isEmpty)
             Text(s['dashNoOrders'], style: t.bodyMedium)
           else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: 132,
-                  height: 132,
-                  child: CustomPaint(
-                    painter: _DonutPainter(
-                      [
-                        for (final e in counts.entries)
-                          (colorFor(e.key), e.value),
-                      ],
-                      totalLabel: s['dashTotal'],
-                      ink: t.titleLarge?.color ?? z.ink,
-                      muted: z.muted,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  child: Column(
-                    children: [
-                      for (final entry in counts.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 7),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: colorFor(entry.key),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: ZSpace.sm),
-                              Expanded(
-                                child: Text(
-                                  orderStatusLabel(s, entry.key),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Text(
-                                '${entry.value}',
-                                style: t.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: ZSpace.sm),
-                              SizedBox(
-                                width: 52,
-                                child: Text(
-                                  _percent(
-                                    s,
-                                    entry.value,
-                                    counts.values.fold<int>(0, (a, b) => a + b),
-                                  ),
-                                  textAlign: TextAlign.right,
-                                  style: t.bodySmall?.copyWith(color: z.muted),
-                                ),
-                              ),
-                            ],
-                          ),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final compact =
+                    bounds.maxWidth < 340 ||
+                    MediaQuery.textScalerOf(context).scale(16) > 20;
+                return Flex(
+                  direction: compact ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 132,
+                      height: 132,
+                      child: CustomPaint(
+                        painter: _DonutPainter(
+                          [
+                            for (final e in counts.entries)
+                              (colorFor(e.key), e.value),
+                          ],
+                          totalLabel: s['dashTotal'],
+                          ink: t.titleLarge?.color ?? z.ink,
+                          muted: z.muted,
                         ),
-                    ],
-                  ),
-                ),
-              ],
+                      ),
+                    ),
+                    const SizedBox(width: ZSpace.md, height: ZSpace.md),
+                    Flexible(
+                      flex: compact ? 0 : 1,
+                      child: Column(
+                        children: [
+                          for (final entry in counts.entries)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 7),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: colorFor(entry.key),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: ZSpace.sm),
+                                  Expanded(
+                                    child: Text(
+                                      orderStatusLabel(s, entry.key),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${entry.value}',
+                                    style: t.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: ZSpace.sm),
+                                  SizedBox(
+                                    width: 52,
+                                    child: Text(
+                                      _percent(
+                                        s,
+                                        entry.value,
+                                        counts.values.fold<int>(
+                                          0,
+                                          (a, b) => a + b,
+                                        ),
+                                      ),
+                                      textAlign: TextAlign.right,
+                                      style: t.bodySmall?.copyWith(
+                                        color: z.muted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ],
@@ -602,13 +620,13 @@ class _Charts extends StatelessWidget {
             ],
           );
         }
-        final width = (bounds.maxWidth - ZSpace.md) / 2;
+        final width = (bounds.maxWidth - ZSpace.md) * .58;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(width: width, child: dynamics),
             SizedBox(width: ZSpace.md),
-            SizedBox(width: width, child: statuses),
+            Expanded(child: statuses),
           ],
         );
       },
