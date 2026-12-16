@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/models.dart';
 import '../reviews/reviews_api.dart';
 import 'access_denied_screen.dart';
+import 'orders_screen.dart' show orderStatusLabel;
 import 'strings.dart';
 
 /// Reviews moderation queue (slots 076-080): filter by publication state, read the
@@ -151,6 +152,88 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     );
   }
 
+  Future<void> _showDetails(Strings s, ControlReview r) async {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    Widget fact(String label, String value) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
+              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+            ],
+          ),
+        );
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(s['rvDetails']),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: FutureBuilder<ControlReviewDetail>(
+              key: Key('rv-detail-${r.id}'),
+              future: widget.api.review(r.id),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 120);
+                final d = snapshot.data;
+                if (snapshot.hasError || d == null) {
+                  return Text(s['dirFailed'], key: const Key('rv-detail-error'), style: t.bodyMedium?.copyWith(color: z.muted));
+                }
+                final rev = d.review;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('${rev.orderNumber} · ${rev.serviceTitle}', style: t.titleMedium),
+                    const SizedBox(height: ZSpace.sm),
+                    fact(s['ordersThStatus'], orderStatusLabel(s, d.orderStatus)),
+                    fact(s['ordersThTime'], formatWhen(s.lang, d.slot)),
+                    fact(s['odAddress'], d.address),
+                    fact(s['spThCompany'], rev.partnerName),
+                    fact(s['catThCreated'], rev.createdAt.length >= 10 ? rev.createdAt.substring(0, 10) : rev.createdAt),
+                    const SizedBox(height: ZSpace.xs),
+                    Row(
+                      children: [
+                        const Icon(Icons.star, size: 18, color: Color(0xFFF59E0B)),
+                        const SizedBox(width: 4),
+                        Text('${rev.rating}', style: t.titleSmall),
+                        const SizedBox(width: ZSpace.sm),
+                        ZStatusBadge(
+                          kind: rev.published ? ZStatusKind.success : ZStatusKind.pending,
+                          label: rev.published ? s['reviewsPublishedFilter'] : s['reviewsPending'],
+                        ),
+                      ],
+                    ),
+                    if ((rev.comment ?? '').isNotEmpty) ...[
+                      const SizedBox(height: ZSpace.sm),
+                      Text(rev.comment!, style: t.bodyMedium),
+                    ],
+                    if (rev.punctual || rev.quality || rev.tidy) ...[
+                      const SizedBox(height: ZSpace.sm),
+                      Wrap(
+                        spacing: ZSpace.xs,
+                        runSpacing: ZSpace.xs,
+                        children: [
+                          if (rev.punctual) Chip(avatar: const Icon(Icons.check, size: 14), label: Text(s['reviewCriteriaPunctual']), visualDensity: VisualDensity.compact),
+                          if (rev.quality) Chip(avatar: const Icon(Icons.check, size: 14), label: Text(s['reviewCriteriaQuality']), visualDensity: VisualDensity.compact),
+                          if (rev.tidy) Chip(avatar: const Icon(Icons.check, size: 14), label: Text(s['reviewCriteriaTidy']), visualDensity: VisualDensity.compact),
+                        ],
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
+        ],
+      ),
+    );
+  }
+
   Widget _card(Strings s, ControlReview r) {
     final t = Theme.of(context).textTheme;
     final busy = _busyId == r.id;
@@ -161,6 +244,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     ];
     return ZCard(
       key: Key('review-${r.id}'),
+      onTap: () => _showDetails(s, r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

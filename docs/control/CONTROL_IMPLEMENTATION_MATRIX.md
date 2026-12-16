@@ -151,7 +151,7 @@
 | 075 | Поддержка: назначение ответственного | Споры и поддержка | ref-030 (действие) | `/control/support/{id}/assign` | нет assignee в контракте | BLOCKED | — |
 | 076 | Отзывы: все отзывы | Отзывы | ref-090 | `/control/reviews` | `GET /control/reviews?published=` (добавлен, API 1.56.0, 225 ops) | BACKEND_INTEGRATED | `reviews/reviews_api.dart`, `ui/reviews_screen.dart` |
 | 077 | Отзывы: модерация | Отзывы | ref-120 | `/control/reviews/moderation` | `PUT /control/reviews/{id}/publication` | BACKEND_INTEGRATED | `ui/reviews_screen.dart` (фильтры Все/На проверке/Опубликованные, публикация/снятие кнопками; backend-тест `controlReviewsListFiltersByPublication`) |
-| 078 | Отзывы: карточка отзыва | Отзывы | ref-125 | `/control/reviews/{id}` | нет read | BLOCKED | — |
+| 078 | Отзывы: карточка отзыва | Отзывы | ref-125 | `/control/reviews/{id}` | `GET /control/reviews/{id}` (добавлен, API 1.77.0, 243 ops) | BACKEND_INTEGRATED | диалог деталей отзыва по тапу на карточку: контекст заказа (статус/слот/адрес), компания, рейтинг, статус публикации, комментарий, критерии; доказательства: `design/verification/control/ref078_after.png` (2 круга). Consumer identity по-прежнему не экспонируется |
 | 079 | Отзывы: жалобы на отзывы | Отзывы | ref-157 | `/control/reviews/complaints` | нет | BLOCKED | — |
 | 080 | Отзывы: аналитика рейтингов | Отзывы | ref-124 | `/control/reviews/analytics` | нет | NOT_STARTED | — |
 | 081 | Маркетинг: панель | Маркетинг | ref-180 | `/control/marketing` | нет | BLOCKED | нет backend маркетинга |

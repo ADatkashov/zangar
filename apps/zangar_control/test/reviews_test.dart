@@ -18,6 +18,21 @@ class FakeReviews implements ReviewsApi {
     return [for (final r in items) if (published == null || r.published == published) r];
   }
 
+  final detailCalls = <String>[];
+
+  @override
+  Future<ControlReviewDetail> review(String id) async {
+    detailCalls.add(id);
+    final r = items.firstWhere((e) => e.id == id);
+    return ControlReviewDetail(
+      review: r,
+      orderStatus: 'completed',
+      slot: DateTime(2026, 12, 12, 10),
+      street: 'Абая 10',
+      apartment: '25',
+    );
+  }
+
   @override
   Future<void> setPublished(String reviewId, bool published) async {
     publishCalls.add('$reviewId:$published');
@@ -86,6 +101,17 @@ void main() {
     await t.tap(find.byKey(const Key('review-unpublish-r1')));
     await t.pumpAndSettle();
     expect(api.publishCalls, ['r1:true', 'r1:false']);
+  });
+
+  testWidgets('card tap opens the review detail with order context', (t) async {
+    final api = FakeReviews()..items = [_review('r1', published: false)];
+    await _pump(t, api);
+    await t.tap(find.byKey(const Key('review-r1')));
+    await t.pumpAndSettle();
+    expect(api.detailCalls, ['r1']);
+    expect(find.text('Детали отзыва'), findsOneWidget);
+    expect(find.textContaining('Абая 10'), findsWidgets);
+    expect(find.textContaining('Z-100501'), findsWidgets);
   });
 
   testWidgets('forbidden list shows the access denied screen', (t) async {

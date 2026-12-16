@@ -51,12 +51,33 @@ class ControlReview {
       );
 }
 
+/// A review with its order context (slot 078 detail read).
+class ControlReviewDetail {
+  const ControlReviewDetail({
+    required this.review,
+    required this.orderStatus,
+    required this.slot,
+    this.street = '',
+    this.apartment = '',
+  });
+  final ControlReview review;
+  final String orderStatus;
+  final DateTime slot;
+  final String street;
+  final String apartment;
+
+  String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
+}
+
 abstract class ReviewsApi {
   /// Newest first; [published] null returns every review (server caps the list).
   Future<List<ControlReview>> list({bool? published});
 
   /// Allow or revoke inclusion in public catalog aggregates (existing endpoint).
   Future<void> setPublished(String reviewId, bool published);
+
+  /// One review with order context (slot 078).
+  Future<ControlReviewDetail> review(String id);
 }
 
 class HttpReviewsApi implements ReviewsApi {
@@ -72,6 +93,19 @@ class HttpReviewsApi implements ReviewsApi {
     final body = await controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews$query'))
       ..headers['Accept'] = 'application/json');
     return [for (final j in body as List<dynamic>) _review(j as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<ControlReviewDetail> review(String id) async {
+    final j = await controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/$id'))
+      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
+    return ControlReviewDetail(
+      review: _review(j),
+      orderStatus: j['orderStatus'] as String,
+      slot: HttpDisputesApi.wall(j['slot'] as String),
+      street: (j['street'] as String?) ?? '',
+      apartment: (j['apartment'] as String?) ?? '',
+    );
   }
 
   @override
