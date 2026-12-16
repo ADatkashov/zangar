@@ -123,4 +123,46 @@ void main() {
     await _pump(t, FakeClients());
     expect(find.byKey(const Key('clients-empty')), findsOneWidget);
   });
+
+  testWidgets(
+    'client activity, ordering, pages and reset share one result set',
+    (t) async {
+      final now = DateTime.now();
+      final api = FakeClients()
+        ..items = List.generate(
+          11,
+          (i) => ClientRow(
+            subject: 'user-$i',
+            displayName: 'Name $i',
+            orders: i + 1,
+            firstOrderAt: now.subtract(const Duration(days: 90)),
+            lastOrderAt: now.subtract(Duration(days: i * 4)),
+          ),
+        );
+      await _pump(t, api, size: const Size(1440, 1080));
+      Future<void> tap(Finder f) async {
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      await tap(find.byKey(const Key('clients-next')));
+      expect(find.byKey(const Key('client-user-10')), findsOneWidget);
+      expect(find.text('11–11 / 11'), findsOneWidget);
+      await tap(find.byKey(const Key('clients-sort')));
+      await tap(find.text('Заказы').last);
+      expect(find.text('1–10 / 11'), findsOneWidget);
+      expect(find.byKey(const Key('client-user-0')), findsNothing);
+      await tap(find.byKey(const Key('clients-status')));
+      await tap(find.text('Неактивный').last);
+      expect(find.byKey(const Key('client-user-8')), findsOneWidget);
+      expect(find.byKey(const Key('client-user-7')), findsNothing);
+      await t.enterText(find.byKey(const Key('clients-search')), 'Name 9');
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('client-user-8')), findsNothing);
+      expect(find.byKey(const Key('client-user-9')), findsOneWidget);
+      await tap(find.byKey(const Key('clients-reset')));
+      expect(find.byKey(const Key('client-user-0')), findsOneWidget);
+      expect(find.text('1–10 / 11'), findsOneWidget);
+    },
+  );
 }
