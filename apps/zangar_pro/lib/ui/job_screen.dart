@@ -1020,6 +1020,68 @@ class _JobScreenState extends State<JobScreen> {
             _JobProgress(status: _job.status, strings: s),
             const SizedBox(height: ZSpace.sm),
           ],
+          if (_job.status == JobStatus.enRoute) ...[
+            // Ref 29: the route map panel under the stepper (a pin tile opening
+            // the real route screen; the mock's live route line and ETA chip
+            // need a device-location leg the job contract does not carry).
+            InkWell(
+              key: const Key('job-map-strip'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => JobMapScreen(
+                    job: _job,
+                    onDirections: _openDirections,
+                    onCall: _callCustomer,
+                  ),
+                ),
+              ),
+              child: Container(
+                height: 104,
+                decoration: BoxDecoration(
+                  color: ProPalette.tile(dark),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Icon(Icons.location_on, color: z.primary, size: 44),
+                    ),
+                    Positioned(
+                      right: 10,
+                      bottom: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: z.card,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.map_outlined, color: z.primary, size: 16),
+                            const SizedBox(width: 6),
+                            Text(
+                              s['openOnMap'],
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: z.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: ZSpace.sm),
+          ],
           _JobRefCard(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             // Ref 21: a fresh assignment is one single card (client/date/address/map/
