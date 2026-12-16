@@ -43,6 +43,10 @@ class FakeOrders implements ControlOrdersApi {
     longitude: 76.9251,
     specialistId: 'sp2',
     paymentIntentId: 'pay-1',
+    city: 'almaty',
+    categoryId: 'c1',
+    priceFrom: 12000,
+    currency: 'KZT',
   );
 
   @override

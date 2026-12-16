@@ -8,6 +8,10 @@
 - Contract blockers recorded, not faked (see MATRIX): primary-address field; notification type/title/body/order-number; support contacts/PDF/push/in-progress state; dispute-open photoIds; guaranteed master completion comment; profile phone; city photos (no licensed assets/field); master photo/profile (W8); discounts/masters favorites (W9/owner); SEC-05 delete + LEG-01 legal texts; real PSP/SMS/FCM (owner-gated).
 - **Next action (single step):** when GH emulator health returns, ONE dispatch `dev-app-login-capture.yml` (role=client, newest successful main Client APK run ≥ `ec236db`), compare light/dark frames against refs 01/02/07/08/09/31 plus the rebuilt 05/11/32, and raise only frame-proven rows to DESIGN_VERIFIED. Until then, no further client visual work is queued — remaining items are backend-contract waves owned by their lanes.
 
+## ZANGAR Control — аналитика по выборкам (088-089) (2026-12-15)
+
+- Экран «Аналитика»: агрегаты клиентски по загруженным newest-first спискам (заказы ≤200, платежи ≤500) — KPI, динамика 14 дней, донат статусов, бары по городам/категориям, топ компаний; backend аддитивно `city`+`categoryId` в `ControlOrderView` (API 1.70.0). На экране честная плашка про нижнюю границу выборки. Не имитируются: периоды/дельты/пользователи/карта страны (ref-128/163), слоты 090-096 ( breakdowns/retention/reports) остаются BLOCKED. Доказательства: `design/verification/control/ref128_before.png`, `ref128_after.png` (2 круга; круг 2 — фикс overflow легенды/дат на 320dp/200%). Локально: backend компилируется, analyze чистый, весь сьют проходит.
+
 ## ZANGAR Control — состояние сервиса (116) (2026-12-15)
 
 - Слот **116** (частично, честно): аддитивный `GET /control/system/status` (API 1.69.0, 236 ops) — liveness этого сервиса + живой ping БД; карточка «Состояние сервиса» в настройках с retry. Агрегата по 12 сервисам из ref-139 нет — другие сервисы не показываются. Доказательства: `design/verification/control/ref116_after.png` (2 круга). Локально: backend компилируется, analyze чистый, весь сьют проходит.
