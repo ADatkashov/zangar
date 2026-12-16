@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -47,24 +49,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: ZSpace.md),
-              Center(
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
-                    ),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8)),
-                    ],
-                  ),
-                  child: const Icon(Icons.check, size: 52, color: Colors.white),
-                ),
-              ),
+              const Center(child: _AcceptedSeal()),
               const SizedBox(height: ZSpace.md),
               Text(
                 s['acceptedTitle'],
@@ -192,4 +177,90 @@ class OrderAcceptedScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ref 20 emblem: green scalloped seal with a white check and confetti
+/// triangles, drawn (no image asset exists for it).
+class _AcceptedSeal extends StatelessWidget {
+  const _AcceptedSeal();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 170,
+    height: 118,
+    child: CustomPaint(painter: _SealPainter()),
+  );
+}
+
+class _SealPainter extends CustomPainter {
+  const _SealPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.height / 2 * 0.92;
+    // Scalloped seal: 12 bumps around the circle.
+    final seal = Path();
+    const bumps = 12;
+    for (var i = 0; i < bumps; i++) {
+      final a0 = (i / bumps) * 2 * math.pi;
+      final a1 = ((i + 1) / bumps) * 2 * math.pi;
+      final amid = (a0 + a1) / 2;
+      final p0 = center + Offset(math.cos(a0) * radius, math.sin(a0) * radius);
+      final p1 = center + Offset(math.cos(a1) * radius, math.sin(a1) * radius);
+      final pc = center + Offset(math.cos(amid) * radius * 1.09, math.sin(amid) * radius * 1.09);
+      if (i == 0) {
+        seal.moveTo(p0.dx, p0.dy);
+      } else {
+        seal.lineTo(p0.dx, p0.dy);
+      }
+      seal.quadraticBezierTo(pc.dx, pc.dy, p1.dx, p1.dy);
+    }
+    seal.close();
+    final shader = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: const [Color(0xFF4ADE80), Color(0xFF16A34A)],
+    ).createShader(Rect.fromCircle(center: center, radius: radius * 1.12));
+    canvas.drawPath(
+      seal,
+      Paint()
+        ..shader = shader
+        ..style = PaintingStyle.fill,
+    );
+    // Confetti triangles around the seal (mock positions, relative).
+    void tri(List<Offset> pts, Color c) {
+      final p = Path()..moveTo(pts[0].dx, pts[0].dy);
+      for (final q in pts.skip(1)) {
+        p.lineTo(q.dx, q.dy);
+      }
+      p.close();
+      canvas.drawPath(p, Paint()..color = c);
+    }
+
+    final w = size.width, h = size.height;
+    tri([Offset(w * 0.16, h * 0.38), Offset(w * 0.21, h * 0.33), Offset(w * 0.19, h * 0.45)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.13, h * 0.55), Offset(w * 0.19, h * 0.52), Offset(w * 0.17, h * 0.62)], const Color(0xFFFACC15));
+    tri([Offset(w * 0.18, h * 0.72), Offset(w * 0.23, h * 0.68), Offset(w * 0.22, h * 0.78)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.79, h * 0.30), Offset(w * 0.84, h * 0.36), Offset(w * 0.78, h * 0.38)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.83, h * 0.42), Offset(w * 0.89, h * 0.46), Offset(w * 0.83, h * 0.52)], const Color(0xFFFACC15));
+    tri([Offset(w * 0.80, h * 0.58), Offset(w * 0.85, h * 0.56), Offset(w * 0.84, h * 0.64)], const Color(0xFF8B5CF6));
+    // White check.
+    final check = Path()
+      ..moveTo(center.dx - radius * 0.38, center.dy + radius * 0.02)
+      ..lineTo(center.dx - radius * 0.10, center.dy + radius * 0.32)
+      ..lineTo(center.dx + radius * 0.42, center.dy - radius * 0.30);
+    canvas.drawPath(
+      check,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = radius * 0.16
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

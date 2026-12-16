@@ -66,6 +66,17 @@ void main() {
     expect(api.calls, contains('payoutLegs:p2'));
   });
 
+  testWidgets('CSV export dialog contains the loaded payments', (t) async {
+    await _pump(t, FakeOrders());
+    await t.tap(find.byKey(const Key('fin-export')));
+    await t.pumpAndSettle();
+    final text = t.widget<SelectableText>(find.byKey(const Key('fin-export-text'))).data!;
+    expect(text, contains('intentId,createdAt,orderNumber'));
+    expect(text, contains('pay-1'));
+    expect(text, contains('Z-1001'));
+    expect(text, contains('12000'));
+  });
+
   testWidgets('empty payments list shows the empty state', (t) async {
     final api = FakeOrders()..paymentItems = [];
     await _pump(t, api);
