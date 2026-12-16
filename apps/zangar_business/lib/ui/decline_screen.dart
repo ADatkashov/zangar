@@ -84,7 +84,7 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
                   children: [
                     // The mock leads with the category; the partner order view
                     // carries only the service title, so it leads here.
-                    Text(order.serviceTitle, key: const Key('decline-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(order.serviceTitle, key: const Key('decline-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
@@ -94,7 +94,7 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (price != null)
-                    Text(price, key: const Key('decline-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(price, key: const Key('decline-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: ZSpace.xs),
                   // Ref 23 pill reads «Новый» for a pending order; the long
                   // queue status label would wrap the title onto two lines.

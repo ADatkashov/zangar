@@ -55,13 +55,13 @@ class OrderAcceptedScreen extends StatelessWidget {
                 s['acceptedTitle'],
                 key: const Key('accepted-title'),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: ZSpace.sm),
               Text(
                 s['acceptedBody'].replaceAll('{number}', order.orderNumber),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted),
+                style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 17),
               ),
               const SizedBox(height: ZSpace.lg),
               ZCard(
@@ -86,7 +86,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                             order.serviceTitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
                         if (price != null)
@@ -106,7 +106,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                       children: [
                         const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
                         const SizedBox(width: ZSpace.sm),
-                        Expanded(child: Text(formatSlotRange(s, order.slot, order.slotMinutes))),
+                        Expanded(child: Text(formatSlotRange(s, order.slot, order.slotMinutes), style: theme.textTheme.bodyLarge)),
                       ],
                     ),
                     const SizedBox(height: ZSpace.sm),
@@ -114,7 +114,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                       children: [
                         const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
                         const SizedBox(width: ZSpace.sm),
-                        Expanded(child: Text(order.address)),
+                        Expanded(child: Text(order.address, style: theme.textTheme.bodyLarge)),
                       ],
                     ),
                     if (order.customerName != null) ...[
@@ -126,6 +126,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                           Expanded(
                             child: Text.rich(
                               TextSpan(
+                                style: theme.textTheme.bodyLarge,
                                 children: [
                                   TextSpan(text: '${s['customer']}: '),
                                   TextSpan(

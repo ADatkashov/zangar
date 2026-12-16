@@ -126,7 +126,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
               ),
               const SizedBox(width: ZSpace.md),
               Expanded(
-                child: Text(order.serviceTitle, key: const Key('reschedule-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(order.serviceTitle, key: const Key('reschedule-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: ZSpace.sm),
               Flexible(
@@ -134,7 +134,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (price != null)
-                      Text(price, key: const Key('reschedule-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(price, key: const Key('reschedule-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: ZSpace.xs),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
