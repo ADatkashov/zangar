@@ -85,7 +85,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
-            child: Text(order.serviceTitle, key: const Key('history-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(order.serviceTitle, key: const Key('history-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: ZSpace.sm),
           Flexible(
@@ -93,7 +93,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 if (price != null)
-                  Text(price, key: const Key('history-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(price, key: const Key('history-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -454,7 +454,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
-            child: Text(order.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(order.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: ZSpace.sm),
           Flexible(
@@ -462,7 +462,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 if (price != null)
-                  Text(price, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(price, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.xs),
                 ZStatusBadge(
                   kind: kindOf(order.status),
