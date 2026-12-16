@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.71.0
+  version: 1.72.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1879,6 +1879,12 @@ paths:
       summary: Control - this service liveness plus a live database ping (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SystemStatus'}}}}
+  /api/v1/control/cities:
+    get:
+      operationId: controlListCities
+      summary: Control - every city row with names, visibility and geo box (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlCity'}}}}}
   /api/v1/control/banners:
     get:
       operationId: controlListBanners
@@ -2907,6 +2913,21 @@ components:
         refundedTenge: {type: integer}
         currency: {type: string}
         createdAt: {type: [string, 'null'], format: date-time}
+    ControlCity:
+      type: object
+      required: [slug, nameRu, nameKk, nameEn, active]
+      properties:
+        slug: {type: string}
+        nameRu: {type: string}
+        nameKk: {type: string}
+        nameEn: {type: string}
+        active: {type: boolean}
+        centerLat: {type: [number, 'null']}
+        centerLon: {type: [number, 'null']}
+        south: {type: [number, 'null']}
+        west: {type: [number, 'null']}
+        north: {type: [number, 'null']}
+        east: {type: [number, 'null']}
     ControlBanner:
       type: object
       required: [id, titleRu, titleKk, titleEn, subtitleRu, subtitleKk, subtitleEn, ctaRu, ctaKk, ctaEn, actionType, hasImage, sortOrder, active]

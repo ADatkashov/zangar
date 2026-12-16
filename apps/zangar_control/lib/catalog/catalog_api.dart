@@ -75,8 +75,45 @@ class CityRow {
   final String name;
 }
 
+/// A city row in Control's geography dictionary (slot 097): names, visibility, geo box.
+class CityAdminRow {
+  const CityAdminRow({
+    required this.slug,
+    required this.nameRu,
+    required this.nameKk,
+    required this.nameEn,
+    this.active = true,
+    this.centerLat,
+    this.centerLon,
+    this.south,
+    this.west,
+    this.north,
+    this.east,
+  });
+  final String slug;
+  final String nameRu;
+  final String nameKk;
+  final String nameEn;
+  final bool active;
+  final double? centerLat;
+  final double? centerLon;
+  final double? south;
+  final double? west;
+  final double? north;
+  final double? east;
+
+  String name(String lang) => switch (lang) {
+        'kk' => nameKk,
+        'en' => nameEn,
+        _ => nameRu,
+      };
+
+  bool get hasBox => south != null && west != null && north != null && east != null;
+}
+
 abstract class CatalogApi {
   Future<List<CityRow>> cities(String lang);
+  Future<List<CityAdminRow>> adminCities();
   Future<List<Category>> categories();
   Future<Category> saveCategory({
     String? id,
@@ -148,6 +185,27 @@ class HttpCatalogApi implements CatalogApi {
           '/api/v1/cities?lang=$lang',
         )) as List<dynamic>).cast<Map<String, dynamic>>())
           CityRow(slug: j['slug'] as String, name: j['name'] as String),
+      ];
+
+  @override
+  Future<List<CityAdminRow>> adminCities() async => [
+        for (final j in ((await _call(
+          'GET',
+          '/api/v1/control/cities',
+        )) as List<dynamic>).cast<Map<String, dynamic>>())
+          CityAdminRow(
+            slug: j['slug'] as String,
+            nameRu: j['nameRu'] as String,
+            nameKk: j['nameKk'] as String,
+            nameEn: j['nameEn'] as String,
+            active: (j['active'] as bool?) ?? true,
+            centerLat: (j['centerLat'] as num?)?.toDouble(),
+            centerLon: (j['centerLon'] as num?)?.toDouble(),
+            south: (j['south'] as num?)?.toDouble(),
+            west: (j['west'] as num?)?.toDouble(),
+            north: (j['north'] as num?)?.toDouble(),
+            east: (j['east'] as num?)?.toDouble(),
+          ),
       ];
 
   @override
