@@ -48,7 +48,7 @@ void main() {
     await captureScreen(t, 'ctrl-orders-light', _shell(), settle: _go('tab-orders'));
   });
 
-  testWidgets('capture finance blocked', skip: !shotsEnabled, (t) async {
+  testWidgets('capture finance', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-finance-light', _shell(), settle: _go('tab-finance'));
   });
 

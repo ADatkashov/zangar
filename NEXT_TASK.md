@@ -8,6 +8,10 @@
 - Contract blockers recorded, not faked (see MATRIX): primary-address field; notification type/title/body/order-number; support contacts/PDF/push/in-progress state; dispute-open photoIds; guaranteed master completion comment; profile phone; city photos (no licensed assets/field); master photo/profile (W8); discounts/masters favorites (W9/owner); SEC-05 delete + LEG-01 legal texts; real PSP/SMS/FCM (owner-gated).
 - **Next action (single step):** when GH emulator health returns, ONE dispatch `dev-app-login-capture.yml` (role=client, newest successful main Client APK run ≥ `ec236db`), compare light/dark frames against refs 01/02/07/08/09/31 plus the rebuilt 05/11/32, and raise only frame-proven rows to DESIGN_VERIFIED. Until then, no further client visual work is queued — remaining items are backend-contract waves owned by their lanes.
 
+## ZANGAR Control — финансы: платежи (061-063) (2026-12-15)
+
+- Раздел «Финансы» оживлён аддитивным backend `GET /control/payments` (API 1.67.0, 233 ops): список интентов с заказом/компанией/суммами без consumer identity. Экран: KPI, поиск, сегменты Все/Возвраты/Ошибки, таблица/карточки, диалог деталей на существующем settlement (суммы выплаты/комиссии и движения). Не имитируются: клиент/телефон/Kaspi/IP/PDF из ref-031, выплаты (064-065, нет payout-сущности — следующий возможный аддитивный срез по settlement-ledger), экспорт (066). Доказательства: `design/verification/control/ref061_before.png`, `ref061_after.png` (2 круга; круг 2 — локализованные статусы). Локально: backend компилируется, analyze чистый, весь сьют проходит.
+
 ## ZANGAR Control — города в каталоге (059) (2026-12-15)
 
 - Слот **059** закрыт без backend: вкладка «Города» в каталоге — активные города из `GET /cities?lang=` со счётчиками активных услуг/партнёров из загруженного control-списка (нижняя граница при капе 500 — честно следует паттерну «Показано: N»). Доказательства: `design/verification/control/ref059_after.png` (2 круга). Локально: analyze чистый, весь сьют проходит; backend не менялся.

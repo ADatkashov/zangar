@@ -1557,7 +1557,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Row(
                     children: [
                       Expanded(child: Text(s['payStatus'], style: t.bodyMedium?.copyWith(color: z.muted))),
-                      Flexible(child: ZStatusBadge(kind: statusKind, label: st.status)),
+                      Flexible(child: ZStatusBadge(kind: statusKind, label: paymentStatusLabel(s, st.status))),
                     ],
                   ),
                   const SizedBox(height: ZSpace.xs),

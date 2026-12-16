@@ -169,6 +169,38 @@ class OrderSettlement {
   final List<SettlementEntry> entries;
 }
 
+/// One payment intent in Control's finance list (slot 061). No consumer identity.
+class ControlPayment {
+  const ControlPayment({
+    required this.intentId,
+    required this.orderId,
+    this.orderNumber = '',
+    this.serviceTitle = '',
+    this.partnerName = '',
+    required this.status,
+    required this.provider,
+    required this.amountTenge,
+    required this.commissionTenge,
+    required this.refundedTenge,
+    this.currency = 'KZT',
+    this.createdAt,
+  });
+  final String intentId;
+  final String orderId;
+  final String orderNumber;
+  final String serviceTitle;
+  final String partnerName;
+  final String status;
+  final String provider;
+  final int amountTenge;
+  final int commissionTenge;
+  final int refundedTenge;
+  final String currency;
+  final DateTime? createdAt;
+
+  bool get hasRefund => refundedTenge > 0;
+}
+
 abstract class ControlOrdersApi {
   /// Newest first; [status] narrows the list (server side).
   Future<List<ControlOrder>> list({String? status});
@@ -183,6 +215,9 @@ abstract class ControlOrdersApi {
 
   /// Settlement of the order's payment intent (Control read, slot 048).
   Future<OrderSettlement> settlement(String intentId);
+
+  /// Payment intents across orders, newest first (Control finance list, slot 061).
+  Future<List<ControlPayment>> payments();
 }
 
 class HttpControlOrdersApi implements ControlOrdersApi {
@@ -303,6 +338,28 @@ class HttpControlOrdersApi implements ControlOrdersApi {
       ((await _get('/api/v1/control/booking-requests/$id/photos/$photoId/view'))
               as Map<String, dynamic>)['url']
           as String;
+
+  @override
+  Future<List<ControlPayment>> payments() async {
+    final body = await _get('/api/v1/control/payments');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        ControlPayment(
+          intentId: j['intentId'] as String,
+          orderId: j['orderId'] as String,
+          orderNumber: (j['orderNumber'] as String?) ?? '',
+          serviceTitle: (j['serviceTitle'] as String?) ?? '',
+          partnerName: (j['partnerName'] as String?) ?? '',
+          status: j['status'] as String,
+          provider: j['provider'] as String,
+          amountTenge: (j['amountTenge'] as num).toInt(),
+          commissionTenge: (j['commissionTenge'] as num).toInt(),
+          refundedTenge: (j['refundedTenge'] as num).toInt(),
+          currency: (j['currency'] as String?) ?? 'KZT',
+          createdAt: j['createdAt'] == null ? null : _w(j['createdAt'] as String),
+        ),
+    ];
+  }
 
   @override
   Future<OrderSettlement> settlement(String intentId) async {

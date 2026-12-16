@@ -10,6 +10,7 @@ import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/business_screen.dart';
+import '../ui/finance_screen.dart';
 import '../ui/catalog_screen.dart';
 import '../ui/clients_screen.dart';
 import '../ui/orders_screen.dart';
@@ -281,12 +282,19 @@ class _ControlShellState extends State<ControlShell> {
       key: const Key('section-catalog'),
       catalog: widget.catalog!,
     ),
-    _Section.finance => _blocked(
-      s,
-      _Section.finance,
-      Icons.account_balance_wallet_outlined,
-      'blockedFinance',
-    ),
+    _Section.finance => widget.orders != null
+        ? FinanceScreen(
+            key: const Key('section-finance'),
+            api: widget.orders!,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.finance,
+            Icons.account_balance_wallet_outlined,
+            'blockedFinance',
+          ),
     _Section.disputesSupport => Column(
       key: const Key('section-disputes-support'),
       children: [

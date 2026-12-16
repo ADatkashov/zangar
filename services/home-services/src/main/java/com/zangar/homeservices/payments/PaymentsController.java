@@ -106,6 +106,12 @@ class PaymentsController {
         return service.refund(intentId, in == null ? null : in.amountTenge());
     }
 
+    @GetMapping("/control/payments")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    java.util.List<PaymentsService.ControlPaymentView> controlPayments() {
+        return service.controlPayments();
+    }
+
     @GetMapping("/control/payments/{intentId}/settlement")
     @PreAuthorize("hasAuthority('ROLE_control')")
     PaymentsService.SettlementView settlement(@PathVariable UUID intentId) {

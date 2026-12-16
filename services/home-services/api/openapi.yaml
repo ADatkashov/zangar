@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.66.0
+  version: 1.67.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1867,6 +1867,12 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
         '404': {description: payment_not_found}
         '409': {description: invalid_state}
+  /api/v1/control/payments:
+    get:
+      operationId: controlListPayments
+      summary: Control - payment intents across orders, newest first, capped (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlPayment'}}}}}
   /api/v1/control/payments/{intentId}/settlement:
     get:
       operationId: getPaymentSettlement
@@ -2839,6 +2845,22 @@ components:
         partnerId: {type: [string, 'null'], format: uuid}
         provider: {type: string}
         createdAt: {type: string, format: date-time}
+    ControlPayment:
+      type: object
+      required: [intentId, orderId, status, provider, amountTenge, commissionTenge, refundedTenge, currency]
+      properties:
+        intentId: {type: string, format: uuid}
+        orderId: {type: string, format: uuid}
+        orderNumber: {type: [string, 'null']}
+        serviceTitle: {type: [string, 'null']}
+        partnerName: {type: [string, 'null']}
+        status: {type: string}
+        provider: {type: string}
+        amountTenge: {type: integer}
+        commissionTenge: {type: integer}
+        refundedTenge: {type: integer}
+        currency: {type: string}
+        createdAt: {type: [string, 'null'], format: date-time}
     PaymentSettlementView:
       type: object
       required: [intentId, status, provider, amountTenge, commissionTenge, refundedTenge, partnerPayableTenge, platformCommissionTenge, entries]

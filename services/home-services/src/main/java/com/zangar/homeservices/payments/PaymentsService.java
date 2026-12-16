@@ -32,6 +32,12 @@ public class PaymentsService {
 
     public record SettlementEntryView(UUID id, String kind, int amountTenge, UUID partnerId, String provider, String createdAt) {}
 
+    /** Control's payments list row: intent facts joined to its order/partner (never the consumer subject). */
+    public record ControlPaymentView(UUID intentId, UUID orderId, String orderNumber, String serviceTitle,
+                                     String partnerName, String status, String provider,
+                                     int amountTenge, int commissionTenge, int refundedTenge,
+                                     String currency, String createdAt) {}
+
     /** Simulated settlement for one intent: legs plus the net amounts they sum to (see PAYMENTS.md). */
     public record SettlementView(UUID intentId, String status, String provider, int amountTenge, int commissionTenge,
                                  int refundedTenge, int partnerPayableTenge, int platformCommissionTenge,
@@ -378,6 +384,26 @@ public class PaymentsService {
         // The commission leg follows the current contract: it is not refunded (see PAYMENTS.md).
         settlementLeg(intentId, partnerOf(in.orderId()), "partner_clawback", amount);
         return viewById(intentId);
+    }
+
+    /** Control's payments list: every intent newest first, capped; consumer identity never leaves the service. */
+    @Transactional(readOnly = true)
+    public List<ControlPaymentView> controlPayments() {
+        return jdbc.sql("""
+                        SELECT pi.id, pi.order_id, b.order_number, o.title, p.name, pi.status, pi.provider,
+                               pi.amount_tenge, pi.commission_tenge, pi.refunded_tenge, pi.currency, pi.created_at
+                        FROM payment_intent pi
+                        JOIN booking_request b ON b.id = pi.order_id
+                        JOIN service_offer o ON o.id = b.offer_id
+                        JOIN partner p ON p.id = b.partner_id
+                        ORDER BY pi.created_at DESC, pi.id DESC LIMIT 500""")
+                .query((rs, n) -> {
+                    OffsetDateTime created = rs.getObject("created_at", OffsetDateTime.class);
+                    return new ControlPaymentView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                            rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7),
+                            rs.getInt(8), rs.getInt(9), rs.getInt(10), rs.getString(11),
+                            created == null ? null : created.toString());
+                }).list();
     }
 
     // ---- settlement view (Control) -----------------------------------------------------------------------------------
