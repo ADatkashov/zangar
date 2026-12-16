@@ -21,8 +21,9 @@ Future<void> _pump(WidgetTester t, FakeCatalog api) async {
 }
 
 void main() {
-  testWidgets('cities list: KPI, search, details dialog with geo box', (t) async {
-    await _pump(t, FakeCatalog());
+  testWidgets('cities list: KPI, search, edit sheet with geo box', (t) async {
+    final api = FakeCatalog();
+    await _pump(t, api);
     expect(find.byKey(const Key('kpi-geo-total')), findsOneWidget);
     expect(find.byKey(const Key('geo-city-almaty')), findsOneWidget);
     expect(find.byKey(const Key('geo-city-astana')), findsOneWidget);
@@ -38,5 +39,16 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('geo-city-box')), findsOneWidget);
     expect(find.textContaining('43.1200'), findsWidgets);
+
+    // Edit sheet (098): rename and save through the admin endpoint.
+    await t.enterText(find.byKey(const Key('geo-f-name-ru')), 'Алматы (центр)');
+    await t.ensureVisible(find.byKey(const Key('geo-save')));
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byKey(const Key('geo-save'))).onPressed, isNotNull);
+    t.widget<FilledButton>(find.byKey(const Key('geo-save'))).onPressed!();
+    await t.pumpAndSettle();
+    expect(api.savedCities.length, 1);
+    expect(api.savedCities.single.nameRu, 'Алматы (центр)');
+    expect(api.savedCities.single.south, 43.12);
   });
 }

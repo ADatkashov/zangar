@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.72.0
+  version: 1.73.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1885,6 +1885,18 @@ paths:
       summary: Control - every city row with names, visibility and geo box (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlCity'}}}}}
+  /api/v1/control/cities/{slug}:
+    put:
+      operationId: controlUpdateCity
+      summary: Update a city's names, visibility and geo box (role control AND audience zangar-control-api)
+      parameters: [{name: slug, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CityInput'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlCity'}}}}
+        '404': {description: city_not_found}
+        '422': {description: invalid_geo_box}
   /api/v1/control/banners:
     get:
       operationId: controlListBanners
@@ -2922,6 +2934,20 @@ components:
         nameKk: {type: string}
         nameEn: {type: string}
         active: {type: boolean}
+        centerLat: {type: [number, 'null']}
+        centerLon: {type: [number, 'null']}
+        south: {type: [number, 'null']}
+        west: {type: [number, 'null']}
+        north: {type: [number, 'null']}
+        east: {type: [number, 'null']}
+    CityInput:
+      type: object
+      required: [nameRu, nameKk, nameEn]
+      properties:
+        nameRu: {type: string, maxLength: 120}
+        nameKk: {type: string, maxLength: 120}
+        nameEn: {type: string, maxLength: 120}
+        active: {type: [boolean, 'null']}
         centerLat: {type: [number, 'null']}
         centerLon: {type: [number, 'null']}
         south: {type: [number, 'null']}

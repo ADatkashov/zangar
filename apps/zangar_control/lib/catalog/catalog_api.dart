@@ -114,6 +114,7 @@ class CityAdminRow {
 abstract class CatalogApi {
   Future<List<CityRow>> cities(String lang);
   Future<List<CityAdminRow>> adminCities();
+  Future<CityAdminRow> saveCity(CityAdminRow city);
   Future<List<Category>> categories();
   Future<Category> saveCategory({
     String? id,
@@ -207,6 +208,37 @@ class HttpCatalogApi implements CatalogApi {
             east: (j['east'] as num?)?.toDouble(),
           ),
       ];
+
+  static CityAdminRow _cityAdmin(Map<String, dynamic> j) => CityAdminRow(
+        slug: j['slug'] as String,
+        nameRu: j['nameRu'] as String,
+        nameKk: j['nameKk'] as String,
+        nameEn: j['nameEn'] as String,
+        active: (j['active'] as bool?) ?? true,
+        centerLat: (j['centerLat'] as num?)?.toDouble(),
+        centerLon: (j['centerLon'] as num?)?.toDouble(),
+        south: (j['south'] as num?)?.toDouble(),
+        west: (j['west'] as num?)?.toDouble(),
+        north: (j['north'] as num?)?.toDouble(),
+        east: (j['east'] as num?)?.toDouble(),
+      );
+
+  @override
+  Future<CityAdminRow> saveCity(CityAdminRow city) async {
+    final r = await _call('PUT', '/api/v1/control/cities/${city.slug}', {
+      'nameRu': city.nameRu.trim(),
+      'nameKk': city.nameKk.trim(),
+      'nameEn': city.nameEn.trim(),
+      'active': city.active,
+      'centerLat': city.centerLat,
+      'centerLon': city.centerLon,
+      'south': city.south,
+      'west': city.west,
+      'north': city.north,
+      'east': city.east,
+    });
+    return _cityAdmin(r as Map<String, dynamic>);
+  }
 
   @override
   Future<List<Category>> categories() async => [

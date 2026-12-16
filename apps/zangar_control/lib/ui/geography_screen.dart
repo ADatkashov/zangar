@@ -61,47 +61,13 @@ class _GeographyScreenState extends State<GeographyScreen> {
   static String _coord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
 
   Future<void> _showCity(Strings s, CityAdminRow c) async {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-            ],
-          ),
-        );
-    await showDialog<void>(
+    final saved = await showModalBottomSheet<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text(c.name(s.lang)),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              fact('slug', c.slug),
-              fact(s['categoryRu'], c.nameRu),
-              fact(s['categoryKk'], c.nameKk),
-              fact(s['categoryEn'], c.nameEn),
-              fact(s['catThStatus'], c.active ? s['mktActiveSt'] : s['mktInactiveSt']),
-              if (c.centerLat != null && c.centerLon != null) fact(s['geoCenter'], '${_coord(c.centerLat)}, ${_coord(c.centerLon)}'),
-              const SizedBox(height: ZSpace.xs),
-              Text(
-                c.hasBox ? '${s['geoBox']}: ${_coord(c.south)} → ${_coord(c.north)}, ${_coord(c.west)} → ${_coord(c.east)}' : s['geoNoBox'],
-                key: const Key('geo-city-box'),
-                style: t.bodyMedium?.copyWith(color: z.muted),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
-      ),
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _CitySheet(api: widget.api, city: c),
     );
+    if (saved == true && mounted) _load();
   }
 
   @override
@@ -293,6 +259,148 @@ class _GeographyScreenState extends State<GeographyScreen> {
             child: Text('${s['ordersShown']}: ${visible.length}', key: const Key('geo-shown'), style: t.bodySmall),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CitySheet extends StatefulWidget {
+  const _CitySheet({required this.api, required this.city});
+  final CatalogApi api;
+  final CityAdminRow city;
+
+  @override
+  State<_CitySheet> createState() => _CitySheetState();
+}
+
+class _CitySheetState extends State<_CitySheet> {
+  static String _coord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
+
+  late final _ru = TextEditingController(text: widget.city.nameRu);
+  late final _kk = TextEditingController(text: widget.city.nameKk);
+  late final _en = TextEditingController(text: widget.city.nameEn);
+  late final _clat = TextEditingController(text: widget.city.centerLat?.toString() ?? '');
+  late final _clon = TextEditingController(text: widget.city.centerLon?.toString() ?? '');
+  late final _south = TextEditingController(text: widget.city.south?.toString() ?? '');
+  late final _west = TextEditingController(text: widget.city.west?.toString() ?? '');
+  late final _north = TextEditingController(text: widget.city.north?.toString() ?? '');
+  late final _east = TextEditingController(text: widget.city.east?.toString() ?? '');
+  late bool _active = widget.city.active;
+  bool _busy = false;
+  bool _error = false;
+
+  @override
+  void dispose() {
+    for (final c in [_ru, _kk, _en, _clat, _clon, _south, _west, _north, _east]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  double? _num(TextEditingController c) {
+    final raw = c.text.trim().replaceAll(',', '.');
+    return raw.isEmpty ? null : double.tryParse(raw);
+  }
+
+  bool get _valid {
+    if (_ru.text.trim().isEmpty || _kk.text.trim().isEmpty || _en.text.trim().isEmpty) return false;
+    final box = [_num(_south), _num(_west), _num(_north), _num(_east)];
+    final anyBox = box.any((v) => v != null);
+    final allBox = box.every((v) => v != null);
+    if (anyBox && !allBox) return false;
+    if (allBox && (box[0]! >= box[2]! || box[1]! >= box[3]!)) return false;
+    final clat = _num(_clat);
+    final clon = _num(_clon);
+    if ((clat == null) != (clon == null)) return false;
+    if (allBox && clat != null && (clat < box[0]! || clat > box[2]! || clon! < box[1]! || clon > box[3]!)) return false;
+    return true;
+  }
+
+  Future<void> _save() async {
+    final s = Strings.of(context);
+    setState(() {
+      _busy = true;
+      _error = false;
+    });
+    try {
+      await widget.api.saveCity(CityAdminRow(
+        slug: widget.city.slug,
+        nameRu: _ru.text,
+        nameKk: _kk.text,
+        nameEn: _en.text,
+        active: _active,
+        centerLat: _num(_clat),
+        centerLon: _num(_clon),
+        south: _num(_south),
+        west: _num(_west),
+        north: _num(_north),
+        east: _num(_east),
+      ));
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
+      }
+    }
+  }
+
+  Widget _field(String key, TextEditingController c, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      child: TextField(
+        key: Key(key),
+        controller: c,
+        maxLength: 120,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(labelText: label, isDense: true),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${s['geoEdit']} · ${widget.city.slug}', style: t.titleLarge),
+            const SizedBox(height: ZSpace.sm),
+            _field('geo-f-name-ru', _ru, s['categoryRu']),
+            _field('geo-f-name-kk', _kk, s['categoryKk']),
+            _field('geo-f-name-en', _en, s['categoryEn']),
+            SwitchListTile(
+              key: const Key('geo-f-active'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(s['mktActiveSt']),
+              value: _active,
+              onChanged: (v) => setState(() => _active = v),
+            ),
+            _field('geo-f-clat', _clat, s['geoCenterLat']),
+            _field('geo-f-clon', _clon, s['geoCenterLon']),
+            _field('geo-f-south', _south, s['geoSouth']),
+            _field('geo-f-west', _west, s['geoWest']),
+            _field('geo-f-north', _north, s['geoNorth']),
+            _field('geo-f-east', _east, s['geoEast']),
+            Text(
+              widget.city.hasBox ? '${s['geoBox']}: ${_coord(widget.city.south)} → ${_coord(widget.city.north)}, ${_coord(widget.city.west)} → ${_coord(widget.city.east)}' : s['geoNoBox'],
+              key: const Key('geo-city-box'),
+              style: t.bodySmall?.copyWith(color: z.muted),
+            ),
+            if (_error) Text(s['dirActionFailed'], key: const Key('geo-f-error'), style: TextStyle(color: z.danger)),
+            const SizedBox(height: ZSpace.sm),
+            FilledButton(key: const Key('geo-save'), onPressed: _valid && !_busy ? _save : null, child: Text(s['save'])),
+          ],
+        ),
       ),
     );
   }
