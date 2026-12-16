@@ -130,6 +130,113 @@ class _JobScreenState extends State<JobScreen> {
     );
   }
 
+  Future<String?> _thumbUrl(String photoId) async {
+    try {
+      return await widget.api.photoViewUrl(_job.id, photoId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Refs 46/52: one entry row per photo kind; opens its dedicated screen and
+  /// refreshes the counts (final-report card included) on return.
+  Future<void> _openPhotoKind(PhotoKind kind) async {
+    await openPhotoKindScreen(
+      context,
+      job: _job,
+      kind: kind,
+      api: widget.api,
+      picker: _picker,
+      uploader: _uploader,
+    );
+    if (mounted) await _loadEstimates();
+  }
+
+  Widget _photoKindRow(Strings s, ZangarColors z, bool dark, PhotoKind kind) {
+    final mine = _photos
+        .where((p) => p.kind == kind && p.status == PhotoStatus.uploaded)
+        .toList();
+    final icon = switch (kind) {
+      PhotoKind.before => Icons.photo_camera_outlined,
+      PhotoKind.after => Icons.photo_library_outlined,
+      PhotoKind.evidence => Icons.fact_check_outlined,
+    };
+    return InkWell(
+      key: Key('photo-kind-${kind.name}'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _openPhotoKind(kind),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: ProPalette.tile(dark),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: z.primary, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s['photoKind_${kind.name}'],
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: z.ink,
+                      height: 1.25,
+                    ),
+                  ),
+                  Text(
+                    s['photoCountN'].replaceAll('{n}', '${mine.length}'),
+                    style: TextStyle(fontSize: 13, color: z.muted),
+                  ),
+                ],
+              ),
+            ),
+            for (final p in mine.take(3)) ...[
+              const SizedBox(width: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: FutureBuilder<String?>(
+                  future: _thumbUrl(p.id),
+                  builder: (context, snap) {
+                    final url = snap.data;
+                    if (url == null || url.isEmpty) {
+                      return Container(
+                        width: 36,
+                        height: 36,
+                        color: ProPalette.tile(dark),
+                      );
+                    }
+                    return Image.network(
+                      url,
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        width: 36,
+                        height: 36,
+                        color: ProPalette.tile(dark),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, color: z.muted, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Ref 34: the customer sub-card opens the dedicated about-the-customer screen.
   Future<void> _openClient() async {
     await Navigator.of(context).push(
@@ -1679,12 +1786,20 @@ class _JobScreenState extends State<JobScreen> {
           ],
           if (_job.status.index >= JobStatus.arrived.index) ...[
             const SizedBox(height: ZSpace.md),
-            PhotosSection(
-              jobId: _job.id,
-              status: _job.status,
-              api: widget.api,
-              picker: _picker,
-              uploader: _uploader,
+            // Refs 46/52: photo evidence opens per-kind dedicated screens
+            // (capturing/uploading there); this card shows the counts and
+            // thumbnails like the ref-33 photo strip.
+            ZCard(
+              key: const Key('job-photos-entry'),
+              child: Column(
+                children: [
+                  for (var i = 0; i < PhotoKind.values.length; i++) ...[
+                    if (i > 0)
+                      Divider(color: z.outline.withValues(alpha: 0.5)),
+                    _photoKindRow(s, z, dark, PhotoKind.values[i]),
+                  ],
+                ],
+              ),
             ),
           ],
         ],
