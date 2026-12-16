@@ -6,6 +6,7 @@ import '../orders/orders_api.dart';
 import 'employee_activity_screen.dart';
 import 'employee_reviews_screen.dart';
 import 'order_screen.dart';
+import 'pro_link_screen.dart';
 import 'specialist_schedule_screen.dart';
 import 'queue_screen.dart' show kindOf, statusLabel;
 import 'services_screen.dart' show formatPrice;
@@ -263,6 +264,25 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         _busy = false;
         _error = s['actionFailed'];
       });
+    }
+  }
+
+  /// Ref 66: the full Pro-linking screen; on return the specialist record
+  /// is re-read so a linking done elsewhere shows immediately.
+  Future<void> _openProLink() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProLinkScreen(api: widget.api, specialist: _specialist),
+      ),
+    );
+    try {
+      final all = await widget.api.specialists();
+      if (!mounted) return;
+      for (final person in all) {
+        if (person.id == _specialist.id) setState(() => _specialist = person);
+      }
+    } catch (_) {
+      // keep the last known record
     }
   }
 
@@ -561,7 +581,11 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           const SizedBox(height: ZSpace.md),
           _scheduleCard(s),
           const SizedBox(height: ZSpace.md),
-          _RefCard(
+          GestureDetector(
+            key: const Key('employee-pro-card'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _busy ? null : _openProLink,
+            child: _RefCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -627,6 +651,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                 const SizedBox(height: ZSpace.xs),
                 Text(s['linkHowBody'], style: theme.textTheme.bodySmall),
               ],
+            ),
             ),
           ),
           const SizedBox(height: ZSpace.md),

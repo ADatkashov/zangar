@@ -626,19 +626,23 @@ void main() {
     await pump(t, api);
     await t.tap(find.byKey(const Key('order-o1')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('evidence-p1')), 100);
+    await t.scrollUntilVisible(find.byKey(const Key('inline-photo-p1')), 100);
     await t.pumpAndSettle();
-    expect(find.text('Фото работ'), findsOneWidget);
-    await t.tap(find.byKey(const Key('evidence-p1')));
+    expect(find.text('Фото с места работ'), findsOneWidget);
+    // Inline thumb opens the full report (ref 27); each opening asks for a fresh URL.
+    await t.tap(find.byKey(const Key('inline-photo-p1')));
     await t.pumpAndSettle();
-    ScaffoldMessenger.of(t.element(find.byKey(const Key('evidence-p1')))).hideCurrentSnackBar();
+    expect(find.byKey(const Key('order-photos-screen')), findsOneWidget);
+    await t.tap(find.byKey(const Key('report-photo-p1')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('evidence-p1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('evidence-p1')));
-    await t.pumpAndSettle();
-    expect(api.viewed, ['p1', 'p1']);
     expect(find.text('Не удалось открыть фото.'), findsOneWidget);
+    await t.tap(find.text('Закрыть'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('report-photo-p1')));
+    await t.pumpAndSettle();
+    expect(find.text('Не удалось открыть фото.'), findsOneWidget);
+    // Inline preview + report thumb + one fresh URL per opening.
+    expect(api.viewed, ['p1', 'p1', 'p1', 'p1']);
   });
 
   testWidgets('completed order without feedback says so; failure offers a retry; open orders do not load feedback', (t) async {
@@ -727,10 +731,13 @@ void main() {
     expect(find.byKey(const Key('confirm-sheet-title')), findsOneWidget);
     await t.tap(find.byKey(const Key('confirm-confirm')));
     await t.pumpAndSettle();
-    expect(find.text('Подтверждена'), findsOneWidget);
-    expect(find.text('Мастер не назначен'), findsOneWidget);
-    await t.tap(find.byKey(const Key('action-assign')));
+    // Ref 20: a successful confirm lands on the accepted screen first.
+    expect(find.byKey(const Key('accepted-title')), findsOneWidget);
+    expect(find.text('Заказ принят'), findsOneWidget);
+    expect(find.byKey(const Key('accepted-to-order')), findsOneWidget);
+    await t.tap(find.byKey(const Key('accepted-assign')));
     await t.pumpAndSettle();
+    // The picker covers the order screen, so status assertions run after it closes.
     expect(find.text('Аккаунт не привязан'), findsOneWidget); // unlinked specialist is visibly marked
     await t.tap(find.byKey(const Key('pick-sp1')));
     await t.pumpAndSettle();

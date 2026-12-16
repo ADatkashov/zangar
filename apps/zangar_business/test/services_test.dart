@@ -177,6 +177,12 @@ void main() {
     expect(find.byKey(const Key('svc-details-title')), findsOneWidget);
     expect((t.widget<Text>(find.byKey(const Key('svc-details-title'))).data), 'Электрик');
     expect(find.byKey(const Key('svc-details-banner')), findsOneWidget);
+    for (var i = 0; i < 6 && find.byKey(const Key('svc-details-toggle')).evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -300));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('svc-details-toggle')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-details-toggle')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
