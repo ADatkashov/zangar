@@ -275,6 +275,83 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(list(stranger, "?tab=completed").get("items").size()).isZero();
     }
 
+    /**
+     * One order across all four surfaces the apps actually call, in order:
+     * consumer creates, business confirms/assigns and reads its partner views,
+     * pro works (start, estimate, photo, complete), consumer approves the
+     * estimate, confirms completion and reviews; business then reads the
+     * final partner state (estimates, photos, events, review, disputes).
+     */
+    @Test void oneOrderJourneyAcrossConsumerBusinessAndProSurfaces() throws Exception {
+        JobFlow.Job j = new JobFlow(mvc).jobAtArrived(33);
+        String id = j.id().toString();
+
+        // business sees the whole pre-arrival trail with actor roles
+        JsonNode events = body(mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/events")
+                .with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isOk()).andReturn());
+        List<String> actions = new ArrayList<>();
+        events.forEach(e -> actions.add(e.get("action").asString()));
+        assertThat(actions).containsExactly("create", "confirm", "assign", "accept", "depart", "arrive");
+        assertThat(events.get(0).get("actorRole").asString()).isEqualTo("consumer");
+        assertThat(events.get(1).get("actorRole").asString()).isEqualTo("business");
+        assertThat(events.get(3).get("actorRole").asString()).isEqualTo("pro");
+
+        // pro starts and proposes the estimate; business reads it as proposed
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/start").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/estimates").with(BookingApiTest.as(j.pro(), "pro")).contentType("application/json")
+                .content("{\"kind\":\"estimate\",\"title\":\"Смеситель и работа\",\"amountTenge\":15000}"))
+                .andExpect(status().isCreated());
+        JsonNode proposed = body(mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/estimates")
+                .with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isOk()).andReturn());
+        assertThat(proposed.size()).isEqualTo(1);
+        assertThat(proposed.get(0).get("status").asString()).isEqualTo("proposed");
+        assertThat(proposed.get(0).get("amountTenge").asInt()).isEqualTo(15000);
+
+        // consumer approves; the partner view flips to approved with a decision time
+        JsonNode est = body(mvc.perform(get("/api/v1/me/orders/" + id + "/documents/estimate")
+                .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk()).andReturn());
+        String estimateId = est.get("lines").get(0).get("id").asString();
+        mvc.perform(post("/api/v1/booking-requests/" + id + "/estimates/" + estimateId + "/approve")
+                .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
+        JsonNode approved = body(mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/estimates")
+                .with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isOk()).andReturn());
+        assertThat(approved.get(0).get("status").asString()).isEqualTo("approved");
+        assertThat(approved.get(0).get("decidedAt").isNull()).isFalse();
+
+        // pro uploads the after photo; business lists and opens it
+        JsonNode up = body(mvc.perform(post("/api/v1/pro/jobs/" + id + "/photos").with(BookingApiTest.as(j.pro(), "pro"))
+                        .contentType("application/json").content("{\"kind\":\"after\",\"contentType\":\"image/jpeg\",\"sizeBytes\":2048}"))
+                .andExpect(status().isCreated()).andReturn());
+        String pid = up.get("photo").get("id").asString();
+        STORED.add("bookings/" + id + "/" + pid);
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/photos/" + pid + "/confirm").with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/photos").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].kind").value("after"));
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/photos/" + pid + "/view")
+                        .with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://storage.test/view/bookings/" + id + "/" + pid));
+
+        // pro completes; consumer confirms completion and reviews
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/complete").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+        JsonNode doneEvents = body(mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/events")
+                .with(BookingApiTest.as(j.business(), "business"))).andExpect(status().isOk()).andReturn());
+        assertThat(doneEvents.get(doneEvents.size() - 1).get("toStatus").asString()).isEqualTo("completed");
+        mvc.perform(post("/api/v1/booking-requests/" + id + "/confirm-completion")
+                .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/booking-requests/" + id + "/review").with(BookingApiTest.as(j.client(), "consumer"))
+                        .contentType("application/json").content("{\"rating\":5,\"comment\":\"Отлично\"}"))
+                .andExpect(status().is2xxSuccessful());
+
+        // business closes the loop: review visible, no disputes on a clean job
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/review").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rating").value(5)).andExpect(jsonPath("$.comment").value("Отлично"));
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/disputes").with(BookingApiTest.as(j.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        assertThat(detail(j.client(), id).get("card").get("tab").asString()).isEqualTo("completed");
+    }
+
     @Test void rescheduleIsRecordedAndGatedByStatus() throws Exception {
         String biz = business();
         UUID offer = offer(biz, "Ремонт " + uid());
