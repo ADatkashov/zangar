@@ -1,6 +1,52 @@
 # ZANGAR Control
 
-Operator app (Flutter). First slice: sign in with the shared Identity SDK (client `zangar-control`, redirect `zangar-control://callback`, password + TOTP on the Identity side) and decide customer reports on Home Services (`GET /api/v1/control/disputes`, `POST /api/v1/control/disputes/{id}/resolve`). The server enforces the `control` role and the `zangar-control-api` audience; the app never decides a status itself and always reloads the list from the server.
+Native builds use the Identity SDK with client `zangar-control` and callback
+`zangar-control://callback`. Web uses a same-origin Spring server (ADR-007).
+Home Services remains responsible for authorization of each operation.
 
-Not yet: partner onboarding screen, specialist linking, review registry/moderation (no contract), audit views.
-Tests: `flutter analyze --fatal-infos`, `flutter test`. CI: `.github/workflows/control-app.yml` (DEV APK artifact only; no secrets, no deployment).
+## Build and test Web
+
+Run from this directory with the Flutter version pinned in control-app.yml,
+Chrome and Java 21.
+
+```sh
+flutter pub get
+flutter analyze --fatal-infos
+flutter test
+flutter test --platform chrome test/web_session_test.dart
+flutter build web --release --no-web-resources-cdn --dart-define=ZANGAR_ENV=DEV
+../../services/home-services/gradlew -p bff test bootJar
+java -jar bff/build/libs/control-web-0.1.0.jar
+```
+
+Build Flutter before packaging the server. The jar serves the compiled assets
+at the origin root. CI uploads the jar and a separate Android DEV APK.
+Configuration and deployment remain external.
+
+## Runtime prerequisites
+
+Set HTTPS URLs without trailing slashes for `CONTROL_WEB_ORIGIN` (public origin,
+no path), `ZANGAR_ISSUER` (Keycloak realm) and `ZANGAR_HOME_SERVICES_URL`
+(service base). Inject `CONTROL_WEB_OIDC_SECRET` at server runtime from a
+secret manager. Keep it out of Flutter, source control, logs and artifacts.
+
+Register a separate confidential client `zangar-control-web` with authorization
+code, PKCE S256, client_secret_basic and the exact redirect
+`<CONTROL_WEB_ORIGIN>/login/oauth2/code/control`. Require staff MFA on the
+Identity side. Configure both audiences `zangar-api` and `zangar-control-api`,
+realm role `control` and the authorized party allowlist in Home Services where
+applicable. Serve via HTTPS. Sessions are in memory, so use a single instance
+until shared session storage is available. Session inactivity timeout is 30 min.
+POST /logout ends the local session. Identity SSO may remain active.
+
+## Evidence for slot 001
+
+[Before](../../docs/control/captures/001-before.png) and
+[first pass](../../docs/control/captures/001-round1.png) are Flutter test captures.
+Release Chromium against a local jar returned 401 from GET /control/session
+and rendered [RU desktop](../../docs/control/captures/001-web-ru.png),
+[KK tablet](../../docs/control/captures/001-web-kk.png) and
+[EN phone](../../docs/control/captures/001-web-en.png).
+Compared with ref-034, the shared brand mark, drawing, type weight and card
+height differ. Identity owns password, recovery and MFA. Authenticated DEV
+testing still requires the registered client, approved origin and credentials.
