@@ -271,12 +271,12 @@ class _Message extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: u(70), vertical: u(30)),
       child: Column(children: [
-        Container(width: u(190), height: u(190), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(icon, color: c.accent, size: u(90))),
-        SizedBox(height: u(34)),
-        Text(title, textAlign: TextAlign.center, style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+        Container(width: u(300), height: u(300), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(icon, color: c.accent, size: u(150))),
+        SizedBox(height: u(44)),
+        Text(title, textAlign: TextAlign.center, style: zHomeText(size: u(46), weight: FontWeight.w800, color: c.ink, height: 1.2)),
         SizedBox(height: u(12)),
         Text(body, textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
-        if (action != null) ...[SizedBox(height: u(36)), GradientPill(key: const Key('orders-empty-action'), label: action!, compact: true, onPressed: onAction)],
+        if (action != null) ...[SizedBox(height: u(36)), GradientPill(key: const Key('orders-empty-action'), label: action!, icon: Icons.search_rounded, onPressed: onAction)],
       ]),
     );
   }
