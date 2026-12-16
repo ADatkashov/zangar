@@ -50,6 +50,12 @@ class FakePartners implements PartnersApi {
   Future<List<GlobalSpecialist>> controlSpecialists() async => List.of(globalItems);
 
   @override
+  Future<List<ScheduleDay>> specialistSchedule(String specialistId) async => const [
+        ScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
+        ScheduleDay(weekday: 3, start: '10:00', end: '19:00'),
+      ];
+
+  @override
   Future<void> setSpecialistVerified(String specialistId, bool verified) async {
     verificationCalls.add('$specialistId:$verified');
     specialistItems = [for (final sp in specialistItems) sp.id == specialistId ? sp.copyWith(verified: verified) : sp];

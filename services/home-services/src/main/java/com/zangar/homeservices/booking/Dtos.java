@@ -195,7 +195,8 @@ public final class Dtos {
     public record ControlSpecialistView(UUID id, String name, UUID partnerId, String partnerName,
                                         boolean linked, boolean active, boolean verified, boolean restricted,
                                         String createdAt, String phone,
-                                        String specialtyRu, String specialtyKk, String specialtyEn) {}
+                                        String specialtyRu, String specialtyKk, String specialtyEn,
+                                        boolean available) {}
 
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
                                  String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,

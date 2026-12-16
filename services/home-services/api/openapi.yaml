@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.75.0
+  version: 1.76.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1879,6 +1879,14 @@ paths:
       summary: Control - this service liveness plus a live database ping (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SystemStatus'}}}}
+  /api/v1/control/specialists/{id}/schedule:
+    get:
+      operationId: controlSpecialistSchedule
+      summary: Control - weekly schedule of one specialist, read-only (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '404': {description: specialist_not_found}
   /api/v1/control/cities:
     get:
       operationId: controlListCities
@@ -3222,6 +3230,7 @@ components:
         specialtyRu: {type: [string, 'null']}
         specialtyKk: {type: [string, 'null']}
         specialtyEn: {type: [string, 'null']}
+        available: {type: [boolean, 'null'], description: Specialist on-shift switch (own availability), when present}
     UpdateService:
       type: object
       required: [title, summary, priceFrom, masterName]

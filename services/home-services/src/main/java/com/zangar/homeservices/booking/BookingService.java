@@ -890,6 +890,14 @@ public class BookingService {
 
     public List<ControlSpecialistView> controlSpecialists() { return repo.controlSpecialists(); }
 
+    /** Read-only weekly schedule of one specialist for Control (slot 035); empty = no personal restriction. */
+    public Schedule controlSpecialistSchedule(UUID specialistId) {
+        if (!repo.specialistExists(specialistId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+        }
+        return new Schedule(repo.specialistSchedule(specialistId));
+    }
+
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw notFound();
         return repo.audit(bookingId);

@@ -381,6 +381,10 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlSpecialistView> controlSpecialists() { return service.controlSpecialists(); }
 
+    @GetMapping("/control/specialists/{id}/schedule")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    Schedule controlSpecialistSchedule(@PathVariable UUID id) { return service.controlSpecialistSchedule(id); }
+
     @GetMapping("/control/booking-requests")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlOrderView> controlOrders(@RequestParam(required = false) String status) { return service.controlOrders(status); }
