@@ -11,6 +11,19 @@ class EstimateLineDeleted {
   const EstimateLineDeleted();
 }
 
+/// «12 000» for the price field (refs 39/40 show grouped money; the ₸ itself is
+/// the field's suffix, so only digits are grouped here). Empty when no value.
+String _groupThousands(int? value) {
+  if (value == null) return '';
+  final digits = value.abs().toString();
+  final buf = StringBuffer(value < 0 ? '-' : '');
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
+    buf.write(digits[i]);
+  }
+  return buf.toString();
+}
+
 /// Add / edit one estimate position (refs 39 and 40): kind toggle (add), name, quantity stepper,
 /// unit picker, unit price and the computed total. Pops an [EstimateLine] (or [EstimateLineDeleted]).
 class EstimateLineScreen extends StatefulWidget {
@@ -27,7 +40,9 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   late EstimateLineKind _kind = widget.initial?.kind ?? EstimateLineKind.service;
   late final _title = TextEditingController(text: widget.initial?.title ?? '');
   late final _qty = TextEditingController(text: '${widget.initial?.qty ?? 1}');
-  late final _price = TextEditingController(text: widget.initial?.unitPriceTenge.toString() ?? '');
+  late final _price = TextEditingController(
+    text: _groupThousands(widget.initial?.unitPriceTenge),
+  );
   late String _unit = widget.initial?.unit ?? 'шт';
   String? _titleError, _qtyError, _priceError;
 
