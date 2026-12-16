@@ -179,7 +179,10 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slot").value(BookingApiTest.slot(44, 10)))
                 .andExpect(jsonPath("$[0].slotEnd").value(BookingApiTest.slot(44, 11)))
-                .andExpect(jsonPath("$[0].startedAt").value(org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$[0].startedAt").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[0].acceptedAt").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[0].enRouteAt").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[0].arrivedAt").value(org.hamcrest.Matchers.nullValue()));
         mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingId").value(id.toString()))
@@ -204,7 +207,10 @@ class ProWorkspaceApiTest extends IntegrationBase {
         proAct(t, "start", id);
         mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].startedAt").isNotEmpty());
+                .andExpect(jsonPath("$[0].startedAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].acceptedAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].enRouteAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].arrivedAt").isNotEmpty());
     }
 
     private static final String LINES = """
