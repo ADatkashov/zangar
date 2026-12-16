@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/catalog/catalog_api.dart' show CityAdminRow;
+import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/ui/geography_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -20,7 +22,26 @@ Future<void> _pump(WidgetTester t, FakeCatalog api) async {
   await t.pumpAndSettle();
 }
 
+class _FailingCities extends FakeCatalog {
+  int status = 500;
+
+  @override
+  Future<List<CityAdminRow>> adminCities() async =>
+      throw ControlApiException(status, 'failure', 'trace-403');
+}
+
 void main() {
+  testWidgets('only the status determines access denial, even with 403 in trace id', (t) async {
+    final api = _FailingCities();
+    await _pump(t, api);
+    expect(find.byKey(const Key('geo-error')), findsOneWidget);
+    api.status = 403;
+    await t.tap(find.byKey(const Key('geo-refresh')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('forbidden')), findsOneWidget);
+  });
+
+
   testWidgets('cities list: KPI, search, edit sheet with geo box', (t) async {
     final api = FakeCatalog();
     await _pump(t, api);

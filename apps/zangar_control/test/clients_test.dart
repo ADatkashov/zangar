@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/catalog/catalog_api.dart';
+import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/ui/clients_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -70,6 +71,19 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('refresh after permission loss clears client rows and totals', (t) async {
+    final api = FakeClients()
+      ..items = [ClientRow(subject: 'u-active', displayName: 'Test', orders: 1, firstOrderAt: null, lastOrderAt: null)];
+    await _pump(t, api);
+    expect(find.byKey(const Key('client-u-active')), findsOneWidget);
+    api.clientsError = const ControlApiException(403, 'forbidden');
+    await t.tap(find.byKey(const Key('clients-refresh')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('forbidden')), findsOneWidget);
+    expect(find.byKey(const Key('client-u-active')), findsNothing);
+    expect(find.byKey(const Key('kpi-clients-total')), findsNothing);
+  });
+
   testWidgets(
     'clients list renders KPI, search filters by name, activity derives from last order',
     (t) async {
