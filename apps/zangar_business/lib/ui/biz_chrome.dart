@@ -138,12 +138,19 @@ class BizHeader extends StatelessWidget {
   /// One line, scaled down instead of wrapping (fixed-height app bars).
   final bool compactTitle;
 
+  Widget _backButton(BuildContext context) => IconButton(
+    key: const Key('biz-back'),
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    onPressed: onBack,
+    icon: const Icon(Icons.arrow_back, color: Colors.white),
+  );
+
   Widget _titleText(BuildContext context) {
     final text = Text(
       title!,
       maxLines: compactTitle ? 1 : null,
       textAlign: leftTitle ? TextAlign.start : TextAlign.center,
-      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 20),
     );
     return compactTitle ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
   }
@@ -167,38 +174,42 @@ class BizHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    if (onBack != null)
-                      IconButton(
-                        key: const Key('biz-back'),
-                        tooltip: MaterialLocalizations.of(context)
-                            .backButtonTooltip,
-                        onPressed: onBack,
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      )
-                    else
-                      const SizedBox(width: 8),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
+                SizedBox(
+                  height: 40,
+                  child: Row(
+                    children: [
+                      if (onBack != null && title == null)
+                        _backButton(context)
+                      else
+                        const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
                           alignment: Alignment.centerLeft,
-                          child: MediaQuery.withNoTextScaling(
-                            child: const BizBrand(),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: MediaQuery.withNoTextScaling(
+                              child: const BizBrand(),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    ...?trailing,
-                  ],
+                      if (title == null) ...?trailing,
+                    ],
+                  ),
                 ),
                 if (title != null) ...[
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: _titleText(context),
+                  const SizedBox(height: 2),
+                  // Reference: back arrow and actions share the title row.
+                  Row(
+                    children: [
+                      if (onBack != null) _backButton(context) else const SizedBox(width: 40),
+                      Expanded(child: _titleText(context)),
+                      if (trailing != null)
+                        ...trailing!
+                      else if (onBack != null)
+                        const SizedBox(width: 40),
+                    ],
                   ),
                 ],
                 if (subtitle != null)
