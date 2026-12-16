@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.76.0
+  version: 1.77.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2818,6 +2818,8 @@ components:
               at: {type: string, format: date-time}
               read: {type: boolean}
               orderNumber: {type: [string, 'null'], description: "Human order number of the booking (Z-…); null on older rows"}
+              street: {type: [string, 'null'], description: "Booking street as the requesting side sees it; null on older rows"}
+              apartment: {type: [string, 'null'], description: "Booking apartment; null on older rows"}
     SupportRequest:
       type: object
       required: [id, category, message, status, createdAt]

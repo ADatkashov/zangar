@@ -103,7 +103,8 @@ class NotificationApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1)).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].bookingId").value(j.id().toString())).andExpect(jsonPath("$.items[0].status").value("assigned"))
-                .andExpect(jsonPath("$.items[0].orderNumber").isNotEmpty());
+                .andExpect(jsonPath("$.items[0].orderNumber").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].street").isNotEmpty());
         for (int i = 0; i < 2; i++) mvc.perform(post("/api/v1/pro/notifications/read").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(0)).andExpect(jsonPath("$.items[0].read").value(true));
         // The customer's later action reaches both working roles again.

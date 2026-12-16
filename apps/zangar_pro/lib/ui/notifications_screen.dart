@@ -254,6 +254,17 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                         : '${s['orderNumberLabel']} №${n.orderNumber} · ${n.serviceTitle}',
                     style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3),
                   ),
+                  // Ref 15: the assignment card carries the destination address
+                  // as its second line (other kinds stay one-line summaries).
+                  if (n.action == 'assign' && n.street != null)
+                    Text(
+                      (n.apartment == null || n.apartment!.isEmpty || n.apartment == '-')
+                          ? n.street!
+                          : '${n.street}, ${n.apartment}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: z.muted, height: 1.3),
+                    ),
                 ],
               ),
             ),
