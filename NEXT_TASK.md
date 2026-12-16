@@ -1248,3 +1248,18 @@ Honest absences: profile avatar in the header (no destination in a pushed route,
 ## Handoff 2026-12-16 - Business: overview (ref 11)
 `lib/ui/overview_screen.dart`: recent-order status badges no longer wrap ("Мастер назначен", "Подтверждена" stay on one line; badge scales down within 150 px); quick-action icons 34 px and labels 14 px bold. Evidence: `design/verification/business/overview-round2-after.png` (two rounds). analyze clean; Business tests 133 passed / 62 skipped.
 Honest absences/kept deviations: unread dot on the bell and the "Активна" chip in the company row (no API field); the company shows its name only (no city line); Revenue shows 0 ₸ from real finance data; the "Развивайте бизнес" banner has no illustration; order rows use a generic icon (no category). Bottom bar has a "Команда"/"Профиль" tab set (current app structure) instead of the reference's "Специалисты/Ещё" - kept, per the existing navigation decision. No device frames, so no status raised.
+
+## Business: «Сводка за сегодня» (ref 14) — round 2
+
+- `today_screen.dart`: фиолетовый градиент продолжается под первой карточкой (заголовок фиксирован, карточки скроллятся поверх), заголовок `headlineSmall` w700, дата `bodyLarge`, число заказов `displayMedium`, цифры плиток `headlineMedium`, тени плиток усилены.
+- Evidence: `design/verification/business/today-round2-after.png` (REF | render).
+- Очередь заказов (ref 16): карточка уже показывает №, цену и статус, когда они есть в payload; в capture-фикстуре их нет. Честные отсутствия: «+N% к вчера» только при данных за вчера, нет иконок поиска/фильтра в шапке (поиск и обновление есть), ряд чипов «Все 128…» — реальные счётчики.
+- Статус экранов не повышался (нет снимков устройства).
+- Проверки: `flutter analyze --fatal-infos` чисто, `flutter test` Business зелёный, capture-тест 58 passed.
+
+### Business: сметa / фотоотчёт / история заказа (refs 25, 27) — round 2
+
+- Карточка заказа в шапке экранов сметы, фотоотчёта и истории: название услуги `titleMedium` (не `titleLarge`), больше не переносится на две строки, цена того же размера.
+- Evidence: `design/verification/business/estimate-photos-round2-after.png` (REF | render).
+- Честные отсутствия: реальных фото нет (нет photo API в контракте — плейсхолдеры), «Комментарий мастера» и «История фотоотчёта» не показываются без данных, «Изменить смету» без соответствующего действия API, стрелка «назад» и «…» в шапке зависят от навигации/нет действий.
+- Проверки: analyze чисто, `flutter test` Business зелёный, capture 58 passed.

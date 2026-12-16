@@ -104,7 +104,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
               ),
               const SizedBox(width: ZSpace.md),
               Expanded(
-                child: Text(order.serviceTitle, key: const Key('estimate-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(order.serviceTitle, key: const Key('estimate-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: ZSpace.sm),
               Flexible(
@@ -112,7 +112,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (price != null)
-                      Text(price, key: const Key('estimate-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(price, key: const Key('estimate-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: ZSpace.xs),
                     Container(
                       key: const Key('estimate-status-pill'),
