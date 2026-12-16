@@ -257,7 +257,7 @@ class SystemStatus {
 
 abstract class ControlOrdersApi {
   /// Newest first; [status] narrows the list (server side).
-  Future<List<ControlOrder>> list({String? status});
+  Future<List<ControlOrder>> list({String? status, String? specialistId});
   Future<List<AuditEvent>> events(String id);
   Future<List<ControlPhoto>> photos(String id);
 
@@ -303,10 +303,15 @@ class HttpControlOrdersApi implements ControlOrdersApi {
   static DateTime _w(String iso) => HttpDisputesApi.wall(iso);
 
   @override
-  Future<List<ControlOrder>> list({String? status}) async {
-    final body = await _get(
-      '/api/v1/control/booking-requests${status == null ? '' : '?status=$status'}',
-    );
+  Future<List<ControlOrder>> list({String? status, String? specialistId}) async {
+    final filters = {
+      'status': ?status,
+      'specialistId': ?specialistId,
+    };
+    final body = await _get(Uri(
+      path: '/api/v1/control/booking-requests',
+      queryParameters: filters.isEmpty ? null : filters,
+    ).toString());
     return [
       for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
         ControlOrder(

@@ -21,7 +21,7 @@ import 'support_test.dart' show FakeSupport;
 import 'ui_test.dart' show FakeApi, dispute;
 
 /// Visual captures of the Control shell against design/home-services/control
-/// (canvas 1672x941, logical 1440x900). Opt-in: skipped unless ZANGAR_SHOTS,
+/// (canvas sizes from the source PNGs). Opt-in: skipped unless ZANGAR_SHOTS,
 /// ZANGAR_FONTS and ZANGAR_DESIGN_FONTS are set (see test/support/shot.dart).
 Widget _shell() => ControlShell(
       api: FakeApi([dispute()]),
@@ -57,17 +57,44 @@ Future<void> Function(WidgetTester) _go(String key) => (WidgetTester t) async {
       await t.pumpAndSettle();
     };
 
+const _tall = Size(1487, 1058);
+
 void main() {
+  for (final entry in const {
+    'specialist-history-all': ['tab-specialists', 'specialist-sp2', 'sp-open-history', 'history-completed-false'],
+    'specialist-history': ['tab-specialists', 'specialist-sp2', 'sp-open-history'],
+    'specialist-detail': ['tab-specialists', 'specialist-sp2'],
+    'analytics-business': ['tab-analytics', 'ana-tab-business'],
+    'analytics-specialists': ['tab-analytics', 'ana-tab-specialists'],
+    'analytics-services': ['tab-analytics', 'ana-tab-services'],
+    'analytics-finance': ['tab-analytics', 'ana-tab-finance'],
+    'reviews': ['tab-reviews'],
+    'admins': ['tab-admins'],
+    'categories': ['tab-catalog', 'cat-seg-categories'],
+  }.entries) {
+    testWidgets('capture ${entry.key}', skip: !shotsEnabled, (t) async {
+      await captureScreen(t, 'ctrl-${entry.key}-light', _shell(),
+          logical: entry.key.startsWith('specialist-') ? _tall : const Size(1672, 941),
+          settle: (t) async {
+        for (final key in entry.value) {
+          await t.ensureVisible(find.byKey(Key(key)));
+          await t.pumpAndSettle();
+          await _go(key)(t);
+        }
+      });
+    });
+  }
+
   testWidgets('capture overview', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-overview-light', _shell());
+    await captureScreen(t, 'ctrl-overview-light', _shell(), logical: _tall);
   });
 
   testWidgets('capture overview dark', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-overview-dark', _shell(), mode: ThemeMode.dark);
+    await captureScreen(t, 'ctrl-overview-dark', _shell(), logical: _tall, mode: ThemeMode.dark);
   });
 
   testWidgets('capture orders', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-orders-light', _shell(), settle: _go('tab-orders'));
+    await captureScreen(t, 'ctrl-orders-light', _shell(), logical: _tall, settle: _go('tab-orders'));
   });
 
   testWidgets('capture finance', skip: !shotsEnabled, (t) async {
@@ -87,7 +114,7 @@ void main() {
   });
 
   testWidgets('capture settings', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-settings-light', _shell(), settle: (WidgetTester t) async {
+    await captureScreen(t, 'ctrl-settings-light', _shell(), logical: const Size(1671, 941), settle: (WidgetTester t) async {
       await _go('tab-settings')(t);
       await t.scrollUntilVisible(
         find.byKey(const Key('set-security-card')),
@@ -99,11 +126,11 @@ void main() {
   });
 
   testWidgets('capture specialists', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-specialists-light', _shell(), settle: _go('tab-specialists'));
+    await captureScreen(t, 'ctrl-specialists-light', _shell(), logical: _tall, settle: _go('tab-specialists'));
   });
 
   testWidgets('capture orders map', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-orders-map-light', _shell(), settle: (WidgetTester t) async {
+    await captureScreen(t, 'ctrl-orders-map-light', _shell(), logical: _tall, settle: (WidgetTester t) async {
       await _go('tab-orders')(t);
       await t.tap(find.byKey(const Key('ord-view-map')));
       await t.pump();
@@ -170,7 +197,7 @@ void main() {
   });
 
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
+    await captureScreen(t, 'ctrl-clients-light', _shell(), logical: _tall, settle: _go('tab-clients'));
   });
 
   testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
@@ -178,6 +205,7 @@ void main() {
       t,
       'ctrl-order-detail-light',
       OrderDetailScreen(order: FakeOrders.order, api: FakeOrders()),
+      logical: _tall,
     );
   });
 
@@ -220,6 +248,7 @@ void main() {
         await t.tap(find.byKey(const Key('tab-estimate')));
         await t.pumpAndSettle();
       },
+      logical: const Size(1536, 1024),
     );
   });
 
@@ -302,10 +331,11 @@ void main() {
       t,
       'ctrl-access-denied-light',
       AccessDeniedScreen(onHome: () {}, onSettings: () {}),
+      logical: _tall,
     );
   });
 
   testWidgets('capture overview kk', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-overview-kk', _shell(), locale: const Locale('kk'));
+    await captureScreen(t, 'ctrl-overview-kk', _shell(), logical: _tall, locale: const Locale('kk'));
   });
 }
