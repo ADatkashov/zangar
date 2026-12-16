@@ -68,6 +68,8 @@ void main() {
     final up = FakeUploader();
     final picker = FakePicker(PickedPhoto(png, 'image/png'));
     await open(t, api, picker, up);
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('photo-camera')), findsOneWidget);
     await t.tap(find.byKey(const Key('photo-camera')));
     await t.pumpAndSettle();
@@ -85,6 +87,8 @@ void main() {
     final api = FakeApi([]);
     final up = FakeUploader();
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-gallery')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-discard')));
@@ -97,6 +101,8 @@ void main() {
     final api = FakeApi([]);
     final up = FakeUploader()..error = const PhotoUploadException(0);
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-camera')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
@@ -115,6 +121,8 @@ void main() {
     final api = FakeApi([])..reserveError = const JobsApiException(503, 'storage_not_configured');
     final up = FakeUploader();
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-camera')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
@@ -128,6 +136,8 @@ void main() {
     final api = FakeApi([])..confirmError = const JobsApiException(409, 'photo_expired');
     final up = FakeUploader();
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-camera')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
@@ -144,6 +154,8 @@ void main() {
   testWidgets('unsupported file type is refused before any request', (t) async {
     final api = FakeApi([]);
     await open(t, api, FakePicker(PickedPhoto(Uint8List.fromList('<html>'.codeUnits), 'application/octet-stream')), FakeUploader());
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-gallery')));
     await t.pumpAndSettle();
     expect(find.textContaining('JPEG, PNG'), findsOneWidget);

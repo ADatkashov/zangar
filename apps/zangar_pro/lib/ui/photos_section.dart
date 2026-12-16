@@ -25,12 +25,28 @@ class _Upload {
 /// Photo evidence of one job: pick (camera or gallery), preview, upload with progress, retry, server confirmation, view.
 /// Nothing is shown as "uploaded" until the server confirmed the object in storage.
 class PhotosSection extends StatefulWidget {
-  const PhotosSection({super.key, required this.jobId, required this.status, required this.api, required this.picker, required this.uploader});
+  const PhotosSection({
+    super.key,
+    required this.jobId,
+    required this.status,
+    required this.api,
+    required this.picker,
+    required this.uploader,
+    this.fixedKind,
+    this.onVisibleCountChanged,
+  });
   final String jobId;
   final JobStatus status;
   final JobsApi api;
   final PhotoPicker picker;
   final PhotoUploader uploader;
+
+  /// Locks the section to one kind (refs 46/52 dedicated screens): the kind
+  /// segmented control is hidden and only that kind's photos are listed.
+  final PhotoKind? fixedKind;
+
+  /// Called with the uploaded count of the current kind after every load.
+  final ValueChanged<int>? onVisibleCountChanged;
 
   @override
   State<PhotosSection> createState() => _PhotosSectionState();
@@ -40,7 +56,9 @@ class _PhotosSectionState extends State<PhotosSection> {
   List<JobPhoto> _photos = const [];
   final _uploads = <_Upload>[];
   int _nextId = 0;
-  late PhotoKind _kind = widget.status == JobStatus.inProgress ? PhotoKind.after : PhotoKind.before;
+  late PhotoKind _kind =
+      widget.fixedKind ??
+      (widget.status == JobStatus.inProgress ? PhotoKind.after : PhotoKind.before);
   String? _loadError;
 
   bool get _canAdd => widget.status == JobStatus.arrived || widget.status == JobStatus.inProgress;
@@ -55,7 +73,9 @@ class _PhotosSectionState extends State<PhotosSection> {
   void didUpdateWidget(PhotosSection old) {
     super.didUpdateWidget(old);
     if (old.status != widget.status) {
-      _kind = widget.status == JobStatus.inProgress ? PhotoKind.after : _kind;
+      _kind =
+          widget.fixedKind ??
+          (widget.status == JobStatus.inProgress ? PhotoKind.after : _kind);
       _load();
     }
   }
@@ -68,6 +88,9 @@ class _PhotosSectionState extends State<PhotosSection> {
         _photos = l;
         _loadError = null;
       });
+      widget.onVisibleCountChanged?.call(
+        l.where((p) => p.kind == _kind && p.status == PhotoStatus.uploaded).length,
+      );
     } catch (_) {
       if (mounted) setState(() => _loadError = 'photoLoadFailed');
     }
@@ -163,7 +186,13 @@ class _PhotosSectionState extends State<PhotosSection> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final visible = _photos.where((p) => p.status == PhotoStatus.uploaded).toList();
+    final visible = _photos
+        .where(
+          (p) =>
+              p.status == PhotoStatus.uploaded &&
+              (widget.fixedKind == null || p.kind == widget.fixedKind),
+        )
+        .toList();
     if (!_canAdd && visible.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,14 +322,16 @@ class _PhotosSectionState extends State<PhotosSection> {
           ),
         if (_canAdd) ...[
           const SizedBox(height: ZSpace.xs),
-          SegmentedButton<PhotoKind>(
-            key: const Key('photo-kind'),
-            showSelectedIcon: false,
-            segments: [for (final k in PhotoKind.values) ButtonSegment(value: k, label: Text(s['photoKind_${k.name}']))],
-            selected: {_kind},
-            onSelectionChanged: (v) => setState(() => _kind = v.first),
-          ),
-          const SizedBox(height: ZSpace.sm),
+          if (widget.fixedKind == null) ...[
+            SegmentedButton<PhotoKind>(
+              key: const Key('photo-kind'),
+              showSelectedIcon: false,
+              segments: [for (final k in PhotoKind.values) ButtonSegment(value: k, label: Text(s['photoKind_${k.name}']))],
+              selected: {_kind},
+              onSelectionChanged: (v) => setState(() => _kind = v.first),
+            ),
+            const SizedBox(height: ZSpace.sm),
+          ],
           Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
             OutlinedButton.icon(key: const Key('photo-camera'), onPressed: () => _add(PhotoSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: Text(s['photoCamera'])),
             OutlinedButton.icon(key: const Key('photo-gallery'), onPressed: () => _add(PhotoSource.gallery), icon: const Icon(Icons.photo_library_outlined), label: Text(s['photoGallery'])),
@@ -453,6 +484,197 @@ class _PhotoPreviewScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Opens the dedicated photo screen of one kind (refs 46/52): order context,
+/// photos of that kind only, photo tips and a [Продолжить] button that stays
+/// disabled until at least one photo of the kind is uploaded.
+Future<void> openPhotoKindScreen(
+  BuildContext context, {
+  required Job job,
+  required PhotoKind kind,
+  required JobsApi api,
+  required PhotoPicker picker,
+  required PhotoUploader uploader,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute<void>(
+    builder: (_) => PhotoKindScreen(
+      job: job,
+      kind: kind,
+      api: api,
+      picker: picker,
+      uploader: uploader,
+    ),
+  ),
+);
+
+class PhotoKindScreen extends StatefulWidget {
+  const PhotoKindScreen({
+    super.key,
+    required this.job,
+    required this.kind,
+    required this.api,
+    required this.picker,
+    required this.uploader,
+  });
+
+  final Job job;
+  final PhotoKind kind;
+  final JobsApi api;
+  final PhotoPicker picker;
+  final PhotoUploader uploader;
+
+  @override
+  State<PhotoKindScreen> createState() => _PhotoKindScreenState();
+}
+
+class _PhotoKindScreenState extends State<PhotoKindScreen> {
+  int _count = 0;
+
+  bool get _canAdd =>
+      widget.job.status == JobStatus.arrived ||
+      widget.job.status == JobStatus.inProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final job = widget.job;
+    final title = switch (widget.kind) {
+      PhotoKind.before => s['photoBeforeScreenTitle'],
+      PhotoKind.after => s['photoAfterScreenTitle'],
+      PhotoKind.evidence => s['photoKind_evidence'],
+    };
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZCard(
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(
+                      Theme.of(context).brightness == Brightness.dark,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.build_outlined, color: z.primary, size: 26),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        job.orderNumber == null
+                            ? job.serviceTitle
+                            : s['orderNumberTitle'].replaceAll(
+                                '{n}',
+                                job.orderNumber!,
+                              ),
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                          height: 1.25,
+                        ),
+                      ),
+                      if (job.orderNumber != null)
+                        Text(
+                          job.serviceTitle,
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      Text(
+                        job.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(color: z.muted),
+                      ),
+                      Text(
+                        formatSlotRange(s.lang, job.slot, job.slotEnd),
+                        style: t.bodySmall?.copyWith(color: z.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          PhotosSection(
+            jobId: job.id,
+            status: job.status,
+            api: widget.api,
+            picker: widget.picker,
+            uploader: widget.uploader,
+            fixedKind: widget.kind,
+            onVisibleCountChanged: (c) {
+              if (mounted) setState(() => _count = c);
+            },
+          ),
+          const SizedBox(height: ZSpace.md),
+          Text(
+            s['photoTipsTitle'],
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: z.ink,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          for (final (icon, key) in [
+            (Icons.center_focus_strong_outlined, 'photoTip1'),
+            (Icons.wb_sunny_outlined, 'photoTip2'),
+            (Icons.image_outlined, 'photoTip3'),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.xs),
+              child: Row(
+                children: [
+                  Icon(icon, color: z.primary, size: 20),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(child: Text(s[key], style: t.bodyMedium)),
+                ],
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: _canAdd
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton(
+                  key: const Key('photo-kind-continue'),
+                  onPressed: _count == 0
+                      ? null
+                      : () => Navigator.of(context).pop(),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    backgroundColor: const Color(0xFF028156),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: t.labelLarge?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: Text(s['photoContinue']),
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

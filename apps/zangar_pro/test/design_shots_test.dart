@@ -1160,17 +1160,36 @@ void main() {
         ],
       ),
     );
+    final jobApi = tripApi();
+    final inProgressJob = jobApi.jobs.firstWhere(
+      (j) => j.status == JobStatus.inProgress,
+    );
+    Future<void> openKind(String key) async {
+      await t.pumpAndSettle();
+      for (var i = 0; i < 10; i++) {
+        if (find.byKey(Key(key)).evaluate().isNotEmpty) break;
+        await t.drag(find.byType(ListView).first, const Offset(0, -250));
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+    }
+
     await captureScreen(
       t,
       'pro46',
-      section(JobStatus.arrived, _FakeUploader()),
+      JobScreen(job: inProgressJob, api: jobApi),
       logical: const Size(400, 800),
+      settle: (_) => openKind('photo-kind-before'),
     );
     await captureScreen(
       t,
       'pro52',
-      section(JobStatus.inProgress, _FakeUploader()),
+      JobScreen(job: inProgressJob, api: jobApi),
       logical: const Size(450, 800),
+      settle: (_) => openKind('photo-kind-after'),
     );
     await captureScreen(
       t,
