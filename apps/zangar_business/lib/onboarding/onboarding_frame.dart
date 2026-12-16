@@ -99,12 +99,13 @@ class OnboardingFrame extends StatelessWidget {
                     child: Column(
                       children: [
                         // Refs 02-10: clover mark over the wordmark, pill under it.
-                        const _CloverMark(size: 46),
-                        const SizedBox(height: 6),
+                        const _CloverMark(size: 64),
+                        const SizedBox(height: 8),
                         Text(
                           'ZANGAR',
-                          style: theme.textTheme.headlineSmall?.copyWith(
+                          style: theme.textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.w800,
+                            fontSize: 32,
                             letterSpacing: 1,
                           ),
                         ),
@@ -116,14 +117,14 @@ class OnboardingFrame extends StatelessWidget {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 34,
-                              vertical: 4,
+                              horizontal: 38,
+                              vertical: 5,
                             ),
                             child: Text(
                               'BUSINESS',
-                              style: theme.textTheme.labelSmall?.copyWith(
+                              style: theme.textTheme.labelMedium?.copyWith(
                                 color: Colors.white,
-                                letterSpacing: 3,
+                                letterSpacing: 3.5,
                               ),
                             ),
                           ),
@@ -139,6 +140,7 @@ class OnboardingFrame extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800,
+                        fontSize: 30,
                       ),
                     ),
                   ),
@@ -147,7 +149,7 @@ class OnboardingFrame extends StatelessWidget {
                     Text(
                       subtitle!,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.35),
                     ),
                   ],
                   const SizedBox(height: 26),
@@ -219,7 +221,13 @@ class OnboardingButton extends StatelessWidget {
                 Icon(icon, size: 20),
                 const SizedBox(width: 8),
               ],
-              Flexible(child: Text(label, textAlign: TextAlign.center)),
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+              ),
               if (icon != null && iconAtEnd) ...[
                 const SizedBox(width: 8),
                 Icon(icon, size: 20),
@@ -241,7 +249,7 @@ class OnboardingArt extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Image.asset(
       'assets/onboarding/$name.png',
-      height: 160,
+      height: 200,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
     ),

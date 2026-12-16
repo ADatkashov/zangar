@@ -147,8 +147,8 @@ class _WelcomeContent extends StatelessWidget {
               children: [
                 const SizedBox(
                   key: Key('splash-mark'),
-                  width: 84,
-                  height: 80,
+                  width: 110,
+                  height: 104,
                   child: CustomPaint(painter: BizCloverPainter()),
                 ),
                 const SizedBox(height: ZSpace.sm),
@@ -157,7 +157,7 @@ class _WelcomeContent extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: textTheme.displaySmall?.copyWith(
                     color: Colors.white,
-                    fontSize: 52,
+                    fontSize: 60,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
                   ),
@@ -165,20 +165,20 @@ class _WelcomeContent extends StatelessWidget {
                 const SizedBox(height: ZSpace.xs),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF5A27CC),
+                    color: const Color(0xFF7A4BEA),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      vertical: ZSpace.xs,
-                      horizontal: ZSpace.md,
+                      vertical: ZSpace.xs + 2,
+                      horizontal: ZSpace.xl,
                     ),
                     child: Text(
                       'BUSINESS',
                       textAlign: TextAlign.center,
                       style: textTheme.labelLarge?.copyWith(
                         color: Colors.white,
-                        letterSpacing: 3,
+                        letterSpacing: 5,
                       ),
                     ),
                   ),
@@ -190,19 +190,43 @@ class _WelcomeContent extends StatelessWidget {
           Image.asset(
             key: const Key('splash-briefcase'),
             'assets/welcome_briefcase.png',
-            width: 220,
-            height: 138,
+            width: 280,
+            height: 176,
             fit: BoxFit.contain,
             excludeFromSemantics: true,
           ),
           const SizedBox(height: ZSpace.md),
-          Text(
-            key: const Key('splash-tagline'),
-            Strings.of(context)['welcomeTagline'],
-            textAlign: TextAlign.center,
-            style: textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w400,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 290),
+            child: Text(
+              key: const Key('splash-tagline'),
+              Strings.of(context)['welcomeTagline'],
+              textAlign: TextAlign.center,
+              style: textTheme.titleLarge?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w400,
+                fontSize: 22,
+              ),
+            ),
+          ),
+          const SizedBox(height: ZSpace.xl),
+          // Reference dots: decorative loading indicator, not a control.
+          ExcludeSemantics(
+            child: Row(
+              key: const Key('splash-dots'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: i == 0 ? 1 : 0.45),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
