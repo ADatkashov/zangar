@@ -315,7 +315,7 @@ NavigationBarThemeData bizNavigationBarTheme(ZangarColors z) =>
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 72,
+      height: 76,
       indicatorColor: z.primaryContainer,
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -323,13 +323,13 @@ NavigationBarThemeData bizNavigationBarTheme(ZangarColors z) =>
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
-          size: 26,
+          size: 28,
           color: s.contains(WidgetState.selected) ? z.primary : z.ink,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: s.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w500,
