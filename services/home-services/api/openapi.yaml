@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.69.0
+  version: 1.70.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3519,6 +3519,8 @@ components:
         slotMinutes: {type: [integer, 'null'], description: Slot duration snapshot in minutes, when present}
         specialistId: {type: [string, 'null'], format: uuid, description: Assigned specialist id, when assigned}
         paymentIntentId: {type: [string, 'null'], format: uuid, description: Latest payment intent for the order, when one exists}
+        city: {type: [string, 'null'], description: Offer city slug}
+        categoryId: {type: [string, 'null'], format: uuid, description: Offer category id, when set}
     AuditEntry:
       type: object
       required: [id, action, actorRole, actorSubject, toStatus, at]

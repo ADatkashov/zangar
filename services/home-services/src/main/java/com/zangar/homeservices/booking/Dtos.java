@@ -270,7 +270,7 @@ public final class Dtos {
                                    String slot, String street, String apartment, String createdAt,
                                    Double latitude, Double longitude, String orderNumber, String priceType,
                                    Integer priceFrom, String currency, Integer slotMinutes, UUID specialistId,
-                                   UUID paymentIntentId) {}
+                                   UUID paymentIntentId, String city, UUID categoryId) {}
 
     public record TimelineEntry(String action, String status, String at) {}
 

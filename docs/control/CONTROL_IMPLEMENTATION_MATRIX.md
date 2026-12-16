@@ -161,8 +161,8 @@
 | 085 | Маркетинг: промокоды | Маркетинг | ref-193 | `/control/marketing/promo-codes` | нет | BLOCKED | промокодов нет в домене MVP |
 | 086 | Маркетинг: создание промокода | Маркетинг | ref-010 | `/control/marketing/promo-codes/new` | нет | BLOCKED | — |
 | 087 | Маркетинг: уведомления и рассылки | Маркетинг | ref-171 | `/control/marketing/notifications` | уведомления — derived from events, рассылок нет | BLOCKED | push/email не подключены (§7) |
-| 088 | Аналитика: общая | Аналитика | ref-128 | `/control/analytics` | нет агрегатов | BLOCKED | нужен backend aggregate endpoint(s) |
-| 089 | Аналитика: заказы | Аналитика | ref-163 | `/control/analytics/orders` | нет | BLOCKED | — |
+| 088 | Аналитика: общая | Аналитика | ref-128 | `/control/analytics` | агрегаты по существующим спискам; `city`/`categoryId` в заказе (API 1.70.0) | BACKEND_INTEGRATED | `ui/analytics_screen.dart`: KPI выборки, динамика по дням (14 дней), донат по статусам, бары по городам/категориям, топ компаний; доказательства: `design/verification/control/ref128_before.png` (blocked), `ref128_after.png` (2 круга, круг 2 — фикс overflow 320dp/200%). Честно: агрегаты по newest-first выборкам (заказы ≤200, платежи ≤500) — нижняя граница, плашка на экране; диапазоны периодов, дельты к прошлому периоду, пользователи и карта страны из ref-128 не имитируются (нет источника) |
+| 089 | Аналитика: заказы | Аналитика | ref-163 | `/control/analytics/orders` | те же списки | BACKEND_INTEGRATED | те же блоки на одном экране аналитики (динамика/статусы/города/категории/топ компаний); GMV — только по снимкам цен выполненных заказов выборки; отдельной страницы/экспорта нет (096 BLOCKED) |
 | 090 | Аналитика: клиенты | Аналитика | ref-134, ref-067 (конверсия — 095) | `/control/analytics/clients` | нет | BLOCKED | — |
 | 091 | Аналитика: бизнес | Аналитика | ref-085, ref-156 (вариант) | `/control/analytics/business` | нет | BLOCKED | — |
 | 092 | Аналитика: специалисты | Аналитика | ref-006 | `/control/analytics/specialists` | нет | BLOCKED | — |

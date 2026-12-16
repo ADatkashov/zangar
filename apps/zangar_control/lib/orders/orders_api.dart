@@ -23,6 +23,8 @@ class ControlOrder {
     this.slotMinutes,
     this.specialistId,
     this.paymentIntentId,
+    this.city,
+    this.categoryId,
   });
   final String id;
 
@@ -56,6 +58,10 @@ class ControlOrder {
 
   /// Latest payment intent for the order, when one exists (drives the payment tab).
   final String? paymentIntentId;
+
+  /// Offer city slug / category id (analytics grouping; null on older servers).
+  final String? city;
+  final String? categoryId;
 
   bool get hasMapPoint => latitude != null && longitude != null;
 
@@ -302,6 +308,8 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           specialistName: j['specialistName'] as String?,
           specialistId: j['specialistId'] as String?,
           paymentIntentId: j['paymentIntentId'] as String?,
+          city: j['city'] as String?,
+          categoryId: j['categoryId'] as String?,
           slot: _w(j['slot'] as String),
           street: (j['street'] as String?) ?? '',
           apartment: (j['apartment'] as String?) ?? '',

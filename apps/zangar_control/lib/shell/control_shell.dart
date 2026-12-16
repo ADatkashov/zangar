@@ -9,6 +9,7 @@ import '../partners/partners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
+import '../ui/analytics_screen.dart';
 import '../ui/business_screen.dart';
 import '../ui/finance_screen.dart';
 import '../ui/catalog_screen.dart';
@@ -358,12 +359,20 @@ class _ControlShellState extends State<ControlShell> {
       Icons.campaign_outlined,
       'blockedMarketing',
     ),
-    _Section.analytics => _blocked(
-      s,
-      _Section.analytics,
-      Icons.analytics_outlined,
-      'blockedAnalytics',
-    ),
+    _Section.analytics => widget.orders != null
+        ? AnalyticsScreen(
+            key: const Key('section-analytics'),
+            api: widget.orders!,
+            catalog: widget.catalog,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.analytics,
+            Icons.analytics_outlined,
+            'blockedAnalytics',
+          ),
     _Section.geography => _blocked(
       s,
       _Section.geography,

@@ -600,7 +600,8 @@ class BookingRepository {
         return jdbc.sql("""
                 SELECT b.id, b.status, o.title, p.name, sp.name, b.slot_start, b.street, b.apartment, b.created_at, b.latitude, b.longitude,
                        b.order_number, b.price_type, b.price_from, b.currency, b.slot_minutes, b.specialist_id,
-                       (SELECT pi.id FROM payment_intent pi WHERE pi.order_id = b.id ORDER BY pi.created_at DESC LIMIT 1)
+                       (SELECT pi.id FROM payment_intent pi WHERE pi.order_id = b.id ORDER BY pi.created_at DESC LIMIT 1),
+                       o.city, o.category_id
                 FROM booking_request b JOIN service_offer o ON o.id = b.offer_id JOIN partner p ON p.id = b.partner_id
                 LEFT JOIN specialist sp ON sp.id = b.specialist_id
                 WHERE (CAST(:st AS text) IS NULL OR b.status = :st)
@@ -611,7 +612,7 @@ class BookingRepository {
                         iso(rs.getObject(9, OffsetDateTime.class)), rs.getObject(10, Double.class), rs.getObject(11, Double.class),
                         rs.getString(12), rs.getString(13), rs.getObject(14, Integer.class), rs.getString(15),
                         rs.getObject(16, Integer.class), rs.getObject(17, UUID.class),
-                        rs.getObject(18, UUID.class))).list();
+                        rs.getObject(18, UUID.class), rs.getString(19), rs.getObject(20, UUID.class))).list();
     }
 
     List<AuditEntry> audit(UUID booking) {

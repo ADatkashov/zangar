@@ -119,6 +119,10 @@ void main() {
     });
   });
 
+  testWidgets('capture analytics', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-analytics-light', _shell(), settle: _go('tab-analytics'));
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });
