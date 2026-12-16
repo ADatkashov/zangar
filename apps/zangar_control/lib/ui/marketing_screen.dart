@@ -1,3 +1,4 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -440,6 +441,45 @@ class _BannerSheetState extends State<_BannerSheet> {
       _ctaEn.text.trim().isNotEmpty &&
       (_actionType == 'catalog' || _target.text.trim().isNotEmpty);
 
+  static String? _mimeFor(XFile f) {
+    final declared = f.mimeType;
+    if (declared != null && ['image/jpeg', 'image/png', 'image/webp'].contains(declared)) return declared;
+    final name = f.name.toLowerCase();
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+    return null;
+  }
+
+  Future<void> _uploadImage() async {
+    final banner = widget.banner;
+    if (banner == null || _busy) return;
+    final s = Strings.of(context);
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null || !mounted) return;
+    final contentType = _mimeFor(picked);
+    final bytes = await picked.readAsBytes();
+    if (contentType == null || bytes.isEmpty || bytes.length > 2097152) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final ticket = await widget.api.requestBannerImage(banner.id, contentType: contentType, sizeBytes: bytes.length);
+      await widget.api.putBannerImageBytes(ticket.uploadUrl, bytes, contentType);
+      await widget.api.confirmBannerImage(banner.id, contentType: contentType, sizeBytes: bytes.length, revision: ticket.revision);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['mktImageDone'])));
+        Navigator.of(context).pop(true);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
+      }
+    }
+  }
+
   Future<void> _save() async {
     final s = Strings.of(context);
     setState(() {
@@ -538,6 +578,15 @@ class _BannerSheetState extends State<_BannerSheet> {
               onChanged: (v) => setState(() => _active = v),
             ),
             Text(s['mktImageNote'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
+            if (widget.banner != null) ...[
+              const SizedBox(height: ZSpace.sm),
+              OutlinedButton.icon(
+                key: const Key('mkt-image-btn'),
+                onPressed: _busy ? null : _uploadImage,
+                icon: const Icon(Icons.image_outlined),
+                label: Text(s['mktUploadImage']),
+              ),
+            ],
             if (_error) Text(s['dirActionFailed'], key: const Key('mkt-f-error'), style: TextStyle(color: ZangarColors.of(context).danger)),
             const SizedBox(height: ZSpace.sm),
             FilledButton(key: const Key('mkt-save'), onPressed: _valid && !_busy ? _save : null, child: Text(s['save'])),

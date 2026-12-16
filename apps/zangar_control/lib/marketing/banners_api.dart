@@ -68,9 +68,20 @@ class ControlBanner {
       };
 }
 
+/// A presigned banner-image upload target (`ImageUpload` in the contract).
+/// [uploadUrl] is a credential: never log or store it.
+class BannerImageUpload {
+  const BannerImageUpload({required this.uploadUrl, required this.revision});
+  final String uploadUrl;
+  final String revision;
+}
+
 abstract class BannersApi {
   Future<List<ControlBanner>> banners();
   Future<ControlBanner> saveBanner(ControlBanner banner);
+  Future<BannerImageUpload> requestBannerImage(String id, {required String contentType, required int sizeBytes});
+  Future<void> confirmBannerImage(String id, {required String contentType, required int sizeBytes, required String revision});
+  Future<void> putBannerImageBytes(String uploadUrl, List<int> bytes, String contentType);
 }
 
 class HttpBannersApi implements BannersApi {
@@ -112,6 +123,25 @@ class HttpBannersApi implements BannersApi {
   Future<List<ControlBanner>> banners() async => [
         for (final j in ((await _call('GET', '/api/v1/control/banners')) as List<dynamic>).cast<Map<String, dynamic>>()) _controlBanner(j),
       ];
+
+  @override
+  Future<BannerImageUpload> requestBannerImage(String id, {required String contentType, required int sizeBytes}) async {
+    final body = await _call('POST', '/api/v1/control/banners/$id/image', {'contentType': contentType, 'sizeBytes': sizeBytes}) as Map<String, dynamic>;
+    return BannerImageUpload(uploadUrl: body['uploadUrl'] as String, revision: body['revision'] as String);
+  }
+
+  @override
+  Future<void> confirmBannerImage(String id, {required String contentType, required int sizeBytes, required String revision}) async {
+    await _call('POST', '/api/v1/control/banners/$id/image/confirm', {'contentType': contentType, 'sizeBytes': sizeBytes, 'revision': revision});
+  }
+
+  @override
+  Future<void> putBannerImageBytes(String uploadUrl, List<int> bytes, String contentType) async {
+    final res = await http.put(Uri.parse(uploadUrl), headers: {'Content-Type': contentType}, body: bytes).timeout(timeout);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw StateError('banner image upload failed: ${res.statusCode}');
+    }
+  }
 
   @override
   Future<ControlBanner> saveBanner(ControlBanner banner) async {
