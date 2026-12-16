@@ -1,0 +1,15 @@
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /service
+COPY gradlew settings.gradle build.gradle ./
+COPY gradle gradle
+RUN ./gradlew --no-daemon --version
+COPY src src
+RUN ./gradlew --no-daemon bootJar -x test
+
+FROM eclipse-temurin:21-jre
+WORKDIR /service
+COPY --from=build /service/build/libs/service.jar .
+USER 10001:10001
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/service/service.jar"]

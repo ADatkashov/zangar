@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info:
+  title: ZANGAR Beauty API
+  version: 0.1.0
+  description: Independent Beauty booking service foundation.
+servers:
+  - url: /
+paths:
+  /api/v1/whoami:
+    get:
+      operationId: beautyWhoami
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Authenticated subject
+  /api/v1/admin/ping:
+    get:
+      operationId: beautyAdminPing
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control-only capability check
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
