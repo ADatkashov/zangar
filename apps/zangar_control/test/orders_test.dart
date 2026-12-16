@@ -50,7 +50,11 @@ class FakeOrders implements ControlOrdersApi {
   );
 
   @override
-  Future<List<ControlOrder>> list({String? status}) async {
+  Future<List<ControlOrder>> list({String? status, String? specialistId}) async {
+    if (specialistId != null) {
+      calls.add('specialist:$specialistId');
+      return [for (final o in [order, ...extra]) if (o.specialistId == specialistId && (status == null || status == o.status)) o];
+    }
     calls.add('list:${status ?? 'all'}');
     if (status == null) return [order, ...extra];
     return status == 'completed' ? [order] : [];
@@ -186,6 +190,21 @@ class FakeOrders implements ControlOrdersApi {
 }
 
 void main() {
+  test('order filters are optional and encoded independently', () async {
+    final requests = <Uri>[];
+    final api = HttpControlOrdersApi(
+      baseUrl: 'https://hs.test',
+      send: (build) async {
+        requests.add(build().url);
+        return http.Response('[]', 200);
+      },
+    );
+    await api.list();
+    await api.list(status: 'completed', specialistId: 'id&status=accepted');
+    expect(requests.first.toString(), 'https://hs.test/api/v1/control/booking-requests');
+    expect(requests.last.queryParameters, {'status': 'completed', 'specialistId': 'id&status=accepted'});
+  });
+
   testWidgets(
     'orders: list from the server, status filter, history and photos of an order',
     (t) async {

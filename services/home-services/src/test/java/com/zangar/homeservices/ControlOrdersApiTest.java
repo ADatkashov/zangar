@@ -43,6 +43,24 @@ class ControlOrdersApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/control/booking-requests?status=bogus").with(BookingApiTest.control())).andExpect(status().isUnprocessableEntity());
     }
 
+    @Test void specialistFilterCombinesWithStatusAndRequiresControl() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job a = flow.jobAtArrived(7);
+        flow.jobAtArrived(8);
+        String path = "/api/v1/control/booking-requests";
+        var response = mvc.perform(get(path).with(BookingApiTest.control())).andExpect(status().isOk()).andReturn();
+        var rows = BookingApiTest.JSON.readTree(response.getResponse().getContentAsString());
+        String specialist = rows.valueStream().filter(row -> row.get("id").asString().equals(a.id().toString()))
+                .findFirst().orElseThrow().get("specialistId").asString();
+        mvc.perform(get(path).param("specialistId", specialist).with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(a.id().toString()));
+        mvc.perform(get(path).param("specialistId", specialist).param("status", "completed").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(path).param("specialistId", specialist).with(BookingApiTest.as(a.pro(), "pro")))
+                .andExpect(status().isForbidden());
+    }
+
     @Test void controlReadsEstimatesAndOthersMayNot() throws Exception {
         JobFlow flow = new JobFlow(mvc);
         JobFlow.Job j = flow.jobAtArrived(9);

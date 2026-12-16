@@ -33,14 +33,12 @@ Future<void> loadShotFonts() async {
 }
 
 /// Renders [screen] in the ZANGAR theme at [logical] size and writes
-/// `$ZANGAR_SHOTS/$name.png` scaled to [targetWidth] px (the reference canvas
-/// for Control is 1672x941).
+/// `$ZANGAR_SHOTS/$name.png` at one pixel per logical pixel.
 Future<void> captureScreen(
   WidgetTester t,
   String name,
   Widget screen, {
-  Size logical = const Size(1440, 900),
-  double targetWidth = 1672,
+  Size logical = const Size(1672, 941),
   ThemeMode mode = ThemeMode.light,
   Locale locale = const Locale('ru'),
   Future<void> Function(WidgetTester)? settle,
@@ -72,7 +70,9 @@ Future<void> captureScreen(
   }
   await t.runAsync(() async {
     final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: targetWidth / logical.width);
+    final image = await boundary.toImage();
+    addTearDown(image.dispose);
+    expect(Size(image.width.toDouble(), image.height.toDouble()), logical);
     final bytes = (await image.toByteData(format: ImageByteFormat.png))!;
     Directory(shotsDir!).createSync(recursive: true);
     File('$shotsDir/$name.png').writeAsBytesSync(bytes.buffer.asUint8List());

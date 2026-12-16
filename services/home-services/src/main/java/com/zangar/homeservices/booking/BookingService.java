@@ -859,9 +859,9 @@ public class BookingService {
         throw new ApiException(HttpStatus.CONFLICT, "specialist_already_linked", "The specialist already has an account");
     }
 
-    public List<ControlOrderView> controlOrders(String status) {
+    public List<ControlOrderView> controlOrders(String status, UUID specialistId) {
         if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
-        return repo.controlOrders(status, 200);
+        return repo.controlOrders(status, specialistId, 200);
     }
 
     public List<CategoryView> controlCategories() { return repo.categories(false); }

@@ -4,15 +4,16 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import 'access_denied_screen.dart';
-import 'orders_screen.dart' show orderStatusKind, orderStatusLabel;
+import 'orders_screen.dart' show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'strings.dart';
+import 'specialist_history.dart';
 
 /// Specialists section (slots 026, 028-029, 033-034): global list across all
 /// partner tenants with search/link filters; a row opens the specialist dialog
 /// with the existing verification, restriction and Pro-account linking actions.
 /// Not faked: the onboarding-applications queue (slot 027 — specialists are
-/// created by partners, there is no application entity/endpoint), order
-/// history/rating per specialist (030-032 — no control aggregates), and
+/// created by partners, there is no application entity/endpoint), specialist
+/// ratings and services (031-032), and
 /// availability control (035 — Pro self-service).
 class SpecialistsScreen extends StatefulWidget {
   const SpecialistsScreen({super.key, required this.api, this.orders, this.onGoHome, this.onGoSettings});
@@ -74,17 +75,29 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
     return '${g.name} ${g.partnerName} ${g.phone ?? ''} ${g.specialtyRu ?? ''} ${g.specialtyKk ?? ''} ${g.specialtyEn ?? ''}'.toLowerCase().contains(q);
   }
 
+  GlobalSpecialist? _historyFor;
+
   Future<void> _showFacts(GlobalSpecialist g) async {
-    await showDialog<void>(
+    final history = await showDialog<GlobalSpecialist>(
       context: context,
       builder: (_) => _SpecialistDialog(api: widget.api, orders: widget.orders, initial: g),
     );
-    if (mounted) _load();
+    if (!mounted) return;
+    setState(() => _historyFor = history);
+    await _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final specialist = _historyFor;
+    if (specialist != null && widget.orders != null) {
+      return SpecialistHistory(
+        specialist: specialist,
+        api: widget.orders!,
+        onBack: () => setState(() => _historyFor = null),
+      );
+    }
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final all = _items;
@@ -435,6 +448,24 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
   bool _busy = false;
   final _subject = TextEditingController();
 
+  // Keep these reads scoped to the open specialist, independent of action rebuilds.
+  late Future<List<ScheduleDay>> _schedule = widget.api.specialistSchedule(_g.id);
+  late Future<List<ControlOrder>> _history = _loadHistory();
+
+  Future<List<ControlOrder>> _loadHistory() async {
+    final orders = await widget.orders!.list(specialistId: _g.id);
+    // Older servers can ignore the new parameter during rollout.
+    return orders.where((order) => order.specialistId == _g.id).take(8).toList();
+  }
+
+  Widget _failure(String key, VoidCallback retry) {
+    final s = Strings.of(context);
+    return Column(children: [
+      Text(s['dirFailed'], key: Key(key), style: Theme.of(context).textTheme.bodySmall),
+      TextButton(onPressed: retry, child: Text(s['retry'])),
+    ]);
+  }
+
   @override
   void dispose() {
     _subject.dispose();
@@ -533,21 +564,24 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
               ),
               if (widget.orders != null) ...[
                 const Divider(height: 18),
-                Text(s['spOrdersHistory'], style: Theme.of(context).textTheme.titleSmall),
+                TextButton.icon(
+                  key: const Key('sp-open-history'),
+                  onPressed: () => Navigator.pop(context, _g),
+                  label: Text(s['spOrdersHistory']),
+                  icon: const Icon(Icons.history),
+                ),
                 const SizedBox(height: ZSpace.xs),
                 FutureBuilder<List<ControlOrder>>(
                   key: Key('sp-history-${_g.id}'),
-                  future: widget.orders!.list().then(
-                    (all) => [for (final o in all) if (o.specialistId == _g.id) o].take(8).toList(),
-                  ),
+                  future: _history,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 40);
                     final history = snapshot.data;
                     if (snapshot.hasError || history == null) {
-                      return Text(s['dirFailed'], key: const Key('sp-history-error'), style: Theme.of(context).textTheme.bodySmall);
+                      return _failure('sp-history-error', () => setState(() => _history = _loadHistory()));
                     }
                     if (history.isEmpty) {
-                      return Text(s['spEmpty'], key: const Key('sp-history-empty'), style: Theme.of(context).textTheme.bodySmall);
+                      return Text(s['ordersEmptyTitle'], key: const Key('sp-history-empty'), style: Theme.of(context).textTheme.bodySmall);
                     }
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -556,19 +590,25 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
                           Padding(
                             key: Key('sp-history-order-${o.id}'),
                             padding: const EdgeInsets.only(bottom: 4),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    o.orderNumber.isNotEmpty ? '${o.orderNumber} · ${o.serviceTitle}' : o.serviceTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                                builder: (_) => OrderDetailScreen(order: o, api: widget.orders!),
+                              )),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      o.orderNumber.isNotEmpty ? '${o.orderNumber} · ${o.serviceTitle}' : o.serviceTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                                Flexible(
-                                  child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
-                                ),
-                              ],
+                                  Flexible(
+                                    child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                                  ),
+                                  const Icon(Icons.chevron_right, size: 18),
+                                ],
+                              ),
                             ),
                           ),
                       ],
@@ -581,12 +621,12 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
               const SizedBox(height: ZSpace.xs),
               FutureBuilder<List<ScheduleDay>>(
                 key: Key('sp-schedule-${_g.id}'),
-                future: widget.api.specialistSchedule(_g.id),
+                future: _schedule,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 40);
                   final days = snapshot.data;
                   if (snapshot.hasError || days == null) {
-                    return Text(s['dirFailed'], key: const Key('sp-schedule-error'), style: Theme.of(context).textTheme.bodySmall);
+                    return _failure('sp-schedule-error', () => setState(() => _schedule = widget.api.specialistSchedule(_g.id)));
                   }
                   if (days.isEmpty) {
                     return Text(s['spNoSchedule'], key: const Key('sp-schedule-empty'), style: Theme.of(context).textTheme.bodySmall);

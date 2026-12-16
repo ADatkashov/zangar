@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.78.0
+  version: 1.79.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1156,8 +1156,10 @@ paths:
   /api/v1/control/booking-requests:
     get:
       operationId: listControlBookingRequests
-      summary: Control - every order across partners, newest first, at most 200, optionally narrowed by status (role control AND audience zangar-control-api)
-      parameters: [{name: status, in: query, required: false, schema: {$ref: '#/components/schemas/Status'}}]
+      summary: Control - every order across partners, newest first, at most 200, optionally narrowed by status and specialist before limiting (role control AND audience zangar-control-api)
+      parameters:
+        - {name: status, in: query, required: false, schema: {$ref: '#/components/schemas/Status'}}
+        - {name: specialistId, in: query, required: false, schema: {type: string, format: uuid}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlOrder'}}}}}
         '422': {description: invalid_status}

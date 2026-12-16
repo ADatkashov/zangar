@@ -169,8 +169,12 @@ void main() {
     }
     // Support segment inside disputes & support also fits.
     await tab(t, 'tab-disputes-support');
-    await t.tap(find.byKey(const Key('seg-support')));
+    final support = find.byKey(const Key('seg-support'));
+    await t.ensureVisible(support);
     await t.pumpAndSettle();
+    await t.tap(support);
+    await t.pumpAndSettle();
+    expect(t.widget<ChoiceChip>(support).selected, isTrue);
     expect(t.takeException(), isNull, reason: 'seg-support');
   });
 
