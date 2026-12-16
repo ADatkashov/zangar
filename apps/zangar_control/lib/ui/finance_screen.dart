@@ -217,6 +217,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     ],
                   ),
                 ),
+                if (_topTab == 0)
+                  IconButton(
+                    key: const Key('fin-export'),
+                    tooltip: s['finExport'],
+                    onPressed: (_loading || all == null) ? null : () => _showExport(s, visible),
+                    icon: const Icon(Icons.download_outlined),
+                  ),
                 IconButton(
                   key: const Key('fin-refresh'),
                   tooltip: s['refresh'],
@@ -534,6 +541,64 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
+        ],
+      ),
+    );
+  }
+
+  static String _csvField(Object? v) {
+    final raw = '${v ?? ''}';
+    return raw.contains(',') || raw.contains('"') || raw.contains('\n') ? '"${raw.replaceAll('"', '""')}"' : raw;
+  }
+
+  /// CSV of the current payments selection (slot 066): generated from the loaded
+  /// list on-device; the sample cap applies and is stated in the dialog.
+  Future<void> _showExport(Strings s, List<ControlPayment> rows) async {
+    final header = ['intentId', 'createdAt', 'orderNumber', 'service', 'partner', 'status', 'provider', 'amountTenge', 'commissionTenge', 'refundedTenge', 'currency'];
+    final csv = StringBuffer(header.join(','));
+    for (final p in rows) {
+      csv.write('\n');
+      csv.write([
+        p.intentId,
+        p.createdAt?.toIso8601String() ?? '',
+        p.orderNumber,
+        p.serviceTitle,
+        p.partnerName,
+        p.status,
+        p.provider,
+        p.amountTenge,
+        p.commissionTenge,
+        p.refundedTenge,
+        p.currency,
+      ].map(_csvField).join(','));
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(s['finExportTitle']),
+        content: SizedBox(
+          width: 560,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s['finExportNote'], style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: ZSpace.sm),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    csv.toString(),
+                    key: const Key('fin-export-text'),
+                    style: const TextStyle(fontSize: 11, fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
