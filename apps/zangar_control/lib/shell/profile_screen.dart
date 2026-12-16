@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
 import '../config.dart';
+import '../orders/orders_api.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 
@@ -11,10 +12,11 @@ import 'app_settings.dart';
 /// (active cities, read-only), and an honest note for the areas that have no
 /// settings backend contract yet (110-113, 115-117). Shows no tokens/personal data.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog});
+  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders});
   final AppSettings settings;
   final VoidCallback onSignOut;
   final CatalogApi? catalog;
+  final ControlOrdersApi? orders;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +71,10 @@ class ProfileScreen extends StatelessWidget {
             if (catalog != null) ...[
               const SizedBox(height: ZSpace.md),
               _CitiesCard(catalog: catalog!, lang: s.lang),
+            ],
+            if (orders != null) ...[
+              const SizedBox(height: ZSpace.md),
+              _SystemCard(orders: orders!),
             ],
             const SizedBox(height: ZSpace.md),
             ZCard(
@@ -235,6 +241,95 @@ class _CitiesCardState extends State<_CitiesCard> {
                   ],
                 ),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// This service's status (slot 116): server-reported liveness + database ping.
+/// Other platform services are not aggregated here (no such contract).
+class _SystemCard extends StatefulWidget {
+  const _SystemCard({required this.orders});
+  final ControlOrdersApi orders;
+
+  @override
+  State<_SystemCard> createState() => _SystemCardState();
+}
+
+class _SystemCardState extends State<_SystemCard> {
+  SystemStatus? _status;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final st = await widget.orders.systemStatus();
+      if (mounted) {
+        setState(() {
+          _status = st;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Widget _fact(Strings s, TextTheme t, ZangarColors z, String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
+            Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final st = _status;
+    return ZCard(
+      key: const Key('set-system-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(s['setSysTitle'], style: t.titleMedium)),
+              if (st != null)
+                ZStatusBadge(
+                  key: const Key('set-system-badge'),
+                  kind: st.status == 'UP' ? ZStatusKind.success : ZStatusKind.pending,
+                  label: st.status,
+                ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.sm),
+          if (_failed)
+            Row(
+              children: [
+                Expanded(child: Text(s['dirFailed'], key: const Key('set-system-error'), style: t.bodyMedium?.copyWith(color: z.muted))),
+                TextButton(key: const Key('set-system-retry'), onPressed: _load, child: Text(s['retry'])),
+              ],
+            )
+          else if (st == null)
+            const ZSkeleton(key: Key('set-system-loading'), height: 64)
+          else ...[
+            _fact(s, t, z, s['setSysService'], st.service),
+            _fact(s, t, z, s['setSysDatabase'], st.database),
+            _fact(s, t, z, s['setSysCheckedAt'], formatWhen(s.lang, st.checkedAt)),
+          ],
+          const SizedBox(height: ZSpace.xs),
+          Text(s['setSysNote'], style: t.bodySmall?.copyWith(color: z.muted)),
         ],
       ),
     );

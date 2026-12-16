@@ -153,6 +153,14 @@ class FakeOrders implements ControlOrdersApi {
   }
 
   @override
+  Future<SystemStatus> systemStatus() async => SystemStatus(
+        service: 'home-services',
+        status: 'UP',
+        database: 'UP',
+        checkedAt: DateTime(2026, 12, 15, 20, 0),
+      );
+
+  @override
   Future<OrderSettlement> settlement(String intentId) async {
     calls.add('settlement:$intentId');
     return OrderSettlement(

@@ -231,6 +231,15 @@ class PayoutLeg {
   final String orderNumber;
 }
 
+/// This service's liveness as reported to Control (slot 116).
+class SystemStatus {
+  const SystemStatus({required this.service, required this.status, required this.database, required this.checkedAt});
+  final String service;
+  final String status; // UP | DEGRADED
+  final String database; // UP | DOWN
+  final DateTime checkedAt;
+}
+
 abstract class ControlOrdersApi {
   /// Newest first; [status] narrows the list (server side).
   Future<List<ControlOrder>> list({String? status});
@@ -254,6 +263,9 @@ abstract class ControlOrdersApi {
 
   /// Accrual legs of one partner, newest first (slot 065).
   Future<List<PayoutLeg>> payoutLegs(String partnerId);
+
+  /// This service's liveness + database ping (slot 116).
+  Future<SystemStatus> systemStatus();
 }
 
 class HttpControlOrdersApi implements ControlOrdersApi {
@@ -427,6 +439,17 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           orderNumber: (j['orderNumber'] as String?) ?? '',
         ),
     ];
+  }
+
+  @override
+  Future<SystemStatus> systemStatus() async {
+    final j = await _get('/api/v1/control/system/status') as Map<String, dynamic>;
+    return SystemStatus(
+      service: j['service'] as String,
+      status: j['status'] as String,
+      database: j['database'] as String,
+      checkedAt: _w(j['checkedAt'] as String),
+    );
   }
 
   @override
