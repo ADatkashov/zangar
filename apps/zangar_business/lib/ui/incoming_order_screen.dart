@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'decline_screen.dart';
+import 'notifications_screen.dart';
 import 'order_screen.dart';
 import 'queue_screen.dart' show priceText;
 import 'strings.dart';
@@ -133,7 +134,17 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: BizAppBar(title: Text(s['newOrderTitle'])),
+      // Ref 17: lockup with the notifications bell, no title (the card carries it).
+      appBar: BizAppBar(
+        actions: [
+          IconButton(
+            key: const Key('incoming-bell'),
+            tooltip: s['notificationsTitle'],
+            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api))),
+          ),
+        ],
+      ),
       body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
         // Ref 17: one white card — bolt header, number/price, facts, comment, actions.
         ZCard(
@@ -178,13 +189,13 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
                   Text(
                     _order.orderNumber.isEmpty ? _order.serviceTitle : '№ ${_order.orderNumber}',
                     key: const Key('incoming-order-number'),
-                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                    style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                  Text(_order.serviceTitle, style: t.bodyMedium?.copyWith(color: z.muted)),
+                  Text(_order.serviceTitle, style: t.bodyLarge?.copyWith(color: z.muted)),
                 ]),
               ),
               if (priceText(s, _order) != null)
-                Text(priceText(s, _order)!, key: const Key('incoming-price'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(priceText(s, _order)!, key: const Key('incoming-price'), style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: ZSpace.md),
             _Fact(
