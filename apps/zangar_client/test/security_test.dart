@@ -146,7 +146,7 @@ void main() {
   });
 
   group('SecurityScreen', () {
-    Future<void> pumpScreen(WidgetTester t, SecurityApi api) async {
+    Future<void> pumpScreen(WidgetTester t, SecurityApi api, {SecuritySection section = SecuritySection.hub}) async {
       t.view.physicalSize = const Size(400, 1100) * 2;
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
@@ -158,7 +158,7 @@ void main() {
           locale: const Locale('ru'),
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: SecurityScreen(api: api),
+          home: SecurityScreen(api: api, section: section),
         ),
       );
       await t.pumpAndSettle();
@@ -168,10 +168,11 @@ void main() {
       final api = FakeSecurityApi()
         ..sessionList = [_current, _other]
         ..credentialList = [_passwordCred, _passkeyCred];
-      await pumpScreen(t, api);
+      await pumpScreen(t, api, section: SecuritySection.signIn);
       expect(find.byKey(const Key('security-screen')), findsOneWidget);
       expect(find.text('Телефон (SMS-код)'), findsOneWidget);
       expect(find.text('Pixel'), findsOneWidget);
+      await pumpScreen(t, api, section: SecuritySection.devices);
       expect(find.text('Сейчас'), findsOneWidget);
       expect(find.text('5.6.7.8'), findsOneWidget);
 
@@ -185,8 +186,19 @@ void main() {
       expect(find.text('Сейчас'), findsOneWidget);
     });
 
+    testWidgets('hub (ref 38) lists the three areas and opens the devices page', (t) async {
+      final api = FakeSecurityApi()..sessionList = [_current, _other];
+      await pumpScreen(t, api);
+      expect(find.byKey(const Key('security-hub')), findsOneWidget);
+      expect(find.text('Вход и авторизация'), findsOneWidget);
+      expect(find.byKey(const Key('security-row-passkeys')), findsOneWidget);
+      await t.tap(find.byKey(const Key('security-row-devices')));
+      await t.pumpAndSettle();
+      expect(find.text('5.6.7.8'), findsOneWidget);
+    });
+
     testWidgets('unprovisioned seam shows the honest unavailable state', (t) async {
-      await pumpScreen(t, FakeSecurityApi()..unavailable = true);
+      await pumpScreen(t, FakeSecurityApi()..unavailable = true, section: SecuritySection.devices);
       expect(find.byKey(const Key('security-unavailable')), findsOneWidget);
       expect(find.textContaining('пока не настроено'), findsOneWidget);
     });
@@ -197,7 +209,9 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('menu-security')));
       await pause(t);
-      expect(find.byKey(const Key('security-screen')), findsOneWidget);
+      expect(find.byKey(const Key('security-hub')), findsOneWidget);
+      await t.tap(find.byKey(const Key('security-row-devices')));
+      await pause(t);
       expect(find.byKey(const Key('security-error')), findsOneWidget);
     });
   });

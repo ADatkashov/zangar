@@ -437,7 +437,7 @@ void main() {
       await openHistory(t, 'e1');
       await tapKey(t, 'history-estimate');
       expect(find.text('Ждёт вашего решения'), findsOneWidget);
-      expect(find.byKey(const Key('estimate-approve-l1')), findsOneWidget);
+      expect(find.byKey(const Key('estimate-confirm')), findsOneWidget);
     });
 
     testWidgets('a missing order and a load failure are different states', (t) async {
