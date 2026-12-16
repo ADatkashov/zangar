@@ -141,6 +141,42 @@ class BookingRepository {
         return jdbc.sql("UPDATE service_offer SET active = :a WHERE id = :id").param("id", id).param("a", active).update() > 0;
     }
 
+    /** One statement gives the dashboard a consistent snapshot without returning customer or order identifiers. */
+    DashboardSummary dashboard(Instant instant) {
+        var now = instant.atZone(ZONE);
+        var start = now.toLocalDate().minusDays(59).atStartOfDay(ZONE);
+        return jdbc.sql("""
+                WITH totals AS (
+                    SELECT count(DISTINCT consumer_subject) AS clients,
+                           count(*) FILTER (WHERE status NOT IN ('completed','declined','cancelled')
+                               AND slot_start < :asOf) AS attention,
+                           (SELECT count(*) FROM partner) AS partners
+                    FROM booking_request
+                ), recent AS (
+                    SELECT status, created_at AT TIME ZONE 'Asia/Almaty' AS local_at
+                    FROM booking_request WHERE created_at >= :start AND created_at <= :asOf
+                ), grouped AS (
+                    SELECT CAST(:today AS date) - local_at::date AS days_ago,
+                           CASE WHEN local_at::date >= CAST(:today AS date) - 1
+                                THEN extract(hour FROM local_at)::int ELSE 0 END AS hour_no,
+                           status, count(*) AS orders
+                    FROM recent GROUP BY 1, 2, 3
+                )
+                SELECT * FROM totals LEFT JOIN grouped ON true ORDER BY days_ago, hour_no, status
+                """).param("asOf", now.toOffsetDateTime()).param("today", now.toLocalDate())
+                .param("start", start.toOffsetDateTime()).query(rs -> {
+                    rs.next();
+                    long clients = rs.getLong("clients"), attention = rs.getLong("attention"), partners = rs.getLong("partners");
+                    var buckets = new java.util.ArrayList<DashboardBucket>();
+                    do {
+                        String status = rs.getString("status");
+                        if (status != null) buckets.add(new DashboardBucket(rs.getInt("days_ago"), rs.getInt("hour_no"),
+                                status, rs.getLong("orders")));
+                    } while (rs.next());
+                    return new DashboardSummary(iso(instant), attention, clients, partners, buckets);
+                });
+    }
+
     /** One snapshot, including global KPIs and a count even for empty or out-of-range pages. */
     ControlClientPage clientPage(String q, String activity, String sort, int limit, int offset) {
         String order = switch (sort) {

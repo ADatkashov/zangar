@@ -92,6 +92,8 @@ public final class Dtos {
     public record ControlServiceView(UUID id, String title, String partnerName, String city, int priceFrom, boolean active, UUID categoryId, boolean featured, String createdAt) {}
 
     /** Control's client row: a customer who placed orders. The phone number stays in Identity; no order content is shown. */
+    public record DashboardBucket(int daysAgo, int hour, String status, long orders) {}
+    public record DashboardSummary(String asOf, long needsAttention, long clients, long partners, List<DashboardBucket> buckets) {}
     public record ControlClientPage(long total, long active, long recent, long matched, List<ControlClientView> items) {}
     public record ControlClientView(String subject, String displayName, int orders, String lastOrderAt, String firstOrderAt) {}
 

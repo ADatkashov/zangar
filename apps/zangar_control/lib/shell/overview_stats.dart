@@ -99,3 +99,25 @@ DateTime almatyWallNow(DateTime instant) {
   }
   return (buckets: buckets, orders: selected);
 }
+
+typedef DashboardPeriod = ({
+  int current, int previous, List<int> buckets, Map<String, int> statuses,
+});
+
+DashboardPeriod summarizeBuckets(List<DashboardBucket> rows, int days, int ago) {
+  final buckets = List<int>.filled(days == 1 ? 24 : days, 0);
+  final statuses = <String, int>{};
+  int current = 0, previous = 0;
+  for (final row in rows) {
+    final age = row.daysAgo - ago;
+    if (age < 0 || age >= 2 * days) continue;
+    if (age >= days) {
+      previous += row.orders;
+      continue;
+    }
+    current += row.orders;
+    buckets[days == 1 ? row.hour : days - 1 - age] += row.orders;
+    statuses[row.status] = (statuses[row.status] ?? 0) + row.orders;
+  }
+  return (current: current, previous: previous, buckets: buckets, statuses: statuses);
+}

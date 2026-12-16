@@ -283,7 +283,41 @@ abstract class ControlOrdersApi {
   Future<SystemStatus> systemStatus();
 }
 
-class HttpControlOrdersApi implements ControlOrdersApi {
+typedef DashboardBucket = ({int daysAgo, int hour, String status, int orders});
+typedef DashboardSummary = ({
+  DateTime asOf,
+  int needsAttention,
+  int clients,
+  int partners,
+  List<DashboardBucket> buckets,
+});
+
+abstract interface class DashboardApi {
+  Future<DashboardSummary> dashboard();
+}
+
+class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi {
+  @override
+  Future<DashboardSummary> dashboard() async {
+    final data = await _get('/api/v1/control/dashboard') as Map<String, dynamic>;
+    return (
+      asOf: _w(data['asOf'] as String),
+      needsAttention: data['needsAttention'] as int,
+      clients: data['clients'] as int,
+      partners: data['partners'] as int,
+      buckets: [
+        for (final row in (data['buckets'] as List).cast<Map<String, dynamic>>())
+          (
+            daysAgo: row['daysAgo'] as int,
+            hour: row['hour'] as int,
+            status: row['status'] as String,
+            orders: row['orders'] as int,
+          ),
+      ],
+    );
+  }
+
+
   HttpControlOrdersApi({
     required this.baseUrl,
     required this.send,
