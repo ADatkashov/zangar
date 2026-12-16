@@ -239,11 +239,20 @@ class PayoutLeg {
 
 /// This service's liveness as reported to Control (slot 116).
 class SystemStatus {
-  const SystemStatus({required this.service, required this.status, required this.database, required this.checkedAt});
+  const SystemStatus({
+    required this.service,
+    required this.status,
+    required this.database,
+    required this.checkedAt,
+    this.paymentsProvider = '',
+    this.commissionBps = 0,
+  });
   final String service;
   final String status; // UP | DEGRADED
   final String database; // UP | DOWN
   final DateTime checkedAt;
+  final String paymentsProvider;
+  final int commissionBps;
 }
 
 abstract class ControlOrdersApi {
@@ -457,6 +466,8 @@ class HttpControlOrdersApi implements ControlOrdersApi {
       status: j['status'] as String,
       database: j['database'] as String,
       checkedAt: _w(j['checkedAt'] as String),
+      paymentsProvider: (j['paymentsProvider'] as String?) ?? '',
+      commissionBps: ((j['commissionBps'] as num?) ?? 0).toInt(),
     );
   }
 

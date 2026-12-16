@@ -327,6 +327,8 @@ class _SystemCardState extends State<_SystemCard> {
             _fact(s, t, z, s['setSysService'], st.service),
             _fact(s, t, z, s['setSysDatabase'], st.database),
             _fact(s, t, z, s['setSysCheckedAt'], formatWhen(s.lang, st.checkedAt)),
+            if (st.paymentsProvider.isNotEmpty) _fact(s, t, z, s['setPayProvider'], st.paymentsProvider),
+            _fact(s, t, z, s['setPayCommissionBps'], '${st.commissionBps}'),
           ],
           const SizedBox(height: ZSpace.xs),
           Text(s['setSysNote'], style: t.bodySmall?.copyWith(color: z.muted)),
