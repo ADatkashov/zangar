@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.74.0
+  version: 1.75.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1990,7 +1990,7 @@ paths:
   /api/v1/me/security/sessions:
     get:
       operationId: listMySecuritySessions
-      summary: The signed-in user's active Identity sessions (consumer; 503 identity_admin_not_configured until the admin seam is provisioned)
+      summary: The signed-in user's active Identity sessions (consumer/control; 503 identity_admin_not_configured until the admin seam is provisioned)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SecuritySession'}}}}}
         '401': {$ref: '#/components/responses/Error'}
@@ -1999,7 +1999,7 @@ paths:
         '503': {$ref: '#/components/responses/Error'}
     delete:
       operationId: deleteMyOtherSecuritySessions
-      summary: Ends every session of the signed-in user except the current one (consumer)
+      summary: Ends every session of the signed-in user except the current one (consumer/control)
       responses:
         '204': {description: Ended}
         '401': {$ref: '#/components/responses/Error'}
@@ -2009,7 +2009,7 @@ paths:
   /api/v1/me/security/sessions/{sessionId}:
     delete:
       operationId: deleteMySecuritySession
-      summary: Ends one session of the signed-in user (consumer)
+      summary: Ends one session of the signed-in user (consumer/control)
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '204': {description: Ended}
@@ -2020,7 +2020,7 @@ paths:
   /api/v1/me/security/credentials:
     get:
       operationId: listMySecurityCredentials
-      summary: The signed-in user's sign-in credentials metadata (consumer; never credential data)
+      summary: The signed-in user's sign-in credentials metadata (consumer/control; never credential data)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SecurityCredential'}}}}}
         '401': {$ref: '#/components/responses/Error'}
@@ -2030,7 +2030,7 @@ paths:
   /api/v1/me/security/credentials/{credentialId}:
     delete:
       operationId: deleteMySecurityCredential
-      summary: Removes one non-password credential of the signed-in user (consumer; the password-type sign-in credential is protected with 409)
+      summary: Removes one non-password credential of the signed-in user (consumer/control; the password-type sign-in credential is protected with 409)
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '204': {description: Removed}

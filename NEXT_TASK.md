@@ -23,6 +23,10 @@
 - DEV capture: infra still flaky — one success for another role (`49707451455`, 2026-12-16T03:08Z) amid repeated `Failed to find ColorBuffer` failures incl. control attempts `49717962904`, `49718689044`, `49723776804`, `49735845738` (APK run `49734193899`). **VISUAL_VERIFIED/DONE remain 0.** Do not burn further OTP attempts until several consecutive capture runs succeed for any role. Next single step when healthy: ONE dispatch role=control on the newest successful main Control APK run, compare against the local `ref*_after.png` set, raise only proven rows.
 - Remaining blocked (need new backend contracts, not UI work): 027/031/032/035 (specialist queue/rating/services/availability — no offer↔specialist link), 054-057/060 (service create/edit/images/attributes owner = Business contract), 066/096 (exports), 081-082/085-087 (campaigns/promo/mailings — no entities), 095 (cohort retention), 099 (coverage zones), 102-108 (identity admin plane), 110/112/113/115/117 (settings contracts). Banner image attach in UI is the one deliberate follow-up within existing endpoints (two-step upload).
 
+## ZANGAR Control — своя безопасность сессии в настройках (109 session) (2026-12-16)
+
+- `/me/security/*` расширен на ROLE_control (API 1.75.0, ops без изменений; guard-тест допускает hasAnyAuthority, субъект всегда из токена). В настройках карточка «Сеансы и способы входа»: свои сеансы (текущий бейдж, завершение остальных по одному и массово), способы входа (password без кнопки удаления — защищён серверно). Чужих администраторов экран не показывает и не имитирует (102-108 остаются blocked: нет user-list admin контракта). Доказательства: `design/verification/control/ref109_security_after.png`. Локально: backend компилируется, analyze чистый, весь сьют проходит.
+
 ## ZANGAR Control — платежи env в статусе сервиса (111) (2026-12-16)
 
 - `SystemStatusView` расширен полями `paymentsProvider`/`commissionBps` из env-конфига (API 1.74.0, ops без изменений): карточка «Состояние сервиса» показывает их read-only. Runtime-правки комиссии нет — честно отражено. Локально: backend компилируется, analyze чистый, сьют проходит.

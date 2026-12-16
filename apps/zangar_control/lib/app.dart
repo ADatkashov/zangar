@@ -6,6 +6,7 @@ import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
 import 'catalog/catalog_api.dart';
 import 'orders/orders_api.dart';
+import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
 import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
@@ -16,7 +17,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -26,6 +27,7 @@ class ControlApp extends StatefulWidget {
   final ApplicationsApi? applications;
   final ReviewsApi? reviews;
   final BannersApi? banners;
+  final AccountSecurityApi? accountSecurity;
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
@@ -57,7 +59,7 @@ class _ControlAppState extends State<ControlApp> {
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, settings: _settings, onSignOut: auth.signOut),
+          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, settings: _settings, onSignOut: auth.signOut),
           _ => SignInScreen(auth: auth),
         },
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/account/account_security_api.dart';
 import 'package:zangar_control/catalog/catalog_api.dart';
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/shell/control_shell.dart';
@@ -9,6 +10,42 @@ import 'onboarding_test.dart' show FakePartners;
 import 'orders_test.dart' show FakeOrders;
 import 'support_test.dart' show FakeSupport;
 import 'ui_test.dart' show FakeApi;
+
+class FakeAccountSecurity implements AccountSecurityApi {
+  final calls = <String>[];
+  var sessionItems = <AccountSession>[
+    AccountSession(id: 's-cur', ipAddress: '10.0.0.1', startedAt: DateTime(2026, 12, 15, 9), current: true),
+    AccountSession(id: 's-old', ipAddress: '10.0.0.2', startedAt: DateTime(2026, 12, 10, 9), lastAccessAt: DateTime(2026, 12, 14, 18)),
+  ];
+  var credentialItems = <AccountCredential>[
+    AccountCredential(id: 'c-pass', type: 'password', label: 'Пароль', createdAt: DateTime(2026, 1, 1)),
+    AccountCredential(id: 'c-totp', type: 'otp', label: 'TOTP', createdAt: DateTime(2026, 2, 1)),
+  ];
+
+  @override
+  Future<List<AccountSession>> sessions() async => List.of(sessionItems);
+
+  @override
+  Future<void> revokeSession(String id) async {
+    calls.add('revoke:$id');
+    sessionItems = sessionItems.where((sn) => sn.id != id).toList();
+  }
+
+  @override
+  Future<void> revokeOtherSessions() async {
+    calls.add('revokeOthers');
+    sessionItems = sessionItems.where((sn) => sn.current).toList();
+  }
+
+  @override
+  Future<List<AccountCredential>> credentials() async => List.of(credentialItems);
+
+  @override
+  Future<void> deleteCredential(String id) async {
+    calls.add('delCred:$id');
+    credentialItems = credentialItems.where((c) => c.id != id).toList();
+  }
+}
 
 class FakeCatalog implements CatalogApi {
   final calls = <String>[];
@@ -93,7 +130,7 @@ void main() {
       theme: zangarLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, orders: FakeOrders(), settings: AppSettings(), onSignOut: () {}),
+      home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, orders: FakeOrders(), accountSecurity: FakeAccountSecurity(), settings: AppSettings(), onSignOut: () {}),
     ));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-more')));
@@ -174,6 +211,11 @@ void main() {
       await t.pumpAndSettle();
     }
     expect(find.byKey(const Key('set-system-card')), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('set-security-card')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sec-session-s-cur')), findsOneWidget);
+    expect(find.byKey(const Key('sec-revoke-s-old')), findsOneWidget);
+    expect(find.byKey(const Key('sec-cred-del-c-pass')), findsNothing);
     expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
   });
 }

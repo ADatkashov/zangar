@@ -41,7 +41,7 @@ class AccountSecurityController {
     }
 
     @GetMapping("/api/v1/me/security/sessions")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_control')")
     List<SessionView> sessions(@AuthenticationPrincipal Jwt jwt) {
         String sid = jwt.getClaimAsString("sid");
         return identities.sessions(jwt.getSubject()).stream().map(s -> view(s, sid)).toList();
@@ -49,7 +49,7 @@ class AccountSecurityController {
 
     /** Ends one session of the caller (the current one included: the next refresh then fails and the app signs out). */
     @DeleteMapping("/api/v1/me/security/sessions/{sessionId}")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_control')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteSession(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID sessionId) {
         identities.deleteSession(jwt.getSubject(), sessionId.toString());
@@ -57,7 +57,7 @@ class AccountSecurityController {
 
     /** Ends every session of the caller except the current one (the token's sid). */
     @DeleteMapping("/api/v1/me/security/sessions")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_control')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteOtherSessions(@AuthenticationPrincipal Jwt jwt) {
         String sid = jwt.getClaimAsString("sid");
@@ -68,7 +68,7 @@ class AccountSecurityController {
     }
 
     @GetMapping("/api/v1/me/security/credentials")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_control')")
     List<CredentialView> credentials(@AuthenticationPrincipal Jwt jwt) {
         return identities.credentials(jwt.getSubject()).stream()
                 .map(c -> new CredentialView(c.id(), c.type(), c.label(), iso(c.createdAt()))).toList();
@@ -79,7 +79,7 @@ class AccountSecurityController {
      * protected: deleting it would lock the account out, so the server refuses (409 credential_protected).
      */
     @DeleteMapping("/api/v1/me/security/credentials/{credentialId}")
-    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_control')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteCredential(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID credentialId) {
         String me = jwt.getSubject();
