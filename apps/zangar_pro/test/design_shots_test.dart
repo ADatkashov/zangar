@@ -256,7 +256,12 @@ void main() {
       ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления', orderNumber: 'Z-100150'),
       ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана', orderNumber: 'Z-100140'),
     ]);
-    for (final (name, mode) in [('pro57', 'schedule-mode-day'), ('pro58', 'schedule-mode-week'), ('pro56', 'schedule-mode-month')]) {
+    // Native ref aspects: day 738x1600, week/month 800x1600.
+    for (final (name, mode, size) in [
+      ('pro57', 'schedule-mode-day', const Size(369, 800)),
+      ('pro58', 'schedule-mode-week', const Size(400, 800)),
+      ('pro56', 'schedule-mode-month', const Size(400, 800)),
+    ]) {
       Future<void> go(WidgetTester t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-schedule');
@@ -271,8 +276,8 @@ void main() {
         await t.tap(find.byKey(Key(mode)));
         await t.pumpAndSettle();
       }
-      await captureScreen(t, name, shell(data()), settle: go);
-      await captureScreen(t, '${name}_dark', shell(data()), mode: ThemeMode.dark, settle: go);
+      await captureScreen(t, name, shell(data()), logical: size, settle: go);
+      await captureScreen(t, '${name}_dark', shell(data()), logical: size, mode: ThemeMode.dark, settle: go);
       await captureScreen(t, '${name}_320', shell(data()), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: go);
     }
   });
