@@ -179,14 +179,14 @@ class _TeamScreenState extends State<TeamScreen> {
             borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => _filter = f),
             child: Container(
-              height: 44,
+              height: 48,
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.3,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('$label ($n)', style: TextStyle(fontWeight: FontWeight.w600, color: on ? Colors.white : z.ink)),
+                  child: Text('$label ($n)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Colors.white : z.ink)),
                 ),
               ),
             ),
