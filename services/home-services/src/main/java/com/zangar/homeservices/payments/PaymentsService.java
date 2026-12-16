@@ -38,6 +38,14 @@ public class PaymentsService {
                                      int amountTenge, int commissionTenge, int refundedTenge,
                                      String currency, String createdAt) {}
 
+    /** Control's per-partner settlement accrual (slots 064-065): simulated ledger legs, NOT paid-out transfers. */
+    public record ControlPayoutView(UUID partnerId, String partnerName, long payableTenge, long clawbackTenge,
+                                    long netTenge, long legs, String lastAt) {}
+
+    /** One settlement leg of a partner accrual with its order number (slot 065 details). */
+    public record PayoutLegView(UUID id, String kind, int amountTenge, String provider, String createdAt,
+                                UUID intentId, String orderNumber) {}
+
     /** Simulated settlement for one intent: legs plus the net amounts they sum to (see PAYMENTS.md). */
     public record SettlementView(UUID intentId, String status, String provider, int amountTenge, int commissionTenge,
                                  int refundedTenge, int partnerPayableTenge, int platformCommissionTenge,
@@ -403,6 +411,49 @@ public class PaymentsService {
                             rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7),
                             rs.getInt(8), rs.getInt(9), rs.getInt(10), rs.getString(11),
                             created == null ? null : created.toString());
+                }).list();
+    }
+
+    /** Per-partner accruals from the settlement ledger (payable minus clawbacks), largest net first. */
+    @Transactional(readOnly = true)
+    public List<ControlPayoutView> controlPayouts() {
+        return jdbc.sql("""
+                        SELECT s.partner_id, p.name,
+                               sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_payable'),
+                               sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_clawback'),
+                               count(*), max(s.created_at)
+                        FROM payment_settlement s JOIN partner p ON p.id = s.partner_id
+                        WHERE s.kind IN ('partner_payable', 'partner_clawback')
+                        GROUP BY s.partner_id, p.name
+                        ORDER BY (sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_payable')
+                                  - coalesce(sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_clawback'), 0)) DESC,
+                                 p.name LIMIT 500""")
+                .query((rs, n) -> {
+                    long payable = rs.getLong(3);
+                    long clawback = rs.getLong(4);
+                    OffsetDateTime last = rs.getObject(6, OffsetDateTime.class);
+                    return new ControlPayoutView(rs.getObject(1, UUID.class), rs.getString(2),
+                            payable, clawback, payable - clawback, rs.getLong(5),
+                            last == null ? null : last.toString());
+                }).list();
+    }
+
+    /** Accrual legs of one partner, newest first (slot 065 details). */
+    @Transactional(readOnly = true)
+    public List<PayoutLegView> controlPayoutLegs(UUID partnerId) {
+        return jdbc.sql("""
+                        SELECT s.id, s.kind, s.amount_tenge, s.provider, s.created_at, s.intent_id, b.order_number
+                        FROM payment_settlement s
+                        JOIN payment_intent pi ON pi.id = s.intent_id
+                        JOIN booking_request b ON b.id = pi.order_id
+                        WHERE s.partner_id = :p AND s.kind IN ('partner_payable', 'partner_clawback')
+                        ORDER BY s.created_at DESC, s.id DESC LIMIT 200""")
+                .param("p", partnerId)
+                .query((rs, n) -> {
+                    OffsetDateTime created = rs.getObject(5, OffsetDateTime.class);
+                    return new PayoutLegView(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3),
+                            rs.getString(4), created == null ? null : created.toString(),
+                            rs.getObject(6, UUID.class), rs.getString(7));
                 }).list();
     }
 

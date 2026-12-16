@@ -103,6 +103,14 @@ void main() {
     });
   });
 
+  testWidgets('capture finance payouts', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-finance-payouts-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-finance')(t);
+      await t.tap(find.byKey(const Key('fin-tab-payouts')));
+      await t.pumpAndSettle();
+    });
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });

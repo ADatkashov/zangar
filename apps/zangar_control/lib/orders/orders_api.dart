@@ -201,6 +201,36 @@ class ControlPayment {
   bool get hasRefund => refundedTenge > 0;
 }
 
+/// One partner's simulated settlement accrual (slots 064-065): ledger legs, not transfers.
+class ControlPayout {
+  const ControlPayout({
+    required this.partnerId,
+    required this.partnerName,
+    required this.payableTenge,
+    required this.clawbackTenge,
+    required this.netTenge,
+    required this.legs,
+    this.lastAt,
+  });
+  final String partnerId;
+  final String partnerName;
+  final int payableTenge;
+  final int clawbackTenge;
+  final int netTenge;
+  final int legs;
+  final DateTime? lastAt;
+}
+
+/// One accrual leg of a partner (payable or clawback) with its order number.
+class PayoutLeg {
+  const PayoutLeg({required this.kind, required this.amountTenge, this.provider, this.createdAt, this.orderNumber = ''});
+  final String kind;
+  final int amountTenge;
+  final String? provider;
+  final DateTime? createdAt;
+  final String orderNumber;
+}
+
 abstract class ControlOrdersApi {
   /// Newest first; [status] narrows the list (server side).
   Future<List<ControlOrder>> list({String? status});
@@ -218,6 +248,12 @@ abstract class ControlOrdersApi {
 
   /// Payment intents across orders, newest first (Control finance list, slot 061).
   Future<List<ControlPayment>> payments();
+
+  /// Per-partner simulated settlement accruals (slot 064).
+  Future<List<ControlPayout>> payouts();
+
+  /// Accrual legs of one partner, newest first (slot 065).
+  Future<List<PayoutLeg>> payoutLegs(String partnerId);
 }
 
 class HttpControlOrdersApi implements ControlOrdersApi {
@@ -357,6 +393,38 @@ class HttpControlOrdersApi implements ControlOrdersApi {
           refundedTenge: (j['refundedTenge'] as num).toInt(),
           currency: (j['currency'] as String?) ?? 'KZT',
           createdAt: j['createdAt'] == null ? null : _w(j['createdAt'] as String),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<ControlPayout>> payouts() async {
+    final body = await _get('/api/v1/control/payments/payouts');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        ControlPayout(
+          partnerId: j['partnerId'] as String,
+          partnerName: j['partnerName'] as String,
+          payableTenge: (j['payableTenge'] as num).toInt(),
+          clawbackTenge: (j['clawbackTenge'] as num).toInt(),
+          netTenge: (j['netTenge'] as num).toInt(),
+          legs: (j['legs'] as num).toInt(),
+          lastAt: j['lastAt'] == null ? null : _w(j['lastAt'] as String),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<PayoutLeg>> payoutLegs(String partnerId) async {
+    final body = await _get('/api/v1/control/payments/payouts/$partnerId/legs');
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        PayoutLeg(
+          kind: j['kind'] as String,
+          amountTenge: (j['amountTenge'] as num).toInt(),
+          provider: j['provider'] as String?,
+          createdAt: j['createdAt'] == null ? null : _w(j['createdAt'] as String),
+          orderNumber: (j['orderNumber'] as String?) ?? '',
         ),
     ];
   }
