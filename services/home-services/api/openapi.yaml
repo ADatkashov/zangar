@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.67.0
+  version: 1.68.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1873,6 +1873,19 @@ paths:
       summary: Control - payment intents across orders, newest first, capped (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlPayment'}}}}}
+  /api/v1/control/payments/payouts:
+    get:
+      operationId: controlListPayouts
+      summary: Control - per-partner simulated settlement accruals (payable minus clawbacks), largest net first (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlPayout'}}}}}
+  /api/v1/control/payments/payouts/{partnerId}/legs:
+    get:
+      operationId: controlPayoutLegs
+      summary: Control - accrual legs of one partner, newest first (role control AND audience zangar-control-api)
+      parameters: [{name: partnerId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PayoutLeg'}}}}}
   /api/v1/control/payments/{intentId}/settlement:
     get:
       operationId: getPaymentSettlement
@@ -2861,6 +2874,28 @@ components:
         refundedTenge: {type: integer}
         currency: {type: string}
         createdAt: {type: [string, 'null'], format: date-time}
+    ControlPayout:
+      type: object
+      required: [partnerId, partnerName, payableTenge, clawbackTenge, netTenge, legs]
+      properties:
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        payableTenge: {type: integer}
+        clawbackTenge: {type: integer}
+        netTenge: {type: integer}
+        legs: {type: integer}
+        lastAt: {type: [string, 'null'], format: date-time}
+    PayoutLeg:
+      type: object
+      required: [id, kind, amountTenge, provider, intentId]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        amountTenge: {type: integer}
+        provider: {type: string}
+        createdAt: {type: [string, 'null'], format: date-time}
+        intentId: {type: string, format: uuid}
+        orderNumber: {type: [string, 'null']}
     PaymentSettlementView:
       type: object
       required: [intentId, status, provider, amountTenge, commissionTenge, refundedTenge, partnerPayableTenge, platformCommissionTenge, entries]

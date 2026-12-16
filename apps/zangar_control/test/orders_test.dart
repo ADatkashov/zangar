@@ -120,6 +120,38 @@ class FakeOrders implements ControlOrdersApi {
     return List.of(paymentItems);
   }
 
+  var payoutItems = <ControlPayout>[
+    ControlPayout(
+      partnerId: 'p1',
+      partnerName: 'Мастер ТОО',
+      payableTenge: 11400,
+      clawbackTenge: 0,
+      netTenge: 11400,
+      legs: 1,
+      lastAt: DateTime(2026, 12, 8, 12),
+    ),
+    ControlPayout(
+      partnerId: 'p2',
+      partnerName: 'CleanHome',
+      payableTenge: 4750,
+      clawbackTenge: 2000,
+      netTenge: 2750,
+      legs: 2,
+      lastAt: DateTime(2026, 12, 9, 10),
+    ),
+  ];
+
+  @override
+  Future<List<ControlPayout>> payouts() async => List.of(payoutItems);
+
+  @override
+  Future<List<PayoutLeg>> payoutLegs(String partnerId) async {
+    calls.add('payoutLegs:$partnerId');
+    return [
+      PayoutLeg(kind: 'partner_payable', amountTenge: 4750, provider: 'mock', createdAt: DateTime(2026, 12, 9, 10), orderNumber: 'Z-1002'),
+    ];
+  }
+
   @override
   Future<OrderSettlement> settlement(String intentId) async {
     calls.add('settlement:$intentId');

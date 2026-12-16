@@ -112,6 +112,18 @@ class PaymentsController {
         return service.controlPayments();
     }
 
+    @GetMapping("/control/payments/payouts")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    java.util.List<PaymentsService.ControlPayoutView> controlPayouts() {
+        return service.controlPayouts();
+    }
+
+    @GetMapping("/control/payments/payouts/{partnerId}/legs")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    java.util.List<PaymentsService.PayoutLegView> controlPayoutLegs(@PathVariable UUID partnerId) {
+        return service.controlPayoutLegs(partnerId);
+    }
+
     @GetMapping("/control/payments/{intentId}/settlement")
     @PreAuthorize("hasAuthority('ROLE_control')")
     PaymentsService.SettlementView settlement(@PathVariable UUID intentId) {

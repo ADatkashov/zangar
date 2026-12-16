@@ -45,6 +45,27 @@ void main() {
     expect(api.calls, contains('settlement:pay-2'));
   });
 
+  testWidgets('payouts tab: per-partner accruals and legs dialog', (t) async {
+    final api = FakeOrders();
+    await _pump(t, api);
+    await t.tap(find.byKey(const Key('fin-tab-payouts')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('payout-p1')), findsOneWidget);
+    expect(find.byKey(const Key('payout-p2')), findsOneWidget);
+    expect(find.textContaining('11 400 ₸'), findsWidgets);
+
+    await t.enterText(find.byKey(const Key('pay-search')), 'clean');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('payout-p1')), findsNothing);
+    expect(find.byKey(const Key('payout-p2')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('payout-p2')));
+    await t.pumpAndSettle();
+    expect(find.text('Начисления партнёра'), findsOneWidget);
+    expect(find.textContaining('Z-1002'), findsWidgets);
+    expect(api.calls, contains('payoutLegs:p2'));
+  });
+
   testWidgets('empty payments list shows the empty state', (t) async {
     final api = FakeOrders()..paymentItems = [];
     await _pump(t, api);
