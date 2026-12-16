@@ -442,7 +442,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: _violet, size: 30),
+              Icon(icon, color: _violet, size: 34),
               const SizedBox(height: ZSpace.sm),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -451,7 +451,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w700, fontSize: 14),
                 ),
               ),
             ],
@@ -653,9 +653,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                             ),
                           ),
                           const SizedBox(width: ZSpace.sm),
-                          Flexible(
-                            flex: 2,
-                            child: Align(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 150),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
                               alignment: Alignment.centerRight,
                               child: ZStatusBadge(kind: kindOf(latest[i].status), label: statusLabel(s, latest[i].status)),
                             ),
