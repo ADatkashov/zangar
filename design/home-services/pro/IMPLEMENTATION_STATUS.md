@@ -64,7 +64,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 26 | Адрес клиента на карте | WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg | карта адреса (новый, flutter_map как в Client) | IMPLEMENTED | — | — | Карта устарела устаревшими тайлами в макете; используется flutter_map, как в Client. | Волна 10: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref26-map.jpg` (capture `pro26`; принята компоновка ref 26 как first-variant, ref 27 остался вариантом).
 | 27 | Маршрут до клиента | WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg | JobMapScreen: карта + маршрут SDK + чип расстояния + карточка заказа + «Начать маршрут» | IMPLEMENTED (DESIGN_LOCAL_VERIFIED) | device GPS + KUNDE Maps routing | workspace_test | Кнопка «слои» не воспроизведена (в SDK нет слоёв); маркер назначения — нативный круг SDK, а не пин-дом. См. design/verification/VISUAL_MATRIX.md |
 | 28 | Подтверждение выезда | WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg | диалог подтверждения depart (новый) | IMPLEMENTED | — | — |  |
-| 29 | Статус «В пути» | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | JobScreen en_route (существ.) | IMPLEMENTED | существующие | — |  |
+| 29 | Статус «В пути» | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | JobScreen en_route (существ.) | IMPLEMENTED | существующие | — |  | Волна 22: полоса карты под степпером (ref 29) открывает реальный экран маршрута; живой линии маршрута и ETA нет — нет геолокационного плеча в контракте.
 | 30 | Подтверждение прибытия | WhatsApp Image 2026-12-12 at 22.22.33.jpeg | диалог подтверждения arrive (новый) | IMPLEMENTED | — | — |  |
 | 31 | Статус «На месте» | WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg | JobScreen arrived (существ.) | IMPLEMENTED | существующие | — |  |
 | 32 | Начало выполнения работ | WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg | диалог подтверждения start (новый) | IMPLEMENTED | — | — |  |
@@ -161,7 +161,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 30 | WhatsApp Image 2026-12-12 at 22.22.33.jpeg | #030 |  |
 | 34 | WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg | #031 |  |
 | 32 | WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg | #032 |  |
-| 29 | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | #033 |  |
+| 29 | WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg | #033 |  | Волна 22: полоса карты под степпером (ref 29) открывает реальный экран маршрута; живой линии маршрута и ETA нет — нет геолокационного плеча в контракте.
 | 31 | WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg | #034 |  |
 | 36 | WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg | #035 |  |
 | 37 | WhatsApp Image 2026-12-12 at 22.22.34.jpeg | #036 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref37-reschedule-result.jpg` (capture `pro37`; отдельного экрана результата нет — решение приходит тредом поддержки, структурированного контракта нет).
