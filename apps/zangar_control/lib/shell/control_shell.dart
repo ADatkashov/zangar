@@ -6,6 +6,7 @@ import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
@@ -187,6 +188,7 @@ class ControlShell extends StatefulWidget {
     this.applications,
     this.reviews,
     this.banners,
+    this.accountSecurity,
     required this.settings,
     required this.onSignOut,
   });
@@ -206,6 +208,9 @@ class ControlShell extends StatefulWidget {
 
   /// Home banners; the marketing section shows an honest blocked state when absent.
   final BannersApi? banners;
+
+  /// Own-account sessions/credentials in settings; the card is skipped when absent.
+  final AccountSecurityApi? accountSecurity;
   final AppSettings settings;
   final VoidCallback onSignOut;
 
@@ -412,6 +417,7 @@ class _ControlShellState extends State<ControlShell> {
       onSignOut: widget.onSignOut,
       catalog: widget.catalog,
       orders: widget.orders,
+      accountSecurity: widget.accountSecurity,
     ),
   };
 
