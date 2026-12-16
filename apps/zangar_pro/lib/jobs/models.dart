@@ -21,6 +21,7 @@ class Job {
     required this.serviceTitle,
     required this.slot,
     this.slotEnd,
+    this.startedAt,
     required this.street,
     required this.apartment,
     this.note,
@@ -42,6 +43,10 @@ class Job {
 
   /// Slot end (start plus the booked duration, API 1.69.0); null on older servers.
   final DateTime? slotEnd;
+
+  /// When the work started (latest in_progress booking event, API 1.70.0);
+  /// null before start / on older servers. Drives the ref-33 elapsed chip.
+  final DateTime? startedAt;
   final String street;
   final String apartment;
   final String? note;
