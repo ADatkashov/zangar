@@ -483,7 +483,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
           ),
         );
     return ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-      Text(s['disputeEssence'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      Text(s['disputeEssence'], style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: ZSpace.sm),
       ZCard(
         child: Column(
@@ -515,7 +515,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
         ),
       ),
       const SizedBox(height: ZSpace.md),
-      Text(s['disputeEvidence'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      Text(s['disputeEvidence'], style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: ZSpace.sm),
       ZCard(
         child: evidence.isEmpty
@@ -544,7 +544,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
       ),
       if (consumer != null || business != null) ...[
         const SizedBox(height: ZSpace.md),
-        Text(s['disputePositions'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(s['disputePositions'], style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: ZSpace.sm),
         if (consumer != null) positionCard(s['disputeClientActor'], consumer, Icons.person_outline),
         if (consumer != null && business != null) const SizedBox(height: ZSpace.sm),
