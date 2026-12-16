@@ -1006,17 +1006,17 @@ class _ConfirmAcceptSheet extends StatelessWidget {
               s['confirmTitle'],
               key: const Key('confirm-sheet-title'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: ZSpace.sm),
             Text(
               s['confirmBodyOrder'].replaceAll('{number}', order.orderNumber),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+              style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 17),
             ),
             const SizedBox(height: ZSpace.md),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.md),
               decoration: BoxDecoration(
                 color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
                 borderRadius: BorderRadius.circular(16),
@@ -1029,8 +1029,8 @@ class _ConfirmAcceptSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s['confirmDeadline'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                        Text(deadline, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(s['confirmDeadline'], style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+                        Text(deadline, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -1042,8 +1042,8 @@ class _ConfirmAcceptSheet extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s['confirmCost'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                        Text(price, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(s['confirmCost'], style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+                        Text(price, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ],
