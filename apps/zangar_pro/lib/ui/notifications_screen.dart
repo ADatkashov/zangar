@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
+import 'job_card.dart' show relativeDay;
 import 'job_screen.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
@@ -254,6 +255,15 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                         : '${s['orderNumberLabel']} №${n.orderNumber} · ${n.serviceTitle}',
                     style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3),
                   ),
+                  // Ref 15: the reschedule card carries the new time as its
+                  // second line (event detail = the new slot ISO, API 1.78.0).
+                  if (n.action == 'reschedule' && n.detail != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      _rescheduleLine(s, n.detail!),
+                      style: TextStyle(fontSize: 13, color: z.muted, height: 1.3),
+                    ),
+                  ],
                   // Ref 15: the assignment card carries the destination address
                   // as its second line (other kinds stay one-line summaries).
                   if (n.action == 'assign' && n.street != null)
@@ -287,3 +297,11 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
 }
 
 String hhmmOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// «Завтра, 17 дек в 14:00» from the reschedule event detail (new slot ISO);
+/// the raw detail when it does not parse (older servers).
+String _rescheduleLine(Strings s, String detail) {
+  final when = DateTime.tryParse(detail);
+  if (when == null) return detail;
+  return '${relativeDay(s, when)} ${s['rescheduleAtTime']} ${hhmmOf(when)}';
+}

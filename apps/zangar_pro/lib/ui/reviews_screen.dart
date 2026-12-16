@@ -36,6 +36,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   Object? _error;
   bool _loading = true;
 
+  /// Ref 61 rating filter: null = all, 5/4/3 = that star, 0 = 1-2 stars.
+  int? _ratingFilter;
+
   @override
   void initState() {
     super.initState();
@@ -126,6 +129,27 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       );
     }
     final me = _me;
+    final published = reviews.where((r) => r.published).toList();
+    // Ref 61 rating chips: per-star counts are only honest when the loaded list
+    // is the complete published set (the endpoint caps at 200) - hidden otherwise.
+    final showChips =
+        me != null &&
+        me.publishedReviews > 0 &&
+        published.length == me.publishedReviews;
+    int countFor(int? rating) => rating == null
+        ? published.length
+        : published
+              .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
+              .length;
+    final shown = _ratingFilter == null
+        ? reviews
+        : reviews
+              .where(
+                (r) =>
+                    r.published &&
+                    (_ratingFilter == 0 ? r.rating <= 2 : r.rating == _ratingFilter),
+              )
+              .toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -162,7 +186,50 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               ),
             ),
           const SizedBox(height: ZSpace.md),
-          for (final r in reviews)
+          if (showChips) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (value, label) in <(int?, String)>[
+                    (null, '${s['ratingFilterAll']} (${me.publishedReviews})'),
+                    (5, '5 ★ (${countFor(5)})'),
+                    (4, '4 ★ (${countFor(4)})'),
+                    (3, '3 ★ (${countFor(3)})'),
+                    (0, '1–2 ★ (${countFor(0)})'),
+                  ]) ...[
+                    ChoiceChip(
+                      key: Key('review-filter-${value ?? 'all'}'),
+                      selected: _ratingFilter == value,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _ratingFilter = value),
+                      label: Text(label),
+                      labelStyle: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _ratingFilter == value ? Colors.white : z.ink,
+                      ),
+                      selectedColor: const Color(0xFF047857),
+                      backgroundColor: z.card,
+                      side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
+                      shape: const StadiumBorder(),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: ZSpace.md),
+          ],
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.md),
+              child: Text(
+                s['reviewsEmptyTitle'],
+                style: t.bodyMedium?.copyWith(color: z.muted),
+              ),
+            ),
+          for (final r in shown)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
               child: ZCard(

@@ -291,12 +291,12 @@ void main() {
 
   testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
     final now = DateTime.now();
-    FeedItem item(int id, String action, String title, DateTime at, {bool read = false, String? orderNumber, String? street, String? apartment}) =>
-        FeedItem(id: id, bookingId: 'b$id', serviceTitle: title, action: action, status: 'x', at: at, read: read, orderNumber: orderNumber, street: street, apartment: apartment);
+    FeedItem item(int id, String action, String title, DateTime at, {bool read = false, String? orderNumber, String? street, String? apartment, String? detail}) =>
+        FeedItem(id: id, bookingId: 'b$id', serviceTitle: title, action: action, status: 'x', at: at, read: read, orderNumber: orderNumber, street: street, apartment: apartment, detail: detail);
     DateTime at(int d, int h, int m) => DateTime(now.year, now.month, now.day - d, h, m);
     final feed = Feed(unread: 2, items: [
       item(1, 'assign', 'Ремонт сантехники', at(0, 14, 32), orderNumber: 'Z-100245', street: 'Алматы, ул. Абая', apartment: '150'),
-      item(2, 'reschedule', 'Установка розетки', at(0, 12, 18), orderNumber: 'Z-100238'),
+      item(2, 'reschedule', 'Установка розетки', at(0, 12, 18), orderNumber: 'Z-100238', detail: DateTime(now.year, now.month, now.day + 1, 14).toIso8601String()),
       item(3, 'accept', 'Замена смесителя', at(0, 10, 0), read: true),
       item(4, 'complete', 'Прочистка канализации', at(1, 18, 47), read: true, orderNumber: 'Z-100221'),
       item(5, 'review', 'Ремонт унитаза', at(1, 11, 6), read: true),
@@ -558,9 +558,9 @@ void main() {
       name: 'Тестовый мастер',
       partnerName: 'Тестовая компания',
       available: true,
-      ratingAvg: 4.9,
-      publishedReviews: 128,
-      totalReviews: 128,
+      ratingAvg: 4.7,
+      publishedReviews: 3,
+      totalReviews: 3,
       completedJobs: 214,
     );
     api.reviewsData.addAll([
