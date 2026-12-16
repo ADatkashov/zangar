@@ -55,7 +55,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       key: const Key('welcome'),
       body: Stack(
         children: [
-          const Positioned.fill(child: ZangarWaves.light()),
+          // Dark theme uses the deep-indigo waves: the light wash made the (dark-adapted) ink invisible.
+          Positioned.fill(child: Theme.of(context).brightness == Brightness.dark ? const ZangarWaves.dark() : const ZangarWaves.light()),
           SafeArea(
             child: Column(children: [
           Align(
@@ -137,7 +138,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   width: 9,
                   height: 9,
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(color: i == _index ? z.primary : z.skeleton, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: i == _index ? z.primary : z.primary.withValues(alpha: 0.35), shape: BoxShape.circle),
                 ),
             ],
           ),
@@ -166,7 +167,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: FilledButton(
                 key: const Key('welcome-signin'),
                 onPressed: widget.onDone,
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEBE7FF), foregroundColor: ZHomeColors.of(context).ink, shape: const StadiumBorder()),
+                // The lavender fill is theme-independent, so the label stays dark in both themes.
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEBE7FF), foregroundColor: const Color(0xFF1D1B2E), shape: const StadiumBorder()),
                 child: Text(s['welcomeSignIn']),
               ),
             ),

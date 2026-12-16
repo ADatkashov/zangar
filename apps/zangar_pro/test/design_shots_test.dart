@@ -175,9 +175,24 @@ void main() {
       await t.pumpAndSettle();
       await tab(t, 'tab-profile');
     }
-    await captureScreen(t, 'pro66', shell(api), settle: toProfile);
-    await captureScreen(t, 'pro66_dark', shell(api), mode: ThemeMode.dark, settle: toProfile);
-    await captureScreen(t, 'pro66_320', shell(api), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: toProfile);
+    final profileApi = tripApi();
+    profileApi.meData = const ProMe(
+      name: 'Тестовый мастер',
+      partnerName: 'Тестовая компания',
+      available: true,
+      ratingAvg: 4.9,
+      publishedReviews: 128,
+      totalReviews: 140,
+      completedJobs: 128,
+      specialtyRu: 'Мастер по сантехнике',
+      specialtyKk: 'Сантехник шебері',
+      specialtyEn: 'Plumbing specialist',
+      verified: true,
+      experienceYears: 7,
+    );
+    await captureScreen(t, 'pro66', shell(profileApi), settle: toProfile);
+    await captureScreen(t, 'pro66_dark', shell(profileApi), mode: ThemeMode.dark, settle: toProfile);
+    await captureScreen(t, 'pro66_320', shell(profileApi), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: toProfile);
   });
 
   testWidgets('capture orders segments', skip: !shotsEnabled, (t) async {
@@ -1237,7 +1252,21 @@ void main() {
   });
 
   testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'pro39', const EstimateLineScreen(), statusInset: 24);
+    await captureScreen(
+      t,
+      'pro39',
+      const EstimateLineScreen(),
+      statusInset: 24,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.enterText(
+          find.byKey(const Key('line-title')),
+          'Установка смесителя',
+        );
+        await t.enterText(find.byKey(const Key('line-price')), '25000');
+        await t.pumpAndSettle();
+      },
+    );
     await captureScreen(
       t,
       'pro40',
