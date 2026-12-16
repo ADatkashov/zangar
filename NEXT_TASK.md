@@ -8,6 +8,10 @@
 - Contract blockers recorded, not faked (see MATRIX): primary-address field; notification type/title/body/order-number; support contacts/PDF/push/in-progress state; dispute-open photoIds; guaranteed master completion comment; profile phone; city photos (no licensed assets/field); master photo/profile (W8); discounts/masters favorites (W9/owner); SEC-05 delete + LEG-01 legal texts; real PSP/SMS/FCM (owner-gated).
 - **Next action (single step):** when GH emulator health returns, ONE dispatch `dev-app-login-capture.yml` (role=client, newest successful main Client APK run ≥ `ec236db`), compare light/dark frames against refs 01/02/07/08/09/31 plus the rebuilt 05/11/32, and raise only frame-proven rows to DESIGN_VERIFIED. Until then, no further client visual work is queued — remaining items are backend-contract waves owned by their lanes.
 
+## ZANGAR Control — настройки города (098) (2026-12-16)
+
+- Редактирование города: backend `PUT /control/cities/{slug}` (API 1.73.0, 241 ops) с серверной валидацией geo-рамки (422 invalid_geo_box: рамка полная или отсутствует, south<north/west<east, центр внутри рамки); шит редактирования в географии (имена, активность, центр, рамка), создание/удаление городов не реализовано. Зоны покрытия (099) остаются BLOCKED. Локально: backend компилируется, analyze чистый, весь сьют проходит.
+
 ## ZANGAR Control — география: города (097) (2026-12-16)
 
 - Admin-справочник городов: backend `GET /control/cities` (API 1.72.0, 240 ops; все строки city с именами, активностью и geo-рамкой), экран «География» (KPI, поиск, список, диалог фактов с центром/рамкой). Только чтение: настройки города (098) и зоны покрытия (099) не имитируются. Доказательства: `design/verification/control/ref097_before.png`, `ref097_after.png` (2 круга). Локально: backend компилируется, analyze чистый, весь сьют проходит.
