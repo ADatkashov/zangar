@@ -352,6 +352,8 @@ class _ControlShellState extends State<ControlShell> {
               : SupportQueueScreen(
                   key: const Key('tab-body-support'),
                   api: widget.support,
+                  onGoHome: () => _select(_Section.overview),
+                  onGoSettings: () => _select(_Section.settings),
                 ),
         ),
       ],

@@ -260,6 +260,34 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  for (final language in ['ru', 'kk', 'en']) {
+    testWidgets('403 exits remain reachable at 320 dp and 200% text in $language', (t) async {
+      await t.binding.setSurfaceSize(const Size(320, 420));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final exits = <String>[];
+      await t.pumpWidget(MaterialApp(
+        theme: zangarDarkTheme(),
+        locale: Locale(language),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(320, 420), textScaler: TextScaler.linear(2)),
+          child: AccessDeniedScreen(onHome: () => exits.add('home'), onSettings: () => exits.add('settings')),
+        ),
+      ));
+      await t.pumpAndSettle();
+      for (final exit in ['home', 'settings']) {
+        final button = find.byKey(Key('access-$exit'));
+        await t.ensureVisible(button);
+        await t.pumpAndSettle();
+        await t.tap(button);
+        await t.pumpAndSettle();
+      }
+      expect(exits, ['home', 'settings']);
+      expect(t.takeException(), isNull);
+    });
+  }
+
   test('settings persist and ignore unknown values', () async {
     final store = InMemoryStore();
     final a = AppSettings(store: store);

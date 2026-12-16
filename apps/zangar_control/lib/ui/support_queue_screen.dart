@@ -28,7 +28,9 @@ IconData _categoryIcon(String c) => switch (c) {
 /// Support queue (ref 177): status segments with counts, search, category filter,
 /// desktop table and mobile cards over the fetched list (server cap applies).
 class SupportQueueScreen extends StatefulWidget {
-  const SupportQueueScreen({super.key, required this.api});
+  const SupportQueueScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  final VoidCallback? onGoHome;
+  final VoidCallback? onGoSettings;
   final SupportApi api;
 
   @override
@@ -170,7 +172,7 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
     final e = _error;
     if (e != null && _items == null) {
       if (e is ControlApiException && e.forbidden) {
-        return const AccessDeniedScreen(key: Key('support-forbidden'));
+        return AccessDeniedScreen(key: const Key('support-forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
       }
       return ZErrorState(
         key: const Key('support-error'),

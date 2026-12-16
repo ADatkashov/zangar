@@ -76,7 +76,7 @@ class FakeSupport implements SupportApi {
       'https://storage.test/view/$photoId';
 }
 
-Future<void> pump(WidgetTester t, FakeSupport api) async {
+Future<void> pump(WidgetTester t, FakeSupport api, {VoidCallback? onHome, VoidCallback? onSettings}) async {
   t.view.physicalSize = const Size(400, 800) * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -88,13 +88,27 @@ Future<void> pump(WidgetTester t, FakeSupport api) async {
       darkTheme: zangarDarkTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SupportQueueScreen(api: api),
+      home: SupportQueueScreen(api: api, onGoHome: onHome, onGoSettings: onSettings),
     ),
   );
   await t.pumpAndSettle();
 }
 
 void main() {
+  testWidgets('support forwards both navigation callbacks after 403', (t) async {
+    final api = FakeSupport()..listError = const ControlApiException(403, 'forbidden');
+    final exits = <String>[];
+    await pump(t, api, onHome: () => exits.add('home'), onSettings: () => exits.add('settings'));
+    for (final name in ['home', 'settings']) {
+      final button = find.byKey(Key('access-$name'));
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.tap(button);
+      await t.pumpAndSettle();
+    }
+    expect(exits, ['home', 'settings']);
+  });
+
   testWidgets(
     'queue lists questions from the server; answering marks it answered',
     (t) async {
