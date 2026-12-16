@@ -143,8 +143,8 @@ class _SignInScreenState extends State<SignInScreen> {
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             text('loginPhone'),
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
