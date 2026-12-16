@@ -424,11 +424,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
             ZSpace.md,
             ZSpace.sm,
           ),
-          child: FilledButton.icon(
-            key: const Key('add-service'),
-            onPressed: _busy ? null : () => _edit(),
-            icon: const Icon(Icons.add),
-            label: Text(s['svcAdd']),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('add-service'),
+              onPressed: _busy ? null : () => _edit(),
+              icon: const Icon(Icons.add),
+              label: Text(s['svcAdd']),
+            ),
           ),
         ),
       ],
