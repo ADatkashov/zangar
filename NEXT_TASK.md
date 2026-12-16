@@ -1,5 +1,11 @@
 # Next task
 
+## Client visual audit round — refs 12 and 38/39/40 (2026-12-16)
+
+- Re-audit of all rendered Client screens vs the owner JPEGs (headless harness, 44 captures). Fixed here: **ref 12** estimate approval rebuilt to the mock (header card with «Смета от мастера» pill, master row, estimate card with total + note, `Подтвердить смету` approving every pending line through the existing per-line endpoint, `Обсудить изменения` → support; per-line reject kept as a small action). **Refs 38/39/40** security hub + Passkey page + devices page (hub rows: sign-in, Passkey, devices). Honest absences: master chat bubble and materials photos (no contract), «Изменить номер телефона» row (no Identity endpoint).
+- Evidence: `design/verification/client/ref12-after.png`, `ref38-after.png`, `ref39-after.png`, `ref40-after.png` (two compare rounds each); `flutter analyze --fatal-infos` clean; full client suite 293 passed / 24 skipped. Statuses stay DESIGN_IN_PROGRESS (no device frames).
+- Remaining audit findings in order: 08 profile (wallet/Plus/promo absent from contract), 22 favorites tabs + nav, 48/49 empty/offline full-screen states, 45 logout dialog, 17/44 threads, 41 quick help, 34 settings.
+
 ## ZANGAR Pro visual waves 26–28 (2026-12-16) — OTP cells, feed address/detail, review chips, merged #507/#512/#513
 
 - Autonomous continuation on the owner's «Продолжай» after wave 25. Merged squash, CI green on each head: **#507** `106da5e` adaptive OTP cells in shared `zangar_phone_signin` (cell count follows the server challenge length - 6 on DEV, never hardcoded; hidden field keeps paste/oneTimeCode autofill/numeric keyboard; keys preserved so all apps' flows/tests pass - CI ran all four apps' Analyze+APK+emulator green; one emulator job was cancelled by infra and cured by rerun); **#512** `4f0aa9e` feed street/apartment (API 1.77.0) rendering the assign card's address second line like ref 15; **#513** `f20d484` feed event detail (API 1.78.0) rendering the reschedule card's new-time second line + review rating filter chips (Все/5★/4★/3★/1–2★, shown only when the loaded published set is complete vs /pro/me count, guarding the endpoint's 200 cap).

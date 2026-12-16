@@ -9,9 +9,13 @@ import 'security_controller.dart';
 /// Refs 38-40: account security — sign-in methods (phone OTP, passkeys) and active devices/sessions.
 /// Everything shown comes from the server seam; when it is not provisioned the screen says so honestly
 /// instead of inventing sessions. Adding a passkey stays a Phase-2 browser-flow step (no SDK support yet).
+/// Which part of account security a [SecurityScreen] shows: the hub of ref 38 or one of its pages (39 passkeys, 40 devices).
+enum SecuritySection { hub, signIn, passkeys, devices }
+
 class SecurityScreen extends StatefulWidget {
-  const SecurityScreen({super.key, required this.api});
+  const SecurityScreen({super.key, required this.api, this.section = SecuritySection.hub});
   final SecurityApi api;
+  final SecuritySection section;
 
   @override
   State<SecurityScreen> createState() => _SecurityScreenState();
@@ -24,7 +28,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
   void initState() {
     super.initState();
     _ctl = SecurityController(widget.api)..addListener(_onCtl);
-    _ctl!.load();
+    if (widget.section != SecuritySection.hub) _ctl!.load();
   }
 
   void _onCtl() {
@@ -78,8 +82,16 @@ class _SecurityScreenState extends State<SecurityScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final ctl = _ctl!;
+    final section = widget.section;
+    final title = switch (section) {
+      SecuritySection.hub => s['secTitle'],
+      SecuritySection.signIn => s['secSignInRow'],
+      SecuritySection.passkeys => s['secPasskey'],
+      SecuritySection.devices => s['secDevices'],
+    };
     return Scaffold(
       key: const Key('security-screen'),
+      backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
           unit: ZHomeScale.unitFor(box.maxWidth),
@@ -89,9 +101,11 @@ class _SecurityScreenState extends State<SecurityScreen> {
             return SafeArea(
               bottom: false,
               child: Column(children: [
-                ZCheckoutHeader(title: s['secTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                ZCheckoutHeader(title: title, backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                 Expanded(
-                  child: ctl.loading
+                  child: section == SecuritySection.hub
+                      ? _hub(context)
+                      : ctl.loading
                       ? Center(key: const Key('security-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()))
                       : ctl.unavailable
                           ? _Center(icon: Icons.lock_outline_rounded, title: s['secUnavailable'], titleKey: const Key('security-unavailable'))
@@ -103,24 +117,25 @@ class _SecurityScreenState extends State<SecurityScreen> {
                                     physics: const AlwaysScrollableScrollPhysics(),
                                     padding: EdgeInsets.only(bottom: u(40)),
                                     children: [
-                                      OrderSectionTitle(s['secSignInMethods']),
-                                      _signInMethods(context, ctl),
-                                      OrderSectionTitle(s['secDevices']),
-                                      if (ctl.sessions.length > 1)
-                                        Padding(
-                                          padding: EdgeInsets.fromLTRB(u(45), 0, u(45), u(20)),
-                                          child: GradientPill(
-                                            key: const Key('security-terminate-others'),
-                                            label: s['secTerminateOthers'],
-                                            compact: true,
-                                            busy: ctl.acting,
-                                            onPressed: ctl.acting ? null : _terminateOthers,
-                                          ),
-                                        ),
+                                      if (section != SecuritySection.signIn) _Lead(icon: section == SecuritySection.passkeys ? Icons.fingerprint_rounded : Icons.devices_outlined, text: section == SecuritySection.passkeys ? s['secPasskeyLead'] : s['secDevicesLead']),
+                                      if (section == SecuritySection.signIn) ...[OrderSectionTitle(s['secSignInMethods']), _signInMethods(context, ctl)],
+                                      if (section == SecuritySection.passkeys) _signInMethods(context, ctl, passkeysOnly: true),
+                                      if (section == SecuritySection.devices) ...[
                                       if (ctl.sessions.isEmpty)
                                         Padding(padding: EdgeInsets.symmetric(horizontal: u(45)), child: Text(s['secNoSessions'], key: const Key('security-no-sessions'), style: zHomeText(size: u(30), color: c.hint)))
                                       else
                                         for (final session in ctl.sessions) _SessionRow(key: Key('security-session-${session.id}'), session: session, acting: ctl.acting, onTerminate: () => _terminate(session)),
+                                        if (ctl.sessions.length > 1)
+                                          Padding(
+                                            padding: EdgeInsets.fromLTRB(u(40), u(24), u(40), 0),
+                                            child: GradientPill(
+                                              key: const Key('security-terminate-others'),
+                                              label: s['secTerminateOthers'],
+                                              busy: ctl.acting,
+                                              onPressed: ctl.acting ? null : _terminateOthers,
+                                            ),
+                                          ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -133,12 +148,72 @@ class _SecurityScreenState extends State<SecurityScreen> {
     );
   }
 
-  Widget _signInMethods(BuildContext context, SecurityController ctl) {
+  /// Ref 38 hub: shield medallion, lead line, one row per area and the recommendation note. The «change phone number» row of the
+  /// mock is absent: no Identity endpoint changes the number (recorded in the matrix, never a dead control).
+  Widget _hub(BuildContext context) {
+    final s = Strings.of(context);
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    void open(SecuritySection section) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SecurityScreen(api: widget.api, section: section)));
+    Widget row(String key, IconData icon, String title, String sub, SecuritySection target) => Padding(
+          padding: EdgeInsets.only(bottom: u(16)),
+          child: Material(
+            color: c.card,
+            borderRadius: BorderRadius.circular(u(32)),
+            child: InkWell(
+              key: Key(key),
+              borderRadius: BorderRadius.circular(u(32)),
+              onTap: () => open(target),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(26)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder, width: 1.2)),
+                child: Row(children: [
+                  Icon(icon, color: c.accent, size: u(60)),
+                  SizedBox(width: u(24)),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
+                      SizedBox(height: u(4)),
+                      Text(sub, style: zHomeText(size: u(26), color: c.hint, height: 1.25)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: c.ink, size: u(48)),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return ListView(
+      key: const Key('security-hub'),
+      padding: EdgeInsets.fromLTRB(u(37), u(8), u(37), u(40)),
+      children: [
+        Center(child: Container(width: u(180), height: u(180), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(48))), child: Icon(Icons.verified_user_outlined, size: u(100), color: c.accent))),
+        SizedBox(height: u(24)),
+        Text(s['secHubLead'], textAlign: TextAlign.center, style: zHomeText(size: u(32), color: c.ink, height: 1.3)),
+        SizedBox(height: u(36)),
+        row('security-row-signin', Icons.vpn_key_outlined, s['secSignInRow'], s['secSignInRowSub'], SecuritySection.signIn),
+        row('security-row-passkeys', Icons.fingerprint_rounded, s['secPasskey'], s['secPasskeyRowSub'], SecuritySection.passkeys),
+        row('security-row-devices', Icons.devices_outlined, s['secDevices'], s['secDevicesRowSub'], SecuritySection.devices),
+        SizedBox(height: u(8)),
+        Container(
+          padding: EdgeInsets.all(u(26)),
+          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.info_outline_rounded, size: u(44), color: c.accent),
+            SizedBox(width: u(18)),
+            Expanded(child: Text(s['secHubNote'], style: zHomeText(size: u(27), color: c.ink, height: 1.3))),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _signInMethods(BuildContext context, SecurityController ctl, {bool passkeysOnly = false}) {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     final passkeys = [for (final cr in ctl.credentials) if (cr.isPasskey) cr];
-    final hasPhone = ctl.credentials.any((cr) => cr.isPassword);
+    final hasPhone = !passkeysOnly && ctl.credentials.any((cr) => cr.isPassword);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: u(40)),
       child: Container(
@@ -184,6 +259,25 @@ class _SecurityScreenState extends State<SecurityScreen> {
             ]),
         ]),
       ),
+    );
+  }
+}
+
+class _Lead extends StatelessWidget {
+  const _Lead({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(u(60), u(8), u(60), u(32)),
+      child: Column(children: [
+        Container(width: u(160), height: u(160), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(44))), child: Icon(icon, size: u(90), color: c.accent)),
+        SizedBox(height: u(20)),
+        Text(text, textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink, height: 1.3)),
+      ]),
     );
   }
 }

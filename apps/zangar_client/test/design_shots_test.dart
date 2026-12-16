@@ -396,6 +396,8 @@ void main() {
         SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn', label: 'Pixel'),
       ];
     await standalone(t, '38-security', SecurityScreen(api: security));
+    await standalone(t, '39-passkeys', SecurityScreen(api: security, section: SecuritySection.passkeys));
+    await standalone(t, '40-devices', SecurityScreen(api: security, section: SecuritySection.devices));
     await standalone(
       t,
       '22-favorites',
