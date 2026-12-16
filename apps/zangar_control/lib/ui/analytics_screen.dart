@@ -7,6 +7,7 @@ import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../shell/overview_stats.dart';
+import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'orders_screen.dart' show orderStatusKind, orderStatusLabel;
 import 'strings.dart';
@@ -133,6 +134,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        if (e is ControlApiException && (e.status == 401 || e.forbidden)) {
+          _orders = null;
+          _payments = const [];
+          _clients = const [];
+          _partners = const [];
+          _specialists = const [];
+          _services = const [];
+          _payouts = const [];
+          _categoryNames = const {};
+          _cityNames = const {};
+        }
         _error = e;
         _loading = false;
       });
@@ -459,7 +471,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Widget _errorBody(Strings s) {
     final e = _error;
-    if (e != null && e.toString().contains('403')) {
+    if (e is ControlApiException && e.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
     return ZErrorState(

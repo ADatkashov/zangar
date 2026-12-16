@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'orders_screen.dart' show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'strings.dart';
@@ -61,6 +62,9 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        if (e is ControlApiException && (e.status == 401 || e.forbidden)) {
+          _items = null;
+        }
         _error = e;
         _loading = false;
       });
@@ -149,7 +153,7 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
 
   Widget _errorBody(Strings s) {
     final e = _error;
-    if (e != null && e.toString().contains('403')) {
+    if (e is ControlApiException && e.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
     return ZErrorState(

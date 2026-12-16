@@ -75,6 +75,9 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        if (e is ControlApiException && (e.status == 401 || e.forbidden)) {
+          _items = null;
+        }
         _error = e;
         _loading = false;
       });

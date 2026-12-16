@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'strings.dart';
 
@@ -60,6 +61,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        if (e is ControlApiException && (e.status == 401 || e.forbidden)) {
+          _items = null;
+        }
         _error = e;
         _loading = false;
       });
@@ -610,7 +614,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Widget _errorBody(Strings s) {
     final e = _error;
-    if (e != null && e.toString().contains('403')) {
+    if (e is ControlApiException && e.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
     return ZErrorState(
