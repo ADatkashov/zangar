@@ -11,6 +11,7 @@ import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
+import '../ui/geography_screen.dart';
 import '../ui/marketing_screen.dart';
 import '../ui/business_screen.dart';
 import '../ui/finance_screen.dart';
@@ -387,12 +388,19 @@ class _ControlShellState extends State<ControlShell> {
             Icons.analytics_outlined,
             'blockedAnalytics',
           ),
-    _Section.geography => _blocked(
-      s,
-      _Section.geography,
-      Icons.place_outlined,
-      'blockedGeography',
-    ),
+    _Section.geography => widget.catalog != null
+        ? GeographyScreen(
+            key: const Key('section-geography'),
+            api: widget.catalog!,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.geography,
+            Icons.place_outlined,
+            'blockedGeography',
+          ),
     _Section.admins => _blocked(
       s,
       _Section.admins,

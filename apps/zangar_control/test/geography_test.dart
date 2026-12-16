@@ -1,0 +1,42 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/ui/geography_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import 'catalog_test.dart' show FakeCatalog;
+
+Future<void> _pump(WidgetTester t, FakeCatalog api) async {
+  t.view.physicalSize = const Size(800, 1600);
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.localesTestValue = [const Locale('ru')];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(MaterialApp(
+    theme: zangarLightTheme(),
+    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: GeographyScreen(api: api),
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('cities list: KPI, search, details dialog with geo box', (t) async {
+    await _pump(t, FakeCatalog());
+    expect(find.byKey(const Key('kpi-geo-total')), findsOneWidget);
+    expect(find.byKey(const Key('geo-city-almaty')), findsOneWidget);
+    expect(find.byKey(const Key('geo-city-astana')), findsOneWidget);
+
+    await t.enterText(find.byKey(const Key('geo-search')), 'астана');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('geo-city-astana')), findsOneWidget);
+    expect(find.byKey(const Key('geo-city-almaty')), findsNothing);
+
+    await t.enterText(find.byKey(const Key('geo-search')), '');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('geo-city-almaty')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('geo-city-box')), findsOneWidget);
+    expect(find.textContaining('43.1200'), findsWidgets);
+  });
+}

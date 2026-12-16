@@ -22,6 +22,23 @@ class FakeCatalog implements CatalogApi {
   Future<List<Category>> categories() async => List.of(cats);
 
   @override
+  Future<List<CityAdminRow>> adminCities() async => const [
+        CityAdminRow(
+          slug: 'almaty',
+          nameRu: 'Алматы',
+          nameKk: 'Алматы',
+          nameEn: 'Almaty',
+          centerLat: 43.2389,
+          centerLon: 76.8897,
+          south: 43.12,
+          west: 76.72,
+          north: 43.42,
+          east: 77.17,
+        ),
+        CityAdminRow(slug: 'astana', nameRu: 'Астана', nameKk: 'Астана', nameEn: 'Astana', active: false),
+      ];
+
+  @override
   Future<List<CityRow>> cities(String lang) async => const [
         CityRow(slug: 'almaty', name: 'Алматы'),
         CityRow(slug: 'astana', name: 'Астана'),

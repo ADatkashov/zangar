@@ -8,6 +8,10 @@
 - Contract blockers recorded, not faked (see MATRIX): primary-address field; notification type/title/body/order-number; support contacts/PDF/push/in-progress state; dispute-open photoIds; guaranteed master completion comment; profile phone; city photos (no licensed assets/field); master photo/profile (W8); discounts/masters favorites (W9/owner); SEC-05 delete + LEG-01 legal texts; real PSP/SMS/FCM (owner-gated).
 - **Next action (single step):** when GH emulator health returns, ONE dispatch `dev-app-login-capture.yml` (role=client, newest successful main Client APK run ≥ `ec236db`), compare light/dark frames against refs 01/02/07/08/09/31 plus the rebuilt 05/11/32, and raise only frame-proven rows to DESIGN_VERIFIED. Until then, no further client visual work is queued — remaining items are backend-contract waves owned by their lanes.
 
+## ZANGAR Control — география: города (097) (2026-12-16)
+
+- Admin-справочник городов: backend `GET /control/cities` (API 1.72.0, 240 ops; все строки city с именами, активностью и geo-рамкой), экран «География» (KPI, поиск, список, диалог фактов с центром/рамкой). Только чтение: настройки города (098) и зоны покрытия (099) не имитируются. Доказательства: `design/verification/control/ref097_before.png`, `ref097_after.png` (2 круга). Локально: backend компилируется, analyze чистый, весь сьют проходит.
+
 ## ZANGAR Control — баннеры маркетинга (083-084) (2026-12-16)
 
 - CRUD баннеров главного экрана: backend `GET/POST/PUT /control/banners` (API 1.71.0, 239 ops; валидация действия catalog⇔без цели — 422), экран маркетинга с KPI/поиском/таблицей и шитом создания-редактирования (RU/KK/EN, действие+цель, города, порядок, активность). Изображение — существующий двухшаговый upload отдельным шагом (в UI не подключено, пометка на экране). Кампании/промокоды/рассылки (081-082, 085-087) остаются BLOCKED — нет доменных сущностей. Доказательства: `design/verification/control/ref166_before.png`, `ref166_after.png` (2 круга). Локально: backend компилируется, analyze чистый, весь сьют проходит.

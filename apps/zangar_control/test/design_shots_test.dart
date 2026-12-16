@@ -137,6 +137,10 @@ void main() {
     await captureScreen(t, 'ctrl-marketing-light', _shell(), settle: _go('tab-marketing'));
   });
 
+  testWidgets('capture geography', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-geography-light', _shell(), settle: _go('tab-geography'));
+  });
+
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-clients-light', _shell(), settle: _go('tab-clients'));
   });
