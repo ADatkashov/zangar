@@ -358,6 +358,19 @@ class HomeApiTest extends IntegrationBase {
                 .andExpect(status().isNoContent());
         mvc.perform(request).andExpect(jsonPath("$.items[0].rating").value(3.5))
                 .andExpect(jsonPath("$.items[0].reviewCount").value(2));
+        // Retries must not duplicate the event and the actor must come from the verified principal.
+        mvc.perform(put(path).with(BookingApiTest.control()).contentType("application/json").content(publication))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("SELECT actor_subject FROM review_moderation_event WHERE review_id = CAST(:id AS uuid)")
+                .param("id", second).query(String.class).list()).containsExactly("ctl");
+        mvc.perform(put(path).with(BookingApiTest.control()).contentType("application/json").content("{\"published\":false}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/control/reviews/" + second).with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.moderationHistory.length()").value(2))
+                .andExpect(jsonPath("$.moderationHistory[0].published").value(false))
+                .andExpect(jsonPath("$.moderationHistory[1].published").value(true))
+                .andExpect(jsonPath("$.moderationHistory[0].createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.moderationHistory[0].actorSubject").doesNotExist());
     }
 
     @Test

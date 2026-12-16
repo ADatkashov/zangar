@@ -317,6 +317,7 @@ void main() {
     expect(api.created, ['c1']); // the category of the list is prefilled into the form
     // Ref 39 applies to the category flow too: confirm publication, then land back on the category list.
     expect(find.byKey(const Key('svc-published')), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('svc-published-done')), 300, scrollable: find.descendant(of: find.byKey(const Key('svc-published')), matching: find.byType(Scrollable))); // the larger ref-39 title pushes the exits below the fold
     await t.tap(find.byKey(const Key('svc-published-done')));
     await t.pumpAndSettle();
     expect(find.text('Розетки'), findsOneWidget);

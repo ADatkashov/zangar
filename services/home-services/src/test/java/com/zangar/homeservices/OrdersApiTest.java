@@ -444,6 +444,16 @@ class OrdersApiTest extends IntegrationBase {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/booking-requests/" + id + "/review/photos/" + foreign + "/view").with(BookingApiTest.as(as, "consumer")))
                 .andExpect(status().isNotFound());
+        String controlReview = "/api/v1/control/reviews/" + review.get("id").asString();
+        mvc.perform(get(controlReview).with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.photos.length()").value(2))
+                .andExpect(jsonPath("$.photos[0].storageKey").doesNotExist());
+        String view = controlReview + "/photos/" + photo + "/view";
+        mvc.perform(get(view).with(BookingApiTest.control())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://storage.test/view/review-photos/" + photo));
+        mvc.perform(get(view).with(BookingApiTest.as(as, "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(get(controlReview + "/photos/" + foreign + "/view").with(BookingApiTest.control()))
+                .andExpect(status().isNotFound());
         // the order detail and the card show the review
         JsonNode d = detail(as, id);
         assertThat(d.get("review").get("rating").asInt()).isEqualTo(5);
@@ -488,6 +498,18 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(found.get("serviceTitle").asText()).isNotBlank();
         assertThat(found.get("partnerName").asText()).isNotBlank();
         assertThat(found.has("consumerSubject")).isFalse();
+        String queue = "/api/v1/control/reviews";
+        String number = found.get("orderNumber").asText();
+        mvc.perform(get(queue).param("q", number).param("rating", "4").param("limit", "1").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(rid));
+        mvc.perform(get(queue).param("q", number).param("offset", "1").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(queue).param("rating", "6").with(BookingApiTest.control())).andExpect(status().isBadRequest());
+        mvc.perform(get(queue + "/summary").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isForbidden());
+        JsonNode summary = body(mvc.perform(get(queue + "/summary").with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
+        assertThat(summary.get("positive").asLong()).isPositive();
+        assertThat(summary.get("total").asLong()).isEqualTo(summary.get("positive").asLong()
+                + summary.get("neutral").asLong() + summary.get("negative").asLong());
         // after publication it leaves the pending queue and enters the published list
         mvc.perform(put("/api/v1/control/reviews/" + rid + "/publication").with(BookingApiTest.control())
                 .contentType("application/json").content("{\"published\":true}")).andExpect(status().isNoContent());

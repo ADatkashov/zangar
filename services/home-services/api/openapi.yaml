@@ -521,13 +521,38 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/reviews/summary:
+    get:
+      operationId: controlReviewSummary
+      summary: All reviews regardless of visibility. Positive 4–5, neutral 3, negative 1–2 (Control)
+      responses:
+        '200':
+          description: Global review counts and mean rating, null average when empty
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, positive, neutral, negative]
+                properties:
+                  total: {type: integer, format: int64}
+                  average: {type: [number, 'null']}
+                  positive: {type: integer, format: int64}
+                  neutral: {type: integer, format: int64}
+                  negative: {type: integer, format: int64}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /api/v1/control/reviews:
     get:
       operationId: listControlReviews
       summary: Reviews for Control moderation, newest first (Control; optional published filter)
       parameters:
         - {name: published, in: query, required: false, schema: {type: boolean}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: rating, in: query, schema: {type: integer, minimum: 1, maximum: 5}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 200}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
       responses:
+        '400': {$ref: '#/components/responses/Error'}
         '200':
           description: OK
           content:
@@ -578,6 +603,24 @@ paths:
                   tidy: {type: boolean}
                   published: {type: boolean}
                   createdAt: {type: string}
+                  photos:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, sizeBytes]
+                      properties:
+                        id: {type: string, format: uuid}
+                        sizeBytes: {type: integer, format: int64}
+                  moderationHistory:
+                    type: array
+                    description: Latest publication changes since audit recording began, newest first. Actor identities stay server-side.
+                    maxItems: 20
+                    items:
+                      type: object
+                      required: [published, createdAt]
+                      properties:
+                        published: {type: boolean}
+                        createdAt: {type: string, format: date-time}
                   orderStatus: {type: string}
                   slot: {type: string, format: date-time}
                   street: {type: [string, 'null']}
@@ -585,6 +628,17 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/reviews/{id}/photos/{photoId}/view:
+    get:
+      operationId: controlReviewPhoto
+      summary: Short-lived read URL for an uploaded photo attached to the selected review (Control)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {description: photo_not_found}
+        '503': {description: storage_not_configured}
   /api/v1/control/reviews/{id}/publication:
     put:
       operationId: setReviewPublication

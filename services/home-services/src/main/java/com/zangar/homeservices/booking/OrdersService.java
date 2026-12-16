@@ -328,6 +328,10 @@ public class OrdersService {
         return view(p.storageKey());
     }
 
+    public PhotoViewUrl controlReviewPhoto(UUID reviewId, UUID photoId) {
+        return view(repo.photoOfReview(reviewId, photoId).orElseThrow(OrdersService::photoNotFound).storageKey());
+    }
+
     private PhotoViewUrl view(String key) {
         PhotoStorage.UploadTarget t = storage.viewUrl(key);
         return new PhotoViewUrl(t.url(), t.expiresAt().toString());

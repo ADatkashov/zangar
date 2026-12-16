@@ -72,4 +72,11 @@ class OrdersControllers {
     PhotoViewUrl reviewPhotoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
         return service.reviewPhotoUrl(jwt.getSubject(), id, photoId);
     }
+
+    @GetMapping("/control/reviews/{id}/photos/{photoId}/view")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ResponseEntity<PhotoViewUrl> controlReviewPhoto(@PathVariable UUID id, @PathVariable UUID photoId) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(service.controlReviewPhoto(id, photoId));
+    }
 }

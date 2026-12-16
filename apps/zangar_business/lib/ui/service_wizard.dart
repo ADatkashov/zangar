@@ -493,6 +493,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
         }),
         child: Ink(
           decoration: BoxDecoration(
+            color: ZangarColors.of(context).card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected ? z.primary : z.outline.withValues(alpha: .6),

@@ -8,24 +8,54 @@ import 'package:zangar_design/zangar_design.dart';
 class FakeReviews implements ReviewsApi {
   var items = <ControlReview>[];
   Object? listError;
+  Object? detailError;
   final listCalls = <bool?>[];
   final publishCalls = <String>[];
 
   @override
-  Future<List<ControlReview>> list({bool? published}) async {
+  Future<ReviewSummary> summary() async => (
+    total: items.length,
+    average: items.isEmpty ? null : items.fold<int>(0, (a, b) => a + b.rating) / items.length,
+    positive: items.where((e) => e.rating >= 4).length,
+    neutral: items.where((e) => e.rating == 3).length,
+    negative: items.where((e) => e.rating <= 2).length,
+  );
+
+  @override
+  Future<List<ControlReview>> list({
+    bool? published,
+    String q = '',
+    int? rating,
+    int limit = 200,
+    int offset = 0,
+  }) async {
     listCalls.add(published);
     if (listError != null) throw listError!;
-    return [for (final r in items) if (published == null || r.published == published) r];
+    return items
+        .where(
+          (r) =>
+              (published == null || r.published == published) &&
+              (rating == null || r.rating == rating) &&
+              (r.comment ?? '').contains(q),
+        )
+        .skip(offset)
+        .take(limit)
+        .toList();
   }
+
+  @override
+  Future<String> photoViewUrl(String reviewId, String photoId) => throw StateError('No test storage');
 
   final detailCalls = <String>[];
 
   @override
   Future<ControlReviewDetail> review(String id) async {
     detailCalls.add(id);
+    if (detailError != null) throw detailError!;
     final r = items.firstWhere((e) => e.id == id);
     return ControlReviewDetail(
       review: r,
+      history: [(published: r.published, at: DateTime(2026, 12, 14, 10))],
       orderStatus: 'completed',
       slot: DateTime(2026, 12, 12, 10),
       street: 'Абая 10',
@@ -41,19 +71,19 @@ class FakeReviews implements ReviewsApi {
 }
 
 ControlReview _review(String id, {required bool published}) => ControlReview(
-      id: id,
-      bookingId: 'b-$id',
-      orderNumber: 'Z-100501',
-      serviceTitle: 'Установка кондиционера',
-      partnerName: 'Мастер ТОО',
-      rating: 5,
-      comment: 'Качественно и быстро',
-      punctual: true,
-      quality: false,
-      tidy: true,
-      published: published,
-      createdAt: '2026-12-14T10:00:00Z',
-    );
+  id: id,
+  bookingId: 'b-$id',
+  orderNumber: 'Z-100501',
+  serviceTitle: 'Установка кондиционера',
+  partnerName: 'Мастер ТОО',
+  rating: 5,
+  comment: 'Качественно и быстро',
+  punctual: true,
+  quality: false,
+  tidy: true,
+  published: published,
+  createdAt: '2026-12-14T10:00:00Z',
+);
 
 Future<void> _pump(WidgetTester t, FakeReviews api) async {
   t.view.physicalSize = const Size(800, 1600);
@@ -61,19 +91,45 @@ Future<void> _pump(WidgetTester t, FakeReviews api) async {
   addTearDown(t.view.reset);
   t.platformDispatcher.localesTestValue = [const Locale('ru')];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  await t.pumpWidget(MaterialApp(
-    theme: zangarLightTheme(),
-    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: Scaffold(body: ReviewsScreen(api: api)),
-  ));
+  await t.pumpWidget(
+    MaterialApp(
+      theme: zangarLightTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Scaffold(body: ReviewsScreen(api: api)),
+    ),
+  );
   await t.pumpAndSettle();
 }
 
 void main() {
+  testWidgets('server paging, rating and submitted search reset the queue', (t) async {
+    final api = FakeReviews()..items = [for (var i = 0; i < 11; i++) _review('r$i', published: false)];
+    await _pump(t, api);
+    await t.tap(find.byKey(const Key('rv-next')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('review-r10')), findsOneWidget);
+    await t.tap(find.byKey(const Key('rv-prev')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('review-r0')), findsOneWidget);
+    await t.tap(find.byKey(const Key('rv-rating')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('2 ★'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
+    await t.tap(find.byKey(const Key('rv-rating')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('5 ★'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('review-r0')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('rv-search')), 'нет совпадений');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
+  });
+
   testWidgets('moderation queue: publish from pending, unpublish from published', (t) async {
-    final api = FakeReviews()
-      ..items = [_review('r1', published: false), _review('r2', published: true)];
+    final api = FakeReviews()..items = [_review('r1', published: false), _review('r2', published: true)];
     await _pump(t, api);
     expect(api.listCalls, [null]);
     expect(find.byKey(const Key('review-r1')), findsOneWidget);
@@ -112,6 +168,30 @@ void main() {
     expect(find.text('Детали отзыва'), findsOneWidget);
     expect(find.textContaining('Абая 10'), findsWidgets);
     expect(find.textContaining('Z-100501'), findsWidgets);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('История модерации'), findsOneWidget);
+    final toggle = find.byKey(const Key('rv-toggle'));
+    await t.ensureVisible(toggle);
+    await t.pumpAndSettle();
+    await t.tap(toggle);
+    await t.pumpAndSettle();
+    expect(api.publishCalls, ['r1:true']);
+    expect(find.byKey(const Key('review-unpublish-r1')), findsOneWidget);
+  });
+
+  testWidgets('failed detail is retryable, publication stays unavailable', (t) async {
+    final api = FakeReviews()
+      ..items = [_review('r1', published: false)]
+      ..detailError = Exception();
+    await _pump(t, api);
+    await t.tap(find.byKey(const Key('review-r1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('rv-toggle')), findsNothing);
+    api.detailError = null;
+    await t.tap(find.text('Повторить'));
+    await t.pumpAndSettle();
+    expect(api.detailCalls, ['r1', 'r1']);
+    expect(find.byKey(const Key('rv-toggle')), findsOneWidget);
   });
 
   testWidgets('forbidden list shows the access denied screen', (t) async {
@@ -129,12 +209,14 @@ void main() {
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
     final api = FakeReviews()..items = [_review('r1', published: false)];
-    await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
-      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Scaffold(body: ReviewsScreen(api: api)),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(body: ReviewsScreen(api: api)),
+      ),
+    );
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });

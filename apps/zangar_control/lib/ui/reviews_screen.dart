@@ -26,28 +26,81 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   Object? _error;
   bool _loading = true;
   String? _busyId;
+  String? _selected;
+  Future<ControlReviewDetail>? _detail;
+  int _generation = 0;
+  final _search = TextEditingController();
+  String _query = '';
+  int? _rating;
+  int _offset = 0;
+  static const _size = 10;
+  bool _hasNext = false;
+  ReviewSummary? _summary;
+  bool _summaryFailed = false;
+  int _summaryGeneration = 0;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSummary() async {
+    final generation = ++_summaryGeneration;
+    try {
+      final result = await widget.api.summary();
+      if (mounted && generation == _summaryGeneration) {
+        setState(() {
+          _summary = result;
+          _summaryFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && generation == _summaryGeneration) {
+        setState(() {
+          _summary = null;
+          _summaryFailed = true;
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _loadSummary();
     _load();
   }
 
   Future<void> _load() async {
+    final generation = ++_generation;
     setState(() {
       _loading = true;
+      _items = null;
       _error = null;
     });
     try {
-      final items = await widget.api.list(published: _filter);
-      if (mounted) {
+      final items = await widget.api.list(
+        published: _filter,
+        q: _query,
+        rating: _rating,
+        limit: _size + 1,
+        offset: _offset,
+      );
+      if (mounted && generation == _generation && items.isEmpty && _offset > 0) {
+        _offset = 0;
+        await _load();
+        return;
+      }
+      if (mounted && generation == _generation) {
         setState(() {
-          _items = items;
+          _hasNext = items.length > _size;
+          _items = items.take(_size).toList();
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && generation == _generation) {
         setState(() {
           _error = e;
           _loading = false;
@@ -62,6 +115,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     setState(() => _busyId = review.id);
     try {
       await widget.api.setPublished(review.id, published);
+      if (!mounted) return;
+      setState(() {
+        _selected = null;
+        _detail = null;
+      });
       await _load();
     } catch (_) {
       if (mounted) {
@@ -79,9 +137,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     if (!_loading && error is ControlApiException && error.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
+    final selected = _selected;
+    if (selected != null) return _details(s, selected);
     return Column(
       key: const Key('reviews-body'),
       children: [
+        if (_desktop) _dashboard(s),
         SafeArea(
           bottom: false,
           child: SizedBox(
@@ -101,15 +162,23 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       key: Key(key),
                       label: Text(s[labelKey]),
                       selected: _filter == value,
-                      onSelected: (_) => setState(() {
-                        _filter = value;
-                        _load();
-                      }),
+                      onSelected: _busyId != null
+                          ? null
+                          : (_) {
+                              _offset = 0;
+                              _filter = value;
+                              _load();
+                            },
                     ),
                   ),
                 IconButton(
                   key: const Key('reviews-refresh'),
-                  onPressed: _loading ? null : _load,
+                  onPressed: _loading || _busyId != null
+                      ? null
+                      : () {
+                          _loadSummary();
+                          _load();
+                        },
                   icon: const Icon(Icons.refresh),
                   tooltip: s['refresh'],
                 ),
@@ -117,20 +186,258 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             ),
           ),
         ),
+        _toolbar(s),
         Expanded(child: _content(s)),
+        if ((_items ?? []).isNotEmpty && (_offset > 0 || _hasNext)) _pager(s),
+      ],
+    );
+  }
+
+  bool get _desktop =>
+      MediaQuery.sizeOf(context).width >= 1400 &&
+      MediaQuery.sizeOf(context).height >= 700 &&
+      MediaQuery.textScalerOf(context).scale(14) <= 16;
+
+  Widget _dashboard(Strings s) {
+    final summary = _summary;
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: ZSpace.md,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(s['rvAll'], style: t.titleLarge),
+              if (summary != null) ZStatusBadge(kind: ZStatusKind.neutral, label: '${s['rvTotal']} · ${summary.total}'),
+            ],
+          ),
+          const SizedBox(height: ZSpace.sm),
+          if (_summaryFailed)
+            TextButton.icon(onPressed: _loadSummary, icon: const Icon(Icons.refresh), label: Text(s['retry'])),
+          if (summary != null)
+            Row(
+              children: [
+                for (final (key, value, icon, color) in [
+                  ('rvAvg', summary.average?.toStringAsFixed(1) ?? '—', Icons.star, Colors.amber),
+                  ('rvTotal', '${summary.total}', Icons.people_outline, z.primary),
+                  ('rvPositive', '${summary.positive}', Icons.sentiment_satisfied_alt, Colors.green),
+                  ('rvNeutral', '${summary.neutral}', Icons.sentiment_neutral, Colors.orange),
+                  ('rvNegative', '${summary.negative}', Icons.sentiment_dissatisfied, z.danger),
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: ZSpace.sm),
+                      child: ZCard(
+                        child: Row(
+                          children: [
+                            Icon(icon, color: color),
+                            const SizedBox(width: ZSpace.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(value, style: t.titleLarge),
+                                  Text(s[key], style: t.bodySmall),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolbar(Strings s) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const Key('rv-search'),
+              controller: _search,
+              maxLength: 120,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _applySearch(),
+              decoration: InputDecoration(
+                isDense: true,
+                counterText: '',
+                hintText: s['rvSearch'],
+                suffixIcon: IconButton(onPressed: _applySearch, icon: const Icon(Icons.search), tooltip: s['rvSearch']),
+              ),
+            ),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          PopupMenuButton<int>(
+            key: const Key('rv-rating'),
+            tooltip: s['rvRating'],
+            onSelected: (value) {
+              _rating = value == 0 ? null : value;
+              _offset = 0;
+              _load();
+            },
+            itemBuilder: (_) => [
+              for (var i = 0; i <= 5; i++) PopupMenuItem(value: i, child: Text(i == 0 ? s['reviewsAll'] : '$i ★')),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_desktop) Text('${s['rvRating']}  '),
+                  if (_rating != null) Text('$_rating '),
+                  const Icon(Icons.star, size: 18, color: Color(0xfff59e0b)),
+                  const Icon(Icons.expand_more, size: 18),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _applySearch() {
+    _query = _search.text.trim();
+    _offset = 0;
+    _load();
+  }
+
+  Widget _pager(Strings s) {
+    final l = MaterialLocalizations.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Flexible(child: Text('${_offset + 1}–${_offset + (_items?.length ?? 0)}')),
+        IconButton(
+          key: const Key('rv-prev'),
+          tooltip: l.previousPageTooltip,
+          onPressed: _offset == 0 || _loading || _busyId != null
+              ? null
+              : () {
+                  _offset -= _size;
+                  _load();
+                },
+          icon: const Icon(Icons.chevron_left),
+        ),
+        IconButton(
+          key: const Key('rv-next'),
+          tooltip: l.nextPageTooltip,
+          onPressed: !_hasNext || _loading || _busyId != null
+              ? null
+              : () {
+                  _offset += _size;
+                  _load();
+                },
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
+    );
+  }
+
+  Widget _table(Strings s, List<ControlReview> items) {
+    Widget row(ControlReview? r) {
+      final busy = _busyId != null;
+      Widget cell(String text, int flex) => Expanded(
+        flex: flex,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: r == null ? Theme.of(context).textTheme.labelLarge : null,
+          ),
+        ),
+      );
+      return InkWell(
+        key: r == null ? null : Key('review-${r.id}'),
+        onTap: r == null || busy ? null : () => _open(r),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              cell(r == null ? s['act_review'] : (r.comment ?? '—'), 5),
+              cell(r == null ? s['ordersThService'] : '${r.serviceTitle}\n${r.partnerName}', 4),
+              cell(r?.orderNumber ?? s['ordersThNumber'], 2),
+              cell(r?.createdAt.split('T').first ?? s['catThCreated'], 2),
+              cell(r == null ? s['rvRating'] : '${r.rating} ★', 2),
+              Expanded(
+                flex: 3,
+                child: r == null
+                    ? Text(s['ordersThStatus'])
+                    : Align(
+                        alignment: Alignment.centerLeft,
+                        child: ZStatusBadge(
+                          kind: r.published ? ZStatusKind.success : ZStatusKind.pending,
+                          label: s[r.published ? 'rvPublished' : 'reviewsPending'],
+                        ),
+                      ),
+              ),
+              SizedBox(
+                width: 100,
+                child: r == null
+                    ? null
+                    : Row(
+                        children: [
+                          IconButton(
+                            tooltip: s['rvDetails'],
+                            onPressed: busy ? null : () => _open(r),
+                            icon: const Icon(Icons.visibility_outlined),
+                          ),
+                          IconButton(
+                            key: Key('review-${r.published ? 'unpublish' : 'publish'}-${r.id}'),
+                            tooltip: s[r.published ? 'reviewUnpublish' : 'reviewPublish'],
+                            onPressed: busy ? null : () => _setPublished(r, !r.published),
+                            icon: Icon(r.published ? Icons.visibility_off_outlined : Icons.check_circle_outline),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      key: const Key('reviews-list'),
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        ZCard(
+          child: Column(
+            children: [
+              row(null),
+              for (final r in items) ...[const Divider(height: 1), row(r)],
+            ],
+          ),
+        ),
       ],
     );
   }
 
   Widget _content(Strings s) {
-    if (_loading && _items == null) {
+    if (_loading) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
-        children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 120))],
+        children: [
+          for (var i = 0; i < 4; i++)
+            const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 120)),
+        ],
       );
     }
     final error = _error;
-    if (error != null && _items == null) {
+    if (error != null) {
       return ZErrorState(
         key: const Key('reviews-error'),
         title: s['dirFailed'],
@@ -143,6 +450,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     if (items.isEmpty) {
       return ZEmptyState(key: const Key('reviews-empty'), title: s['reviewsEmpty']);
     }
+    if (_desktop) return _table(s, items);
     return ListView.separated(
       key: const Key('reviews-list'),
       padding: const EdgeInsets.all(ZSpace.md),
@@ -152,83 +460,235 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     );
   }
 
-  Future<void> _showDetails(Strings s, ControlReview r) async {
+  void _open(ControlReview r) {
+    setState(() {
+      _selected = r.id;
+      _detail = null;
+    });
+  }
+
+  void _back() => setState(() => _selected = null);
+
+  Widget _details(Strings s, String id) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
+    final items = _items ?? const <ControlReview>[];
+    final index = items.indexWhere((r) => r.id == id);
+    final busy = _busyId != null;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && !busy) _back();
+      },
+      child: ListView(
+        key: Key('rv-detail-$id'),
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          Row(
             children: [
-              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+              IconButton(
+                onPressed: busy ? null : _back,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const Icon(Icons.arrow_back),
+              ),
+              Expanded(child: Text(s['rvDetails'], style: t.titleLarge)),
+              if (items.length > 1) ...[
+                IconButton(
+                  tooltip: s['applicationPrevious'],
+                  onPressed: busy || index <= 0 ? null : () => _open(items[index - 1]),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                IconButton(
+                  tooltip: s['applicationNext'],
+                  onPressed: busy || index < 0 || index + 1 >= items.length ? null : () => _open(items[index + 1]),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
             ],
           ),
-        );
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(s['rvDetails']),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: FutureBuilder<ControlReviewDetail>(
-              key: Key('rv-detail-${r.id}'),
-              future: widget.api.review(r.id),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 120);
-                final d = snapshot.data;
-                if (snapshot.hasError || d == null) {
-                  return Text(s['dirFailed'], key: const Key('rv-detail-error'), style: t.bodyMedium?.copyWith(color: z.muted));
-                }
-                final rev = d.review;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: ZSpace.md),
+          FutureBuilder<ControlReviewDetail>(
+            future: _detail ??= widget.api.review(id),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 160);
+              final error = snapshot.error;
+              if (error is ControlApiException && error.forbidden) {
+                return AccessDeniedScreen(onHome: widget.onGoHome, onSettings: widget.onGoSettings);
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return ZErrorState(
+                  key: const Key('rv-detail-error'),
+                  title: s['dirFailed'],
+                  message: s['rvDetails'],
+                  retryLabel: s['retry'],
+                  onRetry: () => setState(() => _detail = null),
+                );
+              }
+              final d = snapshot.requireData;
+              final r = d.review;
+              final review = ZCard(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('${rev.orderNumber} · ${rev.serviceTitle}', style: t.titleMedium),
-                    const SizedBox(height: ZSpace.sm),
-                    fact(s['ordersThStatus'], orderStatusLabel(s, d.orderStatus)),
-                    fact(s['ordersThTime'], formatWhen(s.lang, d.slot)),
-                    fact(s['odAddress'], d.address),
-                    fact(s['spThCompany'], rev.partnerName),
-                    fact(s['catThCreated'], rev.createdAt.length >= 10 ? rev.createdAt.substring(0, 10) : rev.createdAt),
-                    const SizedBox(height: ZSpace.xs),
-                    Row(
+                    Wrap(
+                      spacing: ZSpace.md,
+                      runSpacing: ZSpace.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(Icons.star, size: 18, color: Color(0xFFF59E0B)),
-                        const SizedBox(width: 4),
-                        Text('${rev.rating}', style: t.titleSmall),
-                        const SizedBox(width: ZSpace.sm),
+                        const CircleAvatar(child: Icon(Icons.person_outline)),
+                        Text(r.orderNumber, style: t.titleMedium),
                         ZStatusBadge(
-                          kind: rev.published ? ZStatusKind.success : ZStatusKind.pending,
-                          label: rev.published ? s['reviewsPublishedFilter'] : s['reviewsPending'],
+                          kind: r.published ? ZStatusKind.success : ZStatusKind.pending,
+                          label: s[r.published ? 'rvPublished' : 'reviewsPending'],
+                        ),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            for (var i = 1; i <= 5; i++)
+                              Icon(
+                                i <= r.rating ? Icons.star : Icons.star_border,
+                                color: const Color(0xfff59e0b),
+                                size: 21,
+                              ),
+                            Text('  ${r.rating}/5', style: t.titleMedium),
+                          ],
+                        ),
+                        Text(r.createdAt.split('T').first, style: t.bodyMedium?.copyWith(color: z.muted)),
+                      ],
+                    ),
+                    if ((r.comment ?? '').isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                        child: Text(r.comment!, style: t.bodyLarge),
+                      ),
+                    Wrap(
+                      spacing: ZSpace.sm,
+                      runSpacing: ZSpace.xs,
+                      children: [
+                        for (final label in [
+                          if (r.punctual) 'reviewCriteriaPunctual',
+                          if (r.quality) 'reviewCriteriaQuality',
+                          if (r.tidy) 'reviewCriteriaTidy',
+                        ])
+                          Chip(avatar: const Icon(Icons.check, size: 16), label: Text(s[label])),
+                      ],
+                    ),
+                    if (d.photos.isNotEmpty)
+                      EvidencePhotos(
+                        key: ValueKey('review-photos-${r.id}'),
+                        load: () async => [
+                          for (final p in d.photos)
+                            EvidencePhoto(id: p.id, kindLabel: s['rvPhotos'], sizeBytes: p.sizeBytes),
+                        ],
+                        viewUrl: (photoId) => widget.api.photoViewUrl(r.id, photoId),
+                        title: s['rvPhotos'],
+                        emptyText: s['photosEmpty'],
+                        errorText: s['photosError'],
+                        retryLabel: s['retry'],
+                        viewFailedText: s['photoViewFailed'],
+                        closeLabel: s['close'],
+                      ),
+                    const Divider(height: 32),
+                    Wrap(
+                      spacing: ZSpace.lg,
+                      runSpacing: ZSpace.md,
+                      children: [
+                        for (final (label, value) in [
+                          ('ordersThService', r.serviceTitle),
+                          ('spThCompany', r.partnerName),
+                          ('ordersThStatus', orderStatusLabel(s, d.orderStatus)),
+                          ('ordersThTime', formatWhen(s.lang, d.slot)),
+                          ('odAddress', d.address),
+                        ])
+                          if (value.isNotEmpty)
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(s[label], style: t.bodySmall?.copyWith(color: z.muted)),
+                                Text(value, style: t.titleSmall),
+                              ],
+                            ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+              final moderation = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ZCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(s['rvModeration'], style: t.titleMedium),
+                        const SizedBox(height: ZSpace.md),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ZStatusBadge(
+                            kind: r.published ? ZStatusKind.success : ZStatusKind.pending,
+                            label: s[r.published ? 'reviewsPublishedFilter' : 'reviewsPending'],
+                          ),
+                        ),
+                        const SizedBox(height: ZSpace.md),
+                        OutlinedButton.icon(
+                          key: const Key('rv-toggle'),
+                          onPressed: busy ? null : () => _setPublished(r, !r.published),
+                          icon: Icon(r.published ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          label: Text(s[r.published ? 'reviewUnpublish' : 'reviewPublish']),
                         ),
                       ],
                     ),
-                    if ((rev.comment ?? '').isNotEmpty) ...[
-                      const SizedBox(height: ZSpace.sm),
-                      Text(rev.comment!, style: t.bodyMedium),
-                    ],
-                    if (rev.punctual || rev.quality || rev.tidy) ...[
-                      const SizedBox(height: ZSpace.sm),
-                      Wrap(
-                        spacing: ZSpace.xs,
-                        runSpacing: ZSpace.xs,
+                  ),
+                  if (d.history.isNotEmpty) ...[
+                    const SizedBox(height: ZSpace.md),
+                    ZCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (rev.punctual) Chip(avatar: const Icon(Icons.check, size: 14), label: Text(s['reviewCriteriaPunctual']), visualDensity: VisualDensity.compact),
-                          if (rev.quality) Chip(avatar: const Icon(Icons.check, size: 14), label: Text(s['reviewCriteriaQuality']), visualDensity: VisualDensity.compact),
-                          if (rev.tidy) Chip(avatar: const Icon(Icons.check, size: 14), label: Text(s['reviewCriteriaTidy']), visualDensity: VisualDensity.compact),
+                          Text(s['rvHistory'], style: t.titleMedium),
+                          for (final change in d.history)
+                            Padding(
+                              padding: const EdgeInsets.only(top: ZSpace.md),
+                              child: Wrap(
+                                spacing: ZSpace.sm,
+                                children: [
+                                  Icon(Icons.circle, size: 12, color: z.primary),
+                                  Text(s[change.published ? 'rvPublished' : 'rvHidden']),
+                                  Text(formatWhen(s.lang, change.at), style: t.bodySmall?.copyWith(color: z.muted)),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
-                    ],
+                    ),
                   ],
-                );
-              },
-            ),
+                ],
+              );
+              return LayoutBuilder(
+                builder: (context, c) {
+                  if (c.maxWidth < 850 || MediaQuery.textScalerOf(context).scale(14) > 20) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        review,
+                        const SizedBox(height: ZSpace.md),
+                        moderation,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 7, child: review),
+                      const SizedBox(width: ZSpace.md),
+                      Expanded(flex: 3, child: moderation),
+                    ],
+                  );
+                },
+              );
+            },
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
         ],
       ),
     );
@@ -236,7 +696,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
 
   Widget _card(Strings s, ControlReview r) {
     final t = Theme.of(context).textTheme;
-    final busy = _busyId == r.id;
+    final busy = _busyId != null;
     final criteria = [
       if (r.punctual) s['reviewCriteriaPunctual'],
       if (r.quality) s['reviewCriteriaQuality'],
@@ -244,7 +704,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     ];
     return ZCard(
       key: Key('review-${r.id}'),
-      onTap: () => _showDetails(s, r),
+      onTap: busy ? null : () => _open(r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -256,7 +716,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(r.serviceTitle, style: t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    Text('${r.partnerName} · ${r.orderNumber}', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      '${r.partnerName} · ${r.orderNumber}',
+                      style: t.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
@@ -282,11 +747,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               runSpacing: ZSpace.xs,
               children: [
                 for (final c in criteria)
-                  Chip(
-                    avatar: const Icon(Icons.check, size: 14),
-                    label: Text(c),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  Chip(avatar: const Icon(Icons.check, size: 14), label: Text(c), visualDensity: VisualDensity.compact),
               ],
             ),
           ],

@@ -69,6 +69,7 @@ void main() {
     'analytics-services': ['tab-analytics', 'ana-tab-services'],
     'analytics-finance': ['tab-analytics', 'ana-tab-finance'],
     'reviews': ['tab-reviews'],
+    'reviews-pending': ['tab-reviews', 'reviews-filter-pending'],
     'admins': ['tab-admins'],
     'categories': ['tab-catalog', 'cat-seg-categories'],
   }.entries) {
