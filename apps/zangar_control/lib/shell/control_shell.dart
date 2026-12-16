@@ -380,6 +380,7 @@ class _ControlShellState extends State<ControlShell> {
       settings: widget.settings,
       onSignOut: widget.onSignOut,
       catalog: widget.catalog,
+      orders: widget.orders,
     ),
   };
 

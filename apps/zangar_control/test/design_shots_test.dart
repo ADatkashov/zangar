@@ -65,7 +65,15 @@ void main() {
   });
 
   testWidgets('capture settings', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-settings-light', _shell(), settle: _go('tab-settings'));
+    await captureScreen(t, 'ctrl-settings-light', _shell(), settle: (WidgetTester t) async {
+      await _go('tab-settings')(t);
+      await t.scrollUntilVisible(
+        find.byKey(const Key('set-system-card')),
+        120,
+        scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first,
+      );
+      await t.pumpAndSettle();
+    });
   });
 
   testWidgets('capture specialists', skip: !shotsEnabled, (t) async {

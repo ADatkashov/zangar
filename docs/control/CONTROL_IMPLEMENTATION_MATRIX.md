@@ -189,7 +189,7 @@
 | 113 | Настройки: feature flags | Настройки | ref-092 | `/control/settings/feature-flags` | есть fixture-сервис feature-flags (не production) | BLOCKED | production-контракт флагов не утверждён |
 | 114 | Настройки: справочники | Настройки | ref-133 | `/control/settings/dictionaries` | `GET /cities?lang=` (существующий публичный словарь) | BACKEND_INTEGRATED | карточка «Города платформы» в настройках (читаемый список активных городов, slug); остальные справочники — нет control-контрактов |
 | 115 | Настройки: интеграции | Настройки | ref-173 | `/control/settings/integrations` | нет | BLOCKED | статус интеграций — по факту (§7) |
-| 116 | Настройки: состояние сервисов | Настройки | ref-139 | `/control/settings/services` | health есть у сервисов, агрегата нет | NOT_STARTED | можно собирать из actuator health — этап |
+| 116 | Настройки: состояние сервисов | Настройки | ref-139 | `/control/settings/services` | `GET /control/system/status` (добавлен, API 1.69.0, 236 ops) | BACKEND_INTEGRATED | карточка «Состояние сервиса» в настройках: этот сервис (home-services) + живой ping БД + время проверки, с retry при ошибке; доказательства: `design/verification/control/ref116_after.png` (2 круга). Честно: агрегата по 12 сервисам из ref-139 нет — другие сервисы здесь не показываются и не имитируются |
 | 117 | Настройки: техническое обслуживание | Настройки | ref-080 | `/control/settings/maintenance` | нет | NOT_STARTED | — |
 
 \* Слот 050: иерархия категорий в API уточняется при реализации этапа каталога

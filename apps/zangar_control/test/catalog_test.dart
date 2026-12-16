@@ -6,6 +6,7 @@ import 'package:zangar_control/shell/control_shell.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'onboarding_test.dart' show FakePartners;
+import 'orders_test.dart' show FakeOrders;
 import 'support_test.dart' show FakeSupport;
 import 'ui_test.dart' show FakeApi;
 
@@ -67,7 +68,7 @@ void main() {
       theme: zangarLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, settings: AppSettings(), onSignOut: () {}),
+      home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, orders: FakeOrders(), settings: AppSettings(), onSignOut: () {}),
     ));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-more')));
@@ -143,6 +144,11 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('set-city-almaty')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('set-city-almaty')), findsOneWidget);
+    for (var i = 0; i < 6 && find.byKey(const Key('set-system-card')).evaluate().isEmpty; i++) {
+      await t.drag(find.byKey(const Key('profile')), const Offset(0, -320));
+      await t.pumpAndSettle();
+    }
+    expect(find.byKey(const Key('set-system-card')), findsOneWidget);
     expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
   });
 }
