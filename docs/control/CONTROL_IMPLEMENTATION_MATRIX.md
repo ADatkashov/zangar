@@ -156,8 +156,8 @@
 | 080 | Отзывы: аналитика рейтингов | Отзывы | ref-124 | `/control/reviews/analytics` | нет | NOT_STARTED | — |
 | 081 | Маркетинг: панель | Маркетинг | ref-180 | `/control/marketing` | нет | BLOCKED | нет backend маркетинга |
 | 082 | Маркетинг: кампании | Маркетинг | ref-137 | `/control/marketing/campaigns` | нет | BLOCKED | — |
-| 083 | Маркетинг: баннеры | Маркетинг | ref-166 | `/control/marketing/banners` | есть только image upload/confirm по id | BLOCKED | нужен CRUD список баннеров |
-| 084 | Маркетинг: создание баннера | Маркетинг | ref-074 | `/control/marketing/banners/new` | `.../banners/{id}/image(/confirm)` | BLOCKED | UI нет; CRUD нет |
+| 083 | Маркетинг: баннеры | Маркетинг | ref-166 | `/control/marketing/banners` | `GET /control/banners` (добавлен, API 1.71.0, 239 ops) + существующий image upload | BACKEND_INTEGRATED | `ui/marketing_screen.dart`: KPI, поиск, таблица/карточки (название+подзаголовок, действие, города, порядок, статус, наличие изображения); доказательства: `design/verification/control/ref166_before.png` (blocked), `ref166_after.png` (2 круга). Периоды/сегменты/банки из ref-166 не имитируются (нет в модели) |
+| 084 | Маркетинг: создание баннера | Маркетинг | ref-074 | `/control/marketing/banners/new` | `POST/PUT /control/banners` (добавлены) | BACKEND_INTEGRATED | шит создания/редактирования: тексты RU/KK/EN, тип действия + целевой UUID, порядок, города, активность. Загрузка изображения — существующий двухшаговый endpoint отдельным шагом после сохранения (в UI не подключена, пометка на экране) |
 | 085 | Маркетинг: промокоды | Маркетинг | ref-193 | `/control/marketing/promo-codes` | нет | BLOCKED | промокодов нет в домене MVP |
 | 086 | Маркетинг: создание промокода | Маркетинг | ref-010 | `/control/marketing/promo-codes/new` | нет | BLOCKED | — |
 | 087 | Маркетинг: уведомления и рассылки | Маркетинг | ref-171 | `/control/marketing/notifications` | уведомления — derived from events, рассылок нет | BLOCKED | push/email не подключены (§7) |

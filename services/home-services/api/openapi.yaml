@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.70.0
+  version: 1.71.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1879,6 +1879,33 @@ paths:
       summary: Control - this service liveness plus a live database ping (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SystemStatus'}}}}
+  /api/v1/control/banners:
+    get:
+      operationId: controlListBanners
+      summary: Control - Home banners, all of them (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlBanner'}}}}}
+    post:
+      operationId: controlCreateBanner
+      summary: Create a Home banner (role control AND audience zangar-control-api)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/BannerInput'}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlBanner'}}}}
+        '422': {description: invalid_action}
+  /api/v1/control/banners/{id}:
+    put:
+      operationId: controlUpdateBanner
+      summary: Update a Home banner (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/BannerInput'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlBanner'}}}}
+        '404': {description: banner_not_found}
+        '422': {description: invalid_action}
   /api/v1/control/payments/payouts:
     get:
       operationId: controlListPayouts
@@ -2880,6 +2907,45 @@ components:
         refundedTenge: {type: integer}
         currency: {type: string}
         createdAt: {type: [string, 'null'], format: date-time}
+    ControlBanner:
+      type: object
+      required: [id, titleRu, titleKk, titleEn, subtitleRu, subtitleKk, subtitleEn, ctaRu, ctaKk, ctaEn, actionType, hasImage, sortOrder, active]
+      properties:
+        id: {type: string, format: uuid}
+        titleRu: {type: string}
+        titleKk: {type: string}
+        titleEn: {type: string}
+        subtitleRu: {type: string}
+        subtitleKk: {type: string}
+        subtitleEn: {type: string}
+        ctaRu: {type: string}
+        ctaKk: {type: string}
+        ctaEn: {type: string}
+        actionType: {type: string, enum: [catalog, category, service]}
+        actionTarget: {type: [string, 'null'], format: uuid}
+        hasImage: {type: boolean}
+        sortOrder: {type: integer}
+        active: {type: boolean}
+        cities: {type: [string, 'null'], description: Comma-separated city slugs; null means all cities}
+        createdAt: {type: [string, 'null'], format: date-time}
+    BannerInput:
+      type: object
+      required: [titleRu, titleKk, titleEn, ctaRu, ctaKk, ctaEn, actionType]
+      properties:
+        titleRu: {type: string, maxLength: 120}
+        titleKk: {type: string, maxLength: 120}
+        titleEn: {type: string, maxLength: 120}
+        subtitleRu: {type: [string, 'null'], maxLength: 240}
+        subtitleKk: {type: [string, 'null'], maxLength: 240}
+        subtitleEn: {type: [string, 'null'], maxLength: 240}
+        ctaRu: {type: string, maxLength: 40}
+        ctaKk: {type: string, maxLength: 40}
+        ctaEn: {type: string, maxLength: 40}
+        actionType: {type: string, enum: [catalog, category, service]}
+        actionTarget: {type: [string, 'null'], format: uuid}
+        sortOrder: {type: [integer, 'null']}
+        active: {type: [boolean, 'null']}
+        cities: {type: [array, 'null'], items: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}}
     SystemStatus:
       type: object
       required: [service, status, database, checkedAt]

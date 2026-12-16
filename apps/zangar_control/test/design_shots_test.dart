@@ -11,6 +11,7 @@ import 'package:zangar_control/ui/orders_screen.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 
 import 'catalog_test.dart' show FakeCatalog;
+import 'marketing_test.dart' show FakeBanners;
 import 'onboarding_test.dart' show FakePartners;
 import 'orders_test.dart' show FakeOrders;
 import 'support/shot.dart';
@@ -26,6 +27,7 @@ Widget _shell() => ControlShell(
       support: FakeSupport(),
       catalog: FakeCatalog(),
       orders: FakeOrders()..extra.add(FakeOrders.orderWithPoint),
+      banners: FakeBanners(),
       settings: AppSettings(),
       onSignOut: () {},
     );
@@ -129,6 +131,10 @@ void main() {
       await t.tap(find.byKey(const Key('ana-tab-clients')));
       await t.pumpAndSettle();
     });
+  });
+
+  testWidgets('capture marketing', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, 'ctrl-marketing-light', _shell(), settle: _go('tab-marketing'));
   });
 
   testWidgets('capture clients', skip: !shotsEnabled, (t) async {
