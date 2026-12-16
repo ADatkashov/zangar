@@ -3413,6 +3413,7 @@ components:
         status: {type: string, description: "A Status, or `declined` in the response of the decline action"}
         serviceTitle: {type: string}
         slot: {type: string, format: date-time}
+        slotEnd: {type: [string, 'null'], format: date-time, description: "Slot start plus the booked duration (slot_minutes snapshot); null on older rows"}
         street: {type: string}
         apartment: {type: string}
         note: {type: [string, 'null']}

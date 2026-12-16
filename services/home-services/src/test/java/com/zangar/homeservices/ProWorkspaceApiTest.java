@@ -173,6 +173,11 @@ class ProWorkspaceApiTest extends IntegrationBase {
     @Test void proCanRequestCallForOwnJobOnly() throws Exception {
         Team t = team();
         UUID id = assignedJob(t, 44, 10);
+        // slotEnd is the slot start plus the booked 60-minute duration (API 1.69.0)
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slot").value(BookingApiTest.slot(44, 10)))
+                .andExpect(jsonPath("$[0].slotEnd").value(BookingApiTest.slot(44, 11)));
         mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingId").value(id.toString()))

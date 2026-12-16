@@ -536,8 +536,6 @@ class _EstimatePreviewScreenState extends State<_EstimatePreviewScreen> {
     final orderTitle = job.orderNumber == null
         ? job.serviceTitle
         : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
-    String p2(int n) => n.toString().padLeft(2, '0');
-
     Widget tile(IconData icon, {bool grey = false}) {
       return Container(
         width: 44,
@@ -702,7 +700,7 @@ class _EstimatePreviewScreenState extends State<_EstimatePreviewScreen> {
                   s['dateAndTime'],
                   '${weekdayShort(s.lang, job.slot.weekday)}, '
                   '${formatDayLong(s.lang, job.slot)} · '
-                  '${p2(job.slot.hour)}:${p2(job.slot.minute)}',
+                  '${formatTimeRange(job.slot, job.slotEnd)}',
                 ),
               ],
             ),

@@ -373,10 +373,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                           color: z.muted,
                                         ),
                                         const SizedBox(width: 4),
-                                        Text(
-                                          hhmm(jobs[i].slot),
-                                          style: t.bodySmall?.copyWith(
-                                            color: z.muted,
+                                        Flexible(
+                                          child: Text(
+                                            formatTimeRange(jobs[i].slot, jobs[i].slotEnd),
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: t.bodySmall?.copyWith(
+                                              color: z.muted,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -1073,9 +1078,14 @@ class _DayRow extends StatelessWidget {
                       children: [
                         Icon(Icons.schedule_outlined, size: 15, color: z.muted),
                         const SizedBox(width: 4),
-                        Text(
-                          hhmm(job.slot),
-                          style: TextStyle(fontSize: 13, color: z.muted),
+                        Flexible(
+                          child: Text(
+                            formatTimeRange(job.slot, job.slotEnd),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: z.muted),
+                          ),
                         ),
                       ],
                     ),
