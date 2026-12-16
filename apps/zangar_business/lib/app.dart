@@ -47,14 +47,14 @@ ThemeData _businessTheme(ThemeData base, ZangarColors z) => base.copyWith(
       // References: tall 52 px buttons, 18 px radius, 16 px semi-bold label.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 52),
+          minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           textStyle: base.textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 52),
+          minimumSize: const Size.fromHeight(52),
           foregroundColor: z.primary,
           side: BorderSide(color: z.primary, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
