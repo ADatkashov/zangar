@@ -23,6 +23,10 @@
 - DEV capture: infra still flaky — one success for another role (`49707451455`, 2026-12-16T03:08Z) amid repeated `Failed to find ColorBuffer` failures incl. control attempts `49717962904`, `49718689044`, `49723776804`, `49735845738` (APK run `49734193899`). **VISUAL_VERIFIED/DONE remain 0.** Do not burn further OTP attempts until several consecutive capture runs succeed for any role. Next single step when healthy: ONE dispatch role=control on the newest successful main Control APK run, compare against the local `ref*_after.png` set, raise only proven rows.
 - Remaining blocked (need new backend contracts, not UI work): 027/031/032/035 (specialist queue/rating/services/availability — no offer↔specialist link), 054-057/060 (service create/edit/images/attributes owner = Business contract), 066/096 (exports), 081-082/085-087 (campaigns/promo/mailings — no entities), 095 (cohort retention), 099 (coverage zones), 102-108 (identity admin plane), 110/112/113/115/117 (settings contracts). Banner image attach in UI is the one deliberate follow-up within existing endpoints (two-step upload).
 
+## ZANGAR Control — изображение баннера (084 follow-up) (2026-12-16)
+
+- Кнопка загрузки изображения в шите существующего баннера: image_picker (та же зависимость, что в Business/Pro/Client) → существующий двухшаговый presigned upload (request → PUT bytes → confirm), клиентская валидация типа (jpeg/png/webp) и размера ≤2MB зеркалит сервер. Backend не менялся. Локально: pub get + analyze чистый, весь сьют проходит (пикер в тестах не вызывается — кнопка предъявлена в шите).
+
 ## ZANGAR Control — расписание специалиста (035) (2026-12-16)
 
 - Read-only доступность специалиста: backend `GET /control/specialists/{id}/schedule` (API 1.76.0, 242 ops; 404 для отсутствующего) + `available` в глобальном списке; диалог специалиста показывает «На смене» и недельное расписание из specialist_schedule (пустой список = часы компании). Управление остаётся Pro self-service. Локально: backend компилируется, analyze чистый, весь сьют проходит.
