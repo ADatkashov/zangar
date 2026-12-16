@@ -6,7 +6,7 @@ import 'tokens.dart';
 
 /// One event the server reports for a working role (`/partner/notifications`, `/pro/notifications`). No actor identity is carried.
 class FeedItem {
-  const FeedItem({required this.id, required this.bookingId, required this.serviceTitle, required this.action, required this.status, required this.at, required this.read, this.orderNumber});
+  const FeedItem({required this.id, required this.bookingId, required this.serviceTitle, required this.action, required this.status, required this.at, required this.read, this.orderNumber, this.street, this.apartment});
   final int id;
   final String bookingId;
   final String serviceTitle;
@@ -17,6 +17,10 @@ class FeedItem {
 
   /// Human order number (Z-…), API 1.72.0; null on older servers.
   final String? orderNumber;
+
+  /// Booking address as the requesting side sees it, API 1.75.0; null on older servers.
+  final String? street;
+  final String? apartment;
 
   /// The wire time carries the Almaty offset; the wall clock of the job is shown as is (same rule as the order lists).
   static FeedItem fromJson(Map<String, dynamic> j) {
@@ -31,6 +35,8 @@ class FeedItem {
       at: DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!)),
       read: (j['read'] as bool?) ?? false,
       orderNumber: j['orderNumber'] as String?,
+      street: j['street'] as String?,
+      apartment: j['apartment'] as String?,
     );
   }
 }

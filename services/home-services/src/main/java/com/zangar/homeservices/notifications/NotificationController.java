@@ -29,7 +29,7 @@ class NotificationController {
 
     NotificationController(JdbcClient jdbc) { this.jdbc = jdbc; }
 
-    record Item(long id, UUID bookingId, String serviceTitle, String action, String status, String at, boolean read, String orderNumber) {}
+    record Item(long id, UUID bookingId, String serviceTitle, String action, String status, String at, boolean read, String orderNumber, String street, String apartment) {}
 
     record Feed(long unread, List<Item> items) {}
 
@@ -54,7 +54,7 @@ class NotificationController {
     private Feed feed(String me, Audience a) {
         long lastRead = jdbc.sql("SELECT last_read_event_id FROM user_notification_state WHERE subject = :s").param("s", me).query(Long.class).optional().orElse(0L);
         List<Item> items = jdbc.sql("""
-                SELECT e.id, e.booking_id, o.title, e.action, e.to_status, e.created_at, b.order_number
+                SELECT e.id, e.booking_id, o.title, e.action, e.to_status, e.created_at, b.order_number, b.street, b.apartment
                 FROM booking_event e
                 JOIN booking_request b ON b.id = e.booking_id
                 JOIN service_offer o ON o.id = b.offer_id
@@ -62,7 +62,7 @@ class NotificationController {
                 ORDER BY e.id DESC LIMIT :n""".formatted(a.scopeSql(), a.actorSql()))
                 .param("v", a.scopeValue()).param("n", LIMIT)
                 .query((rs, i) -> new Item(rs.getLong(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
-                        rs.getObject(6, java.time.OffsetDateTime.class).atZoneSameInstant(ZONE).format(ISO), rs.getLong(1) <= lastRead, rs.getString(7)))
+                        rs.getObject(6, java.time.OffsetDateTime.class).atZoneSameInstant(ZONE).format(ISO), rs.getLong(1) <= lastRead, rs.getString(7), rs.getString(8), rs.getString(9)))
                 .list();
         long unread = jdbc.sql("""
                 SELECT count(*) FROM booking_event e JOIN booking_request b ON b.id = e.booking_id
