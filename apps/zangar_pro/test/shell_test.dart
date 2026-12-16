@@ -121,7 +121,7 @@ void main() {
   testWidgets(
     'notifications open from the bell, list server events in plain words and mark them read',
     (t) async {
-      final api = FakeApi([])
+      final api = FakeApi([job(JobStatus.assigned, id: 'o1')])
         ..feedData = Feed(
           unread: 1,
           items: [
@@ -142,6 +142,9 @@ void main() {
       expect(find.byKey(const Key('notification-1')), findsOneWidget);
       expect(find.text('Назначен новый заказ'), findsOneWidget);
       expect(api.feedRead, isTrue);
+      await t.tap(find.byKey(const Key('notification-1')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('job-back')), findsOneWidget); // the card opens its job (wave 21)
     },
   );
 
