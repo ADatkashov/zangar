@@ -85,6 +85,41 @@ class FakeOrders implements ControlOrdersApi {
     throw StateError('storage off');
   }
 
+  var paymentItems = <ControlPayment>[
+    ControlPayment(
+      intentId: 'pay-1',
+      orderId: 'o2',
+      orderNumber: 'Z-1001',
+      serviceTitle: 'Электрик',
+      partnerName: 'Мастер ТОО',
+      status: 'succeeded',
+      provider: 'mock',
+      amountTenge: 12000,
+      commissionTenge: 600,
+      refundedTenge: 0,
+      createdAt: DateTime(2026, 12, 8, 12),
+    ),
+    ControlPayment(
+      intentId: 'pay-2',
+      orderId: 'o3',
+      orderNumber: 'Z-1002',
+      serviceTitle: 'Сантехника',
+      partnerName: 'CleanHome',
+      status: 'partially_refunded',
+      provider: 'mock',
+      amountTenge: 5000,
+      commissionTenge: 250,
+      refundedTenge: 2000,
+      createdAt: DateTime(2026, 12, 9, 10),
+    ),
+  ];
+
+  @override
+  Future<List<ControlPayment>> payments() async {
+    calls.add('payments');
+    return List.of(paymentItems);
+  }
+
   @override
   Future<OrderSettlement> settlement(String intentId) async {
     calls.add('settlement:$intentId');

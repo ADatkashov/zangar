@@ -197,8 +197,8 @@ void main() {
       expect(t.takeException(), isNull, reason: k);
     }
     await tab(t, 'tab-finance');
-    expect(find.byKey(const Key('blocked-state')), findsOneWidget);
-    expect(find.textContaining('backend'), findsWidgets);
+    expect(find.byKey(const Key('section-finance')), findsOneWidget);
+    expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
     await tab(t, 'tab-admins');
     expect(find.textContaining('Identity'), findsOneWidget);
     await tab(t, 'tab-specialists');

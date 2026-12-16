@@ -1,0 +1,53 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/ui/finance_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import 'orders_test.dart' show FakeOrders;
+
+Future<void> _pump(WidgetTester t, FakeOrders api) async {
+  t.view.physicalSize = const Size(800, 1600);
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  t.platformDispatcher.localesTestValue = [const Locale('ru')];
+  addTearDown(t.platformDispatcher.clearLocalesTestValue);
+  await t.pumpWidget(MaterialApp(
+    theme: zangarLightTheme(),
+    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: FinanceScreen(api: api),
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('payments list: KPI sums, refunds segment, details dialog with settlement', (t) async {
+    final api = FakeOrders();
+    await _pump(t, api);
+    expect(find.byKey(const Key('kpi-fin-total')), findsOneWidget);
+    expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
+    expect(find.byKey(const Key('payment-pay-2')), findsOneWidget);
+    expect(find.textContaining('12 000 ₸'), findsWidgets);
+
+    await t.tap(find.byKey(const Key('fin-seg-refunds')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('payment-pay-2')), findsOneWidget);
+    expect(find.byKey(const Key('payment-pay-1')), findsNothing);
+
+    await t.enterText(find.byKey(const Key('fin-search')), 'cleanhome');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('payment-pay-2')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('payment-pay-2')));
+    await t.pumpAndSettle();
+    expect(find.text('Детали платежа'), findsOneWidget);
+    expect(find.textContaining('11 400 ₸'), findsWidgets);
+    expect(api.calls, contains('settlement:pay-2'));
+  });
+
+  testWidgets('empty payments list shows the empty state', (t) async {
+    final api = FakeOrders()..paymentItems = [];
+    await _pump(t, api);
+    expect(find.byKey(const Key('fin-empty')), findsOneWidget);
+  });
+}
