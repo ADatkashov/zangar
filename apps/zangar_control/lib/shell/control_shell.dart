@@ -6,10 +6,12 @@ import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
+import '../ui/marketing_screen.dart';
 import '../ui/business_screen.dart';
 import '../ui/finance_screen.dart';
 import '../ui/catalog_screen.dart';
@@ -183,6 +185,7 @@ class ControlShell extends StatefulWidget {
     this.catalog,
     this.applications,
     this.reviews,
+    this.banners,
     required this.settings,
     required this.onSignOut,
   });
@@ -199,6 +202,9 @@ class ControlShell extends StatefulWidget {
 
   /// Reviews moderation queue; the section shows an honest blocked state when absent.
   final ReviewsApi? reviews;
+
+  /// Home banners; the marketing section shows an honest blocked state when absent.
+  final BannersApi? banners;
   final AppSettings settings;
   final VoidCallback onSignOut;
 
@@ -353,12 +359,19 @@ class _ControlShellState extends State<ControlShell> {
               onGoHome: () => _select(_Section.overview),
               onGoSettings: () => _select(_Section.settings),
             ),
-    _Section.marketing => _blocked(
-      s,
-      _Section.marketing,
-      Icons.campaign_outlined,
-      'blockedMarketing',
-    ),
+    _Section.marketing => widget.banners != null
+        ? MarketingScreen(
+            key: const Key('section-marketing'),
+            api: widget.banners!,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.marketing,
+            Icons.campaign_outlined,
+            'blockedMarketing',
+          ),
     _Section.analytics => widget.orders != null
         ? AnalyticsScreen(
             key: const Key('section-analytics'),
