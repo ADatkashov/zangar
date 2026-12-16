@@ -465,8 +465,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
 
-  /// Legend of ref 56: own orders this month / planned (not started yet). The third entry of the mock
-  /// («Недоступен») needs per-day company hours, which the month grid does not load, so it is not shown.
+  /// Legend of ref 56: own orders this month / planned (not started yet) /
+  /// unavailable. The third entry (ref 56) is shown when the company schedule
+  /// is loaded: weekdays outside it are the unavailable days (red in the grid).
   Widget _legend(Strings s, ZangarColors z) {
     final inMonth = _jobs
         .where(
@@ -511,6 +512,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             '${s['legendMine']} (${inMonth.length})',
           ),
           item(const Color(0xFF8FC2F5), '${s['legendPlanned']} ($planned)'),
+          if (_companyDays != null && _companyDays!.isNotEmpty)
+            item(const Color(0xFFB9BEC4), s['legendUnavailable']),
         ],
       ),
     );

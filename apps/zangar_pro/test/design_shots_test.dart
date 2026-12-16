@@ -249,13 +249,20 @@ void main() {
   testWidgets('capture schedule', skip: !shotsEnabled, (t) async {
     final now = DateTime.now();
     DateTime at(int h, int m, [int d = 0]) => DateTime(now.year, now.month, now.day + d, h, m);
-    ui.FakeApi data() => ui.FakeApi([
-      ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), title: 'Ремонт смесителя', orderNumber: 'Z-100147'),
-      ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), title: 'Установка розетки', orderNumber: 'Z-100148'),
-      ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), title: 'Ремонт унитаза', orderNumber: 'Z-100149'),
-      ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления', orderNumber: 'Z-100150'),
-      ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана', orderNumber: 'Z-100140'),
-    ]);
+    ui.FakeApi data() {
+      final api = ui.FakeApi([
+        ui.job(JobStatus.inProgress, id: 's1', slot: at(9, 0), title: 'Ремонт смесителя', orderNumber: 'Z-100147'),
+        ui.job(JobStatus.accepted, id: 's2', slot: at(13, 0), title: 'Установка розетки', orderNumber: 'Z-100148'),
+        ui.job(JobStatus.accepted, id: 's3', slot: at(16, 30), title: 'Ремонт унитаза', orderNumber: 'Z-100149'),
+        ui.job(JobStatus.accepted, id: 's4', slot: at(11, 0, 2), title: 'Проверка отопления', orderNumber: 'Z-100150'),
+        ui.job(JobStatus.completed, id: 's5', slot: at(10, 0, -3), title: 'Замена крана', orderNumber: 'Z-100140'),
+      ]);
+      api.scheduleData.addAll([
+        for (var d = 1; d <= 5; d++)
+          ProScheduleDay(weekday: d, start: '09:00', end: '18:00'),
+      ]);
+      return api;
+    }
     // Native ref aspects: day 738x1600, week/month 800x1600.
     for (final (name, mode, size) in [
       ('pro57', 'schedule-mode-day', const Size(369, 800)),
