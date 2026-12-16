@@ -85,6 +85,25 @@ class CatalogAdminApiTest extends IntegrationBase {
         }
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void clientDirectoryCanReachBeyondLegacyCap(@Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc) throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(13);
+        String prefix = "page-" + job.id() + "-";
+        jdbc.sql("""
+                INSERT INTO booking_request (id, offer_id, partner_id, consumer_subject, slot_start, street, apartment,
+                                             status, idempotency_key, created_at, slot_minutes)
+                SELECT gen_random_uuid(), offer_id, partner_id, :prefix || i, slot_start, street, apartment,
+                       'cancelled', gen_random_uuid()::text, now() - i * interval '1 day', slot_minutes
+                FROM booking_request CROSS JOIN generate_series(1, 501) AS i WHERE id = :booking
+                """).param("prefix", prefix).param("booking", job.id()).update();
+        mvc.perform(get("/api/v1/control/clients/page").with(BookingApiTest.control()).param("q", prefix)
+                        .param("offset", "500").param("limit", "10"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(501))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].subject").value(prefix + "501"));
+    }
+
     @Test void onlyControlMayManage() throws Exception {
         for (String url : new String[] {"/api/v1/control/categories", "/api/v1/control/services", "/api/v1/control/clients", "/api/v1/control/clients/page"}) {
             mvc.perform(get(url)).andExpect(status().isUnauthorized());
