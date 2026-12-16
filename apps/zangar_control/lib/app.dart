@@ -60,7 +60,7 @@ class _ControlAppState extends State<ControlApp> {
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
           ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, settings: _settings, onSignOut: auth.signOut),
-          _ => SignInScreen(auth: auth),
+          _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),
       ),

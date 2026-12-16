@@ -1,8 +1,13 @@
 import 'applications/applications_api.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'app.dart';
+import 'auth/web_session.dart';
+import 'auth/navigation_stub.dart' if (dart.library.js_interop) 'auth/navigation_web.dart';
 import 'auth/control_auth.dart';
 import 'auth/keystore_store.dart';
 import 'auth/web_auth_browser.dart';
@@ -19,20 +24,48 @@ import 'support/support_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final store = KeystoreStore();
-  final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
-  final settings = AppSettings(store: store);
-  await settings.load(); // local keystore read only
-  final auth = ControlAuth(session: session);
-  final api = HttpDisputesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final partners = HttpPartnersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final support = HttpSupportApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final orders = HttpControlOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final catalog = HttpCatalogApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final applications = ApplicationsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final reviews = HttpReviewsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final banners = HttpBannersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final accountSecurity = HttpAccountSecurityApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(ControlApp(applications: applications, auth: auth, api: api, partners: partners, support: support, orders: orders, catalog: catalog, reviews: reviews, banners: banners, accountSecurity: accountSecurity, settings: settings));
+  final ControlAuth auth;
+  final AppSettings settings;
+  final AuthorizedSend send;
+  final String baseUrl;
+  if (kIsWeb) {
+    final web = ControlWebSession(Uri.base, (location) => navigate(location));
+    auth = ControlAuth.web(web);
+    settings = AppSettings();
+    send = web.send;
+    baseUrl = Uri.base.origin;
+  } else {
+    final store = KeystoreStore();
+    final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
+    settings = AppSettings(store: store);
+    await settings.load();
+    auth = ControlAuth(session: session);
+    send = session.send;
+    baseUrl = AppConfig.homeServicesUrl;
+  }
+  final api = HttpDisputesApi(baseUrl: baseUrl, send: send);
+  final partners = HttpPartnersApi(baseUrl: baseUrl, send: send);
+  final support = HttpSupportApi(baseUrl: baseUrl, send: send);
+  final orders = HttpControlOrdersApi(baseUrl: baseUrl, send: send);
+  final catalog = HttpCatalogApi(baseUrl: baseUrl, send: send);
+  final applications = ApplicationsApi(baseUrl: baseUrl, send: send);
+  final reviews = HttpReviewsApi(baseUrl: baseUrl, send: send);
+  final banners = HttpBannersApi(baseUrl: baseUrl, send: send);
+  final accountSecurity = HttpAccountSecurityApi(baseUrl: baseUrl, send: send);
+  runApp(
+    ControlApp(
+      applications: applications,
+      auth: auth,
+      api: api,
+      partners: partners,
+      support: support,
+      orders: orders,
+      catalog: catalog,
+      reviews: reviews,
+      banners: banners,
+      accountSecurity: accountSecurity,
+      settings: settings,
+    ),
+  );
   await auth.bootstrap();
 }
