@@ -36,19 +36,19 @@ class ControlReview {
   final String createdAt;
 
   ControlReview copyWith({bool? published}) => ControlReview(
-        id: id,
-        bookingId: bookingId,
-        orderNumber: orderNumber,
-        serviceTitle: serviceTitle,
-        partnerName: partnerName,
-        rating: rating,
-        comment: comment,
-        punctual: punctual,
-        quality: quality,
-        tidy: tidy,
-        published: published ?? this.published,
-        createdAt: createdAt,
-      );
+    id: id,
+    bookingId: bookingId,
+    orderNumber: orderNumber,
+    serviceTitle: serviceTitle,
+    partnerName: partnerName,
+    rating: rating,
+    comment: comment,
+    punctual: punctual,
+    quality: quality,
+    tidy: tidy,
+    published: published ?? this.published,
+    createdAt: createdAt,
+  );
 }
 
 /// A review with its order context (slot 078 detail read).
@@ -59,7 +59,11 @@ class ControlReviewDetail {
     required this.slot,
     this.street = '',
     this.apartment = '',
+    this.history = const [],
+    this.photos = const [],
   });
+  final List<({String id, int sizeBytes})> photos;
+  final List<({bool published, DateTime at})> history;
   final ControlReview review;
   final String orderStatus;
   final DateTime slot;
@@ -69,15 +73,20 @@ class ControlReviewDetail {
   String get address => apartment.isEmpty || apartment == '-' ? street : '$street, $apartment';
 }
 
+typedef ReviewSummary = ({int total, double? average, int positive, int neutral, int negative});
+
 abstract class ReviewsApi {
+  Future<ReviewSummary> summary();
+
   /// Newest first; [published] null returns every review (server caps the list).
-  Future<List<ControlReview>> list({bool? published});
+  Future<List<ControlReview>> list({bool? published, String q = '', int? rating, int limit = 200, int offset = 0});
 
   /// Allow or revoke inclusion in public catalog aggregates (existing endpoint).
   Future<void> setPublished(String reviewId, bool published);
 
   /// One review with order context (slot 078).
   Future<ControlReviewDetail> review(String id);
+  Future<String> photoViewUrl(String reviewId, String photoId);
 }
 
 class HttpReviewsApi implements ReviewsApi {
@@ -88,19 +97,65 @@ class HttpReviewsApi implements ReviewsApi {
   final Duration timeout;
 
   @override
-  Future<List<ControlReview>> list({bool? published}) async {
-    final query = published == null ? '' : '?published=$published';
-    final body = await controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews$query'))
-      ..headers['Accept'] = 'application/json');
+  Future<List<ControlReview>> list({
+    bool? published,
+    String q = '',
+    int? rating,
+    int limit = 200,
+    int offset = 0,
+  }) async {
+    final url = Uri.parse('$baseUrl/api/v1/control/reviews').replace(
+      queryParameters: {
+        if (published != null) 'published': '$published',
+        if (q.isNotEmpty) 'q': q,
+        if (rating != null) 'rating': '$rating',
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    );
+    final body = await controlJson(
+      send,
+      timeout,
+      () => http.Request('GET', url)..headers['Accept'] = 'application/json',
+    );
     return [for (final j in body as List<dynamic>) _review(j as Map<String, dynamic>)];
   }
 
   @override
+  Future<ReviewSummary> summary() async {
+    final j = await controlJson(
+      send,
+      timeout,
+      () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/summary'))
+        ..headers['Accept'] = 'application/json',
+    ) as Map<String, dynamic>;
+    return (
+      total: j['total'] as int,
+      average: (j['average'] as num?)?.toDouble(),
+      positive: j['positive'] as int,
+      neutral: j['neutral'] as int,
+      negative: j['negative'] as int,
+    );
+  }
+
+  @override
   Future<ControlReviewDetail> review(String id) async {
-    final j = await controlJson(send, timeout, () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/$id'))
-      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
+    final j = await controlJson(
+      send,
+      timeout,
+      () =>
+          http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/$id'))..headers['Accept'] = 'application/json',
+    ) as Map<String, dynamic>;
     return ControlReviewDetail(
       review: _review(j),
+      photos: [
+        for (final photo in (j['photos'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+          (id: photo['id'] as String, sizeBytes: photo['sizeBytes'] as int),
+      ],
+      history: [
+        for (final event in (j['moderationHistory'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+          (published: event['published'] as bool, at: HttpDisputesApi.wall(event['createdAt'] as String)),
+      ],
       orderStatus: j['orderStatus'] as String,
       slot: HttpDisputesApi.wall(j['slot'] as String),
       street: (j['street'] as String?) ?? '',
@@ -109,25 +164,40 @@ class HttpReviewsApi implements ReviewsApi {
   }
 
   @override
+  Future<String> photoViewUrl(String reviewId, String photoId) async {
+    final path = Uri.parse('$baseUrl/api/v1/control/reviews/$reviewId/photos/$photoId/view');
+    final json = await controlJson(
+      send,
+      timeout,
+      () => http.Request('GET', path)..headers['Accept'] = 'application/json',
+    ) as Map<String, dynamic>;
+    return json['url'] as String;
+  }
+
+  @override
   Future<void> setPublished(String reviewId, bool published) async {
-    await controlJson(send, timeout, () => http.Request('PUT', Uri.parse('$baseUrl/api/v1/control/reviews/$reviewId/publication'))
-      ..headers['Accept'] = 'application/json'
-      ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'published': published}));
+    await controlJson(
+      send,
+      timeout,
+      () => http.Request('PUT', Uri.parse('$baseUrl/api/v1/control/reviews/$reviewId/publication'))
+        ..headers['Accept'] = 'application/json'
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode({'published': published}),
+    );
   }
 
   static ControlReview _review(Map<String, dynamic> j) => ControlReview(
-        id: j['id'] as String,
-        bookingId: j['bookingId'] as String,
-        orderNumber: (j['orderNumber'] as String?) ?? '',
-        serviceTitle: (j['serviceTitle'] as String?) ?? '',
-        partnerName: (j['partnerName'] as String?) ?? '',
-        rating: (j['rating'] as num?)?.toInt() ?? 0,
-        comment: j['comment'] as String?,
-        punctual: (j['punctual'] as bool?) ?? false,
-        quality: (j['quality'] as bool?) ?? false,
-        tidy: (j['tidy'] as bool?) ?? false,
-        published: (j['published'] as bool?) ?? false,
-        createdAt: (j['createdAt'] as String?) ?? '',
-      );
+    id: j['id'] as String,
+    bookingId: j['bookingId'] as String,
+    orderNumber: (j['orderNumber'] as String?) ?? '',
+    serviceTitle: (j['serviceTitle'] as String?) ?? '',
+    partnerName: (j['partnerName'] as String?) ?? '',
+    rating: (j['rating'] as num?)?.toInt() ?? 0,
+    comment: j['comment'] as String?,
+    punctual: (j['punctual'] as bool?) ?? false,
+    quality: (j['quality'] as bool?) ?? false,
+    tidy: (j['tidy'] as bool?) ?? false,
+    published: (j['published'] as bool?) ?? false,
+    createdAt: (j['createdAt'] as String?) ?? '',
+  );
 }
