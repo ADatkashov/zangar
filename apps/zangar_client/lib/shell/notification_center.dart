@@ -5,10 +5,15 @@ import '../booking/models.dart';
 /// One status change of the customer's own order made by someone else (partner, specialist, Control).
 @immutable
 class AppNotification {
-  const AppNotification({required this.id, required this.bookingId, required this.serviceTitle, required this.status, required this.at, required this.read});
+  const AppNotification({required this.id, required this.bookingId, required this.serviceTitle, required this.status, required this.at, required this.read, this.action, this.orderNumber, this.street, this.apartment, this.detail});
   final int id;
   final String bookingId;
   final String serviceTitle;
+  final String? action;
+  final String? orderNumber;
+  final String? street;
+  final String? apartment;
+  final String? detail;
 
   /// Null when the server reports a status this app version does not know: shown with a generic text, never guessed.
   final BookingStatus? status;
@@ -84,7 +89,7 @@ class NotificationCenter extends ChangeNotifier {
     }
     _feed = NotificationFeed(
       unread: 0,
-      items: [for (final n in _feed.items) AppNotification(id: n.id, bookingId: n.bookingId, serviceTitle: n.serviceTitle, status: n.status, at: n.at, read: true)],
+      items: [for (final n in _feed.items) AppNotification(id: n.id, bookingId: n.bookingId, serviceTitle: n.serviceTitle, status: n.status, at: n.at, read: true, action: n.action, orderNumber: n.orderNumber, street: n.street, apartment: n.apartment, detail: n.detail)],
     );
     notifyListeners();
   }

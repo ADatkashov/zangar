@@ -141,6 +141,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  String _body(AppNotification n, Strings s) {
+    final number = n.orderNumber?.trim();
+    if (n.action == 'reschedule' && n.detail != null) {
+      final dt = DateTime.tryParse(n.detail!);
+      if (dt != null) {
+        final date = formatDayShort(s.lang, dt);
+        final time = formatTime(dt);
+        final result = s['notificationRescheduled'].replaceAll('{n}', number == null || number.isEmpty ? n.bookingId : number).replaceAll('{date}', date).replaceAll('{time}', time);
+        return result;
+      }
+    }
+    final bodyStatus = n.status == null ? s['notificationGeneric'] : statusLabel(s, n.status!);
+    if (number != null && number.isNotEmpty) return '${s['order']}: $number · $bodyStatus';
+    return bodyStatus;
+  }
+
   Widget _row(AppNotification n) {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
@@ -176,8 +192,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Text(n.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink, height: 1.2)),
                     SizedBox(height: u(6)),
                     Text(
-                      n.status == null ? s['notificationGeneric'] : statusLabel(s, n.status!),
-                      maxLines: 2,
+                      _body(n, s),
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: zHomeText(size: u(28), color: c.hint, height: 1.3),
                     ),

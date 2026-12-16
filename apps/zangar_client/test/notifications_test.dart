@@ -25,7 +25,7 @@ class FakeNotifications implements NotificationsApi {
   Future<void> markNotificationsRead() async {
     if (offline) throw Exception('offline');
     markCalls++;
-    items = [for (final n in items) AppNotification(id: n.id, bookingId: n.bookingId, serviceTitle: n.serviceTitle, status: n.status, at: n.at, read: true)];
+    items = [for (final n in items) AppNotification(id: n.id, bookingId: n.bookingId, serviceTitle: n.serviceTitle, status: n.status, at: n.at, read: true, action: n.action, orderNumber: n.orderNumber, street: n.street, apartment: n.apartment, detail: n.detail)];
   }
 }
 
@@ -64,7 +64,7 @@ void main() {
         jsonEncode({
           'unread': 1,
           'items': [
-            {'id': 7, 'bookingId': 'b7', 'serviceTitle': 'Электрик', 'action': 'confirm', 'status': 'confirmed', 'at': '2026-12-07T10:00:00+05:00', 'read': false},
+            {'id': 7, 'bookingId': 'b7', 'serviceTitle': 'Электрик', 'action': 'reschedule', 'status': 'confirmed', 'at': '2026-12-07T10:00:00+05:00', 'read': false, 'orderNumber': 'Z-784392', 'detail': '2026-12-11T14:00:00+05:00'},
             {'id': 6, 'bookingId': 'b6', 'serviceTitle': 'Электрик', 'action': 'x', 'status': 'from_the_future', 'at': '2026-12-07T09:00:00+05:00', 'read': true},
           ],
         }),
@@ -77,6 +77,9 @@ void main() {
     final feed = await api.notifications();
     expect(feed.unread, 1);
     expect(feed.items.first.status, BookingStatus.confirmed);
+    expect(feed.items.first.action, 'reschedule');
+    expect(feed.items.first.orderNumber, 'Z-784392');
+    expect(feed.items.first.detail, '2026-12-11T14:00:00+05:00');
     expect(feed.items.last.status, isNull);
     await api.markNotificationsRead();
     expect(seen, ['GET /api/v1/me/notifications', 'POST /api/v1/me/notifications/read']);
