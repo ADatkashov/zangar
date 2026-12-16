@@ -1225,6 +1225,17 @@ void main() {
   });
 
   testWidgets('capture estimate preview 41', skip: !shotsEnabled, (t) async {
+    final job = Job(
+      id: 'r',
+      status: JobStatus.arrived,
+      serviceTitle: 'Ремонт смесителя на кухне',
+      slot: DateTime(2026, 1, 30, 14),
+      street: 'Алматы, ул. Сатпаева, 90',
+      apartment: 'кв. 45',
+      version: 1,
+      orderNumber: 'ZP-01458',
+      customerName: 'Айгерім Н.',
+    );
     await captureScreen(
       t,
       'pro41',
@@ -1233,6 +1244,9 @@ void main() {
         jobId: 'r',
         initialTitle: 'Ремонт смесителя на кухне',
         orderNumber: 'ZP-01458',
+        job: job,
+        onCall: () {},
+        onDirections: () async {},
       ),
       settle: (t) async {
         await t.pumpAndSettle();
@@ -1250,7 +1264,7 @@ void main() {
 
         await addLine('line-kind-service', 'Замена смесителя', '12000');
         await addLine('line-kind-material', 'Смеситель для кухни', '24900');
-        await t.ensureVisible(find.byKey(const Key('est-total')));
+        await t.tap(find.byKey(const Key('est-send')));
         await t.pumpAndSettle();
       },
     );

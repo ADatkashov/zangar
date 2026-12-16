@@ -543,6 +543,9 @@ class _JobScreenState extends State<JobScreen> {
           jobId: _job.id,
           initialTitle: _job.serviceTitle,
           orderNumber: _job.orderNumber,
+          job: _job,
+          onCall: _callCustomer,
+          onDirections: _openDirections,
         ),
       ),
     );

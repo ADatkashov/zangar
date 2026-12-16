@@ -76,7 +76,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 38 | Создание сметы | WhatsApp Image 2026-12-12 at 22.22.34 (3).jpeg | EstimateEditor screen (новый) | IMPLEMENTED | POST /pro/jobs/{id}/estimates (lines) | backend: EstimateApiTest + ProWorkspaceApiTest (lines) |  |
 | 39 | Добавление позиции в смету | WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg | строка редактора сметы (новый) | IMPLEMENTED | — | — |  | Волна 13: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref39-line-add.jpg` (capture `pro39` заполнен через реальный ввод; цена открывается с группировкой). Волна 14: цена группируется при вводе (_PriceGroupingFormatter, курсор по цифрам); evidence `ref39-line-add.jpg` переснята.
 | 40 | Редактирование позиции сметы | WhatsApp Image 2026-12-12 at 22.22.35.jpeg | редактирование строки (новый) | IMPLEMENTED | — | — |  | Волна 13: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref40-line-edit.jpg` (capture `pro40`; цена открывается сгруппированной «12 000»).
-| 41 | Предварительный просмотр сметы | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | preview сметы в редакторе (новый) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; превью живёт внутри редактора, отдельного экрана нет).
+| 41 | Предварительный просмотр сметы | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | preview сметы в редакторе (новый) | IMPLEMENTED | — | — |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; превью живёт внутри редактора, отдельного экрана нет). Волна 15: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; отдельный экран превью сметы, описания позиций отсутствуют — нет поля в модели).
 | 42 | Отправка сметы клиенту | WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg | отправка из редактора (новый) | IMPLEMENTED | — | — |  |
 | 43 | Ожидание согласования сметы | WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg | бейдж proposed в JobScreen (существ.) | IMPLEMENTED | существующие | — |  |
 | 44 | Смета согласована | WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg | бейдж approved (существ.) | IMPLEMENTED | существующие | — |  |
@@ -171,7 +171,7 @@ VISUAL_VERIFIED без здорового DEV-захвата (попытка 202
 | 43 | WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg | #040 |  |
 | 40 | WhatsApp Image 2026-12-12 at 22.22.35.jpeg | #041 |  | Волна 13: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref40-line-edit.jpg` (capture `pro40`; цена открывается сгруппированной «12 000»).
 | 42 | WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg | #042 |  |
-| 41 | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | #043 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; превью живёт внутри редактора, отдельного экрана нет).
+| 41 | WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg | #043 |  | Волна 12: DESIGN_IN_PROGRESS, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; превью живёт внутри редактора, отдельного экрана нет). Волна 15: DESIGN_LOCAL_VERIFIED, evidence `design/verification/pro/ref41-estimate-preview.jpg` (capture `pro41`; отдельный экран превью сметы, описания позиций отсутствуют — нет поля в модели).
 | 45 | WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg | #044 |  |
 | 44 | WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg | #045 |  |
 | 47 | WhatsApp Image 2026-12-12 at 22.22.36.jpeg | #046 |  |
