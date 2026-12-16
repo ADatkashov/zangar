@@ -2996,12 +2996,14 @@ components:
         cities: {type: [array, 'null'], items: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}}
     SystemStatus:
       type: object
-      required: [service, status, database, checkedAt]
+      required: [service, status, database, checkedAt, paymentsProvider, commissionBps]
       properties:
         service: {type: string}
         status: {type: string, enum: [UP, DEGRADED]}
         database: {type: string, enum: [UP, DOWN]}
         checkedAt: {type: string, format: date-time}
+        paymentsProvider: {type: string, description: Env-configured payments provider (read-only)}
+        commissionBps: {type: integer, description: Env-configured platform commission in basis points (read-only)}
     ControlPayout:
       type: object
       required: [partnerId, partnerName, payableTenge, clawbackTenge, netTenge, legs]

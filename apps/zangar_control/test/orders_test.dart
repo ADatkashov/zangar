@@ -162,6 +162,8 @@ class FakeOrders implements ControlOrdersApi {
         status: 'UP',
         database: 'UP',
         checkedAt: DateTime(2026, 12, 15, 20, 0),
+        paymentsProvider: 'mock',
+        commissionBps: 500,
       );
 
   @override
