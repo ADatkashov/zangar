@@ -125,9 +125,10 @@ class _SignInScreenState extends State<SignInScreen> {
     }
 
     final showCode = phase == SignInPhase.codeEntry;
-    return Scaffold(
-      body: ZangarWaves.light(
-        child: SafeArea(
+    // Dark theme: the light lavender wash would put the (dark-adapted, light) ink on a light
+    // ground — the wordmark/title washed out on device. Use the deep-indigo waves there.
+    final wavesDark = Theme.of(context).brightness == Brightness.dark;
+    final content = SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -190,9 +191,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ],
         ),
-      ),
-      ),
-    );
+      );
+    return Scaffold(body: wavesDark ? ZangarWaves.dark(child: content) : ZangarWaves.light(child: content));
   }
 
   String? _phoneErrorText(Strings s) => switch (c.phoneError) {
