@@ -104,15 +104,73 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
       Text(s.format('codeSentTo', {'phone': maskPhone(c.phone ?? '')}), key: const Key('code-sent-to')),
       const SizedBox(height: ZSpace.md),
       if (!dead)
-        TextField(
-          key: const Key('code-field'),
-          controller: _code,
-          keyboardType: TextInputType.number,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          autofocus: true,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(ch?.codeLength ?? 6)],
-          decoration: InputDecoration(labelText: s['codeLabel']),
-          onSubmitted: (v) => c.submitCode(v),
+        // Adaptive OTP cells (refs 2/3 line): the cell count follows the server
+        // challenge length, digits print into the cells; the real field stays
+        // underneath (invisible) so paste, SMS autofill (oneTimeCode) and the
+        // numeric keyboard keep working. Tapping a cell focuses the field.
+        Semantics(
+          label: s['codeLabel'],
+          excludeSemantics: true,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final len = ch?.codeLength ?? 6;
+              const spacing = 8.0;
+              final cellW = ((constraints.maxWidth - spacing * (len - 1)) / len).clamp(30.0, 56.0);
+              return SizedBox(
+                height: 52,
+                child: Stack(
+                  children: [
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _code,
+                      builder: (context, value, _) => Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < len; i++) ...[
+                            if (i > 0) const SizedBox(width: spacing),
+                            Container(
+                              key: Key('code-cell-$i'),
+                              width: cellW,
+                              height: 52,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: z.card,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: err != null
+                                      ? z.danger
+                                      : (i <= value.text.length ? z.primary : z.outline),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Text(
+                                i < value.text.length ? value.text[i] : '',
+                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: z.ink),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: 0,
+                        child: TextField(
+                          key: const Key('code-field'),
+                          controller: _code,
+                          keyboardType: TextInputType.number,
+                          autofillHints: const [AutofillHints.oneTimeCode],
+                          autofocus: true,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(ch?.codeLength ?? 6)],
+                          decoration: const InputDecoration(border: InputBorder.none),
+                          onSubmitted: (v) => c.submitCode(v),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       if (err != null) ...[
         const SizedBox(height: ZSpace.sm),
