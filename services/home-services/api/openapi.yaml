@@ -1878,7 +1878,7 @@ paths:
       operationId: controlSystemStatus
       summary: Control - this service liveness plus a live database ping (role control AND audience zangar-control-api)
       responses:
-        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SystemStatus'}}}}}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SystemStatus'}}}}
   /api/v1/control/payments/payouts:
     get:
       operationId: controlListPayouts
