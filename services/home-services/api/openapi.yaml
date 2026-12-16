@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.79.0
+  version: 1.81.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1141,6 +1141,35 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
         '404': {description: service_not_found}
+  /api/v1/control/clients/page:
+    get:
+      operationId: controlClientPage
+      summary: Control - page of customers with orders across partners (role control AND audience zangar-control-api)
+      description: Global counts precede filters. Active means an order within 720 hours and recent means first order within 168 hours. Name is ascending, other sorts descending, with subject as stable tie breaker.
+      parameters:
+        - {name: q, in: query, description: Literal substring of display name or subject, schema: {type: string, maxLength: 128}}
+        - {name: activity, in: query, schema: {type: string, enum: [all, active, inactive, recent], default: all}}
+        - {name: sort, in: query, schema: {type: string, enum: [last, first, orders, name], default: last}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 10}}
+      responses:
+        '200':
+          description: Client page and counts in one PostgreSQL snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, active, recent, matched, items]
+                properties:
+                  total: {type: integer, format: int64}
+                  active: {type: integer, format: int64}
+                  recent: {type: integer, format: int64}
+                  matched: {type: integer, format: int64}
+                  items: {type: array, items: {$ref: '#/components/schemas/ControlClient'}}
+        '400': {description: Malformed integer parameter}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_client_filter}
   /api/v1/control/clients:
     get:
       operationId: controlListClients

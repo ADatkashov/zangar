@@ -66,8 +66,27 @@ class CatalogAdminApiTest extends IntegrationBase {
                 .andExpect(status().is4xxClientError());
     }
 
+    @Test void clientPagesAreFilteredBeforeLimitingAndKeepGlobalCounts() throws Exception {
+        String subject = new JobFlow(mvc).jobAtArrived(12).client();
+        String path = "/api/v1/control/clients/page";
+        for (String sort : new String[]{"name", "first", "last", "orders"}) {
+            mvc.perform(get(path).with(BookingApiTest.control()).param("q", subject).param("activity", "recent")
+                    .param("limit", "1").param("sort", sort)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.matched").value(1)).andExpect(jsonPath("$.items[0].subject").value(subject))
+                    .andExpect(jsonPath("$.items[0].phone").doesNotExist());
+        }
+        mvc.perform(get(path).with(BookingApiTest.control()).param("q", subject).param("offset", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(1)).andExpect(jsonPath("$.items").isEmpty());
+        mvc.perform(get(path).with(BookingApiTest.control()).param("q", subject).param("activity", "inactive"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(0))
+                .andExpect(jsonPath("$.active").isNumber()).andExpect(jsonPath("$.recent").isNumber());
+        for (String key : new String[]{"limit", "offset", "sort", "activity"}) {
+            mvc.perform(get(path).with(BookingApiTest.control()).param(key, "-1")).andExpect(status().is(422));
+        }
+    }
+
     @Test void onlyControlMayManage() throws Exception {
-        for (String url : new String[] {"/api/v1/control/categories", "/api/v1/control/services", "/api/v1/control/clients"}) {
+        for (String url : new String[] {"/api/v1/control/categories", "/api/v1/control/services", "/api/v1/control/clients", "/api/v1/control/clients/page"}) {
             mvc.perform(get(url)).andExpect(status().isUnauthorized());
             for (String role : new String[] {"consumer", "business", "pro"})
                 mvc.perform(get(url).with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());

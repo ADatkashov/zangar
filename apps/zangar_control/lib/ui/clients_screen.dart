@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -26,6 +28,30 @@ class ClientsScreen extends StatefulWidget {
 
 class _ClientsScreenState extends State<ClientsScreen> {
   List<ClientRow>? _items;
+  ClientPage? _result;
+  int _generation = 0;
+  Timer? _debounce;
+  bool _legacy = false;
+  bool get _remote => !_legacy && widget.api is ClientPageApi;
+
+  void _change(VoidCallback update, {bool delay = false}) {
+    setState(update);
+    if (!_remote) return;
+    _debounce?.cancel();
+    _generation++;
+    setState(() {
+      _items = null;
+      _result = null;
+      _loading = true;
+      _error = null;
+    });
+    if (delay) {
+      _debounce = Timer(const Duration(milliseconds: 300), _load);
+    } else {
+      _load();
+    }
+  }
+
   Object? _error;
   bool _loading = true;
   String _query = '';
@@ -43,29 +69,61 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
+    final generation = ++_generation;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final items = await widget.api.clients();
-      if (!mounted) return;
+      ClientPage? result;
+      if (_remote) {
+        try {
+          result = await (widget.api as ClientPageApi).clientPage(
+            query: _query.trim(),
+            offset: _page * _size,
+            limit: _size,
+            activity: switch (_status) {
+              'cliStActive' => 'active',
+              'cliStInactive' => 'inactive',
+              'cliNew7' => 'recent',
+              _ => 'all',
+            },
+            sort: switch (_sort) {
+              'cliThOrders' => 'orders',
+              'cliThFirst' => 'first',
+              'cliThClient' => 'name',
+              _ => 'last',
+            },
+          );
+        } on ControlApiException catch (e) {
+          if (!mounted || generation != _generation) return;
+          if (!e.notFound) rethrow;
+          _legacy = true;
+          _page = 0;
+        }
+      }
+      final items = result?.items ?? await widget.api.clients();
+      if (!mounted || generation != _generation) return;
+      if (result != null && _page > 0 && items.isEmpty) {
+        _page = 0;
+        return await _load();
+      }
       setState(() {
         _items = items;
-        _page = 0;
+        _result = result;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
-        if (e is ControlApiException && (e.status == 401 || e.forbidden)) {
-          _items = null;
-        }
+        _items = null;
+        _result = null;
         _error = e;
         _loading = false;
       });
@@ -84,7 +142,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
     final all = _items;
     final now = DateTime.now();
     final query = _query.trim().toLowerCase();
-    final visible = all == null
+    final visible = _remote || all == null
         ? <ClientRow>[]
         : [
             for (final c in all)
@@ -119,7 +177,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
       };
       return order == 0 ? a.subject.compareTo(b.subject) : order;
     });
-    final rows = visible.skip(_page * _size).take(_size).toList();
+    final matched = _result?.matched ?? visible.length;
+    final rows =
+        _result?.items ?? visible.skip(_page * _size).take(_size).toList();
     final wide =
         MediaQuery.sizeOf(context).width >= 1180 &&
         MediaQuery.textScalerOf(context).scale(16) <= 20;
@@ -135,7 +195,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
         key: Key(key),
         tooltip: '${s[label]} · ${s[current]}',
         initialValue: current,
-        onSelected: (value) => setState(() {
+        onSelected: (value) => _change(() {
           select(value);
           _page = 0;
         }),
@@ -171,14 +231,19 @@ class _ClientsScreenState extends State<ClientsScreen> {
       );
     }
 
-    final activeCount = all?.where((c) => _isActive(c, now)).length;
-    final newCount = all
-        ?.where(
-          (c) =>
-              c.firstOrderAt != null &&
-              !c.firstOrderAt!.isBefore(now.subtract(const Duration(days: 7))),
-        )
-        .length;
+    final activeCount =
+        _result?.active ?? all?.where((c) => _isActive(c, now)).length;
+    final newCount =
+        _result?.recent ??
+        all
+            ?.where(
+              (c) =>
+                  c.firstOrderAt != null &&
+                  !c.firstOrderAt!.isBefore(
+                    now.subtract(const Duration(days: 7)),
+                  ),
+            )
+            .length;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,7 +272,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         ),
                       ),
                       Text(
-                        all != null && all.length >= 500
+                        all != null && !_remote && all.length >= 500
                             ? s['cliCap']
                             : s['cliSubtitle'],
                         maxLines: 1,
@@ -248,7 +313,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         width,
                         'kpi-clients-total',
                         s['cliTotal'],
-                        all.length >= 500 ? '≥${all.length}' : '${all.length}',
+                        !_remote && all.length >= 500
+                            ? '≥${all.length}'
+                            : '${_result?.total ?? all.length}',
                         Icons.people_outline,
                         const Color(0xFF7939E4),
                       ),
@@ -256,7 +323,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         width,
                         'kpi-clients-active',
                         s['cliActive30'],
-                        '${all.length >= 500 ? '≥' : ''}$activeCount',
+                        '${!_remote && all.length >= 500 ? '≥' : ''}$activeCount',
                         Icons.person_add_alt_1_outlined,
                         const Color(0xFF2FA46E),
                       ),
@@ -264,7 +331,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         width,
                         'kpi-clients-new',
                         s['cliNew7'],
-                        '${all.length >= 500 ? '≥' : ''}$newCount',
+                        '${!_remote && all.length >= 500 ? '≥' : ''}$newCount',
                         Icons.auto_awesome_outlined,
                         const Color(0xFF7939E4),
                       ),
@@ -286,11 +353,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   child: TextField(
                     key: const Key('clients-search'),
                     controller: _search,
-                    onChanged: (v) => setState(() {
+                    maxLength: 128,
+                    onChanged: (v) => _change(() {
                       _query = v;
                       _page = 0;
-                    }),
+                    }, delay: true),
                     decoration: InputDecoration(
+                      counterText: '',
                       hintText: s['cliSearchHint'],
                       prefixIcon: const Icon(Icons.search),
                       isDense: true,
@@ -319,7 +388,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   key: const Key('clients-reset'),
                   tooltip: s['catReset'],
                   icon: const Icon(Icons.filter_alt_off_outlined),
-                  onPressed: () => setState(() {
+                  onPressed: () => _change(() {
                     _query = '';
                     _search.clear();
                     _status = 'filterAll';
@@ -331,27 +400,27 @@ class _ClientsScreenState extends State<ClientsScreen> {
             ),
           ),
           Expanded(child: _content(s, rows, now)),
-          if (visible.length > _size)
+          if (matched > _size)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
                   key: const Key('clients-prev'),
                   tooltip: s['applicationPrevious'],
-                  onPressed: _page == 0 ? null : () => setState(() => _page--),
+                  onPressed: _page == 0 ? null : () => _change(() => _page--),
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Flexible(
                   child: Text(
-                    '${_page * _size + 1}–${_page * _size + rows.length} / ${visible.length}',
+                    '${_page * _size + 1}–${_page * _size + rows.length} / $matched',
                   ),
                 ),
                 IconButton(
                   key: const Key('clients-next'),
                   tooltip: s['applicationNext'],
-                  onPressed: (_page + 1) * _size >= visible.length
+                  onPressed: (_page + 1) * _size >= matched
                       ? null
-                      : () => setState(() => _page++),
+                      : () => _change(() => _page++),
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],

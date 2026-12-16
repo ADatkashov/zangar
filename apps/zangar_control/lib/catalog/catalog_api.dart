@@ -134,7 +134,25 @@ abstract class CatalogApi {
   Future<List<ClientRow>> clients();
 }
 
-class HttpCatalogApi implements CatalogApi {
+typedef ClientPage = ({
+  int total,
+  int active,
+  int recent,
+  int matched,
+  List<ClientRow> items,
+});
+
+abstract interface class ClientPageApi {
+  Future<ClientPage> clientPage({
+    required String query,
+    required String activity,
+    required String sort,
+    required int offset,
+    required int limit,
+  });
+}
+
+class HttpCatalogApi implements CatalogApi, ClientPageApi {
   HttpCatalogApi({
     required this.baseUrl,
     required this.send,
@@ -300,16 +318,49 @@ class HttpCatalogApi implements CatalogApi {
       'GET',
       '/api/v1/control/clients',
     )) as List<dynamic>).cast<Map<String, dynamic>>())
-      ClientRow(
-        subject: j['subject'] as String,
-        displayName: j['displayName'] as String?,
-        orders: (j['orders'] as num).toInt(),
-        lastOrderAt: j['lastOrderAt'] == null
-            ? null
-            : HttpDisputesApi.wall(j['lastOrderAt'] as String),
-        firstOrderAt: j['firstOrderAt'] == null
-            ? null
-            : HttpDisputesApi.wall(j['firstOrderAt'] as String),
-      ),
+      _client(j),
   ];
+
+  ClientRow _client(Map<String, dynamic> j) => ClientRow(
+    subject: j['subject'] as String,
+    displayName: j['displayName'] as String?,
+    orders: (j['orders'] as num).toInt(),
+    lastOrderAt: j['lastOrderAt'] == null
+        ? null
+        : HttpDisputesApi.wall(j['lastOrderAt'] as String),
+    firstOrderAt: j['firstOrderAt'] == null
+        ? null
+        : HttpDisputesApi.wall(j['firstOrderAt'] as String),
+  );
+
+  @override
+  Future<ClientPage> clientPage({
+    required String query,
+    required String activity,
+    required String sort,
+    required int offset,
+    required int limit,
+  }) async {
+    final path = Uri(
+      path: '/api/v1/control/clients/page',
+      queryParameters: {
+        if (query.isNotEmpty) 'q': query,
+        'activity': activity,
+        'sort': sort,
+        'offset': '$offset',
+        'limit': '$limit',
+      },
+    );
+    final j = await _call('GET', path.toString()) as Map<String, dynamic>;
+    return (
+      total: j['total'] as int,
+      active: j['active'] as int,
+      recent: j['recent'] as int,
+      matched: j['matched'] as int,
+      items: (j['items'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(_client)
+          .toList(),
+    );
+  }
 }
