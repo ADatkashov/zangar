@@ -207,7 +207,7 @@ void main() {
     expect(find.byKey(const Key('employee-reviews-average')), findsOneWidget);
     expect(find.text('4,0'), findsWidgets); // breakdown + identity pill
     expect(find.text('Все отзывы (4)'), findsOneWidget);
-    expect(find.text('4 отзывов'), findsOneWidget);
+    expect(find.text('4 отзыва'), findsOneWidget);
     expect((t.widget(find.byKey(const Key('employee-reviews-pct-5'))) as Text).data, '50%');
     expect((t.widget(find.byKey(const Key('employee-reviews-pct-4'))) as Text).data, '25%');
     expect((t.widget(find.byKey(const Key('employee-reviews-pct-3'))) as Text).data, '0%');

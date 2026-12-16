@@ -207,6 +207,8 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('company-trade-name')), 'Новое название');
     await t.scrollUntilVisible(find.byKey(const Key('company-save')), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.byKey(const Key('company-save'))); // the shorter form (no built-in counters) leaves the button at the edge
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('company-save')));
     await t.pumpAndSettle();
     expect(putPath, '/api/v1/partner/profile');
