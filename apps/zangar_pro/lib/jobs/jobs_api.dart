@@ -708,6 +708,7 @@ class HttpJobsApi implements JobsApi {
     serviceTitle: j['serviceTitle'] as String,
     slot: _wall(j['slot'] as String),
     slotEnd: j['slotEnd'] == null ? null : _wall(j['slotEnd'] as String),
+    startedAt: j['startedAt'] == null ? null : _wall(j['startedAt'] as String),
     street: (j['street'] as String?) ?? '',
     apartment: (j['apartment'] as String?) ?? '',
     note: j['note'] as String?,

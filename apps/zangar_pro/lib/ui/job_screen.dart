@@ -1012,7 +1012,7 @@ class _JobScreenState extends State<JobScreen> {
           if (_job.status != JobStatus.accepted &&
               _job.status != JobStatus.completed &&
               _job.status != JobStatus.cancelled) ...[
-            _StatusBanner(status: _job.status, s: s),
+            _StatusBanner(status: _job.status, s: s, startedAt: _job.startedAt),
             const SizedBox(height: ZSpace.sm),
           ],
           if (_job.status != JobStatus.assigned &&
@@ -1918,10 +1918,21 @@ class _JobProgress extends StatelessWidget {
 }
 
 /// Soft banner above the job card (refs 21/29/31/33): what the job is waiting for right now.
+/// Elapsed working time for the ref-33 chip: «00:12:34» from startedAt, or the
+/// honest placeholder on older servers that do not send the field.
+String _elapsedLabel(DateTime? startedAt) {
+  if (startedAt == null) return '--:--:--';
+  var d = DateTime.now().difference(startedAt);
+  if (d.isNegative) d = Duration.zero;
+  String p(int n) => n.toString().padLeft(2, '0');
+  return '${p(d.inHours)}:${p(d.inMinutes % 60)}:${p(d.inSeconds % 60)}';
+}
+
 class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.status, required this.s});
+  const _StatusBanner({required this.status, required this.s, this.startedAt});
   final JobStatus status;
   final Strings s;
+  final DateTime? startedAt;
 
   @override
   Widget build(BuildContext context) {
@@ -2024,7 +2035,9 @@ class _StatusBanner extends StatelessWidget {
                       ),
                     ),
                     if (working && wide)
-                      // The elapsed-time chip of ref 33: the Pro contract has no work start time, so it shows an honest placeholder.
+                      // The elapsed-time chip of ref 33: live from startedAt (API 1.70.0),
+                      // recomputed on rebuild (no periodic ticker - pumpAndSettle safety);
+                      // the honest placeholder remains on older servers without the field.
                       Container(
                         key: const Key('job-timer'),
                         padding: const EdgeInsets.symmetric(
@@ -2047,7 +2060,7 @@ class _StatusBanner extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '--:--:--',
+                              _elapsedLabel(startedAt),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,

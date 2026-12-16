@@ -262,12 +262,13 @@ class BookingRepository {
                    b.order_number, b.urgent, b.materials_needed, b.price_type, b.price_from, b.currency, b.latitude, b.longitude,
                    b.entrance, b.floor, b.address_comment, b.decision_deadline_at, b.cancel_reason_category,
                    up.display_name AS customer_display_name, up.surname AS customer_surname,
-                   (SELECT count(*) FROM order_photo ph WHERE ph.booking_id = b.id AND ph.status = 'uploaded') AS photo_count
+                   (SELECT count(*) FROM order_photo ph WHERE ph.booking_id = b.id AND ph.status = 'uploaded') AS photo_count,
+                   (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'in_progress' ORDER BY ev.id DESC LIMIT 1) AS started_at
             FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
             LEFT JOIN specialist sp ON sp.id = b.specialist_id
             LEFT JOIN user_profile up ON up.subject = b.consumer_subject""";
 
-    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes) {}
+    record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes, String startedAt) {}
 
     /** B2 masked customer name for partner/Pro views: first name + surname initial ("Айгерим Н."), never more. */
     static String maskedCustomerName(String displayName, String surname) {
@@ -291,7 +292,8 @@ class BookingRepository {
                 isoOrNull(rs.getObject("decision_deadline_at", OffsetDateTime.class)), rs.getString("cancel_reason_category"));
         return new Row(v, rs.getObject("partner_id", UUID.class), rs.getString("consumer_subject"), rs.getString("idempotency_key"),
                 rs.getObject("specialist_id", UUID.class),
-                maskedCustomerName(rs.getString("customer_display_name"), rs.getString("customer_surname")), rs.getInt("slot_minutes"));
+                maskedCustomerName(rs.getString("customer_display_name"), rs.getString("customer_surname")), rs.getInt("slot_minutes"),
+                isoOrNull(rs.getObject("started_at", OffsetDateTime.class)));
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
@@ -1038,7 +1040,7 @@ class BookingRepository {
         }
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory(),
-                r.customerName(), slotEnd);
+                r.customerName(), slotEnd, r.startedAt());
     }
 
     /** The partner that employs the specialist (for read-only schedule lookups). */

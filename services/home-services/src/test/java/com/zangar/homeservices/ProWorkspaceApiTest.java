@@ -173,11 +173,13 @@ class ProWorkspaceApiTest extends IntegrationBase {
     @Test void proCanRequestCallForOwnJobOnly() throws Exception {
         Team t = team();
         UUID id = assignedJob(t, 44, 10);
-        // slotEnd is the slot start plus the booked 60-minute duration (API 1.69.0)
+        // slotEnd is the slot start plus the booked 60-minute duration (API 1.69.0);
+        // startedAt stays null until the work actually starts (API 1.70.0)
         mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slot").value(BookingApiTest.slot(44, 10)))
-                .andExpect(jsonPath("$[0].slotEnd").value(BookingApiTest.slot(44, 11)));
+                .andExpect(jsonPath("$[0].slotEnd").value(BookingApiTest.slot(44, 11)))
+                .andExpect(jsonPath("$[0].startedAt").value(org.hamcrest.Matchers.nullValue()));
         mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingId").value(id.toString()))
@@ -195,6 +197,14 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.client(), "consumer")))
                 .andExpect(status().isForbidden());
+        // once the work starts, startedAt carries the in_progress event time (ref 33 timer)
+        proAct(t, "accept", id);
+        proAct(t, "depart", id);
+        proAct(t, "arrive", id);
+        proAct(t, "start", id);
+        mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].startedAt").isNotEmpty());
     }
 
     private static final String LINES = """

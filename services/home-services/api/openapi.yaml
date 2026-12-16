@@ -3414,6 +3414,7 @@ components:
         serviceTitle: {type: string}
         slot: {type: string, format: date-time}
         slotEnd: {type: [string, 'null'], format: date-time, description: "Slot start plus the booked duration (slot_minutes snapshot); null on older rows"}
+        startedAt: {type: [string, 'null'], format: date-time, description: "When the job entered in_progress (latest booking_event to that status); null before work starts"}
         street: {type: string}
         apartment: {type: string}
         note: {type: [string, 'null']}
