@@ -373,6 +373,13 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
 
+    @GetMapping("/control/performance")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    PerformanceReport performance(@RequestParam(required = false) UUID specialistId,
+                                  @RequestParam(required = false) UUID partnerId) {
+        return service.performance(specialistId, partnerId);
+    }
+
     @GetMapping("/control/dashboard")
     @PreAuthorize("hasAuthority('ROLE_control')")
     DashboardSummary dashboard() { return service.dashboard(); }

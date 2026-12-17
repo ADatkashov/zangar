@@ -461,10 +461,35 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(d.get("actions").get("review").asBoolean()).isFalse();
         assertThat(list(as, "?tab=completed").get("items").get(0).get("review").get("rating").asInt()).isEqualTo(5);
 
+        String performance = "/api/v1/control/performance";
+        String specialist = jdbc.sql("SELECT specialist_id::text FROM booking_request WHERE id = :id")
+                .param("id", j.id()).query(String.class).single();
+        String partner = jdbc.sql("SELECT partner_id::text FROM booking_request WHERE id = :id")
+                .param("id", j.id()).query(String.class).single();
+        mvc.perform(get(performance).param("partnerId", partner)).andExpect(status().isUnauthorized());
+        for (String role : List.of("consumer", "business", "pro")) {
+            mvc.perform(get(performance).param("partnerId", partner).with(BookingApiTest.as(as, role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get(performance).with(BookingApiTest.control())).andExpect(status().is(422));
+        mvc.perform(get(performance).param("partnerId", partner).param("specialistId", specialist)
+                .with(BookingApiTest.control())).andExpect(status().is(422));
+        mvc.perform(get(performance).param("specialistId", UUID.randomUUID().toString())
+                .with(BookingApiTest.control())).andExpect(status().isNotFound());
+        mvc.perform(get(performance).param("specialistId", specialist).with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.completed").value(1))
+                .andExpect(jsonPath("$.reviews").value(0)).andExpect(jsonPath("$.rating").doesNotExist());
         // the rating follows the existing rule: only a review published by Control counts
         assertThat(d.get("master").get("reviewCount").asInt()).isZero();
         mvc.perform(put("/api/v1/control/reviews/" + review.get("id").asString() + "/publication").with(BookingApiTest.control())
                 .contentType("application/json").content("{\"published\":true}")).andExpect(status().isNoContent());
+        for (String filter : List.of("specialistId=" + specialist, "partnerId=" + partner)) {
+            mvc.perform(get(performance + "?" + filter).with(BookingApiTest.control()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.reviews").value(1))
+                    .andExpect(jsonPath("$.months.length()").value(6)).andExpect(jsonPath("$.stars.length()").value(5))
+                    .andExpect(jsonPath("$.punctual").value(1)).andExpect(jsonPath("$.quality").value(0))
+                    .andExpect(jsonPath("$.tidy").value(1)).andExpect(jsonPath("$.completed30").value(1))
+                    .andExpect(jsonPath("$.stars[" + (review.get("rating").asInt() - 1) + "]").value(1));
+        }
         JsonNode rated = detail(as, id);
         assertThat(rated.get("master").get("reviewCount").asInt()).isEqualTo(1);
         assertThat(rated.get("master").get("rating").asDouble()).isEqualTo(5.0);

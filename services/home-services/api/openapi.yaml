@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.82.0
+  version: 1.83.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1195,6 +1195,56 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
         '404': {description: service_not_found}
+  /api/v1/control/performance:
+    get:
+      operationId: controlPerformance
+      summary: Control - rating and order statistics for one specialist or partner
+      description: Requires control role and zangar-control-api audience. Supply exactly one ID. Counts cover all orders. Only published reviews on completed orders contribute to ratings. Monthly cohorts use booking creation time in Almaty. Fields ending in 30 count orders created within 720 hours. Criterion totals count all published reviews of completed orders with that criterion selected.
+      parameters:
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Totals and the six latest calendar months in ascending order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, completed, reviews, stars, months, orders30, completed30, cancelled30, punctual, quality, tidy]
+                properties:
+                  orders: {type: integer, format: int64}
+                  completed: {type: integer, format: int64}
+                  reviews: {type: integer, format: int64}
+                  rating: {type: [number, 'null']}
+                  orders30: {type: integer, format: int64, minimum: 0}
+                  completed30: {type: integer, format: int64, minimum: 0}
+                  cancelled30: {type: integer, format: int64, minimum: 0}
+                  punctual: {type: integer, format: int64, minimum: 0}
+                  quality: {type: integer, format: int64, minimum: 0}
+                  tidy: {type: integer, format: int64, minimum: 0}
+                  stars:
+                    description: Counts in ascending order from one to five stars
+                    type: array
+                    minItems: 5
+                    maxItems: 5
+                    items: {type: integer, format: int64}
+                  months:
+                    type: array
+                    minItems: 6
+                    maxItems: 6
+                    items:
+                      type: object
+                      required: [month, completed, reviews]
+                      properties:
+                        month: {type: string, description: YYYY-MM}
+                        completed: {type: integer, format: int64}
+                        reviews: {type: integer, format: int64}
+                        rating: {type: [number, 'null']}
+        '400': {description: Malformed UUID}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: performance_subject_not_found}
+        '422': {description: invalid_performance_scope}
   /api/v1/control/dashboard:
     get:
       operationId: controlDashboard
