@@ -54,7 +54,7 @@ public class CatalogController {
 
     public record ServicePage(String city, long total, List<ServiceView> items, boolean hasMore) {}
 
-    static String language(String lang) {
+    public static String language(String lang) {
         String value = lang == null ? "ru" : lang;
         if (!LANGS.contains(value)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_language", "Language must be ru, kk or en");
@@ -62,7 +62,7 @@ public class CatalogController {
         return value;
     }
 
-    static String localized(String language, String ru, String kk, String en) {
+    public static String localized(String language, String ru, String kk, String en) {
         if ("en".equals(language) && en != null && !en.isBlank()) return en;
         if ("kk".equals(language) && kk != null && !kk.isBlank()) return kk;
         return ru;

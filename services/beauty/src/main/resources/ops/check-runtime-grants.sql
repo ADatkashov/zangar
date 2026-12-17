@@ -35,6 +35,18 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on service_category';
   END IF;
 
+  IF NOT has_table_privilege(app, 'appointment_request', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'appointment_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'appointment_event', 'SELECT,INSERT') OR
+     has_any_column_privilege(app, 'appointment_event', 'UPDATE') OR
+     has_table_privilege(app, 'appointment_event', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'specialist_time_off', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'specialist_time_off', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_sequence_privilege(app, 'appointment_number_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'appointment_number_seq', 'SELECT,UPDATE') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on appointment tables';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

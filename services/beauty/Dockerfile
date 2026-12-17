@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /service
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
-RUN chmod +x gradlew && /bin/sh ./gradlew --no-daemon --version
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew && /bin/sh ./gradlew --no-daemon --version
 COPY src src
 RUN /bin/sh ./gradlew --no-daemon bootJar -x test
 

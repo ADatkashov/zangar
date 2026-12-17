@@ -7,7 +7,7 @@ Independent Spring Boot business backend for the Beauty product.
 - Runtime never migrates the database
 - JWT is validated locally against OIDC issuer/JWKS
 - OpenAPI contract: `api/openapi.yaml`
-- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core)
+- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments)
 
 ## Run tests
 
@@ -21,6 +21,6 @@ Docker/Testcontainers and a real PostgreSQL 16 are used by integration tests.
 
 Supply DB and OIDC values through environment variables declared in `application.yml` and `application-migrate.yml`. Never commit secrets.
 
-Implemented in the current slice: seeded Beauty categories, authenticated catalog reads, Control partner creation, tenant-scoped salon services/specialists/weekly schedule, and Pro me/availability with server-side tenant resolution.
+Implemented: seeded Beauty categories, authenticated catalog reads, Control partner creation, tenant-scoped salon services/specialists/weekly schedule, Pro me/availability, duration/buffer-aware slots, idempotent Consumer appointments, Business confirm/decline/assign/cancel/start/complete/no-show/reschedule, Pro accept/decline/start/complete, specialist time-off, appointment events, and database exclusion constraints against overlapping specialist/consumer intervals.
 
-Not implemented yet: business onboarding, appointments and slot interval protection, client bookings, photos/storage, reviews/disputes/support threads, notifications, and payments.
+Not implemented yet: business onboarding, photos/storage, reviews/disputes/support threads, notifications, payments, Control appointment registry, and all Beauty UI.
