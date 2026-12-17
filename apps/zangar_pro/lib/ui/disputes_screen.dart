@@ -299,7 +299,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(s['disputeDetailsTitle'])),
+          appBar: proSubAppBar(context, s['disputeDetailsTitle']),
           body: ListView(
             padding: const EdgeInsets.all(ZSpace.md),
             children: [
