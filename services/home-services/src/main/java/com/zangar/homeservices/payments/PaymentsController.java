@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -114,8 +115,8 @@ class PaymentsController {
 
     @GetMapping("/control/payments/payouts")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    java.util.List<PaymentsService.ControlPayoutView> controlPayouts() {
-        return service.controlPayouts();
+    java.util.List<PaymentsService.ControlPayoutView> controlPayouts(@RequestParam(required = false) UUID partnerId) {
+        return service.controlPayouts(partnerId);
     }
 
     @GetMapping("/control/payments/payouts/{partnerId}/legs")

@@ -416,7 +416,7 @@ public class PaymentsService {
 
     /** Per-partner accruals from the settlement ledger (payable minus clawbacks), largest net first. */
     @Transactional(readOnly = true)
-    public List<ControlPayoutView> controlPayouts() {
+    public List<ControlPayoutView> controlPayouts(UUID partnerId) {
         return jdbc.sql("""
                         SELECT s.partner_id, p.name,
                                sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_payable'),
@@ -424,10 +424,12 @@ public class PaymentsService {
                                count(*), max(s.created_at)
                         FROM payment_settlement s JOIN partner p ON p.id = s.partner_id
                         WHERE s.kind IN ('partner_payable', 'partner_clawback')
+                          AND (CAST(:partner AS uuid) IS NULL OR s.partner_id = :partner)
                         GROUP BY s.partner_id, p.name
                         ORDER BY (sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_payable')
                                   - coalesce(sum(s.amount_tenge) FILTER (WHERE s.kind = 'partner_clawback'), 0)) DESC,
                                  p.name LIMIT 500""")
+                .param("partner", partnerId)
                 .query((rs, n) -> {
                     long payable = rs.getLong(3);
                     long clawback = rs.getLong(4);

@@ -9,6 +9,7 @@ import '../partners/performance.dart';
 import 'performance_screen.dart';
 import '../orders/orders_api.dart';
 import 'specialist_history.dart';
+import 'finance_screen.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
@@ -143,6 +144,13 @@ class _BusinessScreenState extends State<BusinessScreen> {
           ),
         ),
         actions: [
+          if (widget.orders is PartnerAccrualApi)
+            TextButton.icon(
+              key: const Key('biz-accrual'),
+              onPressed: () => Navigator.of(context).pop(_CompanyAction.accrual),
+              icon: const Icon(Icons.payments_outlined),
+              label: Text(s['finPayoutDetails']),
+            ),
           if (widget.orders is OrderHistoryApi)
             TextButton.icon(
               key: const Key('biz-orders'),
@@ -157,6 +165,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
       ),
     );
     if (!mounted) return;
+    if (action == _CompanyAction.accrual && widget.orders is PartnerAccrualApi) {
+      await showPartnerAccrual(context, widget.orders!, p.id);
+      return;
+    }
     setState(() {
       _performanceFor = action == _CompanyAction.rating ? p : null;
       _historyFor = action == _CompanyAction.orders ? p : null;
@@ -545,4 +557,4 @@ class _BusinessScreenState extends State<BusinessScreen> {
   }
 }
 
-enum _CompanyAction { orders, rating }
+enum _CompanyAction { orders, rating, accrual }

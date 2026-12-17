@@ -303,7 +303,11 @@ abstract interface class OrderHistoryApi {
   });
 }
 
-class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHistoryApi {
+abstract interface class PartnerAccrualApi {
+  Future<ControlPayout?> accrual(String id);
+}
+
+class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
   @override
   Future<({List<ControlOrder> items, bool more})> history({
     required String ownerId, required bool company, required bool completed,
@@ -492,8 +496,19 @@ class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHisto
   }
 
   @override
-  Future<List<ControlPayout>> payouts() async {
-    final body = await _get('/api/v1/control/payments/payouts');
+  Future<List<ControlPayout>> payouts() => _payouts('/api/v1/control/payments/payouts');
+
+  @override
+  Future<ControlPayout?> accrual(String id) async {
+    final rows = await _payouts(Uri(path: '/api/v1/control/payments/payouts', queryParameters: {'partnerId': id}).toString());
+    if (rows.isEmpty) return null;
+    // Older servers ignore the filter and may return an unrelated top-500 list.
+    if (rows.length != 1 || rows.single.partnerId != id) throw const FormatException('Unexpected accrual scope');
+    return rows.single;
+  }
+
+  Future<List<ControlPayout>> _payouts(String path) async {
+    final body = await _get(path);
     return [
       for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
         ControlPayout(

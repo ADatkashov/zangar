@@ -97,6 +97,20 @@ class PaymentsSettlementTest extends IntegrationBase {
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         assertThat(after.get("entries").size()).isEqualTo(3);
         assertThat(after.get("partnerPayableTenge").asInt()).isEqualTo(10000);
+        String path = "/api/v1/control/payments/payouts";
+        String partnerId = payable.get("partnerId").asString();
+        mvc.perform(get(path).param("partnerId", partnerId)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).param("partnerId", partnerId).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).param("partnerId", java.util.UUID.randomUUID().toString()).with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(path).with(BookingApiTest.control())).andExpect(status().isOk()).andExpect(jsonPath("$").isNotEmpty());
+        mvc.perform(get(path).param("partnerId", partnerId).with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].partnerId").value(partnerId))
+                .andExpect(jsonPath("$[0].payableTenge").value(15000))
+                .andExpect(jsonPath("$[0].clawbackTenge").value(5000))
+                .andExpect(jsonPath("$[0].netTenge").value(10000));
         var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
         mvc.perform(get("/api/v1/partner/team-stats?from=" + day.minusDays(1) + "&to=" + day)
                         .with(BookingApiTest.as(j.business(), "business")))

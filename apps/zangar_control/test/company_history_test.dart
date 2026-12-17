@@ -9,7 +9,13 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'orders_test.dart' show FakeOrders;
 
-class CompanyOrdersFixture extends FakeOrders implements OrderHistoryApi {
+class CompanyOrdersFixture extends FakeOrders implements OrderHistoryApi, PartnerAccrualApi {
+  @override
+  Future<ControlPayout?> accrual(String id) async {
+    calls.add('accrual:$id');
+    if (failure != null) throw ControlApiException(failure!, 'error');
+    return payoutItems.where((p) => p.partnerId == id).firstOrNull;
+  }
   int? failure;
   @override
   Future<({List<ControlOrder> items, bool more})> history({

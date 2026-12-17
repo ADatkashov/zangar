@@ -156,7 +156,7 @@ class FakeOrders implements ControlOrdersApi {
   Future<List<PayoutLeg>> payoutLegs(String partnerId) async {
     calls.add('payoutLegs:$partnerId');
     return [
-      PayoutLeg(kind: 'partner_payable', amountTenge: 4750, provider: 'mock', createdAt: DateTime(2026, 12, 9, 10), orderNumber: 'Z-1002'),
+      PayoutLeg(kind: 'partner_payable', amountTenge: partnerId == 'p1' ? 11400 : 4750, provider: 'mock', createdAt: DateTime(2026, 12, 9, 10), orderNumber: 'Z-1002'),
     ];
   }
 
