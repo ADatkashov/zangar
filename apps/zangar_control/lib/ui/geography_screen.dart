@@ -65,11 +65,9 @@ class _GeographyScreenState extends State<GeographyScreen> {
   static String _coord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
 
   Future<void> _showCity(Strings s, CityAdminRow c) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _CitySheet(api: widget.api, city: c),
+    // A full page inside the shell (reference: «Настройки города»), not a sheet.
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => _CitySheet(api: widget.api, city: c)),
     );
     if (saved == true && mounted) _load();
   }
@@ -362,7 +360,7 @@ class _CitySheetState extends State<_CitySheet> {
     }
   }
 
-  Widget _field(String key, TextEditingController c, String label) {
+  Widget _field(String key, TextEditingController c, String label, {bool counter = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: ZSpace.sm),
       child: TextField(
@@ -370,51 +368,110 @@ class _CitySheetState extends State<_CitySheet> {
         controller: c,
         maxLength: 120,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: label, isDense: true),
+        decoration: InputDecoration(labelText: label, isDense: true, counterText: counter ? null : ''),
       ),
     );
   }
+
+  Widget _card(String title, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: ZSpace.md),
+        child: ZCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: ZSpace.sm),
+              ...children,
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('${s['geoEdit']} · ${widget.city.slug}', style: t.titleLarge),
-            const SizedBox(height: ZSpace.sm),
-            _field('geo-f-name-ru', _ru, s['categoryRu']),
-            _field('geo-f-name-kk', _kk, s['categoryKk']),
-            _field('geo-f-name-en', _en, s['categoryEn']),
-            SwitchListTile(
-              key: const Key('geo-f-active'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(s['mktActiveSt']),
-              value: _active,
-              onChanged: (v) => setState(() => _active = v),
-            ),
-            _field('geo-f-clat', _clat, s['geoCenterLat']),
-            _field('geo-f-clon', _clon, s['geoCenterLon']),
-            _field('geo-f-south', _south, s['geoSouth']),
-            _field('geo-f-west', _west, s['geoWest']),
-            _field('geo-f-north', _north, s['geoNorth']),
-            _field('geo-f-east', _east, s['geoEast']),
-            Text(
-              widget.city.hasBox ? '${s['geoBox']}: ${_coord(widget.city.south)} → ${_coord(widget.city.north)}, ${_coord(widget.city.west)} → ${_coord(widget.city.east)}' : s['geoNoBox'],
-              key: const Key('geo-city-box'),
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
-            if (!_validCoordinates) Text(s['geoInvalidBox'], key: const Key('geo-invalid'), style: TextStyle(color: z.danger)),
-            if (_error) Text(s['dirActionFailed'], key: const Key('geo-f-error'), style: TextStyle(color: z.danger)),
-            const SizedBox(height: ZSpace.sm),
-            FilledButton(key: const Key('geo-save'), onPressed: _valid && !_busy ? _save : null, child: Text(s['save'])),
-          ],
+    final general = _card(widget.city.name(s.lang), [
+      _field('geo-f-name-ru', _ru, s['categoryRu']),
+      _field('geo-f-name-kk', _kk, s['categoryKk']),
+      _field('geo-f-name-en', _en, s['categoryEn']),
+    ]);
+    final status = _card(s['mktActiveSt'], [
+      SwitchListTile(
+        key: const Key('geo-f-active'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(s['mktActiveSt']),
+        value: _active,
+        onChanged: (v) => setState(() => _active = v),
+      ),
+    ]);
+    final coords = _card(s['geoBox'], [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _field('geo-f-clat', _clat, s['geoCenterLat'], counter: false)),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: _field('geo-f-clon', _clon, s['geoCenterLon'], counter: false)),
+      ]),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _field('geo-f-south', _south, s['geoSouth'], counter: false)),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: _field('geo-f-north', _north, s['geoNorth'], counter: false)),
+      ]),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _field('geo-f-west', _west, s['geoWest'], counter: false)),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: _field('geo-f-east', _east, s['geoEast'], counter: false)),
+      ]),
+      Text(
+        widget.city.hasBox ? '${s['geoBox']}: ${_coord(widget.city.south)} → ${_coord(widget.city.north)}, ${_coord(widget.city.west)} → ${_coord(widget.city.east)}' : s['geoNoBox'],
+        key: const Key('geo-city-box'),
+        style: t.bodySmall?.copyWith(color: z.muted),
+      ),
+      if (!_validCoordinates) Text(s['geoInvalidBox'], key: const Key('geo-invalid'), style: TextStyle(color: z.danger)),
+    ]);
+    final actions = Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Expanded(child: OutlinedButton(key: const Key('geo-cancel'), onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(s['cancel']))),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: FilledButton(key: const Key('geo-save'), onPressed: _valid && !_busy ? _save : null, child: Text(s['save']))),
+      ],
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= 900;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(ZSpace.md),
+              child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    IconButton(key: const Key('geo-back'), icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop(false)),
+                    Expanded(
+                      child: Text('${s['geoEdit']} · ${widget.city.slug}', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontSize: wide ? 28 : null, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.sm),
+                if (wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: Column(children: [general, coords])),
+                      const SizedBox(width: ZSpace.md),
+                      Expanded(flex: 2, child: Column(children: [status])),
+                    ],
+                  )
+                else ...[general, status, coords],
+                if (_error) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(s['dirActionFailed'], key: const Key('geo-f-error'), style: TextStyle(color: z.danger))),
+                Align(alignment: Alignment.centerRight, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: actions)),
+              ],
+              ),
+            );
+          },
         ),
       ),
     );
