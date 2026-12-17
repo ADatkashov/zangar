@@ -1,3 +1,4 @@
+import 'form_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -702,12 +703,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Future<void> _editCategory(Category? c) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _CategorySheet(api: widget.catalog, category: c),
-    );
+    final saved = await pushFormPage(context, _CategorySheet(api: widget.catalog, category: c));
     if (saved == true && mounted) {
       try {
         _categories = await widget.catalog.categories();

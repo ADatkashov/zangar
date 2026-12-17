@@ -1,3 +1,4 @@
+import 'form_page.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -73,12 +74,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
       };
 
   Future<void> _edit(ControlBanner? b) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _BannerSheet(api: widget.api, banner: b),
-    );
+    final saved = await pushFormPage(context, _BannerSheet(api: widget.api, banner: b));
     if (saved == true && mounted) _load();
   }
 
@@ -535,6 +531,25 @@ class _BannerSheetState extends State<_BannerSheet> {
     }
   }
 
+  /// ru / kk / en variants of one field side by side when there is room.
+  Widget _trio(String caption, Widget a, Widget b, Widget c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(padding: const EdgeInsets.only(bottom: ZSpace.xs), child: Text(caption, style: Theme.of(context).textTheme.labelLarge)),
+          LayoutBuilder(
+        builder: (context, box) => box.maxWidth >= 640
+            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: a),
+                const SizedBox(width: ZSpace.sm),
+                Expanded(child: b),
+                const SizedBox(width: ZSpace.sm),
+                Expanded(child: c),
+              ])
+            : Column(children: [a, b, c]),
+          ),
+        ],
+      );
+
   Widget _field(String key, TextEditingController c, String label) {
     final s = Strings.of(context);
     final error = c == _sort && _order == null ? s['wholeNumber']
@@ -565,15 +580,24 @@ class _BannerSheetState extends State<_BannerSheet> {
           children: [
             Text(widget.banner == null ? s['mktCreate'] : s['mktEdit'], style: t.titleLarge),
             const SizedBox(height: ZSpace.sm),
-            _field('mkt-f-title-ru', _titleRu, '${s['categoryRu']} · ${s['bannerTitle']}'),
-            _field('mkt-f-title-kk', _titleKk, '${s['categoryKk']} · ${s['bannerTitle']}'),
-            _field('mkt-f-title-en', _titleEn, '${s['categoryEn']} · ${s['bannerTitle']}'),
-            _field('mkt-f-sub-ru', _subRu, '${s['mktSubtitleF']} · ${s['categoryRu']}'),
-            _field('mkt-f-sub-kk', _subKk, '${s['mktSubtitleF']} · ${s['categoryKk']}'),
-            _field('mkt-f-sub-en', _subEn, '${s['mktSubtitleF']} · ${s['categoryEn']}'),
-            _field('mkt-f-cta-ru', _ctaRu, '${s['mktCta']} · ${s['categoryRu']}'),
-            _field('mkt-f-cta-kk', _ctaKk, '${s['mktCta']} · ${s['categoryKk']}'),
-            _field('mkt-f-cta-en', _ctaEn, '${s['mktCta']} · ${s['categoryEn']}'),
+            _trio(
+              s['bannerTitle'],
+              _field('mkt-f-title-ru', _titleRu, 'RU'),
+              _field('mkt-f-title-kk', _titleKk, 'KK'),
+              _field('mkt-f-title-en', _titleEn, 'EN'),
+            ),
+            _trio(
+              s['mktSubtitleF'],
+              _field('mkt-f-sub-ru', _subRu, 'RU'),
+              _field('mkt-f-sub-kk', _subKk, 'KK'),
+              _field('mkt-f-sub-en', _subEn, 'EN'),
+            ),
+            _trio(
+              s['mktCta'],
+              _field('mkt-f-cta-ru', _ctaRu, 'RU'),
+              _field('mkt-f-cta-kk', _ctaKk, 'KK'),
+              _field('mkt-f-cta-en', _ctaEn, 'EN'),
+            ),
             Text(s['mktActionType'], style: t.bodyMedium),
             const SizedBox(height: ZSpace.xs),
             Wrap(

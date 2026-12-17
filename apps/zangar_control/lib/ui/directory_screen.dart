@@ -1,3 +1,4 @@
+import 'form_page.dart';
 import '../applications/applications_api.dart';
 import '../applications/applications_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -195,12 +196,7 @@ class _CategoriesViewState extends State<_CategoriesView> {
   int _gen = 0;
 
   Future<void> _edit(Category? c) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _CategorySheet(api: widget.api, category: c),
-    );
+    final saved = await pushFormPage(context, _CategorySheet(api: widget.api, category: c));
     if (saved == true && mounted) setState(() => _gen++);
   }
 
