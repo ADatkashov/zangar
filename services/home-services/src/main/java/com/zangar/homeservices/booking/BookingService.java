@@ -859,6 +859,15 @@ public class BookingService {
         throw new ApiException(HttpStatus.CONFLICT, "specialist_already_linked", "The specialist already has an account");
     }
 
+    public ControlOrderPage orderHistory(UUID partnerId, UUID specialistId, String status, String q, int offset, int limit) {
+        if ((partnerId == null) == (specialistId == null) || offset < 0 || limit < 1 || limit > 100
+                || q.length() > 128 || q.indexOf(0) >= 0 || (status != null && !STATUSES.contains(status))) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_history_filter", "Invalid order history filter");
+        }
+        var rows = repo.orderHistory(status, specialistId, partnerId, q.strip(), offset, limit + 1);
+        return new ControlOrderPage(rows.stream().limit(limit).toList(), rows.size() > limit);
+    }
+
     public List<ControlOrderView> controlOrders(String status, UUID specialistId) {
         if (status != null && !STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
         return repo.controlOrders(status, specialistId, 200);

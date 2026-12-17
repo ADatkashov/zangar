@@ -275,6 +275,7 @@ class _ControlShellState extends State<ControlShell> {
     ),
     _Section.business => BusinessScreen(
       key: const Key('section-business'),
+      orders: widget.orders,
       partners: widget.partners,
       applications: widget.applications,
       onGoHome: () => _select(_Section.overview),

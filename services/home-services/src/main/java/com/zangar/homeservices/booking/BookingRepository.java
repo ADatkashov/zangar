@@ -744,6 +744,10 @@ class BookingRepository {
 
     /** Control's view of all orders, newest first; {@code status} narrows the list when given. */
     List<ControlOrderView> controlOrders(String status, UUID specialistId, int limit) {
+        return orderHistory(status, specialistId, null, "", 0, limit);
+    }
+
+    List<ControlOrderView> orderHistory(String status, UUID specialistId, UUID partnerId, String query, int offset, int limit) {
         return jdbc.sql("""
                 SELECT b.id, b.status, o.title, p.name, sp.name, b.slot_start, b.street, b.apartment, b.created_at, b.latitude, b.longitude,
                        b.order_number, b.price_type, b.price_from, b.currency, b.slot_minutes, b.specialist_id,
@@ -753,7 +757,10 @@ class BookingRepository {
                 LEFT JOIN specialist sp ON sp.id = b.specialist_id
                 WHERE (CAST(:st AS text) IS NULL OR b.status = :st)
                   AND (CAST(:specialist AS uuid) IS NULL OR b.specialist_id = :specialist)
-                ORDER BY b.created_at DESC, b.id LIMIT :n""")
+                  AND (CAST(:partner AS uuid) IS NULL OR b.partner_id = :partner)
+                  AND (:query = '' OR strpos(lower(concat_ws(' ', b.order_number, o.title, b.street, b.apartment, sp.name)), lower(:query)) > 0)
+                ORDER BY b.created_at DESC, b.id LIMIT :n OFFSET :offset""")
+                .param("partner", partnerId).param("query", query).param("offset", offset)
                 .param("st", status).param("specialist", specialistId).param("n", limit)
                 .query((rs, n) -> new ControlOrderView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getString(5), iso(rs.getObject(6, OffsetDateTime.class)), rs.getString(7), rs.getString(8),

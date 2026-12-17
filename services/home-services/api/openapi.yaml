@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.83.0
+  version: 1.84.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1316,6 +1316,33 @@ paths:
       summary: Control - every partner's specialist across tenants, newest first (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlSpecialist'}}}}}
+  /api/v1/control/order-history:
+    get:
+      operationId: controlOrderHistory
+      summary: Control - newest orders for exactly one partner or specialist
+      description: Requires control role and zangar-control-api audience. Supply one UUID. Status and case-insensitive literal search by order number, service, address or specialist apply before offset and limit. Empty scopes return an empty page.
+      parameters:
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/Status'}}
+        - {name: q, in: query, schema: {type: string, maxLength: 128}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 8}}
+      responses:
+        '200':
+          description: Page and whether another matching row exists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, more]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ControlOrder'}}
+                  more: {type: boolean}
+        '400': {description: Malformed UUID or integer}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_history_filter}
   /api/v1/control/booking-requests:
     get:
       operationId: listControlBookingRequests

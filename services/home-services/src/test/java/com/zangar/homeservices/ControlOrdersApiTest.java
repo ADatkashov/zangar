@@ -61,6 +61,36 @@ class ControlOrdersApiTest extends IntegrationBase {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void orderHistoryIsScopedAndPaged(@Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc) throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        var a = flow.jobAtArrived(15);
+        flow.jobAtArrived(16);
+        String path = "/api/v1/control/order-history";
+        String partner = jdbc.sql("SELECT partner_id::text FROM booking_request WHERE id = :id").param("id", a.id()).query(String.class).single();
+        String specialist = jdbc.sql("SELECT specialist_id::text FROM booking_request WHERE id = :id").param("id", a.id()).query(String.class).single();
+        String number = jdbc.sql("SELECT order_number FROM booking_request WHERE id = :id").param("id", a.id()).query(String.class).single();
+        mvc.perform(get(path).param("partnerId", partner)).andExpect(status().isUnauthorized());
+        for (String role : new String[]{"consumer", "business", "pro"}) {
+            mvc.perform(get(path).param("partnerId", partner).with(BookingApiTest.as("other", role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get(path).with(BookingApiTest.control())).andExpect(status().is(422));
+        mvc.perform(get(path).param("partnerId", partner).param("specialistId", specialist).with(BookingApiTest.control())).andExpect(status().is(422));
+        mvc.perform(get(path).param("partnerId", partner).param("limit", "101").with(BookingApiTest.control())).andExpect(status().is(422));
+        for (String filter : new String[]{"partnerId=" + partner, "specialistId=" + specialist}) {
+            mvc.perform(get(path + "?" + filter).param("limit", "1").with(BookingApiTest.control()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].id").value(a.id().toString())).andExpect(jsonPath("$.more").value(false))
+                    .andExpect(jsonPath("$.items[0].consumerSubject").doesNotExist());
+            mvc.perform(get(path + "?" + filter).param("q", number.toLowerCase(java.util.Locale.ROOT)).with(BookingApiTest.control()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+            for (String key : new String[]{"offset", "q", "status"}) {
+                String value = key.equals("offset") ? "1" : key.equals("q") ? "%_" : "completed";
+                mvc.perform(get(path + "?" + filter).param(key, value).with(BookingApiTest.control()))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+            }
+        }
+    }
+
     @Test void controlReadsEstimatesAndOthersMayNot() throws Exception {
         JobFlow flow = new JobFlow(mvc);
         JobFlow.Job j = flow.jobAtArrived(9);

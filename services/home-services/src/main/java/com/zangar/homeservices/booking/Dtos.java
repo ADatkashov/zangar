@@ -275,6 +275,8 @@ public final class Dtos {
 
     /** Consumer-visible timeline entry: no actor identity. */
     /** Control's order list: every tenant, no customer identity. Coordinates are the customer map point, when present. */
+    public record ControlOrderPage(List<ControlOrderView> items, boolean more) {}
+
     public record ControlOrderView(UUID id, String status, String serviceTitle, String partnerName, String specialistName,
                                    String slot, String street, String apartment, String createdAt,
                                    Double latitude, Double longitude, String orderNumber, String priceType,
