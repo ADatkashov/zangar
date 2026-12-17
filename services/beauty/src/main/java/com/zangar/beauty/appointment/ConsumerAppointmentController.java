@@ -2,6 +2,8 @@ package com.zangar.beauty.appointment;
 
 import com.zangar.beauty.catalog.CatalogController;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -43,6 +45,13 @@ public class ConsumerAppointmentController {
     public record CancelRequest(@Size(max = 300) String reason) {}
 
     public record RescheduleRequest(@NotNull OffsetDateTime slotStart) {}
+
+    public record ReviewWrite(
+            @NotNull @Min(1) @Max(5) Integer rating,
+            Boolean punctual,
+            Boolean quality,
+            Boolean tidy,
+            @Size(max = 500) String comment) {}
 
     @GetMapping("/api/v1/catalog/services/{id}/slots")
     @PreAuthorize(ANY_ROLE)
@@ -89,6 +98,29 @@ public class ConsumerAppointmentController {
             @PathVariable UUID id,
             @RequestBody(required = false) CancelRequest body) {
         return appointments.cancelConsumer(jwt.getSubject(), id, body == null ? null : body.reason());
+    }
+
+    @PostMapping("/api/v1/consumer/appointments/{id}/confirm-completion")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    AppointmentViews.AppointmentView confirmCompletion(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.confirmCompletion(jwt.getSubject(), id);
+    }
+
+    @PostMapping("/api/v1/consumer/appointments/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<ReviewViews.ReviewView> createReview(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody ReviewWrite body) {
+        var created = appointments.createReview(jwt.getSubject(), id,
+                new AppointmentService.ReviewInput(body.rating(), body.punctual(), body.quality(), body.tidy(), body.comment()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping("/api/v1/consumer/appointments/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ReviewViews.ReviewView review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.consumerReview(jwt.getSubject(), id);
     }
 
     @PostMapping("/api/v1/consumer/appointments/{id}/reschedule")

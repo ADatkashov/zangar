@@ -8,4 +8,6 @@ GRANT SELECT, INSERT, UPDATE ON appointment_request TO :runtime_role;
 GRANT SELECT, INSERT ON appointment_event TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_time_off TO :runtime_role;
 GRANT USAGE ON SEQUENCE appointment_number_seq TO :runtime_role;
+GRANT SELECT, INSERT ON completion_confirmation TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON review TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;

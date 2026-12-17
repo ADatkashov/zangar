@@ -47,6 +47,14 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on appointment tables';
   END IF;
 
+  IF NOT has_table_privilege(app, 'completion_confirmation', 'SELECT,INSERT') OR
+     has_any_column_privilege(app, 'completion_confirmation', 'UPDATE') OR
+     has_table_privilege(app, 'completion_confirmation', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'review', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'review', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on completion/review tables';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

@@ -52,6 +52,20 @@ public class PartnerAppointmentController {
         return appointments.partnerAppointment(tenants.partnerOf(jwt).id(), id);
     }
 
+    @GetMapping("/api/v1/partner/appointments/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ReviewViews.ReviewView review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.partnerReview(tenants.partnerOf(jwt).id(), id);
+    }
+
+    @GetMapping("/api/v1/partner/reviews")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<ReviewViews.ReviewView> reviews(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) Boolean published) {
+        return appointments.partnerReviews(tenants.partnerOf(jwt).id(), published);
+    }
+
     @PostMapping("/api/v1/partner/appointments/{id}/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
     AppointmentViews.AppointmentView confirm(

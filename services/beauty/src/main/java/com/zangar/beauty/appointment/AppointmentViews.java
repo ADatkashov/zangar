@@ -31,6 +31,7 @@ public final class AppointmentViews {
             int version,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt,
+            OffsetDateTime completionConfirmedAt,
             String consumerCancelReason) {}
 
     public record SlotView(OffsetDateTime start, boolean available) {}
@@ -40,12 +41,14 @@ public final class AppointmentViews {
             a.service_title_ru, a.service_title_kk, a.service_title_en,
             a.partner_id, a.partner_name, a.city, a.specialist_id, sp.name AS specialist_name,
             a.price_type, a.price_from_tenge, a.currency, a.duration_minutes, a.buffer_minutes,
-            a.slot_start, a.slot_end, a.version, a.created_at, a.updated_at, a.consumer_cancel_reason
+            a.slot_start, a.slot_end, a.version, a.created_at, a.updated_at, cc.confirmed_at AS completion_confirmed_at,
+            a.consumer_cancel_reason
             """;
 
     static final String FROM = """
             FROM appointment_request a
             LEFT JOIN specialist sp ON sp.id = a.specialist_id
+            LEFT JOIN completion_confirmation cc ON cc.appointment_id = a.id
             """;
 
     public static AppointmentView map(ResultSet rs, String language, boolean includeConsumerCancelReason) throws SQLException {
@@ -70,6 +73,7 @@ public final class AppointmentViews {
                 rs.getInt("version"),
                 rs.getObject("created_at", OffsetDateTime.class),
                 rs.getObject("updated_at", OffsetDateTime.class),
+                rs.getObject("completion_confirmed_at", OffsetDateTime.class),
                 includeConsumerCancelReason ? rs.getString("consumer_cancel_reason") : null);
     }
 }
