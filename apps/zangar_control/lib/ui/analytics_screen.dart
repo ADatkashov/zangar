@@ -307,7 +307,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget _kpiRow(List<Widget> kpis) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(children: kpis),
+      child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: kpis)),
     );
   }
 
@@ -505,7 +505,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text(value, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
@@ -720,13 +720,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: Row(
+          child: IntrinsicHeight(
+            child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _kpi('kpi-ana-orders', s['anaOrders'], '${orders.length}', Icons.receipt_long_outlined, const Color(0xFF7939E4)),
               _kpi('kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, const Color(0xFF2FA46E)),
               _kpi('kpi-ana-gmv', s['anaGmv'], _money(gmv), Icons.payments_outlined, const Color(0xFF7939E4)),
               _kpi('kpi-ana-paid', s['anaPaymentsOk'], _money(paidOk), Icons.account_balance_wallet_outlined, const Color(0xFF2FA46E)),
             ],
+          ),
           ),
         ),
         Padding(
