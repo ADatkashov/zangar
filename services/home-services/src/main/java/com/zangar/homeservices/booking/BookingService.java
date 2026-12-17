@@ -886,6 +886,17 @@ public class BookingService {
         return repo.controlServices();
     }
 
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public PerformanceReport performance(UUID specialistId, UUID partnerId) {
+        if ((specialistId == null) == (partnerId == null)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_performance_scope", "Specify one specialist or partner");
+        }
+        if (specialistId != null ? !repo.specialistExists(specialistId) : !repo.partnerExists(partnerId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "performance_subject_not_found", "Specialist or partner not found");
+        }
+        return repo.performance(specialistId, partnerId, clock.instant());
+    }
+
     public DashboardSummary dashboard() { return repo.dashboard(clock.instant()); }
 
     public ControlClientPage clientPage(String q, String activity, String sort, int limit, int offset) {

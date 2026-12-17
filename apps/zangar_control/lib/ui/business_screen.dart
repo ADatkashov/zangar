@@ -5,6 +5,8 @@ import '../applications/applications_api.dart';
 import '../applications/applications_screen.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
+import '../partners/performance.dart';
+import 'performance_screen.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
@@ -74,11 +76,14 @@ class _BusinessScreenState extends State<BusinessScreen> {
     );
   }
 
+  Partner? _performanceFor;
+
   Future<void> _showFacts(Partner p) async {
     final s = Strings.of(context);
-    await showDialog<void>(
+    final rating = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        scrollable: true,
         title: Text(s['bizFacts']),
         content: SizedBox(
           width: 420,
@@ -134,10 +139,14 @@ class _BusinessScreenState extends State<BusinessScreen> {
           ),
         ),
         actions: [
+          if (widget.partners is PerformanceApi)
+            TextButton.icon(key: const Key('biz-performance'), onPressed: () => Navigator.of(context).pop(true),
+              icon: const Icon(Icons.star_outline), label: Text(s['perfTitle'])),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
         ],
       ),
     );
+    if (mounted) setState(() => _performanceFor = rating == true ? p : null);
   }
 
   Widget _factRow(String label, String value) {
@@ -158,6 +167,12 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final company = _performanceFor;
+    if (company != null) {
+      return PerformanceScreen(api: widget.partners as PerformanceApi, id: company.id, specialist: false,
+        name: company.tradeName ?? company.name, subtitle: company.city ?? company.name,
+        onBack: () => setState(() => _performanceFor = null), onProfile: () => _showFacts(company));
+    }
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

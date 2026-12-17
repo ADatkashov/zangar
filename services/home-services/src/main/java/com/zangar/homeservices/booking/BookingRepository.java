@@ -141,6 +141,59 @@ class BookingRepository {
         return jdbc.sql("UPDATE service_offer SET active = :a WHERE id = :id").param("id", id).param("a", active).update() > 0;
     }
 
+    /** Group by booking creation month, including only currently published ratings of completed bookings. */
+    PerformanceReport performance(UUID specialist, UUID partner, Instant instant) {
+        var month = java.time.YearMonth.from(instant.atZone(ZONE));
+        String scope = specialist == null ? "b.partner_id" : "b.specialist_id";
+        String sql = """
+                WITH jobs AS (
+                    SELECT date_trunc('month', b.created_at AT TIME ZONE 'Asia/Almaty')::date AS cohort,
+                           b.status = 'completed' AS completed, b.status = 'cancelled' AS cancelled,
+                           b.created_at BETWEEN :since AND :until AS recent, r.rating, r.punctual, r.quality, r.tidy
+                    FROM booking_request b
+                    LEFT JOIN review r ON r.booking_id = b.id AND r.published AND b.status = 'completed'
+                    WHERE %s = :owner
+                )
+                SELECT cohort, count(*) AS orders, count(*) FILTER (WHERE completed) AS finished,
+                       count(rating) AS reviews, round(avg(rating), 2) AS rating,
+                       count(*) FILTER (WHERE rating = 1), count(*) FILTER (WHERE rating = 2),
+                       count(*) FILTER (WHERE rating = 3), count(*) FILTER (WHERE rating = 4),
+                       count(*) FILTER (WHERE rating = 5),
+                       count(*) FILTER (WHERE recent) AS recent_orders,
+                       count(*) FILTER (WHERE recent AND completed) AS recent_completed,
+                       count(*) FILTER (WHERE recent AND cancelled) AS recent_cancelled,
+                       count(*) FILTER (WHERE punctual) AS punctual,
+                       count(*) FILTER (WHERE quality) AS quality,
+                       count(*) FILTER (WHERE tidy) AS tidy
+                FROM jobs GROUP BY GROUPING SETS ((), (cohort))
+                HAVING grouping(cohort) = 1 OR cohort BETWEEN :first AND :last
+                ORDER BY cohort NULLS FIRST
+                """.formatted(scope);
+        return jdbc.sql(sql).param("owner", specialist == null ? partner : specialist)
+                .param("since", instant.minus(java.time.Duration.ofDays(30)).atZone(ZONE).toOffsetDateTime())
+                .param("until", instant.atZone(ZONE).toOffsetDateTime())
+                .param("first", month.minusMonths(5).atDay(1)).param("last", month.atDay(1))
+                .query(rs -> {
+                    rs.next();
+                    long total = rs.getLong("orders"), completed = rs.getLong("finished"), reviews = rs.getLong("reviews");
+                    BigDecimal rating = rs.getBigDecimal("rating");
+                    long orders30 = rs.getLong("recent_orders"), completed30 = rs.getLong("recent_completed");
+                    long cancelled30 = rs.getLong("recent_cancelled"), punctual = rs.getLong("punctual");
+                    long quality = rs.getLong("quality"), tidy = rs.getLong("tidy");
+                    var stars = List.of(rs.getLong(6), rs.getLong(7), rs.getLong(8), rs.getLong(9), rs.getLong(10));
+                    var months = new java.util.ArrayList<PerformanceMonth>();
+                    for (int i = 5; i >= 0; i--) months.add(new PerformanceMonth(month.minusMonths(i).toString(), 0, 0, null));
+                    while (rs.next()) {
+                        var cohort = java.time.YearMonth.from(rs.getObject("cohort", java.time.LocalDate.class));
+                        int index = (int) java.time.temporal.ChronoUnit.MONTHS.between(month.minusMonths(5), cohort);
+                        months.set(index, new PerformanceMonth(cohort.toString(), rs.getLong("finished"),
+                                rs.getLong("reviews"), rs.getBigDecimal("rating")));
+                    }
+                    return new PerformanceReport(total, completed, reviews, rating, orders30, completed30,
+                            cancelled30, punctual, quality, tidy, stars, months);
+                });
+    }
+
     /** One statement gives the dashboard a consistent snapshot without returning customer or order identifiers. */
     DashboardSummary dashboard(Instant instant) {
         var now = instant.atZone(ZONE);

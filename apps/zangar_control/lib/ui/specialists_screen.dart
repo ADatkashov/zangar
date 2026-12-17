@@ -4,6 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../disputes/models.dart' show ControlApiException;
+import '../partners/performance.dart';
+import 'performance_screen.dart';
 import 'access_denied_screen.dart';
 import 'orders_screen.dart' show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'strings.dart';
@@ -14,7 +16,7 @@ import 'specialist_history.dart';
 /// with the existing verification, restriction and Pro-account linking actions.
 /// Not faked: the onboarding-applications queue (slot 027 — specialists are
 /// created by partners, there is no application entity/endpoint), specialist
-/// ratings and services (031-032), and
+/// services (032), and
 /// availability control (035 — Pro self-service).
 class SpecialistsScreen extends StatefulWidget {
   const SpecialistsScreen({super.key, required this.api, this.orders, this.onGoHome, this.onGoSettings});
@@ -80,20 +82,33 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
   }
 
   GlobalSpecialist? _historyFor;
+  GlobalSpecialist? _performanceFor;
 
   Future<void> _showFacts(GlobalSpecialist g) async {
-    final history = await showDialog<GlobalSpecialist>(
+    final result = await showDialog<({GlobalSpecialist person, bool rating})>(
       context: context,
       builder: (_) => _SpecialistDialog(api: widget.api, orders: widget.orders, initial: g),
     );
     if (!mounted) return;
-    setState(() => _historyFor = history);
+    setState(() {
+      _historyFor = result?.rating == false ? result?.person : null;
+      _performanceFor = result?.rating == true ? result?.person : null;
+    });
     await _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final person = _performanceFor;
+    if (person != null) {
+      return PerformanceScreen(
+        api: widget.api as PerformanceApi, id: person.id, specialist: true,
+        name: person.name, subtitle: person.partnerName,
+        onBack: () => setState(() => _performanceFor = null),
+        onProfile: () => _showFacts(person),
+      );
+    }
     final specialist = _historyFor;
     if (specialist != null && widget.orders != null) {
       return SpecialistHistory(
@@ -566,11 +581,17 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
                 value: _g.restricted,
                 onChanged: _busy ? null : _setRestricted,
               ),
+              if (widget.api is PerformanceApi)
+                TextButton.icon(
+                  key: const Key('sp-performance'),
+                  onPressed: _busy ? null : () => Navigator.pop(context, (person: _g, rating: true)),
+                  icon: const Icon(Icons.star_outline), label: Text(s['perfTitle']),
+                ),
               if (widget.orders != null) ...[
                 const Divider(height: 18),
                 TextButton.icon(
                   key: const Key('sp-open-history'),
-                  onPressed: () => Navigator.pop(context, _g),
+                  onPressed: () => Navigator.pop(context, (person: _g, rating: false)),
                   label: Text(s['spOrdersHistory']),
                   icon: const Icon(Icons.history),
                 ),

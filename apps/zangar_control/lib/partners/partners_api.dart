@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import 'performance.dart';
 
 class Partner {
   const Partner({
@@ -134,7 +135,16 @@ abstract class PartnersApi {
 }
 
 /// Control onboarding part of the Home Services contract (`/api/v1/control/partners`). Role and audience are enforced by the server.
-class HttpPartnersApi implements PartnersApi {
+class HttpPartnersApi implements PartnersApi, PerformanceApi {
+  @override
+  Future<PerformanceReport> performance({required String id, required bool specialist}) async {
+    final uri = Uri.parse('$baseUrl/api/v1/control/performance').replace(
+      queryParameters: {if (specialist) 'specialistId': id else 'partnerId': id},
+    );
+    final value = await controlJson(send, timeout, () => http.Request('GET', uri)..headers['Accept'] = 'application/json');
+    return PerformanceReport.fromJson(value as Map<String, dynamic>);
+  }
+
   HttpPartnersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
 
   final String baseUrl;
