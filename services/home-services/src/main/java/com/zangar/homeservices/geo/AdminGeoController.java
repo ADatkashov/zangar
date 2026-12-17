@@ -1,5 +1,8 @@
 package com.zangar.homeservices.geo;
 
+import com.zangar.homeservices.web.ControlAudit;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -16,11 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Control's read-only geography dictionary (slot 097): every city row with its
- * trilingual names, visibility and geo box. Editing city settings (098) and
- * coverage zones (099) have no contract and are not exposed here.
- */
+/** Control geography directory and transactional updates (097–098). */
 @RestController
 @RequestMapping("/api/v1")
 class AdminGeoController {
@@ -33,7 +32,15 @@ class AdminGeoController {
                      @NotBlank @Size(max = 120) String nameEn,
                      Boolean active, Double centerLat, Double centerLon,
                      Double south, Double west, Double north, Double east) {
+        private static boolean outside(Double value, double bound) {
+            return value != null && (!Double.isFinite(value) || Math.abs(value) > bound);
+        }
+
         void validateBox() {
+            if (outside(centerLat, 90) || outside(south, 90) || outside(north, 90)
+                    || outside(centerLon, 180) || outside(west, 180) || outside(east, 180)) {
+                throw invalidBox("Latitude or longitude outside geographic bounds");
+            }
             boolean anyBox = south != null || west != null || north != null || east != null;
             boolean allBox = south != null && west != null && north != null && east != null;
             if (anyBox && !allBox) {
@@ -79,7 +86,7 @@ class AdminGeoController {
     @PutMapping("/control/cities/{slug}")
     @PreAuthorize("hasAuthority('ROLE_control')")
     @Transactional
-    CityAdminView update(@PathVariable String slug, @Valid @RequestBody CityInput in) {
+    CityAdminView update(@AuthenticationPrincipal Jwt actor, @PathVariable String slug, @Valid @RequestBody CityInput in) {
         in.validateBox();
         int updated = jdbc.sql("""
                         UPDATE city SET name_ru = :ru, name_kk = :kk, name_en = :en, active = :a,
@@ -96,6 +103,7 @@ class AdminGeoController {
         if (updated == 0) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         }
+        ControlAudit.record(jdbc, actor, "city.update", slug);
         return jdbc.sql("""
                         SELECT slug, name_ru, name_kk, name_en, active, center_lat, center_lon,
                                south, west, north, east

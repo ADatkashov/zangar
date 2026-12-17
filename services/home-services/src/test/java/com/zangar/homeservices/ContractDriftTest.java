@@ -24,6 +24,18 @@ class ContractDriftTest extends IntegrationBase {
 
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mapping;
 
+    @Test void controlCityInputDoesNotShadowProfileCity() throws Exception {
+        var lines = Files.readAllLines(Path.of("api/openapi.yaml"));
+        for (String name : new String[]{"CityInput", "ControlCityInput"}) {
+            assertThat(lines.stream().filter(l -> l.equals("    " + name + ":")).count()).isEqualTo(1);
+        }
+        String yaml = String.join("\n", lines);
+        assertThat(yaml.substring(yaml.indexOf("operationId: controlUpdateCity")).split("responses:", 2)[0])
+                .contains("/schemas/ControlCityInput");
+        assertThat(yaml.substring(yaml.indexOf("operationId: putMyCity")).split("responses:", 2)[0])
+                .contains("/schemas/CityInput");
+    }
+
     @Test void contractMatchesImplementedOperations() throws Exception {
         Set<String> implemented = new TreeSet<>();
         for (RequestMappingInfo info : mapping.getHandlerMethods().keySet()) {

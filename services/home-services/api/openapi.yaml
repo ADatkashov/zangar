@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.85.0
+  version: 1.86.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2125,7 +2125,7 @@ paths:
       parameters: [{name: slug, in: path, required: true, schema: {type: string}}]
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: '#/components/schemas/CityInput'}}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/ControlCityInput'}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlCity'}}}}
         '404': {description: city_not_found}
@@ -3182,7 +3182,7 @@ components:
         west: {type: [number, 'null']}
         north: {type: [number, 'null']}
         east: {type: [number, 'null']}
-    CityInput:
+    ControlCityInput:
       type: object
       required: [nameRu, nameKk, nameEn]
       properties:
@@ -3190,12 +3190,12 @@ components:
         nameKk: {type: string, maxLength: 120}
         nameEn: {type: string, maxLength: 120}
         active: {type: [boolean, 'null']}
-        centerLat: {type: [number, 'null']}
-        centerLon: {type: [number, 'null']}
-        south: {type: [number, 'null']}
-        west: {type: [number, 'null']}
-        north: {type: [number, 'null']}
-        east: {type: [number, 'null']}
+        centerLat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        centerLon: {type: [number, 'null'], minimum: -180, maximum: 180}
+        south: {type: [number, 'null'], minimum: -90, maximum: 90}
+        west: {type: [number, 'null'], minimum: -180, maximum: 180}
+        north: {type: [number, 'null'], minimum: -90, maximum: 90}
+        east: {type: [number, 'null'], minimum: -180, maximum: 180}
     ControlBanner:
       type: object
       required: [id, titleRu, titleKk, titleEn, subtitleRu, subtitleKk, subtitleEn, ctaRu, ctaKk, ctaEn, actionType, hasImage, sortOrder, active]

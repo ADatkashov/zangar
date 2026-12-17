@@ -308,6 +308,16 @@ class _CitySheetState extends State<_CitySheet> {
 
   bool get _valid {
     if (_ru.text.trim().isEmpty || _kk.text.trim().isEmpty || _en.text.trim().isEmpty) return false;
+    return _validCoordinates;
+  }
+
+  bool get _validCoordinates {
+    for (final c in [_clat, _clon, _south, _north, _west, _east]) {
+      if (c.text.trim().isEmpty) continue;
+      final bound = c == _clat || c == _south || c == _north ? 90 : 180;
+      final value = _num(c);
+      if (value == null || !value.isFinite || value.abs() > bound) return false;
+    }
     final box = [_num(_south), _num(_west), _num(_north), _num(_east)];
     final anyBox = box.any((v) => v != null);
     final allBox = box.every((v) => v != null);
@@ -400,6 +410,7 @@ class _CitySheetState extends State<_CitySheet> {
               key: const Key('geo-city-box'),
               style: t.bodySmall?.copyWith(color: z.muted),
             ),
+            if (!_validCoordinates) Text(s['geoInvalidBox'], key: const Key('geo-invalid'), style: TextStyle(color: z.danger)),
             if (_error) Text(s['dirActionFailed'], key: const Key('geo-f-error'), style: TextStyle(color: z.danger)),
             const SizedBox(height: ZSpace.sm),
             FilledButton(key: const Key('geo-save'), onPressed: _valid && !_busy ? _save : null, child: Text(s['save'])),

@@ -61,6 +61,13 @@ void main() {
     expect(find.byKey(const Key('geo-city-box')), findsOneWidget);
     expect(find.textContaining('43.1200'), findsWidgets);
 
+    for (final invalid in ['NaN', 'Infinity', '91', 'abc']) {
+      await t.enterText(find.byKey(const Key('geo-f-south')), invalid);
+      await t.pump();
+      expect(find.byKey(const Key('geo-invalid')), findsOneWidget);
+      expect(t.widget<FilledButton>(find.byKey(const Key('geo-save'))).onPressed, isNull);
+    }
+    await t.enterText(find.byKey(const Key('geo-f-south')), '43,12');
     // Edit sheet (098): rename and save through the admin endpoint.
     await t.enterText(find.byKey(const Key('geo-f-name-ru')), 'Алматы (центр)');
     await t.ensureVisible(find.byKey(const Key('geo-save')));

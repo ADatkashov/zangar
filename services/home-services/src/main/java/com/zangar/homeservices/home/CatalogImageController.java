@@ -1,5 +1,6 @@
 package com.zangar.homeservices.home;
 
+import com.zangar.homeservices.web.ControlAudit;
 import com.zangar.homeservices.booking.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
@@ -107,10 +108,11 @@ class CatalogImageController {
     @PostMapping("/control/banners/{id}/image/confirm")
     @PreAuthorize("hasAuthority('ROLE_control')")
     @Transactional
-    ResponseEntity<Void> confirmBannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+    ResponseEntity<Void> confirmBannerImage(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         bannerExists(id);
         String key = confirm("catalog/banners/" + id, spec);
         jdbc.sql("UPDATE home_banner SET image_key = :k WHERE id = :id").param("k", key).param("id", id).update();
+        ControlAudit.record(jdbc, actor, "banner.image", id);
         return ResponseEntity.noContent().build();
     }
 

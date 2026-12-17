@@ -104,12 +104,20 @@ void main() {
     await t.enterText(find.byKey(const Key('mkt-f-cta-kk')), 'Ашу');
     await t.enterText(find.byKey(const Key('mkt-f-cta-en')), 'Open');
     await t.pump();
+    for (final pair in [('sort','2147483648'), ('sort','bad'), ('cities','a,')]) {
+      final field = find.byKey(Key('mkt-f-${pair.$1}'));
+      await t.enterText(field, pair.$2);
+      await t.pump();
+      expect(t.widget<FilledButton>(find.byKey(const Key('mkt-save'))).onPressed, isNull);
+      await t.enterText(field, pair.$1 == 'sort' ? '12' : 'almaty, astana');
+    }
     await t.ensureVisible(find.byKey(const Key('mkt-save')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('mkt-save')));
     await t.pumpAndSettle();
     expect(api.saved.length, 1);
     expect(api.saved.single.titleRu, 'Новая акция');
+    expect(api.saved.single.sortOrder, 12);
     expect(api.saved.single.actionType, 'catalog');
   });
 
