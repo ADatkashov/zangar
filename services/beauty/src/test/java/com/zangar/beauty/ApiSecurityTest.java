@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,7 +31,7 @@ class ApiSecurityTest extends IntegrationBase {
     }
 
     @Test void unauthenticatedIs401WithUnifiedError() throws Exception {
-        mvc.perform(get("/api/v1/whoami"))
+        mvc.perform(get("/api/v1/catalog/categories"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("unauthorized"))
                 .andExpect(jsonPath("$.correlationId").isNotEmpty())
@@ -38,26 +39,37 @@ class ApiSecurityTest extends IntegrationBase {
     }
 
     @Test void garbageBearerTokenIs401() throws Exception {
-        mvc.perform(get("/api/v1/whoami").header("Authorization", "Bearer not-a-jwt"))
+        mvc.perform(get("/api/v1/catalog/categories").header("Authorization", "Bearer not-a-jwt"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("unauthorized"));
     }
 
     @Test void authenticatedWithoutRoleIs403() throws Exception {
-        mvc.perform(get("/api/v1/admin/ping").with(jwt().jwt(j -> j.subject("u1"))))
+        mvc.perform(get("/api/v1/partner/services").with(jwt().jwt(j -> j.subject("u1"))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("forbidden"));
     }
 
-    @Test void adminRoleIs200() throws Exception {
-        mvc.perform(get("/api/v1/admin/ping")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_control"))))
+    @Test void controlRoleWithoutControlAudienceIs403() throws Exception {
+        mvc.perform(get("/api/v1/control/partners")
+                        .with(jwt().jwt(j -> j.subject("ctl-1")).authorities(new SimpleGrantedAuthority("ROLE_control"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("forbidden"));
+    }
+
+    @Test void controlRoleWithControlAudienceIs200() throws Exception {
+        mvc.perform(get("/api/v1/control/partners")
+                        .with(jwt().jwt(j -> j.subject("ctl-1").audience(List.of("zangar-api", "zangar-control-api")))
+                                .authorities(new SimpleGrantedAuthority("ROLE_control"))))
                 .andExpect(status().isOk());
     }
 
-    @Test void whoamiReturnsSubject() throws Exception {
-        mvc.perform(get("/api/v1/whoami").with(jwt().jwt(j -> j.subject("u1"))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.subject").value("u1"));
+    @Test void consumerCanReadSeededCategories() throws Exception {
+        mvc.perform(get("/api/v1/catalog/categories?lang=en")
+                        .with(jwt().jwt(j -> j.subject("consumer-1")).authorities(new SimpleGrantedAuthority("ROLE_consumer"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("barber"))
+                .andExpect(jsonPath("$[0].title").value("Barbershop"));
     }
 
     @Test void inboundCorrelationIdIsEchoedAndMalformedIsReplaced() throws Exception {

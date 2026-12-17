@@ -26,6 +26,7 @@ zangar:
     audience: ${OIDC_AUDIENCE}
     jwk-set-uri: ${OIDC_JWK_SET_URI}
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
+    api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
 management:
   endpoints:
     web:

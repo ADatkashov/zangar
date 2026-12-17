@@ -14,6 +14,11 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<ApiError> business(ApiException e) {
+        return ResponseEntity.status(e.status()).body(ApiError.of(e.code(), e.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> validation(MethodArgumentNotValidException e) {
         return ResponseEntity.badRequest().body(ApiError.of("validation_failed", "Request validation failed"));

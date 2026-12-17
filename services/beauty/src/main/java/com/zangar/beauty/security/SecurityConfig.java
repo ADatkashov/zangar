@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -30,15 +31,24 @@ import org.springframework.security.web.SecurityFilterChain;
 @org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
 @EnableMethodSecurity
 public class SecurityConfig {
+    static final String CONTROL_AUDIENCE = "zangar-control-api";
+
+    static boolean hasAudience(org.springframework.security.core.Authentication auth, String audience) {
+        return auth != null && auth.getPrincipal() instanceof Jwt jwt && jwt.getAudience() != null && jwt.getAudience().contains(audience);
+    }
 
     @Bean
-    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper) throws Exception {
+    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper,
+                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic) throws Exception {
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
-                .anyRequest().authenticated())
+            .authorizeHttpRequests(a -> {
+                a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+                if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
+                a.requestMatchers("/api/v1/control/**")
+                    .access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
+                .anyRequest().authenticated();
+            })
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter()))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))

@@ -1,0 +1,85 @@
+package com.zangar.beauty;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+/** Every API handler must declare a known platform role; the security chain alone only says "authenticated". */
+@SpringBootTest
+class EndpointAuthorizationGuardTest extends IntegrationBase {
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) { props(r); }
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    RequestMappingHandlerMapping mapping;
+
+    private static final Set<String> ROLES = Set.of("ROLE_consumer", "ROLE_business", "ROLE_pro", "ROLE_control");
+    private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
+    private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
+    private static final Pattern ROLE_TOKEN = Pattern.compile("'([A-Za-z_]+)'");
+
+    @Test
+    void everyApiOperationDeclaresAKnownRole() {
+        List<String> offenders = new ArrayList<>();
+        int checked = 0;
+        for (var entry : mapping.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = entry.getKey();
+            HandlerMethod handler = entry.getValue();
+            if (info.getPathPatternsCondition() == null) continue;
+            if (info.getPathPatternsCondition().getPatternValues().stream().noneMatch(p -> p.startsWith("/api/v1/"))) continue;
+            checked++;
+            String where = handler.getBeanType().getSimpleName() + "#" + handler.getMethod().getName() + " " + info.getPathPatternsCondition().getPatternValues();
+            PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(handler.getMethod(), PreAuthorize.class);
+            if (pre == null) {
+                offenders.add(where + " has no @PreAuthorize");
+                continue;
+            }
+            String rule = pre.value().strip();
+            Matcher single = AUTHORITY.matcher(rule);
+            Matcher any = ANY_AUTHORITY.matcher(rule);
+            boolean ok;
+            if (single.matches()) {
+                ok = ROLES.contains(single.group(1));
+            } else if (any.matches()) {
+                var tokens = ROLE_TOKEN.matcher(any.group(1)).results().map(r -> r.group(1)).toList();
+                ok = !tokens.isEmpty() && tokens.stream().allMatch(ROLES::contains);
+            } else {
+                ok = false;
+            }
+            if (!ok) offenders.add(where + " has an unexpected rule: " + rule);
+        }
+        assertThat(checked).isGreaterThanOrEqualTo(15);
+        assertThat(offenders).as("endpoints without an explicit known role").isEmpty();
+    }
+
+    @Test
+    void controlPathsRequireControlRole() {
+        List<String> offenders = new ArrayList<>();
+        for (var entry : mapping.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = entry.getKey();
+            if (info.getPathPatternsCondition() == null) continue;
+            if (info.getPathPatternsCondition().getPatternValues().stream().noneMatch(p -> p.startsWith("/api/v1/control/"))) continue;
+            PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(entry.getValue().getMethod(), PreAuthorize.class);
+            if (pre == null || !pre.value().contains("ROLE_control")) {
+                offenders.add(entry.getValue().getMethod().getName());
+            }
+        }
+        assertThat(offenders).isEmpty();
+    }
+}
