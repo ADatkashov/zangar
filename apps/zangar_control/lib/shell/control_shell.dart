@@ -716,7 +716,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, showAdminChip: true),
-                      Expanded(child: _body(s)),
+                      Expanded(child: _NestedBody(key: ValueKey(_section), child: _body(s))),
                     ],
                   ),
                 ),
@@ -783,4 +783,41 @@ class _ControlShellState extends State<ControlShell> {
       },
     );
   }
+}
+
+/// Hosts a section in its own Navigator so detail screens it pushes (order,
+/// dispute, support reply, onboarding...) open inside the content area and keep
+/// the sidebar and top bar, as in the references, instead of covering them.
+class _NestedBody extends StatefulWidget {
+  const _NestedBody({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<_NestedBody> createState() => _NestedBodyState();
+}
+
+class _NestedBodyState extends State<_NestedBody> {
+  late final ValueNotifier<Widget> _child = ValueNotifier(widget.child);
+
+  @override
+  void didUpdateWidget(_NestedBody old) {
+    super.didUpdateWidget(old);
+    _child.value = widget.child;
+  }
+
+  @override
+  void dispose() {
+    _child.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (_) => ValueListenableBuilder<Widget>(
+            valueListenable: _child,
+            builder: (_, w, _) => w,
+          ),
+        ),
+      );
 }

@@ -299,4 +299,14 @@ void main() {
     expect(b.themeMode, ThemeMode.dark);
     expect(b.locale, const Locale('kk'));
   });
+
+  testWidgets('wide layout: a pushed detail screen keeps the sidebar and top bar', (t) async {
+    await shell(t, size: const Size(1400, 900));
+    await tab(t, 'tab-disputes-support');
+    await t.tap(find.byKey(const Key('dispute-d1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('theme-toggle')), findsOneWidget); // top bar still there
+    expect(find.byKey(const Key('tab-disputes-support')), findsOneWidget); // sidebar still there
+    expect(find.byKey(const Key('dispute-actions')), findsOneWidget); // the detail is open
+  });
 }
