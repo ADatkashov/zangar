@@ -90,13 +90,20 @@ class CatalogAdminApiTest extends IntegrationBase {
     void clientDirectoryCanReachBeyondLegacyCap(@Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc) throws Exception {
         JobFlow.Job job = new JobFlow(mvc).jobAtArrived(13);
         String prefix = "page-" + job.id() + "-";
+        String dashboard = "/api/v1/control/dashboard";
+        JsonNode before = json(mvc.perform(get(dashboard).with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         jdbc.sql("""
                 INSERT INTO booking_request (id, offer_id, partner_id, consumer_subject, slot_start, street, apartment,
                                              status, idempotency_key, created_at, slot_minutes)
                 SELECT gen_random_uuid(), offer_id, partner_id, :prefix || i, slot_start, street, apartment,
-                       'cancelled', gen_random_uuid()::text, now() - i * interval '1 day', slot_minutes
+                       'cancelled', gen_random_uuid()::text, now() - i * interval '1 hour', slot_minutes
                 FROM booking_request CROSS JOIN generate_series(1, 501) AS i WHERE id = :booking
                 """).param("prefix", prefix).param("booking", job.id()).update();
+        JsonNode after = json(mvc.perform(get(dashboard).with(BookingApiTest.control())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.asOf").isNotEmpty()).andExpect(jsonPath("$.buckets[0].subject").doesNotExist()).andReturn());
+        org.assertj.core.api.Assertions.assertThat(after.get("clients").asLong() - before.get("clients").asLong()).isEqualTo(501);
+        org.assertj.core.api.Assertions.assertThat(bucketTotal(after) - bucketTotal(before)).isEqualTo(501);
+        org.assertj.core.api.Assertions.assertThat(after.get("needsAttention")).isEqualTo(before.get("needsAttention"));
         mvc.perform(get("/api/v1/control/clients/page").with(BookingApiTest.control()).param("q", prefix)
                         .param("offset", "500").param("limit", "10"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(501))
@@ -104,8 +111,14 @@ class CatalogAdminApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.items[0].subject").value(prefix + "501"));
     }
 
+    private static long bucketTotal(JsonNode dashboard) {
+        long count = 0;
+        for (JsonNode bucket : dashboard.get("buckets")) count += bucket.get("orders").asLong();
+        return count;
+    }
+
     @Test void onlyControlMayManage() throws Exception {
-        for (String url : new String[] {"/api/v1/control/categories", "/api/v1/control/services", "/api/v1/control/clients", "/api/v1/control/clients/page"}) {
+        for (String url : new String[] {"/api/v1/control/categories", "/api/v1/control/services", "/api/v1/control/clients", "/api/v1/control/clients/page", "/api/v1/control/dashboard"}) {
             mvc.perform(get(url)).andExpect(status().isUnauthorized());
             for (String role : new String[] {"consumer", "business", "pro"})
                 mvc.perform(get(url).with(BookingApiTest.as("x-" + role, role))).andExpect(status().isForbidden());

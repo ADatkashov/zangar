@@ -12,16 +12,15 @@ List<ControlOrder> ordersInPeriod(List<ControlOrder> orders, int days, DateTime 
   return [for (final o in orders) if (!o.createdAt.isBefore(start) && !o.createdAt.isAfter(now)) o];
 }
 
-DateTime _dayStart(DateTime d) => DateTime(d.year, d.month, d.day);
-
 /// Counts for the current dashboard window ([days] long, ending today shifted
 /// [agoDays] back — yesterday is days=1, agoDays=1; today is days=1, agoDays=0) and
 /// the equal-length window right before it, for the honest period-over-period delta.
 /// Windows are whole Almaty-local days: [start, end) by createdAt.
 ({int current, int previous}) periodCounts(List<ControlOrder> orders, int days, int agoDays, DateTime now) {
-  final end = _dayStart(now).subtract(Duration(days: agoDays)).add(const Duration(days: 1));
-  final start = end.subtract(Duration(days: days));
-  final prevStart = start.subtract(Duration(days: days));
+  final range = dashboardDates(now, days, agoDays);
+  final end = DateTime(range.end.year, range.end.month, range.end.day + 1);
+  final start = range.start;
+  final prevStart = DateTime(start.year, start.month, start.day - days);
   var current = 0, previous = 0;
   for (final o in orders) {
     if (!o.createdAt.isBefore(start) && o.createdAt.isBefore(end)) {
@@ -69,4 +68,56 @@ List<ControlOrder> latestOrders(List<ControlOrder> orders, int limit) {
       return byCreated != 0 ? byCreated : b.slot.compareTo(a.slot);
     });
   return sorted.take(limit).toList();
+}
+
+/// Order timestamps are parsed as Almaty wall time by HttpDisputesApi.wall.
+/// Kazakhstan has used UTC+05:00 since March 2024.
+DateTime almatyWallNow(DateTime instant) {
+  final wall = instant.toUtc().add(const Duration(hours: 5));
+  return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second);
+}
+
+({DateTime start, DateTime end}) dashboardDates(DateTime now, int days, int ago) {
+  final end = DateTime(now.year, now.month, now.day - ago);
+  return (start: DateTime(end.year, end.month, end.day - days + 1), end: end);
+}
+
+/// Hourly for one day, otherwise one bucket per calendar day including idle days.
+({List<int> buckets, List<ControlOrder> orders}) dashboardSeries(
+  List<ControlOrder> orders, int days, int ago, DateTime now,
+) {
+  final range = dashboardDates(now, days, ago);
+  final start = DateTime.utc(range.start.year, range.start.month, range.start.day);
+  final buckets = List<int>.filled(days == 1 ? 24 : days, 0);
+  final selected = <ControlOrder>[];
+  for (final order in orders) {
+    final at = order.createdAt;
+    final index = DateTime.utc(at.year, at.month, at.day).difference(start).inDays;
+    if (index < 0 || index >= days) continue;
+    buckets[days == 1 ? at.hour : index]++;
+    selected.add(order);
+  }
+  return (buckets: buckets, orders: selected);
+}
+
+typedef DashboardPeriod = ({
+  int current, int previous, List<int> buckets, Map<String, int> statuses,
+});
+
+DashboardPeriod summarizeBuckets(List<DashboardBucket> rows, int days, int ago) {
+  final buckets = List<int>.filled(days == 1 ? 24 : days, 0);
+  final statuses = <String, int>{};
+  int current = 0, previous = 0;
+  for (final row in rows) {
+    final age = row.daysAgo - ago;
+    if (age < 0 || age >= 2 * days) continue;
+    if (age >= days) {
+      previous += row.orders;
+      continue;
+    }
+    current += row.orders;
+    buckets[days == 1 ? row.hour : days - 1 - age] += row.orders;
+    statuses[row.status] = (statuses[row.status] ?? 0) + row.orders;
+  }
+  return (current: current, previous: previous, buckets: buckets, statuses: statuses);
 }

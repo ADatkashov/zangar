@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.81.0
+  version: 1.82.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1195,6 +1195,36 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
         '404': {description: service_not_found}
+  /api/v1/control/dashboard:
+    get:
+      operationId: controlDashboard
+      summary: Control - all-time counts and 60 Almaty calendar days of order creation by current status
+      description: Requires control role and zangar-control-api audience. Clients count distinct customers with orders. Needs attention counts overdue nonterminal orders. The latest two days use hourly buckets. Older days use hour zero. Missing buckets mean zero.
+      responses:
+        '200':
+          description: Aggregated PostgreSQL snapshot with no personal data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, needsAttention, clients, partners, buckets]
+                properties:
+                  asOf: {type: string, format: date-time}
+                  needsAttention: {type: integer, format: int64}
+                  clients: {type: integer, format: int64}
+                  partners: {type: integer, format: int64}
+                  buckets:
+                    type: array
+                    items:
+                      type: object
+                      required: [daysAgo, hour, status, orders]
+                      properties:
+                        daysAgo: {type: integer, minimum: 0, maximum: 59}
+                        hour: {type: integer, minimum: 0, maximum: 23}
+                        status: {$ref: '#/components/schemas/Status'}
+                        orders: {type: integer, format: int64, minimum: 1}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
   /api/v1/control/clients/page:
     get:
       operationId: controlClientPage
