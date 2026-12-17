@@ -109,7 +109,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
           child: Row(
             children: [
               Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+              Flexible(fit: FlexFit.tight, child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
             ],
           ),
         );
@@ -119,86 +119,148 @@ class _FinanceScreenState extends State<FinanceScreen> {
           'partner_clawback' => s['payKindClawback'],
           _ => kind,
         };
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        scrollable: true,
-        title: Text(s['finDetails']),
-        content: SizedBox(
-          width: 460,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  p.orderNumber.isNotEmpty ? '${p.orderNumber} · ${p.serviceTitle}' : p.serviceTitle,
-                  style: t.titleMedium,
+    Widget card(Widget child) => ZCard(child: child);
+    final summary = card(Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            ZStatusBadge(kind: _statusKind(p.status), label: paymentStatusLabel(s, p.status)),
+            const SizedBox(width: ZSpace.sm),
+            if (p.createdAt != null)
+              Expanded(
+                child: Text(
+                  formatWhen(s.lang, p.createdAt!),
+                  style: t.bodyMedium?.copyWith(color: z.muted),
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: ZSpace.xs),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ZStatusBadge(kind: _statusKind(p.status), label: paymentStatusLabel(s, p.status)),
+              ),
+          ],
+        ),
+        const SizedBox(height: ZSpace.sm),
+        Text(_money(p.amountTenge), style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: ZSpace.xs),
+        SelectableText(p.intentId, style: t.bodySmall?.copyWith(color: z.muted)),
+        const SizedBox(height: ZSpace.sm),
+        fact(s['finThCommission'], _money(p.commissionTenge)),
+        fact(s['payRefunded'], _money(p.refundedTenge)),
+        fact(s['payProvider'], p.provider),
+        Text(s['finLedgerNotice'], style: t.bodySmall?.copyWith(color: z.muted)),
+      ],
+    ));
+    final order = card(Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s['ordersThNumber'], style: t.titleMedium),
+        const SizedBox(height: ZSpace.sm),
+        if (p.orderNumber.isNotEmpty) Text(p.orderNumber, style: t.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
+        Text(p.serviceTitle, style: t.bodyLarge),
+        const SizedBox(height: ZSpace.sm),
+        fact(s['spThCompany'], p.partnerName),
+        fact(s['finThAmount'], _money(p.amountTenge)),
+      ],
+    ));
+    final history = card(FutureBuilder<OrderSettlement>(
+      key: Key('fin-settlement-${p.intentId}'),
+      future: widget.api.settlement(p.intentId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
+        final st = snapshot.data;
+        if (snapshot.hasError || st == null) {
+          return Text(s['dirFailed'], key: const Key('fin-settlement-error'), style: t.bodyMedium?.copyWith(color: z.muted));
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            fact(s['payPartnerPayable'], _money(st.partnerPayableTenge)),
+            fact(s['payPlatform'], _money(st.platformCommissionTenge)),
+            if (st.entries.isNotEmpty) ...[
+              const SizedBox(height: ZSpace.sm),
+              Text(s['payEntries'], style: t.titleSmall),
+              const SizedBox(height: ZSpace.xs),
+              for (final e in st.entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          e.createdAt == null ? kindLabel(e.kind) : '${kindLabel(e.kind)} · ${formatWhen(s.lang, e.createdAt!)}',
+                          style: t.bodyMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Flexible(fit: FlexFit.tight, child: Text(_money(e.amountTenge), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: ZSpace.sm),
-                SelectableText(p.intentId, style: t.bodySmall),
-                Text(s['finLedgerNotice'], style: t.bodySmall),
-                fact(s['finThAmount'], _money(p.amountTenge)),
-                fact(s['finThCommission'], _money(p.commissionTenge)),
-                fact(s['payRefunded'], _money(p.refundedTenge)),
-                fact(s['payProvider'], p.provider),
-                fact(s['spThCompany'], p.partnerName),
-                if (p.createdAt != null) fact(s['catThCreated'], formatWhen(s.lang, p.createdAt!)),
-                const Divider(height: 18),
-                FutureBuilder<OrderSettlement>(
-                  key: Key('fin-settlement-${p.intentId}'),
-                  future: widget.api.settlement(p.intentId),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
-                    final st = snapshot.data;
-                    if (snapshot.hasError || st == null) {
-                      return Text(s['dirFailed'], key: const Key('fin-settlement-error'), style: t.bodyMedium?.copyWith(color: z.muted));
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        fact(s['payPartnerPayable'], _money(st.partnerPayableTenge)),
-                        fact(s['payPlatform'], _money(st.platformCommissionTenge)),
-                        if (st.entries.isNotEmpty) ...[
-                          const SizedBox(height: ZSpace.sm),
-                          Text(s['payEntries'], style: t.titleSmall),
-                          const SizedBox(height: ZSpace.xs),
-                          for (final e in st.entries)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Row(
+            ],
+          ],
+        );
+      },
+    ));
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.md, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      key: const Key('fin-details-back'),
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    Expanded(child: Text(s['finDetails'], style: t.titleLarge)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(ZSpace.md),
+                      child: LayoutBuilder(
+                        builder: (context, c) {
+                          if (c.maxWidth < 720) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [summary, const SizedBox(height: ZSpace.md), order, const SizedBox(height: ZSpace.md), history],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      e.createdAt == null ? kindLabel(e.kind) : '${kindLabel(e.kind)} · ${formatWhen(s.lang, e.createdAt!)}',
-                                      style: t.bodyMedium,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  Flexible(child: Text(_money(e.amountTenge), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+                                  Expanded(child: summary),
+                                  const SizedBox(width: ZSpace.md),
+                                  Expanded(child: order),
                                 ],
                               ),
-                            ),
-                        ],
-                      ],
-                    );
-                  },
+                              const SizedBox(height: ZSpace.md),
+                              history,
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
       ),
-    );
+    ));
   }
 
   @override
