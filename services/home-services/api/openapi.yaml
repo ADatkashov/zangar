@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.84.0
+  version: 1.85.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2161,6 +2161,11 @@ paths:
     get:
       operationId: controlListPayouts
       summary: Control - per-partner simulated settlement accruals (payable minus clawbacks), largest net first (role control AND audience zangar-control-api)
+      parameters:
+        - name: partnerId
+          in: query
+          description: Restrict accruals before the 500-partner limit. Empty array when no accrual exists.
+          schema: {type: string, format: uuid}
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlPayout'}}}}}
   /api/v1/control/payments/payouts/{partnerId}/legs:

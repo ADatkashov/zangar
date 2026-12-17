@@ -66,6 +66,8 @@ void main() {
     'specialist-performance': ['tab-specialists', 'specialist-sp1', 'sp-performance'],
     'company-performance': ['tab-business', 'company-p1', 'biz-performance'],
     'company-history': ['tab-business', 'company-p1', 'biz-orders'],
+    'company-accrual': ['tab-business', 'company-p1', 'biz-accrual'],
+    'payout-details': ['tab-finance', 'fin-tab-payouts', 'payout-p1'],
     'specialist-history-all': ['tab-specialists', 'specialist-sp2', 'sp-open-history', 'history-completed-false'],
     'specialist-history': ['tab-specialists', 'specialist-sp2', 'sp-open-history'],
     'specialist-detail': ['tab-specialists', 'specialist-sp2'],
@@ -79,7 +81,7 @@ void main() {
     'categories': ['tab-catalog', 'cat-seg-categories'],
   }.entries) {
     testWidgets('capture ${entry.key}', skip: !shotsEnabled, (t) async {
-      await captureScreen(t, 'ctrl-${entry.key}-light', _shell(performance: entry.key.endsWith('performance') || entry.key == 'specialist-detail', history: entry.key == 'company-history'),
+      await captureScreen(t, 'ctrl-${entry.key}-light', _shell(performance: entry.key.endsWith('performance') || entry.key == 'specialist-detail', history: entry.key == 'company-history' || entry.key == 'company-accrual'),
           logical: entry.key.startsWith('specialist-') ? _tall : const Size(1672, 941),
           settle: (t) async {
         for (final key in entry.value) {
