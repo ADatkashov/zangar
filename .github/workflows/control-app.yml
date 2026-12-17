@@ -49,6 +49,18 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Unit and widget tests (real shared SDK, fake browser/network)
         run: flutter test --reporter expanded
+      - name: Capture Control audit states with widget fixtures
+        run: |
+          export ZANGAR_FONTS="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
+          export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
+          export ZANGAR_SHOTS="$RUNNER_TEMP/control-widget-audit"
+          flutter test --no-pub --reporter expanded test/design_shots_test.dart --name 'capture audit-'
+          test "$(find "$ZANGAR_SHOTS" -name 'ctrl-audit-*-light.png' | wc -l)" -ge 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: control-widget-audit
+          path: ${{ runner.temp }}/control-widget-audit/*.png
+          if-no-files-found: error
       - name: The app must not ship secrets, WebViews or insecure storage
         run: |
           ! grep -rnE 'client_secret|clientSecret' lib pubspec.yaml
