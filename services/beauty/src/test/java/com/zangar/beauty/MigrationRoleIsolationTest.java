@@ -28,6 +28,7 @@ class MigrationRoleIsolationTest {
         try (Connection c = as(PG.getUsername(), PG.getPassword()); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE svc_migrator LOGIN PASSWORD 'mig'");
             s.execute("CREATE ROLE svc_app LOGIN PASSWORD 'app'");
+            s.execute("ALTER DATABASE " + PG.getDatabaseName() + " OWNER TO svc_migrator");
             s.execute("REVOKE ALL ON SCHEMA public FROM PUBLIC");
             s.execute("GRANT ALL ON SCHEMA public TO svc_migrator");
             s.execute("GRANT USAGE ON SCHEMA public TO svc_app");
