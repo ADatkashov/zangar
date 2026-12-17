@@ -5,6 +5,8 @@ import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'strings.dart';
+import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Finance section (slots 061-063): the control payments list over payment intents
 /// (amounts/status/provider from the server ledger, never the consumer identity),
@@ -120,6 +122,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
+        scrollable: true,
         title: Text(s['finDetails']),
         content: SizedBox(
           width: 460,
@@ -138,6 +141,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   child: ZStatusBadge(kind: _statusKind(p.status), label: paymentStatusLabel(s, p.status)),
                 ),
                 const SizedBox(height: ZSpace.sm),
+                SelectableText(p.intentId, style: t.bodySmall),
+                Text(s['finLedgerNotice'], style: t.bodySmall),
                 fact(s['finThAmount'], _money(p.amountTenge)),
                 fact(s['finThCommission'], _money(p.commissionTenge)),
                 fact(s['payRefunded'], _money(p.refundedTenge)),
@@ -477,7 +482,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   static String _csvField(Object? v) {
     final raw = '${v ?? ''}';
-    return raw.contains(',') || raw.contains('"') || raw.contains('\n') ? '"${raw.replaceAll('"', '""')}"' : raw;
+    // Treat untrusted names as spreadsheet text, including after leading spaces.
+    final unsafe = v is String && (RegExp(r'^[=+@\-＝＋－＠]').hasMatch(raw.trimLeft()) ||
+        raw.startsWith('\t') || raw.startsWith('\r') || raw.startsWith('\n'));
+    final text = unsafe ? "'$raw" : raw;
+    return RegExp(r'[,"\r\n;]').hasMatch(text) ? '"${text.replaceAll('"', '""')}"' : text;
   }
 
   /// CSV of the current payments selection (slot 066): generated from the loaded
@@ -486,7 +495,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final header = ['intentId', 'createdAt', 'orderNumber', 'service', 'partner', 'status', 'provider', 'amountTenge', 'commissionTenge', 'refundedTenge', 'currency'];
     final csv = StringBuffer(header.join(','));
     for (final p in rows) {
-      csv.write('\n');
+      csv.write('\r\n');
       csv.write([
         p.intentId,
         p.createdAt?.toIso8601String() ?? '',
@@ -503,7 +512,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
     }
     await showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(s['finExportTitle']),
         content: SizedBox(
           width: 560,
@@ -511,7 +521,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(s['finExportNote'], style: Theme.of(context).textTheme.bodySmall),
+              Text('${s['finExportNote']} · ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: ZSpace.sm),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 320),
@@ -527,6 +537,21 @@ class _FinanceScreenState extends State<FinanceScreen> {
           ),
         ),
         actions: [
+          FilledButton.icon(
+            key: const Key('fin-export-save'),
+            icon: Icon(kIsWeb ? Icons.download_outlined : Icons.copy),
+            label: Text(kIsWeb ? s['finExport'] : MaterialLocalizations.of(context).copyButtonLabel),
+            onPressed: rows.isEmpty ? null : () async {
+              final dialog = Navigator.of(context);
+              final route = ModalRoute.of(context);
+              try {
+                await exportCsv(csv.toString());
+                if (context.mounted && route?.isCurrent == true) dialog.pop();
+              } catch (_) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirFailed'])));
+              }
+            },
+          ),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
         ],
       ),

@@ -1,3 +1,6 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:zangar_control/orders/orders_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/ui/finance_screen.dart';
@@ -21,6 +24,32 @@ Future<void> _pump(WidgetTester t, FakeOrders api) async {
 }
 
 void main() {
+  testWidgets('CSV neutralizes spreadsheet expressions and preserves field boundaries', (t) async {
+    final api = FakeOrders()..paymentItems = [
+      const ControlPayment(intentId: 'p', orderId: 'o', orderNumber: 'Z-1',
+        serviceTitle: '  =1+2', partnerName: '@partner,"name"\rnext', status: 'succeeded',
+        provider: 'mock', amountTenge: 100, commissionTenge: 10, refundedTenge: 0),
+    ];
+    await _pump(t, api);
+    await t.tap(find.byKey(const Key('fin-export')));
+    await t.pumpAndSettle();
+    final csv = t.widget<SelectableText>(find.byKey(const Key('fin-export-text'))).data!;
+    expect(csv, contains("\r\np,,Z-1,'  =1+2,\"'@partner,\"\"name\"\"\rnext\",succeeded,mock,100,10,0,KZT"));
+    String? copied;
+    if (!kIsWeb) {
+      final messenger = t.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = call.arguments['text'] as String;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    }
+    await t.tap(find.byKey(const Key('fin-export-save')));
+    if (kIsWeb) await t.pump(const Duration(seconds: 31));
+    await t.pumpAndSettle();
+    if (!kIsWeb) expect(copied, csv);
+    expect(find.byKey(const Key('fin-export-text')), findsNothing);
+  });
   testWidgets('payments list: KPI sums, refunds segment, details dialog with settlement', (t) async {
     final api = FakeOrders();
     await _pump(t, api);
