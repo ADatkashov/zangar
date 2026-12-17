@@ -34,10 +34,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PartnerController {
     private final JdbcClient jdbc;
     private final TenantAccess tenants;
+    private final CatalogController catalog;
 
-    public PartnerController(JdbcClient jdbc, TenantAccess tenants) {
+    public PartnerController(JdbcClient jdbc, TenantAccess tenants, CatalogController catalog) {
         this.jdbc = jdbc;
         this.tenants = tenants;
+        this.catalog = catalog;
     }
 
     public record PartnerView(
@@ -47,6 +49,7 @@ public class PartnerController {
             String addressText,
             BigDecimal latitude,
             BigDecimal longitude,
+            String logoUrl,
             String timezone,
             boolean active) {}
 
@@ -54,6 +57,7 @@ public class PartnerController {
             UUID id,
             UUID partnerId,
             String name,
+            String photoUrl,
             boolean active,
             boolean available,
             boolean verified,
@@ -104,7 +108,7 @@ public class PartnerController {
                         """)
                 .param("id", serviceId)
                 .param("partner", partnerId)
-                .query((rs, i) -> CatalogController.mapService(rs, "ru"))
+                .query((rs, i) -> catalog.mapService(rs, "ru"))
                 .optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
@@ -114,6 +118,7 @@ public class PartnerController {
                 rs.getObject("id", UUID.class),
                 rs.getObject("partner_id", UUID.class),
                 rs.getString("name"),
+                catalog.imageUrl(rs.getString("photo_key")),
                 rs.getBoolean("active"),
                 rs.getBoolean("available"),
                 rs.getBoolean("verified"),
@@ -126,13 +131,14 @@ public class PartnerController {
     PartnerView me(@AuthenticationPrincipal Jwt jwt) {
         TenantAccess.PartnerContext partner = tenants.partnerOf(jwt);
         return jdbc.sql("""
-                        SELECT id, name, city, address_text, latitude, longitude, timezone, active
+                        SELECT id, name, city, address_text, latitude, longitude, logo_key, timezone, active
                         FROM partner WHERE id = :id
                         """)
                 .param("id", partner.id())
                 .query((rs, i) -> new PartnerView(
                         rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("city"),
                         rs.getString("address_text"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
+                        catalog.imageUrl(rs.getString("logo_key")),
                         rs.getString("timezone"), rs.getBoolean("active")))
                 .optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No active partner account is linked"));
@@ -151,7 +157,7 @@ public class PartnerController {
                         ORDER BY o.updated_at DESC, o.title_ru, o.id
                         """)
                 .param("partner", partner.id())
-                .query((rs, i) -> CatalogController.mapService(rs, "ru"))
+                .query((rs, i) -> catalog.mapService(rs, "ru"))
                 .list();
     }
 
@@ -232,7 +238,7 @@ public class PartnerController {
     @Transactional(readOnly = true)
     List<SpecialistView> specialists(@AuthenticationPrincipal Jwt jwt) {
         TenantAccess.PartnerContext partner = tenants.partnerOf(jwt);
-        return jdbc.sql("SELECT id, partner_id, name, active, available, verified, restricted FROM specialist WHERE partner_id = :partner ORDER BY name, id")
+        return jdbc.sql("SELECT id, partner_id, name, photo_key, active, available, verified, restricted FROM specialist WHERE partner_id = :partner ORDER BY name, id")
                 .param("partner", partner.id())
                 .query((rs, i) -> mapSpecialist(rs))
                 .list();
@@ -246,7 +252,7 @@ public class PartnerController {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO specialist (id, partner_id, name) VALUES (:id, :partner, :name)")
                 .param("id", id).param("partner", partner.id()).param("name", body.name().strip()).update();
-        SpecialistView created = jdbc.sql("SELECT id, partner_id, name, active, available, verified, restricted FROM specialist WHERE id = :id AND partner_id = :partner")
+        SpecialistView created = jdbc.sql("SELECT id, partner_id, name, photo_key, active, available, verified, restricted FROM specialist WHERE id = :id AND partner_id = :partner")
                 .param("id", id).param("partner", partner.id())
                 .query((rs, i) -> mapSpecialist(rs))
                 .optional()

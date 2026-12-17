@@ -1,5 +1,6 @@
 package com.zangar.beauty.pro;
 
+import com.zangar.beauty.catalog.CatalogController;
 import com.zangar.beauty.security.TenantAccess;
 import com.zangar.beauty.web.ApiException;
 import jakarta.validation.Valid;
@@ -22,15 +23,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProController {
     private final JdbcClient jdbc;
     private final TenantAccess tenants;
+    private final CatalogController catalog;
 
-    public ProController(JdbcClient jdbc, TenantAccess tenants) {
+    public ProController(JdbcClient jdbc, TenantAccess tenants, CatalogController catalog) {
         this.jdbc = jdbc;
         this.tenants = tenants;
+        this.catalog = catalog;
     }
 
     public record MeView(
             UUID id,
             String name,
+            String photoUrl,
             UUID partnerId,
             String partnerName,
             String city,
@@ -47,7 +51,7 @@ public class ProController {
     MeView me(@AuthenticationPrincipal Jwt jwt) {
         TenantAccess.SpecialistContext specialist = tenants.specialistOf(jwt);
         return jdbc.sql("""
-                        SELECT s.id, s.name, s.partner_id, p.name AS partner_name, p.city,
+                        SELECT s.id, s.name, s.photo_key, s.partner_id, p.name AS partner_name, p.city,
                                s.active, s.available, s.verified, s.restricted
                         FROM specialist s
                         JOIN partner p ON p.id = s.partner_id
@@ -55,7 +59,7 @@ public class ProController {
                         """)
                 .param("id", specialist.id())
                 .query((rs, i) -> new MeView(
-                        rs.getObject("id", UUID.class), rs.getString("name"),
+                        rs.getObject("id", UUID.class), rs.getString("name"), catalog.imageUrl(rs.getString("photo_key")),
                         rs.getObject("partner_id", UUID.class), rs.getString("partner_name"), rs.getString("city"),
                         rs.getBoolean("active"), rs.getBoolean("available"), rs.getBoolean("verified"), rs.getBoolean("restricted")))
                 .optional()

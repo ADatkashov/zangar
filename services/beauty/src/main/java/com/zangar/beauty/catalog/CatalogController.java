@@ -1,5 +1,6 @@
 package com.zangar.beauty.catalog;
 
+import com.zangar.beauty.media.PhotoStorage;
 import com.zangar.beauty.web.ApiException;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -28,8 +29,12 @@ public class CatalogController {
             "hasAnyAuthority('ROLE_consumer','ROLE_business','ROLE_pro','ROLE_control')";
 
     private final JdbcClient jdbc;
+    private final PhotoStorage storage;
 
-    public CatalogController(JdbcClient jdbc) { this.jdbc = jdbc; }
+    public CatalogController(JdbcClient jdbc, PhotoStorage storage) {
+        this.jdbc = jdbc;
+        this.storage = storage;
+    }
 
     public record CategoryView(UUID id, String code, String title, int sortOrder) {}
 
@@ -41,6 +46,7 @@ public class CatalogController {
             String addressText,
             BigDecimal latitude,
             BigDecimal longitude,
+            String imageUrl,
             UUID categoryId,
             String categoryCode,
             String title,
@@ -76,7 +82,16 @@ public class CatalogController {
         return city;
     }
 
-    public static ServiceView mapService(ResultSet rs, String language) throws SQLException {
+    public String imageUrl(String key) {
+        if (key == null) return null;
+        try {
+            return storage.viewUrl(key).url();
+        } catch (ApiException e) {
+            return null;
+        }
+    }
+
+    public ServiceView mapService(ResultSet rs, String language) throws SQLException {
         return new ServiceView(
                 rs.getObject("id", UUID.class),
                 rs.getObject("partner_id", UUID.class),
@@ -85,6 +100,7 @@ public class CatalogController {
                 rs.getString("address_text"),
                 rs.getBigDecimal("latitude"),
                 rs.getBigDecimal("longitude"),
+                imageUrl(rs.getString("image_key")),
                 rs.getObject("category_id", UUID.class),
                 rs.getString("category_code"),
                 localized(language, rs.getString("title_ru"), rs.getString("title_kk"), rs.getString("title_en")),
@@ -101,7 +117,9 @@ public class CatalogController {
             o.id, o.partner_id, p.name AS partner_name, o.city, p.address_text, p.latitude, p.longitude,
             o.category_id, c.code AS category_code,
             o.title_ru, o.title_kk, o.title_en, o.description_ru, o.description_kk, o.description_en,
-            o.price_type, o.price_from_tenge, o.currency, o.duration_minutes, o.buffer_minutes, o.active
+            o.price_type, o.price_from_tenge, o.currency, o.duration_minutes, o.buffer_minutes, o.active,
+            (SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
+             ORDER BY g.sort_order, g.id LIMIT 1) AS image_key
             """;
 
     @GetMapping("/api/v1/catalog/categories")
