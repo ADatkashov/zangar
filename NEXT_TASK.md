@@ -1324,3 +1324,6 @@ Honest absences/kept deviations: unread dot on the bell and the "Активна"
 - `proSubAppBar` in `pro_chrome.dart`: brand row (logo + PRO) above back arrow + 22 px title (+ optional subtitle), as in refs 22/23/28/34/35. Applied to the 7 job sub-screens (problem, client, final report, decline, confirm action, reschedule, complete).
 - Evidence: `design/verification/pro/subscreen-brand-header-after.png` (REF | render pairs 35, 36, 34); analyze --fatal-infos clean, `flutter test` green (incl. 320 dp / 200% text overflow test). Not DESIGN status raise (no device frames).
 - Not done (dead control): bell in the brand row. Remaining plain AppBars: disputes, estimate editor, job map, filter, photos, reviews, support — check each ref before converting.
+
+## Pro: audit of remaining plain-AppBar screens (refs 61, 64, 77, 78)
+Compared REF | render: these references show NO brand row (plain title / back arrow), so the existing plain `AppBar` is correct and `proSubAppBar` must not be applied to disputes, reviews, support list/create. Remaining deltas are minor/contract-bound: centered titles in refs 64/77/78 (refs internally inconsistent, first variant = left-aligned kept), no avatars/reviewer names, no per-star counts, no attachment/topic fields, no human request numbers. No Pro status raised.
