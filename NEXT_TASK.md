@@ -1297,3 +1297,10 @@ Honest absences/kept deviations: unread dot on the bell and the "Активна"
 - Evidence: `design/verification/business/company-reviews-round2-after.png` (REF | render).
 - Честные отсутствия остаются: аватары/фото, фото в отзывах, «С фото», горизонтальные бары по дням вместо ref (данные реальные), поле «Город» без значения в capture-фикстуре.
 - Статус экранов не повышался (нет снимков устройства). Проверки: analyze чисто, `flutter test` Business зелёный (133), capture 58 passed. Два теста обновлены: «4 отзыва» (правильное склонение), `ensureVisible` перед сохранением в форме компании.
+
+## ZANGAR Pro: свежий аудит (2026-12-17) — навигация, round 1
+
+- По просьбе владельца («перейди на Pro и сравни с референсом») прогнан полный capture Pro (`design_shots_test.dart`, 119 кадров) и сравнены главные экраны: 10, 16, 21, 24, 29, 33, 38, 46, 53, 56, 61, 66. Большинство уже соответствует (волны 1–28); оставшиеся отличия — те же data/contract-blocked из секции волн 26–28 (фото/аватары, «Выплаты и доход» вне MVP, дропзона фото).
+- Найден и исправлен реальный дефект: подпись нижней вкладки «Расписание» обрезалась до «Расписан…» на 360–400 dp (выбранная вкладка жирнее). Теперь подпись масштабируется `FittedBox(scaleDown)`, отступ плитки 3 dp.
+- Evidence: `design/verification/pro/nav-label-round1-after.png` (REF | render: pro56 месяц, pro66 профиль).
+- Статусы без изменений (VISUAL_VERIFIED/DONE = 0, нет кадров устройства). Проверки: Pro `flutter analyze --fatal-infos` чисто, `flutter test` Pro зелёный, capture 24 passed.

@@ -188,7 +188,7 @@ class ProBottomNav extends StatelessWidget {
                               constraints: BoxConstraints(
                                 minHeight: 60 + (scale - 1).clamp(0, 1) * 16,
                               ),
-                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
                               padding: const EdgeInsets.symmetric(
                                 vertical: 6,
                                 horizontal: 2,
@@ -213,18 +213,22 @@ class ProBottomNav extends StatelessWidget {
                                     color: i == selected ? z.primary : z.ink,
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    items[i].label,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      height: 1.15,
-                                      fontWeight: i == selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: i == selected ? z.primary : z.ink,
+                                  // Scale the label down instead of clipping it: «Расписание» is
+                                  // the longest and was cut to «Расписан…» at 360-400 dp.
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      items[i].label,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        height: 1.15,
+                                        fontWeight: i == selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: i == selected ? z.primary : z.ink,
+                                      ),
                                     ),
                                   ),
                                 ],
