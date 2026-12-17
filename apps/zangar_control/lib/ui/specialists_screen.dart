@@ -85,9 +85,8 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
   GlobalSpecialist? _performanceFor;
 
   Future<void> _showFacts(GlobalSpecialist g) async {
-    final result = await showDialog<({GlobalSpecialist person, bool rating})>(
-      context: context,
-      builder: (_) => _SpecialistDialog(api: widget.api, orders: widget.orders, initial: g),
+    final result = await Navigator.of(context).push<({GlobalSpecialist person, bool rating})>(
+      MaterialPageRoute(builder: (_) => _SpecialistDialog(api: widget.api, orders: widget.orders, initial: g)),
     );
     if (!mounted) return;
     setState(() {
@@ -540,7 +539,7 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
       child: Row(
         children: [
           Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-          Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
+          Flexible(fit: FlexFit.tight, child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
         ],
       ),
     );
@@ -550,16 +549,37 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final spec = _g.specialty(s.lang);
-    return AlertDialog(
-      title: Text(s['spFacts']),
-      content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.md, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const Key('sp-back'),
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(child: Text(s['spFacts'], style: Theme.of(context).textTheme.titleLarge)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(ZSpace.md),
+                    child: ZCard(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(_g.name, style: Theme.of(context).textTheme.titleMedium),
+              Text(_g.name, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: ZSpace.sm),
               _factRow(s['spThCompany'], _g.partnerName),
               if (spec != null && spec.isNotEmpty) _factRow(s['spThSpecialty'], spec),
@@ -699,11 +719,14 @@ class _SpecialistDialogState extends State<_SpecialistDialog> {
               ],
             ],
           ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-      ],
     );
   }
 }
