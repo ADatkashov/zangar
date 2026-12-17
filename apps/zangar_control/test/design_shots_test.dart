@@ -15,6 +15,7 @@ import 'catalog_test.dart' show FakeAccountSecurity, FakeCatalog;
 import 'marketing_test.dart' show FakeBanners;
 import 'reviews_test.dart' show FakeReviews;
 import 'onboarding_test.dart' show FakePartners;
+import 'company_history_test.dart' show CompanyOrdersFixture;
 import 'performance_test.dart' show PerformanceFixture;
 import 'orders_test.dart' show FakeOrders;
 import 'support/shot.dart';
@@ -24,12 +25,12 @@ import 'ui_test.dart' show FakeApi, dispute;
 /// Visual captures of the Control shell against design/home-services/control
 /// (canvas sizes from the source PNGs). Opt-in: skipped unless ZANGAR_SHOTS,
 /// ZANGAR_FONTS and ZANGAR_DESIGN_FONTS are set (see test/support/shot.dart).
-Widget _shell({bool performance = false}) => ControlShell(
+Widget _shell({bool performance = false, bool history = false}) => ControlShell(
       api: FakeApi([dispute()]),
-      partners: performance ? PerformanceFixture() : FakePartners(),
+      partners: performance || history ? PerformanceFixture() : FakePartners(),
       support: FakeSupport(),
       catalog: FakeCatalog(),
-      orders: FakeOrders()..extra.add(FakeOrders.orderWithPoint),
+      orders: history ? CompanyOrdersFixture() : (FakeOrders()..extra.add(FakeOrders.orderWithPoint)),
       banners: FakeBanners(),
       reviews: FakeReviews()
         ..items = [
@@ -64,6 +65,7 @@ void main() {
   for (final entry in const {
     'specialist-performance': ['tab-specialists', 'specialist-sp1', 'sp-performance'],
     'company-performance': ['tab-business', 'company-p1', 'biz-performance'],
+    'company-history': ['tab-business', 'company-p1', 'biz-orders'],
     'specialist-history-all': ['tab-specialists', 'specialist-sp2', 'sp-open-history', 'history-completed-false'],
     'specialist-history': ['tab-specialists', 'specialist-sp2', 'sp-open-history'],
     'specialist-detail': ['tab-specialists', 'specialist-sp2'],
@@ -77,7 +79,7 @@ void main() {
     'categories': ['tab-catalog', 'cat-seg-categories'],
   }.entries) {
     testWidgets('capture ${entry.key}', skip: !shotsEnabled, (t) async {
-      await captureScreen(t, 'ctrl-${entry.key}-light', _shell(performance: entry.key.endsWith('performance')),
+      await captureScreen(t, 'ctrl-${entry.key}-light', _shell(performance: entry.key.endsWith('performance') || entry.key == 'specialist-detail', history: entry.key == 'company-history'),
           logical: entry.key.startsWith('specialist-') ? _tall : const Size(1672, 941),
           settle: (t) async {
         for (final key in entry.value) {

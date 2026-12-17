@@ -404,6 +404,17 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_control')")
     Schedule controlSpecialistSchedule(@PathVariable UUID id) { return service.controlSpecialistSchedule(id); }
 
+    @GetMapping("/control/order-history")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ControlOrderPage orderHistory(@RequestParam(required = false) UUID partnerId,
+                                  @RequestParam(required = false) UUID specialistId,
+                                  @RequestParam(required = false) String status,
+                                  @RequestParam(defaultValue = "") String q,
+                                  @RequestParam(defaultValue = "0") int offset,
+                                  @RequestParam(defaultValue = "8") int limit) {
+        return service.orderHistory(partnerId, specialistId, status, q, offset, limit);
+    }
+
     @GetMapping("/control/booking-requests")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlOrderView> controlOrders(@RequestParam(required = false) String status,

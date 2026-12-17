@@ -296,7 +296,29 @@ abstract interface class DashboardApi {
   Future<DashboardSummary> dashboard();
 }
 
-class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi {
+abstract interface class OrderHistoryApi {
+  Future<({List<ControlOrder> items, bool more})> history({
+    required String ownerId, required bool company, required bool completed,
+    required String query, required int offset, required int limit,
+  });
+}
+
+class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHistoryApi {
+  @override
+  Future<({List<ControlOrder> items, bool more})> history({
+    required String ownerId, required bool company, required bool completed,
+    required String query, required int offset, required int limit,
+  }) async {
+    final path = Uri(path: '/api/v1/control/order-history', queryParameters: {
+      if (company) 'partnerId': ownerId else 'specialistId': ownerId,
+      if (completed) 'status': 'completed',
+      if (query.isNotEmpty) 'q': query,
+      'offset': '$offset', 'limit': '$limit',
+    });
+    final body = await _get(path.toString()) as Map<String, dynamic>;
+    return (items: _readOrders(body['items']), more: body['more'] as bool);
+  }
+
   @override
   Future<DashboardSummary> dashboard() async {
     final data = await _get('/api/v1/control/dashboard') as Map<String, dynamic>;
@@ -346,6 +368,10 @@ class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi {
       path: '/api/v1/control/booking-requests',
       queryParameters: filters.isEmpty ? null : filters,
     ).toString());
+    return _readOrders(body);
+  }
+
+  List<ControlOrder> _readOrders(Object? body) {
     return [
       for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
         ControlOrder(

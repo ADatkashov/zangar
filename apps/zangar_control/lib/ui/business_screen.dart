@@ -7,6 +7,8 @@ import '../disputes/models.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
 import 'performance_screen.dart';
+import '../orders/orders_api.dart';
+import 'specialist_history.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
@@ -16,8 +18,9 @@ import 'strings.dart';
 /// onboarding flow. No dedicated companies-list reference exists in the package —
 /// the composition follows the shared Control table pattern (orders/clients).
 class BusinessScreen extends StatefulWidget {
-  const BusinessScreen({super.key, required this.partners, this.applications, this.onGoHome, this.onGoSettings});
+  const BusinessScreen({super.key, required this.partners, this.orders, this.applications, this.onGoHome, this.onGoSettings});
   final PartnersApi partners;
+  final ControlOrdersApi? orders;
   final ApplicationsApi? applications;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
@@ -77,10 +80,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
   }
 
   Partner? _performanceFor;
+  Partner? _historyFor;
 
   Future<void> _showFacts(Partner p) async {
     final s = Strings.of(context);
-    final rating = await showDialog<bool>(
+    final action = await showDialog<_CompanyAction>(
       context: context,
       builder: (_) => AlertDialog(
         scrollable: true,
@@ -139,14 +143,24 @@ class _BusinessScreenState extends State<BusinessScreen> {
           ),
         ),
         actions: [
+          if (widget.orders is OrderHistoryApi)
+            TextButton.icon(
+              key: const Key('biz-orders'),
+              onPressed: () => Navigator.of(context).pop(_CompanyAction.orders),
+              icon: const Icon(Icons.history), label: Text(s['spOrdersHistory']),
+            ),
           if (widget.partners is PerformanceApi)
-            TextButton.icon(key: const Key('biz-performance'), onPressed: () => Navigator.of(context).pop(true),
+            TextButton.icon(key: const Key('biz-performance'), onPressed: () => Navigator.of(context).pop(_CompanyAction.rating),
               icon: const Icon(Icons.star_outline), label: Text(s['perfTitle'])),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
         ],
       ),
     );
-    if (mounted) setState(() => _performanceFor = rating == true ? p : null);
+    if (!mounted) return;
+    setState(() {
+      _performanceFor = action == _CompanyAction.rating ? p : null;
+      _historyFor = action == _CompanyAction.orders ? p : null;
+    });
   }
 
   Widget _factRow(String label, String value) {
@@ -167,6 +181,12 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final partner = _historyFor;
+    if (partner != null && widget.orders != null) {
+      return SpecialistHistory.company(
+        company: partner, api: widget.orders!, onBack: () => setState(() => _historyFor = null),
+      );
+    }
     final company = _performanceFor;
     if (company != null) {
       return PerformanceScreen(api: widget.partners as PerformanceApi, id: company.id, specialist: false,
@@ -524,3 +544,5 @@ class _BusinessScreenState extends State<BusinessScreen> {
     );
   }
 }
+
+enum _CompanyAction { orders, rating }
