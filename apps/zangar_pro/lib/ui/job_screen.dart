@@ -2352,7 +2352,7 @@ class _ProblemScreenState extends State<_ProblemScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final job = widget.job;
     return Scaffold(
-      appBar: AppBar(title: Text(s['problemScreenTitle'])),
+      appBar: proSubAppBar(context, s['problemScreenTitle']),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -2733,19 +2733,7 @@ class _RescheduleScreenState extends State<_RescheduleScreen> {
     final z = ZangarColors.of(context);
     final job = widget.job;
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s['rescheduleTitle']),
-            Text(
-              s['rescheduleSubtitle'],
-              style: t.bodyMedium?.copyWith(color: z.muted),
-            ),
-          ],
-        ),
-      ),
+      appBar: proSubAppBar(context, s['rescheduleTitle'], subtitle: s['rescheduleSubtitle']),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -3022,7 +3010,7 @@ class _ClientScreenState extends State<_ClientScreen> {
     final job = widget.job;
     final initials = _initials(job.customerName);
     return Scaffold(
-      appBar: AppBar(title: Text(s['clientTitle'])),
+      appBar: proSubAppBar(context, s['clientTitle']),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -3753,7 +3741,7 @@ class _FinalReportScreenState extends State<_FinalReportScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(s['finalReportTitle'])),
+      appBar: proSubAppBar(context, s['finalReportTitle']),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: children,
@@ -3902,18 +3890,7 @@ class _CompleteConfirmScreenState extends State<_CompleteConfirmScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          s['completeScreenTitle'],
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontFamily: 'Manrope',
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
+      appBar: proSubAppBar(context, s['completeScreenTitle']),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -4686,7 +4663,7 @@ class _ConfirmActionScreenState extends State<_ConfirmActionScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: proSubAppBar(context, title),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: children,
@@ -4762,7 +4739,7 @@ class _DeclineScreenState extends State<_DeclineScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final job = widget.job;
     return Scaffold(
-      appBar: AppBar(title: Text(s['declineScreenTitle'])),
+      appBar: proSubAppBar(context, s['declineScreenTitle']),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
