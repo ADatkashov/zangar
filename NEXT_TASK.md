@@ -1327,3 +1327,9 @@ Honest absences/kept deviations: unread dot on the bell and the "Активна"
 
 ## Pro: audit of remaining plain-AppBar screens (refs 61, 64, 77, 78)
 Compared REF | render: these references show NO brand row (plain title / back arrow), so the existing plain `AppBar` is correct and `proSubAppBar` must not be applied to disputes, reviews, support list/create. Remaining deltas are minor/contract-bound: centered titles in refs 64/77/78 (refs internally inconsistent, first variant = left-aligned kept), no avatars/reviewer names, no per-star counts, no attachment/topic fields, no human request numbers. No Pro status raised.
+
+## Control: fresh REF | render audit (2026-12-17)
+Captured 59 screens via `test/design_shots_test.dart` and compared REF | render for dashboard (ref-060), clients (ref-130), orders (ref-164), order card (ref-016), specialists (ref-121), catalog (ref-106). Evidence: `design/verification/control/audit-2026-12-17-*.png`.
+- Match: purple sidebar + canonical logo, header, KPI cards with icon tiles, filter chips, table headers/status pills, tabs, light/dark tokens.
+- Deviations kept (contract/data, no fabricated data, no dead controls): no avatars/photos/service images; no charts, donut, map, top-cities, pagination (lists unpaged); no search bar / help / notification bell in the top bar and no Export / Add / Invite / Import buttons (no endpoints); sidebar has no expandable sub-menus or counters (no routes/counts); order card is tabbed, no client/address/service side cards, no PDF/«Actions»; dashboard reference is a delivery mock (food), ours shows home-services data; ref-130 white sidebar vs ref-060 purple: purple (first variant) kept.
+- No code changes, no status raised (no device frames). Next: pick individual refs from `docs/control/CONTROL_AUDIT.csv` flagged «Нет снимка» only where the API already provides the data.
