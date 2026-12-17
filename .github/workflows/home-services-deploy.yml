@@ -61,7 +61,7 @@ jobs:
       - name: Sync the non-secret OIDC client allowlist (Terraform ignores env_vars after creation; keep equal to environments/dev/main.tf)
         run: |
           export SID="$RENDER_SERVICE_ID"
-          want="zangar-client,zangar-business,zangar-pro,zangar-control"
+          want="zangar-client,zangar-business,zangar-pro,zangar-control,zangar-control-web"
           have=$(python3 platform/identity/scripts/render_env.py get OIDC_ALLOWED_CLIENTS)
           echo "OIDC_ALLOWED_CLIENTS before: ${have:-<unset>}"
           if [ "$have" != "$want" ]; then printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put OIDC_ALLOWED_CLIENTS; echo "OIDC_ALLOWED_CLIENTS now: $want"; fi
