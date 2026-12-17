@@ -1,6 +1,12 @@
 # Next task
 
-## ZANGAR Beauty reviews + completion merged (2026-12-17, PR #555)
+## ZANGAR Beauty notifications merged (2026-12-17, PR #557)
+
+- Merged squash **#557 `1258bc5`** (head `02b8f95`, required CI green on that head: Beauty run `50087236006` pass 2m51s, Architecture Gate run `50087236277` pass, Secret Scan run `50087235800` pass; CodeRabbit skipped). This supersedes the V5 next-action line in the reviews section below.
+- Implemented: Flyway V5 `user_notification_state`, derived Consumer/Business/Pro feeds from real `appointment_event` rows written by other actors, server-side tenant/specialist scoping, Pro feed excludes pre-assignment confirmations (confirm-to-assigned is delivered), consumer cancel detail never exposed to Business/Pro feeds, monotonic mark-read and unread counts, OpenAPI 0.5.0 (57 ops), runtime grants/check.
+- Evidence actually run: full `./gradlew --no-daemon test bootJar` BUILD SUCCESSFUL (50 tests, 0 failures after rebase); PostgreSQL 16 V1–V5 + runtime grants/check as migrator/app roles passed; Docker image build passed.
+- NOT done / not claimed: no DEV Beauty database/provisioning, image publication, migration, deployment, Terraform/Render/Neon change or device verification. Business onboarding, photos/storage, disputes/support threads, push, payments and all Beauty UI are still not implemented.
+- **Next action (single step):** implement Beauty V6 catalog media storage: S3-compatible presigned reserve→PUT→confirm for service galleries, specialist photos and partner logos (private bucket, short-lived view URLs, honest 503 when storage is not configured), gallery ordering/soft-hide and specialist/partner photo fields, with fake-storage unit tests, cross-tenant tests, OpenAPI/ContractDrift and runtime grants in the same PR; deploy nothing.
 
 - Merged squash **#555 `94884ec`** (head `74fda4f`, required CI green on that head: Beauty run `50084216153` pass 2m58s, Architecture Gate run `50084217172` registry/impact/foundation-gate pass, Secret Scan run `50084216129` pass; CodeRabbit skipped). This supersedes the V4 next-action line in the appointments section below.
 - Implemented: Flyway V4 (`completion_confirmation` insert-only, one moderated `review` per completed appointment with rating/criteria/comment and server-managed `published_at`), idempotent Consumer completion confirmation, Consumer/Partner/Pro review reads with no consumer identity in Partner/Pro views, Control review queue/publication and Control appointment registry (no consumer subject/cancel reason), `completionConfirmedAt` on appointment views, OpenAPI 0.4.0 (51 ops), runtime grants/check.
