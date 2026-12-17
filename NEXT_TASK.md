@@ -1313,3 +1313,8 @@ Honest absences/kept deviations: unread dot on the bell and the "Активна"
 - Найден и исправлен реальный дефект: подпись нижней вкладки «Расписание» обрезалась до «Расписан…» на 360–400 dp (выбранная вкладка жирнее). Теперь подпись масштабируется `FittedBox(scaleDown)`, отступ плитки 3 dp.
 - Evidence: `design/verification/pro/nav-label-round1-after.png` (REF | render: pro56 месяц, pro66 профиль).
 - Статусы без изменений (VISUAL_VERIFIED/DONE = 0, нет кадров устройства). Проверки: Pro `flutter analyze --fatal-infos` чисто, `flutter test` Pro зелёный, capture 24 passed.
+
+## Pro: sub-screen brand header (proSubAppBar)
+- `proSubAppBar` in `pro_chrome.dart`: brand row (logo + PRO) above back arrow + 22 px title (+ optional subtitle), as in refs 22/23/28/34/35. Applied to the 7 job sub-screens (problem, client, final report, decline, confirm action, reschedule, complete).
+- Evidence: `design/verification/pro/subscreen-brand-header-after.png` (REF | render pairs 35, 36, 34); analyze --fatal-infos clean, `flutter test` green (incl. 320 dp / 200% text overflow test). Not DESIGN status raise (no device frames).
+- Not done (dead control): bell in the brand row. Remaining plain AppBars: disputes, estimate editor, job map, filter, photos, reviews, support — check each ref before converting.
