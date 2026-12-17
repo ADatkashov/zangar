@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Beauty API
-  version: 0.3.0
+  version: 0.4.0
   description: Independent Beauty catalog and tenant foundation.
 servers:
   - url: /
@@ -336,6 +336,85 @@ paths:
       responses:
         "204":
           description: Time off deleted
+  /api/v1/consumer/appointments/{id}/confirm-completion:
+    post:
+      operationId: beautyConsumerAppointmentConfirmCompletion
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Completion confirmed
+  /api/v1/consumer/appointments/{id}/review:
+    get:
+      operationId: beautyConsumerAppointmentReview
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Own review
+    post:
+      operationId: beautyConsumerAppointmentReviewCreate
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Created unpublished review
+  /api/v1/partner/appointments/{id}/review:
+    get:
+      operationId: beautyPartnerAppointmentReview
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Salon review
+  /api/v1/partner/reviews:
+    get:
+      operationId: beautyPartnerReviews
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Salon reviews
+  /api/v1/pro/reviews:
+    get:
+      operationId: beautyProReviews
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Own specialist reviews
+  /api/v1/control/appointments:
+    get:
+      operationId: beautyControlAppointments
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Appointment registry
+  /api/v1/control/appointments/{id}:
+    get:
+      operationId: beautyControlAppointment
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Appointment registry detail
+  /api/v1/control/reviews:
+    get:
+      operationId: beautyControlReviews
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Review moderation queue
+  /api/v1/control/reviews/{id}/publication:
+    put:
+      operationId: beautyControlReviewPublication
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Review publication updated
 components:
   securitySchemes:
     bearerAuth:

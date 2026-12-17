@@ -41,6 +41,8 @@ class CatalogApiTest extends IntegrationBase {
 
     @BeforeEach
     void cleanup() {
+        jdbc.sql("DELETE FROM review").update();
+        jdbc.sql("DELETE FROM completion_confirmation").update();
         jdbc.sql("DELETE FROM appointment_event").update();
         jdbc.sql("DELETE FROM appointment_request").update();
         jdbc.sql("DELETE FROM specialist_time_off").update();

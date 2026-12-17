@@ -33,6 +33,12 @@ public class ProAppointmentController {
         return appointments.proAppointment(tenants.specialistOf(jwt).id(), id);
     }
 
+    @GetMapping("/api/v1/pro/reviews")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    List<ReviewViews.ReviewView> reviews(@AuthenticationPrincipal Jwt jwt) {
+        return appointments.proReviews(tenants.specialistOf(jwt).id());
+    }
+
     @PostMapping("/api/v1/pro/appointments/{id}/accept")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     AppointmentViews.AppointmentView accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
