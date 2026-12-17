@@ -1,7 +1,8 @@
 FROM eclipse-temurin:21-jdk-jammy AS builder
-RUN apt-get update && apt-get install -y --no-install-recommends git curl unzip xz-utils zip libglu1-mesa ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN sed -i 's|http://|https://|g' /etc/apt/sources.list && apt-get update && apt-get install -y --no-install-recommends git curl unzip xz-utils zip libglu1-mesa ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV CI=true FLUTTER_SUPPRESS_ANALYTICS=true GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2"
 RUN git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter
+ENV TAR_OPTIONS=--no-same-owner
 ENV PATH="/opt/flutter/bin:$PATH"
 RUN flutter config --no-analytics && flutter precache --web
 WORKDIR /src
