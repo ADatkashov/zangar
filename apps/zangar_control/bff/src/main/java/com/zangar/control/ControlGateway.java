@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
+@org.springframework.context.annotation.Profile("!setup")
 @RestController
 class ControlGateway {
     private final String backend;
