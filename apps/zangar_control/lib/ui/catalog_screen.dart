@@ -730,19 +730,26 @@ class _CategorySheetState extends State<_CategorySheet> {
   late final _ru = TextEditingController(text: widget.category?.titleRu);
   late final _kk = TextEditingController(text: widget.category?.titleKk);
   late final _en = TextEditingController(text: widget.category?.titleEn);
+  late final _sort = TextEditingController(text: '${widget.category?.sortOrder ?? 100}');
   late bool _active = widget.category?.active ?? true;
   bool _busy = false;
   bool _error = false;
 
   @override
   void dispose() {
+    _sort.dispose();
     _ru.dispose();
     _kk.dispose();
     _en.dispose();
     super.dispose();
   }
 
-  bool get _valid => _ru.text.trim().isNotEmpty && _kk.text.trim().isNotEmpty && _en.text.trim().isNotEmpty;
+  int? get _order {
+    final value = int.tryParse(_sort.text.trim(), radix: 10);
+    return value != null && value >= 0 && value <= 10000 ? value : null;
+  }
+
+  bool get _valid => _order != null && [_ru, _kk, _en].every((c) => c.text.trim().isNotEmpty && c.text.length <= 60);
 
   Future<void> _save() async {
     setState(() {
@@ -755,7 +762,7 @@ class _CategorySheetState extends State<_CategorySheet> {
         titleRu: _ru.text,
         titleKk: _kk.text,
         titleEn: _en.text,
-        sortOrder: widget.category?.sortOrder ?? 100,
+        sortOrder: _order!,
         active: _active,
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -784,6 +791,9 @@ class _CategorySheetState extends State<_CategorySheet> {
             TextField(key: const Key('cat-ru'), controller: _ru, maxLength: 60, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s['categoryRu'])),
             TextField(key: const Key('cat-kk'), controller: _kk, maxLength: 60, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s['categoryKk'])),
             TextField(key: const Key('cat-en'), controller: _en, maxLength: 60, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s['categoryEn'])),
+            TextField(key: const Key('cat-sort'), controller: _sort, keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s['mktSort'], errorText: _order == null ? "${s['wholeNumber']} (0–10000)" : null)),
             SwitchListTile(key: const Key('cat-active'), contentPadding: EdgeInsets.zero, title: Text(s['categoryShown']), value: _active, onChanged: (v) => setState(() => _active = v)),
             if (_error) Text(s['dirActionFailed'], key: const Key('cat-error'), style: TextStyle(color: ZangarColors.of(context).danger)),
             const SizedBox(height: ZSpace.sm),

@@ -436,14 +436,28 @@ class _BannerSheetState extends State<_BannerSheet> {
     super.dispose();
   }
 
+  int? get _order {
+    final value = int.tryParse(_sort.text.trim(), radix: 10);
+    return value != null && value >= -2147483648 && value <= 2147483647 ? value : null;
+  }
+
+  bool get _validCities => _cities.text.trim().isEmpty ||
+      _cities.text.split(',').every((v) => RegExp(r'^[a-z][a-z-]{1,39}$').hasMatch(v.trim()));
+
+  bool get _validTarget => _actionType == 'catalog' ||
+      RegExp(r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$').hasMatch(_target.text.trim());
+
   bool get _valid =>
+      _order != null && _validCities && _validTarget &&
+      [_titleRu, _titleKk, _titleEn].every((c) => c.text.length <= 120) &&
+      [_ctaRu, _ctaKk, _ctaEn].every((c) => c.text.length <= 40) &&
+      [_subRu, _subKk, _subEn].every((c) => c.text.length <= 240) &&
       _titleRu.text.trim().isNotEmpty &&
       _titleKk.text.trim().isNotEmpty &&
       _titleEn.text.trim().isNotEmpty &&
       _ctaRu.text.trim().isNotEmpty &&
       _ctaKk.text.trim().isNotEmpty &&
-      _ctaEn.text.trim().isNotEmpty &&
-      (_actionType == 'catalog' || _target.text.trim().isNotEmpty);
+      _ctaEn.text.trim().isNotEmpty;
 
   static String? _mimeFor(XFile f) {
     final declared = f.mimeType;
@@ -505,7 +519,7 @@ class _BannerSheetState extends State<_BannerSheet> {
         actionType: _actionType,
         actionTarget: _actionType == 'catalog' ? null : _target.text.trim(),
         hasImage: widget.banner?.hasImage ?? false,
-        sortOrder: int.tryParse(_sort.text.trim()) ?? 100,
+        sortOrder: _order!,
         active: _active,
         cities: _cities.text.trim(),
       ));
@@ -522,14 +536,18 @@ class _BannerSheetState extends State<_BannerSheet> {
   }
 
   Widget _field(String key, TextEditingController c, String label) {
+    final s = Strings.of(context);
+    final error = c == _sort && _order == null ? s['wholeNumber']
+        : c == _cities && !_validCities ? s['cityCodes']
+        : c == _target && !_validTarget ? s['mktActionTarget'] : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: ZSpace.sm),
       child: TextField(
         key: Key(key),
         controller: c,
-        maxLength: 240,
+        maxLength: key.startsWith('mkt-f-cta-') ? 40 : key.startsWith('mkt-f-title-') ? 120 : c == _cities ? null : 240,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: label, isDense: true),
+        decoration: InputDecoration(labelText: label, isDense: true, errorText: error, errorMaxLines: 3),
       ),
     );
   }
@@ -547,9 +565,9 @@ class _BannerSheetState extends State<_BannerSheet> {
           children: [
             Text(widget.banner == null ? s['mktCreate'] : s['mktEdit'], style: t.titleLarge),
             const SizedBox(height: ZSpace.sm),
-            _field('mkt-f-title-ru', _titleRu, '${s['categoryRu']} · ${s['catThService']}'),
-            _field('mkt-f-title-kk', _titleKk, '${s['categoryKk']} · ${s['catThService']}'),
-            _field('mkt-f-title-en', _titleEn, '${s['categoryEn']} · ${s['catThService']}'),
+            _field('mkt-f-title-ru', _titleRu, '${s['categoryRu']} · ${s['bannerTitle']}'),
+            _field('mkt-f-title-kk', _titleKk, '${s['categoryKk']} · ${s['bannerTitle']}'),
+            _field('mkt-f-title-en', _titleEn, '${s['categoryEn']} · ${s['bannerTitle']}'),
             _field('mkt-f-sub-ru', _subRu, '${s['mktSubtitleF']} · ${s['categoryRu']}'),
             _field('mkt-f-sub-kk', _subKk, '${s['mktSubtitleF']} · ${s['categoryKk']}'),
             _field('mkt-f-sub-en', _subEn, '${s['mktSubtitleF']} · ${s['categoryEn']}'),
@@ -564,7 +582,11 @@ class _BannerSheetState extends State<_BannerSheet> {
                 for (final type in ['catalog', 'category', 'service'])
                   ChoiceChip(
                     key: Key('mkt-action-$type'),
-                    label: Text(type),
+                    label: Text(s[switch (type) {
+                      'category' => 'mktActionCategory',
+                      'service' => 'mktActionService',
+                      _ => 'mktActionCatalog',
+                    }]),
                     selected: _actionType == type,
                     onSelected: (_) => setState(() => _actionType = type),
                   ),

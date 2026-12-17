@@ -1,5 +1,8 @@
 package com.zangar.homeservices.home;
 
+import com.zangar.homeservices.web.ControlAudit;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -99,7 +102,7 @@ class BannerController {
     @PreAuthorize("hasAuthority('ROLE_control')")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    BannerView create(@Valid @RequestBody BannerInput in) {
+    BannerView create(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody BannerInput in) {
         in.validateAction();
         UUID id = UUID.randomUUID();
         jdbc.sql("""
@@ -116,13 +119,14 @@ class BannerController {
                 .param("sort", in.sortOrder()).param("active", in.active())
                 .param("cities", in.cities() == null || in.cities().isEmpty() ? null : String.join(",", in.cities()))
                 .update();
+        ControlAudit.record(jdbc, actor, "banner.create", id);
         return one(id);
     }
 
     @PutMapping("/control/banners/{id}")
     @PreAuthorize("hasAuthority('ROLE_control')")
     @Transactional
-    BannerView update(@PathVariable UUID id, @Valid @RequestBody BannerInput in) {
+    BannerView update(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody BannerInput in) {
         in.validateAction();
         int updated = jdbc.sql("""
                         UPDATE home_banner SET title_ru = :tru, title_kk = :tkk, title_en = :ten,
@@ -143,6 +147,7 @@ class BannerController {
         if (updated == 0) {
             throw new ApiException(HttpStatus.NOT_FOUND, "banner_not_found", "Banner not found");
         }
+        ControlAudit.record(jdbc, actor, "banner.update", id);
         return one(id);
     }
 

@@ -177,6 +177,12 @@ void main() {
     await t.enterText(find.byKey(const Key('cat-kk')), 'Терезе');
     await t.enterText(find.byKey(const Key('cat-en')), 'Windows');
     await t.pump();
+    await t.enterText(find.byKey(const Key('cat-sort')), '10001');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('cat-save'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('cat-sort')), '23');
+    await t.ensureVisible(find.byKey(const Key('cat-save')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('cat-save')));
     await t.pumpAndSettle();
     expect(cat.calls.last, 'save:new:Окна:true');

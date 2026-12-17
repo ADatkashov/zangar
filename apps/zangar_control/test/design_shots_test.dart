@@ -82,6 +82,16 @@ void main() {
     'reviews': ['tab-reviews'],
     'reviews-pending': ['tab-reviews', 'reviews-filter-pending'],
     'admins': ['tab-admins'],
+    'audit-problems': ['tab-orders', 'seg-problems'],
+    'audit-events': ['tab-orders', 'order-o1', 'tab-statuses'],
+    'audit-assignee': ['tab-orders', 'order-o1', 'tab-specialist'],
+    'audit-photos': ['tab-orders', 'order-o1', 'tab-photos'],
+    'audit-add-category': ['tab-catalog', 'cat-seg-categories', 'category-add'],
+    'audit-edit-category': ['tab-catalog', 'cat-seg-categories', 'category-c1'],
+    'audit-service': ['tab-catalog', 'service-s1'],
+    'audit-featured': ['tab-catalog', 'service-featured-s1'],
+    'audit-banner': ['tab-marketing', 'mkt-create'],
+    'audit-city': ['tab-geography', 'geo-city-almaty'],
     'categories': ['tab-catalog', 'cat-seg-categories'],
   }.entries) {
     testWidgets('capture ${entry.key}', skip: !shotsEnabled, (t) async {
@@ -128,6 +138,19 @@ void main() {
   testWidgets('capture catalog', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-catalog-light', _shell(), settle: _go('tab-catalog'));
   });
+
+  for (final key in ['set-city-almaty', 'set-system-card']) {
+    testWidgets('capture audit-$key', skip: !shotsEnabled, (t) async {
+      await captureScreen(t, 'ctrl-audit-$key-light', _shell(), logical: _tall, settle: (t) async {
+        await _go('tab-settings')(t);
+        final target = find.byKey(Key(key));
+        await t.scrollUntilVisible(target, 120,
+            scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+        await Scrollable.ensureVisible(t.element(target), alignment: 0.35);
+        await t.pumpAndSettle();
+      });
+    });
+  }
 
   testWidgets('capture settings', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-settings-light', _shell(), logical: const Size(1671, 941), settle: (WidgetTester t) async {
