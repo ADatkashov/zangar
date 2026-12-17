@@ -52,6 +52,6 @@ class ContractDriftTest extends IntegrationBase {
         }
 
         assertThat(declared).as("contract vs implementation").isEqualTo(implemented);
-        assertThat(implemented).hasSize(51);
+        assertThat(implemented).hasSize(57);
     }
 }
