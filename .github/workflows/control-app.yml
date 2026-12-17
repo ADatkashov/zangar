@@ -76,7 +76,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test --platform chrome test/web_session_test.dart
+      - run: flutter test --platform chrome test/web_session_test.dart test/finance_test.dart
       - run: flutter build web --release --no-web-resources-cdn --dart-define=ZANGAR_ENV=DEV
       - run: ../../services/home-services/gradlew --no-daemon -p bff test bootJar
       - uses: actions/upload-artifact@v4
