@@ -45,6 +45,7 @@ class ReviewApiTest extends IntegrationBase {
 
     @BeforeEach
     void cleanup() {
+        jdbc.sql("DELETE FROM user_notification_state").update();
         jdbc.sql("DELETE FROM review").update();
         jdbc.sql("DELETE FROM completion_confirmation").update();
         jdbc.sql("DELETE FROM appointment_event").update();
