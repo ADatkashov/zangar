@@ -1,6 +1,7 @@
 package com.zangar.control;
 
 import java.net.URI;
+import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -29,6 +30,7 @@ public class ControlWeb {
         return value;
     }
 
+    @Profile("!setup")
     @Bean ClientRegistrationRepository registrations(@Value("${control.issuer}") String issuer,
             @Value("${control.origin}") String origin, @Value("${control.secret}") String secret) {
         if (secret.isBlank()) throw new IllegalArgumentException("Missing confidential client configuration");
@@ -44,10 +46,12 @@ public class ControlWeb {
                 .build());
     }
 
+    @Profile("!setup")
     @Bean OAuth2AuthorizedClientRepository clients() {
         return new HttpSessionOAuth2AuthorizedClientRepository();
     }
 
+    @Profile("!setup")
     @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients) throws Exception {
         return http.authorizeHttpRequests(a -> a
                 .requestMatchers("/api/**", "/control/session").authenticated()

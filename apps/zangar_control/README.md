@@ -50,3 +50,11 @@ and rendered [RU desktop](../../docs/control/captures/001-web-ru.png),
 Compared with ref-034, the shared brand mark, drawing, type weight and card
 height differ. Identity owns password, recovery and MFA. Authenticated DEV
 testing still requires the registered client, approved origin and credentials.
+
+## Render DEV
+
+Build from the repository root with `apps/zangar_control/Dockerfile`. Use the free Frankfurt web plan, health check `/`, and manual deploys from reviewed commits. The runtime reads Render's PORT and RENDER_EXTERNAL_URL. Set ZANGAR_ISSUER and ZANGAR_HOME_SERVICES_URL to the DEV endpoints. The container serves only the public sign-in shell in the absence of CONTROL_WEB_OIDC_SECRET. Login returns 503 and private requests return 401. No credentials are bundled.
+
+Provision the confidential client as above before adding CONTROL_WEB_OIDC_SECRET through the Render secret settings. Do not enable public registration. Verify the exact HTTPS callback origin and both audiences before testing. Roll back to setup mode by removing only that secret and redeploying.
+
+Owner-approved exception for a single directly created free service. Import the existing Render service ID into the DEV Terraform state before any Terraform management. Do not create a duplicate service or apply a plan with replacements.
