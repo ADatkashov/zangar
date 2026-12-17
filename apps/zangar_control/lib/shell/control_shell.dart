@@ -31,6 +31,21 @@ import 'profile_screen.dart';
 /// Canonical Control sections, in the reference sidebar order
 /// (docs/control/CONTROL_IMPLEMENTATION_MATRIX.md §2). Sections without a backend
 /// contract yet render an honest blocked state instead of fake data.
+/// Sections whose screen draws its own page heading.
+const _ownHeading = {
+  _Section.clients,
+  _Section.business,
+  _Section.specialists,
+  _Section.catalog,
+  _Section.finance,
+  _Section.disputesSupport,
+  _Section.reviews,
+  _Section.marketing,
+  _Section.analytics,
+  _Section.geography,
+  _Section.settings,
+};
+
 enum _Section {
   overview,
   clients,
@@ -619,8 +634,16 @@ class _ControlShellState extends State<ControlShell> {
               _label(s, _section),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              // Screens that draw their own page heading get the section as
+              // a quiet breadcrumb (as in the references) instead of a second
+              // big title.
+              style: _ownHeading.contains(_section)
+                  ? Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: ZangarColors.of(context).muted,
+                      )
+                  : Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           IconButton(
