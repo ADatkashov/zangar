@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Beauty API
-  version: 0.5.0
+  version: 0.6.0
   description: Independent Beauty catalog and tenant foundation.
 servers:
   - url: /
@@ -463,6 +463,69 @@ paths:
       responses:
         "204":
           description: Notifications marked read
+  /api/v1/partner/services/{id}/gallery:
+    get:
+      operationId: beautyPartnerServiceGallery
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Own service gallery
+    post:
+      operationId: beautyPartnerServiceGalleryUpload
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Presigned upload target
+  /api/v1/partner/services/{id}/gallery/confirm:
+    post:
+      operationId: beautyPartnerServiceGalleryConfirm
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Gallery image confirmed
+  /api/v1/partner/services/{id}/gallery/{imageId}:
+    delete:
+      operationId: beautyPartnerServiceGalleryRemove
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Gallery image hidden
+  /api/v1/partner/specialists/{id}/photo:
+    post:
+      operationId: beautyPartnerSpecialistPhotoUpload
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Presigned upload target
+  /api/v1/partner/specialists/{id}/photo/confirm:
+    post:
+      operationId: beautyPartnerSpecialistPhotoConfirm
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Specialist photo confirmed
+  /api/v1/partner/logo:
+    post:
+      operationId: beautyPartnerLogoUpload
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Presigned upload target
+  /api/v1/partner/logo/confirm:
+    post:
+      operationId: beautyPartnerLogoConfirm
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Partner logo confirmed
 components:
   securitySchemes:
     bearerAuth:

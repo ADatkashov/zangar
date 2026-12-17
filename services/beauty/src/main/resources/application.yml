@@ -27,6 +27,16 @@ zangar:
     jwk-set-uri: ${OIDC_JWK_SET_URI}
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
     api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  photos:
+    provider: ${ZANGAR_PHOTOS_PROVIDER:none}
+    s3:
+      endpoint: ${ZANGAR_PHOTOS_S3_ENDPOINT:}
+      region: ${ZANGAR_PHOTOS_S3_REGION:}
+      bucket: ${ZANGAR_PHOTOS_S3_BUCKET:}
+      access-key: ${ZANGAR_PHOTOS_S3_ACCESS_KEY:}
+      secret-key: ${ZANGAR_PHOTOS_S3_SECRET_KEY:}
+      path-style: ${ZANGAR_PHOTOS_S3_PATH_STYLE:true}
+      upload-ttl: ${ZANGAR_PHOTOS_S3_UPLOAD_TTL:PT5M}
 management:
   endpoints:
     web:

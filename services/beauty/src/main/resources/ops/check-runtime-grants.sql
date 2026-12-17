@@ -60,6 +60,11 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_notification_state';
   END IF;
 
+  IF NOT has_table_privilege(app, 'service_offer_image', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'service_offer_image', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on service_offer_image';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

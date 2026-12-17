@@ -1,5 +1,6 @@
 package com.zangar.beauty.control;
 
+import com.zangar.beauty.catalog.CatalogController;
 import com.zangar.beauty.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -25,8 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ControlPartnerController {
     private final JdbcClient jdbc;
+    private final CatalogController catalog;
 
-    public ControlPartnerController(JdbcClient jdbc) { this.jdbc = jdbc; }
+    public ControlPartnerController(JdbcClient jdbc, CatalogController catalog) {
+        this.jdbc = jdbc;
+        this.catalog = catalog;
+    }
 
     public record PartnerView(
             UUID id,
@@ -35,6 +40,7 @@ public class ControlPartnerController {
             String addressText,
             BigDecimal latitude,
             BigDecimal longitude,
+            String logoUrl,
             String timezone,
             boolean active) {}
 
@@ -49,13 +55,14 @@ public class ControlPartnerController {
 
     private PartnerView view(UUID id) {
         return jdbc.sql("""
-                        SELECT id, name, city, address_text, latitude, longitude, timezone, active
+                        SELECT id, name, city, address_text, latitude, longitude, logo_key, timezone, active
                         FROM partner WHERE id = :id
                         """)
                 .param("id", id)
                 .query((rs, i) -> new PartnerView(
                         rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("city"),
                         rs.getString("address_text"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
+                        catalog.imageUrl(rs.getString("logo_key")),
                         rs.getString("timezone"), rs.getBoolean("active")))
                 .optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found"));
