@@ -219,7 +219,7 @@ class PushApiTest extends IntegrationBase {
         assertThat(jdbc.sql("SELECT status FROM notification_outbox").query(String.class).single()).isEqualTo("accepted");
 
         provider.next = com.zangar.beauty.notifications.PushProvider.Result.INVALID;
-        jdbc.sql("UPDATE notification_outbox SET status='queued'").update();
+        jdbc.sql("UPDATE notification_outbox SET status='queued', attempts=0, due_at=now()").update();
         while (worker.deliverOne()) { }
         assertThat(jdbc.sql("SELECT count(*) FROM notification_device").query(Long.class).single()).isZero();
     }
