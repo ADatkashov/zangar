@@ -13,3 +13,5 @@ GRANT SELECT, INSERT, UPDATE ON review TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON user_notification_state TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON service_offer_image TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON notification_device, notification_outbox TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON notification_preference TO :runtime_role;

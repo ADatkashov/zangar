@@ -37,6 +37,10 @@ zangar:
       secret-key: ${ZANGAR_PHOTOS_S3_SECRET_KEY:}
       path-style: ${ZANGAR_PHOTOS_S3_PATH_STYLE:true}
       upload-ttl: ${ZANGAR_PHOTOS_S3_UPLOAD_TTL:PT5M}
+notifications:
+  push:
+    # Explicit opt-in: the worker and real FCM sender exist only with NOTIFICATIONS_PUSH_ENABLED=true.
+    enabled: ${NOTIFICATIONS_PUSH_ENABLED:false}
 management:
   endpoints:
     web:

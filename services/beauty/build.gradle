@@ -17,6 +17,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
     implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'com.google.firebase:firebase-admin:9.4.3'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

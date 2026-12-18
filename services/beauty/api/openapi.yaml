@@ -463,6 +463,36 @@ paths:
       responses:
         "204":
           description: Notifications marked read
+  /api/v1/notifications/devices:
+    put:
+      operationId: beautyPushDeviceRegister
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Push device registered
+    delete:
+      operationId: beautyPushDeviceRevoke
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Push device revoked
+  /api/v1/notifications/preferences:
+    get:
+      operationId: beautyPushPreferences
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Push preferences
+    put:
+      operationId: beautyPushPreferencesUpdate
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Push preferences updated
   /api/v1/partner/services/{id}/gallery:
     get:
       operationId: beautyPartnerServiceGallery
