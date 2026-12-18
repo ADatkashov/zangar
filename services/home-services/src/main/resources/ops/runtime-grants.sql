@@ -44,3 +44,6 @@ GRANT SELECT, INSERT ON payment_settlement TO :runtime_role;
 -- Threads: messages are append-only; thread photos are removed by their owner while unattached to a message.
 GRANT SELECT, INSERT ON dispute_message, support_message TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON thread_photo TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON notification_device, notification_outbox TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON notification_preference, notification_cursor TO :runtime_role;
+GRANT SELECT, INSERT ON notification_seen TO :runtime_role;

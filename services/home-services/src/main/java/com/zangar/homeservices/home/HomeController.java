@@ -93,7 +93,8 @@ class HomeController {
         long unread = jdbc.sql("""
                 SELECT count(*) FROM booking_event e JOIN booking_request b ON b.id = e.booking_id
                 WHERE b.consumer_subject = :s AND e.actor_role <> 'consumer'
-                  AND e.id > coalesce((SELECT last_read_event_id FROM user_notification_state WHERE subject = :s), 0)""")
+                  AND NOT EXISTS(SELECT 1 FROM notification_seen WHERE subject=:s AND app='client' AND event_id=e.id)
+                  AND e.id > coalesce((SELECT last_read_event_id FROM notification_cursor WHERE subject = :s AND app='client'), 0)""")
                 .param("s", me).query(Long.class).single();
 
         List<Banner> banners = jdbc.sql("SELECT id, title_" + l + ", subtitle_" + l + ", cta_" + l + ", image_key, action_type, action_target FROM home_banner"

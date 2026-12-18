@@ -126,4 +126,42 @@ class NotificationApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as("unlinked-biz", "business"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as("unlinked-pro", "pro"))).andExpect(status().isForbidden());
     }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor client(String user) {
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(j -> j.subject(user).claim("azp","zangar-client"))
+                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_consumer"));
+    }
+
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient db;
+
+    @Test void rotateRebindAndRevokeOnlyOwnInstallation() throws Exception {
+        UUID installation = UUID.randomUUID();
+        String a = UUID.randomUUID().toString(), b = UUID.randomUUID().toString();
+        String path = "/api/v1/notifications/devices";
+        String body = """
+                {"app":"client","platform":"android","installationId":"%s","locale":"kk","token":"%s"}
+                """;
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path).contentType("application/json").content(body.formatted(installation,a)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path).with(client(a)).contentType("application/json").content(body.formatted(installation,a).replace("client","control")))
+                .andExpect(status().isForbidden());
+        for (String owner : List.of(a,a,b)) {
+            String token = UUID.randomUUID().toString();
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path).with(client(owner)).contentType("application/json").content(body.formatted(installation,token)))
+                    .andExpect(status().isNoContent());
+            org.assertj.core.api.Assertions.assertThat(db.sql("SELECT count(*) FROM notification_device WHERE installation_id=? AND subject=? AND token=?")
+                    .params(installation,owner,token).query(Long.class).single()).isEqualTo(1L);
+        }
+        for (String owner : List.of(a,b)) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(path).with(client(owner)).param("app","client").param("installationId",installation.toString()))
+                    .andExpect(status().isNoContent());
+            org.assertj.core.api.Assertions.assertThat(db.sql("SELECT count(*) FROM notification_device WHERE installation_id=?")
+                    .param(installation).query(Long.class).single()).isEqualTo(owner.equals(a) ? 1L : 0L);
+        }
+        String prefs = "/api/v1/notifications/preferences?app=client";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(prefs).with(client(a)).contentType("application/json").content("{\"pushEnabled\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pushEnabled").value(false));
+        mvc.perform(get(prefs).with(client(b))).andExpect(jsonPath("$.pushEnabled").value(true));
+    }
 }

@@ -18,6 +18,91 @@ servers:
 security:
   - bearer: []
 paths:
+  /api/v1/me/notifications/{id}/read:
+    post:
+      operationId: consumerReadOne
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '204': {description: Read}
+        '404': {description: Outside this feed}
+  /api/v1/partner/notifications/{id}/read:
+    post:
+      operationId: partnerReadOne
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '204': {description: Read}
+        '404': {description: Outside this feed}
+  /api/v1/pro/notifications/{id}/read:
+    post:
+      operationId: proReadOne
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '204': {description: Read}
+        '404': {description: Outside this feed}
+  /api/v1/control/notifications/{id}/read:
+    post:
+      operationId: controlReadOne
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '204': {description: Read}
+        '404': {description: Outside this feed}
+  /api/v1/control/notifications:
+    get:
+      parameters:
+        - {in: query, name: beforeId, schema: {type: integer, format: int64}}
+      operationId: controlFeed
+      responses:
+        '200': {description: Control alerts, content: {application/json: {schema: {$ref: '#/components/schemas/NotificationFeed'}}}}
+  /api/v1/control/notifications/read:
+    post:
+      operationId: controlRead
+      responses:
+        '204': {description: Read}
+  /api/v1/notifications/devices:
+    put:
+      operationId: registerDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [app, installationId, platform, token, locale]
+              properties:
+                app: {type: string, enum: [client, business, pro, control]}
+                installationId: {type: string, format: uuid}
+                platform: {type: string, enum: [android]}
+                token: {type: string, minLength: 20, maxLength: 2048, writeOnly: true}
+                locale: {type: string, enum: [ru, kk, en]}
+      responses:
+        '204': {description: Registered or rotated}
+    delete:
+      operationId: revokeDevice
+      parameters:
+        - {in: query, name: app, required: true, schema: {type: string}}
+        - {in: query, name: installationId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Revoked}
+  /api/v1/notifications/preferences:
+    parameters:
+      - {in: query, name: app, required: true, schema: {type: string}}
+    get:
+      operationId: getNotificationPreferences
+      responses:
+        '200': {description: Preferences, content: {application/json: {schema: {$ref: '#/components/schemas/PushPreferences'}}}}
+    put:
+      operationId: updateNotificationPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PushPreferences'}
+      responses:
+        '200': {description: Preferences, content: {application/json: {schema: {$ref: '#/components/schemas/PushPreferences'}}}}
   /api/v1/business-onboarding:
     get:
       operationId: getBusinessApplication
@@ -2372,6 +2457,8 @@ paths:
         '404': {description: service_not_found}
   /api/v1/me/notifications:
     get:
+      parameters:
+        - {in: query, name: beforeId, schema: {type: integer, format: int64}}
       operationId: listMyNotifications
       summary: Status changes of the customer's own requests made by someone else (newest first, at most 50) with the unread count
       responses:
@@ -2384,6 +2471,8 @@ paths:
         '204': {description: Marked}
   /api/v1/partner/notifications:
     get:
+      parameters:
+        - {in: query, name: beforeId, schema: {type: integer, format: int64}}
       operationId: listPartnerNotifications
       summary: Business - new requests and changes made by the customer, specialist, Control or the system on the partner's requests (newest first, at most 50) with the unread count
       responses:
@@ -2398,6 +2487,8 @@ paths:
         '403': {description: not_a_partner}
   /api/v1/pro/notifications:
     get:
+      parameters:
+        - {in: query, name: beforeId, schema: {type: integer, format: int64}}
       operationId: listProNotifications
       summary: Pro - assignments and changes made by the partner, customer, Control or the system on the specialist's jobs (newest first, at most 50) with the unread count
       responses:
@@ -2668,6 +2759,11 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    PushPreferences:
+      type: object
+      required: [pushEnabled]
+      properties:
+        pushEnabled: {type: boolean}
     BusinessRepresentative:
       type: object
       required: ["firstName", "lastName", "policyVersion"]
