@@ -91,6 +91,12 @@ final class FcmProvider implements PushProvider {
             case "estimate_proposed" -> new String[]{"Смета ожидает согласования", "Смета мақұлдауды күтуде", "Estimate awaiting approval"};
             case "estimate_approved" -> new String[]{"Смета согласована", "Смета мақұлданды", "Estimate approved"};
             case "estimate_rejected" -> new String[]{"Смета отклонена", "Смета қабылданбады", "Estimate declined"};
+            case "decline" -> new String[]{"Заказ отклонён", "Тапсырыс қабылданбады", "Order declined"};
+            case "completion_confirmed" -> new String[]{"Клиент подтвердил выполнение", "Клиент орындалуды растады", "Completion confirmed"};
+            case "problem_reported" -> new String[]{"Сообщено о проблеме по заказу", "Тапсырыс бойынша мәселе хабарланды", "Problem reported on an order"};
+            case "reschedule_requested" -> new String[]{"Запрос на перенос времени", "Уақытты ауыстыру сұрауы", "Reschedule requested"};
+            case "dispute_resolved" -> new String[]{"Спор решён", "Дау шешілді", "Dispute resolved"};
+            case "dispute_rejected" -> new String[]{"Спор отклонён", "Дау қабылданбады", "Dispute rejected"};
             case "review" -> new String[]{"Новый отзыв", "Жаңа пікір", "New review"};
             case "dispute_opened" -> new String[]{"Открыт спор", "Дау ашылды", "Dispute opened"};
             case "application_submitted" -> new String[]{"Новая заявка компании", "Компаниядан жаңа өтініш", "New company application"};
