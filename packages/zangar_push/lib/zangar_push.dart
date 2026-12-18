@@ -2,7 +2,6 @@
 library;
 
 export 'src/api.dart';
-export 'src/config.dart';
 export 'src/firebase_transport.dart';
 export 'src/models.dart';
 export 'src/service.dart';

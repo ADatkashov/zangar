@@ -5,15 +5,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'config.dart';
 import 'models.dart';
 import 'transport.dart';
 
 /// The real Firebase / Android implementation. Mock transports exist only in tests.
 class FirebaseTransport implements PushTransport {
-  FirebaseTransport(this.config, {FlutterLocalNotificationsPlugin? local}) : _local = local ?? FlutterLocalNotificationsPlugin();
+  FirebaseTransport({FlutterLocalNotificationsPlugin? local}) : _local = local ?? FlutterLocalNotificationsPlugin();
 
-  final PushConfig config;
   final FlutterLocalNotificationsPlugin _local;
   final _opened = StreamController<PushMessage>.broadcast();
   bool _ready = false;
@@ -22,9 +20,9 @@ class FirebaseTransport implements PushTransport {
   Future<void> initialize() async {
     if (_ready) return;
     if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: FirebaseOptions(apiKey: config.apiKey, appId: config.appId, projectId: config.projectId, messagingSenderId: config.senderId),
-      );
+      // Native Firebase config (google-services.json via the Google services Gradle plugin). Throws when the build has none:
+      // PushService then stays disabled and the app keeps polling.
+      await Firebase.initializeApp();
     }
     await _local.initialize(
       settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),

@@ -18,14 +18,13 @@ Future<void> main() async {
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
   await settings.load(); // local keystore read only
-  // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps its 45 s polling.
-  const pushConfig = PushConfig.fromEnvironment();
+  // Push is optional: without a google-services.json in the build it stays off and the app keeps its 45 s polling.
   late final PushService push;
   final auth = ProAuth(session: session, beforeSignOut: () => push.beforeSignOut());
   push = PushService(
     app: PushApp.pro,
-    enabled: pushConfig.isConfigured,
-    transport: FirebaseTransport(pushConfig),
+    enabled: true,
+    transport: FirebaseTransport(),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
     storage: const SecurePushStorage(),
     locale: () => settings.locale?.languageCode ?? 'ru',

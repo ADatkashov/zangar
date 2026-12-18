@@ -53,3 +53,9 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// Standard Firebase configuration: the DEV project's google-services.json (public client config, never a service-account key)
+// sits next to this file. Without it the build still works and push stays disabled (the apps keep polling).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

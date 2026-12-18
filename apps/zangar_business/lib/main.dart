@@ -21,13 +21,12 @@ Future<void> main() async {
   final settings = AppSettings(store: store);
   await settings.load(); // local keystore read only
   // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps its 45 s polling.
-  const pushConfig = PushConfig.fromEnvironment();
   late final PushService push;
   final auth = BizAuth(session: session, beforeSignOut: () => push.beforeSignOut());
   push = PushService(
     app: PushApp.business,
-    enabled: pushConfig.isConfigured,
-    transport: FirebaseTransport(pushConfig),
+    enabled: true,
+    transport: FirebaseTransport(),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
     storage: const SecurePushStorage(),
     locale: () => settings.locale?.languageCode ?? 'ru',

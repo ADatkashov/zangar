@@ -23,7 +23,6 @@ Future<void> main() async {
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
   // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps polling.
-  const pushConfig = PushConfig.fromEnvironment();
   late final PushService push;
   final controller = AuthController(
     session: session,
@@ -40,8 +39,8 @@ Future<void> main() async {
   );
   push = PushService(
     app: PushApp.client,
-    enabled: pushConfig.isConfigured,
-    transport: FirebaseTransport(pushConfig),
+    enabled: true,
+    transport: FirebaseTransport(),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
     storage: const SecurePushStorage(),
     locale: () => settings.locale?.languageCode ?? 'ru',

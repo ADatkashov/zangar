@@ -43,13 +43,12 @@ Future<void> main() async {
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
     settings = AppSettings(store: store);
     await settings.load();
-    const pushConfig = PushConfig.fromEnvironment();
     late final PushService service;
     auth = ControlAuth(session: session, beforeSignOut: () => service.beforeSignOut());
     service = PushService(
       app: PushApp.control,
-      enabled: pushConfig.isConfigured,
-      transport: FirebaseTransport(pushConfig),
+      enabled: true,
+      transport: FirebaseTransport(),
       api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
       storage: const SecurePushStorage(),
       locale: () => settings.locale?.languageCode ?? 'ru',
