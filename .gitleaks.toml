@@ -1,0 +1,7 @@
+# Default gitleaks rules plus one narrow, documented allowance.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Firebase Android client configuration (public identifiers, not service-account keys). scripts/check_google_services.py rejects private keys."
+paths = ['''^apps/zangar_(client|business|pro|control)/android/app/google-services\.json$''']

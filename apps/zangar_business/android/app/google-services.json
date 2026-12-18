@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "585807174559",
+    "project_id": "zangar-dev",
+    "storage_bucket": "zangar-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585807174559:android:b1f080ed127315f4aafbaa",
+        "android_client_info": {
+          "package_name": "kz.zangar.zangar_business"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCv7VuD0sLAHsWZBeUGOBlcq51jweWgFSI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585807174559:android:c6ff8be31a2e9437aafbaa",
+        "android_client_info": {
+          "package_name": "kz.zangar.zangar_client"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCv7VuD0sLAHsWZBeUGOBlcq51jweWgFSI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
