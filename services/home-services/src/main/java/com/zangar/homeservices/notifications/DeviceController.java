@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -39,6 +40,7 @@ class DeviceController {
         return db.sql(sql).param(subject).query(Boolean.class).single();
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @PutMapping("/devices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
@@ -60,6 +62,7 @@ class DeviceController {
         if (changed == 0) throw new ApiException(HttpStatus.CONFLICT, "device_changed", "Retry registration");
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @DeleteMapping("/devices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void revoke(Authentication auth, @RequestParam String app, @RequestParam UUID installationId) {
@@ -67,12 +70,14 @@ class DeviceController {
                 .params(owner(auth,app,false),app,installationId).update();
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @GetMapping("/preferences")
     Preferences preferences(Authentication auth, @RequestParam String app) {
         return new Preferences(db.sql("SELECT push_enabled FROM notification_preference WHERE subject=? AND app=?")
                 .params(owner(auth,app,true),app).query(Boolean.class).optional().orElse(true));
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @PutMapping("/preferences")
     Preferences update(Authentication auth, @RequestParam String app, @RequestBody Preferences p) {
         if (p.pushEnabled() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_preference", "Missing pushEnabled");
