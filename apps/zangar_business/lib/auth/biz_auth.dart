@@ -7,13 +7,16 @@ enum BizAuthPhase { restoring, signedOut, signingIn, signedIn, cancelled, failed
 
 /// Sign-in with the shared Identity SDK (system browser, PKCE). No OIDC logic of its own.
 class BizAuth extends ChangeNotifier {
-  BizAuth({required this.session}) {
+  BizAuth({required this.session, this.beforeSignOut}) {
     _sub = session.events.listen((e) {
       if (e == IdentityEvent.sessionExpired) _set(BizAuthPhase.sessionExpired);
     });
   }
 
   final IdentitySession session;
+
+  /// Runs before the tokens are wiped (push: revoke the device while the session can still authenticate it). Never blocks sign-out.
+  final Future<void> Function()? beforeSignOut;
   StreamSubscription<IdentityEvent>? _sub;
   BizAuthPhase _phase = BizAuthPhase.restoring;
   String? lastError;
@@ -46,6 +49,11 @@ class BizAuth extends ChangeNotifier {
   Future<void> completeNative() async => _set(BizAuthPhase.signedIn);
 
   Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call();
+    } on Object {
+      // Sign-out must always complete.
+    }
     await session.logout();
     _set(BizAuthPhase.signedOut);
   }

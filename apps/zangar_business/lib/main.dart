@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'app.dart';
 import 'auth/keystore_store.dart';
@@ -17,11 +20,22 @@ Future<void> main() async {
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
   await settings.load(); // local keystore read only
-  final auth = BizAuth(session: session);
+  // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps its 45 s polling.
+  late final PushService push;
+  final auth = BizAuth(session: session, beforeSignOut: () => push.beforeSignOut());
+  push = PushService(
+    app: PushApp.business,
+    enabled: true,
+    transport: FirebaseTransport(),
+    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    storage: const SecurePushStorage(),
+    locale: () => settings.locale?.languageCode ?? 'ru',
+  );
+  unawaited(push.start());
   final api = HttpOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding));
+  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
   await auth.bootstrap();

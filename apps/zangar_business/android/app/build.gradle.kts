@@ -6,10 +6,12 @@ plugins {
 
 android {
     namespace = "kz.zangar.zangar_business"
-    compileSdk = flutter.compileSdkVersion
+    // Push plugins (flutter_local_notifications, androidx.core 1.19) require compile SDK 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -44,6 +46,16 @@ kotlin {
     }
 }
 
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+}
+
 flutter {
     source = "../.."
+}
+
+// Standard Firebase configuration: the DEV project's google-services.json (public client config, never a service-account key)
+// sits next to this file. Without it the build still works and push stays disabled (the apps keep polling).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

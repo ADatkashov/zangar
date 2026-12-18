@@ -11,6 +11,7 @@ COPY services/home-services/gradlew services/home-services/gradlew
 COPY packages/zangar_design/ packages/zangar_design/
 COPY packages/zangar_identity/ packages/zangar_identity/
 COPY packages/zangar_phone_signin/ packages/zangar_phone_signin/
+COPY packages/zangar_push/ packages/zangar_push/
 COPY apps/zangar_control/ apps/zangar_control/
 WORKDIR /src/apps/zangar_control
 RUN flutter pub get --enforce-lockfile && flutter build web --release --no-pub --no-web-resources-cdn --dart-define=ZANGAR_ENV=DEV

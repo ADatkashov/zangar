@@ -1,0 +1,210 @@
+import 'dart:async';
+import 'api.dart';
+import 'models.dart';
+import 'storage.dart';
+import 'transport.dart';
+
+enum PushStatus {
+  /// No Firebase options in this build (or push switched off): the app keeps polling.
+  disabled,
+  /// Started, nobody signed in.
+  idle,
+  /// The user (or OS) refused the notification permission.
+  permissionDenied,
+  /// Signed in but the device is not registered yet (offline, backend error): retried on resume and token refresh.
+  pending,
+  /// The backend refused this account for this app (not a member / not linked): not retried until the next sign-in.
+  forbidden,
+  registered,
+}
+
+/// Registers the device with the backend, displays foreground notifications once per event and routes taps.
+/// The service never decides who is notified: the backend does. It only carries ids (no personal data) and asks the
+/// owning API for details after a tap.
+class PushService {
+  PushService({
+    required this.app,
+    required this.transport,
+    required this.api,
+    required this.storage,
+    required this.locale,
+    this.onOpen,
+    this.onForeground,
+    this.enabled = true,
+    this.revokeTimeout = const Duration(seconds: 5),
+  });
+
+  final PushApp app;
+  final PushTransport transport;
+  final PushApi api;
+  final PushStorage storage;
+
+  /// `ru`, `kk` or `en`: the language of the server-rendered notification text.
+  final String Function() locale;
+
+  /// A notification was tapped (background, terminated or foreground-shown): navigate to the target.
+  void Function(PushMessage message)? onOpen;
+
+  /// A message arrived in the foreground: refresh the notification feed and the unread count from the server.
+  void Function(PushMessage message)? onForeground;
+  final bool enabled;
+  final Duration revokeTimeout;
+
+  PushStatus _status = PushStatus.disabled;
+  PushStatus get status => _status;
+
+  Future<void>? _starting;
+  bool _started = false;
+  bool _signedIn = false;
+  bool _registering = false;
+  String? _registeredToken;
+  PushMessage? _pendingOpen;
+  final _shown = _Recent(200);
+  final _opened = _Recent(200);
+  final _subs = <StreamSubscription<Object?>>[];
+
+  /// Subscribes to Firebase. Safe to call before the session is restored; it requests no permission.
+  Future<void> start() => _starting ??= _start();
+
+  Future<void> _start() async {
+    if (!enabled) return;
+    try {
+      await transport.initialize();
+    } on Object {
+      _status = PushStatus.disabled; // bad Firebase options / missing services: the app keeps polling
+      return;
+    }
+    _started = true;
+    _status = PushStatus.idle;
+    _subs
+      ..add(transport.tokenRefreshes.listen((t) {
+        if (_signedIn) unawaited(_register(token: t));
+      }))
+      ..add(transport.foreground.listen(_foreground))
+      ..add(transport.opened.listen(_open));
+    final launch = await transport.launchMessage();
+    if (launch != null) _open(launch);
+  }
+
+  /// Call when a session exists (restored or fresh): asks for permission once and registers the device.
+  Future<void> signedIn() async {
+    await _starting;
+    if (!_started) return;
+    _signedIn = true;
+    final pending = _pendingOpen;
+    _pendingOpen = null;
+    await _register();
+    if (pending != null) onOpen?.call(pending);
+  }
+
+  /// Retry hook for app resume / connectivity: registers again only when the previous attempt did not complete.
+  Future<void> resume() async {
+    await _starting;
+    if (_started && _signedIn && _status == PushStatus.pending) await _register();
+  }
+
+  /// MUST run before the tokens are cleared. Revokes the device on the backend (best effort) and always invalidates the FCM token,
+  /// so an offline sign-out can never leave this phone receiving the previous account's notifications.
+  Future<void> beforeSignOut() async {
+    await _starting;
+    if (!_started) return;
+    _signedIn = false;
+    _pendingOpen = null;
+    final id = await _installationId();
+    try {
+      await api.revoke(app: app, installationId: id).timeout(revokeTimeout);
+    } on Object {
+      // Offline or backend error: the token deletion below is the guarantee.
+    }
+    try {
+      await transport.deleteToken();
+    } on Object {
+      // Nothing more can be done locally.
+    }
+    _registeredToken = null;
+    _status = PushStatus.idle;
+  }
+
+  Future<bool> loadPushEnabled() => api.pushEnabled(app);
+  Future<void> setPushEnabled(bool value) => api.setPushEnabled(app, value);
+
+  Future<void> dispose() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+  }
+
+  Future<String> _installationId() async {
+    final key = 'zangar_push_installation_${app.name}';
+    final existing = await storage.read(key);
+    if (existing != null && existing.length == 36) return existing;
+    final fresh = newInstallationId();
+    await storage.write(key, fresh);
+    return fresh;
+  }
+
+  Future<void> _register({String? token}) async {
+    if (!_signedIn || _registering) return;
+    _registering = true;
+    try {
+      if (!await transport.requestPermission()) {
+        _status = PushStatus.permissionDenied;
+        return;
+      }
+      final t = token ?? await transport.token();
+      if (t == null || t.isEmpty) {
+        _status = PushStatus.pending;
+        return;
+      }
+      if (t == _registeredToken && _status == PushStatus.registered) return;
+      try {
+        await _put(t);
+      } on PushApiException catch (e) {
+        if (e.status == 409) {
+          await _put(t); // device_changed: another account held this token a moment ago; one retry is correct
+        } else {
+          rethrow;
+        }
+      }
+      _registeredToken = t;
+      _status = PushStatus.registered;
+    } on PushApiException catch (e) {
+      _status = e.status == 403 ? PushStatus.forbidden : PushStatus.pending;
+    } on Object {
+      _status = PushStatus.pending; // offline: retried by resume() and the next token refresh
+    } finally {
+      _registering = false;
+    }
+  }
+
+  Future<void> _put(String token) async =>
+      api.register(app: app, installationId: await _installationId(), token: token, locale: locale());
+
+  void _foreground(PushMessage m) {
+    if (!_signedIn || !_shown.add(m.eventId)) return;
+    unawaited(transport.showForeground(m).catchError((Object _) {}));
+    onForeground?.call(m);
+  }
+
+  void _open(PushMessage m) {
+    if (!_opened.add(m.eventId)) return;
+    if (!_signedIn) {
+      _pendingOpen = m; // cold start: the session is still being restored
+      return;
+    }
+    onOpen?.call(m);
+  }
+}
+
+/// Bounded set of recently seen ids.
+class _Recent {
+  _Recent(this.capacity);
+  final int capacity;
+  final _ids = <String>{};
+  bool add(String id) {
+    if (!_ids.add(id)) return false;
+    if (_ids.length > capacity) _ids.remove(_ids.first);
+    return true;
+  }
+}

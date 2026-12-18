@@ -1,0 +1,58 @@
+import 'package:flutter/foundation.dart';
+
+/// The app a device belongs to; the backend binds a token to exactly one app and one subject.
+enum PushApp {
+  client,
+  business,
+  pro,
+  control;
+
+  String get wire => name;
+}
+
+/// Android channel created at startup. The backend targets the same id (`FcmProvider.CHANNEL_ID`).
+const pushChannelId = 'zangar_main';
+
+/// What the backend puts in the FCM `data` map: ids only, never names, addresses or prices.
+@immutable
+class PushMessage {
+  const PushMessage({required this.eventId, required this.action, this.domain, this.app, this.bookingId, this.targetId, this.title, this.body});
+
+  /// Stable per business event; the dedupe key.
+  final String eventId;
+  final String action;
+  final String? domain;
+  final String? app;
+  final String? bookingId;
+  final String? targetId;
+
+  /// Server-localized text from the FCM notification block (used for the foreground local notification only).
+  final String? title;
+  final String? body;
+
+  /// Null when the payload carries no event id: such a message cannot be deduplicated or routed and is ignored.
+  static PushMessage? fromData(Map<String, dynamic> data, {String? title, String? body}) {
+    final eventId = data['eventId']?.toString();
+    final action = data['action']?.toString();
+    if (eventId == null || eventId.isEmpty || action == null || action.isEmpty) return null;
+    return PushMessage(
+      eventId: eventId,
+      action: action,
+      domain: data['domain']?.toString(),
+      app: data['app']?.toString(),
+      bookingId: data['bookingId']?.toString(),
+      targetId: data['targetId']?.toString(),
+      title: title,
+      body: body,
+    );
+  }
+
+  Map<String, String> toData() => {
+        'eventId': eventId,
+        'action': action,
+        'domain': ?domain,
+        'app': ?app,
+        'bookingId': ?bookingId,
+        'targetId': ?targetId,
+      };
+}

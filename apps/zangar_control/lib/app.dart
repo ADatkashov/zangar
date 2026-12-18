@@ -1,6 +1,9 @@
 import 'applications/applications_api.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
@@ -17,7 +20,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.push});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -29,6 +32,9 @@ class ControlApp extends StatefulWidget {
   final BannersApi? banners;
   final AccountSecurityApi? accountSecurity;
 
+  /// Firebase push for the Android build (null on web, in tests and in builds without Firebase options).
+  final PushService? push;
+
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
 
@@ -36,8 +42,40 @@ class ControlApp extends StatefulWidget {
   State<ControlApp> createState() => _ControlAppState();
 }
 
-class _ControlAppState extends State<ControlApp> {
+class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  ControlAuthPhase? _phase;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.auth.addListener(_onAuth);
+    _onAuth();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.auth.removeListener(_onAuth);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.auth.phase == ControlAuthPhase.signedIn) unawaited(widget.push?.resume());
+  }
+
+  // A tapped push only brings the console to the foreground: Control has no notification feed screen to open.
+  void _onAuth() {
+    final phase = widget.auth.phase;
+    if (phase == ControlAuthPhase.signedIn && _phase != ControlAuthPhase.signedIn) {
+      unawaited(widget.push?.signedIn());
+    } else if (phase != ControlAuthPhase.signedIn && _phase == ControlAuthPhase.signedIn) {
+      unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+    }
+    _phase = phase;
+  }
 
   @override
   Widget build(BuildContext context) {

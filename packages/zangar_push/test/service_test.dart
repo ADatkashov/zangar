@@ -1,0 +1,219 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:zangar_push/zangar_push.dart';
+
+class FakeTransport implements PushTransport {
+  bool permission = true;
+  String? tokenValue = 'tok-aaaaaaaaaaaaaaaaaaaaaaaa';
+  final refresh = StreamController<String>.broadcast();
+  final fg = StreamController<PushMessage>.broadcast();
+  final op = StreamController<PushMessage>.broadcast();
+  PushMessage? launch;
+  final shown = <PushMessage>[];
+  int deleted = 0;
+  int inits = 0;
+  @override
+  Future<void> initialize() async => inits++;
+  @override
+  Future<bool> requestPermission() async => permission;
+  @override
+  Future<String?> token() async => tokenValue;
+  @override
+  Stream<String> get tokenRefreshes => refresh.stream;
+  @override
+  Stream<PushMessage> get foreground => fg.stream;
+  @override
+  Stream<PushMessage> get opened => op.stream;
+  @override
+  Future<PushMessage?> launchMessage() async => launch;
+  @override
+  Future<void> showForeground(PushMessage m) async => shown.add(m);
+  @override
+  Future<void> deleteToken() async => deleted++;
+}
+
+class Calls {
+  final requests = <http.BaseRequest>[];
+  final bodies = <Map<String, dynamic>>[];
+  final statuses = <int>[]; // queued responses; empty = 204
+  bool offline = false;
+}
+
+PushApi apiFor(Calls c) => PushApi(
+      baseUrl: 'https://api.test',
+      send: (build) async {
+        final r = build();
+        c.requests.add(r);
+        if (r is http.Request && r.body.isNotEmpty) c.bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+        if (c.offline) throw http.ClientException('offline');
+        final status = c.statuses.isEmpty ? 204 : c.statuses.removeAt(0);
+        return http.Response('{"pushEnabled":true}', status);
+      },
+    );
+
+PushMessage msg(String id, {String action = 'assign'}) => PushMessage(eventId: id, action: action, bookingId: 'b1', app: 'client');
+
+void main() {
+  late FakeTransport t;
+  late Calls calls;
+  late MemoryPushStorage storage;
+  late List<PushMessage> opened;
+  late List<PushMessage> foreground;
+  late PushService s;
+
+  setUp(() {
+    t = FakeTransport();
+    calls = Calls();
+    storage = MemoryPushStorage();
+    opened = [];
+    foreground = [];
+    s = PushService(app: PushApp.client, transport: t, api: apiFor(calls), storage: storage, locale: () => 'kk', onOpen: opened.add, onForeground: foreground.add);
+  });
+
+  test('registers the device after sign-in with the app, a stable installation id, locale and token', () async {
+    await s.start();
+    expect(s.status, PushStatus.idle);
+    expect(calls.requests, isEmpty, reason: 'nothing is sent before sign-in');
+    await s.signedIn();
+    expect(s.status, PushStatus.registered);
+    final b = calls.bodies.single;
+    expect(b['app'], 'client');
+    expect(b['platform'], 'android');
+    expect(b['locale'], 'kk');
+    expect(b['token'], 'tok-aaaaaaaaaaaaaaaaaaaaaaaa');
+    expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(b['installationId'] as String), isTrue);
+    final first = b['installationId'];
+    await s.beforeSignOut();
+    await s.signedIn();
+    expect(calls.bodies.last['installationId'], first, reason: 'the installation id survives sign-out');
+  });
+
+  test('a refused permission registers nothing', () async {
+    t.permission = false;
+    await s.start();
+    await s.signedIn();
+    expect(s.status, PushStatus.permissionDenied);
+    expect(calls.requests, isEmpty);
+  });
+
+  test('offline registration stays pending and is retried on resume', () async {
+    calls.offline = true;
+    await s.start();
+    await s.signedIn();
+    expect(s.status, PushStatus.pending);
+    calls.offline = false;
+    await s.resume();
+    expect(s.status, PushStatus.registered);
+  });
+
+  test('a token refresh registers the new token; the same token is not sent twice', () async {
+    await s.start();
+    await s.signedIn();
+    t.refresh.add('tok-bbbbbbbbbbbbbbbbbbbbbbbb');
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(calls.bodies.last['token'], 'tok-bbbbbbbbbbbbbbbbbbbbbbbb');
+    final n = calls.bodies.length;
+    await s.resume();
+    expect(calls.bodies.length, n);
+  });
+
+  test('403 from the backend is forbidden, not retried by resume; 409 is retried once', () async {
+    calls.statuses.add(403);
+    await s.start();
+    await s.signedIn();
+    expect(s.status, PushStatus.forbidden);
+    await s.resume();
+    expect(calls.bodies.length, 1);
+
+    calls.statuses.addAll([409, 204]);
+    await s.signedIn();
+    expect(s.status, PushStatus.registered);
+    expect(calls.bodies.length, 3);
+  });
+
+  test('a foreground message is shown and synced once per event id', () async {
+    await s.start();
+    await s.signedIn();
+    t.fg..add(msg('e1'))..add(msg('e1'))..add(msg('e2'));
+    await Future<void>.delayed(Duration.zero);
+    expect(t.shown.map((m) => m.eventId), ['e1', 'e2']);
+    expect(foreground.length, 2);
+  });
+
+  test('foreground messages are dropped while nobody is signed in', () async {
+    await s.start();
+    t.fg.add(msg('e1'));
+    await Future<void>.delayed(Duration.zero);
+    expect(t.shown, isEmpty);
+  });
+
+  test('a tap is routed once; a cold-start tap waits for the restored session', () async {
+    t.launch = msg('cold');
+    await s.start();
+    expect(opened, isEmpty, reason: 'session not restored yet');
+    await s.signedIn();
+    expect(opened.map((m) => m.eventId), ['cold']);
+    t.op..add(msg('cold'))..add(msg('e9'))..add(msg('e9'));
+    await Future<void>.delayed(Duration.zero);
+    expect(opened.map((m) => m.eventId), ['cold', 'e9']);
+  });
+
+  test('a cold-start tap is discarded if the user signs out before the session returns', () async {
+    t.launch = msg('cold');
+    await s.start();
+    await s.beforeSignOut();
+    await s.signedIn();
+    expect(opened, isEmpty);
+  });
+
+  test('sign-out revokes on the backend and deletes the token even when the revoke fails', () async {
+    await s.start();
+    await s.signedIn();
+    calls.offline = true;
+    await s.beforeSignOut();
+    expect(t.deleted, 1);
+    expect(s.status, PushStatus.idle);
+    final del = calls.requests.last;
+    expect(del.method, 'DELETE');
+    expect(del.url.queryParameters['app'], 'client');
+    t.fg.add(msg('late'));
+    await Future<void>.delayed(Duration.zero);
+    expect(t.shown, isEmpty, reason: 'nothing is shown to the previous user after sign-out');
+  });
+
+  test('disabled build never touches Firebase', () async {
+    final off = PushService(app: PushApp.pro, transport: t, api: apiFor(calls), storage: storage, locale: () => 'ru', enabled: false);
+    await off.start();
+    await off.signedIn();
+    expect(off.status, PushStatus.disabled);
+    expect(t.inits, 0);
+    expect(calls.requests, isEmpty);
+  });
+
+  test('a failing Firebase initialization leaves push disabled and never throws into the app', () async {
+    final broken = _Broken();
+    final b = PushService(app: PushApp.client, transport: broken, api: apiFor(calls), storage: storage, locale: () => 'ru');
+    await b.start();
+    await b.signedIn();
+    await b.beforeSignOut();
+    expect(b.status, PushStatus.disabled);
+    expect(calls.requests, isEmpty);
+  });
+
+  test('payload parsing needs an event id and an action; text never leaks into the routed data', () {
+    expect(PushMessage.fromData({'action': 'assign'}), isNull);
+    expect(PushMessage.fromData({'eventId': '1'}), isNull);
+    final m = PushMessage.fromData({'eventId': '7', 'action': 'create', 'bookingId': 'b', 'app': 'business'}, title: 'ZANGAR', body: 'Новый заказ')!;
+    expect(m.toData().containsKey('body'), isFalse);
+    expect(m.toData()['bookingId'], 'b');
+  });
+}
+
+class _Broken extends FakeTransport {
+  @override
+  Future<void> initialize() async => throw StateError('no firebase');
+}

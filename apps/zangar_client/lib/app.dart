@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/auth_controller.dart';
 import 'booking/repository.dart';
@@ -15,6 +16,7 @@ import 'checkout/scope.dart';
 import 'disputes/scope.dart';
 import 'disputes/threads_api.dart';
 import 'orders/orders_api.dart';
+import 'orders/order_history_screen.dart';
 import 'orders/orders_controller.dart';
 import 'orders/scope.dart';
 import 'service_details/details_api.dart';
@@ -23,6 +25,7 @@ import 'shell/app_settings.dart';
 import 'shell/home_shell.dart';
 import 'shell/logged_out_screen.dart';
 import 'shell/notification_center.dart';
+import 'shell/notifications_screen.dart';
 import 'shell/scope.dart';
 import 'shell/splash_screen.dart';
 import 'shell/support_center.dart';
@@ -44,6 +47,7 @@ class ZangarApp extends StatefulWidget {
     this.profile,
     this.support,
     this.notifications,
+    this.push,
     this.home,
     this.details,
     this.checkout,
@@ -69,6 +73,9 @@ class ZangarApp extends StatefulWidget {
   final UserProfile? profile;
   final SupportCenter? support;
   final NotificationCenter? notifications;
+
+  /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
+  final PushService? push;
 
   /// Home screen data. Defaults to [api] when it implements [HomeApi] (the real backend does), else the honest "not connected" state.
   final HomeApi? home;
@@ -98,7 +105,8 @@ class ZangarApp extends StatefulWidget {
   State<ZangarApp> createState() => _ZangarAppState();
 }
 
-class _ZangarAppState extends State<ZangarApp> {
+class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
+  final _navigator = GlobalKey<NavigatorState>();
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
   late final UserProfile _profile = widget.profile ?? UserProfile();
@@ -116,8 +124,31 @@ class _ZangarAppState extends State<ZangarApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final push = widget.push;
+    if (push != null) {
+      push.onForeground = (_) => _notifications.load();
+      push.onOpen = _openFromPush;
+    }
     widget.controller.addListener(_onAuth);
     _onAuth();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.controller.phase == SignInPhase.signedIn) {
+      unawaited(widget.push?.resume());
+      _notifications.load();
+    }
+  }
+
+  /// A tapped push carries ids only: open the order it names (the server decides what the order screen shows), else the feed.
+  void _openFromPush(PushMessage m) {
+    _notifications.load();
+    final nav = _navigator.currentState;
+    if (nav == null) return;
+    final id = m.bookingId;
+    nav.push(MaterialPageRoute<void>(builder: (_) => id == null ? const NotificationsScreen() : OrderHistoryScreen(orderId: id)));
   }
 
   @override
@@ -133,6 +164,7 @@ class _ZangarAppState extends State<ZangarApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onAuth);
     _orders.dispose();
     super.dispose();
@@ -153,6 +185,7 @@ class _ZangarAppState extends State<ZangarApp> {
       _addresses.sync();
       _profile.load();
       _notifications.load();
+      unawaited(widget.push?.signedIn());
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
       // Guest Mode starts here (sign-out or expiry): no personal data may survive into the guest shell.
       _home.clear(); // the next account must never see this account's favourites
@@ -160,6 +193,7 @@ class _ZangarAppState extends State<ZangarApp> {
       _profile.clear();
       _notifications.clear();
       _support.clear();
+      unawaited(widget.push?.beforeSignOut()); // explicit logout already revoked; expiry still invalidates the FCM token
       unawaited(_addresses.clear());
       if (mounted) setState(() => _showLoggedOut = true);
     }
@@ -171,6 +205,7 @@ class _ZangarAppState extends State<ZangarApp> {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
+        navigatorKey: _navigator,
         title: 'ZANGAR',
         debugShowCheckedModeBanner: false,
         theme: zangarLightTheme(bundledFonts: true),

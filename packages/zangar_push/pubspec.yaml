@@ -1,0 +1,18 @@
+name: zangar_push
+description: Shared Firebase Cloud Messaging client for the four ZANGAR apps. Registers the device with the owning backend, shows foreground notifications, and routes taps. The backend and PostgreSQL stay the source of truth; polling remains the fallback.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  http: ^1.6.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+  flutter_local_notifications: ^23.2.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

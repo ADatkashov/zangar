@@ -60,6 +60,15 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_notification_state';
   END IF;
 
+  IF NOT has_table_privilege(app, 'notification_device', 'SELECT,INSERT,UPDATE,DELETE') OR
+     NOT has_table_privilege(app, 'notification_outbox', 'SELECT,INSERT,UPDATE,DELETE') OR
+     NOT has_table_privilege(app, 'notification_preference', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'notification_preference', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     has_table_privilege(app, 'notification_device', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     has_table_privilege(app, 'notification_outbox', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on push notification tables';
+  END IF;
+
   IF NOT has_table_privilege(app, 'service_offer_image', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'service_offer_image', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on service_offer_image';
