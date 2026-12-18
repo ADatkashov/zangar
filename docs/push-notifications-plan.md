@@ -7,10 +7,11 @@ events, bounded retry worker with backoff, real FCM sender behind the explicit
 `NOTIFICATIONS_PUSH_ENABLED` opt-in; credentials from
 `FIREBASE_SERVICE_ACCOUNT_JSON`/`GOOGLE_APPLICATION_CREDENTIALS_JSON`/
 `FIREBASE_CREDENTIALS_JSON` raw or base64, or ADC). Client wiring lives in the shared
-`packages/zangar_push` package (Firebase options arrive as `ZANGAR_FIREBASE_*` dart-defines
-extracted in CI from the `FIREBASE_*_GOOGLE_SERVICES_JSON` secrets; Android channel
-`zangar_main`). Beauty gets the same shape against its own events (independent service,
-same Firebase project). Polling stays enabled until real DEV delivery is device-verified
+`packages/zangar_push` package (merged in PR #574; Firebase config comes from the standard
+`android/app/google-services.json` of each app through the Google services Gradle plugin,
+applied only when the file exists - no CI secrets; Android channel `zangar_main`). Beauty
+has the same shape against its own events and tables (V7, merged in #574; independent
+service, same Firebase project) but no Flutter app calls Beauty yet. Polling stays enabled until real DEV delivery is device-verified
 per app.
 
 ## What exists today
