@@ -101,7 +101,7 @@ final class FcmProvider implements PushProvider {
             case "dispute_opened" -> new String[]{"Открыт спор", "Дау ашылды", "Dispute opened"};
             case "application_submitted" -> new String[]{"Новая заявка компании", "Компаниядан жаңа өтініш", "New company application"};
             case "support_message","dispute_message" -> new String[]{"Новое сообщение", "Жаңа хабарлама", "New message"};
-            default -> new String[]{"Новое уведомление", "Жаңа хабарлама", "New notification"};
+            default -> new String[]{"Новое уведомление", "Жаңа хабарландыру", "New notification"};
         };
         return text[switch (locale) { case "kk" -> 1; case "en" -> 2; default -> 0; }];
     }
