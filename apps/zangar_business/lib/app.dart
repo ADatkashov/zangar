@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/biz_auth.dart';
 import 'onboarding/onboarding_api.dart';
@@ -10,6 +13,7 @@ import 'shell/app_settings.dart';
 import 'shell/splash.dart';
 import 'ui/biz_chrome.dart';
 import 'ui/home_shell.dart';
+import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 
 /// Business accent from the owner's design references: violet `#7025EF` instead of the
@@ -103,11 +107,14 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
   final OnboardingApi? onboarding;
+
+  /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
+  final PushService? push;
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
@@ -116,8 +123,46 @@ class BusinessApp extends StatefulWidget {
   State<BusinessApp> createState() => _BusinessAppState();
 }
 
-class _BusinessAppState extends State<BusinessApp> {
+class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  final _navigator = GlobalKey<NavigatorState>();
+  BizAuthPhase? _phase;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.push?.onOpen = _openFromPush;
+    widget.auth.addListener(_onAuth);
+    _onAuth();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.auth.removeListener(_onAuth);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.auth.phase == BizAuthPhase.signedIn) unawaited(widget.push?.resume());
+  }
+
+  void _onAuth() {
+    final phase = widget.auth.phase;
+    if (phase == BizAuthPhase.signedIn && _phase != BizAuthPhase.signedIn) {
+      unawaited(widget.push?.signedIn());
+    } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
+      unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+    }
+    _phase = phase;
+  }
+
+  /// A tapped push carries ids only: open the notification feed, which the server renders (the queue itself polls every 45 s).
+  void _openFromPush(PushMessage m) {
+    _navigator.currentState?.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +172,7 @@ class _BusinessAppState extends State<BusinessApp> {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
+      navigatorKey: _navigator,
       title: 'ZANGAR Business',
       debugShowCheckedModeBanner: false,
       theme: businessLightTheme(),

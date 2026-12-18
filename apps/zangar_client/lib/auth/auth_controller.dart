@@ -39,7 +39,7 @@ enum SignInPhase {
 
 /// Drives sign-in, session restore, refresh and logout on top of the shared SDK. Contains no OIDC logic of its own.
 class AuthController extends ChangeNotifier {
-  AuthController({required this.session, required this.warmUp, DateTime Function()? now}) : _now = now ?? DateTime.now {
+  AuthController({required this.session, required this.warmUp, this.beforeLogout, DateTime Function()? now}) : _now = now ?? DateTime.now {
     _eventsSub = session.events.listen((e) {
       if (e == IdentityEvent.sessionExpired) _set(SignInPhase.sessionExpired);
     });
@@ -47,6 +47,9 @@ class AuthController extends ChangeNotifier {
 
   final IdentitySession session;
   final IdentityWarmUp warmUp;
+
+  /// Runs before the tokens are wiped (push: revoke the device while the session can still authenticate it). Never blocks logout.
+  final Future<void> Function()? beforeLogout;
   final DateTime Function() _now;
 
   SignInPhase _phase = SignInPhase.restoring;
@@ -336,6 +339,11 @@ class AuthController extends ChangeNotifier {
 
   /// SDK logout: asks the server to end the session (best effort) and always wipes the local copy.
   Future<void> logout() async {
+    try {
+      await beforeLogout?.call();
+    } on Object {
+      // Logout must always complete.
+    }
     await session.logout();
     _challenge = null;
     _phone = null;

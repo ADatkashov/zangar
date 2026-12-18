@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'applications/applications_api.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -28,6 +31,7 @@ Future<void> main() async {
   final AppSettings settings;
   final AuthorizedSend send;
   final String baseUrl;
+  PushService? push; // Android only: the web console has no FCM registration
   if (kIsWeb) {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
@@ -39,7 +43,19 @@ Future<void> main() async {
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
     settings = AppSettings(store: store);
     await settings.load();
-    auth = ControlAuth(session: session);
+    const pushConfig = PushConfig.fromEnvironment();
+    late final PushService service;
+    auth = ControlAuth(session: session, beforeSignOut: () => service.beforeSignOut());
+    service = PushService(
+      app: PushApp.control,
+      enabled: pushConfig.isConfigured,
+      transport: FirebaseTransport(pushConfig),
+      api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+      storage: const SecurePushStorage(),
+      locale: () => settings.locale?.languageCode ?? 'ru',
+    );
+    unawaited(service.start());
+    push = service;
     send = session.send;
     baseUrl = AppConfig.homeServicesUrl;
   }
@@ -65,6 +81,7 @@ Future<void> main() async {
       banners: banners,
       accountSecurity: accountSecurity,
       settings: settings,
+      push: push,
     ),
   );
   await auth.bootstrap();

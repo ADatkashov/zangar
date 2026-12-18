@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/pro_auth.dart';
 import 'jobs/jobs_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
+import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 
 /// Pro accent from the owner's design references: emerald `#047857` instead of the shared
@@ -105,6 +109,7 @@ class ProApp extends StatefulWidget {
     required this.auth,
     required this.api,
     this.settings,
+    this.push,
   });
   final ProAuth auth;
   final JobsApi api;
@@ -112,12 +117,55 @@ class ProApp extends StatefulWidget {
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
 
+  /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
+  final PushService? push;
+
   @override
   State<ProApp> createState() => _ProAppState();
 }
 
-class _ProAppState extends State<ProApp> {
+class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  final _navigator = GlobalKey<NavigatorState>();
+  ProAuthPhase? _phase;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.push?.onOpen = _openFromPush;
+    widget.auth.addListener(_onAuth);
+    _onAuth();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.auth.removeListener(_onAuth);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.auth.phase == ProAuthPhase.signedIn) unawaited(widget.push?.resume());
+  }
+
+  void _onAuth() {
+    final phase = widget.auth.phase;
+    if (phase == ProAuthPhase.signedIn && _phase != ProAuthPhase.signedIn) {
+      unawaited(widget.push?.signedIn());
+    } else if (phase != ProAuthPhase.signedIn && _phase == ProAuthPhase.signedIn) {
+      unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+    }
+    _phase = phase;
+  }
+
+  /// A tapped push carries ids only: open the notification feed; its cards open the job (resolved fresh from the server).
+  void _openFromPush(PushMessage m) {
+    _navigator.currentState?.push(MaterialPageRoute<void>(
+      builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +173,7 @@ class _ProAppState extends State<ProApp> {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
+        navigatorKey: _navigator,
         title: 'ZANGAR Pro',
         debugShowCheckedModeBanner: false,
         theme: proLightTheme(),

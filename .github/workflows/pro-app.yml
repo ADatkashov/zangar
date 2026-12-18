@@ -6,6 +6,8 @@ on:
     paths:
       - 'apps/zangar_pro/**'
       - 'packages/zangar_identity/**'
+      - 'packages/zangar_push/**'
+      - 'scripts/firebase_defines.py'
       - 'packages/zangar_design/**'
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
@@ -16,6 +18,8 @@ on:
     paths:
       - 'apps/zangar_pro/**'
       - 'packages/zangar_identity/**'
+      - 'packages/zangar_push/**'
+      - 'scripts/firebase_defines.py'
       - 'packages/zangar_design/**'
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
@@ -91,8 +95,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Firebase client options for push (public identifiers extracted from the owner's google-services.json secret; push stays off when absent)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_PRO_GOOGLE_SERVICES_JSON }}
+        run: python3 -I ../../scripts/firebase_defines.py kz.zangar.zangar_pro
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
-        run: flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+        run: flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }} $FIREBASE_DEFINES
       - name: Checksum and manifest evidence
         run: |
           cd build/app/outputs/flutter-apk

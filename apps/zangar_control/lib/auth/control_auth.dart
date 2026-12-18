@@ -9,15 +9,18 @@ enum ControlAuthPhase { restoring, signedOut, signingIn, signedIn, cancelled, fa
 
 /// Sign-in with the shared Identity SDK (system browser, PKCE; Control adds password + TOTP on the Identity side). No OIDC logic of its own.
 class ControlAuth extends ChangeNotifier {
-  ControlAuth({required IdentitySession session}) : _native = session, _web = null {
+  ControlAuth({required IdentitySession session, this.beforeSignOut}) : _native = session, _web = null {
     _sub = session.events.listen((e) {
       if (e == IdentityEvent.sessionExpired) _set(ControlAuthPhase.sessionExpired);
     });
   }
 
-  ControlAuth.web(ControlWebSession web) : _native = null, _web = web {
+  ControlAuth.web(ControlWebSession web) : _native = null, _web = web, beforeSignOut = null {
     web.onExpired = () => _set(ControlAuthPhase.sessionExpired);
   }
+
+  /// Runs before the tokens are wiped (push: revoke the device while the session can still authenticate it). Never blocks sign-out.
+  final Future<void> Function()? beforeSignOut;
 
   final IdentitySession? _native;
   final ControlWebSession? _web;
@@ -65,6 +68,11 @@ class ControlAuth extends ChangeNotifier {
   Future<void> completeNative() async => _set(ControlAuthPhase.signedIn);
 
   Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call();
+    } on Object {
+      // Sign-out must always complete.
+    }
     if (_web != null) {
       try {
         await _web.logout();
