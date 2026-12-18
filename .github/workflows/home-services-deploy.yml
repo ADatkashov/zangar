@@ -71,6 +71,17 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_PAYMENTS_PROVIDER)
           echo "ZANGAR_PAYMENTS_PROVIDER before: ${have:-<unset>}"
           if [ "$have" != "mock" ]; then printf '%s' "mock" | python3 platform/identity/scripts/render_env.py put ZANGAR_PAYMENTS_PROVIDER; echo "ZANGAR_PAYMENTS_PROVIDER now: mock"; fi
+      - name: Enable push only when Firebase credentials are provisioned (env names only, never values)
+        run: |
+          export SID="$RENDER_SERVICE_ID"
+          have=$(python3 platform/identity/scripts/render_env.py get NOTIFICATIONS_PUSH_ENABLED); echo "NOTIFICATIONS_PUSH_ENABLED before: ${have:-<unset>}"
+          cred=0
+          for k in FIREBASE_SERVICE_ACCOUNT_JSON GOOGLE_APPLICATION_CREDENTIALS_JSON FIREBASE_CREDENTIALS_JSON GOOGLE_APPLICATION_CREDENTIALS; do
+            v=$(python3 platform/identity/scripts/render_env.py get "$k")
+            if [ -n "$v" ]; then echo "::add-mask::$v"; cred=1; echo "firebase credential env present: $k"; fi
+          done
+          if [ "$cred" = "1" ] && [ "$have" != "true" ]; then printf '%s' "true" | python3 platform/identity/scripts/render_env.py put NOTIFICATIONS_PUSH_ENABLED; echo "NOTIFICATIONS_PUSH_ENABLED now: true"; fi
+          if [ "$cred" != "1" ]; then echo "::warning::no Firebase credential env provisioned on the service; push stays disabled"; fi
       - name: Resolve Identity admin credentials (masked; password via envfile so a trailing newline survives, like realm-apply)
         run: |
           set +e

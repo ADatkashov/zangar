@@ -50,6 +50,13 @@ zangar:
     # Absent = public OSM providers (Nominatim/OSRM demo, DEV only) — see ADR-010.
     base-url: ${ZANGAR_GEO_BASE_URL:https://nominatim.openstreetmap.org}
     router-url: ${ZANGAR_GEO_ROUTER_URL:https://router.project-osrm.org}
+notifications:
+  push:
+    # Explicit opt-in only: the worker and the real FCM sender exist solely when the environment
+    # sets NOTIFICATIONS_PUSH_ENABLED=true (deploy syncs it only when Firebase credentials are
+    # provisioned on the service). Credentials resolve from FIREBASE_SERVICE_ACCOUNT_JSON /
+    # GOOGLE_APPLICATION_CREDENTIALS_JSON / FIREBASE_CREDENTIALS_JSON (raw or base64) or ADC.
+    enabled: ${NOTIFICATIONS_PUSH_ENABLED:false}
 management:
   endpoints:
     web:
