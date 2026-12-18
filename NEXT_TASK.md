@@ -1409,3 +1409,5 @@ Defect (major, REF | render ref-194 category, ref-074 banner): the references sh
 - Дефект (minor, виден на снимке): подпись KPI «Сумма выполненных (снимки цен)» обрезалась до «Сумма выполненны…», карточки в ряду были разной высоты. Исправление `lib/ui/analytics_screen.dart`: подпись KPI до 2 строк, ряд KPI в `IntrinsicHeight` с `stretch` (общий `_kpiRow` и ряд обзора). Evidence: `design/verification/control/analytics-kpi-labels-round2.png` (REF | render, 2 раунда).
 - Список споров (ref-181): композиция совпадает; различия данные/контракт (нет клиента, суммы, срока решения, пагинации, «Экспорт»/«Создать спор»).
 - Остаётся data-bound: графики (линия/доли/карта), дельты «+12,4%», период/город-фильтры. Проверки: `flutter analyze --fatal-infos` чисто, `flutter test` Control 101 passed. Статусы не повышались.
+## Unified push — Home Services foundation and outbox
+- Based on eacaea2. V39/V40, role feed pagination, device lifecycle, preferences, ADC worker. CI and delivery pending. Keep NOTIFICATIONS_PUSH_ENABLED off until migration, runtime grants and ADC are verified. Next integrate the four apps and Beauty independently.

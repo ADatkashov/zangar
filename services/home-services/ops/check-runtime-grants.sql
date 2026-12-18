@@ -146,6 +146,15 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on thread tables';
   END IF;
 
+  FOREACH target IN ARRAY ARRAY['notification_device','notification_outbox','notification_preference','notification_cursor','notification_seen']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_table_privilege(app,target,'UPDATE') <> (target::text <> 'notification_seen')
+       OR has_table_privilege(app,target,'DELETE') <> (target::text IN ('notification_device','notification_outbox'))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected notification privileges on %',target;
+    END IF;
+  END LOOP;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

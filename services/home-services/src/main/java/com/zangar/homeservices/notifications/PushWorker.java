@@ -1,0 +1,140 @@
+package com.zangar.homeservices.notifications;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import java.util.HashMap;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/** A single bounded sender, independent of the booking deadline scheduler. No transaction spans I/O. */
+@Component
+@ConditionalOnProperty(name = "notifications.push.enabled", havingValue = "true")
+public final class PushWorker {
+    private final JdbcClient db;
+    private final PushProvider provider;
+    private final MeterRegistry metrics;
+    private final java.util.concurrent.ScheduledExecutorService executor =
+            Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("home-push").factory());
+
+    public PushWorker(JdbcClient db, PushProvider provider, MeterRegistry metrics) {
+        this.db = db;
+        this.provider = provider;
+        this.metrics = metrics;
+    }
+
+    @PostConstruct
+    void start() {
+        executor.scheduleWithFixedDelay(() -> {
+            try {
+                reminders();
+                db.sql("""
+                    UPDATE notification_outbox SET status='dead', updated_at=now()
+                    WHERE status IN ('queued','sending') AND due_at<=now()
+                    AND (attempts>=7 OR created_at<now()-interval '24 hours')
+                    """).update();
+                for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
+                    // Claim only as capacity becomes available.
+                }
+            } catch (RuntimeException ignored) {
+                metrics.counter("notifications.worker.errors").increment();
+            }
+        }, 5, 15, TimeUnit.SECONDS);
+    }
+
+    @PreDestroy
+    void stop() { executor.shutdownNow(); }
+
+    void reminders() {
+        db.sql("""
+            INSERT INTO notification_outbox(event_key,action,booking_id,device_id,subject,app)
+            SELECT 'decision:'||b.id||':'||extract(epoch from b.decision_deadline_at),
+                   'decision_due',b.id,d.id,d.subject,d.app
+            FROM booking_request b JOIN partner_member m ON b.partner_id=m.partner_id
+            JOIN notification_device d ON d.subject=m.subject AND d.app='business'
+            WHERE b.status='pending' AND b.decision_deadline_at BETWEEN now() AND now()+interval '5 minutes'
+            UNION ALL
+            SELECT 'work:'||b.id||':'||extract(epoch from b.slot_start),
+                   'work_due',b.id,d.id,d.subject,d.app
+            FROM booking_request b JOIN specialist s ON s.id=b.specialist_id AND s.active AND NOT s.restricted
+            JOIN notification_device d ON d.subject=s.subject AND d.app='pro'
+            WHERE b.status IN ('assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '1 hour'
+            ON CONFLICT DO NOTHING
+            """).update();
+    }
+
+    static long retrySeconds(int attempt) {
+        long base = 60L << (attempt - 1);
+        return base + ThreadLocalRandom.current().nextLong(base / 2);
+    }
+
+    private record Claim(UUID id, int attempt) {}
+    private record Recipient(UUID id, String token, String locale, String app, String action,
+                             String event, String booking, String target) {}
+
+    public boolean deliverOne() {
+        Claim claim = db.sql("""
+            UPDATE notification_outbox SET status='sending', attempts=attempts+1,
+              due_at=now()+interval '5 minutes', updated_at=now()
+            WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
+              AND due_at<=now() AND attempts<7 AND created_at>=now()-interval '24 hours'
+              ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            RETURNING id,attempts
+            """).query((r,i) -> new Claim(r.getObject(1,UUID.class),r.getInt(2))).optional().orElse(null);
+        if (claim == null) return false;
+        Recipient recipient = db.sql("""
+            SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.booking_id,o.target_id
+            FROM notification_outbox o
+            JOIN notification_device d ON d.id=o.device_id AND d.subject=o.subject AND d.app=o.app
+            LEFT JOIN notification_preference p ON p.subject=d.subject AND p.app=d.app
+            LEFT JOIN booking_request b ON b.id=o.booking_id
+            WHERE o.id=:id AND coalesce(p.push_enabled,true)
+              AND (o.booking_id IS NULL OR d.app='control'
+                OR (d.app='client' AND b.consumer_subject=d.subject)
+                OR (d.app='business' AND EXISTS (SELECT FROM partner_member m
+                      WHERE m.subject=d.subject AND m.partner_id=b.partner_id))
+                OR (d.app='pro' AND EXISTS (SELECT FROM specialist s
+                      WHERE s.subject=d.subject AND s.id=b.specialist_id AND s.active AND NOT s.restricted)))
+              AND (o.action<>'decision_due' OR (b.status='pending' AND b.decision_deadline_at>now()
+                   AND o.event_key='decision:'||b.id||':'||extract(epoch from b.decision_deadline_at)))
+              AND (o.action<>'work_due' OR (b.status IN ('assigned','accepted') AND b.slot_start>now()
+                   AND o.event_key='work:'||b.id||':'||extract(epoch from b.slot_start)))
+            """).param("id",claim.id).query((r,i) -> new Recipient(r.getObject(1,UUID.class),r.getString(2),
+                    r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8)))
+                .optional().orElse(null);
+        String status = "suppressed";
+        if (recipient != null) {
+            var data = new HashMap<String,String>();
+            data.put("app",recipient.app);
+            data.put("domain","home");
+            data.put("action",recipient.action);
+            data.put("eventId",recipient.event.replaceFirst("^booking_event:", ""));
+            if (recipient.booking != null) data.put("bookingId",recipient.booking);
+            if (recipient.target != null) data.put("targetId",recipient.target);
+            var result = provider.send(recipient.token,recipient.locale,data);
+            metrics.counter("notifications.push","result",result.name(),"app",recipient.app).increment();
+            status = switch (result) {
+                case SENT -> "accepted";
+                case FAILED -> "dead";
+                case RETRY -> claim.attempt == 7 ? "dead" : "queued";
+                case INVALID -> {
+                    // A concurrent refresh must never revoke a fresh token.
+                    db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
+                            .param("id",recipient.id).param("token",recipient.token).update();
+                    yield "suppressed";
+                }
+            };
+        }
+        db.sql("""
+            UPDATE notification_outbox SET status=:status,updated_at=now(),due_at=now()+:delay*interval '1 second'
+            WHERE id=:id AND status='sending' AND attempts=:attempt
+            """).param("status",status).param("delay",retrySeconds(claim.attempt))
+                .param("id",claim.id).param("attempt",claim.attempt).update();
+        return true;
+    }
+}
