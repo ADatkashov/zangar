@@ -51,3 +51,4 @@ GRANT SELECT, INSERT ON notification_seen TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_feature_flag, mkt_campaign, mkt_promo_code, mkt_promo_redemption TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_campaign_event, mkt_ledger_entry, mkt_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_campaign_event_id_seq, mkt_ledger_entry_id_seq, mkt_event_id_seq TO :runtime_role;
+GRANT SELECT, INSERT ON commission_rule TO :runtime_role;

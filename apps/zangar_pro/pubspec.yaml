@@ -37,7 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_web_auth_2: ^6.1.0
   flutter_secure_storage: ^11.2.0
-  http: ^1.6.0
+  http: ^1.7.0
   zangar_design:
     path: ../../packages/zangar_design
   zangar_identity:

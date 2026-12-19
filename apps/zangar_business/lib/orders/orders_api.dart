@@ -107,6 +107,11 @@ abstract class OrdersApi {
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
 class HttpOrdersApi implements OrdersApi {
+  Future<Map<String,dynamic>> report(String from,String to) async {
+    final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
+    return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
+  }
+
   HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
 
   final String baseUrl;

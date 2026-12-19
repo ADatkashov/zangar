@@ -128,6 +128,9 @@ BEGIN
      NOT has_table_privilege(app, 'payment_method', 'SELECT') OR NOT has_table_privilege(app, 'payment_method', 'INSERT') OR
      NOT has_table_privilege(app, 'payment_method', 'UPDATE') OR NOT has_table_privilege(app, 'payment_method', 'DELETE') OR
      has_table_privilege(app, 'payment_method', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'commission_rule', 'SELECT') OR NOT has_table_privilege(app, 'commission_rule', 'INSERT') OR
+     has_any_column_privilege(app, 'commission_rule', 'UPDATE') OR
+     has_table_privilege(app, 'commission_rule', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
      NOT has_table_privilege(app, 'payment_settlement', 'SELECT') OR NOT has_table_privilege(app, 'payment_settlement', 'INSERT') OR
      has_any_column_privilege(app, 'payment_settlement', 'UPDATE') OR
      has_table_privilege(app, 'payment_settlement', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
