@@ -460,6 +460,9 @@ def capture_notification_settings(role, package, output):
     time.sleep(10)
     if role == "control":
         _tap_tab(package, CONTROL_MORE, None, "Control more tab")
+        # The More tab opens a menu of sections; Settings is the one holding the profile and notification rows.
+        settings = wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
+        tap(settings)
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
         if role == "client":
