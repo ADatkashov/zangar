@@ -8,7 +8,6 @@ class PaymentIntent {
     required this.orderNumber,
     required this.status,
     required this.amountTenge,
-    required this.commissionTenge,
     required this.refundedTenge,
     required this.provider,
     required this.currency,
@@ -20,13 +19,12 @@ class PaymentIntent {
   final String orderNumber;
   final String status;
   final int amountTenge;
-  final int commissionTenge;
   final int refundedTenge;
   final String provider;
   final String currency;
   final String createdAt;
 
-  int get totalTenge => amountTenge + commissionTenge;
+  int get totalTenge => amountTenge;
 
   factory PaymentIntent.fromJson(Map<String, dynamic> j) => PaymentIntent(
         id: j['id'] as String,
@@ -34,7 +32,6 @@ class PaymentIntent {
         orderNumber: j['orderNumber'] as String,
         status: j['status'] as String,
         amountTenge: (j['amountTenge'] as num).toInt(),
-        commissionTenge: (j['commissionTenge'] as num).toInt(),
         refundedTenge: (j['refundedTenge'] as num).toInt(),
         provider: j['provider'] as String,
         currency: j['currency'] as String,
