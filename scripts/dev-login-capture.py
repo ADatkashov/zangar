@@ -26,15 +26,27 @@ SIGN_IN = {"Sign in", "Войти", "Кіру"}
 
 
 
-def adb(*args, payload=None, timeout=30):
-    result = subprocess.run(
-        ["adb", *args], input=payload, capture_output=True, timeout=timeout, check=False
-    )
-    if result.returncode:
+# Emulator/adb transport failures (the command may never have reached the device).
+ADB_TRANSPORT_ERRORS = ("error: closed", "device offline", "no devices/emulators found", "Unable to connect to adb daemon", "protocol fault")
+# Only side-effect free commands are retried: a tap, swipe, key event or typed text may already have run.
+ADB_IDEMPOTENT = (("shell", "uiautomator", "dump"), ("exec-out", "cat"), ("exec-out", "screencap"), ("shell", "rm"), ("shell", "dumpsys"))
+
+
+def adb(*args, payload=None, timeout=30, attempts=3):
+    idempotent = payload is None and any(tuple(args[: len(p)]) == p for p in ADB_IDEMPOTENT)
+    for attempt in range(1, attempts + 1):
+        result = subprocess.run(
+            ["adb", *args], input=payload, capture_output=True, timeout=timeout, check=False
+        )
+        if not result.returncode:
+            return result.stdout
         # Name the failing command (never stdin payloads: phone and code digits travel there) and the tool's own message.
         err = result.stderr.decode("utf-8", "replace").strip().replace("\n", " ")[:160]
+        transport = any(m in err for m in ADB_TRANSPORT_ERRORS)
+        if idempotent and transport and attempt < attempts:
+            time.sleep(3 * attempt)
+            continue
         raise RuntimeError(f"Android emulator command failed: adb {' '.join(args[:5])} -> {result.returncode} {err}")
-    return result.stdout
 
 
 def nodes(package):

@@ -144,5 +144,48 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(point("[0,0][10,10]", 0.85, 0.5), (8, 5))
 
 
+class AdbRetryTest(unittest.TestCase):
+    adb = staticmethod(capture_script["adb"])
+
+    @staticmethod
+    def proc(code, err=b""):
+        class P:
+            returncode = code
+            stderr = err
+            stdout = b"out"
+        return P()
+
+    def test_idempotent_read_retries_transport_error_only(self):
+        seq = [self.proc(1, b"error: closed"), self.proc(0)]
+        with patch("time.sleep"), patch("subprocess.run", side_effect=seq) as run:
+            self.assertEqual(b"out", self.adb("shell", "rm", "-f", "/x"))
+        self.assertEqual(2, run.call_count)
+
+    def test_tap_is_never_retried(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"error: closed")) as run:
+            with self.assertRaises(RuntimeError):
+                self.adb("shell", "input", "tap", "1", "2")
+        self.assertEqual(1, run.call_count)
+
+    def test_payload_command_is_never_retried(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"error: closed")) as run:
+            with self.assertRaises(RuntimeError):
+                self.adb("shell", "sh", "-s", payload=b"input text 123456\n")
+        self.assertEqual(1, run.call_count)
+
+    def test_functional_error_is_not_retried_and_payload_not_in_message(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"No such file")) as run:
+            with self.assertRaises(RuntimeError) as ctx:
+                self.adb("shell", "rm", "-f", "/x")
+        self.assertEqual(1, run.call_count)
+        self.assertNotIn("123456", str(ctx.exception))
+
+    def test_attempts_are_bounded(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"error: closed")) as run:
+            with self.assertRaises(RuntimeError):
+                self.adb("exec-out", "cat", "/x")
+        self.assertEqual(3, run.call_count)
+
+
 if __name__ == "__main__":
     unittest.main()
