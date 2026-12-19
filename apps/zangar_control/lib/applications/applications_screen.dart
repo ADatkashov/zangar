@@ -94,6 +94,16 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   }
 }
 
+/// A partner application by id (opened from a tapped push).
+class ApplicationDetailsScreen extends StatelessWidget {
+  const ApplicationDetailsScreen({super.key, required this.api, required this.id});
+  final ApplicationsApi api;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => _ApplicationDetails(api: api, id: id);
+}
+
 class _ApplicationDetails extends StatefulWidget {
   const _ApplicationDetails({required this.api, required this.id});
 

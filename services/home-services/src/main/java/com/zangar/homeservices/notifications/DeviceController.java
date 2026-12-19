@@ -19,7 +19,8 @@ class DeviceController {
     record Device(String app, UUID installationId, String platform, String token, String locale) {
         @Override public String toString() { return "Device[redacted]"; }
     }
-    record Preferences(Boolean pushEnabled, Boolean hideDetails) {}
+    record Preferences(Boolean pushEnabled, Boolean hideDetails, Boolean ordersEnabled, Boolean remindersEnabled,
+                       Boolean supportEnabled) {}
 
     private String owner(Authentication auth, String app, boolean requireMembership) {
         Jwt jwt = (Jwt) auth.getPrincipal();
@@ -70,28 +71,40 @@ class DeviceController {
                 .params(owner(auth,app,false),app,installationId).update();
     }
 
+    private static final String PREF_COLUMNS = "push_enabled,hide_details,orders_enabled,reminders_enabled,support_enabled";
+
+    private static Preferences prefs(java.sql.ResultSet r) throws java.sql.SQLException {
+        return new Preferences(r.getBoolean(1), r.getBoolean(2), r.getBoolean(3), r.getBoolean(4), r.getBoolean(5));
+    }
+
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @GetMapping("/preferences")
     Preferences preferences(Authentication auth, @RequestParam String app) {
-        return db.sql("SELECT push_enabled,hide_details FROM notification_preference WHERE subject=? AND app=?")
-                .params(owner(auth,app,true),app)
-                .query((r,i) -> new Preferences(r.getBoolean(1),r.getBoolean(2))).optional()
-                .orElse(new Preferences(true,false));
+        return db.sql("SELECT " + PREF_COLUMNS + " FROM notification_preference WHERE subject=? AND app=?")
+                .params(owner(auth,app,true),app).query((r,i) -> prefs(r)).optional()
+                .orElse(new Preferences(true,false,true,true,true));
     }
 
-    /** Partial update: only the fields that are present change. */
+    /** Partial update: only the fields that are present change; the stored settings are returned. */
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @PutMapping("/preferences")
     Preferences update(Authentication auth, @RequestParam String app, @RequestBody Preferences p) {
-        if (p.pushEnabled() == null && p.hideDetails() == null)
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_preference", "Missing pushEnabled or hideDetails");
+        if (p.pushEnabled() == null && p.hideDetails() == null && p.ordersEnabled() == null
+                && p.remindersEnabled() == null && p.supportEnabled() == null)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_preference", "No preference given");
         return db.sql("""
-                INSERT INTO notification_preference(subject,app,push_enabled,hide_details) VALUES(?,?,coalesce(?,true),coalesce(?,false))
+                INSERT INTO notification_preference(subject,app,push_enabled,hide_details,orders_enabled,reminders_enabled,support_enabled)
+                VALUES(:s,:a,coalesce(:push,true),coalesce(:hide,false),coalesce(:orders,true),coalesce(:rem,true),coalesce(:sup,true))
                 ON CONFLICT(subject,app) DO UPDATE SET
-                  push_enabled=coalesce(?,notification_preference.push_enabled),
-                  hide_details=coalesce(?,notification_preference.hide_details),updated_at=now()
-                RETURNING push_enabled,hide_details
-                """).params(owner(auth,app,true),app,p.pushEnabled(),p.hideDetails(),p.pushEnabled(),p.hideDetails())
-                .query((r,i) -> new Preferences(r.getBoolean(1),r.getBoolean(2))).single();
+                  push_enabled=coalesce(:push,notification_preference.push_enabled),
+                  hide_details=coalesce(:hide,notification_preference.hide_details),
+                  orders_enabled=coalesce(:orders,notification_preference.orders_enabled),
+                  reminders_enabled=coalesce(:rem,notification_preference.reminders_enabled),
+                  support_enabled=coalesce(:sup,notification_preference.support_enabled),updated_at=now()
+                """ + " RETURNING " + PREF_COLUMNS)
+                .param("s",owner(auth,app,true)).param("a",app).param("push",p.pushEnabled(),java.sql.Types.BOOLEAN)
+                .param("hide",p.hideDetails(),java.sql.Types.BOOLEAN).param("orders",p.ordersEnabled(),java.sql.Types.BOOLEAN)
+                .param("rem",p.remindersEnabled(),java.sql.Types.BOOLEAN).param("sup",p.supportEnabled(),java.sql.Types.BOOLEAN)
+                .query((r,i) -> prefs(r)).single();
     }
 }

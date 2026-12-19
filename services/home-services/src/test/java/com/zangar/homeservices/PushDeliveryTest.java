@@ -91,4 +91,116 @@ class PushDeliveryTest extends IntegrationBase {
                 ON CONFLICT DO NOTHING
                 """).param("d",device).update());
     }
+
+    private UUID device(String subject, String app, String locale) {
+        UUID id = UUID.randomUUID();
+        db.sql("""
+            INSERT INTO notification_device(id,subject,app,installation_id,token,locale,updated_at)
+            VALUES (:id,:sub,:app,:id,:token,:loc,now())
+            """).param("id",id).param("sub",subject).param("app",app).param("token",id.toString().repeat(4)).param("loc",locale).update();
+        return id;
+    }
+
+    private String outboxStatus(UUID device, String action) {
+        return db.sql("SELECT status FROM notification_outbox WHERE device_id=:d AND action=:a").param("d",device).param("a",action)
+                .query(String.class).optional().orElse(null);
+    }
+
+    /** Accepts anything except this device, which must never be sent to (other tests may leave unrelated rows in the queue). */
+    private static PushProvider never(UUID device) {
+        return (token, content, data) -> {
+            if (token.equals(device.toString().repeat(4))) throw new AssertionError("must not be sent");
+            return PushProvider.Result.SENT;
+        };
+    }
+
+    private void drain(PushWorker worker, UUID device, String action) {
+        for (int i = 0; i < 50 && "queued".equals(outboxStatus(device, action)); i++) worker.deliverOne();
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void switchedOffCategoryIsSuppressedAndNeverSent() throws Exception {
+        String business = partner();
+        UUID service = offer(business);
+        UUID device = device(business, "business", "ru");
+        db.sql("INSERT INTO notification_preference(subject,app,push_enabled,orders_enabled) VALUES(:s,'business',true,false)")
+                .param("s",business).update();
+        book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
+        var worker = new PushWorker(db, never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE device_id=:d").param("d",device).update();
+        drain(worker, device, "create");
+        org.junit.jupiter.api.Assertions.assertEquals("suppressed",outboxStatus(device,"create"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void assignmentRequiredIsOneRealReminderAndStopsWhenAssigned() throws Exception {
+        String business = partner();
+        UUID service = offer(business);
+        UUID device = device(business, "business", "ru");
+        UUID booking = book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
+        db.sql("UPDATE booking_request SET status='confirmed' WHERE id=:b").param("b",booking).update();
+        var worker = new PushWorker(db, never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        worker.reminders();
+        org.junit.jupiter.api.Assertions.assertNull(outboxStatus(device,"assign_due"),"no reminder before 30 minutes");
+        db.sql("""
+            INSERT INTO booking_event(booking_id,actor_role,actor_subject,action,from_status,to_status,created_at)
+            VALUES(:b,'business',:s,'confirm','pending','confirmed',now()-interval '1 hour')
+            """).param("b",booking).param("s",business).update();
+        worker.reminders();
+        worker.reminders();
+        org.junit.jupiter.api.Assertions.assertEquals("queued",outboxStatus(device,"assign_due"));
+        org.junit.jupiter.api.Assertions.assertEquals(1L,db.sql("SELECT count(*) FROM notification_outbox WHERE device_id=:d AND action='assign_due'")
+                .param("d",device).query(Long.class).single());
+        // A specialist gets assigned before delivery: the reminder is stale and must not be sent.
+        UUID specialist = db.sql("SELECT id FROM specialist WHERE name LIKE :n").param("n","%"+business).query(UUID.class).single();
+        db.sql("UPDATE booking_request SET specialist_id=:s,status='assigned' WHERE id=:b").param("s",specialist).param("b",booking).update();
+        db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE device_id=:d AND action='assign_due'").param("d",device).update();
+        drain(worker, device, "assign_due");
+        org.junit.jupiter.api.Assertions.assertEquals("suppressed",outboxStatus(device,"assign_due"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void reassignmentTellsOnlyTheFormerSpecialistOnceAndNeverTheNewOneTwice() throws Exception {
+        String business = partner();
+        UUID service = offer(business);
+        UUID booking = book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
+        UUID first = db.sql("SELECT id FROM specialist WHERE name LIKE :n").param("n","%"+business).query(UUID.class).single();
+        mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(business, "business")).contentType("application/json")
+                .content("{\"name\":\"Второй " + business + "\"}")).andExpect(status().isCreated());
+        UUID second = db.sql("SELECT id FROM specialist WHERE name LIKE :n").param("n","Второй " + business).query(UUID.class).single();
+        String proA = "pro-a-" + UUID.randomUUID().toString().substring(0, 8), proB = "pro-b-" + UUID.randomUUID().toString().substring(0, 8);
+        db.sql("UPDATE specialist SET subject=:s WHERE id=:i").param("s",proA).param("i",first).update();
+        db.sql("UPDATE specialist SET subject=:s WHERE id=:i").param("s",proB).param("i",second).update();
+        UUID devA = device(proA, "pro", "kk"), devB = device(proB, "pro", "ru");
+        db.sql("UPDATE booking_request SET specialist_id=:s,status='assigned',version=version+1 WHERE id=:b").param("s",first).param("b",booking).update();
+        db.sql("UPDATE booking_request SET specialist_id=:s,version=version+1 WHERE id=:b").param("s",second).param("b",booking).update();
+        // Same specialist again is not a reassignment.
+        db.sql("UPDATE booking_request SET specialist_id=:s,version=version+1 WHERE id=:b").param("s",second).param("b",booking).update();
+        org.junit.jupiter.api.Assertions.assertEquals("queued",outboxStatus(devA,"unassign"));
+        org.junit.jupiter.api.Assertions.assertNull(outboxStatus(devB,"unassign"));
+        org.junit.jupiter.api.Assertions.assertEquals(1L,db.sql("SELECT count(*) FROM notification_outbox WHERE action='unassign' AND booking_id=:b")
+                .param("b",booking).query(Long.class).single());
+        var sent = new java.util.ArrayList<PushContent>();
+        var worker = new PushWorker(db, (token, content, data) -> { sent.add(content); return PushProvider.Result.SENT; },
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE action='unassign' AND booking_id=:b").param("b",booking).update();
+        drain(worker, devA, "unassign");
+        org.junit.jupiter.api.Assertions.assertEquals("accepted",outboxStatus(devA,"unassign"));
+        org.junit.jupiter.api.Assertions.assertTrue(sent.stream().anyMatch(c -> c.title().equals("Тапсырыс басқа маманға берілді")));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void anotherAccountNeverReceivesSomeoneElsesOrder() throws Exception {
+        String business = partner();
+        String stranger = partner();
+        UUID service = offer(business);
+        UUID strangerDevice = device(stranger, "business", "ru");
+        book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
+        org.junit.jupiter.api.Assertions.assertEquals(0L,db.sql("SELECT count(*) FROM notification_outbox WHERE device_id=:d")
+                .param("d",strangerDevice).query(Long.class).single());
+    }
 }

@@ -64,7 +64,10 @@ class PushService {
   final _subs = <StreamSubscription<Object?>>[];
 
   /// Subscribes to Firebase. Safe to call before the session is restored; it requests no permission.
-  Future<void> start() => _starting ??= _start();
+  Future<void> start() {
+    active = this;
+    return _starting ??= _start();
+  }
 
   Future<void> _start() async {
     if (!enabled) return;
@@ -129,8 +132,15 @@ class PushService {
   Future<void> setPushEnabled(bool value) => api.setPushEnabled(app, value);
   Future<bool> loadHideDetails() => api.hideDetails(app);
   Future<void> setHideDetails(bool value) => api.setHideDetails(app, value);
+  Future<PushPreferences> loadPreferences() => api.preferences(app);
+  Future<PushPreferences> updatePreferences({bool? push, bool? hideDetails, bool? orders, bool? reminders, bool? support}) =>
+      api.updatePreferences(app, push: push, hideDetails: hideDetails, orders: orders, reminders: reminders, support: support);
+
+  /// The service of the running app, for settings screens deep in the tree (null in builds without push).
+  static PushService? active;
 
   Future<void> dispose() async {
+    if (identical(active, this)) active = null;
     for (final s in _subs) {
       await s.cancel();
     }
