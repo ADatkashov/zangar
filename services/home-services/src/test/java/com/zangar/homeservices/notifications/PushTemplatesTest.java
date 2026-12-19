@@ -89,8 +89,7 @@ class PushTemplatesTest {
     @Test void neverRendersAddressesPhonesNamesOrAmounts() {
         // Facts has no such fields; a service title is the only free text, and it is the catalog title.
         var fields = java.util.Arrays.stream(PushTemplates.Facts.class.getRecordComponents()).map(r -> r.getName()).toList();
-        for (String forbidden : List.of("street", "apartment", "phone", "name", "price", "amount", "note", "detail"))
-            assertTrue(fields.stream().noneMatch(f -> f.toLowerCase().contains(forbidden)), forbidden);
+        assertEquals(List.of("domain", "app", "action", "locale", "orderNumber", "service", "slot", "status", "hideDetails", "now"), fields);
     }
 
     @Test void internalPhotoStepIsSilentForClientOnly() {
