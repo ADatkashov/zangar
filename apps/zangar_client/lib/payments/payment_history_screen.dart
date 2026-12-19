@@ -114,7 +114,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                   ],
                 ),
                 SizedBox(height: u(10)),
-                Text(formatPrice(p.amountTenge + p.commissionTenge), style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.ink)),
+                Text(formatPrice(p.amountTenge), style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.ink)),
                 if (p.refundedTenge > 0) ...[
                   SizedBox(height: u(8)),
                   Text(s['payRefundedAmount'].replaceFirst('{amount}', formatPrice(p.refundedTenge)), style: zHomeText(size: u(26), color: c.hint)),

@@ -371,3 +371,5 @@ clarification" are not counted as work in the queue.
   (emulator default); RU/KK device captures still owed.
 - Previous batches: full-plan batch 91 passed / 2 skipped at its merge (PR #229); violet accent (PR #232) added the
   theme test (92 passed then). 72-plan reconciliation: `design/business/IMPLEMENTATION_STATUS.md`.
+
+Partner finance report — lib/ui/finance.dart opens from Overview with the HTTP API. Captured orders and net accruals by period. No transfer confirmation. See docs/payments/evidence/partner-light.png and partner-dark.png. Device verification pending.
