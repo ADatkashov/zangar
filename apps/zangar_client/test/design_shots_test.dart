@@ -667,7 +667,7 @@ class _FakePaymentsApi implements PaymentsApi {
   ];
   PaymentIntent? stored;
 
-  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, commissionTenge: 0, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00');
+  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00');
 
   @override
   Future<PaymentIntent?> orderPayment(String orderId) async => stored;

@@ -285,7 +285,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     final amount = _intent?.amountTenge ?? widget.amountTenge;
-    final commission = _intent?.commissionTenge ?? 0;
     return Container(
       padding: EdgeInsets.all(u(30)),
       decoration: paymentCardDecoration(context),
@@ -293,28 +292,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _row(s['payServiceCost'], formatPrice(amount)),
-          SizedBox(height: u(16)),
-          Row(
-            children: [
-              Expanded(child: Text(s['payCommission'], style: zHomeText(size: u(29), color: c.ink, height: 1.25))),
-              IconButton(
-                tooltip: s['payCommissionInfo'],
-                iconSize: u(36),
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints(minWidth: u(48), minHeight: u(48)),
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['payCommissionInfo']))),
-                icon: Icon(Icons.info_outline_rounded, color: c.hint),
-              ),
-              Text(formatPrice(commission), style: zHomeText(size: u(29), weight: FontWeight.w600, color: c.ink, height: 1.25)),
-            ],
-          ),
           SizedBox(height: u(20)),
           Divider(height: 1, color: c.cardBorder),
           SizedBox(height: u(20)),
           Row(
             children: [
               Expanded(child: Text(s['payTotal'], style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink, height: 1.25))),
-              Text(formatPrice(amount + commission), style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.accent, height: 1.25)),
+              Text(formatPrice(amount), style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.accent, height: 1.25)),
             ],
           ),
         ],
@@ -355,7 +339,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               SizedBox(height: u(20)),
               Text(s['paySucceededTitle'], textAlign: TextAlign.center, style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink, height: 1.2)),
               SizedBox(height: u(10)),
-              Text(formatPrice(intent!.amountTenge + intent.commissionTenge), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
+              Text(formatPrice(intent!.amountTenge), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
               if (intent.refundedTenge > 0) ...[
                 SizedBox(height: u(8)),
                 Text(s['payRefundedAmount'].replaceFirst('{amount}', formatPrice(intent.refundedTenge)), style: zHomeText(size: u(27), color: c.hint)),
@@ -399,7 +383,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ];
     }
     // No intent yet, or a fresh 'created' one: choose a method and pay.
-    final amount = (_intent?.amountTenge ?? widget.amountTenge) + (_intent?.commissionTenge ?? 0);
+    final amount = _intent?.amountTenge ?? widget.amountTenge;
     return [
       Text(s['payChooseMethod'], style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
       SizedBox(height: u(20)),
