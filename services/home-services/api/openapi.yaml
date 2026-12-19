@@ -3533,7 +3533,7 @@ components:
         operationRef: {type: string, maxLength: 128, description: Required stable receipt identifier for settlement events}
         partnerId: {type: string, format: uuid, description: Required recipient for settlement events}
         providerRef: {type: string, description: "Provider reference stored on the intent at creation"}
-        amountTenge: {type: [integer, 'null'], description: "Order amount (must match the intent); refund or chargeback amount required for reversals"}
+        amountTenge: {type: [integer, 'null'], description: "Required for success (exact intent amount), reversals (refund or chargeback amount) and settlement events (receipt amount)"}
         commissionTenge: {type: [integer, 'null'], description: "When present, must match the intent commission"}
     ProfileInput:
       type: object

@@ -607,6 +607,7 @@ public class PaymentsService {
         }
         switch (type) {
             case "payment.succeeded" -> {
+                if (amount == null) throw invalidState("Missing captured amount");
                 requireAmount(in, amount);
                 if ("succeeded".equals(in.status()) || in.status().startsWith("partially") || "refunded".equals(in.status())) {
                     // Already settled (e.g. synchronous confirm won the race): record the event, change nothing.

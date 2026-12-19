@@ -121,6 +121,11 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .header("X-Zangar-Signature", sign(SECRET, wrongAmount)).content(wrongAmount))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
 
+        String missing = wrongAmount.replace(",\"amountTenge\":1", "");
+        mvc.perform(post("/api/v1/payments/webhooks/mock").contentType("application/json")
+                        .header("X-Zangar-Signature", sign(SECRET, missing)).content(missing))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+
         String unknown = "{\"eventId\":\"evt-wh-4\",\"type\":\"payment.succeeded\",\"providerRef\":\"mock_does-not-exist\",\"amountTenge\":15000}";
         mvc.perform(post("/api/v1/payments/webhooks/mock").contentType("application/json")
                         .header("X-Zangar-Signature", sign(SECRET, unknown)).content(unknown))
