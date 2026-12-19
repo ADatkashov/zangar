@@ -62,8 +62,16 @@ class S3PhotoStorageTest {
     @Test void presignedUploadIsShortLivedPrivateAndNeverContainsTheSecret() {
         var target = S3TestBridge.prepare(storage(), "bookings/b1/p1", "image/jpeg", 1000);
         assertThat(target.url()).startsWith("http://127.0.0.1:" + server.getAddress().getPort() + "/zangar-photos/bookings/b1/p1?X-Amz-Algorithm=AWS4-HMAC-SHA256");
-        assertThat(target.url()).contains("X-Amz-Expires=300").contains("X-Amz-SignedHeaders=content-type%3Bhost").doesNotContain("secret-value-123");
+        assertThat(target.url()).contains("X-Amz-Expires=300").contains("X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost").doesNotContain("secret-value-123");
         assertThat(target.expiresAt()).isEqualTo(Instant.parse("2026-12-07T10:05:00Z"));
+    }
+
+    @Test void presignedUploadSignsTheAnnouncedContentLength() {
+        var small = S3TestBridge.prepare(storage(), "bookings/b1/p1", "image/jpeg", 1000);
+        var large = S3TestBridge.prepare(storage(), "bookings/b1/p1", "image/jpeg", 2000);
+        // A different announced size must change the signature, so the bucket refuses a body of another length.
+        assertThat(small.url().substring(small.url().indexOf("X-Amz-Signature=")))
+                .isNotEqualTo(large.url().substring(large.url().indexOf("X-Amz-Signature=")));
     }
 
     @Test void viewUrlIsASignedShortLivedGet() {

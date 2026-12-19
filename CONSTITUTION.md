@@ -18,3 +18,5 @@ Status: foundational requirements; implementation decisions recorded separately 
 13. Every agent session must follow the mandatory bootstrap and handoff in AGENTS.md. Strategic changes require owner approval. Development and commercial activation are separate; validate demand early and keep unreleased products disabled.
 
 14. Terraform is mandatory for Render and Neon infrastructure. Environment and state isolation, least privilege, reviewed plans, controlled apply, and secret protection are required. Flyway owns schema migrations; infrastructure changes must not force coordinated application releases.
+
+All verticals charge consumers exactly the agreed price. Only businesses fund ZANGAR commission (ADR 013).

@@ -20,3 +20,5 @@ Render for backend hosting and Neon for PostgreSQL are the initial target provid
 
 ## Decisions 2026-11-30 (owner)
 Spring Boot 4.x / Spring Framework 7.x on Java 21 is the backend baseline (ADR-004). Terraform state: ADR-005. OIDC: Keycloak primary, ZITADEL fallback (ADR-006).
+
+Partner-funded monetization follows ADR 013 across all verticals. Default commission is zero.

@@ -24,4 +24,18 @@ class S3PhotoStorageTest {
         assertThat(get.url()).contains("X-Amz-Signature=");
         assertThat(put.expiresAt()).isEqualTo(Instant.parse("2026-12-17T00:05:00Z"));
     }
+
+    @Test
+    void presignedPutSignsTheAnnouncedContentLength() {
+        PhotoStorage.UploadTarget small = storage.prepareUpload("catalog/services/abc/revision", "image/jpeg", 1024);
+        PhotoStorage.UploadTarget large = storage.prepareUpload("catalog/services/abc/revision", "image/jpeg", 2048);
+
+        assertThat(small.url()).contains("X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost");
+        // A different announced size must produce a different signature, so a body of another length is refused by the bucket.
+        assertThat(signature(small.url())).isNotEqualTo(signature(large.url()));
+    }
+
+    private static String signature(String url) {
+        return url.substring(url.indexOf("X-Amz-Signature=") + "X-Amz-Signature=".length());
+    }
 }
