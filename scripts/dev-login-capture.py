@@ -21,6 +21,8 @@ HOME_LABELS = {
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
+# Control has no Profile tab: its profile and settings live behind the "More" tab.
+CONTROL_MORE = {"More", "Ещё", "Тағы"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
 SIGN_IN = {"Sign in", "Войти", "Кіру"}
 
@@ -217,7 +219,7 @@ def wait_for_challenge():
 def signed_in(tree, role):
     return (
         labelled(tree, HOME_LABELS[role]) is not None
-        and labelled(tree, PROFILE) is not None
+        and labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None
         and labelled(tree, GET_CODE | SIGN_IN) is None
     )
 
@@ -457,7 +459,7 @@ def capture_notification_settings(role, package, output):
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(10)
     if role == "control":
-        _tap_tab(package, {"Настройки", "Settings", "Баптаулар"}, None, "Control settings")
+        _tap_tab(package, CONTROL_MORE, None, "Control more tab")
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
         if role == "client":
