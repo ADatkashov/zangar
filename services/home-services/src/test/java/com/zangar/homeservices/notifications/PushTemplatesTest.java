@@ -15,9 +15,9 @@ class PushTemplatesTest {
     /** Every (app, action) the triggers/worker can produce, i.e. the audited event set. */
     private static final String[][] EVENTS = {
         {"client", "confirm,decline,auto_decline,assign,accept,depart,arrive,start,complete,cancel,reschedule,estimate_proposed,estimate_withdrawn,photo_uploaded,dispute_resolved,dispute_rejected,dispute_message,support_message,visit_due"},
-        {"business", "create,decision_due,cancel,reschedule,reschedule_requested,accept,depart,arrive,start,complete,estimate_approved,estimate_rejected,completion_confirmed,review,problem_reported,dispute_opened,dispute_resolved,dispute_rejected,dispute_message,support_message"},
-        {"pro", "assign,reschedule,cancel,work_due,estimate_approved,estimate_rejected,completion_confirmed,review,problem_reported,dispute_opened,dispute_resolved,dispute_rejected,dispute_message,support_message"},
-        {"control", "dispute_opened,problem_reported,application_submitted,dispute_message,support_message"},
+        {"business", "create,decision_due,auto_decline,assign_due,cancel,reschedule,reschedule_requested,accept,depart,arrive,start,complete,estimate_approved,estimate_rejected,completion_confirmed,review,problem_reported,dispute_opened,dispute_resolved,dispute_rejected,dispute_message,support_message"},
+        {"pro", "assign,unassign,reschedule,cancel,work_due,estimate_approved,estimate_rejected,completion_confirmed,review,problem_reported,dispute_opened,dispute_resolved,dispute_rejected,dispute_message,support_message"},
+        {"control", "sla_unassigned,sla_dispute,dispute_opened,problem_reported,application_submitted,dispute_message,support_message"},
     };
 
     private static PushContent render(String app, String action, String locale, String order, String service, OffsetDateTime slot,

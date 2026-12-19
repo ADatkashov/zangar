@@ -167,6 +167,11 @@ class NotificationApiTest extends IntegrationBase {
         // Partial update: hideDetails alone must not re-enable push.
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(prefs).with(client(a)).contentType("application/json").content("{\"hideDetails\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.pushEnabled").value(false)).andExpect(jsonPath("$.hideDetails").value(true));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(prefs).with(client(a)).contentType("application/json").content("{\"remindersEnabled\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.remindersEnabled").value(false))
+                .andExpect(jsonPath("$.ordersEnabled").value(true)).andExpect(jsonPath("$.supportEnabled").value(true))
+                .andExpect(jsonPath("$.hideDetails").value(true));
+        mvc.perform(get(prefs).with(client(b))).andExpect(jsonPath("$.remindersEnabled").value(true));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(prefs).with(client(a)).contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest());
     }

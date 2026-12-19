@@ -34,6 +34,11 @@ public final class PushTemplates {
         ORDERS("zangar_orders"), REMINDERS("zangar_reminders"), SUPPORT("zangar_support");
         public final String channel;
         Category(String channel) { this.channel = channel; }
+        /** The category a rendered notification belongs to; anything unknown counts as an order update. */
+        public static Category ofChannel(String channel) {
+            for (Category c : values()) if (c.channel.equals(channel)) return c;
+            return ORDERS;
+        }
     }
 
     /** Everything a template may use. Deliberately has no address, phone, name, price or free-text field. */
@@ -146,6 +151,14 @@ public final class PushTemplates {
                 "Истекает время подтверждения|Ответьте на заказ[ {order}][ «{service}»]: срок решения скоро истечёт.",
                 "Растау уақыты таусылып барады|Тапсырысқа[ {order}][ «{service}»] жауап беріңіз: шешім мерзімі жақында аяқталады.",
                 "Confirmation time running out|Respond to order[ {order}][ «{service}»]: the decision deadline is near.");
+        reg("business", "auto_decline", Category.ORDERS, true,
+                "Срок подтверждения истёк|Заказ[ {order}][ «{service}»] отклонён автоматически: ответ не был получен вовремя.",
+                "Растау мерзімі өтті|Тапсырыс[ {order}][ «{service}»] автоматты түрде қабылданбады: жауап уақытында келмеді.",
+                "Confirmation deadline passed|Order[ {order}][ «{service}»] was declined automatically: no response in time.");
+        reg("business", "assign_due", Category.REMINDERS, true,
+                "Требуется назначить специалиста|Заказ[ {order}][ «{service}»] подтверждён, специалист не назначен.[ Визит {when}.]",
+                "Маманды тағайындау қажет|Тапсырыс[ {order}][ «{service}»] расталды, маман тағайындалмаған.[ Келу уақыты: {when}.]",
+                "Assign a specialist|Order[ {order}][ «{service}»] is confirmed but has no specialist.[ Visit {when}.]");
         reg("business", "cancel", Category.ORDERS, true,
                 "Заказ отменён|Клиент отменил заказ[ {order}][ «{service}»].",
                 "Тапсырыс тоқтатылды|Клиент тапсырысты[ {order}][ «{service}»] тоқтатты.",
@@ -220,6 +233,10 @@ public final class PushTemplates {
                 "Новое назначение|Вам назначен заказ[ {order}].[ «{service}».][ Начало: {when}.]",
                 "Жаңа тағайындау|Сізге тапсырыс[ {order}] тағайындалды.[ «{service}».][ Басталуы: {when}.]",
                 "New assignment|Order[ {order}] is assigned to you.[ «{service}».][ Starts {when}.]");
+        reg("pro", "unassign", Category.ORDERS, true,
+                "Заказ передан другому специалисту|Заказ[ {order}][ «{service}»] назначен другому специалисту. Выезжать не нужно.",
+                "Тапсырыс басқа маманға берілді|Тапсырыс[ {order}][ «{service}»] басқа маманға тағайындалды. Баруға қажет емес.",
+                "Order reassigned|Order[ {order}][ «{service}»] was assigned to another specialist. No visit is needed.");
         reg("pro", "reschedule", Category.ORDERS, true,
                 "Расписание изменено|Проверьте обновлённое время заказа[ {order}].[ Новое время: {when}.]",
                 "Кесте өзгерді|Тапсырыстың[ {order}] жаңартылған уақытын тексеріңіз.[ Жаңа уақыт: {when}.]",
@@ -238,6 +255,14 @@ public final class PushTemplates {
                 "Новый спор|Требуется рассмотрение обращения[ по заказу {order}].",
                 "Жаңа дау|Өтінішті[ тапсырыс {order} бойынша] қарау қажет.",
                 "New dispute|A dispute needs review[ for order {order}].");
+        reg("control", "sla_unassigned", Category.REMINDERS, true,
+                "Нарушение SLA: нет специалиста|Заказ[ {order}][ «{service}»] подтверждён, визит скоро[ ({when})], специалист не назначен.",
+                "SLA бұзылды: маман жоқ|Тапсырыс[ {order}][ «{service}»] расталды, визит жақын[ ({when})], маман тағайындалмаған.",
+                "SLA breach: no specialist|Order[ {order}][ «{service}»] is confirmed and the visit is near[ ({when})], but no specialist is assigned.");
+        reg("control", "sla_dispute", Category.REMINDERS, true,
+                "Нарушение SLA: спор без ответа|Спор[ по заказу {order}] открыт более 24 часов без ответа.",
+                "SLA бұзылды: дауға жауап жоқ|Дау[ тапсырыс {order} бойынша] 24 сағаттан астам жауапсыз ашық тұр.",
+                "SLA breach: dispute unanswered|The dispute[ for order {order}] has been open for over 24 hours without a reply.");
         reg("control", "problem_reported", Category.SUPPORT, true,
                 "Проблема по заказу|Сообщено о проблеме по заказу[ {order}]. Требуется внимание.",
                 "Тапсырыс бойынша мәселе|Тапсырыс[ {order}] бойынша мәселе хабарланды. Назар аудару қажет.",
