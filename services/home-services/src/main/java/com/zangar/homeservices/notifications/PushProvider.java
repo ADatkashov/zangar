@@ -4,5 +4,6 @@ import java.util.Map;
 
 public interface PushProvider {
     enum Result { SENT, INVALID, RETRY, FAILED }
-    Result send(String token, String locale, Map<String,String> data);
+    /** {@code data} carries routing only (ids); everything the user reads is in {@code content}. */
+    Result send(String token, PushContent content, Map<String,String> data);
 }
