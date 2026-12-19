@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.50.1'
           channel: stable
@@ -32,7 +32,7 @@ jobs:
           export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
           flutter test --no-pub --reporter expanded test/*capture_test.dart
           git rev-parse HEAD > "$ZANGAR_SHOTS/commit.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: business-design
           path: ${{ runner.temp }}/shots

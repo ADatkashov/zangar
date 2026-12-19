@@ -42,8 +42,8 @@ jobs:
       run:
         working-directory: apps/zangar_control
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -60,7 +60,7 @@ jobs:
           export ZANGAR_SHOTS="$RUNNER_TEMP/control-widget-audit"
           flutter test --no-pub --reporter expanded test/design_shots_test.dart --name 'capture audit-'
           test "$(find "$ZANGAR_SHOTS" -name 'ctrl-audit-*-light.png' | wc -l)" -ge 12
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: control-widget-audit
           path: ${{ runner.temp }}/control-widget-audit/*.png
@@ -80,13 +80,13 @@ jobs:
       run:
         working-directory: apps/zangar_control
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - uses: subosito/flutter-action@v2
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -95,7 +95,7 @@ jobs:
       - run: flutter test --platform chrome test/web_session_test.dart test/finance_test.dart
       - run: flutter build web --release --no-web-resources-cdn --dart-define=ZANGAR_ENV=DEV
       - run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ../../services/home-services/gradlew --no-daemon -p bff test bootJar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: zangar-control-web
           path: apps/zangar_control/bff/build/libs/control-web-*.jar
@@ -110,12 +110,12 @@ jobs:
       run:
         working-directory: apps/zangar_control
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '21' # maplibre_gl (kunde_maps_sdk) compiles with source release 21, same as Client/Pro CI
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -128,7 +128,7 @@ jobs:
           cd build/app/outputs/flutter-apk
           sha256sum app-release.apk | tee app-release.apk.sha256
           ls -l app-release.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: zangar-control-dev-apk
           path: |
@@ -142,8 +142,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: zangar-control-dev-apk
           path: apk
@@ -153,14 +153,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install, launch and capture (Pixel 6 profile, API 34)
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           script: bash scripts/emulator-smoke.sh apk/app-release.apk shots kz.zangar.zangar_control
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: zangar-control-emulator-screenshots
