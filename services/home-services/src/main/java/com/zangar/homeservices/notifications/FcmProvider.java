@@ -12,6 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,8 @@ final class FcmProvider implements PushProvider {
     private static final String[] SERVICE_ACCOUNT_ENV = {
         "FIREBASE_SERVICE_ACCOUNT_JSON", "GOOGLE_APPLICATION_CREDENTIALS_JSON", "FIREBASE_CREDENTIALS_JSON"
     };
+
+    private static final Logger log = LoggerFactory.getLogger(FcmProvider.class);
 
     private FirebaseApp app;
 
@@ -45,6 +49,18 @@ final class FcmProvider implements PushProvider {
             if (decoded != null && decoded.length > 0) return decoded;
         }
         return null;
+    }
+
+    static java.util.List<String> credentialEnvNamesSet() {
+        var set = new java.util.ArrayList<String>();
+        for (String name : SERVICE_ACCOUNT_ENV) if (decodeServiceAccountJson(System.getenv(name)) != null) set.add(name);
+        String adc = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
+        if (adc != null && !adc.isBlank()) {
+            set.add(adc.trim().startsWith("{") ? "GOOGLE_APPLICATION_CREDENTIALS(inline-json)"
+                    : java.nio.file.Files.isReadable(java.nio.file.Path.of(adc.trim()))
+                        ? "GOOGLE_APPLICATION_CREDENTIALS(readable-file)" : "GOOGLE_APPLICATION_CREDENTIALS(unreadable-path)");
+        }
+        return set;
     }
 
     private GoogleCredentials credentials() throws IOException {
@@ -119,12 +135,20 @@ final class FcmProvider implements PushProvider {
             return Result.SENT; // FCM accepted, not proof of device delivery
         } catch (FirebaseMessagingException e) {
             var code = e.getMessagingErrorCode();
+            // Diagnostics only: error code and HTTP status. Never the message, token, payload or credentials.
+            log.warn("FCM send rejected: code={} httpStatus={} app={} action={}", code,
+                    e.getHttpResponse() == null ? null : e.getHttpResponse().getStatusCode(),
+                    data.get("app"), data.get("action"));
             if (code == MessagingErrorCode.UNREGISTERED) return Result.INVALID;
             // INVALID_ARGUMENT can indicate payload defects. Never delete a token on that basis.
             if (code == MessagingErrorCode.INVALID_ARGUMENT || code == MessagingErrorCode.SENDER_ID_MISMATCH)
                 return Result.FAILED;
             return Result.RETRY;
         } catch (IOException | RuntimeException e) {
+            // Exception class and the names (never values) of credential variables that are set.
+            log.warn("FCM send failed: exception={} cause={} credentialEnvSet={} app={} action={}",
+                    e.getClass().getName(), e.getCause() == null ? null : e.getCause().getClass().getName(),
+                    credentialEnvNamesSet(), data.get("app"), data.get("action"));
             return Result.RETRY; // Never log SDK errors containing payload, credentials or token.
         }
     }
