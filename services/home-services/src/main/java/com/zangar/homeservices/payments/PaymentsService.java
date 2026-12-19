@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -213,9 +212,14 @@ public class PaymentsService {
                 .param("id", orderId).param("c", consumer).query(UUID.class).optional()
                 .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
         if (key != null) {
+            jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:lockKey, 43))")
+                    .param("lockKey",consumer + "/" + key).query((rs,n) -> true).single();
             Optional<IntentView> replay = jdbc.sql(VIEW_SELECT + "WHERE pi.consumer_subject = :c AND pi.idempotency_key = :k")
                     .param("c", consumer).param("k", key).query(PaymentsService::view).optional();
-            if (replay.isPresent()) return new Created(replay.get(), false);
+            if (replay.isPresent()) {
+                if (!orderId.equals(replay.get().orderId())) throw invalidState("Payment key belongs to another order");
+                return new Created(replay.get(), false);
+            }
         }
         OrderAmount order = jdbc.sql("""
                         SELECT b.status, b.price_type, b.price_from,
@@ -244,26 +248,17 @@ public class PaymentsService {
                 "v", orderId).isPresent()) throw invalidState("Order already paid");
         UUID id = UUID.randomUUID();
         // Commission is snapshot on the intent at creation: later config changes never rewrite history.
-        int commission = commissionFor(amount, commissionBps);
+        var rate = CommissionRules.resolve(jdbc, orderId, commissionBps);
+        int commission = commissionFor(amount, rate.bps());
         PaymentProvider.Outcome outcome = provider.create(new PaymentProvider.IntentDraft(id, orderId, consumer, amount, commission));
-        try {
-            jdbc.sql("""
+        jdbc.sql("""
                             INSERT INTO payment_intent(id, order_id, consumer_subject, provider, provider_ref, amount_tenge,
-                                                       commission_tenge, status, idempotency_key, pricing_model, commission_bps, settlement_partner_id)
-                            VALUES (:id, :order, :c, :provider, :ref, :amount, :commission, 'created', :key, 2, :bps, :partner)
+                                                       commission_tenge, status, idempotency_key, pricing_model, commission_bps, settlement_partner_id, commission_revision)
+                            VALUES (:id, :order, :c, :provider, :ref, :amount, :commission, 'created', :key, 2, :bps, :partner, :revision)
                             """)
                     .param("id", id).param("order", orderId).param("c", consumer).param("provider", provider.id())
-                    .param("ref", outcome.providerRef()).param("amount", amount).param("commission", commission).param("bps", commissionBps)
+                    .param("ref", outcome.providerRef()).param("amount", amount).param("commission", commission).param("bps", rate.bps()).param("revision", rate.revision())
                     .param("partner", partnerOf(orderId)).param("key", key).update();
-        } catch (DataIntegrityViolationException e) {
-            // A concurrent create won one of the unique indexes: replay that intent instead of failing.
-            Optional<IntentView> raced = key == null ? Optional.empty()
-                    : jdbc.sql(VIEW_SELECT + "WHERE pi.consumer_subject = :c AND pi.idempotency_key = :k")
-                            .param("c", consumer).param("k", key).query(PaymentsService::view).optional();
-            if (raced.isEmpty()) raced = viewWhere("WHERE pi.order_id = :v AND pi.status IN ('created', 'processing')", "v", orderId);
-            if (raced.isPresent()) return new Created(raced.get(), false);
-            throw e;
-        }
         event(id, "payment.created", "{\"provider\":" + jsonValue(provider.id()) + ",\"amountTenge\":" + amount + "}");
         return new Created(viewById(id), true);
     }
@@ -563,7 +558,7 @@ public class PaymentsService {
     // ---- signed provider webhooks ------------------------------------------------------------------------------------
     //
     // Normalized payload (each PSP adapter maps its own callbacks onto this shape):
-    //   {"eventId":"...","type":"payment.succeeded|failed|cancelled|processing|refunded",
+    //   {"eventId":"...","type":"payment.succeeded|failed|cancelled|processing|refunded|chargeback",
     //    "providerRef":"<provider reference>","amountTenge":<order amount, or refund amount for refunded>,
     //    "commissionTenge":<optional, must match the intent>}
     // Amounts are verified against the stored intent; an already-recorded eventId is a no-op replay.
@@ -596,10 +591,15 @@ public class PaymentsService {
         IntentRow in = jdbc.sql(RAW_SELECT + "WHERE pi.provider = :p AND pi.provider_ref = :r FOR UPDATE")
                 .param("p", providerId).param("r", providerRef).query(PaymentsService::raw).optional()
                 .orElseThrow(() -> notFound("payment_not_found", "Payment not found"));
-        boolean seen = jdbc.sql("SELECT 1 FROM payment_event WHERE provider_event_id = :e")
-                .param("e", eventId).query(Integer.class).optional().isPresent();
-        if (seen) return viewById(in.id());
-
+        var seen = jdbc.sql("""
+                SELECT intent_id=:id AND type=:type AND payload=CAST(:body AS jsonb)
+                FROM payment_event WHERE provider_event_id=:e
+                """).param("id",in.id()).param("type",type).param("body",rawBody)
+                .param("e",eventId).query(Boolean.class).optional();
+        if (seen.isPresent()) {
+            if (!seen.get()) throw invalidState("Provider event ID reused with different data");
+            return viewById(in.id());
+        }
         Integer amount = body.hasNonNull("amountTenge") ? money(body.get("amountTenge")) : null;
         Integer commission = body.hasNonNull("commissionTenge") ? money(body.get("commissionTenge")) : null;
         if (commission != null && commission != in.commission()) {

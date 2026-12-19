@@ -38,7 +38,42 @@ class PaymentsController {
 
     private final PaymentsService service;
 
-    PaymentsController(PaymentsService service) {
+    private final CommissionRules rules;
+    private final FinanceReport reports;
+
+    @GetMapping("/partner/finance/report")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    FinanceReport.View ownReport(@AuthenticationPrincipal Jwt jwt, @RequestParam java.time.LocalDate from,
+                                 @RequestParam java.time.LocalDate to) {
+        return reports.own(jwt.getSubject(),from,to);
+    }
+
+    @GetMapping("/control/payments/report")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    FinanceReport.View report(@RequestParam java.time.LocalDate from, @RequestParam java.time.LocalDate to,
+                              @RequestParam(required=false) UUID partnerId, @RequestParam(required=false) String city,
+                              @RequestParam(required=false) UUID categoryId, @RequestParam(required=false) String status) {
+        return reports.report(from,to,partnerId,city,categoryId,status);
+    }
+
+    @GetMapping("/control/payments/rules")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<CommissionRules.Revision> rules() {
+        return rules.history();
+    }
+
+    @PostMapping("/control/payments/rules")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    CommissionRules.Revision append(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CommissionRules.Input input) {
+        var roles = jwt.getClaimAsStringList("roles");
+        if (roles == null || !roles.contains("finance_admin"))
+            throw new org.springframework.security.access.AccessDeniedException("Financial administrator required");
+        return rules.append(input, jwt.getSubject());
+    }
+
+    PaymentsController(PaymentsService service, CommissionRules rules, FinanceReport reports) {
+        this.reports = reports;
+        this.rules = rules;
         this.service = service;
     }
 

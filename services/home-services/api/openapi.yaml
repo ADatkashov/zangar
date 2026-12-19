@@ -2179,6 +2179,47 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
         '404': {description: payment_not_found}
         '409': {description: invalid_state}
+  /api/v1/control/payments/report:
+    get:
+      operationId: controlFinanceReport
+      summary: Captured orders by Almaty date with subsequent reversals (control)
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+        - {name: partnerId, in: query, schema: {type: string}}
+        - {name: categoryId, in: query, schema: {type: string}}
+        - {name: city, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string}}
+      responses:
+        '200': {description: Accruals only, content: {application/json: {schema: {$ref: '#/components/schemas/FinanceReport'}}}}
+        '400': {description: Invalid period}
+        '403': {description: Access denied}
+  /api/v1/partner/finance/report:
+    get:
+      operationId: partnerFinanceReport
+      summary: Captured orders by Almaty date with subsequent reversals (partner)
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Accruals only, content: {application/json: {schema: {$ref: '#/components/schemas/FinanceReport'}}}}
+        '400': {description: Invalid period}
+        '403': {description: Access denied}
+  /api/v1/control/payments/rules:
+    get:
+      operationId: commissionHistory
+      summary: Commission schedules and revision history (Control)
+      responses:
+        '200': {description: Newest first, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CommissionRevision'}}}}}
+    post:
+      operationId: appendCommissionRule
+      summary: Append a schedule revision (control and finance_admin)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionInput'}}}}
+      responses:
+        '200': {description: Saved, content: {application/json: {schema: {$ref: '#/components/schemas/CommissionRevision'}}}}
+        '400': {description: Invalid scope or interval}
+        '403': {description: Missing financial authority}
+        '409': {description: Conflicting request ID}
   /api/v1/control/payments:
     get:
       operationId: controlListPayments
@@ -3206,6 +3247,60 @@ components:
       type: object
       required: [city]
       properties: {city: {type: string, minLength: 1, maxLength: 40}}
+    FinanceReport:
+      type: object
+      properties:
+        gmvTenge: {type: integer, format: int64}
+        refundsTenge: {type: integer, format: int64}
+        commissionTenge: {type: integer, format: int64}
+        payableTenge: {type: integer, format: int64}
+        transferredTenge: {type: [integer, 'null'], description: Unknown until PSP confirmation}
+        acquiringTenge: {type: [integer, 'null']}
+        effectiveBps: {type: [number, 'null']}
+        discrepancies: {type: integer}
+        orders:
+          type: array
+          items:
+            type: object
+            properties:
+              intentId: {type: string, format: uuid}
+              orderId: {type: string, format: uuid}
+              orderNumber: {type: [string, 'null']}
+              partnerId: {type: string, format: uuid}
+              partnerName: {type: string}
+              capturedAt: {type: string, format: date-time}
+              status: {type: string}
+              model: {type: integer}
+              bps: {type: [integer, 'null']}
+              amountTenge: {type: integer}
+              refundedTenge: {type: integer}
+              commissionTenge: {type: integer}
+              payableTenge: {type: integer}
+              adjustmentTenge: {type: integer}
+              discrepancyTenge: {type: integer}
+    CommissionInput:
+      type: object
+      required: [requestId, tier, startsAt, enabled, bps, reason]
+      properties:
+        requestId: {type: string, format: uuid}
+        tier: {type: string, enum: [global, home-services, city, category, partner, promo, grace]}
+        partnerId: {type: [string, 'null'], format: uuid}
+        categoryId: {type: [string, 'null'], format: uuid}
+        city: {type: [string, 'null']}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        enabled: {type: boolean}
+        bps: {type: integer, minimum: 0, maximum: 10000}
+        reason: {type: string, maxLength: 500}
+    CommissionRevision:
+      allOf:
+        - {$ref: '#/components/schemas/CommissionInput'}
+        - type: object
+          properties:
+            revision: {type: integer, format: int64}
+            previousBps: {type: [integer, 'null']}
+            actor: {type: string}
+            recordedAt: {type: string, format: date-time}
     PaymentIntentView:
       type: object
       required: [id, orderId, orderNumber, status, amountTenge, commissionTenge, refundedTenge, provider, currency, createdAt]
@@ -3390,7 +3485,7 @@ components:
         todayRevenueTenge: {type: integer, description: "Asia/Almaty today's payable legs minus clawback legs for this partner"}
         totalPayableTenge: {type: integer, description: "All-time payable legs minus clawback legs for this partner"}
         succeededPayments: {type: integer, description: "Number of partner_payable legs (one per succeeded payment)"}
-        refundedTenge: {type: integer, description: "All-time clawback legs (refunds) for this partner"}
+        refundedTenge: {type: integer, description: "All-time customer refunds for this partner including reversed fees"}
     PaymentWebhookInput:
       type: object
       required: [eventId, type, providerRef]
