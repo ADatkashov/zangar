@@ -1,5 +1,14 @@
 # Next task
 
+## 2026-12-19 — Dependabot triage and merges
+
+- Merged on owner instruction (each with green `ci-gate` + all checks on its head, sha-pinned squash): 23 of 25 Dependabot PRs, among them Gradle wrapper 9.9.4 (3), `firebase-admin` 9.12.0 (Home Services, Beauty), `kc` 26.8.3, `springdoc` 3.3.0, `material_ui`, `cupertino_icons` 2.0, `cached_network_image` 4.x, `http` 1.7, and the Actions bumps (cache, attest-build-provenance, build-push-action, metadata-action).
+- Two `main` builds went red after merges (Home Services Image: Maven download failure; Client app: corrupt NDK download). One re-run each went green; not caused by the bumps.
+- NOT merged: #605/#608 (eclipse-temurin 21 -> 25 in Home Services/Beauty). The PR changes both Docker stages to JDK 25 while `build.gradle` requires toolchain 21, so the build fails. A Java major change is a platform decision (toolchain + CI JDK + runtime image + tests) and needs the owner. `.github/dependabot.yml` now ignores eclipse-temurin majors.
+- #620 (upload-artifact 7): CI failed on a Maven download, re-run requested; merge only if green.
+- NOT verified: `firebase-admin` 9.12.0 against real FCM (DEV deploy + one real push needed; the `ZipException` root cause is still unknown); Gradle 9.9.4 and the new Flutter majors on DEV devices.
+- Owner actions still open: import `.github/rulesets/main.json`; decide on Java 25; bucket lifecycle rule for unconfirmed uploads (Terraform).
+
 ## 2026-12-19 — Security: presigned PUT now signs `content-length` (Home Services + Beauty)
 
 - `S3PhotoStorage.prepareUpload` signs `content-length` (the announced `sizeBytes`) next to `content-type`, so the bucket refuses a body of another length instead of storing it and failing confirmation later. Verified by reading: all three app uploaders (Client, Pro, Business) already send an exact `Content-Length` (explicit or via `bodyBytes`).
