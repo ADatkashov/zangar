@@ -297,3 +297,5 @@ access-denied экран). 4. Главная. 5. Клиенты. 6. Бизнес
 компании отдельным экраном), 022–024, 026 (глобальный список специалистов), 035, 048
 (отдельный экран оплаты), 051 (форма — по ref-194), 056, 063 (отдельный список возвратов),
 075 (действие), 094 (финансовая аналитика отдельным экраном), 097 (список городов).
+
+Finance extension — lib/ui/commercial.dart opens from the HTTP finance screen. Rate revisions and cohort reconciliation. See docs/payments/evidence/commercial-light.png and commercial-dark.png. Requires backend and authorized finance_admin role for writes. Device verification pending.

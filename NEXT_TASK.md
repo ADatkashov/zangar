@@ -1,5 +1,43 @@
 # Next task
 
+## 2026-12-19 — Security: presigned PUT now signs `content-length` (Home Services + Beauty)
+
+- `S3PhotoStorage.prepareUpload` signs `content-length` (the announced `sizeBytes`) next to `content-type`, so the bucket refuses a body of another length instead of storing it and failing confirmation later. Verified by reading: all three app uploaders (Client, Pro, Business) already send an exact `Content-Length` (explicit or via `bodyBytes`).
+- Tests added/updated in both services (signed headers include `content-length`; different announced size gives a different signature). NOT run locally (Maven Central 429, Gradle offline cache incomplete); CI is the evidence.
+- Not covered: objects uploaded before this change, and a bucket lifecycle rule for unconfirmed objects (Terraform, owner-gated). Not verified against a real R2/S3 endpoint; first DEV photo upload after deploy must be checked.
+- Next action: after merge and DEV deploy, run one real photo upload per app; then continue the security list (DEV realm/edge `X-Forwarded-For` check, dependency PRs from Dependabot).
+
+ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
+
+## 2026-12-19 - Marketing & Growth, stage 1 (P0 foundation + promo/campaign backend)
+
+- Analysis: no marketing domain existed except the Home banner CMS (`home_banner`, Control screen). Open PRs #635-#637 (finance) edit `PaymentsService`, so the payment hook was deliberately NOT wired here.
+- Decision (ADR 014): module inside Home Services (`com.zangar.homeservices.marketing`, tables `mkt_*`, migration V45), extractable later; no new service.
+- Added: campaign lifecycle + approval + history, promo codes (server-side maths, funding split, limits, budget, locked reservation, append-only ledger), event catalog (22 events) + ingest, backend feature flags, Control API `/api/v1/control/marketing/**`, consumer API `/api/v1/me/marketing/**`, OpenAPI (22 new operations, contract test count 259 -> 281), runtime grants, docs in `docs/marketing/`.
+- Verified locally: V1..V45 apply on PostgreSQL 16; promo SQL paths, ledger trigger, budget CHECK, live-order unique index checked by hand; pure domain classes compiled and run with javac. NOT verified locally: Gradle build and JUnit (Maven Central unreachable), Flutter. CI is the first run of `MarketingApiTest` / `MarketingDomainTest`.
+- Not done (see docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md): payment hook (discount into payment amount, redeem/reverse), all Flutter UI (Control Marketing Center, Client promo/referral, Business promotions, Pro), referral, segments, marketing push, attribution, A/B, budgets auto-stop, ZANGAR Ads, providers. No screens changed, so no screenshots exist.
+- Exact next action: merge when CI is green; if V43/V44 (PR #636) land first nothing changes, if V45 lands first #636 needs out-of-order care. Then (1) after #635-#637 merge, wire `PromoService.redeemOrder/releaseOrder/reverseOrder` and the discounted amount into `PaymentsService`; (2) Control Marketing Center UI (overview, campaigns, promos) following the design process in AGENTS.md; (3) Client promo field at checkout.
+
+## 2026-12-19 — Security: Identity OTP review (read-only, no code change)
+
+Read `platform/identity/sms-otp` (OtpConfig, OtpService, callers) and `identity-dev/main.tf`; no runtime test.
+- OK: 6-digit code, TTL 120 s, resend cooldown 60 s, max 5 attempts (code dies at the limit), 5 sends/phone/hour, 20 sends/IP/hour, all values bounded; phone/IP identifiers are HMAC-hashed with a pepper in the store; verification takes the record atomically (single use), compares in constant time (`MessageDigest.isEqual`), and a stale record cannot overwrite a newer code.
+- Open risk (UNVERIFIED): the per-IP limit uses Keycloak `getRemoteAddr()`, and DEV sets `KC_PROXY_HEADERS=xforwarded`. If the Render edge does not overwrite a client-supplied `X-Forwarded-For`, an attacker can rotate the IP and bypass the per-IP limit (the per-phone limit still holds); if it is not honoured, all users share one bucket. Needs a check against the real DEV edge, not done here.
+- Realm clients (read from `keycloak/realms`): the 4 app clients are public, authorization-code only, PKCE S256, direct-access (password) grant OFF, implicit OFF; redirect URIs are exact custom schemes per environment (no wildcards); `zangar-api-admin` is service-account only with no redirects; realm has brute-force protection (5 failures), self-registration OFF in the realm (phone registration is controlled by `otp.allow.registration`), `sslRequired=external` on DEV. The confidential web client `zangar-control-web` is provisioned by `scripts/control/web_identity.py`: confidential (client-secret), one exact redirect URI, PKCE S256 enforced, and the script fails on drift of flow flags/redirects/PKCE; the secret is synced to the environment, not stored in Git.
+- Upload/S3 (Home Services `booking/S3PhotoStorage`, `PhotoStorageConfig`; read only): provider defaults to `none` -> `503 storage_not_configured` (never faked); private bucket; presigned PUT with TTL bounded 30 s..15 min and signed `content-type`; confirmation checks object size via HEAD and sniffs the first bytes against the announced image type; storage failures are 503, never "uploaded".
+- Gap found (not fixed, needs a decision): the presigned PUT signs only `content-type`, not `content-length`, so a client can upload more bytes than announced. Confirmation then fails (size mismatch) but the object stays in the bucket. Impact is bounded (authenticated users, short TTL) and cost-only; mitigation is a bucket lifecycle rule for unconfirmed/oversize objects (Terraform-managed, owner-gated) and/or signing `content-length` in `SigV4.presignQuery`. Beauty has the same code.
+- Not reviewed: the live DEV realm and bucket (only repo definitions were read).
+- Next action: decide on signing `content-length` (small code change in both services) and add the lifecycle rule via Terraform.
+
+## 2026-12-19 — Security: Control BFF review (read-only, no code change)
+
+Reviewed `apps/zangar_control/bff` (ControlGateway, ControlWeb, application.properties) by reading code; not a pentest, no runtime test.
+- Auth: confidential client, PKCE required, `__Host-` session cookie (Secure, HttpOnly, SameSite=Lax, 30 min). Token re-validated per request: signature/issuer, `typ=Bearer`, `azp=zangar-control-web`, audiences `zangar-api`+`zangar-control-api`, role `control`, subject equals principal. Any failure -> 403.
+- Proxy: path allow-list regex (no dots or `%`, so no traversal/encoded bypass), redirects never followed (3xx -> 502), 1 MiB body cap, JSON-only bodies, only 3 request headers forwarded, `no-store` responses, CSRF token on session endpoint.
+- Logging: no log statements in the BFF; request details and error messages/stack traces disabled. No PII/token logging found.
+- Not verified: HSTS/security headers behind the Render proxy, rate limiting on the BFF, behaviour under real load.
+- Next action: dependency vulnerability results will arrive as Dependabot PRs; then review Identity (rate limiting, mass registration, realm clients) and upload/S3 policy.
+
 ## 2026-12-19 — Security: dependency update coverage (Dependabot)
 
 - `.github/dependabot.yml` now covers Gradle (Home Services, Beauty, identity sms-otp, Control BFF), pub (4 apps) and Docker (Home Services, Beauty, Keycloak) in addition to GitHub Actions. Updates arrive as PRs and pass `ci-gate`.
