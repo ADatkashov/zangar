@@ -108,3 +108,33 @@ jobs:
           else
             test "$BUILD" = success
           fi
+
+  # Aggregate gate: requires every PR workflow whose path filter matches this PR (apps, shared packages,
+  # services, identity, terraform...) to have succeeded on the exact head SHA. A path-filtered workflow
+  # cannot be a required check itself (unaffected ones never report); this single check can.
+  ci-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: ci-gate-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.2
+      - name: Wait for every affected workflow on the PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python scripts/required_ci_workflows.py
+          --repo "${{ github.repository }}"
+          --base "${{ github.event.pull_request.base.sha }}"
+          --head "${{ github.event.pull_request.head.sha }}"
