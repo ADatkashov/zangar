@@ -8,6 +8,12 @@
 - Verified locally: the transport against a loopback server with the real jars (ZipException reproduced, status/encoding recorded, request body + content type unchanged, identity mode removes `Accept-Encoding`; 503 surfaces as `HttpResponseException`). **Not verified locally:** Gradle compile/JUnit (`FcmHttpTransportTest`, 5 tests) - Maven Central answers 429 to this sandbox; CI is the first run. Not tested against real FCM.
 - Exact next action: after merge and DEV deploy, send one push and read the `FCM response undecodable` WARN (`httpStatus/contentEncoding/contentLength`); then set `NOTIFICATIONS_PUSH_FCM_IDENTITY_ENCODING=true` on DEV (owner-controlled Render env, not done here) and send again. If identity encoding removes the exception, make it the default and delete the workaround; otherwise keep the workaround. Still unverified from the earlier list: logout revocation, token rotation, deep links per app, terminated-state delivery, Control and Beauty, notification-settings UI (a stage-2 PR #583 from another session is open and touches this area).
 
+## Fix: retry helper did not retry Maven 429 during `:compileJava` (2026-12-19, after #594 `aaa70f6`)
+
+- Found while running the Home Services build locally (Maven Central 429): `scripts/ci/retry_infra.py` from #585 classified the log as a **functional** failure and did not retry, because its functional pattern matched Gradle's generic `Execution failed for task ':compileJava'` line, which Gradle also prints for dependency-resolution failures - the exact Home Services failure of 2026-12-18. So #585's retry would not have helped that case. Reproduced with the real log text (it printed `functional failure, not retried`).
+- Fix: functional markers are now only real test/compile output (`N tests completed, M failed`, `XTest > ... FAILED`, `File.java:NN: error:`, `Compilation failed`); generic `Execution failed for task` and bare `error: ` were removed. Regression tests use the actual 429-during-compile log and a real javac error (11 tests). Not yet seen on CI.
+- Exact next action: merge this, then FCM gzip root cause (`FcmProvider.java`, #580 workaround). Note local Gradle builds from this sandbox hit Maven Central 429s, so JVM changes are verified by CI only.
+
 ## CI stability review, part 3 - failed main runs analysed (2026-12-19, after #587 `676f45e`)
 
 - #587 merged (action pinning). One emulator job (Control app, `adb error: closed` during boot) failed on its first attempt and passed on the single rerun; `ci-gate` went red with it and green after it, as designed.

@@ -21,6 +21,8 @@ HOME_LABELS = {
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
+# Control has no Profile tab: its profile and settings live behind the "More" tab.
+CONTROL_MORE = {"More", "Ещё", "Тағы"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
 SIGN_IN = {"Sign in", "Войти", "Кіру"}
 
@@ -62,16 +64,16 @@ def nodes(package):
         adb("shell", "rm", "-f", path)
 
 
-def allow_notification_permission():
-    """Accept the Android 13+ notification prompt raised after sign-in; while it is up, the app's own nodes are not dumped."""
+def dismiss_notification_permission():
+    """Decline the Android 13+ notification prompt raised after sign-in; while it is up, the app's own nodes are not dumped."""
     path = "/data/local/tmp/zangar-device-ui.xml"
     try:
         adb("shell", "uiautomator", "dump", path)
         root = ElementTree.fromstring(adb("exec-out", "cat", path))
         for node in root.iter("node"):
-            if node.get("resource-id", "").endswith(":id/permission_allow_button"):
+            if node.get("resource-id", "").endswith(":id/permission_deny_button"):
                 tap(node)
-                print("Notification permission accepted", flush=True)
+                print("Notification permission declined", flush=True)
                 return True
     except (RuntimeError, ElementTree.ParseError, subprocess.TimeoutExpired):
         pass
@@ -118,7 +120,7 @@ def wait_for(package, match, description, seconds=100):
         if value is not None and (isinstance(value, ElementTree.Element) or value):
             return value
         if not tree:
-            allow_notification_permission()
+            dismiss_notification_permission()
         time.sleep(2)
     raise RuntimeError(f"Timed out waiting for {description}")
 
@@ -217,7 +219,7 @@ def wait_for_challenge():
 def signed_in(tree, role):
     return (
         labelled(tree, HOME_LABELS[role]) is not None
-        and labelled(tree, PROFILE) is not None
+        and labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None
         and labelled(tree, GET_CODE | SIGN_IN) is None
     )
 
@@ -457,7 +459,10 @@ def capture_notification_settings(role, package, output):
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(10)
     if role == "control":
-        _tap_tab(package, {"Настройки", "Settings", "Баптаулар"}, None, "Control settings")
+        _tap_tab(package, CONTROL_MORE, None, "Control more tab")
+        # The More tab opens a menu of sections; Settings is the one holding the profile and notification rows.
+        settings = wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
+        tap(settings)
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
         if role == "client":

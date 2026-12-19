@@ -2,6 +2,13 @@ import unittest
 
 from scripts.ci.retry_infra import is_infra_failure, run
 
+GRADLE_429_COMPILE = """FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Could not resolve all files for configuration ':compileClasspath'.
+   > Could not download spring-beans-7.1.0.jar
+      > Could not GET 'https://repo.maven.apache.org/maven2/x.jar'. Received status code 429 from server: Too Many Requests"""
+JAVAC_ERROR = "src/main/java/A.java:12: error: cannot find symbol\nExecution failed for task ':compileJava'."
 MAVEN_429 = "> Could not GET 'https://repo.maven.apache.org/x.pom'. Received status code 429 from server: Too Many Requests"
 TEST_FAIL = "> Task :test FAILED\n12 tests completed, 1 failed\nExecution failed for task ':test'."
 
@@ -9,6 +16,13 @@ TEST_FAIL = "> Task :test FAILED\n12 tests completed, 1 failed\nExecution failed
 class ClassifyTest(unittest.TestCase):
     def test_maven_429_is_infra(self):
         self.assertTrue(is_infra_failure(MAVEN_429))
+
+    def test_429_during_compile_task_is_infra(self):
+        self.assertTrue(is_infra_failure(GRADLE_429_COMPILE))
+
+    def test_real_javac_error_is_not_infra(self):
+        self.assertFalse(is_infra_failure(JAVAC_ERROR))
+        self.assertFalse(is_infra_failure(MAVEN_429 + "\n" + JAVAC_ERROR))
 
     def test_test_failure_is_not_infra(self):
         self.assertFalse(is_infra_failure(TEST_FAIL))
