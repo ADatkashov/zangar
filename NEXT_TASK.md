@@ -1,5 +1,11 @@
 # Next task
 
+## Fix: retry helper did not retry Maven 429 during `:compileJava` (2026-12-19, after #594 `aaa70f6`)
+
+- Found while running the Home Services build locally (Maven Central 429): `scripts/ci/retry_infra.py` from #585 classified the log as a **functional** failure and did not retry, because its functional pattern matched Gradle's generic `Execution failed for task ':compileJava'` line, which Gradle also prints for dependency-resolution failures - the exact Home Services failure of 2026-12-18. So #585's retry would not have helped that case. Reproduced with the real log text (it printed `functional failure, not retried`).
+- Fix: functional markers are now only real test/compile output (`N tests completed, M failed`, `XTest > ... FAILED`, `File.java:NN: error:`, `Compilation failed`); generic `Execution failed for task` and bare `error: ` were removed. Regression tests use the actual 429-during-compile log and a real javac error (11 tests). Not yet seen on CI.
+- Exact next action: merge this, then FCM gzip root cause (`FcmProvider.java`, #580 workaround). Note local Gradle builds from this sandbox hit Maven Central 429s, so JVM changes are verified by CI only.
+
 ## CI stability review, part 3 - failed main runs analysed (2026-12-19, after #587 `676f45e`)
 
 - #587 merged (action pinning). One emulator job (Control app, `adb error: closed` during boot) failed on its first attempt and passed on the single rerun; `ci-gate` went red with it and green after it, as designed.
