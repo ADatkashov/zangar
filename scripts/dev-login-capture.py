@@ -412,6 +412,38 @@ def capture_pro_screens(package, output):
     sweep(dark=True)
 
 
+NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
+NOTIFICATION_SETTINGS_READY = {"Push-уведомления", "Push notifications", "Push-хабарландырулар"}
+PROFILE_TAB = {"Профиль", "Profile"}
+
+
+def capture_notification_settings(role, package, output):
+    """Any role: open the notification settings from the real app and capture them in light and dark themes.
+    The switches are only read; the synthetic account's stored settings are not changed."""
+    def shot(dark):
+        return output.with_name(output.stem.replace("-home", "-notification-settings") + ("-dark" if dark else "") + output.suffix)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(10)
+    if role == "control":
+        _tap_tab(package, {"Настройки", "Settings", "Баптаулар"}, None, "Control settings")
+    else:
+        _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
+        if role == "client":
+            # The client keeps its notification settings in the settings hub, behind the language row / gear.
+            wait_for(package, lambda tree: labelled(tree, {"Язык", "Language", "Тіл"}), "client profile rows")
+            tap(labelled(nodes(package), {"Язык", "Language", "Тіл"}))
+    time.sleep(2)
+    row = _swipe_until_found(package, lambda tree: labelled(tree, NOTIFICATION_SETTINGS_ROW), "notification settings row", attempts=10)
+    tap(row)
+    wait_for(package, lambda tree: labelled(tree, NOTIFICATION_SETTINGS_READY), "notification settings screen")
+    time.sleep(3)
+    capture_png(shot(False))
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(5)
+    capture_png(shot(True))
+
+
 BUSINESS_ORDERS_TAB = {"Заказы", "Orders", "Тапсырыстар"}
 BUSINESS_SEARCH_HINTS = {
     "Search by number, service or address",
@@ -1384,7 +1416,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -1497,6 +1529,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_pro_lifecycle(package, output)
             return
 
+        if verify_notification_settings:
+            capture_notification_settings(role, package, output)
+            return
+
         if verify_pro:
             capture_pro_screens(package, output)
             return
@@ -1568,6 +1604,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
+    parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
     args = parser.parse_args()
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-business requires the Business role and a separate capture")
@@ -1594,7 +1631,7 @@ if __name__ == "__main__":
     if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
