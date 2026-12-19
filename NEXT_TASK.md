@@ -1,5 +1,7 @@
 # Next task
 
+ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
+
 ## 2026-12-19 — Security: Control BFF review (read-only, no code change)
 
 Reviewed `apps/zangar_control/bff` (ControlGateway, ControlWeb, application.properties) by reading code; not a pentest, no runtime test.
