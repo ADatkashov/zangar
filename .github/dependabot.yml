@@ -7,3 +7,60 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies]
+
+  # Dependency vulnerability / freshness updates. Security fixes arrive as PRs and go through the normal ci-gate.
+  - package-ecosystem: gradle
+    directory: /services/home-services
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /services/beauty
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /platform/identity/sms-otp
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /apps/zangar_control/bff
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /apps/zangar_client
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /apps/zangar_business
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /apps/zangar_pro
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /apps/zangar_control
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/home-services
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/beauty
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /platform/identity/keycloak
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]

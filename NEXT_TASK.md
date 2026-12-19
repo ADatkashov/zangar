@@ -1,5 +1,13 @@
 # Next task
 
+## 2026-12-19 — Security: dependency update coverage (Dependabot)
+
+- `.github/dependabot.yml` now covers Gradle (Home Services, Beauty, identity sms-otp, Control BFF), pub (4 apps) and Docker (Home Services, Beauty, Keycloak) in addition to GitHub Actions. Updates arrive as PRs and pass `ci-gate`.
+- Verified: the file parses (12 update entries). NOT verified: that GitHub accepts every directory (visible in the Dependabot tab after merge).
+- Deliberately NOT done: `ZANGAR_ENV` fail-safe for Home Services/Beauty. It needs `ZANGAR_ENV=dev` set in the DEV Render environment first, which is an owner/Terraform-gated change; the `prod` profile guard (#601/#602) remains opt-in.
+- Owner action still required: import `.github/rulesets/main.json` so `main` is protected.
+- Next action: review Control BFF (`apps/zangar_control/bff`) auth and logging for PII.
+
 ## Security hardening, part 2: fail-closed prod profile for Beauty (2026-12-19, after #601 `910a280`)
 
 - #601 merged (Home Services `ProductionConfigGuard`; Home Services CI green incl. its 5 tests). Beauty had the identical unsafe-by-default pattern (`api-docs-public` defaults to true, `OIDC_ALLOWED_CLIENTS` empty = any client) and no production guard at all.
