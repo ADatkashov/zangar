@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import '../account/account_security_api.dart';
 import '../catalog/catalog_api.dart';
@@ -35,6 +36,21 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Text(s['setSubtitle'], style: t.bodyMedium?.copyWith(color: z.muted)),
             const SizedBox(height: ZSpace.md),
+            if (PushSettingsScreen.available()) ...[
+              ZCard(
+                key: const Key('set-notifications-card'),
+                child: ListTile(
+                  key: const Key('open-notification-settings'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.tune),
+                  title: Text(pushSettingsTitle(s.lang)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
+                ),
+              ),
+              const SizedBox(height: ZSpace.md),
+            ],
             LayoutBuilder(
               builder: (context, bounds) {
                 final interface = _interfaceCard(context, s, t);

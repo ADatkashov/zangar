@@ -66,3 +66,43 @@ class PushMessage {
         'targetId': ?targetId,
       };
 }
+
+/// The user's notification settings, stored on the backend per account and app (so they survive sign-out and a new phone).
+@immutable
+class PushPreferences {
+  const PushPreferences({this.push = true, this.hideDetails = false, this.orders = true, this.reminders = true, this.support = true});
+
+  final bool push;
+  final bool hideDetails;
+  final bool orders;
+  final bool reminders;
+  final bool support;
+
+  factory PushPreferences.fromJson(Map<String, dynamic> j) => PushPreferences(
+        push: j['pushEnabled'] != false,
+        hideDetails: j['hideDetails'] == true,
+        orders: j['ordersEnabled'] != false,
+        reminders: j['remindersEnabled'] != false,
+        support: j['supportEnabled'] != false,
+      );
+
+  PushPreferences copyWith({bool? push, bool? hideDetails, bool? orders, bool? reminders, bool? support}) => PushPreferences(
+        push: push ?? this.push,
+        hideDetails: hideDetails ?? this.hideDetails,
+        orders: orders ?? this.orders,
+        reminders: reminders ?? this.reminders,
+        support: support ?? this.support,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PushPreferences &&
+      other.push == push &&
+      other.hideDetails == hideDetails &&
+      other.orders == orders &&
+      other.reminders == reminders &&
+      other.support == support;
+
+  @override
+  int get hashCode => Object.hash(push, hideDetails, orders, reminders, support);
+}

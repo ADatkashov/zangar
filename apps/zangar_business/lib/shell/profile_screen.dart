@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
 import '../orders/models.dart';
@@ -574,6 +575,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: s['notificationsTitle'],
         subtitle: s['notificationsRowSub'],
         onTap: widget.onOpenNotifications,
+      ));
+    }
+    if (PushSettingsScreen.available()) {
+      addRow(row(
+        key: const Key('open-notification-settings'),
+        icon: Icons.tune,
+        title: pushSettingsTitle(s.lang),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
       ));
     }
     if (widget.onOpenReviews != null) {

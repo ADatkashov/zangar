@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
@@ -107,6 +108,8 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           RefGroup(rows: [
                             RefRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationsScreen())),
+                            if (PushSettingsScreen.available())
+                              RefRow(key: const Key('settings-notification-settings'), icon: Icons.tune_rounded, label: pushSettingsTitle(s.lang), onTap: () => _push(context, PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
                             RefRow(key: const Key('settings-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen())),
                             RefRow(key: const Key('settings-payments'), icon: Icons.credit_card_rounded, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context)))),
                             RefRow(key: const Key('settings-security'), icon: Icons.verified_user_outlined, label: s['secTitle'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context)))),

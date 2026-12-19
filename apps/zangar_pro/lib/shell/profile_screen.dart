@@ -2,6 +2,7 @@ import '../ui/pro_chrome.dart';
 import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
 import '../jobs/jobs_api.dart';
@@ -304,6 +305,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: s['notificationsTitle'],
                 onTap: _openNotifications,
               ),
+              if (PushSettingsScreen.available())
+                _MenuRow(
+                  key: const Key('profile-notification-settings'),
+                  icon: Icons.tune,
+                  label: pushSettingsTitle(s.lang),
+                  onTap: () => _push(PushSettingsScreen(service: PushService.active!, languageCode: s.lang)),
+                ),
               _MenuRow(
                 key: const Key('profile-language'),
                 icon: Icons.language_rounded,
