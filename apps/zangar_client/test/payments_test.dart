@@ -115,6 +115,19 @@ void main() {
     expect(find.byKey(const Key('pay-success')), findsOneWidget);
   });
 
+  testWidgets('a changed server total needs a new tap before confirmation', (t) async {
+    final api = _FakePaymentsApi();
+    await _pump(t, PaymentScreen(api: api, orderId: 'o1', orderNumber: 'Z-100043', amountTenge: 14000));
+    await t.tap(find.byKey(const Key('pay-confirm')));
+    await t.pumpAndSettle();
+    expect(api.stored?.status, 'created');
+    expect(find.text(formatPrice(15000)), findsWidgets);
+    await t.tap(find.byKey(const Key('pay-confirm')));
+    await t.pumpAndSettle();
+    expect(api.stored?.status, 'succeeded');
+    expect(api.createCalls, 1);
+  });
+
   testWidgets('declined method fails honestly, retry with another method succeeds', (t) async {
     final api = _FakePaymentsApi();
     await _pump(t, PaymentScreen(api: api, orderId: 'o1', orderNumber: 'Z-100043', amountTenge: 15000));
