@@ -1,5 +1,13 @@
 # Next task
 
+## CI stability review, part 1 - retries and Actions hygiene (2026-12-19, after #584 `3f883c2`)
+
+- Audit result: all 45 workflows already set `permissions: contents: read` at top level (extras only `actions: read`, `packages: read`, and job-level write where signing/publishing needs it); none use `pull_request_target`; all have `timeout-minutes`. Over the last 100 completed `main` runs only 4 failed (Control app, Home Services, Identity Image, Secret Scan - causes not yet analysed).
+- Problem found: Identity ran `gradlew test` in a blind `for i in 1 2 3 4 ... && exit 0` loop, i.e. it re-ran **real test failures** up to 4 times; Identity Extended's `bootJar` loop (`&& break`) exited 0 after 4 failures. Home Services, Beauty and the Control BFF had no retry at all, although a Maven Central 429 was seen on DEV runs.
+- This PR: `scripts/ci/retry_infra.py` retries a command (max 3 attempts, 15s/30s backoff) only when the log shows a dependency-download/network error (`Could not GET`, status 429/5xx, timeouts, connection reset, DNS) and never when it also shows a test/compile failure; exit code is preserved. 9 unit tests (`tests/test_retry_infra.py`). Wired into identity (2 steps), identity-extended, home-services, beauty, control-app (BFF); the helper path was added to those workflows' `paths` so editing it re-runs them. Added `.github/dependabot.yml` (github-actions, weekly).
+- Not done / not claimed: not yet observed on a real CI run; Flutter `pub get`, Docker builds and the Android emulator jobs have no infra-only retry yet; third-party actions are still pinned by tag (`@v4`), not commit SHA (next PR, after Dependabot is in); the 4 failed main runs are not analysed; emulator-stability and APK-generation checks not reviewed.
+- Exact next action: verify this PR's CI is green, merge, then (1) pin all third-party actions to SHAs, (2) analyse the 4 failed `main` runs, (3) emulator/pub-get retry only for proven infra signatures.
+
 ## Autonomous plan, session 1 - P0 audit (2026-12-19, base `6baaeac`)
 
 - **main is NOT protected on GitHub (confirmed).** `GET /repos/ADatkashov/zangar/rulesets` returns `[]` and branch-protection reads 403; the agent's GitHub access cannot write rulesets (`POST /rulesets` -> 403 "not permitted through this proxy"). `.github/rulesets/main.json` is only a file.
