@@ -1,5 +1,7 @@
 # Next task
 
+ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
+
 ## 2026-12-19 — Security: Identity OTP review (read-only, no code change)
 
 Read `platform/identity/sms-otp` (OtpConfig, OtpService, callers) and `identity-dev/main.tf`; no runtime test.
