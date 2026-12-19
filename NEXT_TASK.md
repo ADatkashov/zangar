@@ -1,5 +1,13 @@
 # Next task
 
+## CI stability review, part 3 - failed main runs analysed (2026-12-19, after #587 `676f45e`)
+
+- #587 merged (action pinning). One emulator job (Control app, `adb error: closed` during boot) failed on its first attempt and passed on the single rerun; `ci-gate` went red with it and green after it, as designed.
+- Failed `main` runs analysed (last 100 completed): **Home Services** 2026-12-18 `dd8437a`: Maven Central 429 for `firebase-admin` pom - exactly what #585's `retry_infra.py` now retries. **DEV app login capture** (5 manual dispatches, 2026-12-19): emulator `adb error: closed` / boot timeouts in `scripts/dev-login-capture.py` - emulator infrastructure, not an app defect. **Secret Scan** 2026-12-18 `7d3c0b3`: gitleaks `leaks found: 10`; that commit precedes #576 which allow-listed the owner-provided `google-services.json` files, so this is consistent with those files but was NOT verified finding-by-finding. **Identity Image** 2026-12-18 `f9594ab`: failed in `docker/build-push-action`; the log excerpt shows no cause and later runs succeeded - cause UNKNOWN, not investigated further.
+- This PR: `adb()` in `scripts/dev-login-capture.py` retries (3x, 3s/6s) only side-effect-free commands (uiautomator dump, exec-out cat/screencap, rm, dumpsys) and only on adb transport errors; taps, swipes, key events and the stdin payload carrying the OTP are never retried; the error text still never includes the payload. 5 new tests (17 in `scripts/test_dev_login_capture.py`). The capture workflow runs from `main`, so this only takes effect after merge. Secret Scan now downloads gitleaks with `--fail --retry` and verifies the release SHA-256 (`5bc41815...`, checked against the upstream checksums file) before running it - previously `curl | tar` with no integrity check.
+- Not done: Flutter `pub get` / Docker build / emulator-boot retries in the app workflows; the Identity Image failure; reproducibility checks (lockfiles, Gradle dependency verification); APK generation review.
+- Exact next action: merge this PR when CI is green, then start the FCM gzip root cause (P1 section 8) - `FcmProvider.java` workaround from #580.
+
 ## CI stability review, part 2 - action pinning (2026-12-19, after #585 `4c26624`)
 
 - #585 merged (all six affected workflows green on its head; its `ci-gate` run listed and waited for beauty, control-app, home-services, identity-extended, identity, secret-scan = first real use of the gate).
