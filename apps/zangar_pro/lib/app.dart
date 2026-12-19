@@ -163,7 +163,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   /// A tapped push carries ids only: open the notification feed; its cards open the job (resolved fresh from the server).
   void _openFromPush(PushMessage m) {
     _navigator.currentState?.push(MaterialPageRoute<void>(
-      builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead),
+      builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
     ));
   }
 

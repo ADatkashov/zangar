@@ -127,6 +127,8 @@ class PushService {
 
   Future<bool> loadPushEnabled() => api.pushEnabled(app);
   Future<void> setPushEnabled(bool value) => api.setPushEnabled(app, value);
+  Future<bool> loadHideDetails() => api.hideDetails(app);
+  Future<void> setHideDetails(bool value) => api.setHideDetails(app, value);
 
   Future<void> dispose() async {
     for (final s in _subs) {

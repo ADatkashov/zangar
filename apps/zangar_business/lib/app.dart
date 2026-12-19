@@ -159,9 +159,9 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     _phase = phase;
   }
 
-  /// A tapped push carries ids only: open the notification feed, which the server renders (the queue itself polls every 45 s).
+  /// A tapped push carries ids only: open the feed and, when the push names an order, that order (resolved fresh from the server).
   void _openFromPush(PushMessage m) {
-    _navigator.currentState?.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api)));
+    _navigator.currentState?.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api, openBookingId: m.bookingId)));
   }
 
   @override
