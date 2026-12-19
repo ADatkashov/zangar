@@ -183,7 +183,7 @@ class MarketingApiTest extends IntegrationBase {
         // removing the code returns the reservation; the history stays
         mvc.perform(delete("/api/v1/me/marketing/orders/" + order + "/promo").with(BookingApiTest.as(user, "consumer"))).andExpect(status().isNoContent());
         assertThat(jdbc.sql("SELECT reserved_tenge FROM mkt_promo_code WHERE code = :c").param("c", code).query(Long.class).single()).isZero();
-        assertThat(jdbc.sql("SELECT string_agg(kind, ',' ORDER BY l.id) FROM mkt_ledger_entry l JOIN mkt_promo_code p ON p.id = l.promo_id WHERE p.code = :c")
+        assertThat(jdbc.sql("SELECT string_agg(l.kind, ',' ORDER BY l.id) FROM mkt_ledger_entry l JOIN mkt_promo_code p ON p.id = l.promo_id WHERE p.code = :c")
                 .param("c", code).query(String.class).single()).isEqualTo("reserve,release");
     }
 
