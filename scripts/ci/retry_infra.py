@@ -16,8 +16,10 @@ INFRA = re.compile(
     r"Connection (?:refused|timed out) to (?:repo|plugins|services|pub|storage)", re.I)
 # A real test/compile failure always wins: never retried even if the log also mentions a network error.
 FUNCTIONAL = re.compile(
-    r"\d+ tests? completed, \d+ failed|Execution failed for task ':[^']*(?:test|Test|compile\w*)'|"
-    r"error: |FAILED\b.*Test|Some tests failed|\[E\] |Compilation failed", re.I)
+    r"\d+ tests? completed, \d+ failed|\w+Test > .* FAILED|\.java:\d+: error:|"
+    r"Compilation failed|Some tests failed", re.I)
+# NOTE: "Execution failed for task ':compileJava'" / ':test' is deliberately NOT functional on its own:
+# Gradle prints it for dependency-resolution failures too (the original Maven 429 case).
 
 
 def is_infra_failure(output):
