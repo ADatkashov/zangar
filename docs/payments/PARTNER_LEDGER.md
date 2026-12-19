@@ -3,7 +3,7 @@
 ## Deployment order
 
 Deploy Client independently. Drain old payment writers, reconcile pending attempts and take a
-database backup. Apply V43 and V44 in the Home Services database with Flyway, then run grants
+database backup. Apply V43 through V45 in the Home Services database with Flyway, then run grants
 and check-grants. Deploy the matching backend before enabling the Business and Control screens.
 Keep the provider disabled in production. Do not enable paid rates without commercial approval.
 Once model 2 entries exist, roll forward with a compatible writer. Never revert to gross posting code.
@@ -64,3 +64,19 @@ average check is rounded from gross captures on the current Almaty date. Missing
 averages are unknown. The earlier calculation divided net ledger activity by unrelated completed
 jobs. See evidence/kpi for Today (14), Control finance (061) and analytics (094). Two rounds
 produced identical post-change images. No changes to screen status.
+
+## Confirmations and current terms
+
+V45 records provider evidence separately from accruals. Signed settlement.transferred
+and settlement.acquiring callbacks require the payment reference, partnerId, a stable
+operationRef and an integer KZT amount. A transfer identifies one allocation to one intent.
+A repeated allocation cannot increment cash twice. After a refund, report any excess transfer
+as partner debt separately from outstanding obligations. Recovery requires external settlement.
+Acquiring costs do not change customer or partner principal. Mock confirmations exercise the
+accounting paths only and do not count as real transfers. No outgoing money movement is enabled.
+A real adapter must map PSP events, correlate asynchronous refunds with requests, reconcile
+bank statements and verify recipient identity before activation.
+
+Business resolves current rates for visible offers with the same priority as new intents.
+Historical entries always retain the original price and terms. See evidence/receipts for
+Flutter fixture captures. The second pass includes current terms and translated statuses.

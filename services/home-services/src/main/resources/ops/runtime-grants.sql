@@ -48,3 +48,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON notification_device, notification_outbox
 GRANT SELECT, INSERT, UPDATE ON notification_preference, notification_cursor TO :runtime_role;
 GRANT SELECT, INSERT ON notification_seen TO :runtime_role;
 GRANT SELECT, INSERT ON commission_rule TO :runtime_role;
+GRANT SELECT, INSERT ON payment_receipt TO :runtime_role;

@@ -135,6 +135,25 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("succeeded"));
 
+        String partner = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
+                .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn())
+                .get("entries").get(0).get("partnerId").asString();
+        String transfer = """
+                {"eventId":"paid-%s","type":"settlement.transferred","providerRef":"mock_%s",
+                 "partnerId":"%s","operationRef":"allocation-%s","amountTenge":12000}
+                """.formatted(intentId,intentId,partner,intentId);
+        webhook(transfer, SECRET);
+        webhook(transfer.replace("paid-", "repeated-"), SECRET);
+        webhook(transfer.replace("paid-", "fee-").replace("settlement.transferred","settlement.acquiring")
+                .replace("12000}", "100}"), SECRET);
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
+        String report = "/api/v1/partner/finance/report?from=" + day.minusDays(1) + "&to=" + day;
+        mvc.perform(get(report).with(BookingApiTest.as(j.business(),"business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.outstandingTenge").value(3000))
+                .andExpect(jsonPath("$.orders[0].transferredTenge").value(12000))
+                .andExpect(jsonPath("$.orders[0].acquiringTenge").value(100))
+                .andExpect(jsonPath("$.transferredTenge").doesNotExist());
+
         String raw = "{\"eventId\":\"evt-wh-5-" + intentId + "\",\"type\":\"payment.refunded\",\"providerRef\":\"mock_" + intentId
                 + "\",\"amountTenge\":4000}";
         try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
@@ -157,9 +176,15 @@ class PaymentsWebhookTest extends IntegrationBase {
         JsonNode settlement = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         assertThat(settlement.get("partnerPayableTenge").asInt()).isEqualTo(11000);
+        mvc.perform(get(report).with(BookingApiTest.as(j.business(),"business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.debtTenge").value(1000))
+                .andExpect(jsonPath("$.outstandingTenge").value(0));
         String chargeback = raw.replace("evt-wh-5-", "chargeback-").replace("payment.refunded","payment.chargeback")
                 .replace("4000}", "11000}");
         assertThat(body(webhook(chargeback, SECRET)).get("status").asString()).isEqualTo("refunded");
         assertThat(body(webhook(chargeback, SECRET)).get("refundedTenge").asInt()).isEqualTo(15000);
+        mvc.perform(get(report).with(BookingApiTest.as(j.business(),"business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.debtTenge").value(12000))
+                .andExpect(jsonPath("$.discrepancies").value(0));
     }
 }

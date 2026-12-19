@@ -19,7 +19,8 @@ class FinanceReport {
     record Order(UUID intentId, UUID orderId, String orderNumber, UUID partnerId, String partnerName,
                  OffsetDateTime capturedAt, String status, int model, Integer bps, int amountTenge,
                  int refundedTenge, long commissionTenge, long payableTenge, long adjustmentTenge,
-                 long discrepancyTenge) {}
+                 long discrepancyTenge, String provider, Long transferredTenge, Integer acquiringTenge,
+                 long outstandingTenge, long debtTenge) {}
     record Totals(long gmvTenge, long retainedTenge, long refundsTenge, long commissionTenge, long payableTenge) {}
 
     Totals totals() {
@@ -37,10 +38,15 @@ class FinanceReport {
 
     record View(long gmvTenge, long refundsTenge, long commissionTenge, long payableTenge,
                 Long transferredTenge, Long acquiringTenge, BigDecimal effectiveBps,
-                long discrepancies, List<Order> orders) {}
+                long discrepancies, long outstandingTenge, long debtTenge, List<Order> orders, List<CommissionRules.Terms> currentTerms) {}
 
     private final JdbcClient jdbc;
-    FinanceReport(JdbcClient jdbc) { this.jdbc = jdbc; }
+    private final int fallback;
+    FinanceReport(JdbcClient jdbc,
+                  @org.springframework.beans.factory.annotation.Value("${zangar.payments.commission-bps:0}") int fallback) {
+        this.jdbc = jdbc;
+        this.fallback = fallback;
+    }
 
     @Transactional(readOnly = true)
     public View own(String subject, LocalDate from, LocalDate to) {
@@ -60,7 +66,10 @@ class FinanceReport {
                     i.amount_tenge,i.refunded_tenge,s.fee AS commission_tenge,
                     a.amount_tenge-s.debit AS payable_tenge,s.debit AS adjustment_tenge,
                     i.amount_tenge-i.refunded_tenge-(a.amount_tenge-s.debit)
-                        - CASE WHEN i.pricing_model=2 THEN s.fee ELSE 0 END AS discrepancy_tenge
+                        - CASE WHEN i.pricing_model=2 THEN s.fee ELSE 0 END AS discrepancy_tenge,
+                    i.provider, r.transfers AS transferred_tenge, r.fee AS acquiring_tenge,
+                    greatest(a.amount_tenge-s.debit-coalesce(r.transfers,0),0) AS outstanding_tenge,
+                    greatest(coalesce(r.transfers,0)-a.amount_tenge+s.debit,0) AS debt_tenge
                 FROM payment_settlement a JOIN payment_intent i ON i.id=a.intent_id
                 JOIN partner p ON p.id=a.partner_id JOIN booking_request b ON b.id=i.order_id
                 JOIN service_offer o ON o.id=b.offer_id
@@ -70,6 +79,11 @@ class FinanceReport {
                            sum(CASE WHEN kind='partner_clawback' THEN amount_tenge ELSE 0 END) AS debit
                     FROM payment_settlement WHERE intent_id=i.id
                 ) s
+                CROSS JOIN LATERAL (
+                    SELECT sum(amount_tenge) FILTER (WHERE kind='transfer') AS transfers,
+                           max(amount_tenge) FILTER (WHERE kind='acquiring') AS fee
+                    FROM payment_receipt WHERE intent_id=i.id
+                ) r
                 WHERE a.kind='partner_payable' AND a.created_at>=:lo AND a.created_at<:hi
                   AND (CAST(:partner AS uuid) IS NULL OR a.partner_id=:partner)
                   AND (CAST(:category AS uuid) IS NULL OR o.category_id=:category)
@@ -81,7 +95,17 @@ class FinanceReport {
                 .param("partner",partner).param("city",city).param("category",category).param("status",status)
                 .query(Order.class).list();
         long gross = 0, refunds = 0, fees = 0, payable = 0, differences = 0;
+        long outstanding = 0, debt = 0, paid = 0, acquiring = 0;
+        boolean anyTransfer = false, feesComplete = !rows.isEmpty();
         for (Order row : rows) {
+            outstanding = Math.addExact(outstanding,row.outstandingTenge());
+            debt = Math.addExact(debt,row.debtTenge());
+            if (row.transferredTenge() != null && !"mock".equals(row.provider())) {
+                paid = Math.addExact(paid,row.transferredTenge());
+                anyTransfer = true;
+            }
+            if (row.acquiringTenge() == null || "mock".equals(row.provider())) feesComplete = false;
+            else acquiring = Math.addExact(acquiring,row.acquiringTenge());
             gross = Math.addExact(gross, row.amountTenge());
             refunds = Math.addExact(refunds, row.refundedTenge());
             fees = Math.addExact(fees, row.commissionTenge());
@@ -90,6 +114,8 @@ class FinanceReport {
         }
         var rate = gross == refunds ? null : BigDecimal.valueOf(fees).movePointRight(4)
                 .divide(BigDecimal.valueOf(gross-refunds), 2, RoundingMode.HALF_UP);
-        return new View(gross,refunds,fees,payable,null,null,rate,differences,rows);
+        return new View(gross,refunds,fees,payable,anyTransfer ? paid : null,feesComplete ? acquiring : null,
+                rate,differences,outstanding,debt,rows,
+                partner == null ? List.of() : CommissionRules.terms(jdbc,partner,fallback));
     }
 }

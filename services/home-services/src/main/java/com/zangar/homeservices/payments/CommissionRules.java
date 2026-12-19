@@ -76,22 +76,40 @@ class CommissionRules {
                 .param("actor", actor).query(Revision.class).single();
     }
 
-    static Rate resolve(JdbcClient jdbc, UUID order, int fallback) {
-        return jdbc.sql("""
+    record Terms(UUID offerId, String title, String city, int bps, String tier, OffsetDateTime endsAt) {}
+
+    // Reuse exactly the same selector for binding a price and previewing an offer.
+    private static final String BEST = """
                 WITH latest AS (
                     SELECT DISTINCT ON (tier,partner_id,category_id,city,starts_at) *
                     FROM commission_rule ORDER BY tier,partner_id,category_id,city,starts_at,revision DESC
                 )
-                SELECT r.revision,r.bps FROM latest r
-                JOIN booking_request b ON b.id=:id JOIN service_offer o ON o.id=b.offer_id
+                SELECT r.revision,r.bps,r.tier,r.ends_at FROM latest r
                 WHERE r.enabled AND r.starts_at <= statement_timestamp()
                   AND (r.ends_at IS NULL OR r.ends_at > statement_timestamp())
-                  AND (r.partner_id IS NULL OR r.partner_id=b.partner_id)
+                  AND (r.partner_id IS NULL OR r.partner_id=o.partner_id)
                   AND (r.category_id IS NULL OR r.category_id=o.category_id)
                   AND (r.city IS NULL OR r.city=o.city)
                 ORDER BY CASE r.tier WHEN 'grace' THEN 7 WHEN 'promo' THEN 6 WHEN 'partner' THEN 5
                     WHEN 'category' THEN 4 WHEN 'city' THEN 3 WHEN 'home-services' THEN 2 ELSE 1 END DESC,
                     num_nonnulls(r.partner_id,r.category_id,r.city) DESC, r.starts_at DESC, r.revision DESC LIMIT 1
-                """).param("id", order).query(Rate.class).optional().orElse(new Rate(null, fallback));
+                """;
+
+    static Rate resolve(JdbcClient jdbc, UUID order, int fallback) {
+        return jdbc.sql("""
+                SELECT r.revision,r.bps FROM booking_request b JOIN service_offer o
+                  ON o.id=b.offer_id AND o.partner_id=b.partner_id
+                CROSS JOIN LATERAL (
+                """ + BEST + ") r WHERE b.id=:id")
+                .param("id", order).query(Rate.class).optional().orElse(new Rate(null, fallback));
+    }
+
+    static List<Terms> terms(JdbcClient jdbc, UUID partner, int fallback) {
+        return jdbc.sql("""
+                SELECT o.id AS offer_id,o.title,o.city,coalesce(r.bps,:fallback) AS bps,
+                       coalesce(r.tier,'default') AS tier,r.ends_at
+                FROM service_offer o LEFT JOIN LATERAL (
+                """ + BEST + ") r ON true WHERE o.active AND o.partner_id=:partner ORDER BY o.title,o.id")
+                .param("partner",partner).param("fallback",fallback).query(Terms.class).list();
     }
 }

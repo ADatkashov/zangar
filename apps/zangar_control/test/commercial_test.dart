@@ -16,7 +16,7 @@ void main() {
       expect(uri.path, '/api/v1/control/payments/report');
       expect(uri.queryParameters.keys, containsAll(['from', 'to']));
       return http.Response(
-        '{"orders":[],"gmvTenge":0,"commissionTenge":0,"payableTenge":0,"refundsTenge":0,"discrepancies":0}',
+        '{"orders":[{"provider":"mock","orderNumber":"Z-1","partnerName":"Test","status":"partially_refunded","amountTenge":15000,"commissionTenge":700,"payableTenge":9300,"discrepancyTenge":0,"outstandingTenge":0,"debtTenge":4650,"transferredTenge":13950}],"gmvTenge":15000,"commissionTenge":700,"payableTenge":9300,"debtTenge":4650,"outstandingTenge":0,"refundsTenge":5000,"discrepancies":0}',
         200,
       );
     },
@@ -32,6 +32,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.textContaining('Transferred ₸\n—'), findsOneWidget);
+    expect(find.textContaining('Debt ₸\n4650'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {

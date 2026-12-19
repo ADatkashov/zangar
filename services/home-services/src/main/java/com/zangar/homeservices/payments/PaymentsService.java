@@ -645,6 +645,9 @@ public class PaymentsService {
                     throw invalidState("Payment cannot move to processing in its current state");
                 }
             }
+            case "settlement.transferred", "settlement.acquiring" ->
+                receipt(in, type.equals("settlement.transferred") ? "transfer" : "acquiring",
+                        amount, text(body,"operationRef"), text(body,"partnerId"));
             case "payment.refunded", "payment.chargeback" -> {
                 if (!"succeeded".equals(in.status()) && !"partially_refunded".equals(in.status())) {
                     throw invalidState("Only a succeeded payment can be refunded");
@@ -665,6 +668,41 @@ public class PaymentsService {
         }
         event(in.id(), type, rawBody, eventId);
         return viewById(in.id());
+    }
+
+    // Normalized callbacks describe an already confirmed transfer allocation or final acquiring
+    // cost. They cannot trigger a payout. The intent row is locked by applyWebhook.
+    private void receipt(IntentRow in, String kind, Integer amount, String reference, String partner) {
+        if (reference == null || reference.isBlank() || reference.length() > 128 || amount == null
+                || !recipient(in).toString().equals(partner)) {
+            throw invalidState("Receipt requires an operation reference, matching recipient and amount");
+        }
+        var prior = jdbc.sql("""
+                SELECT intent_id=:id AND amount_tenge=:amount FROM payment_receipt
+                WHERE provider=:provider AND kind=:kind AND operation_ref=:ref
+                """).param("id",in.id()).param("amount",amount).param("provider",in.provider())
+                .param("kind",kind).param("ref",reference).query(Boolean.class).optional();
+        if (prior.isPresent()) {
+            if (!prior.get()) throw invalidState("Inconsistent provider receipt");
+            return;
+        }
+        int original = jdbc.sql("""
+                SELECT amount_tenge FROM payment_settlement WHERE intent_id=:id AND kind='partner_payable'
+                """).param("id",in.id()).query(Integer.class).optional()
+                .orElseThrow(() -> invalidState("Receipt before capture"));
+        if (kind.equals("transfer")) {
+            long transferred = jdbc.sql("""
+                    SELECT coalesce(sum(amount_tenge),0) FROM payment_receipt WHERE intent_id=:id AND kind='transfer'
+                    """).param("id",in.id()).query(Long.class).single();
+            // A late notification may arrive after a refund. Preserve that debt explicitly.
+            if (amount <= 0 || amount > original - transferred) throw invalidState("Transfer exceeds capture");
+        }
+        int inserted = jdbc.sql("""
+                INSERT INTO payment_receipt(provider,operation_ref,intent_id,kind,amount_tenge)
+                VALUES (:provider,:ref,:id,:kind,:amount) ON CONFLICT DO NOTHING
+                """).param("provider",in.provider()).param("ref",reference).param("id",in.id())
+                .param("kind",kind).param("amount",amount).update();
+        if (inserted != 1) throw invalidState("Conflicting receipt");
     }
 
     private static int money(tools.jackson.databind.JsonNode node) {

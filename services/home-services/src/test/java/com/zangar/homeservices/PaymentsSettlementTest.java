@@ -235,7 +235,8 @@ class PaymentsSettlementTest extends IntegrationBase {
                 .andExpect(jsonPath("$.commissionTenge").value(1500))
                 .andExpect(jsonPath("$.payableTenge").value(13500))
                 .andExpect(jsonPath("$.discrepancies").value(0))
-                .andExpect(jsonPath("$.orders[0].bps").value(1000));
+                .andExpect(jsonPath("$.orders[0].bps").value(1000))
+                .andExpect(jsonPath("$.currentTerms[0].bps").value(1000));
         mvc.perform(get(report).with(BookingApiTest.as(j.pro(),"pro"))).andExpect(status().isForbidden());
 
         // Another company never sees this partner's money.
