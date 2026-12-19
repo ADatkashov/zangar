@@ -136,8 +136,10 @@ final class FcmProvider implements PushProvider {
         } catch (FirebaseMessagingException e) {
             var code = e.getMessagingErrorCode();
             // Diagnostics only: error code and HTTP status. Never the message, token, payload or credentials.
-            log.warn("FCM send rejected: code={} httpStatus={} app={} action={}", code,
+            log.warn("FCM send rejected: code={} errorCode={} httpStatus={} cause={} app={} action={}", code,
+                    e.getErrorCode(),
                     e.getHttpResponse() == null ? null : e.getHttpResponse().getStatusCode(),
+                    e.getCause() == null ? null : e.getCause().getClass().getName(),
                     data.get("app"), data.get("action"));
             if (code == MessagingErrorCode.UNREGISTERED) return Result.INVALID;
             // INVALID_ARGUMENT can indicate payload defects. Never delete a token on that basis.
