@@ -105,49 +105,19 @@ final class FcmProvider implements PushProvider {
         if (app != null) app.delete();
     }
 
-    static String localizedBody(String locale, String action, String app) {
-        String[] text = switch (action) {
-            case "create" -> new String[]{"Новый заказ", "Жаңа тапсырыс", "New order"};
-            case "decision_due" -> new String[]{"Скоро истечёт срок принятия заказа", "Тапсырысты қабылдау уақыты аяқталуға жақын", "Order response deadline approaching"};
-            case "work_due" -> new String[]{"Скоро начало работы", "Жұмыс жақында басталады", "Upcoming job"};
-            case "confirm", "accept" -> new String[]{"Заказ принят", "Тапсырыс қабылданды", "Order accepted"};
-            case "assign" -> new String[]{"Назначен специалист", "Маман тағайындалды", "Specialist assigned"};
-            case "depart" -> new String[]{"Специалист выехал", "Маман жолға шықты", "Specialist on the way"};
-            case "arrive" -> new String[]{"Специалист прибыл", "Маман келді", "Specialist arrived"};
-            case "start" -> new String[]{"Работа началась", "Жұмыс басталды", "Work started"};
-            case "complete" -> "client".equals(app)
-                    ? new String[]{"Работа завершена. Оставьте отзыв", "Жұмыс аяқталды. Пікір қалдырыңыз", "Work completed. Leave a review"}
-                    : new String[]{"Работа завершена", "Жұмыс аяқталды", "Work completed"};
-            case "auto_decline" -> new String[]{"Заказ отклонён", "Тапсырыс қабылданбады", "Order declined"};
-            case "cancel" -> new String[]{"Заказ отменён", "Тапсырыс тоқтатылды", "Order cancelled"};
-            case "reschedule" -> new String[]{"Время заказа изменено", "Тапсырыс уақыты өзгерді", "Order rescheduled"};
-            case "estimate_proposed" -> new String[]{"Смета ожидает согласования", "Смета мақұлдауды күтуде", "Estimate awaiting approval"};
-            case "estimate_approved" -> new String[]{"Смета согласована", "Смета мақұлданды", "Estimate approved"};
-            case "estimate_rejected" -> new String[]{"Смета отклонена", "Смета қабылданбады", "Estimate declined"};
-            case "decline" -> new String[]{"Заказ отклонён", "Тапсырыс қабылданбады", "Order declined"};
-            case "completion_confirmed" -> new String[]{"Клиент подтвердил выполнение", "Клиент орындалуды растады", "Completion confirmed"};
-            case "problem_reported" -> new String[]{"Сообщено о проблеме по заказу", "Тапсырыс бойынша мәселе хабарланды", "Problem reported on an order"};
-            case "reschedule_requested" -> new String[]{"Запрос на перенос времени", "Уақытты ауыстыру сұрауы", "Reschedule requested"};
-            case "dispute_resolved" -> new String[]{"Спор решён", "Дау шешілді", "Dispute resolved"};
-            case "dispute_rejected" -> new String[]{"Спор отклонён", "Дау қабылданбады", "Dispute rejected"};
-            case "review" -> new String[]{"Новый отзыв", "Жаңа пікір", "New review"};
-            case "dispute_opened" -> new String[]{"Открыт спор", "Дау ашылды", "Dispute opened"};
-            case "application_submitted" -> new String[]{"Новая заявка компании", "Компаниядан жаңа өтініш", "New company application"};
-            case "support_message","dispute_message" -> new String[]{"Новое сообщение", "Жаңа хабарлама", "New message"};
-            default -> new String[]{"Новое уведомление", "Жаңа хабарландыру", "New notification"};
-        };
-        return text[switch (locale) { case "kk" -> 1; case "en" -> 2; default -> 0; }];
-    }
-
     @Override
-    public Result send(String token, String locale, Map<String,String> data) {
-        String body = localizedBody(locale, data.get("action"), data.get("app"));
+    public Result send(String token, PushContent content, Map<String,String> data) {
         try {
+            // Channel per category; an app build that predates the channel falls back to its default channel.
+            // collapseKey + tag = eventId: a re-send of the same event replaces, never duplicates.
             var android = AndroidConfig.builder().setTtl(600_000)
+                    .setPriority(content.high() ? AndroidConfig.Priority.HIGH : AndroidConfig.Priority.NORMAL)
+                    .setCollapseKey(data.get("eventId"))
                     .setRestrictedPackageName("kz.zangar.zangar_" + data.get("app"))
-                    .setNotification(AndroidNotification.builder().setTag(data.get("eventId")).setChannelId(CHANNEL_ID).build()).build();
+                    .setNotification(AndroidNotification.builder().setTag(data.get("eventId"))
+                            .setChannelId(content.category() == null ? CHANNEL_ID : content.category()).build()).build();
             messaging().send(Message.builder().setToken(token).putAllData(data)
-                    .setNotification(Notification.builder().setTitle("ZANGAR").setBody(body).build())
+                    .setNotification(Notification.builder().setTitle(content.title()).setBody(content.body()).build())
                     .setAndroidConfig(android).build());
             return Result.SENT; // FCM accepted, not proof of device delivery
         } catch (FirebaseMessagingException e) {

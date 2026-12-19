@@ -25,8 +25,12 @@ class ProNotificationsScreen extends StatefulWidget {
     required this.load,
     required this.markRead,
     this.api,
+    this.openBookingId,
   });
   final Future<Feed> Function() load;
+
+  /// Set when opened from a tapped push: the job it names is opened once the screen is shown.
+  final String? openBookingId;
   final Future<void> Function() markRead;
 
   /// When set, tapping a card opens that booking's job (resolved fresh via
@@ -47,6 +51,8 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
   void initState() {
     super.initState();
     _load();
+    final id = widget.openBookingId;
+    if (id != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openBooking(id));
   }
 
   Future<void> _load() async {
@@ -201,12 +207,14 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     );
   }
 
-  Future<void> _openJob(FeedItem n) async {
+  Future<void> _openJob(FeedItem n) => _openBooking(n.bookingId);
+
+  Future<void> _openBooking(String? bookingId) async {
     final api = widget.api;
-    if (api == null) return;
+    if (api == null || bookingId == null) return;
     try {
       final jobs = await api.list();
-      final job = jobs.where((j) => j.id == n.bookingId).firstOrNull;
+      final job = jobs.where((j) => j.id == bookingId).firstOrNull;
       if (job == null || !mounted) return;
       await Navigator.of(
         context,

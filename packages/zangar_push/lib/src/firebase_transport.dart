@@ -25,7 +25,7 @@ class FirebaseTransport implements PushTransport {
       await Firebase.initializeApp();
     }
     await _local.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_zangar')),
       onDidReceiveNotificationResponse: (r) {
         final payload = r.payload;
         if (payload == null) return;
@@ -34,9 +34,11 @@ class FirebaseTransport implements PushTransport {
         if (m != null) _opened.add(m);
       },
     );
-    await _local
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(const AndroidNotificationChannel(pushChannelId, 'ZANGAR', importance: Importance.high));
+    final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelId, 'ZANGAR', importance: Importance.high));
+    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelOrders, 'Заказы / Orders', importance: Importance.high));
+    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelReminders, 'Напоминания / Reminders', importance: Importance.high));
+    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelSupport, 'Поддержка / Support', importance: Importance.high));
     _ready = true;
   }
 
@@ -46,7 +48,8 @@ class FirebaseTransport implements PushTransport {
   // FID registration, which is opt-in via the manifest and not enabled here; the token API stays supported until it is.
 
   static PushMessage? _map(RemoteMessage m) =>
-      PushMessage.fromData(m.data, title: m.notification?.title, body: m.notification?.body);
+      PushMessage.fromData(m.data,
+          title: m.notification?.title, body: m.notification?.body, channel: m.notification?.android?.channelId);
 
   @override
   Future<bool> requestPermission() async {
@@ -82,8 +85,14 @@ class FirebaseTransport implements PushTransport {
         id: m.eventId.hashCode & 0x7fffffff,
         title: m.title ?? 'ZANGAR',
         body: m.body,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(pushChannelId, 'ZANGAR', importance: Importance.high, priority: Priority.high),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            pushChannelIds.contains(m.channel) ? m.channel! : pushChannelId,
+            'ZANGAR',
+            icon: 'ic_stat_zangar',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
         ),
         payload: jsonEncode(m.toData()),
       );

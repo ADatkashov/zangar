@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.86.0
+  version: 1.87.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2761,9 +2761,10 @@ components:
   schemas:
     PushPreferences:
       type: object
-      required: [pushEnabled]
+      description: Partial update on PUT (at least one field); GET always returns both.
       properties:
         pushEnabled: {type: boolean}
+        hideDetails: {type: boolean, description: "true = notification text shows no order number, service or time"}
     BusinessRepresentative:
       type: object
       required: ["firstName", "lastName", "policyVersion"]

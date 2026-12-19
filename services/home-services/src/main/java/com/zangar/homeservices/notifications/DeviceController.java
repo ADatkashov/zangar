@@ -19,7 +19,7 @@ class DeviceController {
     record Device(String app, UUID installationId, String platform, String token, String locale) {
         @Override public String toString() { return "Device[redacted]"; }
     }
-    record Preferences(Boolean pushEnabled) {}
+    record Preferences(Boolean pushEnabled, Boolean hideDetails) {}
 
     private String owner(Authentication auth, String app, boolean requireMembership) {
         Jwt jwt = (Jwt) auth.getPrincipal();
@@ -73,18 +73,25 @@ class DeviceController {
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @GetMapping("/preferences")
     Preferences preferences(Authentication auth, @RequestParam String app) {
-        return new Preferences(db.sql("SELECT push_enabled FROM notification_preference WHERE subject=? AND app=?")
-                .params(owner(auth,app,true),app).query(Boolean.class).optional().orElse(true));
+        return db.sql("SELECT push_enabled,hide_details FROM notification_preference WHERE subject=? AND app=?")
+                .params(owner(auth,app,true),app)
+                .query((r,i) -> new Preferences(r.getBoolean(1),r.getBoolean(2))).optional()
+                .orElse(new Preferences(true,false));
     }
 
+    /** Partial update: only the fields that are present change. */
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @PutMapping("/preferences")
     Preferences update(Authentication auth, @RequestParam String app, @RequestBody Preferences p) {
-        if (p.pushEnabled() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_preference", "Missing pushEnabled");
-        db.sql("""
-                INSERT INTO notification_preference(subject,app,push_enabled) VALUES(?,?,?)
-                ON CONFLICT(subject,app) DO UPDATE SET push_enabled=excluded.push_enabled,updated_at=now()
-                """).params(owner(auth,app,true),app,p.pushEnabled()).update();
-        return p;
+        if (p.pushEnabled() == null && p.hideDetails() == null)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_preference", "Missing pushEnabled or hideDetails");
+        return db.sql("""
+                INSERT INTO notification_preference(subject,app,push_enabled,hide_details) VALUES(?,?,coalesce(?,true),coalesce(?,false))
+                ON CONFLICT(subject,app) DO UPDATE SET
+                  push_enabled=coalesce(?,notification_preference.push_enabled),
+                  hide_details=coalesce(?,notification_preference.hide_details),updated_at=now()
+                RETURNING push_enabled,hide_details
+                """).params(owner(auth,app,true),app,p.pushEnabled(),p.hideDetails(),p.pushEnabled(),p.hideDetails())
+                .query((r,i) -> new Preferences(r.getBoolean(1),r.getBoolean(2))).single();
     }
 }

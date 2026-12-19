@@ -17,7 +17,10 @@ enum _NtfFilter { all, orders, company, system }
 /// honest empty tabs (no such source exists server-side); order numbers and
 /// payment amounts from the mock are likewise absent from the contract.
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key, required this.api});
+  const NotificationsScreen({super.key, required this.api, this.openBookingId});
+
+  /// Set when the screen is opened from a tapped push: the order it names is opened once the feed is shown.
+  final String? openBookingId;
   final OrdersApi api;
 
   @override
@@ -34,6 +37,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _load();
+    final id = widget.openBookingId;
+    if (id != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openBooking(id));
   }
 
   Future<void> _load() async {
@@ -67,12 +72,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   bool _isUnread(FeedItem n) => !n.read && !_readAllLocal;
 
-  Future<void> _open(FeedItem item) async {
+  Future<void> _open(FeedItem item) => _openBooking(item.bookingId);
+
+  Future<void> _openBooking(String? bookingId) async {
     final s = Strings.of(context);
     Order? order;
     try {
       for (final o in await widget.api.list()) {
-        if (o.id == item.bookingId) order = o;
+        if (o.id == bookingId) order = o;
       }
     } catch (_) {
       order = null;

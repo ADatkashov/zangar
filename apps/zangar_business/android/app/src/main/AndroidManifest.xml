@@ -9,6 +9,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Same channel id the backend targets (FcmProvider.CHANNEL_ID); created at startup by zangar_push. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_zangar"/>
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="zangar_main"/>
         <activity
             android:name=".MainActivity"

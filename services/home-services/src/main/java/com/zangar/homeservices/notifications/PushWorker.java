@@ -64,6 +64,11 @@ public final class PushWorker {
             FROM booking_request b JOIN specialist s ON s.id=b.specialist_id AND s.active AND NOT s.restricted
             JOIN notification_device d ON d.subject=s.subject AND d.app='pro'
             WHERE b.status IN ('assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '1 hour'
+            UNION ALL
+            SELECT 'visit:'||b.id||':'||extract(epoch from b.slot_start),
+                   'visit_due',b.id,d.id,d.subject,d.app
+            FROM booking_request b JOIN notification_device d ON d.subject=b.consumer_subject AND d.app='client'
+            WHERE b.status IN ('confirmed','assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '2 hours'
             ON CONFLICT DO NOTHING
             """).update();
     }
@@ -75,7 +80,8 @@ public final class PushWorker {
 
     private record Claim(UUID id, int attempt) {}
     private record Recipient(UUID id, String token, String locale, String app, String action,
-                             String event, String booking, String target) {}
+                             String event, String booking, String target, String orderNumber, String service,
+                             java.time.OffsetDateTime slot, String status, boolean hideDetails) {}
 
     public boolean deliverOne() {
         Claim claim = db.sql("""
@@ -88,11 +94,15 @@ public final class PushWorker {
             """).query((r,i) -> new Claim(r.getObject(1,UUID.class),r.getInt(2))).optional().orElse(null);
         if (claim == null) return false;
         Recipient recipient = db.sql("""
-            SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.booking_id,o.target_id
+            SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.booking_id,o.target_id,
+                   b.order_number,
+                   CASE d.locale WHEN 'kk' THEN coalesce(so.title_kk,so.title) WHEN 'en' THEN coalesce(so.title_en,so.title) ELSE so.title END,
+                   b.slot_start,b.status,coalesce(p.hide_details,false)
             FROM notification_outbox o
             JOIN notification_device d ON d.id=o.device_id AND d.subject=o.subject AND d.app=o.app
             LEFT JOIN notification_preference p ON p.subject=d.subject AND p.app=d.app
             LEFT JOIN booking_request b ON b.id=o.booking_id
+            LEFT JOIN service_offer so ON so.id=b.offer_id
             WHERE o.id=:id AND coalesce(p.push_enabled,true)
               AND (o.booking_id IS NULL OR d.app='control'
                 OR (d.app='client' AND b.consumer_subject=d.subject)
@@ -102,12 +112,19 @@ public final class PushWorker {
                       WHERE s.subject=d.subject AND s.id=b.specialist_id AND s.active AND NOT s.restricted)))
               AND (o.action<>'decision_due' OR (b.status='pending' AND b.decision_deadline_at>now()
                    AND o.event_key='decision:'||b.id||':'||extract(epoch from b.decision_deadline_at)))
+              AND (o.action<>'visit_due' OR (b.status IN ('confirmed','assigned','accepted') AND b.slot_start>now()
+                   AND o.event_key='visit:'||b.id||':'||extract(epoch from b.slot_start)))
               AND (o.action<>'work_due' OR (b.status IN ('assigned','accepted') AND b.slot_start>now()
                    AND o.event_key='work:'||b.id||':'||extract(epoch from b.slot_start)))
             """).param("id",claim.id).query((r,i) -> new Recipient(r.getObject(1,UUID.class),r.getString(2),
-                    r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8)))
+                    r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8),
+                    r.getString(9),r.getString(10),r.getObject(11,java.time.OffsetDateTime.class),r.getString(12),
+                    r.getBoolean(13)))
                 .optional().orElse(null);
         String status = "suppressed";
+        if (recipient != null && PushTemplates.silent(PushTemplates.HOME,recipient.app,recipient.action)) {
+            recipient = null; // internal step, never shown to this audience
+        }
         if (recipient != null) {
             var data = new HashMap<String,String>();
             data.put("app",recipient.app);
@@ -116,7 +133,10 @@ public final class PushWorker {
             data.put("eventId",recipient.event.replaceFirst("^booking_event:", ""));
             if (recipient.booking != null) data.put("bookingId",recipient.booking);
             if (recipient.target != null) data.put("targetId",recipient.target);
-            var result = provider.send(recipient.token,recipient.locale,data);
+            var content = PushTemplates.render(new PushTemplates.Facts(PushTemplates.HOME,recipient.app,recipient.action,
+                    recipient.locale,recipient.orderNumber,recipient.service,recipient.slot,recipient.status,
+                    recipient.hideDetails,java.time.Instant.now()));
+            var result = provider.send(recipient.token,content,data);
             metrics.counter("notifications.push","result",result.name(),"app",recipient.app).increment();
             status = switch (result) {
                 case SENT -> "accepted";

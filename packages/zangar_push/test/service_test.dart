@@ -50,7 +50,7 @@ PushApi apiFor(Calls c) => PushApi(
         if (r is http.Request && r.body.isNotEmpty) c.bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
         if (c.offline) throw http.ClientException('offline');
         final status = c.statuses.isEmpty ? 204 : c.statuses.removeAt(0);
-        return http.Response('{"pushEnabled":true}', status);
+        return http.Response('{"pushEnabled":true,"hideDetails":false}', status == 204 && r.method == 'PUT' && r.url.path.endsWith('/preferences') ? 200 : status);
       },
     );
 
@@ -210,6 +210,21 @@ void main() {
     final m = PushMessage.fromData({'eventId': '7', 'action': 'create', 'bookingId': 'b', 'app': 'business'}, title: 'ZANGAR', body: 'Новый заказ')!;
     expect(m.toData().containsKey('body'), isFalse);
     expect(m.toData()['bookingId'], 'b');
+  });
+
+  test('the server-chosen channel is kept for the foreground notification but is not routed data', () {
+    final m = PushMessage.fromData({'eventId': '7', 'action': 'create'}, channel: pushChannelReminders)!;
+    expect(m.channel, pushChannelReminders);
+    expect(m.toData().containsKey('channel'), isFalse);
+    expect(pushChannelIds, containsAll([pushChannelOrders, pushChannelReminders, pushChannelSupport]));
+  });
+
+  test('hideDetails is sent alone, so it never changes the push on/off preference', () async {
+    await s.start();
+    await s.signedIn();
+    calls.bodies.clear();
+    await s.setHideDetails(true);
+    expect(calls.bodies.single, {'hideDetails': true});
   });
 }
 

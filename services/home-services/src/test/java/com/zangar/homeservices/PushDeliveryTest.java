@@ -67,8 +67,12 @@ class PushDeliveryTest extends IntegrationBase {
             """).param("id",device).param("sub",business).param("token",device.toString().repeat(4)).update();
         UUID booking = book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 3);
         var outcomes = new java.util.ArrayDeque<>(List.of(PushProvider.Result.RETRY, PushProvider.Result.SENT));
-        var worker = new PushWorker(db, (token, locale, data) -> {
-            org.junit.jupiter.api.Assertions.assertEquals("kk",locale);
+        var worker = new PushWorker(db, (token, content, data) -> {
+            org.junit.jupiter.api.Assertions.assertEquals("Жаңа тапсырыс",content.title());
+            org.junit.jupiter.api.Assertions.assertTrue(content.body().contains("«Электрик»"),content.body());
+            org.junit.jupiter.api.Assertions.assertTrue(content.body().contains("№Z-"),content.body());
+            for (String forbidden : List.of("Абая","25","Ерлан","8000"))
+                org.junit.jupiter.api.Assertions.assertFalse(content.title().concat(content.body()).contains(forbidden),forbidden);
             org.junit.jupiter.api.Assertions.assertEquals(booking.toString(),data.get("bookingId"));
             org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("domain","app","eventId","bookingId","action"),data.keySet());
             return outcomes.remove();

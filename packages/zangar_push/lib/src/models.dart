@@ -13,10 +13,16 @@ enum PushApp {
 /// Android channel created at startup. The backend targets the same id (`FcmProvider.CHANNEL_ID`).
 const pushChannelId = 'zangar_main';
 
+/// Per-category channels the backend targets (`PushTemplates.Category`). A build that lacks one falls back to [pushChannelId].
+const pushChannelOrders = 'zangar_orders';
+const pushChannelReminders = 'zangar_reminders';
+const pushChannelSupport = 'zangar_support';
+const pushChannelIds = {pushChannelOrders, pushChannelReminders, pushChannelSupport};
+
 /// What the backend puts in the FCM `data` map: ids only, never names, addresses or prices.
 @immutable
 class PushMessage {
-  const PushMessage({required this.eventId, required this.action, this.domain, this.app, this.bookingId, this.targetId, this.title, this.body});
+  const PushMessage({required this.eventId, required this.action, this.domain, this.app, this.bookingId, this.targetId, this.title, this.body, this.channel});
 
   /// Stable per business event; the dedupe key.
   final String eventId;
@@ -30,8 +36,11 @@ class PushMessage {
   final String? title;
   final String? body;
 
+  /// Android channel the server chose for the category (orders, reminders, support); used for the foreground notification too.
+  final String? channel;
+
   /// Null when the payload carries no event id: such a message cannot be deduplicated or routed and is ignored.
-  static PushMessage? fromData(Map<String, dynamic> data, {String? title, String? body}) {
+  static PushMessage? fromData(Map<String, dynamic> data, {String? title, String? body, String? channel}) {
     final eventId = data['eventId']?.toString();
     final action = data['action']?.toString();
     if (eventId == null || eventId.isEmpty || action == null || action.isEmpty) return null;
@@ -44,6 +53,7 @@ class PushMessage {
       targetId: data['targetId']?.toString(),
       title: title,
       body: body,
+      channel: channel,
     );
   }
 
