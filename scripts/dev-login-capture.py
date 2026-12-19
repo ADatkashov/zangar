@@ -62,16 +62,16 @@ def nodes(package):
         adb("shell", "rm", "-f", path)
 
 
-def allow_notification_permission():
-    """Accept the Android 13+ notification prompt raised after sign-in; while it is up, the app's own nodes are not dumped."""
+def dismiss_notification_permission():
+    """Decline the Android 13+ notification prompt raised after sign-in; while it is up, the app's own nodes are not dumped."""
     path = "/data/local/tmp/zangar-device-ui.xml"
     try:
         adb("shell", "uiautomator", "dump", path)
         root = ElementTree.fromstring(adb("exec-out", "cat", path))
         for node in root.iter("node"):
-            if node.get("resource-id", "").endswith(":id/permission_allow_button"):
+            if node.get("resource-id", "").endswith(":id/permission_deny_button"):
                 tap(node)
-                print("Notification permission accepted", flush=True)
+                print("Notification permission declined", flush=True)
                 return True
     except (RuntimeError, ElementTree.ParseError, subprocess.TimeoutExpired):
         pass
@@ -118,7 +118,7 @@ def wait_for(package, match, description, seconds=100):
         if value is not None and (isinstance(value, ElementTree.Element) or value):
             return value
         if not tree:
-            allow_notification_permission()
+            dismiss_notification_permission()
         time.sleep(2)
     raise RuntimeError(f"Timed out waiting for {description}")
 
