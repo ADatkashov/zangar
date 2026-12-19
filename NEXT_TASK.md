@@ -9,6 +9,15 @@
 
 ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
 
+## 2026-12-19 - Marketing & Growth, stage 1 (P0 foundation + promo/campaign backend)
+
+- Analysis: no marketing domain existed except the Home banner CMS (`home_banner`, Control screen). Open PRs #635-#637 (finance) edit `PaymentsService`, so the payment hook was deliberately NOT wired here.
+- Decision (ADR 014): module inside Home Services (`com.zangar.homeservices.marketing`, tables `mkt_*`, migration V45), extractable later; no new service.
+- Added: campaign lifecycle + approval + history, promo codes (server-side maths, funding split, limits, budget, locked reservation, append-only ledger), event catalog (22 events) + ingest, backend feature flags, Control API `/api/v1/control/marketing/**`, consumer API `/api/v1/me/marketing/**`, OpenAPI (22 new operations, contract test count 259 -> 281), runtime grants, docs in `docs/marketing/`.
+- Verified locally: V1..V45 apply on PostgreSQL 16; promo SQL paths, ledger trigger, budget CHECK, live-order unique index checked by hand; pure domain classes compiled and run with javac. NOT verified locally: Gradle build and JUnit (Maven Central unreachable), Flutter. CI is the first run of `MarketingApiTest` / `MarketingDomainTest`.
+- Not done (see docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md): payment hook (discount into payment amount, redeem/reverse), all Flutter UI (Control Marketing Center, Client promo/referral, Business promotions, Pro), referral, segments, marketing push, attribution, A/B, budgets auto-stop, ZANGAR Ads, providers. No screens changed, so no screenshots exist.
+- Exact next action: merge when CI is green; if V43/V44 (PR #636) land first nothing changes, if V45 lands first #636 needs out-of-order care. Then (1) after #635-#637 merge, wire `PromoService.redeemOrder/releaseOrder/reverseOrder` and the discounted amount into `PaymentsService`; (2) Control Marketing Center UI (overview, campaigns, promos) following the design process in AGENTS.md; (3) Client promo field at checkout.
+
 ## 2026-12-19 — Security: Identity OTP review (read-only, no code change)
 
 Read `platform/identity/sms-otp` (OtpConfig, OtpService, callers) and `identity-dev/main.tf`; no runtime test.
