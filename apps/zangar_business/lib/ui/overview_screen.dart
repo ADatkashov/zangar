@@ -1,3 +1,4 @@
+import "finance.dart";
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -243,6 +244,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _todayCard(context, s, pendingCount: pending.length, inWork: active, waiting: needAssignment, finance: data.finance),
+                if (widget.api is HttpOrdersApi)
+                  FinanceLink(api: widget.api as HttpOrdersApi),
                 if (!_promoDismissed) ...[
                   const SizedBox(height: ZSpace.md),
                   _promo(context, s),
