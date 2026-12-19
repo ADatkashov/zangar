@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +31,13 @@ final class FcmProvider implements PushProvider {
     private static final Logger log = LoggerFactory.getLogger(FcmProvider.class);
 
     private FirebaseApp app;
+
+    /**
+     * Diagnostic switch for the FCM response-decoding problem: when true, the request omits Accept-Encoding so the
+     * reply is not gzip-compressed. Default false (wire behaviour unchanged).
+     */
+    @Value("${notifications.push.fcm.identity-encoding:false}")
+    private boolean identityEncoding;
 
     /** Decodes a service-account JSON supplied raw or base64-encoded. Never logs the value. */
     static byte[] decodeServiceAccountJson(String raw) {
@@ -54,6 +62,17 @@ final class FcmProvider implements PushProvider {
     static boolean hasCause(Throwable t, Class<? extends Throwable> type) {
         for (int i = 0; t != null && i < 10; i++, t = t.getCause()) if (type.isInstance(t)) return true;
         return false;
+    }
+
+    /**
+     * The SDK could not decode FCM's response (ZipException, no messaging error code). Only a recorded 2xx status
+     * proves FCM accepted the message; anything else is classified by the real HTTP status, never assumed accepted.
+     */
+    static Result classifyUndecodableResponse(Integer httpStatus) {
+        if (httpStatus == null) return Result.RETRY; // no response was read: nothing was accepted
+        if (httpStatus >= 200 && httpStatus < 300) return Result.SENT;
+        if (httpStatus == 408 || httpStatus == 429 || httpStatus >= 500) return Result.RETRY;
+        return Result.FAILED; // 3xx/4xx: credentials, quota or payload problem; retrying will not help
     }
 
     /** Class.method of the deepest cause's first frames: no messages, no values. */
@@ -92,10 +111,15 @@ final class FcmProvider implements PushProvider {
 
     private synchronized FirebaseMessaging messaging() throws IOException {
         if (app == null) {
-            var options = FirebaseOptions.builder()
+            var builder = FirebaseOptions.builder()
                     .setCredentials(credentials())
-                    .setConnectTimeout(4000).setReadTimeout(8000).build();
-            app = FirebaseApp.initializeApp(options, "zangar-home");
+                    .setConnectTimeout(4000).setReadTimeout(8000);
+            try {
+                builder.setHttpTransport(new FcmHttpTransport(identityEncoding));
+            } catch (IllegalStateException e) {
+                log.warn("FCM response recording unavailable, using the SDK default transport: {}", e.getMessage());
+            }
+            app = FirebaseApp.initializeApp(builder.build(), "zangar-home");
         }
         return FirebaseMessaging.getInstance(app);
     }
@@ -107,6 +131,7 @@ final class FcmProvider implements PushProvider {
 
     @Override
     public Result send(String token, PushContent content, Map<String,String> data) {
+        FcmHttpTransport.reset();
         try {
             // Channel per category; an app build that predates the channel falls back to its default channel.
             // collapseKey + tag = eventId: a re-send of the same event replaces, never duplicates.
@@ -128,13 +153,16 @@ final class FcmProvider implements PushProvider {
                     e.getHttpResponse() == null ? null : e.getHttpResponse().getStatusCode(),
                     e.getCause() == null ? null : e.getCause().getClass().getName(),
                     data.get("app"), data.get("action"));
-            // DEV evidence: devices receive the push, yet the SDK throws with a ZipException cause (code, HTTP status
-            // and message all empty) while decoding FCM's response. The request was sent and delivered, so retrying
-            // only re-sends the same notification up to 7 times. Treat that exact case as accepted, not retryable.
+            // The SDK threw while decoding a response that carried no usable messaging error code (DEV: ZipException
+            // from a gzip-labelled body). Decide by the HTTP status the transport actually saw. 2xx = FCM accepted the
+            // message (not proof of device delivery); a 5xx/429 is retried; other statuses fail without retry.
             if (code == null && hasCause(e, java.util.zip.ZipException.class)) {
-                log.warn("FCM response undecodable (ZipException) after send; treating as accepted. frames={} app={} action={}",
-                        topFrames(e, 6), data.get("app"), data.get("action"));
-                return Result.SENT;
+                var seen = FcmHttpTransport.last();
+                var result = classifyUndecodableResponse(seen == null ? null : seen.status());
+                log.warn("FCM response undecodable (ZipException): result={} httpStatus={} contentEncoding={} contentLength={} frames={} app={} action={}",
+                        result, seen == null ? null : seen.status(), seen == null ? null : seen.contentEncoding(),
+                        seen == null ? null : seen.contentLength(), topFrames(e, 6), data.get("app"), data.get("action"));
+                return result;
             }
             if (code == MessagingErrorCode.UNREGISTERED) return Result.INVALID;
             // INVALID_ARGUMENT can indicate payload defects. Never delete a token on that basis.
