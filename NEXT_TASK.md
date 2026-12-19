@@ -1,5 +1,12 @@
 # Next task
 
+## 2026-12-19 — Security: presigned PUT now signs `content-length` (Home Services + Beauty)
+
+- `S3PhotoStorage.prepareUpload` signs `content-length` (the announced `sizeBytes`) next to `content-type`, so the bucket refuses a body of another length instead of storing it and failing confirmation later. Verified by reading: all three app uploaders (Client, Pro, Business) already send an exact `Content-Length` (explicit or via `bodyBytes`).
+- Tests added/updated in both services (signed headers include `content-length`; different announced size gives a different signature). NOT run locally (Maven Central 429, Gradle offline cache incomplete); CI is the evidence.
+- Not covered: objects uploaded before this change, and a bucket lifecycle rule for unconfirmed objects (Terraform, owner-gated). Not verified against a real R2/S3 endpoint; first DEV photo upload after deploy must be checked.
+- Next action: after merge and DEV deploy, run one real photo upload per app; then continue the security list (DEV realm/edge `X-Forwarded-For` check, dependency PRs from Dependabot).
+
 ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
 
 ## 2026-12-19 — Security: Identity OTP review (read-only, no code change)

@@ -57,7 +57,9 @@ final class S3PhotoStorage implements PhotoStorage {
     @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
         Instant now = clock.instant();
         String path = path(key);
-        String query = signer.presignQuery("PUT", host(), path, Map.of("content-type", contentType), (int) ttl.toSeconds(), now);
+        String query = signer.presignQuery("PUT", host(), path, Map.of("content-type", contentType,
+                // Signed so the bucket itself refuses a body of any other length than the one announced and confirmed later.
+                "content-length", Long.toString(sizeBytes)), (int) ttl.toSeconds(), now);
         return new UploadTarget(endpoint.getScheme() + "://" + host() + path + "?" + query, now.plus(ttl));
     }
 
