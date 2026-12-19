@@ -16,6 +16,7 @@ Each line has its evidence level: **verified** (proven by a CI or DEV run), **re
 - Control signs in by phone and a fixed test code on DEV (ADR-007 amendment). That exception must not exist on PROD; Control needs password plus TOTP there.
 - No external security review or penetration test.
 - Write-side abuse limits: anonymous public reads are rate-limited per IP, OTP issuance is limited in Identity (5/phone/hour, 20/IP/hour, 5 attempts), and authenticated writes now have a token-keyed budget plus a global ceiling (`WriteRateLimitFilter`, 300/min/token and 5000/min global by default, configurable). Remaining: per-endpoint stricter budgets for the most abusable creates (orders/reviews) before PROD.
+- **PROD must run with `SPRING_PROFILES_ACTIVE=prod`.** That profile activates `ProductionConfigGuard`: startup is refused unless `ZANGAR_API_DOCS_PUBLIC=false`, issuer/JWKS are https on a non-local host, `OIDC_ALLOWED_CLIENTS` is set, the payment provider is not `mock` (and has a webhook secret when enabled), geo/routing use a configured provider instead of the public Nominatim/OSRM demo servers, and no unsafe actuator endpoint is exposed. Tested in `ProductionConfigGuardTest`. Without the profile none of these checks run and the DEV defaults apply.
 - `/v3/api-docs` is gated by `ZANGAR_API_DOCS_PUBLIC` (default `true` for DEV deploy verification). PROD must set it to `false` so the schema requires a valid token (gate implemented + tested; the PROD env value is part of the launch checklist).
 
 ## Product gaps
