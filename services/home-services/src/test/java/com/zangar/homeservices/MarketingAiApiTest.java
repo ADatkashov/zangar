@@ -129,7 +129,14 @@ class MarketingAiApiTest extends IntegrationBase {
 
     @Test
     void usageRegisterIsAppendOnly() {
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("UPDATE mkt_ai_usage SET cost_micro_usd = 1").update())
+        java.util.UUID run = java.util.UUID.randomUUID();
+        jdbc.sql("INSERT INTO mkt_ai_run (id, purpose, prompt_id, prompt_version, provider, model, mock, status, brief_redacted, requested_by) "
+                + "VALUES (:id, 'marketing_plan', 'marketing_plan', 1, 'mock', 'mock-1', true, 'SUCCEEDED', 'b', 'test')").param("id", run).update();
+        jdbc.sql("INSERT INTO mkt_ai_usage (run_id, provider, model, input_tokens, output_tokens, cost_micro_usd) VALUES (:id, 'mock', 'mock-1', 1, 1, 0)")
+                .param("id", run).update();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("UPDATE mkt_ai_usage SET cost_micro_usd = 1 WHERE run_id = :id").param("id", run).update())
+                .hasMessageContaining("append-only");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("DELETE FROM mkt_ai_usage WHERE run_id = :id").param("id", run).update())
                 .hasMessageContaining("append-only");
     }
 }
