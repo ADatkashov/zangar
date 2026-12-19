@@ -100,10 +100,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
       _actionFailed = false;
     });
     try {
+      final displayed = _intent?.amountTenge ?? widget.amountTenge;
       var intent = _intent;
       if (intent == null || intent.status == 'failed' || intent.status == 'cancelled') {
         if (intent != null) _key = _newKey();
         intent = await widget.api.createIntent(widget.orderId, _key);
+      }
+      if (!mounted) return;
+      if (intent.orderId != widget.orderId || intent.currency != 'KZT' || intent.amountTenge <= 0) {
+        setState(() => _actionFailed = true);
+        return;
+      }
+      // A stale order card cannot authorize a different amount.
+      if (intent.amountTenge != displayed) {
+        setState(() => _intent = intent);
+        return;
       }
       intent = await widget.api.confirm(intent.id, _selectedMethodId);
       if (!mounted) return;
