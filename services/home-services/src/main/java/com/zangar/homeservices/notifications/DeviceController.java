@@ -101,7 +101,7 @@ class DeviceController {
                   orders_enabled=coalesce(:orders,notification_preference.orders_enabled),
                   reminders_enabled=coalesce(:rem,notification_preference.reminders_enabled),
                   support_enabled=coalesce(:sup,notification_preference.support_enabled),updated_at=now()
-                RETURNING """ + PREF_COLUMNS)
+                """ + " RETURNING " + PREF_COLUMNS)
                 .param("s",owner(auth,app,true)).param("a",app).param("push",p.pushEnabled(),java.sql.Types.BOOLEAN)
                 .param("hide",p.hideDetails(),java.sql.Types.BOOLEAN).param("orders",p.ordersEnabled(),java.sql.Types.BOOLEAN)
                 .param("rem",p.remindersEnabled(),java.sql.Types.BOOLEAN).param("sup",p.supportEnabled(),java.sql.Types.BOOLEAN)
