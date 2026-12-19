@@ -1,5 +1,13 @@
 # Next task
 
+## 2026-12-19 — Security: Identity OTP review (read-only, no code change)
+
+Read `platform/identity/sms-otp` (OtpConfig, OtpService, callers) and `identity-dev/main.tf`; no runtime test.
+- OK: 6-digit code, TTL 120 s, resend cooldown 60 s, max 5 attempts (code dies at the limit), 5 sends/phone/hour, 20 sends/IP/hour, all values bounded; phone/IP identifiers are HMAC-hashed with a pepper in the store; verification takes the record atomically (single use), compares in constant time (`MessageDigest.isEqual`), and a stale record cannot overwrite a newer code.
+- Open risk (UNVERIFIED): the per-IP limit uses Keycloak `getRemoteAddr()`, and DEV sets `KC_PROXY_HEADERS=xforwarded`. If the Render edge does not overwrite a client-supplied `X-Forwarded-For`, an attacker can rotate the IP and bypass the per-IP limit (the per-phone limit still holds); if it is not honoured, all users share one bucket. Needs a check against the real DEV edge, not done here.
+- Not reviewed yet: realm client definitions (redirect URIs, PKCE, direct grants), registration abuse beyond `otp.allow.registration`, upload/S3 policy.
+- Next action: review realm export/clients, then upload policy.
+
 ## 2026-12-19 — Security: Control BFF review (read-only, no code change)
 
 Reviewed `apps/zangar_control/bff` (ControlGateway, ControlWeb, application.properties) by reading code; not a pentest, no runtime test.
