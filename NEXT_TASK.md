@@ -1,5 +1,14 @@
 # Next task
 
+## 2026-12-19 — Security: Control BFF review (read-only, no code change)
+
+Reviewed `apps/zangar_control/bff` (ControlGateway, ControlWeb, application.properties) by reading code; not a pentest, no runtime test.
+- Auth: confidential client, PKCE required, `__Host-` session cookie (Secure, HttpOnly, SameSite=Lax, 30 min). Token re-validated per request: signature/issuer, `typ=Bearer`, `azp=zangar-control-web`, audiences `zangar-api`+`zangar-control-api`, role `control`, subject equals principal. Any failure -> 403.
+- Proxy: path allow-list regex (no dots or `%`, so no traversal/encoded bypass), redirects never followed (3xx -> 502), 1 MiB body cap, JSON-only bodies, only 3 request headers forwarded, `no-store` responses, CSRF token on session endpoint.
+- Logging: no log statements in the BFF; request details and error messages/stack traces disabled. No PII/token logging found.
+- Not verified: HSTS/security headers behind the Render proxy, rate limiting on the BFF, behaviour under real load.
+- Next action: dependency vulnerability results will arrive as Dependabot PRs; then review Identity (rate limiting, mass registration, realm clients) and upload/S3 policy.
+
 ## 2026-12-19 — Security: dependency update coverage (Dependabot)
 
 - `.github/dependabot.yml` now covers Gradle (Home Services, Beauty, identity sms-otp, Control BFF), pub (4 apps) and Docker (Home Services, Beauty, Keycloak) in addition to GitHub Actions. Updates arrive as PRs and pass `ci-gate`.
