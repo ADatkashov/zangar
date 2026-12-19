@@ -1,5 +1,12 @@
 # Next task
 
+## CI stability review, part 2 - action pinning (2026-12-19, after #585 `4c26624`)
+
+- #585 merged (all six affected workflows green on its head; its `ci-gate` run listed and waited for beauty, control-app, home-services, identity-extended, identity, secret-scan = first real use of the gate).
+- This PR pins all 180 third-party `uses:` references (19 distinct actions) to the commit SHA their tag pointed at on 2026-12-19 (resolved with `git ls-remote`; GitHub API reads of other repos are blocked for this agent), keeping the tag as a trailing `# vN` comment. `tests/test_workflow_pinning.py` fails any future unpinned third-party action; Dependabot (added in #585) bumps SHA and tag together. Local `./.github/actions/*` references are exempt.
+- Not claimed: the SHAs were not independently compared with each action's release notes; correctness is demonstrated only by this PR's CI running them.
+- Exact next action: analyse the 4 failed `main` runs (Control app, Home Services, Identity Image, Secret Scan), then emulator/pub-get infra-only retry, then the FCM gzip root cause.
+
 ## CI stability review, part 1 - retries and Actions hygiene (2026-12-19, after #584 `3f883c2`)
 
 - Audit result: all 45 workflows already set `permissions: contents: read` at top level (extras only `actions: read`, `packages: read`, and job-level write where signing/publishing needs it); none use `pull_request_target`; all have `timeout-minutes`. Over the last 100 completed `main` runs only 4 failed (Control app, Home Services, Identity Image, Secret Scan - causes not yet analysed).

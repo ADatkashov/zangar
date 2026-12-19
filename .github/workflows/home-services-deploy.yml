@@ -35,7 +35,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       DIGEST: ${{ inputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validate inputs
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
@@ -321,7 +321,7 @@ jobs:
               sys.exit(1)
           print("self-check: load-bearing Admin REST check OK")
           PY
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
           GH_TOKEN: ${{ github.token }}

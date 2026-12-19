@@ -84,7 +84,7 @@ jobs:
     timeout-minutes: 25
     environment: dev
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install pre-OTP screen recognition dependencies
         run: |
           if ! command -v tesseract >/dev/null || ! python3 -c 'import PIL'; then
@@ -107,7 +107,7 @@ jobs:
               .headBranch == "main" and .conclusion == "success"
               and .workflowName == $expected and (.event == "push" or .event == "workflow_dispatch")
             ' >/dev/null
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.apk_run_id }}
@@ -120,7 +120,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Capture authenticated DEV navigation
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
           DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
           APP_ROLE: ${{ inputs.role }}
@@ -131,14 +131,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
           name: zangar-${{ inputs.role }}-signed-in-dev-${{ inputs.apk_run_id }}
           path: shots/*.png
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: zangar-${{ inputs.role }}-before-code-entry-diagnostic
