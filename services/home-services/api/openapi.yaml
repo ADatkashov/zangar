@@ -2813,6 +2813,36 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingFlag'}}}}
         '404': {description: flag_not_found}
+  /api/v1/control/marketing/ai/settings:
+    get:
+      operationId: controlMarketingAiSettings
+      summary: AI autonomy and limits (role control AND audience zangar-control-api; feature flag marketing.ai for the assistant)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiSettings'}}}}
+    put:
+      operationId: controlMarketingAiUpdateSettings
+      summary: Change AI autonomy level, emergency stop and limits; audited (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiSettingsInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiSettings'}}}}
+        '422': {description: invalid limits or external operations below level 3}
+  /api/v1/control/marketing/ai/usage:
+    get:
+      operationId: controlMarketingAiUsage
+      summary: AI usage and cost this month in micro-USD (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiUsage'}}}}
+  /api/v1/control/marketing/ai/plan:
+    post:
+      operationId: controlMarketingAiPlan
+      summary: Ask the assistant for an editable campaign DRAFT; never launches or spends (role control AND audience zangar-control-api; flag marketing.ai)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiPlanInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiPlan'}}}}
+        '404': {description: feature_disabled}
+        '409': {description: ai_not_permitted (autonomy level or emergency stop)}
+        '429': {description: ai_budget_exhausted}
+        '503': {description: ai_unavailable}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -4661,6 +4691,50 @@ components:
       type: object
       required: [enabled]
       properties: {enabled: {type: boolean}}
+    MarketingAiSettings:
+      type: object
+      properties:
+        autonomyLevel: {type: integer, minimum: 0, maximum: 4}
+        emergencyStop: {type: boolean}
+        externalOpsEnabled: {type: boolean}
+        autopilotEnabled: {type: boolean}
+        monthlyLimitMicroUsd: {type: integer, format: int64}
+        maxDailySpendTenge: {type: integer, format: int64}
+        maxTotalSpendTenge: {type: integer, format: int64}
+        updatedBy: {type: string}
+        updatedAt: {type: string, format: date-time}
+    MarketingAiSettingsInput:
+      type: object
+      required: [autonomyLevel, emergencyStop, externalOpsEnabled, autopilotEnabled, monthlyLimitMicroUsd, maxDailySpendTenge, maxTotalSpendTenge]
+      properties:
+        autonomyLevel: {type: integer, minimum: 0, maximum: 4}
+        emergencyStop: {type: boolean}
+        externalOpsEnabled: {type: boolean}
+        autopilotEnabled: {type: boolean}
+        monthlyLimitMicroUsd: {type: integer, format: int64, minimum: 0}
+        maxDailySpendTenge: {type: integer, format: int64, minimum: 0}
+        maxTotalSpendTenge: {type: integer, format: int64, minimum: 0}
+    MarketingAiUsage:
+      type: object
+      properties:
+        monthMicroUsd: {type: integer, format: int64}
+        monthLimitMicroUsd: {type: integer, format: int64}
+        requestsThisMonth: {type: integer, format: int64}
+        mockRequestsThisMonth: {type: integer, format: int64}
+    MarketingAiPlanInput:
+      type: object
+      required: [brief]
+      properties: {brief: {type: string, maxLength: 2000}}
+    MarketingAiPlan:
+      type: object
+      properties:
+        runId: {type: string, format: uuid}
+        mock: {type: boolean, description: true when the answer came from the offline mock provider, not a real model}
+        injectionSuspected: {type: boolean}
+        rationale: {type: string}
+        assumptions: {type: array, items: {type: string}}
+        risks: {type: array, items: {type: string}}
+        campaign: {$ref: '#/components/schemas/MarketingCampaign'}
     MarketingActionInput:
       type: object
       properties: {note: {type: [string, 'null'], maxLength: 300}}

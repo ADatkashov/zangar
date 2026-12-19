@@ -11,7 +11,7 @@ import com.zangar.homeservices.web.ApiException;
 @Component
 public class MarketingFlags {
     public static final Set<String> KNOWN = Set.of("marketing.campaigns", "marketing.promo_codes", "marketing.referrals",
-            "marketing.push", "marketing.ads_paid", "marketing.external_providers");
+            "marketing.push", "marketing.ads_paid", "marketing.external_providers", "marketing.ai");
 
     public record Flag(String key, boolean enabled, String updatedAt) {}
 
