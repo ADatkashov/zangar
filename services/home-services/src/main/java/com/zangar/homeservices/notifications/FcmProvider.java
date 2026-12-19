@@ -51,6 +51,23 @@ final class FcmProvider implements PushProvider {
         return null;
     }
 
+    static boolean hasCause(Throwable t, Class<? extends Throwable> type) {
+        for (int i = 0; t != null && i < 10; i++, t = t.getCause()) if (type.isInstance(t)) return true;
+        return false;
+    }
+
+    /** Class.method of the deepest cause's first frames: no messages, no values. */
+    static String topFrames(Throwable t, int max) {
+        Throwable root = t;
+        for (int i = 0; root.getCause() != null && i < 10; i++) root = root.getCause();
+        var sb = new StringBuilder(root.getClass().getName());
+        StackTraceElement[] st = root.getStackTrace();
+        for (int i = 0; i < Math.min(max, st.length); i++) {
+            sb.append(" <- ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
+        }
+        return sb.toString();
+    }
+
     static java.util.List<String> credentialEnvNamesSet() {
         var set = new java.util.ArrayList<String>();
         for (String name : SERVICE_ACCOUNT_ENV) if (decodeServiceAccountJson(System.getenv(name)) != null) set.add(name);
@@ -141,6 +158,14 @@ final class FcmProvider implements PushProvider {
                     e.getHttpResponse() == null ? null : e.getHttpResponse().getStatusCode(),
                     e.getCause() == null ? null : e.getCause().getClass().getName(),
                     data.get("app"), data.get("action"));
+            // DEV evidence: devices receive the push, yet the SDK throws with a ZipException cause (code, HTTP status
+            // and message all empty) while decoding FCM's response. The request was sent and delivered, so retrying
+            // only re-sends the same notification up to 7 times. Treat that exact case as accepted, not retryable.
+            if (code == null && hasCause(e, java.util.zip.ZipException.class)) {
+                log.warn("FCM response undecodable (ZipException) after send; treating as accepted. frames={} app={} action={}",
+                        topFrames(e, 6), data.get("app"), data.get("action"));
+                return Result.SENT;
+            }
             if (code == MessagingErrorCode.UNREGISTERED) return Result.INVALID;
             // INVALID_ARGUMENT can indicate payload defects. Never delete a token on that basis.
             if (code == MessagingErrorCode.INVALID_ARGUMENT || code == MessagingErrorCode.SENDER_ID_MISMATCH)
