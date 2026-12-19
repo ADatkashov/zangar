@@ -1,5 +1,12 @@
 # Next task
 
+## Security hardening, part 2: fail-closed prod profile for Beauty (2026-12-19, after #601 `910a280`)
+
+- #601 merged (Home Services `ProductionConfigGuard`; Home Services CI green incl. its 5 tests). Beauty had the identical unsafe-by-default pattern (`api-docs-public` defaults to true, `OIDC_ALLOWED_CLIENTS` empty = any client) and no production guard at all.
+- This PR: Beauty's own `ProductionConfigGuard` (`@Profile("prod")`, service-local copy of the rules that apply to Beauty: OpenAPI not public, https non-local issuer/JWKS, OAuth client allow-list, no unsafe actuator endpoints; no payment/geo rules because Beauty has neither) and `ProductionConfigGuardTest` (4 tests, real `application.yml`). Kept per service on purpose (independent services; no shared runtime code).
+- Not claimed: Gradle not runnable locally (Maven Central 429), CI is the first run; Beauty has no DEV deployment, so the guard is exercised only by its test. Control BFF (`services/home-services/bff`) not reviewed; Identity SMS/OTP production guards not reviewed; PROD must set `SPRING_PROFILES_ACTIVE=prod` for Beauty too.
+- Exact next action: merge when CI is green, then review Identity (fake SMS provider, OTP production guard, realm clients/PKCE) and the Control BFF.
+
 ## Security hardening, part 1: fail-closed prod profile for Home Services (2026-12-19, after #598 `e018808`)
 
 - Audit by reading `services/home-services` (not a penetration test, not exhaustive): present and sound - RS256-only JWT decoding with issuer, audience, subject and optional `azp` allow-list; control API requires its own audience in addition to the role; deny-by-default authorization; payment webhook HMAC-SHA256 with constant-time compare and timestamp window; image uploads size-limited and magic-byte sniffed; public-read and write rate-limit filters; mock payment/call/invite providers refuse the `prod` profile; actuator exposes only health and prometheus (prometheus needs auth); no CORS configured (denied).
