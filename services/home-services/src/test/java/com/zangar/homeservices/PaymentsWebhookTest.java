@@ -88,7 +88,7 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .content("{\"scenario\":\"pending\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("processing"));
 
-        String raw = "{\"eventId\":\"evt-wh-1\",\"type\":\"payment.succeeded\",\"providerRef\":\"mock_" + intentId
+        String raw = "{\"eventId\":\"evt-wh-1-" + intentId + "\",\"type\":\"payment.succeeded\",\"providerRef\":\"mock_" + intentId
                 + "\",\"amountTenge\":15000,\"commissionTenge\":0}";
         JsonNode applied = body(webhook(raw, SECRET));
         // The webhook call itself has no JWT: the signature authenticated it.
@@ -135,8 +135,19 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("succeeded"));
 
-        String raw = "{\"eventId\":\"evt-wh-5\",\"type\":\"payment.refunded\",\"providerRef\":\"mock_" + intentId
+        String raw = "{\"eventId\":\"evt-wh-5-" + intentId + "\",\"type\":\"payment.refunded\",\"providerRef\":\"mock_" + intentId
                 + "\",\"amountTenge\":4000}";
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var start = new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.Callable<Integer> replay = () -> {
+                start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return body(webhook(raw, SECRET)).get("refundedTenge").asInt();
+            };
+            var first = pool.submit(replay);
+            var second = pool.submit(replay);
+            assertThat(first.get()).isEqualTo(4000);
+            assertThat(second.get()).isEqualTo(4000);
+        }
         JsonNode refunded = body(webhook(raw, SECRET));
         assertThat(refunded.get("status").asString()).isEqualTo("partially_refunded");
         assertThat(refunded.get("refundedTenge").asInt()).isEqualTo(4000);
@@ -146,5 +157,9 @@ class PaymentsWebhookTest extends IntegrationBase {
         JsonNode settlement = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         assertThat(settlement.get("partnerPayableTenge").asInt()).isEqualTo(11000);
+        String chargeback = raw.replace("evt-wh-5-", "chargeback-").replace("payment.refunded","payment.chargeback")
+                .replace("4000}", "11000}");
+        assertThat(body(webhook(chargeback, SECRET)).get("status").asString()).isEqualTo("refunded");
+        assertThat(body(webhook(chargeback, SECRET)).get("refundedTenge").asInt()).isEqualTo(15000);
     }
 }

@@ -1,0 +1,80 @@
+package com.zangar.homeservices.payments;
+
+import com.zangar.homeservices.web.ApiException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Cohorts by capture day. All successful reversals through the report snapshot are included. */
+@Service
+class FinanceReport {
+    record Order(UUID intentId, UUID orderId, String orderNumber, UUID partnerId, String partnerName,
+                 OffsetDateTime capturedAt, String status, int model, Integer bps, int amountTenge,
+                 int refundedTenge, long commissionTenge, long payableTenge, long adjustmentTenge,
+                 long discrepancyTenge) {}
+    record View(long gmvTenge, long refundsTenge, long commissionTenge, long payableTenge,
+                Long transferredTenge, Long acquiringTenge, BigDecimal effectiveBps,
+                long discrepancies, List<Order> orders) {}
+
+    private final JdbcClient jdbc;
+    FinanceReport(JdbcClient jdbc) { this.jdbc = jdbc; }
+
+    @Transactional(readOnly = true)
+    public View own(String subject, LocalDate from, LocalDate to) {
+        var partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject=:subject")
+                .param("subject",subject).query(UUID.class).optional().orElseThrow(() ->
+                        new ApiException(HttpStatus.FORBIDDEN,"not_a_partner","Partner membership required"));
+        return report(from,to,partner,null,null,null);
+    }
+
+    View report(LocalDate from, LocalDate to, UUID partner, String city, UUID category, String status) {
+        if (to.isBefore(from) || to.toEpochDay()-from.toEpochDay() > 365)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"validation_failed","Choose 1 to 366 days");
+        var zone = ZoneId.of("Asia/Almaty");
+        var rows = jdbc.sql("""
+                SELECT i.id AS intent_id,i.order_id,b.order_number,a.partner_id,p.name AS partner_name,
+                    a.created_at AS captured_at,i.status,i.pricing_model AS model,i.commission_bps AS bps,
+                    i.amount_tenge,i.refunded_tenge,s.fee AS commission_tenge,
+                    a.amount_tenge-s.debit AS payable_tenge,s.debit AS adjustment_tenge,
+                    i.amount_tenge-i.refunded_tenge-(a.amount_tenge-s.debit)
+                        - CASE WHEN i.pricing_model=2 THEN s.fee ELSE 0 END AS discrepancy_tenge
+                FROM payment_settlement a JOIN payment_intent i ON i.id=a.intent_id
+                JOIN partner p ON p.id=a.partner_id JOIN booking_request b ON b.id=i.order_id
+                JOIN service_offer o ON o.id=b.offer_id
+                CROSS JOIN LATERAL (
+                    SELECT sum(CASE kind WHEN 'platform_commission' THEN amount_tenge
+                            WHEN 'commission_reversal' THEN -amount_tenge ELSE 0 END) AS fee,
+                           sum(CASE WHEN kind='partner_clawback' THEN amount_tenge ELSE 0 END) AS debit
+                    FROM payment_settlement WHERE intent_id=i.id
+                ) s
+                WHERE a.kind='partner_payable' AND a.created_at>=:lo AND a.created_at<:hi
+                  AND (CAST(:partner AS uuid) IS NULL OR a.partner_id=:partner)
+                  AND (CAST(:category AS uuid) IS NULL OR o.category_id=:category)
+                  AND (CAST(:city AS text) IS NULL OR o.city=:city)
+                  AND (CAST(:status AS text) IS NULL OR i.status=:status)
+                ORDER BY a.created_at DESC,i.id
+                """).param("lo",from.atStartOfDay(zone).toOffsetDateTime())
+                .param("hi",to.plusDays(1).atStartOfDay(zone).toOffsetDateTime())
+                .param("partner",partner).param("city",city).param("category",category).param("status",status)
+                .query(Order.class).list();
+        long gross = 0, refunds = 0, fees = 0, payable = 0, differences = 0;
+        for (Order row : rows) {
+            gross = Math.addExact(gross, row.amountTenge());
+            refunds = Math.addExact(refunds, row.refundedTenge());
+            fees = Math.addExact(fees, row.commissionTenge());
+            payable = Math.addExact(payable, row.payableTenge());
+            if (row.discrepancyTenge() != 0) differences++;
+        }
+        var rate = gross == refunds ? null : BigDecimal.valueOf(fees).movePointRight(4)
+                .divide(BigDecimal.valueOf(gross-refunds), 2, RoundingMode.HALF_UP);
+        return new View(gross,refunds,fees,payable,null,null,rate,differences,rows);
+    }
+}

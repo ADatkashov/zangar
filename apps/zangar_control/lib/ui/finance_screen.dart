@@ -1,3 +1,4 @@
+import 'commercial.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -116,6 +117,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     String kindLabel(String kind) => switch (kind) {
           'partner_payable' => s['payKindPartner'],
           'platform_commission' => s['payKindCommission'],
+          'commission_reversal' => '− ${s['payKindCommission']}',
           'partner_clawback' => s['payKindClawback'],
           _ => kind,
         };
@@ -316,6 +318,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
               children: [
                 _topTabWidget('fin-tab-payments', s['finTabPayments'], _topTab == 0, () => setState(() => _topTab = 0)),
                 _topTabWidget('fin-tab-payouts', s['finTabPayouts'], _topTab == 1, () => setState(() => _topTab = 1)),
+                if (widget.api is HttpControlOrdersApi)
+                  _topTabWidget('fin-rules', commercialTitle(context), false, () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CommercialPage(api: widget.api as HttpControlOrdersApi)))),
               ],
             ),
           ),
