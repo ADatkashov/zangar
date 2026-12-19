@@ -37,7 +37,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   List<Partner> _partners = const [];
   List<GlobalSpecialist> _specialists = const [];
   List<CatalogService> _services = const [];
-  List<ControlPayout> _payouts = const [];
+  Map<String,int> _totals = const {};
   int _tab = 0; // 0 overview, 1 clients, 2 business, 3 specialists, 4 services, 5 finance
   Map<String, String> _categoryNames = const {};
   Map<String, String> _cityNames = const {};
@@ -86,12 +86,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       var partners = const <Partner>[];
       var specialists = const <GlobalSpecialist>[];
       var services = const <CatalogService>[];
-      var payouts = const <ControlPayout>[];
-      try {
-        payouts = await widget.api.payouts();
-      } catch (_) {
-        payouts = const [];
-      }
+      final totals = await readTotals(widget.api);
       final cat = widget.catalog;
       if (cat != null) {
         try {
@@ -128,7 +123,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         _partners = partners;
         _specialists = specialists;
         _services = services;
-        _payouts = payouts;
+        _totals = totals;
         _loading = false;
       });
     } catch (e) {
@@ -141,7 +136,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           _partners = const [];
           _specialists = const [];
           _services = const [];
-          _payouts = const [];
+          _totals = const {};
           _categoryNames = const {};
           _cityNames = const {};
         }
@@ -151,7 +146,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
-  static String _money(int v) {
+  static String _money(int? v) {
+    if (v == null) return "—";
     final digits = v.abs().toString();
     final buf = StringBuffer(v < 0 ? '-' : '');
     for (var i = 0; i < digits.length; i++) {
@@ -445,11 +441,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _financeTab(Strings s) {
-    final succeeded = [for (final p in _payments) if (p.status == 'succeeded') p];
-    final paidOk = succeeded.fold<int>(0, (a, p) => a + p.amountTenge);
-    final commission = succeeded.fold<int>(0, (a, p) => a + p.commissionTenge);
-    final refunded = _payments.fold<int>(0, (a, p) => a + p.refundedTenge);
-    final net = _payouts.fold<int>(0, (a, p) => a + p.netTenge);
+    final paidOk = _totals['retainedTenge'];
+    final commission = _totals['commissionTenge'];
+    final refunded = _totals['refundsTenge'];
+    final net = _totals['payableTenge'];
     final byStatus = <String, int>{};
     for (final p in _payments) {
       byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
@@ -572,8 +567,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final counts = statusCounts(orders);
     final completed = orders.where((o) => o.status == 'completed').length;
     final doneShare = orders.isEmpty ? 0 : (completed * 100 / orders.length).round();
-    final gmv = orders.where((o) => o.status == 'completed').fold<int>(0, (a, o) => a + (o.priceFrom ?? 0));
-    final paidOk = _payments.where((p) => p.status == 'succeeded').fold<int>(0, (a, p) => a + p.amountTenge);
+    final gmv = _totals['gmvTenge'];
+    final paidOk = _totals['retainedTenge'];
 
     final byCity = <String, int>{};
     final byCategory = <String, int>{};

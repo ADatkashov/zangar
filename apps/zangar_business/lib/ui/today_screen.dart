@@ -242,7 +242,7 @@ class _TodayScreenState extends State<TodayScreen> {
           _metricsCard(
             s,
             revenue: revenue,
-            completed: completed,
+            average: _finance?.todayAverageTenge,
             completion: completion,
           ),
           const SizedBox(height: ZSpace.lg),
@@ -480,14 +480,11 @@ class _TodayScreenState extends State<TodayScreen> {
   Widget _metricsCard(
     Strings s, {
     required int? revenue,
-    required int completed,
+    required int? average,
     required int completion,
   }) {
     final text = Theme.of(context).textTheme;
     final colors = ZangarColors.of(context);
-    final average = revenue == null || completed == 0
-        ? null
-        : revenue ~/ completed;
     Widget metric(IconData icon, String value, String label, {Key? valueKey}) =>
         Expanded(
           child: Column(

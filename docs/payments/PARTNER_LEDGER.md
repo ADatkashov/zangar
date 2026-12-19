@@ -54,3 +54,13 @@ reference 096 entry screens before changes and new report pages. First round sho
 rate and timestamp in Business and no empty result hint in Control. Second round formats the
 percentage and date, adds the empty result and covers light and dark themes. The report pages
 extend the reference flows. No assertion of device parity or production readiness.
+
+## Dashboard totals
+
+The Control totals endpoint uses every captured payment, including partial and full refunds.
+Count GMV once per capture, subtract customer refunds for retained volume and sum the two net
+ledger shares separately. Status counts remain limited to the latest register page. Business
+average check is rounded from gross captures on the current Almaty date. Missing or empty
+averages are unknown. The earlier calculation divided net ledger activity by unrelated completed
+jobs. See evidence/kpi for Today (14), Control finance (061) and analytics (094). Two rounds
+produced identical post-change images. No changes to screen status.

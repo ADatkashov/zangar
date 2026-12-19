@@ -308,7 +308,25 @@ abstract interface class PartnerAccrualApi {
   Future<ControlPayout?> accrual(String id);
 }
 
-class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+abstract interface class LedgerApi {
+  Future<Map<String, int>> ledgerTotals();
+}
+
+Future<Map<String,int>> readTotals(ControlOrdersApi api) async {
+  if (api is! LedgerApi) return const {};
+  try {
+    return await (api as LedgerApi).ledgerTotals();
+  } catch (_) {
+    // Older deployments may lack totals. Never substitute a partial page sum.
+    return const {};
+  }
+}
+
+class HttpControlOrdersApi implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+  @override
+  Future<Map<String,int>> ledgerTotals() async =>
+      (await _get('/api/v1/control/payments/totals') as Map).cast<String,int>();
+
   Future<List<Map<String,dynamic>>> rules() async =>
     (await _get('/api/v1/control/payments/rules') as List).cast<Map<String,dynamic>>();
 

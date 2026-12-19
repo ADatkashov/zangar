@@ -439,6 +439,7 @@ class HttpOrdersApi implements OrdersApi {
     int amount(String key) => (j[key] as num?)?.toInt() ?? 0;
     return PartnerFinance(
       currency: (j['currency'] as String?) ?? 'KZT',
+      todayAverageTenge: j['todayAverageTenge'] as int?,
       todayRevenueTenge: amount('todayRevenueTenge'),
       totalPayableTenge: amount('totalPayableTenge'),
       succeededPayments: amount('succeededPayments'),
