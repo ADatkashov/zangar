@@ -10,6 +10,7 @@ on:
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - 'templates/spring-service/src/test/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
+      - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
   push:
     branches: [main]
@@ -18,6 +19,7 @@ on:
       - 'packages/zangar_identity/**'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
+      - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
   schedule:
     - cron: '17 3 * * *'   # nightly regression against the pinned Keycloak image
@@ -54,7 +56,7 @@ jobs:
           cache-dependency-path: platform/identity/sms-otp/*.gradle*
       - name: Phone OTP SPI unit tests (atomicity, limits, hashing, production guard)
         working-directory: platform/identity/sms-otp
-        run: for i in 1 2 3 4; do ./gradlew --no-daemon test && exit 0; echo "attempt $i failed (Maven Central flake?)"; sleep $((i * 15)); done; exit 1
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test
       - name: Alert rules validation (promtool)
         run: docker run --rm --entrypoint promtool -v "$PWD/platform/identity/monitoring:/m:ro" quay.io/prometheus/prometheus:v2.55.1 check rules /m/alerts.yml
       - name: Config scan (Trivy misconfiguration, HIGH/CRITICAL)
@@ -106,7 +108,7 @@ jobs:
             templates/spring-service/gradle/wrapper/gradle-wrapper.properties
       - name: JWT contract unit tests (real signatures)
         working-directory: templates/spring-service
-        run: for i in 1 2 3 4; do ./gradlew --no-daemon test --tests '*JwtValidationTest' && exit 0; echo "attempt $i failed (Maven Central flake?)"; sleep $((i * 15)); done; exit 1
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test --tests '*JwtValidationTest'
 
   security:
     name: Keycloak security regression (real stack)

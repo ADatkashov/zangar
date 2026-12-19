@@ -21,6 +21,7 @@ on:
       - 'platform/identity/sms-otp/**'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity-extended.yml'
+      - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
 permissions:
   contents: read
@@ -84,7 +85,7 @@ jobs:
           pgpw=$(openssl rand -hex 16); echo "::add-mask::$pgpw"
           docker run -d --name pgref --network host -e POSTGRES_PASSWORD="$pgpw" -e POSTGRES_DB=ref postgres:16
           for i in $(seq 1 30); do docker exec pgref pg_isready -U postgres -d ref && break; sleep 1; done; sleep 2
-          for i in 1 2 3 4; do ./gradlew --no-daemon bootJar -x test && break; sleep $((i * 15)); done
+          python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon bootJar -x test
           DB_URL=jdbc:postgresql://localhost:5432/ref MIGRATION_USER=postgres MIGRATION_PASSWORD="$pgpw" SPRING_PROFILES_ACTIVE=migrate java -jar build/libs/service.jar
           DB_URL=jdbc:postgresql://localhost:5432/ref DB_USER=postgres DB_PASSWORD="$pgpw" PORT=8081 \
             OIDC_ISSUER=http://localhost:8180/realms/zangar-local OIDC_AUDIENCE=zangar-api \

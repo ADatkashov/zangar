@@ -2,9 +2,9 @@ name: Beauty
 on:
   push:
     branches: [main]
-    paths: ['services/beauty/**', '.github/workflows/beauty.yml']
+    paths: ['services/beauty/**', '.github/workflows/beauty.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/beauty/**', '.github/workflows/beauty.yml']
+    paths: ['services/beauty/**', '.github/workflows/beauty.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           python3 -m pip install --quiet PyYAML==6.0.2
           python3 -c "import yaml; d = yaml.safe_load(open('api/openapi.yaml')); assert d['openapi'].startswith('3.') and d['paths']"
       - name: Unit, security and PostgreSQL integration tests
-        run: ./gradlew --no-daemon test bootJar
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test bootJar
       - name: Publish test summary
         if: always()
         run: |

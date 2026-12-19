@@ -2,9 +2,9 @@ name: Home Services
 on:
   push:
     branches: [main]
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml']
+    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml']
+    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
           python3 -m pip install --quiet "PyJWT[crypto]==2.10.1"
           python3 -m unittest discover -s ops/fixture_tests -v
       - name: Unit, security and PostgreSQL integration tests
-        run: ./gradlew --no-daemon test bootJar
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test bootJar
       - name: Publish test summary
         if: always()
         run: |
