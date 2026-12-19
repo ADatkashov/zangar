@@ -101,7 +101,7 @@ class PushDeliveryTest extends IntegrationBase {
         return id;
     }
 
-    private String status(UUID device, String action) {
+    private String outboxStatus(UUID device, String action) {
         return db.sql("SELECT status FROM notification_outbox WHERE device_id=:d AND action=:a").param("d",device).param("a",action)
                 .query(String.class).optional().orElse(null);
     }
@@ -115,7 +115,7 @@ class PushDeliveryTest extends IntegrationBase {
     }
 
     private void drain(PushWorker worker, UUID device, String action) {
-        for (int i = 0; i < 50 && "queued".equals(status(device, action)); i++) worker.deliverOne();
+        for (int i = 0; i < 50 && "queued".equals(outboxStatus(device, action)); i++) worker.deliverOne();
     }
 
     @Test
@@ -130,7 +130,7 @@ class PushDeliveryTest extends IntegrationBase {
         var worker = new PushWorker(db, never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
         db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE device_id=:d").param("d",device).update();
         drain(worker, device, "create");
-        org.junit.jupiter.api.Assertions.assertEquals("suppressed",status(device,"create"));
+        org.junit.jupiter.api.Assertions.assertEquals("suppressed",outboxStatus(device,"create"));
     }
 
     @Test
@@ -143,14 +143,14 @@ class PushDeliveryTest extends IntegrationBase {
         db.sql("UPDATE booking_request SET status='confirmed' WHERE id=:b").param("b",booking).update();
         var worker = new PushWorker(db, never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
         worker.reminders();
-        org.junit.jupiter.api.Assertions.assertNull(status(device,"assign_due"),"no reminder before 30 minutes");
+        org.junit.jupiter.api.Assertions.assertNull(outboxStatus(device,"assign_due"),"no reminder before 30 minutes");
         db.sql("""
             INSERT INTO booking_event(booking_id,actor_role,actor_subject,action,from_status,to_status,created_at)
             VALUES(:b,'business',:s,'confirm','pending','confirmed',now()-interval '1 hour')
             """).param("b",booking).param("s",business).update();
         worker.reminders();
         worker.reminders();
-        org.junit.jupiter.api.Assertions.assertEquals("queued",status(device,"assign_due"));
+        org.junit.jupiter.api.Assertions.assertEquals("queued",outboxStatus(device,"assign_due"));
         org.junit.jupiter.api.Assertions.assertEquals(1L,db.sql("SELECT count(*) FROM notification_outbox WHERE device_id=:d AND action='assign_due'")
                 .param("d",device).query(Long.class).single());
         // A specialist gets assigned before delivery: the reminder is stale and must not be sent.
@@ -158,7 +158,7 @@ class PushDeliveryTest extends IntegrationBase {
         db.sql("UPDATE booking_request SET specialist_id=:s,status='assigned' WHERE id=:b").param("s",specialist).param("b",booking).update();
         db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE device_id=:d AND action='assign_due'").param("d",device).update();
         drain(worker, device, "assign_due");
-        org.junit.jupiter.api.Assertions.assertEquals("suppressed",status(device,"assign_due"));
+        org.junit.jupiter.api.Assertions.assertEquals("suppressed",outboxStatus(device,"assign_due"));
     }
 
     @Test
@@ -179,8 +179,8 @@ class PushDeliveryTest extends IntegrationBase {
         db.sql("UPDATE booking_request SET specialist_id=:s,version=version+1 WHERE id=:b").param("s",second).param("b",booking).update();
         // Same specialist again is not a reassignment.
         db.sql("UPDATE booking_request SET specialist_id=:s,version=version+1 WHERE id=:b").param("s",second).param("b",booking).update();
-        org.junit.jupiter.api.Assertions.assertEquals("queued",status(devA,"unassign"));
-        org.junit.jupiter.api.Assertions.assertNull(status(devB,"unassign"));
+        org.junit.jupiter.api.Assertions.assertEquals("queued",outboxStatus(devA,"unassign"));
+        org.junit.jupiter.api.Assertions.assertNull(outboxStatus(devB,"unassign"));
         org.junit.jupiter.api.Assertions.assertEquals(1L,db.sql("SELECT count(*) FROM notification_outbox WHERE action='unassign' AND booking_id=:b")
                 .param("b",booking).query(Long.class).single());
         var sent = new java.util.ArrayList<PushContent>();
@@ -188,7 +188,7 @@ class PushDeliveryTest extends IntegrationBase {
                 new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
         db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE action='unassign' AND booking_id=:b").param("b",booking).update();
         drain(worker, devA, "unassign");
-        org.junit.jupiter.api.Assertions.assertEquals("accepted",status(devA,"unassign"));
+        org.junit.jupiter.api.Assertions.assertEquals("accepted",outboxStatus(devA,"unassign"));
         org.junit.jupiter.api.Assertions.assertTrue(sent.stream().anyMatch(c -> c.title().equals("Тапсырыс басқа маманға берілді")));
     }
 
