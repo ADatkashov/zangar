@@ -124,6 +124,12 @@ def main():
         expect(s == 200 and any(x["id"] == sid for x in cat), "offer must be in the Almaty catalog")
         step("catalog", almaty_offers=len(cat), offer=sid)
 
+        # Availability requires an active specialist before the first slot query.
+        pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
+        s, _e = call("GET", "/api/v1/pro/jobs", a); expect(s == 403, f"consumer on Pro API must be 403, got {s}")
+        s, _e = call("GET", "/api/v1/pro/jobs", p); expect(s == 403, f"business token on Pro API must be 403, got {s}")
+        s, sp = call("POST", f"/api/v1/control/partners/{partner_id}/specialists", c, {"name": f"Smoke Pro {rid}", "memberSubject": pc["sub"]})
+        expect(s in (200, 201), f"specialist {s} {sp}")
         day = (dt.datetime.now(ZONE) + dt.timedelta(days=2)).date()
         s, slots = call("GET", f"/api/v1/services/{sid}/slots?date={day}", a)
         expect(s == 200 and len(slots) == 9 and all(x["available"] for x in slots), f"slots: {s} {slots}")
@@ -153,11 +159,6 @@ def main():
         step("confirmation", booking=first["id"], pending_to="confirmed", consumer_sees="confirmed")
 
         # --- V3-V6: Pro lifecycle, estimates, photos, review, dispute, Control resolution ------------------------------
-        pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
-        s, _e = call("GET", "/api/v1/pro/jobs", a); expect(s == 403, f"consumer on Pro API must be 403, got {s}")
-        s, _e = call("GET", "/api/v1/pro/jobs", p); expect(s == 403, f"business token on Pro API must be 403, got {s}")
-        s, sp = call("POST", f"/api/v1/control/partners/{partner_id}/specialists", c, {"name": f"Smoke Pro {rid}", "memberSubject": pc["sub"]})
-        expect(s in (200, 201), f"specialist {s} {sp}")
         s, asg = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/assign", p, {"specialistId": sp["id"]}); expect(s == 200, f"assign {s} {asg}")
         jid = first["id"]
         s, jobs = call("GET", "/api/v1/pro/jobs", pt); expect(s == 200 and any(x["id"] == jid for x in jobs), f"Pro must see the assigned job: {s} {str(jobs)[:300]} assign={asg.get('status') if isinstance(asg, dict) else asg}")

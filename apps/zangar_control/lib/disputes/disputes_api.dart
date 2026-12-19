@@ -91,7 +91,7 @@ class HttpDisputesApi implements DisputesApi {
     await _json(
       () => _req('POST', '/api/v1/control/disputes/$disputeId/messages')
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'id': _uuid(), 'body': body.trim()}),
+        ..body = jsonEncode({'id': requestUuid(), 'body': body.trim()}),
     );
   }
 
@@ -106,7 +106,7 @@ class HttpDisputesApi implements DisputesApi {
     return (body as Map<String, dynamic>)['url'] as String;
   }
 
-  static String _uuid() {
+  static String requestUuid() {
     final r = Random.secure();
     final bytes = List<int>.generate(16, (_) => r.nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
