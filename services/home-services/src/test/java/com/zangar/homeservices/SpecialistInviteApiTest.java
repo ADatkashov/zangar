@@ -77,7 +77,7 @@ class SpecialistInviteApiTest extends IntegrationBase {
 
     @Test void inviteAcceptAutoLinksByVerifiedPhoneAndIsIdempotent() throws Exception {
         newPartner();
-        String phone = "+7701" + BookingApiTest.uid().replaceAll("[^0-9]", "") + "99";
+        String phone = "+7701" + java.util.concurrent.ThreadLocalRandom.current().nextInt(1000000, 7000000);
         UUID specialist = invite(phone);
         // duplicate phone at the same partner is a conflict
         mvc.perform(post("/api/v1/partner/specialists/invite").with(BookingApiTest.as(biz, "business"))

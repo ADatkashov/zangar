@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
@@ -308,6 +309,17 @@ abstract interface class PartnerAccrualApi {
 }
 
 class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+  Future<List<Map<String,dynamic>>> rules() async =>
+    (await _get('/api/v1/control/payments/rules') as List).cast<Map<String,dynamic>>();
+
+  Future<void> saveRule(Map<String,dynamic> input) async {
+    await controlJson(send, timeout, () => http.Request('POST', Uri.parse('$baseUrl/api/v1/control/payments/rules'))
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode(input));
+  }
+
+  Future<Map<String,dynamic>> report(Map<String,String> query) async =>
+    await _get(Uri(path:'/api/v1/control/payments/report',queryParameters:query).toString()) as Map<String,dynamic>;
   @override
   Future<({List<ControlOrder> items, bool more})> history({
     required String ownerId, required bool company, required bool completed,
