@@ -9,6 +9,15 @@
 
 ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
 
+## 2026-12-19 - Marketing & Growth + AI Marketing core merged (PR #641, main 684bd813)
+
+- Merged (squash) after green CI on head df14ef80 (home-services, DEV APK after one runner-network rerun, ci-gate re-evaluated). CodeRabbit does not auto-review this repo (<10 stars), so no review findings exist, not "review passed".
+- In main: V45 (campaigns, promos, redemptions, append-only ledger, events, flags), V46 (AI settings/run/usage, flag `marketing.ai` OFF), Control API (+26 operations, contract count 289), `marketing/ai` core (gateway, mock provider, autonomy policy, tool allow-list, injection guard), draft-only assistant `POST /api/v1/control/marketing/ai/plan` (mock only; `mock=true`).
+- Docs: `docs/marketing/` (strategy, architecture, financial rules, security, events, provider setup, roadmap, matrices incl. AI_MARKETING_*), ADR 014. Matrices list every unbuilt area as "Not started".
+- NOT done: payment hook (wait for finance PRs #637/#640, then apply discount + redeem/release/reverse), referral, banners CMS, segments, push consent, attribution, A/B, Approval Center (immutable approved params), real AI providers (needs owner API key, never in Git), creative studio, ad gateways, media buyer, all Flutter UI + design-process screenshots, E2E, independent audit, four DEV APKs + final report.
+- Not verified locally: Gradle/JUnit and Flutter (Maven Central unreachable, Flutter absent); verified only by CI.
+- Next action: Approval Center (V47: approval table, statuses DRAFT..EXPIRED, approved parameters immutable by trigger, Control approve/reject endpoints, policy check via AutonomyPolicy), then referral backend.
+
 ## 2026-12-19 - Marketing & Growth, stage 1 (P0 foundation + promo/campaign backend)
 
 - Analysis: no marketing domain existed except the Home banner CMS (`home_banner`, Control screen). Open PRs #635-#637 (finance) edit `PaymentsService`, so the payment hook was deliberately NOT wired here.
