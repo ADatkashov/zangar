@@ -103,8 +103,10 @@ class PaymentsController {
 
     @PostMapping("/control/payments/{intentId}/refund")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    IntentView refund(@PathVariable UUID intentId, @Valid @RequestBody(required = false) RefundInput in) {
-        return service.refund(intentId, in == null ? null : in.amountTenge());
+    IntentView refund(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId,
+                      @RequestHeader(value = "Idempotency-Key", required = false) UUID key,
+                      @Valid @RequestBody(required = false) RefundInput in) {
+        return service.refund(intentId, in == null ? null : in.amountTenge(), key, jwt.getSubject());
     }
 
     @GetMapping("/control/payments")

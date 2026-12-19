@@ -59,7 +59,7 @@ class PaymentsSettlementTest extends IntegrationBase {
                 .andExpect(status().isCreated()).andReturn());
         // 1000 bps = 10% of the 15000 approved estimate, snapshot on the intent.
         assertThat(intent.get("amountTenge").asInt()).isEqualTo(15000);
-        assertThat(intent.get("commissionTenge").asInt()).isEqualTo(1500);
+        assertThat(intent.get("commissionTenge").asInt()).isEqualTo(0);
         String intentId = intent.get("id").asString();
 
         // No settlement exists before the payment succeeds.
@@ -74,7 +74,7 @@ class PaymentsSettlementTest extends IntegrationBase {
 
         JsonNode settled = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
-        assertThat(settled.get("partnerPayableTenge").asInt()).isEqualTo(15000);
+        assertThat(settled.get("partnerPayableTenge").asInt()).isEqualTo(13500);
         assertThat(settled.get("platformCommissionTenge").asInt()).isEqualTo(1500);
         assertThat(settled.get("entries").size()).isEqualTo(2);
         JsonNode payable = settled.get("entries").get(0);
@@ -89,14 +89,18 @@ class PaymentsSettlementTest extends IntegrationBase {
                         .with(BookingApiTest.as(j.client(), "consumer")))
                 .andExpect(status().isForbidden());
 
-        mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
-                        .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"amountTenge\":5000}"))
-                .andExpect(status().isOk());
+        String refundKey = java.util.UUID.randomUUID().toString();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
+                            .header("Idempotency-Key", refundKey)
+                            .with(BookingApiTest.control()).contentType("application/json")
+                            .content("{\"amountTenge\":5000}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.refundedTenge").value(5000));
+        }
         JsonNode after = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
-        assertThat(after.get("entries").size()).isEqualTo(3);
-        assertThat(after.get("partnerPayableTenge").asInt()).isEqualTo(10000);
+        assertThat(after.get("entries").size()).isEqualTo(4);
+        assertThat(after.get("partnerPayableTenge").asInt()).isEqualTo(9000);
         String path = "/api/v1/control/payments/payouts";
         String partnerId = payable.get("partnerId").asString();
         mvc.perform(get(path).param("partnerId", partnerId)).andExpect(status().isUnauthorized());
@@ -108,15 +112,26 @@ class PaymentsSettlementTest extends IntegrationBase {
         mvc.perform(get(path).param("partnerId", partnerId).with(BookingApiTest.control()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].partnerId").value(partnerId))
-                .andExpect(jsonPath("$[0].payableTenge").value(15000))
-                .andExpect(jsonPath("$[0].clawbackTenge").value(5000))
-                .andExpect(jsonPath("$[0].netTenge").value(10000));
+                .andExpect(jsonPath("$[0].payableTenge").value(13500))
+                .andExpect(jsonPath("$[0].clawbackTenge").value(4500))
+                .andExpect(jsonPath("$[0].netTenge").value(9000));
         var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
         mvc.perform(get("/api/v1/partner/team-stats?from=" + day.minusDays(1) + "&to=" + day)
                         .with(BookingApiTest.as(j.business(), "business")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.revenueTenge").value(10000));
-        // Commission is not refunded under the current contract (see PAYMENTS.md).
-        assertThat(after.get("platformCommissionTenge").asInt()).isEqualTo(1500);
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revenueTenge").value(9000));
+        assertThat(after.get("platformCommissionTenge").asInt()).isEqualTo(1000);
+        for (int amount : new int[]{5, 9995}) {
+            mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
+                            .with(BookingApiTest.control()).contentType("application/json")
+                            .content("{\"amountTenge\":" + amount + "}"))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
+                        .with(BookingApiTest.control()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.platformCommissionTenge").value(0))
+                .andExpect(jsonPath("$.partnerPayableTenge").value(0))
+                .andExpect(jsonPath("$.refundedTenge").value(15000));
     }
 
     @Test void partnerFinanceSummarySumsOwnSettlementLegsOnly() throws Exception {
@@ -133,8 +148,8 @@ class PaymentsSettlementTest extends IntegrationBase {
                         .with(BookingApiTest.as(j.business(), "business")))
                 .andExpect(status().isOk()).andReturn());
         assertThat(own.get("currency").asString()).isEqualTo("KZT");
-        assertThat(own.get("todayRevenueTenge").asLong()).isEqualTo(15000);
-        assertThat(own.get("totalPayableTenge").asLong()).isEqualTo(15000);
+        assertThat(own.get("todayRevenueTenge").asLong()).isEqualTo(13500);
+        assertThat(own.get("totalPayableTenge").asLong()).isEqualTo(13500);
         assertThat(own.get("succeededPayments").asLong()).isEqualTo(1);
         assertThat(own.get("refundedTenge").asLong()).isEqualTo(0);
 
