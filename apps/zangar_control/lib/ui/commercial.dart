@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import 'strings.dart';
 import '../disputes/disputes_api.dart';
 
 String _label(BuildContext context, String ru, String kk, String en) =>
@@ -167,6 +168,8 @@ class _CommercialState extends State<CommercialPage> {
       'refundsTenge': t('Возвраты ₸', 'Қайтарым ₸', 'Refunds ₸'),
       'commissionTenge': 'ZANGAR ₸',
       'payableTenge': t('Начислено ₸', 'Есептелді ₸', 'Accrued ₸'),
+      'outstandingTenge': t('К выплате ₸', 'Төлеуге ₸', 'Outstanding ₸'),
+      'debtTenge': t('Задолженность ₸', 'Берешек ₸', 'Debt ₸'),
       'transferredTenge': t('Переведено ₸', 'Аударылды ₸', 'Transferred ₸'),
       'acquiringTenge': t('Эквайринг ₸', 'Эквайринг ₸', 'Acquiring ₸'),
       'effectiveBps': t(
@@ -243,10 +246,13 @@ class _CommercialState extends State<CommercialPage> {
                   for (final item in data['orders'] as List)
                     ListTile(
                       title: Text(
-                        '${item["orderNumber"]} · ${item["partnerName"]} · ${item["status"]}',
+                        '${item["orderNumber"]} · ${item["partnerName"]} · ${paymentStatusLabel(Strings.of(context), item["status"] as String)}',
                       ),
                       subtitle: Text(
-                        '${item["amountTenge"]} ₸ · ZANGAR ${item["commissionTenge"]} ₸ · ${headings["payableTenge"]} ${item["payableTenge"]} · Δ ${item["discrepancyTenge"]} ₸',
+                        '${item["amountTenge"]} ₸ · ZANGAR ${item["commissionTenge"]} ₸ · ${headings["payableTenge"]} ${item["payableTenge"]} · Δ ${item["discrepancyTenge"]} ₸'
+                        '\n${item["provider"] == "mock" ? t("Тест", "Сынақ", "Test") : item["provider"] ?? "—"} · ${headings["outstandingTenge"]} ${item["outstandingTenge"] ?? "—"}'
+                        ' · ${headings["debtTenge"]} ${item["debtTenge"] ?? "—"}'
+                        ' · ${headings["transferredTenge"]} ${item["transferredTenge"] ?? "—"}',
                       ),
                     ),
                 ],

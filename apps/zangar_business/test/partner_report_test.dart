@@ -15,7 +15,7 @@ void main() {
       expect(u.path, '/api/v1/partner/finance/report');
       expect(u.queryParameters.keys, unorderedEquals(['from', 'to']));
       return http.Response(
-        '{"gmvTenge":15000,"refundsTenge":0,"commissionTenge":1050,"payableTenge":13950,"orders":[{"orderNumber":"Z-1","amountTenge":15000,"bps":700,"commissionTenge":1050,"payableTenge":13950,"adjustmentTenge":0,"refundedTenge":0,"capturedAt":"2026-12-01T00:00:00Z"}]}',
+        '{"currentTerms":[{"title":"Installation","city":"almaty","bps":0}],"gmvTenge":15000,"refundsTenge":0,"commissionTenge":1050,"payableTenge":13950,"orders":[{"provider":"mock","orderNumber":"Z-1","amountTenge":15000,"bps":700,"commissionTenge":1050,"payableTenge":13950,"adjustmentTenge":0,"refundedTenge":0,"capturedAt":"2026-12-01T00:00:00Z"}]}',
         200,
       );
     },
@@ -32,6 +32,9 @@ void main() {
     await t.tap(find.textContaining('Z-1'));
     await t.pumpAndSettle();
     expect(find.textContaining('7%'), findsOneWidget);
+    await t.tap(find.text('Current terms'));
+    await t.pumpAndSettle();
+    expect(find.text('0%'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {

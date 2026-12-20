@@ -62,3 +62,4 @@ GRANT SELECT, INSERT, UPDATE ON mkt_ai_approval TO :runtime_role;
 GRANT SELECT, UPDATE ON mkt_referral_program TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_referral TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_referral_code, mkt_referral_reward TO :runtime_role;
+GRANT SELECT, INSERT ON payment_receipt TO :runtime_role;

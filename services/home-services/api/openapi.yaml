@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.90.0
+  version: 1.91.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3569,7 +3569,21 @@ components:
         transferredTenge: {type: [integer, 'null'], description: Unknown until PSP confirmation}
         acquiringTenge: {type: [integer, 'null']}
         effectiveBps: {type: [number, 'null']}
+        outstandingTenge: {type: integer, format: int64}
+        debtTenge: {type: integer, format: int64}
         discrepancies: {type: integer}
+        currentTerms:
+          description: Current preview per active offer for the selected partner. Existing intents keep their snapshots.
+          type: array
+          items:
+            type: object
+            properties:
+              offerId: {type: string, format: uuid}
+              title: {type: string}
+              city: {type: string}
+              bps: {type: integer}
+              tier: {type: string}
+              endsAt: {type: [string, 'null'], format: date-time}
         orders:
           type: array
           items:
@@ -3589,6 +3603,11 @@ components:
               commissionTenge: {type: integer}
               payableTenge: {type: integer}
               adjustmentTenge: {type: integer}
+              provider: {type: string}
+              transferredTenge: {type: [integer, 'null'], description: Transfer evidence for this provider only. Mock is test data}
+              acquiringTenge: {type: [integer, 'null']}
+              outstandingTenge: {type: integer}
+              debtTenge: {type: integer}
               discrepancyTenge: {type: integer}
     CommissionInput:
       type: object
@@ -3810,9 +3829,11 @@ components:
       required: [eventId, type, providerRef]
       properties:
         eventId: {type: string, maxLength: 128, description: "Provider event id; replays are applied at most once"}
-        type: {type: string, enum: [payment.succeeded, payment.failed, payment.cancelled, payment.processing, payment.refunded, payment.chargeback]}
+        type: {type: string, enum: [payment.succeeded, payment.failed, payment.cancelled, payment.processing, payment.refunded, payment.chargeback, settlement.transferred, settlement.acquiring]}
+        operationRef: {type: string, maxLength: 128, description: Required stable receipt identifier for settlement events}
+        partnerId: {type: string, format: uuid, description: Required recipient for settlement events}
         providerRef: {type: string, description: "Provider reference stored on the intent at creation"}
-        amountTenge: {type: [integer, 'null'], description: "Order amount (must match the intent); refund or chargeback amount required for reversals"}
+        amountTenge: {type: [integer, 'null'], description: "Required for success (exact intent amount), reversals (refund or chargeback amount) and settlement events (receipt amount)"}
         commissionTenge: {type: [integer, 'null'], description: "When present, must match the intent commission"}
     ProfileInput:
       type: object

@@ -129,13 +129,48 @@ class _CompanyState extends State<CompanyFinance> {
               }
               final d = s.requireData;
               final orders = d['orders'] as List;
-              if (orders.isEmpty) {
-                return Text(
+              final rates = (d['currentTerms'] as List?) ?? const [];
+              final terms = ExpansionTile(
+                title: Text(
                   t(
-                    'За период нет оплат',
-                    'Осы кезеңде төлемдер жоқ',
-                    'No payments in this period',
+                    'Действующие условия',
+                    'Қолданыстағы шарттар',
+                    'Current terms',
                   ),
+                ),
+                children: [
+                  if (rates.isEmpty)
+                    Text(
+                      t(
+                        'Нет активных услуг',
+                        'Белсенді қызметтер жоқ',
+                        'No active services',
+                      ),
+                    ),
+                  for (final r in rates)
+                    ListTile(
+                      title: Text('${r["title"]} · ${r["city"]}'),
+                      subtitle: r['endsAt'] == null
+                          ? null
+                          : Text(
+                              '${t("До", "Дейін", "Until")} ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(r["endsAt"] as String).toLocal())}',
+                            ),
+                      trailing: Text(_percent(r['bps'] as int?)),
+                    ),
+                ],
+              );
+              if (orders.isEmpty) {
+                return Column(
+                  children: [
+                    terms,
+                    Text(
+                      t(
+                        'За период нет оплат',
+                        'Осы кезеңде төлемдер жоқ',
+                        'No payments in this period',
+                      ),
+                    ),
+                  ],
                 );
               }
               return Column(
@@ -151,9 +186,25 @@ class _CompanyState extends State<CompanyFinance> {
                             t('Оборот', 'Айналым', 'Turnover'),
                             d['gmvTenge'],
                           ),
+                          if (orders.any((o) => o['provider'] == 'mock'))
+                            Text(
+                              t(
+                                'Включены тестовые операции',
+                                'Сынақ операциялары бар',
+                                'Includes test transactions',
+                              ),
+                            ),
                           line(refunds, d['refundsTenge']),
                           line('ZANGAR', d['commissionTenge']),
-                          line(payable, d['payableTenge']),
+                          line(
+                            payable,
+                            d['outstandingTenge'] ?? d['payableTenge'],
+                          ),
+                          if ((d['debtTenge'] ?? 0) > 0)
+                            line(
+                              t('Задолженность', 'Берешек', 'Balance owed'),
+                              d['debtTenge'],
+                            ),
                           line(
                             t('Переведено', 'Аударылды', 'Transferred'),
                             d['transferredTenge'],
@@ -170,13 +221,16 @@ class _CompanyState extends State<CompanyFinance> {
                       ),
                     ),
                   ),
+                  terms,
                   for (final o in orders)
                     Card(
                       child: ExpansionTile(
                         title: Text(
                           '${o["orderNumber"] ?? o["orderId"]} · ${o["amountTenge"]} ₸',
                         ),
-                        subtitle: Text('$payable · ${o["payableTenge"]} ₸'),
+                        subtitle: Text(
+                          '$payable · ${o["outstandingTenge"] ?? o["payableTenge"]} ₸',
+                        ),
                         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                         childrenPadding: const EdgeInsets.all(ZSpace.md),
                         children: [
@@ -207,7 +261,26 @@ class _CompanyState extends State<CompanyFinance> {
                             ),
                             o['adjustmentTenge'],
                           ),
-                          line(payable, o['payableTenge']),
+                          if (o['transferredTenge'] != null)
+                            line(
+                              o['provider'] == 'mock'
+                                  ? t(
+                                      'Тестовый перевод',
+                                      'Сынақ аударымы',
+                                      'Test transfer',
+                                    )
+                                  : t('Переведено', 'Аударылды', 'Transferred'),
+                              o['transferredTenge'],
+                            ),
+                          line(
+                            payable,
+                            o['outstandingTenge'] ?? o['payableTenge'],
+                          ),
+                          if ((o['debtTenge'] ?? 0) > 0)
+                            line(
+                              t('Задолженность', 'Берешек', 'Balance owed'),
+                              o['debtTenge'],
+                            ),
                         ],
                       ),
                     ),
