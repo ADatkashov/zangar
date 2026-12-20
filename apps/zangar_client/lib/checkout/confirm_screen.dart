@@ -4,13 +4,12 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
-import 'details_screen.dart' show checkoutDetailsRoute;
+import 'checkout_routes.dart';
 import 'order_placed_screen.dart';
-import 'address_screen.dart' show checkoutAddressRoute;
+
+export 'checkout_routes.dart' show checkoutConfirmRoute;
 
 Widget _broken(BuildContext context, Object error, StackTrace? stack) => const Center(child: Icon(Icons.broken_image_outlined));
-
-const checkoutConfirmRoute = 'checkout/confirm';
 
 /// Confirmation (reference 32): a single page without the stepper and with a centered title —
 /// service card, address/date rows that jump back to their step, the still-editable task

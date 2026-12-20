@@ -28,6 +28,10 @@ Extracted AppointmentReviewService and SpecialistTimeOffService from Appointment
 Method and literal comparison identified only that expected deduplication and
 new helper methods and bean annotations. Beauty integration CI pending.
 
+## R1 — Complexity and boundary checks
+
+R0 parser thresholds and rollout are in docs/engineering/REFACTORING_PLAN.md. Added conditional Dart directives, part files, Identity and template boundary checks. Registry passed, 69 Python tests green. Manual scan on 13e8f9a produced 110 advisory observations with zero parser failures.
+
 ## R1
 
 R0 merged in #677 (fc6910b). Architecture Gate compares the checked-out tree with
@@ -36,6 +40,10 @@ still reject duplicate Flyway versions. Local tests passed (64).
 Initial review thresholds flag 80 files. Import graph has 59 cyclic edges
 (Business 40, Client 13, Pro 4, Control 2) and zero detected inbound violations
 to other apps or services. Count edges, not distinct cycles.
+
+## R6 — Client imports
+
+Client cyclic import edges 13 → 0. Extracted route names, logout and preference screens. Settings hub 528 → 191 lines. Analyzer clean, 295 passed, 24 skipped. Capture evidence in the Client matrix. Device verification pending.
 
 ## R10 shared checkout widgets
 
@@ -80,6 +88,10 @@ BookingRepository for the completion, review, estimate and upload flows.
 Retained all previous method names, annotations and strings in the affected
 Java syntax trees. Run EstimateApiTest and PhotoApiTest in full Home Services CI.
 
+## R8 — Pro actions and completion
+
+JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and report routes, status, progress, photos and detail cards. Analyzer clean, 59 passed, 26 skipped. Two opt-in capture runs passed all 24 scenarios. Next review the remaining state and action handlers. Track missed history tap separately.
+
 ## R8 first slice
 
 Job screen 4988 → 4346 lines. Extracted two routes and the shared fact row.
@@ -118,6 +130,10 @@ No golden updates. These suites do not establish emulator or DEV E2E coverage.
 
 Separate functional backlog item: Business profile requests companyStatusActive.
 English defines companyStatusVerified instead. Preserve existing lookup here.
+
+## R11 — Pro empty history
+
+Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized empty titles. Two runs of 16 captures matched, only 83 changed from baseline. Analyzer clean, 59 passed, 26 skipped in the regular suite.
 
 ## R11 Pro test organization
 

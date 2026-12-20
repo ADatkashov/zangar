@@ -5,6 +5,10 @@
 ## R11 — Pro test fixtures
 - The standard suite and all 24 optional capture scenarios passed locally after extracting shared fixtures.
 
+## R8 — Pro actions and completion
+
+JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and report routes, status, progress, photos and detail cards. Analyzer clean, 59 passed, 26 skipped. Two opt-in capture runs passed all 24 scenarios. Next review the remaining state and action handlers. Track missed history tap separately.
+
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
@@ -25,6 +29,10 @@ Verify Home Services CI for schedule ownership, invite acceptance, assignment an
 ## R10 — Shared checkout widgets
 - Component modules retain the checkout import path. Client checkout goldens and two rounds of P4 captures matched.
 
+## R1 — Complexity and boundary checks
+
+R0 parser thresholds and rollout are in docs/engineering/REFACTORING_PLAN.md. Added conditional Dart directives, part files, Identity and template boundary checks. Registry passed, 69 Python tests green. Manual scan on 13e8f9a produced 110 advisory observations with zero parser failures.
+
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 
@@ -42,6 +50,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
 
+## R11 — Pro empty history
+
+Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized empty titles. Two runs of 16 captures matched, only 83 changed from baseline. Analyzer clean, 59 passed, 26 skipped in the regular suite.
+
 ## R9 Control estimate tab
 
 Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
@@ -52,13 +64,20 @@ Extracted the estimate tab and shared display functions. Orders screen shrank fr
 ## 2026-12-20 — Refactor: `ControlService` split out of `BookingService` (JVM verified by CI only)
 - Pure move of the 18 control methods (create partner/specialist, link, order history, categories, services, performance, dashboard, clients, audit); `BookingControllers` now takes `ControlService`. No endpoint, role check, SQL or transaction semantics changed; contract and role-guard tests are the safety net. `BookingService.STATUSES` became package-private for reuse.
 
+## R6 — Client imports
+
+Client cyclic import edges 13 → 0. Extracted route names, logout and preference screens. Settings hub 528 → 191 lines. Analyzer clean, 295 passed, 24 skipped. Capture evidence in the Client matrix. Device verification pending.
+
 ## R6 — Client HTTP
 - Extracted transport and thread requests. Local analyzer clean, 295 tests passed, 24 skipped. Further endpoint extraction remains.
+
+## 2026-12-20 — STAFF disputes scoped
+- STAFF sees disputes (list, thread, messages, photo URLs) only for bookings of their linked specialist; OWNER/MANAGER/VIEWER company-wide. `BookingAccess.readScope`, `DisputeRepository.partnerDisputesAll(partner, specialist, status)`. JVM verified by CI only.
 
 ## 2026-12-20 — ADR 015 backend: steps 1-6 merged to main (details: `docs/history/NEXT_TASK_ARCHIVE_2026-12-20.md`)
 - Merged: #663/#664/#665 (roles, endpoint gating), #667 (access/members/role change, last-owner guard V52), #669 (invitations V53; `BusinessEntitlements.active` also grants `ROLE_business` to members who joined through an accepted invitation), #671 (audit V55 + Control `GET /api/v1/control/partners/{id}/member-audit`, runtime grants), #673 (V56 STAFF linked to one specialist, `BOOKINGS_READ_ALL`). JVM verified by CI only; nothing exercised on DEV.
 - Done after: STAFF may request the masked customer call (`POST /partner/booking-requests/{id}/call`) only on a booking assigned to their linked specialist (`BOOKINGS_WRITE_ASSIGNED`); deciding, assigning, cancelling and rescheduling stay OWNER/MANAGER (STAFF act in the Pro app).
-- Open: other STAFF writes (none planned); disputes company-wide readable for STAFF; invitation SMS delivery (`delivery: "not_sent"`); Business app screens (members, invite, accept, role-aware menu); Control app audit screen; DEV check that an invited member's applicant token reaches `accept` and then gets `ROLE_business`.
+- Open: other STAFF writes (none planned); invitation SMS delivery (`delivery: "not_sent"`); Business app screens (members, invite, accept, role-aware menu); Control app audit screen; DEV check that an invited member's applicant token reaches `accept` and then gets `ROLE_business`.
 - **Owner/ops:** re-run `ops/runtime-grants.sql` on DEV/PROD (grants for `partner_member_invite`, `partner_member_audit`) before deploying these migrations. Emulator-smoke is intermittently red on runners (adb/ColorBuffer/port 5554); passes on rerun. Next free migration: V57 (always re-check `origin/main` right before merge: duplicate V50 and V54 happened).
 
 ## 2026-12-20 — fix: duplicate Flyway V50 on main
