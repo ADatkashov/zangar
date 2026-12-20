@@ -40,6 +40,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
     final done = await _c.submit();
     if (!mounted) return;
     if (done == null) {
+      ZHaptics.error();
       // The error note sits at the top of the list (always built); jump there so a failed
       // submit from the pinned bar is actually seen.
       if (_scroll.hasClients) {
@@ -47,6 +48,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
       }
       return;
     }
+    ZHaptics.success();
     await Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(settings: const RouteSettings(name: 'checkout/placed'), builder: (_) => OrderPlacedScreen(result: done)),
       (route) => route.isFirst,
