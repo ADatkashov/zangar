@@ -29,6 +29,13 @@ Initial review thresholds flag 80 files. Import graph has 59 cyclic edges
 (Business 40, Client 13, Pro 4, Control 2) and zero detected inbound violations
 to other apps or services. Count edges, not distinct cycles.
 
+## R10 shared checkout widgets
+
+Split checkout_components.dart (1764 lines) into a compatible export library
+and twelve widget modules (maximum 245 lines). The pinned design package
+analyzer and 55 tests passed. Client checkout passed both theme goldens and
+all five P4 captures matched byte for byte in two runs. See the Client matrix.
+
 ## R6 first slice
 
 HttpBackend 963 → 915 lines. BookingTransport owns error decoding and timeout.
