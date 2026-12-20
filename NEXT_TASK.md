@@ -5,6 +5,10 @@
 ## R11 — Pro test fixtures
 - The standard suite and all 24 optional capture scenarios passed locally after extracting shared fixtures.
 
+## R8 — Pro actions and completion
+
+JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and report routes, status, progress, photos and detail cards. Analyzer clean, 59 passed, 26 skipped. Two opt-in capture runs passed all 24 scenarios. Next review the remaining state and action handlers. Track missed history tap separately.
+
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
