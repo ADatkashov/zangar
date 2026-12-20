@@ -76,3 +76,6 @@ GRANT SELECT, INSERT, UPDATE ON mkt_push_send TO :runtime_role;
 -- Attribution touches are append-only.
 GRANT SELECT, INSERT ON mkt_attribution_touch TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
+-- A/B experiments: assignments are append-only.
+GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
