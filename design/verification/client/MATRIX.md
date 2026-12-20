@@ -67,3 +67,17 @@ Cross-cutting correction (2026-12-15, captures batch 2): the Client app itself n
 ## R6 Client preferences and checkout navigation
 
 Compared P4 and P7 profile fixtures on a51428c with the extracted routes and preferences. Both rounds matched all 14 PNGs byte for byte, including 32, 34, 35, 37 and 45. Reviewed settings groups, language tiles, theme previews and logout buttons against the existing comparison sheets. Existing letter tiles and isolated navigation differences remain. No golden updates.
+
+### Checkout component extraction
+
+Before the move and in two comparison rounds after it, the Client P4 fixture
+rendered service details, checkout details, address, confirmation and success.
+All five PNGs were byte-identical in both rounds. Both light and dark checkout
+goldens passed without updates. No emulator or live maps claim from these fixtures.
+
+| Ref | Compared elements | Existing differences preserved | New deltas |
+|---|---|---|---|
+|04|Header, stepper, service and rating, date and time, notes, photo tiles, switches, gradient action|Minor: empty fixture fields, media placeholders, lower controls below fold|None|
+|05|Map, pin, locate, address, unit fields, comment, save switch and action|Major fixture limitation: map tiles unavailable. Minor: field and switch values|None|
+|32|Service, address, slot, notes, photos, price and submit|Minor: different fixture content, legal copy and empty photo list|None|
+|06|Success badge, receipt, order card, progress steps, tracking and home buttons|Minor: placeholder photo, fixture order and price|None|
