@@ -104,6 +104,7 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
       ZangarPhoneField(
         controller: _phone,
         style: v.fieldStyle,
+        semanticLabel: s['phoneLabel'],
         errorText: err == null ? null : s.errorFor(err),
         onChanged: () => setState(() {}),
         onSubmitted: (_) => _submit(),

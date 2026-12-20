@@ -3,15 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 /// A country the phone field can dial. Kazakhstan is the default.
 class PhoneCountry {
-  const PhoneCountry(this.iso, this.dial, this.length, this.groups, this.hint);
+  const PhoneCountry(this.iso, this.dial, this.length, this.groups, this.hint, {int? minLength}) : minLength = minLength ?? length;
 
   final String iso;
 
   /// Dial code with the "+": "+7".
   final String dial;
 
-  /// National number length without a trunk prefix.
+  /// National number length without a trunk prefix (the longest accepted for [international]).
   final int length;
+
+  /// Shortest accepted length (equal to [length] for the listed countries).
+  final int minLength;
 
   /// Digit group sizes used for the visual grouping, e.g. [3, 3, 2, 2].
   final List<int> groups;
@@ -23,22 +26,38 @@ class PhoneCountry {
   static const uz = PhoneCountry('UZ', '+998', 9, [2, 3, 2, 2], '90 123 45 67');
   static const all = [kz, ru, kg, uz];
 
+  /// Any other country: the whole number after "+" is typed or pasted (E.164: up to 15 digits).
+  static const international = PhoneCountry('INT', '+', 15, [3, 3, 3, 3, 3], '44 20 7946 0958', minLength: 8);
+  bool get isInternational => iso == 'INT';
+
+  /// The country a pasted or typed "+…" number belongs to; the picker's own countries first, anything else is international.
+  static PhoneCountry detect(String raw, PhoneCountry current) {
+    if (!raw.trimLeft().startsWith('+')) return current;
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return current;
+    for (final c in [kg, uz, kz]) {
+      if (digits.startsWith(c._dialDigits)) return c.dial == current.dial ? current : c;
+    }
+    return international;
+  }
+
   String get _dialDigits => dial.substring(1);
 }
 
 /// Digits of the national number found in whatever was typed or pasted: "+7 (701) 123-45-67", "8 701 123 45 67",
 /// "77011234567" and "701 123 45 67" all give "7011234567". Never longer than the country's number.
-String nationalDigits(String raw, PhoneCountry country) {
+String nationalDigits(String raw, PhoneCountry country, {bool paste = true}) {
   var digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (country.isInternational) return digits.length > country.length ? digits.substring(0, country.length) : digits;
   final dial = country._dialDigits;
   final plus = raw.trimLeft().startsWith('+');
   if (country.dial == '+7') {
-    // Pasted full numbers: "+7…", "7…" or the domestic "8…" with a trunk prefix.
-    final trunk = digits.length > country.length && (digits.startsWith('7') || digits.startsWith('8'));
+    // Pasted full numbers: "+7…", "7…" or the domestic "8…" with a trunk prefix. A single typed extra digit is never a prefix.
+    final trunk = paste && digits.length > country.length && (digits.startsWith('7') || digits.startsWith('8'));
     if (trunk || (plus && digits.startsWith('7'))) {
       digits = digits.substring(1);
     }
-  } else if (digits.startsWith(dial) && (plus || digits.length > country.length)) {
+  } else if (digits.startsWith(dial) && (plus || (paste && digits.length > country.length))) {
     digits = digits.substring(dial.length);
   }
   return digits.length > country.length ? digits.substring(0, country.length) : digits;
@@ -78,26 +97,15 @@ class PhoneFieldController extends TextEditingController {
   }
 
   String get digits => nationalDigits(text, _country);
-  bool get isValid => digits.length == _country.length;
+  bool get isValid => digits.length >= _country.minLength && digits.length <= _country.length;
 
   /// "+77011234567" or null while incomplete.
-  String? get e164 => isValid ? '${_country.dial}$digits' : null;
+  String? get e164 => isValid ? '${_country.isInternational ? '+' : _country.dial}$digits' : null;
 
   /// Fills the field from an E.164 number (restoring an earlier entry) or any pasted form.
   void setRaw(String raw) {
-    var country = _country;
-    final d = raw.replaceAll(RegExp(r'\D'), '');
-    if (raw.trimLeft().startsWith('+')) {
-      for (final c in PhoneCountry.all) {
-        if (d.startsWith(c._dialDigits)) {
-          country = c;
-          break;
-        }
-      }
-    }
-    _country = country;
-    final national = nationalDigits(raw, country);
-    final shown = formatNational(national, country);
+    _country = PhoneCountry.detect(raw, _country);
+    final shown = formatNational(nationalDigits(raw, _country), _country);
     value = TextEditingValue(text: shown, selection: TextSelection.collapsed(offset: shown.length));
   }
 }
@@ -105,13 +113,18 @@ class PhoneFieldController extends TextEditingController {
 /// Keeps the field as the grouped national number: digits only, pasted prefixes dropped, caret kept next to the digit being edited,
 /// and deleting a separator removes the digit before it instead of being undone.
 class PhoneNumberFormatter extends TextInputFormatter {
-  PhoneNumberFormatter(this.country);
-  final PhoneCountry Function() country;
+  PhoneNumberFormatter(this.controller);
+  final PhoneFieldController controller;
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final c = country();
     var text = newValue.text;
+    // A typed "+" or a pasted "+996…" switches to that country (or to the international entry) before any digit is cut.
+    final detected = PhoneCountry.detect(text, controller._country);
+    if (detected != controller._country) controller._country = detected;
+    final c = controller._country;
+    // One character at a time is typing; anything bigger is a paste or autofill that may carry a +7 / 8 prefix.
+    final typed = (newValue.text.length - oldValue.text.length).abs() <= 1;
     var caret = newValue.selection.isValid ? newValue.selection.end : text.length;
     final oldDigits = oldValue.text.replaceAll(RegExp(r'\D'), '');
     final newDigitsRaw = text.replaceAll(RegExp(r'\D'), '');
@@ -131,7 +144,7 @@ class PhoneNumberFormatter extends TextInputFormatter {
       }
     }
     final before = text.substring(0, caret.clamp(0, text.length)).replaceAll(RegExp(r'\D'), '').length;
-    final digits = nationalDigits(text, c);
+    final digits = nationalDigits(text, c, paste: !typed);
     final shown = formatNational(digits, c);
     final stripped = text.replaceAll(RegExp(r'\D'), '').length - digits.length;
     final atEnd = caret >= text.length || stripped > 0;
@@ -155,7 +168,9 @@ class PhoneFlag extends StatelessWidget {
   final double width, height;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
+  Widget build(BuildContext context) => country.isInternational
+      ? Icon(Icons.public, size: height + 2)
+      : ExcludeSemantics(
     child: ClipRRect(
       borderRadius: BorderRadius.circular(3),
       child: CustomPaint(size: Size(width, height), painter: _FlagPainter(country.iso)),
@@ -237,6 +252,7 @@ class ZangarPhoneField extends StatelessWidget {
     this.autofocus = false,
     this.hint,
     this.errorText,
+    this.semanticLabel,
     this.onSubmitted,
     this.onChanged,
     this.fieldKey = const Key('phone-field'),
@@ -249,6 +265,9 @@ class ZangarPhoneField extends StatelessWidget {
   /// Overrides the country's own example number.
   final String? hint;
   final String? errorText;
+
+  /// Spoken name of the number box when no label is drawn above it ("Номер телефона").
+  final String? semanticLabel;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onChanged;
   final Key fieldKey;
@@ -293,13 +312,13 @@ class ZangarPhoneField extends StatelessWidget {
                       onChanged?.call();
                     },
                     itemBuilder: (_) => [
-                      for (final c in PhoneCountry.all)
+                      for (final c in [...PhoneCountry.all, PhoneCountry.international])
                         PopupMenuItem(
                           value: c,
                           child: Row(children: [
                             PhoneFlag(c, width: 24, height: 17),
                             const SizedBox(width: 10),
-                            Text('${c.iso}  ${c.dial}'),
+                            Text(c.isInternational ? '+ …' : '${c.iso}  ${c.dial}'),
                           ]),
                         ),
                     ],
@@ -316,7 +335,9 @@ class ZangarPhoneField extends StatelessWidget {
                   ),
                   Container(width: 1.2, height: style.height * .5, color: divider),
                   Expanded(
-                    child: TextField(
+                    child: Semantics(
+                      label: semanticLabel,
+                      child: TextField(
                       key: fieldKey,
                       controller: controller,
                       enabled: enabled,
@@ -325,7 +346,7 @@ class ZangarPhoneField extends StatelessWidget {
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.telephoneNumberNational],
-                      inputFormatters: [PhoneNumberFormatter(() => controller.country)],
+                      inputFormatters: [PhoneNumberFormatter(controller)],
                       onChanged: (_) => onChanged?.call(),
                       onSubmitted: onSubmitted,
                       decoration: InputDecoration(
@@ -339,6 +360,7 @@ class ZangarPhoneField extends StatelessWidget {
                         errorBorder: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
+                    ),
                     ),
                   ),
                 ],
