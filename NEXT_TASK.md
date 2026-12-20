@@ -1,5 +1,8 @@
 # Next task
 
+## R2 — Control queries
+- ControlQueries split out of BookingRepository (979 → 773). Verify Home Services CI. Next: offer catalog and problem-photo/draft SQL still in BookingRepository, then BookingService (659), Pro JobScreen (954), Control OrdersScreen (1559).
+
 > Short handoff file. Sections older than 2026-12-19 (hardening part 1/2, FCM, CI review parts 1-3, Control/Client/Pro visual programmes, Beauty media) are archived verbatim in `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`. Add new sections at the top; move old ones to the archive when this file passes ~150 lines.
 
 ## R11 — Pro test fixtures
