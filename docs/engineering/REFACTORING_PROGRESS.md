@@ -6,6 +6,13 @@
   coverage evidence and scenario-level review remain open.
 - R2–R12 pending. No runtime, API, schema or visual changes in the inventory.
 
+## R4 first slice
+
+Extracted AppointmentReviewService and SpecialistTimeOffService from AppointmentService
+(647 → 478 lines). Unified the duplicate partner-scoped specialist check.
+Method and literal comparison identified only that expected deduplication and
+new helper methods and bean annotations. Beauty integration CI pending.
+
 ## R1
 
 R0 merged in #677 (fc6910b). Architecture Gate compares the checked-out tree with

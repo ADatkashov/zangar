@@ -23,10 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PartnerAppointmentController {
     private final AppointmentService appointments;
+    private final SpecialistTimeOffService timeOff;
+    private final AppointmentReviewService reviews;
     private final TenantAccess tenants;
 
-    public PartnerAppointmentController(AppointmentService appointments, TenantAccess tenants) {
+    public PartnerAppointmentController(AppointmentService appointments, SpecialistTimeOffService timeOff, AppointmentReviewService reviews, TenantAccess tenants) {
         this.appointments = appointments;
+        this.timeOff = timeOff;
+        this.reviews = reviews;
         this.tenants = tenants;
     }
 
@@ -55,7 +59,7 @@ public class PartnerAppointmentController {
     @GetMapping("/api/v1/partner/appointments/{id}/review")
     @PreAuthorize("hasAuthority('ROLE_business')")
     ReviewViews.ReviewView review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.partnerReview(tenants.partnerOf(jwt).id(), id);
+        return reviews.partnerReview(tenants.partnerOf(jwt).id(), id);
     }
 
     @GetMapping("/api/v1/partner/reviews")
@@ -63,7 +67,7 @@ public class PartnerAppointmentController {
     List<ReviewViews.ReviewView> reviews(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) Boolean published) {
-        return appointments.partnerReviews(tenants.partnerOf(jwt).id(), published);
+        return reviews.partnerReviews(tenants.partnerOf(jwt).id(), published);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/confirm")
@@ -126,18 +130,18 @@ public class PartnerAppointmentController {
 
     @PostMapping("/api/v1/partner/specialists/{specialistId}/time-off")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    ResponseEntity<AppointmentService.TimeOffView> createTimeOff(
+    ResponseEntity<SpecialistTimeOffService.TimeOffView> createTimeOff(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID specialistId,
             @Valid @RequestBody TimeOffWrite body) {
-        var created = appointments.createTimeOff(tenants.partnerOf(jwt).id(), specialistId, body.startsAt(), body.endsAt(), body.reason());
+        var created = timeOff.createTimeOff(tenants.partnerOf(jwt).id(), specialistId, body.startsAt(), body.endsAt(), body.reason());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/api/v1/partner/specialists/{specialistId}/time-off")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    List<AppointmentService.TimeOffView> timeOffs(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID specialistId) {
-        return appointments.timeOffs(tenants.partnerOf(jwt).id(), specialistId);
+    List<SpecialistTimeOffService.TimeOffView> timeOffs(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID specialistId) {
+        return timeOff.timeOffs(tenants.partnerOf(jwt).id(), specialistId);
     }
 
     @DeleteMapping("/api/v1/partner/specialists/{specialistId}/time-off/{timeOffId}")
@@ -146,7 +150,7 @@ public class PartnerAppointmentController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID specialistId,
             @PathVariable UUID timeOffId) {
-        appointments.deleteTimeOff(tenants.partnerOf(jwt).id(), specialistId, timeOffId);
+        timeOff.deleteTimeOff(tenants.partnerOf(jwt).id(), specialistId, timeOffId);
         return ResponseEntity.noContent().build();
     }
 }

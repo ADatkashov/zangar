@@ -1,5 +1,6 @@
 package com.zangar.beauty.control;
 
+import com.zangar.beauty.appointment.AppointmentReviewService;
 import com.zangar.beauty.appointment.AppointmentService;
 import com.zangar.beauty.appointment.AppointmentViews;
 import com.zangar.beauty.appointment.ReviewViews;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ControlAppointmentController {
     private final AppointmentService appointments;
+    private final AppointmentReviewService reviews;
 
-    public ControlAppointmentController(AppointmentService appointments) {
+    public ControlAppointmentController(AppointmentService appointments, AppointmentReviewService reviews) {
         this.appointments = appointments;
+        this.reviews = reviews;
     }
 
     public record PublicationWrite(@NotNull Boolean published) {}
@@ -43,12 +46,12 @@ public class ControlAppointmentController {
     @GetMapping("/api/v1/control/reviews")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ReviewViews.ReviewView> reviews(@RequestParam(required = false) Boolean published) {
-        return appointments.controlReviews(published);
+        return reviews.controlReviews(published);
     }
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ReviewViews.ReviewView publication(@PathVariable UUID id, @Valid @RequestBody PublicationWrite body) {
-        return appointments.setReviewPublished(id, body.published());
+        return reviews.setReviewPublished(id, body.published());
     }
 }

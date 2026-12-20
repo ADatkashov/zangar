@@ -5,6 +5,9 @@
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 
+## R4 — Beauty appointment boundaries
+- AppointmentService 647 → 478 lines. Verify review moderation, specialist time off and tenant isolation in Beauty CI.
+
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
 
