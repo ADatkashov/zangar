@@ -37,3 +37,24 @@ class QualityTest(unittest.TestCase):
         files['services/a/db/migration/archive/V01_0__duplicate.sql'] = ''
         with self.assertRaisesRegex(ValueError, 'Duplicate Flyway'):
             violations(files)
+
+    def test_conditional_dart_and_part_boundaries(self):
+        files = {
+            'apps/a/lib/main.dart': (
+                "export 'default.dart'\n if (dart.library.io) 'package:b/native.dart'\n"
+                " if (dart.library.js_interop) 'package:b/web.dart';\n"
+                "part '../../b/lib/part.dart';"
+            ),
+            'apps/b/lib/native.dart': '',
+            'apps/b/lib/web.dart': '',
+            'apps/b/lib/part.dart': "part of 'web.dart';",
+        }
+        self.assertEqual(len(violations(files)), 3)
+
+    def test_platform_and_template_are_not_service_libraries(self):
+        files = {
+            'platform/identity/sms-otp/src/Grant.java': 'package identity;',
+            'templates/spring-service/src/Example.java': 'package example;',
+            'services/a/A.java': 'import identity.Grant;\nimport example.Example;',
+        }
+        self.assertEqual(len(violations(files)), 2)

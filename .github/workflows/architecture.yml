@@ -38,6 +38,12 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python scripts/architecture_quality.py --base "$BASE"
+      - name: Ratchet existing production complexity
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python -m pip install tree-sitter==0.27.0 tree-sitter-java==0.23.5 tree-sitter-dart==0.1.0
+          python -m scripts.complexity_quality --base "$BASE"
       - name: Select affected components
         id: select
         shell: bash

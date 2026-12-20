@@ -25,6 +25,10 @@ Verify Home Services CI for schedule ownership, invite acceptance, assignment an
 ## R10 — Shared checkout widgets
 - Component modules retain the checkout import path. Client checkout goldens and two rounds of P4 captures matched.
 
+## R1 — Complexity and boundary checks
+
+R0 parser thresholds and rollout are in docs/engineering/REFACTORING_PLAN.md. Added conditional Dart directives, part files, Identity and template boundary checks. Registry passed, 69 Python tests green. Manual scan on 13e8f9a produced 110 advisory observations with zero parser failures.
+
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 
