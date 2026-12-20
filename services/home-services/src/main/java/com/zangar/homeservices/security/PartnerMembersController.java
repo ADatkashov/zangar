@@ -45,6 +45,7 @@ class PartnerMembersController {
     record RoleChange(String role) {}
 
     @PutMapping("/members/{id}/role")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAuthority('ROLE_business')")
     Member changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody RoleChange body) {
         var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_MANAGE);
@@ -67,6 +68,7 @@ class PartnerMembersController {
         } catch (DataIntegrityViolationException e) {
             throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
         }
+        PartnerAudit.record(db, partner, jwt.getSubject(), "ROLE_CHANGED", id, role.name());
         return db.sql("SELECT subject, role, created_at FROM partner_member WHERE subject = :s").param("s", id)
                 .query((rs, n) -> new Member(rs.getString("subject"), rs.getString("role"),
                         rs.getObject("created_at", OffsetDateTime.class))).single();
