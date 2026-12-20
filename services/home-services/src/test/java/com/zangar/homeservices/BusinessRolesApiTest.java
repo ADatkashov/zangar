@@ -1,6 +1,7 @@
 package com.zangar.homeservices;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,6 +55,33 @@ class BusinessRolesApiTest extends IntegrationBase {
             }
             mvc.perform(get(path).with(BookingApiTest.as("role-nobody", "business")))
                     .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void offersAndScheduleFollowTheMemberRole() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(35);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        member("role-manager2", partner, "MANAGER");
+        member("role-staff2", partner, "STAFF");
+        member("role-viewer2", partner, "VIEWER");
+
+        // Reading offers, schedule and specialists is open to every role of the company.
+        for (String who : new String[] {job.business(), "role-manager2", "role-staff2", "role-viewer2"}) {
+            for (String path : new String[] {"/api/v1/partner/services", "/api/v1/partner/schedule", "/api/v1/partner/specialists"}) {
+                mvc.perform(get(path).with(BookingApiTest.as(who, "business"))).andExpect(status().isOk());
+            }
+        }
+        // Changing offers is for OWNER and MANAGER: STAFF and VIEWER are refused before the offer is even looked up.
+        String missing = "/api/v1/partner/services/" + UUID.randomUUID() + "/deactivate";
+        for (String denied : new String[] {"role-staff2", "role-viewer2"}) {
+            mvc.perform(post(missing).with(BookingApiTest.as(denied, "business")))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
+        }
+        for (String allowed : new String[] {job.business(), "role-manager2"}) {
+            mvc.perform(post(missing).with(BookingApiTest.as(allowed, "business"))).andExpect(status().isNotFound());
         }
     }
 

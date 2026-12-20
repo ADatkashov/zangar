@@ -338,6 +338,15 @@ public class BookingService {
 
     // ---- partner (tenant = partner of the caller) ----------------------------------------------------------------
 
+    /** The caller's partner when their member role holds {@code permission} (ADR 015); 403 {@code insufficient_role} otherwise. */
+    private UUID partner(String subject, com.zangar.homeservices.security.Permission permission) {
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), permission)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        return m.partnerId();
+    }
+
     private UUID partner(String subject) {
         return repo.partnerOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
     }
@@ -389,7 +398,7 @@ public class BookingService {
     /** Replaces the editable company profile fields. Legal identity (official name, registration, sector) is never accepted here. */
     @Transactional
     public PartnerProfileView updatePartnerProfile(String subject, PartnerProfileInput body) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.PROFILE_WRITE);
         if (!repo.cityActive(body.city())) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_city", "This city is unavailable");
         }
@@ -521,7 +530,7 @@ public class BookingService {
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
-    public List<SpecialistView> specialists(String subject) { return repo.specialistsOf(partner(subject)); }
+    public List<SpecialistView> specialists(String subject) { return repo.specialistsOf(partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_READ)); }
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
@@ -529,7 +538,7 @@ public class BookingService {
 
     @Transactional
     public SpecialistView partnerCreateSpecialist(String subject, PartnerCreateSpecialist req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
         UUID id = repo.createSpecialist(partner, req.name().strip(), null,
                 blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
                 blankToNull(req.specialtyEn()), req.experienceYears());
@@ -549,7 +558,7 @@ public class BookingService {
      */
     @Transactional
     public SpecialistView inviteSpecialist(String subject, InviteSpecialist req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
         String phone = req.phone().strip();
         if (repo.specialistWithPhone(partner, phone).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "specialist_already_exists", "A specialist with this phone already exists");
@@ -565,7 +574,7 @@ public class BookingService {
     /** Re-sends an outstanding invite: refreshes expiry and delivery stamp. Linked rows are refused. */
     @Transactional
     public SpecialistView resendInvite(String subject, UUID id) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
         SpecialistView current = repo.specialistOf(partner, id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
         if (current.linked()) {
@@ -608,7 +617,7 @@ public class BookingService {
 
     @Transactional
     public SpecialistView updateSpecialist(String subject, UUID id, UpdateSpecialist req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
         SpecialistView current = repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
         if (current.active() && !req.active() && repo.liveJobsOf(id) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "has_live_jobs", "Reassign the specialist's current jobs first");
@@ -619,7 +628,7 @@ public class BookingService {
         return repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
     }
 
-    public Schedule schedule(String subject) { return new Schedule(repo.schedule(partner(subject))); }
+    public Schedule schedule(String subject) { return new Schedule(repo.schedule(partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_READ))); }
 
     private static void validateScheduleDays(List<ScheduleDay> days) {
         java.util.Set<Integer> seen = new java.util.HashSet<>();
@@ -633,7 +642,7 @@ public class BookingService {
 
     @Transactional
     public Schedule replaceSchedule(String subject, Schedule req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
         validateScheduleDays(req.days());
         repo.replaceSchedule(partner, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
         return new Schedule(repo.schedule(partner));
@@ -641,7 +650,7 @@ public class BookingService {
 
     /** Weekly hours of one own specialist; empty means no personal restriction. Another tenant's specialist is a 404. */
     public Schedule specialistSchedule(String subject, UUID specialistId) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_READ);
         repo.specialistOf(partner, specialistId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
         return new Schedule(repo.specialistSchedule(specialistId));
@@ -649,7 +658,7 @@ public class BookingService {
 
     @Transactional
     public Schedule replaceSpecialistSchedule(String subject, UUID specialistId, Schedule req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
         repo.specialistOf(partner, specialistId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
         validateScheduleDays(req.days());
@@ -755,7 +764,7 @@ public class BookingService {
 
     @Transactional
     public ServiceView createOffer(String subject, CreateOffer req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         LocalTime ws = req.workStart() == null ? LocalTime.of(9, 0) : req.workStart();
         LocalTime we = req.workEnd() == null ? LocalTime.of(20, 0) : req.workEnd();
         int slot = req.slotMinutes() == null ? 60 : req.slotMinutes();
@@ -777,7 +786,7 @@ public class BookingService {
     /** Idempotent. Only the owning partner can deactivate; another tenant's offer is indistinguishable from a missing one. */
     @Transactional
     public ServiceView deactivateOffer(String subject, UUID id) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         repo.deactivateOffer(partner, id);
         return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
@@ -785,7 +794,7 @@ public class BookingService {
     /** The partner edits its own offer. Price, texts and the master change freely; working hours and the slot length only while no future request holds a slot. */
     @Transactional
     public ServiceView updateOffer(String subject, UUID id, UpdateOffer req) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         ServiceView current = repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         LocalTime ws = req.workStart() == null ? LocalTime.of(9, 0) : req.workStart();
         LocalTime we = req.workEnd() == null ? LocalTime.of(20, 0) : req.workEnd();
@@ -805,12 +814,12 @@ public class BookingService {
     /** Idempotent counterpart of deactivate. */
     @Transactional
     public ServiceView activateOffer(String subject, UUID id) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         repo.activateOffer(partner, id);
         return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
-    public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(partner(subject)); }
+    public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(partner(subject, com.zangar.homeservices.security.Permission.OFFERS_READ)); }
 
     // ---- control ---------------------------------------------------------------------------------------------
 
