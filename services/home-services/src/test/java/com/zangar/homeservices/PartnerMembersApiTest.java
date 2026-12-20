@@ -125,7 +125,7 @@ class PartnerMembersApiTest extends IntegrationBase {
         // company-wide statistics are not for STAFF
         mvc.perform(get("/api/v1/partner/team-stats").with(BookingApiTest.as("st-assigned", "business")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
-        mvc.perform(get("/api/v1/partner/team-stats").with(BookingApiTest.as("v-all", "business"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/partner/team-stats?from=2026-01-01&to=2027-12-31").with(BookingApiTest.as("v-all", "business"))).andExpect(status().isOk());
 
         // unlink, and the audit records both steps
         mvc.perform(put("/api/v1/partner/members/st-assigned/specialist").with(BookingApiTest.as(job.business(), "business"))
