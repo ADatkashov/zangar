@@ -20,6 +20,9 @@
 ## 2026-12-20 — Refactor: `ControlService` split out of `BookingService` (JVM verified by CI only)
 - Pure move of the 18 control methods (create partner/specialist, link, order history, categories, services, performance, dashboard, clients, audit); `BookingControllers` now takes `ControlService`. No endpoint, role check, SQL or transaction semantics changed; contract and role-guard tests are the safety net. `BookingService.STATUSES` became package-private for reuse.
 
+## R6 — Client HTTP
+- Extracted transport and thread requests. Local analyzer clean, 295 tests passed, 24 skipped. Further endpoint extraction remains.
+
 ## 2026-12-20 — ADR 015 backend: steps 1-6 merged to main (details: `docs/history/NEXT_TASK_ARCHIVE_2026-12-20.md`)
 - Merged: #663/#664/#665 (roles, endpoint gating), #667 (access/members/role change, last-owner guard V52), #669 (invitations V53; `BusinessEntitlements.active` also grants `ROLE_business` to members who joined through an accepted invitation), #671 (audit V55 + Control `GET /api/v1/control/partners/{id}/member-audit`, runtime grants), #673 (V56 STAFF linked to one specialist, `BOOKINGS_READ_ALL`). JVM verified by CI only; nothing exercised on DEV.
 - Done after: STAFF may request the masked customer call (`POST /partner/booking-requests/{id}/call`) only on a booking assigned to their linked specialist (`BOOKINGS_WRITE_ASSIGNED`); deciding, assigning, cancelling and rescheduling stay OWNER/MANAGER (STAFF act in the Pro app).
