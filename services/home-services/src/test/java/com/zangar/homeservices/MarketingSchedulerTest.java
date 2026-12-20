@@ -35,7 +35,7 @@ class MarketingSchedulerTest extends IntegrationBase {
         return id;
     }
 
-    private String status(UUID id) {
+    private String campaignStatus(UUID id) {
         return jdbc.sql("SELECT status FROM mkt_campaign WHERE id = :id").param("id", id).query(String.class).single();
     }
 
@@ -49,12 +49,12 @@ class MarketingSchedulerTest extends IntegrationBase {
         UUID ended = campaign("in_app_banner", "ACTIVE", "approved", "-2 days", "-1 hour");
         UUID paused = campaign("in_app_banner", "PAUSED", "approved", "-2 days", "-1 hour");
         scheduler.tick();
-        assertThat(status(due)).isEqualTo("ACTIVE");
-        assertThat(status(future)).isEqualTo("SCHEDULED");
-        assertThat(status(unapproved)).isEqualTo("SCHEDULED");
-        assertThat(status(paid)).isEqualTo("SCHEDULED");
-        assertThat(status(ended)).isEqualTo("COMPLETED");
-        assertThat(status(paused)).isEqualTo("COMPLETED");
+        assertThat(campaignStatus(due)).isEqualTo("ACTIVE");
+        assertThat(campaignStatus(future)).isEqualTo("SCHEDULED");
+        assertThat(campaignStatus(unapproved)).isEqualTo("SCHEDULED");
+        assertThat(campaignStatus(paid)).isEqualTo("SCHEDULED");
+        assertThat(campaignStatus(ended)).isEqualTo("COMPLETED");
+        assertThat(campaignStatus(paused)).isEqualTo("COMPLETED");
         assertThat(jdbc.sql("SELECT count(*) FROM mkt_campaign_event WHERE campaign_id = :id AND actor_subject = 'system:scheduler'").param("id", due)
                 .query(Long.class).single()).isEqualTo(1L);
         scheduler.tick(); // idempotent
