@@ -80,7 +80,7 @@ class MarketingAttributionTest extends IntegrationBase {
     }
 
     @Test void firstAndLastTouchDifferForTheSameCustomer() throws Exception {
-        JobFlow.Job j = paidOrder(62);
+        JobFlow.Job j = paidOrder(37);
         // Touches predate the payment: first = tiktok_first, last = telegram_last.
         jdbc.sql("INSERT INTO mkt_attribution_touch (subject, source, medium, touched_at) VALUES (:s, 'tiktok_first', 'ads', now() - interval '2 hours')").param("s", j.client()).update();
         jdbc.sql("INSERT INTO mkt_attribution_touch (subject, source, medium, touched_at) VALUES (:s, 'telegram_last', 'post', now() - interval '1 hour')").param("s", j.client()).update();
