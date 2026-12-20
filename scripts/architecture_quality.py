@@ -43,6 +43,12 @@ def migration_key(path):
         return match[1], tuple(version)
 
 
+def dart_uris(code):
+    # Include every platform alternative, even when the runner only builds Linux.
+    for directive in re.finditer(r"(?m)^\s*(?:import|export|part)\s+(?!of\b)([^;]+);", code):
+        yield from re.findall(r"""(?:^|\)\s*)['"]([^'"]+)['"]""", directive[1])
+
+
 def imports(files):
     graph = {p: set() for p in files if p.endswith(('.java', '.dart'))}
     java = {}
@@ -54,7 +60,7 @@ def imports(files):
              if p.startswith(('apps/', 'packages/'))}
     for path, edges in graph.items():
         if path.endswith('.dart'):
-            for uri in re.findall(r"""(?m)^\s*(?:import|export)\s+['"]([^'"]+)['"]""", files[path]):
+            for uri in dart_uris(files[path]):
                 if uri.startswith('package:'):
                     package, _, suffix = uri[8:].partition('/')
                     if package not in roots:
@@ -100,7 +106,7 @@ def violations(files):
     graph = imports(files)
     for path, edges in graph.items():
         for target in edges:
-            if target.startswith(('apps/', 'services/')) and path.split('/')[:2] != target.split('/')[:2]:
+            if target.startswith(('apps/', 'services/', 'platform/identity/', 'templates/')) and path.split('/')[:2] != target.split('/')[:2]:
                 result['boundary', path, target] = 1
             if reaches(graph, target, path, set()):
                 result['cycle', path, target] = 1
