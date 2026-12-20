@@ -80,6 +80,10 @@ BookingRepository for the completion, review, estimate and upload flows.
 Retained all previous method names, annotations and strings in the affected
 Java syntax trees. Run EstimateApiTest and PhotoApiTest in full Home Services CI.
 
+## R8 — Pro actions and completion
+
+JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and report routes, status, progress, photos and detail cards. Analyzer clean, 59 passed, 26 skipped. Two opt-in capture runs passed all 24 scenarios. Next review the remaining state and action handlers. Track missed history tap separately.
+
 ## R8 first slice
 
 Job screen 4988 → 4346 lines. Extracted two routes and the shared fact row.

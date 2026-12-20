@@ -62,3 +62,14 @@ The other captures had 14 identical PNGs and eight time-only differences
 (pro24/29/31/33 light and dark). The fixture derives startedAt from DateTime.now().
 Changed pixels were confined to a 75 × 16 region in the progress timestamp.
 This is fixture evidence only. Device and authenticated DEV verification remain open.
+
+## R8 job workflow extraction
+
+Two rounds compared the current captures with the pre-extraction 119 PNGs and the
+comparison sheets for refs 21–23, 28–34 and 53–55. Both rounds matched 111 files
+exactly. Only the live time changed on 24, 29, 31 and 33 in light and dark.
+Pixel bounds confined the changes to the 16px-high time labels. Reviewed the
+accept/decline buttons, progress and stage icons, customer actions, report photos,
+total and completion actions. Existing fixture data, icon illustrations and
+absence of chat remain. No golden updates. The separate empty history capture
+warns that the seg-history tap misses. Do not count it as verified history UI.
