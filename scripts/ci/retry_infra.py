@@ -13,7 +13,8 @@ INFRA = re.compile(
     r"Connection reset|Remote host terminated|Premature end of Content-Length|"
     r"Unknown host|UnknownHostException|Temporary failure in name resolution|"
     r"SSLHandshakeException|Tunnel failed|net::ERR_|Failed host lookup|"
-    r"Connection (?:refused|timed out) to (?:repo|plugins|services|pub|storage)", re.I)
+    r"Connection (?:refused|timed out) to (?:repo|plugins|services|pub|storage)|"
+    r"An error occurred while preparing SDK package|Error reading Zip content|Premature EOF", re.I)
 # A real test/compile failure always wins: never retried even if the log also mentions a network error.
 FUNCTIONAL = re.compile(
     r"\d+ tests? completed, \d+ failed|\w+Test > .* FAILED|\.java:\d+: error:|"
