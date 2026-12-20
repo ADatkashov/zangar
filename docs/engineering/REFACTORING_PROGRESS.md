@@ -1,5 +1,9 @@
 # Verified progress
 
+## R9 — Control orders
+
+OrdersScreen 1559 → 204 lines; OrderDetailScreen moved out with its tabs. New modules: orders_segments (pure filters and counts), orders_kpi_strip, orders_list_views (map, cards, table), order_detail_screen, order_overview_tab, order_stepper, order_detail_tabs, order_payment_tab, order_parts, control_order_map. Largest new module 381 lines. Public imports of orders_screen.dart unchanged. Analyzer clean, 102 passed and 66 opt-in skipped, plus 4 new segment tests. All 61 design_shots_test captures matched the pre-change captures byte for byte in two runs (orders list, map, details and every tab included). Local Flutter 3.50.1.
+
 ## R2 — Control queries
 
 BookingRepository 979 → 773 lines. Read-only Control queries (catalog, companies, customers, order history, audit, performance, dashboard) moved verbatim into ControlQueries; ControlService is the only caller. Removed the unused partners() method. SQL and API unchanged. Local compile blocked by Maven Central 429, so verification is Home Services CI only.

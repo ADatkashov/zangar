@@ -1,0 +1,186 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../orders/orders_api.dart';
+import 'order_parts.dart';
+import 'strings.dart';
+
+/// Payment tab (slot 048): the order's latest intent settlement from the server —
+/// amounts are never computed client-side. No intent means an honest empty state.
+class OrderPaymentTab extends StatefulWidget {
+  const OrderPaymentTab({super.key, required this.order, required this.api});
+
+  final ControlOrder order;
+  final ControlOrdersApi api;
+
+  @override
+  State<OrderPaymentTab> createState() => _OrderPaymentTabState();
+}
+
+class _OrderPaymentTabState extends State<OrderPaymentTab> {
+  static String _tenge(int v) {
+    final digits = v.abs().toString();
+    final buf = StringBuffer(v < 0 ? '-' : '');
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
+      buf.write(digits[i]);
+    }
+    return '$buf ₸';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final o = widget.order;
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final intentId = o.paymentIntentId;
+    if (intentId == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          ZEmptyState(key: const Key('pay-none'), title: s['payNone']),
+        ],
+      );
+    }
+    Widget fact(String label, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
+    );
+    String kindLabel(String kind) => switch (kind) {
+      'partner_payable' => s['payKindPartner'],
+      'platform_commission' => s['payKindCommission'],
+      'partner_clawback' => s['payKindClawback'],
+      _ => kind,
+    };
+    return FutureBuilder<OrderSettlement>(
+      future: widget.api.settlement(intentId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: const [ZSkeleton(key: Key('pay-loading'), height: 160)],
+          );
+        }
+        final st = snapshot.data;
+        if (snapshot.hasError || st == null) {
+          return ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: [
+              ZStateView(
+                key: const Key('pay-failed'),
+                icon: Icons.cloud_off_outlined,
+                title: s['dirFailed'],
+                actionLabel: s['retry'],
+                onAction: () => setState(() {}),
+              ),
+            ],
+          );
+        }
+        final statusKind = switch (st.status) {
+          'succeeded' => ZStatusKind.success,
+          'failed' || 'cancelled' => ZStatusKind.declined,
+          'refunded' || 'partially_refunded' => ZStatusKind.pending,
+          _ => ZStatusKind.confirmed,
+        };
+        return ListView(
+          key: const Key('pay-body'),
+          padding: const EdgeInsets.all(ZSpace.md),
+          children: [
+            ZCard(
+              key: const Key('pay-summary'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OrderSectionTitle(Icons.payments_outlined, s['odTabPayment']),
+                  const SizedBox(height: ZSpace.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s['payStatus'],
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      ),
+                      Flexible(
+                        child: ZStatusBadge(
+                          kind: statusKind,
+                          label: paymentStatusLabel(s, st.status),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: ZSpace.xs),
+                  fact(s['payAmount'], _tenge(st.amountTenge)),
+                  fact(s['payCommission'], _tenge(st.commissionTenge)),
+                  fact(s['payRefunded'], _tenge(st.refundedTenge)),
+                  const Divider(height: 16),
+                  fact(s['payPartnerPayable'], _tenge(st.partnerPayableTenge)),
+                  fact(s['payPlatform'], _tenge(st.platformCommissionTenge)),
+                  fact(s['payProvider'], st.provider),
+                ],
+              ),
+            ),
+            if (st.entries.isNotEmpty) ...[
+              const SizedBox(height: ZSpace.md),
+              ZCard(
+                key: const Key('pay-entries'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OrderSectionTitle(
+                      Icons.receipt_long_outlined,
+                      s['payEntries'],
+                    ),
+                    const SizedBox(height: ZSpace.sm),
+                    for (final e in st.entries)
+                      Padding(
+                        key: Key('pay-entry-${e.kind}-${e.amountTenge}'),
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                e.createdAt == null
+                                    ? kindLabel(e.kind)
+                                    : '${kindLabel(e.kind)} · ${formatWhen(s.lang, e.createdAt!)}',
+                                style: t.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Flexible(
+                              child: Text(
+                                _tenge(e.amountTenge),
+                                style: t.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                textAlign: TextAlign.end,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
