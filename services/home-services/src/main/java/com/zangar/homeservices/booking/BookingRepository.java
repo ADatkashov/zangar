@@ -52,6 +52,12 @@ class BookingRepository {
         return id;
     }
 
+    Optional<com.zangar.homeservices.security.PartnerAccess.Membership> membershipOf(String subject) {
+        return jdbc.sql("SELECT partner_id, role FROM partner_member WHERE subject = :s").param("s", subject)
+                .query((rs, n) -> new com.zangar.homeservices.security.PartnerAccess.Membership(rs.getObject("partner_id", UUID.class),
+                        com.zangar.homeservices.security.PartnerRole.valueOf(rs.getString("role")))).optional();
+    }
+
     Optional<UUID> partnerOf(String subject) {
         return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", subject)
                 .query(UUID.class).optional();

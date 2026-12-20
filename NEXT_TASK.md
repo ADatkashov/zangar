@@ -11,6 +11,13 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — Business roles step 2a: offers, schedule, specialists, profile write
+
+- `BookingService.partner(subject, Permission)` (role-aware, via `BookingRepository.membershipOf`) now guards: create/update/activate/deactivate offer (OFFERS_WRITE), list offers (OFFERS_READ), read schedule and specialists (SCHEDULE_READ), replace schedule, specialist schedule, create/invite/resend/update specialist (SCHEDULE_WRITE), update partner profile (PROFILE_WRITE: OWNER only). STAFF and VIEWER get 403 `insufficient_role` on writes; reads stay open to every role.
+- Test: `BusinessRolesApiTest.offersAndScheduleFollowTheMemberRole`. NOT run locally (Maven 429); CI is the evidence.
+- Deliberately left: profile READ stays open (the Business app loads it at start and is not role-aware yet; the matrix says STAFF/VIEWER get none once the app can handle it), booking decisions, assignment, cancel/reschedule, calls, estimates, photos, reviews, disputes and threads, team and service stats. Next: bookings/disputes (BOOKINGS_*, DISPUTES_*; STAFF only "assigned" bookings needs a specialist link per member, which does not exist yet).
+- Still not done: members list/role change, last-owner protection, invitations, audit, session `role`/`permissions`, app UI.
+
 ## 2026-12-20 — ADR 015 accepted; Business roles step 1 (backend)
 
 - Owner approved ADR 015 (matrix and one partner per subject as proposed).
