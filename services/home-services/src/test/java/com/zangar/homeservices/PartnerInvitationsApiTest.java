@@ -46,6 +46,10 @@ class PartnerInvitationsApiTest extends IntegrationBase {
         @Bean @Primary
         IdentityAdminClient fakeIdentities() {
             return new IdentityAdminClient() {
+                @Override public java.util.List<Session> sessions(String userId) { return java.util.List.of(); }
+                @Override public void deleteSession(String userId, String sessionId) {}
+                @Override public java.util.List<Credential> credentials(String userId) { return java.util.List.of(); }
+                @Override public void deleteCredential(String userId, String credentialId) {}
                 @Override public Optional<String> verifiedPhone(String userId) { return Optional.ofNullable(VERIFIED.get(userId)); }
             };
         }
