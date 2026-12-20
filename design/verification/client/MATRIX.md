@@ -64,6 +64,10 @@ Cross-cutting correction (2026-12-15, captures batch 2): the Client app itself n
 | 50 | `11.09.52 (17).jpeg` | Support MVP summary sheet (landscape collage) | `n/a (reference collage)` | n/a (reference is a collage/wireframe, not a screen) | n/a | Not yet audited against the JPEG (queued) |  |  |  | |
 | 51 | `11.09.52 (18).jpeg` | Home wireframe/skeleton variant | `n/a (skeleton/wireframe variant of 01)` | n/a (reference is a collage/wireframe, not a screen) | n/a | Not yet audited against the JPEG (queued) |  |  |  | |
 
+## R6 Client preferences and checkout navigation
+
+Compared P4 and P7 profile fixtures on a51428c with the extracted routes and preferences. Both rounds matched all 14 PNGs byte for byte, including 32, 34, 35, 37 and 45. Reviewed settings groups, language tiles, theme previews and logout buttons against the existing comparison sheets. Existing letter tiles and isolated navigation differences remain. No golden updates.
+
 ### Checkout component extraction
 
 Before the move and in two comparison rounds after it, the Client P4 fixture

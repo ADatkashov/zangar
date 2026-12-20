@@ -10,10 +10,11 @@ import 'address_map.dart';
 import 'checkout_api.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
-import 'confirm_screen.dart';
+import 'checkout_routes.dart';
+import 'confirm_screen.dart' show CheckoutConfirmScreen;
 import 'scope.dart';
 
-const checkoutAddressRoute = 'checkout/address';
+export 'checkout_routes.dart' show checkoutAddressRoute;
 
 /// Step 3: where the work is done. A real map (the pin stays in the centre, the user pans), search, saved addresses, manual entry.
 class CheckoutAddressScreen extends StatefulWidget {

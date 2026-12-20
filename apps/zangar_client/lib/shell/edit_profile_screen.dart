@@ -10,7 +10,7 @@ import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/strings.dart';
 import 'addresses_screen.dart';
 import 'scope.dart';
-import 'settings_screen.dart' show LanguageSettingsScreen;
+import 'language_settings_screen.dart' show LanguageSettingsScreen;
 import 'user_profile.dart';
 
 /// Edit profile (ref 20): person card, personal-data name/surname fields, language row,

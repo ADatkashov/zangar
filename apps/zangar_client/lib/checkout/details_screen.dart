@@ -11,14 +11,15 @@ import '../ui/strings_booking.dart' show formatDay, formatTime, weekdayShort;
 import 'address_screen.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
+import 'checkout_routes.dart';
 import 'photo_io.dart';
 import 'scope.dart';
+
+export 'checkout_routes.dart' show checkoutDetailsRoute;
 
 /// Opens the checkout of [offer]: details, address, confirmation, order placed.
 Future<void> openCheckout(BuildContext context, ServiceOffer offer) =>
     Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutDetailsRoute), builder: (_) => CheckoutDetailsScreen(offer: offer)));
-
-const checkoutDetailsRoute = 'checkout/details';
 
 /// Step 2: date and time, description, photos, urgency, materials. The controller created here is shared with the later steps.
 class CheckoutDetailsScreen extends StatefulWidget {
