@@ -11,7 +11,13 @@ import 'onboarding_test.dart' show FakePartners;
 import 'ui_test.dart' show FakeApi;
 import 'support_test.dart' show FakeSupport;
 
-class FakeOrders implements ControlOrdersApi {
+class FakeOrders implements ControlOrdersApi, LedgerApi {
+  @override
+  Future<Map<String,int>> ledgerTotals() async => {
+    'gmvTenge': 17000, 'retainedTenge': 15000, 'payableTenge': 14250,
+    'commissionTenge': 750, 'refundsTenge': 2000,
+  };
+
   final calls = <String>[];
   final viewed = <String>[];
   final extra = <ControlOrder>[];

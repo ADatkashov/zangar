@@ -218,6 +218,11 @@ class PaymentsSettlementTest extends IntegrationBase {
                 .andExpect(status().isOk()).andReturn());
         assertThat(own.get("currency").asString()).isEqualTo("KZT");
         assertThat(own.get("todayRevenueTenge").asLong()).isEqualTo(13500);
+        assertThat(own.get("todayAverageTenge").asInt()).isEqualTo(15000);
+        var totals = body(mvc.perform(get("/api/v1/control/payments/totals").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(totals.get("retainedTenge").asLong())
+                .isEqualTo(totals.get("gmvTenge").asLong() - totals.get("refundsTenge").asLong());
         assertThat(own.get("totalPayableTenge").asLong()).isEqualTo(13500);
         assertThat(own.get("succeededPayments").asLong()).isEqualTo(1);
         assertThat(own.get("refundedTenge").asLong()).isEqualTo(0);

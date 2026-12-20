@@ -48,6 +48,12 @@ class PaymentsController {
         return reports.own(jwt.getSubject(),from,to);
     }
 
+    @GetMapping("/control/payments/totals")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    FinanceReport.Totals totals() {
+        return reports.totals();
+    }
+
     @GetMapping("/control/payments/report")
     @PreAuthorize("hasAuthority('ROLE_control')")
     FinanceReport.View report(@RequestParam java.time.LocalDate from, @RequestParam java.time.LocalDate to,

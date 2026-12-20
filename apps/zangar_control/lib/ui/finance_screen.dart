@@ -26,6 +26,7 @@ class FinanceScreen extends StatefulWidget {
 
 class _FinanceScreenState extends State<FinanceScreen> {
   List<ControlPayment>? _items;
+  Map<String,int> _totals = const {};
   Object? _error;
   bool _loading = true;
   String _query = '';
@@ -56,9 +57,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
     });
     try {
       final items = await widget.api.payments();
+      final totals = await readTotals(widget.api);
       if (!mounted) return;
       setState(() {
         _items = items;
+        _totals = totals;
         _loading = false;
       });
     } catch (e) {
@@ -73,7 +76,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
     }
   }
 
-  static String _money(int v) {
+  static String _money(int? v) {
+    if (v == null) return "—";
     final digits = v.abs().toString();
     final buf = StringBuffer(v < 0 ? '-' : '');
     for (var i = 0; i < digits.length; i++) {
@@ -680,8 +684,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Widget _listBody(Strings s, List<ControlPayment> all, List<ControlPayment> visible) {
-    final sum = all.fold<int>(0, (a, p) => a + p.amountTenge);
-    final refunds = all.fold<int>(0, (a, p) => a + p.refundedTenge);
+    final sum = _totals['gmvTenge'];
+    final refunds = _totals['refundsTenge'];
     // Single scroll surface: at 320dp/200% the fixed header blocks plus the list
     // would overflow a Column; KPI/search/chips scroll away with the rows.
     return RefreshIndicator(

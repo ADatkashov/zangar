@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.89.0
+  version: 1.90.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2179,6 +2179,24 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
         '404': {description: payment_not_found}
         '409': {description: invalid_state}
+  /api/v1/control/payments/totals:
+    get:
+      operationId: controlLedgerTotals
+      summary: All captured payments and net ledger legs without the register row cap (Control)
+      responses:
+        '200':
+          description: Captured gross, customer refunds and retained ledger shares
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [gmvTenge, retainedTenge, refundsTenge, commissionTenge, payableTenge]
+                properties:
+                  gmvTenge: {type: integer, format: int64}
+                  retainedTenge: {type: integer, format: int64}
+                  refundsTenge: {type: integer, format: int64}
+                  commissionTenge: {type: integer, format: int64}
+                  payableTenge: {type: integer, format: int64}
   /api/v1/control/payments/report:
     get:
       operationId: controlFinanceReport
@@ -3782,6 +3800,7 @@ components:
       required: [currency, todayRevenueTenge, totalPayableTenge, succeededPayments, refundedTenge]
       properties:
         currency: {type: string, example: KZT}
+        todayAverageTenge: {type: [integer, 'null'], description: Mean gross capture today in Almaty rounded to KZT}
         todayRevenueTenge: {type: integer, description: "Asia/Almaty today's payable legs minus clawback legs for this partner"}
         totalPayableTenge: {type: integer, description: "All-time payable legs minus clawback legs for this partner"}
         succeededPayments: {type: integer, description: "Number of partner_payable legs (one per succeeded payment)"}

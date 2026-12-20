@@ -20,6 +20,21 @@ class FinanceReport {
                  OffsetDateTime capturedAt, String status, int model, Integer bps, int amountTenge,
                  int refundedTenge, long commissionTenge, long payableTenge, long adjustmentTenge,
                  long discrepancyTenge) {}
+    record Totals(long gmvTenge, long retainedTenge, long refundsTenge, long commissionTenge, long payableTenge) {}
+
+    Totals totals() {
+        return jdbc.sql("""
+                SELECT coalesce(sum(i.amount_tenge) FILTER (WHERE s.kind='partner_payable'),0) AS gmv_tenge,
+                    coalesce(sum(i.amount_tenge - i.refunded_tenge) FILTER (WHERE s.kind='partner_payable'),0) AS retained_tenge,
+                    coalesce(sum(i.refunded_tenge) FILTER (WHERE s.kind='partner_payable'),0) AS refunds_tenge,
+                    coalesce(sum(CASE s.kind WHEN 'platform_commission' THEN s.amount_tenge
+                        WHEN 'commission_reversal' THEN -s.amount_tenge END),0) AS commission_tenge,
+                    coalesce(sum(CASE s.kind WHEN 'partner_payable' THEN s.amount_tenge
+                        WHEN 'partner_clawback' THEN -s.amount_tenge END),0) AS payable_tenge
+                FROM payment_settlement s JOIN payment_intent i ON i.id=s.intent_id
+                """).query(Totals.class).single();
+    }
+
     record View(long gmvTenge, long refundsTenge, long commissionTenge, long payableTenge,
                 Long transferredTenge, Long acquiringTenge, BigDecimal effectiveBps,
                 long discrepancies, List<Order> orders) {}
