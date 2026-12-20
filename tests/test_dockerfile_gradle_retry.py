@@ -41,7 +41,7 @@ def run_scenario(path, command, outputs):
             exit $(cat {tmp}/code$n)
             """))
         fake.chmod(0o755)
-        script = retry_line(path, command).replace(command, str(fake)).replace("sleep $((i * 20))", "sleep 0")
+        script = retry_line(path, command).replace(command, str(fake)).replace("sleep $((i * 30))", "sleep 0")
         # the loop writes its log under /tmp/gradle.log; isolate it per scenario
         script = script.replace("/tmp/gradle.log", f"{tmp}/gradle.log")
         proc = subprocess.run(["/bin/sh", "-c", script], capture_output=True, text=True)
@@ -83,10 +83,10 @@ class DockerfileGradleRetryTest(unittest.TestCase):
                                          [(1, "Something unexpected exploded"), (0, "ok")])
         self.assertEqual((code, attempts), (1, 1))
 
-    def test_gives_up_after_four_download_failures(self):
+    def test_gives_up_after_six_download_failures(self):
         code, attempts, _ = run_scenario("services/home-services/Dockerfile", DOCKERFILES["services/home-services/Dockerfile"],
                                          [(1, INFRA_429)] * 6)
-        self.assertEqual((code, attempts), (1, 4))
+        self.assertEqual((code, attempts), (1, 6))
 
 
 if __name__ == "__main__":
