@@ -63,3 +63,8 @@ GRANT SELECT, UPDATE ON mkt_referral_program TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_referral TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_referral_code, mkt_referral_reward TO :runtime_role;
 GRANT SELECT, INSERT ON payment_receipt TO :runtime_role;
+-- Marketing consent and segments: consent is upserted, its history is append-only; segments are managed by Control.
+GRANT SELECT, INSERT, UPDATE ON mkt_consent, mkt_delivery_pref TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_consent_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_consent_event_id_seq TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON mkt_segment TO :runtime_role;
