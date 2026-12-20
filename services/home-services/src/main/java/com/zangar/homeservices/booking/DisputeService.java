@@ -56,7 +56,8 @@ public class DisputeService {
     }
 
     public List<DisputeView> partnerDisputes(String subject, UUID id) {
-        bookings.partnerBooking(access.partner(subject, com.zangar.homeservices.security.Permission.DISPUTES_READ), id).orElseThrow(BookingAccess::notFound);
+        access.partner(subject, com.zangar.homeservices.security.Permission.DISPUTES_READ);
+        access.readableBooking(subject, id);
         return repo.disputes(id);
     }
 
@@ -84,7 +85,8 @@ public class DisputeService {
     }
 
     private DisputeView ownPartnerDispute(String subject, UUID bookingId, UUID disputeId, com.zangar.homeservices.security.Permission permission) {
-        bookings.partnerBooking(access.partner(subject, permission), bookingId).orElseThrow(BookingAccess::notFound);
+        access.partner(subject, permission);
+        access.readableBooking(subject, bookingId);
         return repo.dispute(disputeId).filter(d -> d.bookingId().equals(bookingId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
     }
@@ -294,6 +296,7 @@ public class DisputeService {
         if (status != null && !DISPUTE_STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
         }
-        return repo.partnerDisputesAll(access.partner(subject, com.zangar.homeservices.security.Permission.DISPUTES_READ), status);
+        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.DISPUTES_READ);
+        return repo.partnerDisputesAll(partner, access.readScope(subject), status);
     }
 }
