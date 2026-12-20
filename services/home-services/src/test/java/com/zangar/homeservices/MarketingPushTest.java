@@ -130,7 +130,7 @@ class MarketingPushTest extends IntegrationBase {
             JsonNode again = dispatch(c, 200);
             assertThat(again.get("sent").asInt()).isZero();
             assertThat(SENT).isEmpty();
-            assertThat(status(c, noDevice)).isEqualTo("no_device");
+            assertThat(sendStatus(c, noDevice)).isEqualTo("no_device");
             assertThat(jdbc.sql("SELECT count(*) FROM mkt_push_send WHERE campaign_id = :c AND subject IN (:a, :b)").param("c", c).param("a", quiet).param("b", capped)
                     .query(Long.class).single()).isZero();
             // Consent withdrawn before a later dispatch of another campaign: nothing is sent.
@@ -150,7 +150,7 @@ class MarketingPushTest extends IntegrationBase {
         return jdbc.sql("SELECT token FROM notification_device WHERE subject = :s").param("s", subject).query(String.class).single();
     }
 
-    private String status(UUID c, String subject) {
+    private String sendStatus(UUID c, String subject) {
         return jdbc.sql("SELECT status FROM mkt_push_send WHERE campaign_id = :c AND subject = :s").param("c", c).param("s", subject).query(String.class).single();
     }
 
