@@ -8,7 +8,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
 
-import 'ui_test.dart' show FakeApi, job;
+import 'support/fake_jobs.dart' show FakeApi, job;
 
 class _Browser implements AuthBrowser {
   @override

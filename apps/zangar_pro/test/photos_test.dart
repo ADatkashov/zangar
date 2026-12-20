@@ -9,7 +9,7 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 
-import 'ui_test.dart' show FakeApi, job;
+import 'support/fake_jobs.dart' show FakeApi, job;
 
 final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1]);
 // 1x1 PNG so Image.memory can really decode in the widget test

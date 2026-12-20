@@ -12,7 +12,7 @@ import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/schedule_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
 
-import 'ui_test.dart' show FakeApi, job;
+import 'support/fake_jobs.dart' show FakeApi, job;
 
 Future<void> pumpScreen(
   WidgetTester t,
