@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
-import 'queue_screen.dart' show disputeBadge, reasonLabel;
+import 'dispute_presentation.dart';
 import 'strings.dart';
 
 /// One dispute (ref 019): essence, order context, parties, both positions from the
@@ -113,28 +113,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
       ? widget.dispute.id.substring(0, 8)
       : widget.dispute.id;
 
-  String _money(int amount) {
-    final digits = '$amount';
-    final grouped = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(' ');
-      grouped.write(digits[i]);
-    }
-    return '$grouped ₸';
-  }
-
-  String _priceText(Strings s) {
-    final amount = widget.dispute.priceFrom;
-    if (amount == null) return '—';
-    final symbol = (widget.dispute.currency ?? 'KZT') == 'KZT'
-        ? '₸'
-        : widget.dispute.currency!;
-    final grouped = _money(amount).replaceAll(' ₸', '');
-    return widget.dispute.priceType == 'from'
-        ? '${s['priceFromPrefix']} $grouped $symbol'
-        : '$grouped $symbol';
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -213,7 +191,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
               ),
             ),
           _row(s['dspService'], d.serviceTitle.isEmpty ? '—' : d.serviceTitle),
-          _row(s['dspCost'], _priceText(s)),
+          _row(s['dspCost'], disputePrice(s, widget.dispute)),
           _row(
             s['dspDoneAt'],
             d.completedAt == null

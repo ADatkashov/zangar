@@ -83,6 +83,10 @@ Moving status labels to a presentation helper removed all four detected Pro
 cyclic edges (repository 59 → 55). Local analyzer passed with fatal infos.
 59 tests passed, 26 skipped. Two capture comparisons in design/verification/pro/MATRIX.md.
 
+## R9 Control estimate tab
+
+Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
+
 ## R3 first slice
 
 Prepared independently against 4752c56. PaymentsService 729 → 466 lines.

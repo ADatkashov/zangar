@@ -299,3 +299,7 @@ access-denied экран). 4. Главная. 5. Клиенты. 6. Бизнес
 075 (действие), 094 (финансовая аналитика отдельным экраном), 097 (список городов).
 
 Finance extension — lib/ui/commercial.dart opens from the HTTP finance screen. Rate revisions and cohort reconciliation. See docs/payments/evidence/commercial-light.png and commercial-dark.png. Requires backend and authorized finance_admin role for writes. Device verification pending.
+
+## R9 Control estimate tab
+
+All seven order and dispute captures matched baseline byte for byte in both rounds. Compared estimate rows, status and total with refs 001 and 101 each round. The isolated fixture omits the sidebar. Existing read-only actions remain unchanged.

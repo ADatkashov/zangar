@@ -5,34 +5,12 @@ import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
 import 'access_denied_screen.dart';
+import 'dispute_presentation.dart';
 import 'dispute_screen.dart';
 import 'onboarding_screen.dart';
 import 'strings.dart';
 
-String reasonLabel(Strings s, String reason) => switch (reason) {
-  'price' => s['reasonPrice'],
-  'quality' => s['reasonQuality'],
-  'no_show' => s['reasonNoShow'],
-  'damage' => s['reasonDamage'],
-  _ => s['reasonOther'],
-};
-
-(ZStatusKind, String) disputeBadge(Strings s, Dispute d) => switch (d.status) {
-  DisputeStatus.resolved => (ZStatusKind.success, s['dspResolved']),
-  DisputeStatus.rejected => (ZStatusKind.declined, s['dspRejected']),
-  DisputeStatus.cancelled => (ZStatusKind.neutral, s['dspCancelled']),
-  DisputeStatus.open => (ZStatusKind.pending, s['dspOpen']),
-};
-
-String _money(int amount) {
-  final digits = '$amount';
-  final grouped = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(' ');
-    grouped.write(digits[i]);
-  }
-  return '$grouped ₸';
-}
+export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
 
 /// Disputes queue (ref 181): KPI counts, search, status segments and reason filter over
 /// the fetched list, a desktop table and mobile cards. Counts are lower bounds at the
@@ -132,16 +110,6 @@ class _QueueScreenState extends State<QueueScreen> {
         '${d.orderNumber} ${d.bookingId} ${d.serviceTitle} ${d.partnerName} ${d.specialistName ?? ''} ${d.description}'
             .toLowerCase();
     return hay.contains(q);
-  }
-
-  String _priceText(Strings s, Dispute d) {
-    final amount = d.priceFrom;
-    if (amount == null) return '—';
-    final symbol = (d.currency ?? 'KZT') == 'KZT' ? '₸' : d.currency!;
-    final grouped = _money(amount).replaceAll(' ₸', '');
-    return d.priceType == 'from'
-        ? '${s['priceFromPrefix']} $grouped $symbol'
-        : '$grouped $symbol';
   }
 
   @override
@@ -599,7 +567,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   ),
                   cell(reasonLabel(s, d.reason), 20),
                   cell(formatWhen(s.lang, d.createdAt), 20),
-                  cell(_priceText(s, d), 14, weight: FontWeight.w600),
+                  cell(disputePrice(s, d), 14, weight: FontWeight.w600),
                   Expanded(
                     flex: 18,
                     child: Align(
