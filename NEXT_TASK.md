@@ -4,6 +4,12 @@
 - New shared `ZangarPhoneField` / `PhoneFieldController` in `packages/zangar_phone_signin`: KZ preselected, +7 shown, flag + chevron country picker (KZ/RU/KG/UZ), grouped national number, numeric keyboard, paste of +7/8/7 forms, caret-safe editing, E.164 output; continue button enabled only for a complete number. Business, Client, Pro and Control (DEV phone form) use it with per-app styling. Pro got the reference Z/roof mark and the bottom RU/KK/EN row; Client switcher is now the Business-style globe pill. OTP stays 6 digits; Keycloak flow untouched.
 - Evidence (before/after, local headless captures, not device): `design/verification/{client,business,pro,control}/signin-shared-phone-*.png`. Kept deviations: disabled (empty-field) button state differs from the always-enabled reference button; app logos for Client/Business/Control are the existing brand assets (reference images differ slightly); Control reference is an e-mail/password mock, the production path stays the browser flow (ADR-009), the phone form shows on DEV only. Local: analyze clean and all tests pass in the package and all four apps. No status raised in matrices.
 
+## R8 — Pro schedule
+- schedule_screen 1126 → 356, split into schedule_day_view / schedule_month_view / schedule_company_card / schedule_widgets; captures byte-identical (except the 8 known non-deterministic job-screen ones). Next: Pro pro_chrome (1090), jobs_screen (990), job_screen (954); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
+
+## Native Mobile Experience — task #3 haptics (Client)
+- `ZHaptics` (selection/success/error) added to `zangar_design`, applied in Client checkout (validation error, order placed/failed) and favourite toggles (service details, search, home). No new dependency. Local: `flutter analyze` clean for zangar_design and zangar_client; zangar_design 58 tests and zangar_client 305 passed (24 skipped). Not run: Android build, device/iOS check. Next: Business, Pro, Control call sites; then task #4 clipboard.
+
 ## R8 — Pro dashboard
 - dashboard_screen 1238 → 377, split into dashboard_cards / dashboard_notices / dashboard_summary / dashboard_states; captures byte-identical (except the 8 known non-deterministic job-screen ones). Next: Pro schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
