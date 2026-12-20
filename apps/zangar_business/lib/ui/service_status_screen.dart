@@ -3,7 +3,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
-import 'services_screen.dart' show confirmDeactivateService, formatPrice;
+import 'price_format.dart';
+import 'service_deactivation.dart';
 import 'strings.dart';
 
 /// Service status (ref 43): cover card with the published pill, the
