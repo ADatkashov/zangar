@@ -75,6 +75,11 @@ class PartnerInvitationsController {
         db.sql("UPDATE partner_member_invite SET revoked_at = :now WHERE partner_id = :p AND phone = :ph "
                         + "AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= :now")
                 .param("now", now).param("p", m.partnerId()).param("ph", body.phone()).update();
+        if (db.sql("SELECT EXISTS(SELECT 1 FROM partner_member_invite WHERE partner_id = :p AND phone = :ph "
+                        + "AND accepted_at IS NULL AND revoked_at IS NULL)")
+                .param("p", m.partnerId()).param("ph", body.phone()).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "invite_exists", "An invitation for this number is already pending");
+        }
         UUID id = UUID.randomUUID();
         try {
             db.sql("INSERT INTO partner_member_invite(id, partner_id, phone, role, invited_by, expires_at) "
