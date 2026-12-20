@@ -11,6 +11,7 @@ on:
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/pro-app.yml'
+      - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/pro-app.yml'
+      - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
   workflow_dispatch:
 permissions:
@@ -94,7 +96,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
-        run: flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
       - name: Checksum and manifest evidence
         run: |
           cd build/app/outputs/flutter-apk

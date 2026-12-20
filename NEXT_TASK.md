@@ -1,5 +1,13 @@
 # Next task
 
+## 2026-12-20 — CI: DEV APK builds retry only proven infrastructure failures
+
+- Evidence (log inspection of failed Flutter runs): no failure at `pub get`, so nothing was added there. DEV APK failures were either infrastructure (`Could not resolve all artifacts ... classpath`, 2026-12-16 and 12-19; corrupt NDK download `An error occurred while preparing SDK package NDK ... Error reading Zip content`, then `sdkmanager ... non-zero exit value 1`) or genuine (2026-12-18 `checkReleaseAarMetadata`, compileSdk 36 vs a plugin needing 37).
+- Change: the "Build DEV APK" step of the Client, Business, Pro and Control app workflows runs `flutter build apk` through `scripts/ci/retry_infra.py` (3 attempts, 15 s pause). `retry_infra.py` also recognises the SDK-package signatures (`An error occurred while preparing SDK package`, `Error reading Zip content`, `Premature EOF`). Functional failures, such as the AAR-metadata error, are never retried.
+- Verified: `tests/test_retry_infra.py` (3 new tests on real log snippets: network resolve and corrupt SDK retried, AAR metadata not); full `python -m unittest discover -s tests` passes locally; the four workflow YAMLs parse.
+- NOT verified: a real APK build with an injected failure. Emulator boot failures (`Unable to connect to adb daemon`, SDK `Premature EOF` inside the reactivecircus emulator action) are not covered by this change.
+- Next action: Gradle dependency verification for reproducibility; emulator-boot retries only on proven signatures.
+
 ## 2026-12-20 — CI: image builds retry only dependency-download failures
 
 - Evidence: `Identity Image` (2026-12-19 22:30, `Could not resolve org.keycloak:keycloak-server-spi:26.8.3`) and `Home Services Image` (22:52, `Could not resolve ... spring-boot-buildpack-platform` / `Could not GET repo.maven.apache.org`) failed on `main` from Maven Central download errors, not from code; one re-run each went green. The Home Services/Beauty Dockerfiles had no retry; the Identity SPI stage retried 6x blindly, including failing tests.
