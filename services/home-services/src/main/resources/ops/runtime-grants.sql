@@ -68,3 +68,5 @@ GRANT SELECT, INSERT, UPDATE ON mkt_consent, mkt_delivery_pref TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_consent_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_consent_event_id_seq TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_segment TO :runtime_role;
+-- Marketing push ledger: rows are claimed (insert) and finished (update); never deleted.
+GRANT SELECT, INSERT, UPDATE ON mkt_push_send TO :runtime_role;

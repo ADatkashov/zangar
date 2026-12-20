@@ -96,13 +96,21 @@ public class SegmentService {
     }
 
     /** Server-internal: subjects of a segment who consented to push. Never exposed through an endpoint. */
-    List<String> pushAudience(UUID id, int limit) {
+    List<String> pushAudience(UUID id, int limit, UUID excludeHandledInCampaign) {
         SegmentView s = view(id);
         if (!s.active()) return List.of();
         SegmentRule.Compiled c = compileOrReject(s.rule());
         return jdbc.sql(UNIVERSE + "SELECT u.subject FROM u WHERE " + c.where()
-                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted) ORDER BY u.subject LIMIT " + Math.min(Math.max(limit, 0), 100_000))
-                .params(c.params()).query(String.class).list();
+                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted)"
+                + " AND NOT EXISTS (SELECT 1 FROM mkt_push_send x WHERE x.campaign_id = :xcampaign AND x.subject = u.subject)"
+                + " ORDER BY u.subject LIMIT " + Math.min(Math.max(limit, 0), 100_000))
+                .params(withExclusion(c.params(), excludeHandledInCampaign)).query(String.class).list();
+    }
+
+    private static Map<String, Object> withExclusion(Map<String, Object> params, UUID campaign) {
+        Map<String, Object> all = new HashMap<>(params);
+        all.put("xcampaign", campaign);
+        return all;
     }
 
     private void validate(JsonNode rule) {
