@@ -1,5 +1,9 @@
 # Verified progress
 
+## R8 — Pro profile
+
+profile_screen 1529 → 309 lines. Moved the identity band, verified pill, menu widgets, language/theme/about/sign-out sheets and the company, personal data, specialization, security (passkey, devices) and help pages into profile_* modules; company, data and specialization share one profile loader (ProfileMeScreen) instead of three copies. Largest new module 268 lines. Analyzer clean, 59 passed, 26 opt-in skipped. Of 119 design_shots captures, 111 matched byte for byte in two runs, including every profile page (pro66–pro80, passkey, devices, help, sign-out). The other 8 (pro24, pro29, pro31, pro33 light and dark, job screens) differ between runs even on unchanged code, so they are not evidence either way. Local Flutter 3.50.1.
+
 ## R9 — Control orders
 
 OrdersScreen 1559 → 204 lines; OrderDetailScreen moved out with its tabs. New modules: orders_segments (pure filters and counts), orders_kpi_strip, orders_list_views (map, cards, table), order_detail_screen, order_overview_tab, order_stepper, order_detail_tabs, order_payment_tab, order_parts, control_order_map. Largest new module 381 lines. Public imports of orders_screen.dart unchanged. Analyzer clean, 102 passed and 66 opt-in skipped, plus 4 new segment tests. All 61 design_shots_test captures matched the pre-change captures byte for byte in two runs (orders list, map, details and every tab included). Local Flutter 3.50.1.
