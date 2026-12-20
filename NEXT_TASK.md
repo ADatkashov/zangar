@@ -11,6 +11,14 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — Security: logs, response headers, error handling, payment webhooks (read-only, no code change)
+
+- Logs: grep of `log.*(phone|token|otp|code|email|secret|password|Authorization)` in Home Services, Beauty and Identity `sms-otp` found no log line that prints a phone, OTP, token or secret. Identity logs only fixed texts (`sms delivery failed`, "no phone, no code"); FCM logs error codes, HTTP status, app and action, not tokens. Beauty has none of these patterns.
+- Errors: `GlobalExceptionHandler` (Home Services) never echoes the offending value (bodies contain addresses), maps unknown errors to `internal_error` without detail. Residual: `log.error("Unhandled error", e)` writes stack traces; a driver exception message could contain SQL parameters. Not changed; worth a log-scrubbing rule if logs ever leave the platform.
+- Headers: neither service customises `http.headers(...)`, so Spring Security defaults apply (nosniff, frame deny, cache-control no-store on authenticated responses, HSTS on HTTPS). CSRF is disabled with stateless bearer auth, which is the intended setup. Not verified on a running service (no deploy from here); one `curl -I` against DEV would confirm, and HSTS also depends on the Render edge.
+- Payment webhooks: signed `X-Zangar-Signature` (`t=<unix>,v1=HMAC-SHA256(secret, t.body)`), constant-time compare, timestamp tolerance, blank secret returns 503 `payment_webhook_not_configured`, unknown provider or `none` returns 404, replayed `eventId` is a no-op and a reused `eventId` with different data is rejected, amounts are checked against the stored intent. No real PSP adapter exists (no fake PSP), so this path has only been reviewed by reading plus existing tests.
+- Next: run the header check on DEV after a deploy; consider a log-scrubbing rule for unhandled exceptions.
+
 ## 2026-12-20 — CI: DEV APK builds retry only proven infrastructure failures
 
 - Evidence (log inspection of failed Flutter runs): no failure at `pub get`, so nothing was added there. DEV APK failures were either infrastructure (`Could not resolve all artifacts ... classpath`, 2026-12-16 and 12-19; corrupt NDK download `An error occurred while preparing SDK package NDK ... Error reading Zip content`, then `sdkmanager ... non-zero exit value 1`) or genuine (2026-12-18 `checkReleaseAarMetadata`, compileSdk 36 vs a plugin needing 37).
