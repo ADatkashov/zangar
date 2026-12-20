@@ -1,0 +1,33 @@
+package com.zangar.control;
+
+import java.util.List;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
+
+/** Authorizes both session disclosure and backend forwarding with the same verified token claims. */
+final class ControlAccess {
+    private final JwtDecoder decoder;
+
+    ControlAccess(JwtDecoder decoder) {
+        this.decoder = decoder;
+    }
+
+    boolean allowed(OAuth2AuthorizedClient client) {
+        if (client == null) return false;
+        try {
+            Jwt token = decoder.decode(client.getAccessToken().getTokenValue());
+            List<String> roles = token.getClaimAsStringList("roles");
+            return token.getSubject() != null && !token.getSubject().isBlank()
+                    && token.getSubject().equals(client.getPrincipalName())
+                    && "Bearer".equals(token.getClaimAsString("typ"))
+                    && token.getExpiresAt() != null && token.getExpiresAt().isAfter(java.time.Instant.now())
+                    && "zangar-control-web".equals(token.getClaimAsString("azp"))
+                    && token.getAudience() != null && token.getAudience().containsAll(List.of("zangar-api", "zangar-control-api"))
+                    && roles != null && roles.contains("control");
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+}

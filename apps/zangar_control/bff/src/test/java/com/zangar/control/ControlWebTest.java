@@ -48,6 +48,25 @@ class ControlWebTest {
                 .expiresAt(Instant.now().plusSeconds(300)).build();
     }
 
+    @Test void sessionAndForwardingRejectInvalidAccessTokens() throws Exception {
+        var audiences = List.of("zangar-api", "zangar-control-api");
+        Jwt expired = Jwt.withTokenValue("expired").header("alg", "RS256").subject("operator")
+                .claim("typ", "Bearer").claim("roles", List.of("control")).audience(audiences)
+                .claim("azp", "zangar-control-web").expiresAt(Instant.now().minusSeconds(60)).build();
+        Jwt otherClient = Jwt.withTokenValue("other").header("alg", "RS256").subject("operator")
+                .claim("typ", "Bearer").claim("roles", List.of("control")).audience(audiences)
+                .claim("azp", "other-client").expiresAt(Instant.now().plusSeconds(300)).build();
+        when(decoder.decode(anyString())).thenReturn(expired, otherClient).thenThrow(new JwtException("invalid"));
+        assertDenied("/control/session");
+        assertDenied("/api/v1/control/orders");
+        assertDenied("/control/session");
+    }
+
+    private void assertDenied(String path) throws Exception {
+        mvc.perform(get(path).with(oidcLogin()).with(oauth2Client("control").principalName("operator")))
+                .andExpect(status().isForbidden()).andExpect(header().doesNotExist("X-CSRF-TOKEN"));
+    }
+
     @Test void rejectsIdTokensAndSubjectMismatch() throws Exception {
         var audiences = List.of("zangar-api", "zangar-control-api");
         when(decoder.decode(anyString())).thenReturn(

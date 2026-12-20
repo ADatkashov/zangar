@@ -14,6 +14,9 @@
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
 
+## R5 — Control Web
+- Separated token checks from forwarding. Verify expired, wrong-client and decoder failure cases in Control CI.
+
 ## 2026-12-20 — Refactor: `ControlService` split out of `BookingService` (JVM verified by CI only)
 - Pure move of the 18 control methods (create partner/specialist, link, order history, categories, services, performance, dashboard, clients, audit); `BookingControllers` now takes `ControlService`. No endpoint, role check, SQL or transaction semantics changed; contract and role-guard tests are the safety net. `BookingService.STATUSES` became package-private for reuse.
 
