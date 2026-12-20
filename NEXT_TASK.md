@@ -2,6 +2,12 @@
 
 > Short handoff file. Sections older than 2026-12-19 (hardening part 1/2, FCM, CI review parts 1-3, Control/Client/Pro visual programmes, Beauty media) are archived verbatim in `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`. Add new sections at the top; move old ones to the archive when this file passes ~150 lines.
 
+## 2026-12-20 — ADR 015 step 4: invitations into a business (this PR, JVM verified by CI only)
+- `V53__partner_member_invite.sql`: table `partner_member_invite` (phone-bound, role MANAGER/STAFF/VIEWER only, 7-day expiry, single pending per partner+phone, accepted/revoked stamps) and `partner_member.invite_id`. Endpoints: `POST/GET /api/v1/partner/invitations`, `DELETE /partner/invitations/{id}` (OWNER/MANAGER; MANAGER can only invite STAFF/VIEWER), `POST /api/v1/business-onboarding/invitation/accept` (applicant token; verified phone read from Identity, 409 `already_member` / `has_own_application` / `invite_conflict`).
+- **Security-relevant:** `BusinessEntitlements.active` now also grants `ROLE_business` to a member whose `invite_id` points at an invitation accepted by that same subject. Nothing else changed in role derivation. Review this line first.
+- **No SMS is sent** (`delivery: "not_sent"`): the owner must tell the invitee out of band until a provider exists. Not verified on DEV: that a real invitee's applicant token reaches `accept` and then gets `ROLE_business` (needs the DEV capture flow with a second synthetic phone).
+- Tests: `PartnerInvitationsApiTest` (JobFlow days 38, 39; fake Identity phone). Contract count 309. Next: audit table + Control read-only view, `partner_member.specialist_id` for STAFF, Business app UI (members/invite/accept screens). Next free migration: V54.
+
 ## 2026-12-20 — ADR 015 step 3: member management (this PR, JVM verified by CI only)
 - `V52__partner_member_keep_owner.sql`: trigger refuses demoting the last OWNER of a business (errcode 23514). `PartnerMembersController`: `GET /api/v1/partner/access` (role + permissions of the caller), `GET /partner/members` (OWNER, MANAGER), `PUT /partner/members/{id}/role` (OWNER only; 400 `validation_failed`, 404 `member_not_found`, 409 `last_owner`). Test: `PartnerMembersApiTest` (JobFlow day 37).
 - Next: invitations (phone-bound, single-use), audit table + Control read-only view, `partner_member.specialist_id` for STAFF, role-aware Business app. Next free migration: V53.
