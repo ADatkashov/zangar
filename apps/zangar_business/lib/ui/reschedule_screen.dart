@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'queue_screen.dart' show priceText, statusLabel;
+import 'order_presentation.dart' show priceText, statusLabel;
 import 'strings.dart';
 
 /// Full-screen reschedule (ref 26): order card with the current slot, a new

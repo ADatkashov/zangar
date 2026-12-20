@@ -5,8 +5,8 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'estimate_detail_screen.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel, kindOf, priceText, statusLabel;
-import 'services_screen.dart' show formatPrice;
+import 'order_presentation.dart' show actorLabel, eventActionLabel, kindOf, priceText, statusLabel;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 /// Full order chronology (ref 29): violet header + order card, a vertical

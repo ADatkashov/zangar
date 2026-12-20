@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'queue_screen.dart' show priceText;
+import 'order_presentation.dart' show priceText;
 import 'strings.dart';
 
 /// Ref 20: «Заказ принят» — shown after the ref-19 sheet confirms, with

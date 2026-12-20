@@ -7,7 +7,7 @@ import '../orders/orders_api.dart';
 import 'decline_screen.dart';
 import 'notifications_screen.dart';
 import 'order_screen.dart';
-import 'queue_screen.dart' show priceText;
+import 'order_presentation.dart' show priceText;
 import 'strings.dart';
 
 /// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to

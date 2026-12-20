@@ -4,15 +4,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'dispute_detail_screen.dart';
+import 'dispute_labels.dart';
 import 'strings.dart';
 
-String disputeReasonLabel(Strings s, String reason) => switch (reason) {
-      'price' => s['reasonPrice'],
-      'quality' => s['reasonQuality'],
-      'no_show' => s['reasonNoShow'],
-      'damage' => s['reasonDamage'],
-      _ => s['reasonOther'],
-    };
+export 'dispute_labels.dart';
 
 /// What the customer said about a completed order: the rating (read-only) and
 /// any reports with Control's decision; a dispute card opens its thread detail.

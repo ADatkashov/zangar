@@ -5,7 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_screen.dart';
-import 'queue_screen.dart' show kindOf, statusLabel;
+import 'order_presentation.dart' show kindOf, statusLabel;
 import 'strings.dart';
 
 /// One specialist's busy calendar (ref 53): identity + effective schedule card,

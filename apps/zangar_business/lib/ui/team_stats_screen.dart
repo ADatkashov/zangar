@@ -6,7 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'services_screen.dart' show formatPrice;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 /// Team statistics (reference 52): period pills, four KPI tiles, a completed-orders bar chart,

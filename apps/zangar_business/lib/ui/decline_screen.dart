@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart' show DeclineChoice;
 import 'biz_chrome.dart';
-import 'queue_screen.dart' show kindOf, priceText, statusLabel;
+import 'order_presentation.dart' show kindOf, priceText, statusLabel;
 import 'strings.dart';
 
 /// The decline-reason taxonomy (B3, ref 23): the same codes the server accepts.

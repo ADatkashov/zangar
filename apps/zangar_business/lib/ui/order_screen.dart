@@ -12,8 +12,7 @@ import 'history_section.dart';
 import 'order_accepted_screen.dart';
 import 'order_history_screen.dart';
 import 'reschedule_screen.dart';
-import 'queue_screen.dart' show DecisionDeadlineLabel, actorLabel, cancelledByLabel, kindOf, priceText, statusLabel;
-import 'services_screen.dart' show formatPrice;
+import 'order_presentation.dart' show DecisionDeadlineLabel, actorLabel, cancelledByLabel, kindOf, priceText, statusLabel;
 import 'specialist_picker.dart';
 import 'biz_chrome.dart';
 import 'strings.dart';
@@ -243,16 +242,6 @@ class _OrderScreenState extends State<OrderScreen> {
   }
 
   final _mapKey = GlobalKey();
-
-  String? _priceLabel(Strings s) {
-    final amount = _order.priceFrom;
-    if (amount == null) return null;
-    return switch (_order.priceType) {
-      'fixed' => formatPrice(amount),
-      'from' => '${s['priceFromPrefix']} ${formatPrice(amount)}',
-      _ => null,
-    };
-  }
 
   String _dateTimeLabel(Strings s) => formatSlotRange(s, _order.slot, _order.slotMinutes);
 
@@ -568,9 +557,9 @@ class _OrderScreenState extends State<OrderScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          if (_priceLabel(s) != null)
+                          if (priceText(s, _order) != null)
                             Text(
-                              _priceLabel(s)!,
+                              priceText(s, _order)!,
                               key: const Key('order-price'),
                               maxLines: 1,
                               softWrap: false,
@@ -784,7 +773,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ],
           if (_order.status == OrderStatus.completed) ...[
             const SizedBox(height: ZSpace.lg),
-            FeedbackSection(orderId: _order.id, api: widget.api, orderNumber: _order.orderNumber, serviceTitle: _order.serviceTitle, priceLabel: _priceLabel(s)),
+            FeedbackSection(orderId: _order.id, api: widget.api, orderNumber: _order.orderNumber, serviceTitle: _order.serviceTitle, priceLabel: priceText(s, _order)),
           ],
           if (_message != null) ...[
             const SizedBox(height: ZSpace.md),

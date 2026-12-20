@@ -7,7 +7,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'feedback_section.dart' show disputeReasonLabel;
+import 'dispute_labels.dart' show disputeReasonLabel;
 import 'service_photos.dart';
 import 'strings.dart';
 

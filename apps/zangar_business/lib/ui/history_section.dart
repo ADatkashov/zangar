@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_history_screen.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel;
+import 'order_presentation.dart' show actorLabel, eventActionLabel;
 import 'strings.dart';
 
 /// The partner-visible history of one order (`GET /partner/booking-requests/{id}/events`):

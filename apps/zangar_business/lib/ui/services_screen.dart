@@ -7,17 +7,10 @@ import 'service_categories_screen.dart';
 import 'service_details_screen.dart';
 import 'service_photos.dart';
 import 'service_wizard.dart';
+import 'price_format.dart';
 import 'strings.dart';
 
-String formatPrice(int v) {
-  final digits = v.toString();
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(' ');
-    out.write(digits[i]);
-  }
-  return '$out ₸';
-}
+export 'price_format.dart';
 
 /// Shows the publication confirmation for a service the server just created.
 Future<void> showServicePublished(
