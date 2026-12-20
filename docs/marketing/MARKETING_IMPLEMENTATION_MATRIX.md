@@ -15,7 +15,7 @@ without evidence. Status as of 2026-12-19, stage 1 (P0 + backend core of P1).
 | 4.6 | Segments | Not started | |
 | 4.7 | Marketing push | Not started | reuse push outbox (ADR 012); needs consent store, quiet hours, frequency caps |
 | 4.8 | Budgets | Partial | promo budget + reservation + ledger; campaign budget fields stored, no spend tracking / auto-stop |
-| 4.9 | Attribution | Not started | event ingest exists (`mkt_event`), no Install Referrer/UTM capture |
+| 4.9 | Attribution | Backend done (V61): append-only first-party touches (`POST /api/v1/me/marketing/attribution`), Control first/last-touch summary over succeeded payments, small groups merged; best-effort, no CAC/ROAS without ad-spend data. App-side capture (Install Referrer, deep-link params) not started | `MarketingAttributionTest` |
 | 4.10 | A/B testing | Not started | |
 | 5 | Business promotions | Not started | partner-scoped promo queries exist in service layer (`partnerId` filters); no partner endpoints/UI/moderation |
 | 6 | ZANGAR Ads | Not started | flag `marketing.ads_paid` off, charging disabled |
