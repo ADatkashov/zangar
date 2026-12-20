@@ -58,3 +58,7 @@ GRANT SELECT, INSERT ON mkt_ai_run, mkt_ai_usage TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_ai_usage_id_seq TO :runtime_role;
 -- AI approvals: rows are inserted and moved along the guarded status graph; never deleted.
 GRANT SELECT, INSERT, UPDATE ON mkt_ai_approval TO :runtime_role;
+-- Referral program: configuration and referral status are updated; codes are insert-only; rewards are append-only.
+GRANT SELECT, UPDATE ON mkt_referral_program TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON mkt_referral TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_referral_code, mkt_referral_reward TO :runtime_role;
