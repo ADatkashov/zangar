@@ -9,7 +9,8 @@ without evidence. Status as of 2026-12-19, stage 1 (P0 + backend core of P1).
 | 4.1 | Control dashboard API | Partial | `GET /control/marketing/overview` (real data only, unavailable metrics explained); **no Control UI yet**; filters by city/service/partner/channel not built |
 | 4.2 | Campaign lifecycle | Backend done | DRAFT/SCHEDULED/ACTIVE/PAUSED/COMPLETED/ARCHIVED + CANCELLED/FAILED, approval, duplicate, history. **No scheduler** that auto-launches/completes by date; no Control UI; creatives/targeting stored as JSON, not yet delivered anywhere |
 | 4.3 | Promo codes | Backend done (apply/limits/budget/funding) | fixed/percent, first/repeat, service/partner/personal, min/max, period, total/per-user limits, budget, history, deactivate. Gap: **not yet connected to payment amount** (hook pending #635-#637), partial-refund reversal, stackability rules not enforced (flag stored), mass-code generation |
-| 4.4 | Referral program | Not started | flag `marketing.referrals` off |
+| 4.4 | Referral program | Backend done (V48, #655); reward is triggered after the referee's first successful payment via an after-commit hook (`MarketingPaymentHooks`, `MarketingPaymentHookTest`); Flutter UI not started | flag `marketing.referrals` off |
+| 4.5 | Promo discount applied to the payment amount | Blocked: needs an owner decision on settlement of platform-funded discounts (commission basis, partner top-up leg, refund reversal). Not wired; `redeemOrder`/`reverseOrder` are not called from payments | see PR notes |
 | 4.5 | Banner CMS | Existing, partial | `home_banner` + Control screen exist (texts RU/KK/EN, city, order, deep action); missing: placements (super-app/beauty/category), schedule, targeting, variants, theme art, impression/click tracking |
 | 4.6 | Segments | Not started | |
 | 4.7 | Marketing push | Not started | reuse push outbox (ADR 012); needs consent store, quiet hours, frequency caps |

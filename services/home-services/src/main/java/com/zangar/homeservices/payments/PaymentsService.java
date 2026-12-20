@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -85,11 +86,13 @@ public class PaymentsService {
     private final int commissionBps;
     private final String webhookSecret;
     private final tools.jackson.databind.ObjectMapper json;
+    private final ApplicationEventPublisher events;
 
     PaymentsService(JdbcClient jdbc, PaymentProvider provider,
                     @Value("${zangar.payments.commission-bps:0}") int commissionBps,
                     @Value("${zangar.payments.webhook-secret:}") String webhookSecret,
-                    tools.jackson.databind.ObjectMapper json) {
+                    tools.jackson.databind.ObjectMapper json,
+                    ApplicationEventPublisher events) {
         if (commissionBps < 0 || commissionBps > 10_000) {
             throw new IllegalStateException("zangar.payments.commission-bps must be between 0 and 10000");
         }
@@ -98,6 +101,7 @@ public class PaymentsService {
         this.commissionBps = commissionBps;
         this.webhookSecret = webhookSecret == null ? "" : webhookSecret;
         this.json = json;
+        this.events = events;
     }
 
     /** Platform commission for an intent: bps of the order amount, half-up to whole tenge. */
@@ -178,6 +182,8 @@ public class PaymentsService {
         if (in.commission() > 0) {
             settlementLeg(in.id(), null, "platform_commission", in.commission());
         }
+        // Observers (e.g. marketing referral) react after this transaction commits; they can never fail the payment.
+        events.publishEvent(new OrderPaid(in.orderId()));
     }
 
     private Optional<IntentView> viewWhere(String where, String param, Object value) {
