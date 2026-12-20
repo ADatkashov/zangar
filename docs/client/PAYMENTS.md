@@ -27,7 +27,7 @@ Order flow today: `completed` (master) → client confirms completion → review
 1. Master completes work and uploads evidence photos (unchanged).
 2. Client opens "Результат работ", ticks "Работы выполнены качественно и без замечаний", confirms.
 3. Server marks completion confirmed and enables payment for the final amount (snapshot or approved estimate).
-4. Client taps "Оплатить" → payment screen (amount breakdown, service commission row, method list:
+4. Client taps "Оплатить" → payment screen (amount breakdown, method list:
    Kaspi / Halyk / bank card / Apple Pay / Google Pay as provider-labelled mock methods in DEV).
 5. Confirm → intent `SUCCEEDED` (mock happy path) → order shows "Оплачено", receipt row appears in order
    history and payment history; review remains available (already today).
@@ -38,19 +38,9 @@ Order flow today: `completed` (master) → client confirms completion → review
    seam; the client sees refund status in payment history and order history. Mock refunds adjust ledger
    status only.
 
-Commission: references show "Комиссия сервиса 0 ₸" — the row exists from day one. The rate is server
-config `zangar.payments.commission-bps` (`ZANGAR_PAYMENTS_COMMISSION_BPS`, default 0, valid 0..10000):
-commission = order amount × bps / 10000, rounded half-up to whole tenge, **snapshotted on the intent
-at creation** (later config changes never rewrite existing intents). The client pays
-`amount + commission`; the commission is ZANGAR platform revenue on top of the order amount —
-it is not the PSP acquiring fee (a real PSP's fee, e.g. 2,5–3,9% in published KZ tariffs, is a
-separate cost recorded by the future PSP adapter; see `docs/payments/PSP_SELECTION_KZ.md`).
-Under the current contract a refund returns part of the order amount only; the commission is not
-refunded (owner decision pending if that should change).
-
-Settlement (simulated ledger, Flyway V25): when an intent succeeds, append-only legs are recorded —
-`partner_payable` (+order amount, to the order's partner), `platform_commission` (+commission,
-when > 0) — and a refund adds `partner_clawback`. Net partner payable = payable − clawbacks.
+ADR 013 requires client total = agreed amount. Freeze partner bps at intent creation (default zero).
+Commission rounds half-up on the retained amount. Credit partner_payable net of platform_commission.
+Reverse both shares proportionally on refunds. Acquiring costs are separate.
 Control reads it via `GET /control/payments/{id}/settlement`. The ledger moves no money; a real
 PSP/bank payout executes outside it later.
 

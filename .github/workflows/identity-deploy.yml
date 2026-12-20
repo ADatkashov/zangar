@@ -52,7 +52,7 @@ jobs:
           [ "$plan" = free ] || { echo "::error::service plan is '$plan', expected free (free infrastructure policy)"; exit 1; }
           echo "RENDER_SERVICE_ID=$id" >> "$GITHUB_ENV"; echo "PUBLIC_URL=${url%/}" >> "$GITHUB_ENV"
           echo "service $id plan=$plan url=${url%/}"
-      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
           GH_TOKEN: ${{ github.token }}

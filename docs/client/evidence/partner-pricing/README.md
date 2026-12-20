@@ -1,0 +1,3 @@
+09 header/back, rounded service card (photo, category, date/address), price card with divider, bold accent total, methods/radios, security shield, gradient CTA. Blocker: commission row contradicts owner policy. Major: history adds partner fee. Minor: existing fallback photo, provider icon differences, extra add-card/history links. Preserve real provider list and fallback.
+
+Both P8 harness rounds show matching service, total and CTA amounts without the extra row. History renders the backend amount. Existing provider and photo differences remain. Light test fixture only. No device or production claim.

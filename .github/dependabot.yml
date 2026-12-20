@@ -52,15 +52,27 @@ updates:
   - package-ecosystem: docker
     directory: /services/home-services
     schedule: {interval: weekly}
+    ignore:
+      # A Java major (LTS) change is a platform decision (toolchain, CI JDK, runtime image together), never a routine bump.
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
     open-pull-requests-limit: 2
     labels: [dependencies]
   - package-ecosystem: docker
     directory: /services/beauty
     schedule: {interval: weekly}
+    ignore:
+      # A Java major (LTS) change is a platform decision (toolchain, CI JDK, runtime image together), never a routine bump.
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
     open-pull-requests-limit: 2
     labels: [dependencies]
   - package-ecosystem: docker
     directory: /platform/identity/keycloak
     schedule: {interval: weekly}
+    ignore:
+      # A Java major (LTS) change is a platform decision (toolchain, CI JDK, runtime image together), never a routine bump.
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
     open-pull-requests-limit: 2
     labels: [dependencies]

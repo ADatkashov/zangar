@@ -3,7 +3,7 @@
 ## Deployment order
 
 Deploy Client independently. Drain old payment writers, reconcile pending attempts and take a
-database backup. Apply V43 through V45 in the Home Services database with Flyway, then run grants
+database backup. Apply V43, V44 and V50 in the Home Services database with Flyway, then run grants
 and check-grants. Deploy the matching backend before enabling the Business and Control screens.
 Keep the provider disabled in production. Do not enable paid rates without commercial approval.
 Once model 2 entries exist, roll forward with a compatible writer. Never revert to gross posting code.
@@ -67,7 +67,7 @@ produced identical post-change images. No changes to screen status.
 
 ## Confirmations and current terms
 
-V45 records provider evidence separately from accruals. Signed settlement.transferred
+V50 records provider evidence separately from accruals. Signed settlement.transferred
 and settlement.acquiring callbacks require the payment reference, partnerId, a stable
 operationRef and an integer KZT amount. A transfer identifies one allocation to one intent.
 A repeated allocation cannot increment cash twice. After a refund, report any excess transfer

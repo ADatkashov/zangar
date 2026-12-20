@@ -2809,6 +2809,299 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
         '404': {description: "support_request_not_found | photo_not_found"}
+  /api/v1/control/marketing/overview:
+    get:
+      operationId: controlMarketingOverview
+      summary: Marketing dashboard from real stored data; unavailable metrics are listed with the reason (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingOverview'}}}}
+  /api/v1/control/marketing/flags:
+    get:
+      operationId: controlMarketingFlags
+      summary: Marketing feature flags (role control AND audience zangar-control-api; feature flag marketing.*)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingFlag'}}}}}
+  /api/v1/control/marketing/flags/{key}:
+    put:
+      operationId: controlMarketingSetFlag
+      summary: Enable or disable a marketing flag; audited (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingFlagInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingFlag'}}}}
+        '404': {description: flag_not_found}
+  /api/v1/control/marketing/ai/settings:
+    get:
+      operationId: controlMarketingAiSettings
+      summary: AI autonomy and limits (role control AND audience zangar-control-api; feature flag marketing.ai for the assistant)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiSettings'}}}}
+    put:
+      operationId: controlMarketingAiUpdateSettings
+      summary: Change AI autonomy level, emergency stop and limits; audited (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiSettingsInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiSettings'}}}}
+        '422': {description: invalid limits or external operations below level 3}
+  /api/v1/control/marketing/ai/usage:
+    get:
+      operationId: controlMarketingAiUsage
+      summary: AI usage and cost this month in micro-USD (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiUsage'}}}}
+  /api/v1/control/marketing/ai/plan:
+    post:
+      operationId: controlMarketingAiPlan
+      summary: Ask the assistant for an editable campaign DRAFT; never launches or spends (role control AND audience zangar-control-api; flag marketing.ai)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiPlanInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiPlan'}}}}
+        '404': {description: feature_disabled}
+        '409': {description: ai_not_permitted (autonomy level or emergency stop)}
+        '429': {description: ai_budget_exhausted}
+        '503': {description: ai_unavailable}
+  /api/v1/control/marketing/ai/approvals:
+    get:
+      operationId: controlMarketingAiApprovals
+      summary: Approval Center list (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingAiApproval'}}}}}
+    post:
+      operationId: controlMarketingAiRequestApproval
+      summary: Request approval to launch a campaign; kind and spend are derived by the server from the campaign (role control AND audience zangar-control-api; flag marketing.ai; paid channels need marketing.ads_paid)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApprovalInput'}}}}
+      responses:
+        '201': {description: Created or existing request for the same idempotency key, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '409': {description: refused by the AI policy (emergency_stop, level_below_approval, external_ops_disabled, daily_limit, total_limit)}
+        '422': {description: budget_required}
+  /api/v1/control/marketing/ai/approvals/{id}:
+    get:
+      operationId: controlMarketingAiApproval
+      summary: One approval (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '404': {description: approval_not_found}
+  /api/v1/control/marketing/ai/approvals/{id}/decision:
+    post:
+      operationId: controlMarketingAiDecideApproval
+      summary: Approve, reject or cancel; the policy is re-checked on approve (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApprovalDecision'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '403': {description: four_eyes}
+        '409': {description: invalid_state or policy refusal}
+  /api/v1/control/marketing/ai/approvals/{id}/execute:
+    post:
+      operationId: controlMarketingAiExecuteApproval
+      summary: Execute an approved request exactly once; the policy is re-checked (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: EXECUTED or FAILED with failureCode, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '409': {description: invalid_state or policy refusal}
+  /api/v1/me/marketing/referral:
+    get:
+      operationId: marketingMyReferral
+      summary: My referral code (created on first call), counters and program terms (role consumer; flag marketing.referrals)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingMyReferral'}}}}
+        '404': {description: feature_disabled}
+  /api/v1/me/marketing/referral/attach:
+    post:
+      operationId: marketingAttachReferral
+      summary: Use someone's referral code before the first completed order; no reward until the first qualifying order (role consumer; flag marketing.referrals)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralAttach'}}}}
+      responses:
+        '204': {description: Attached}
+        '422': {description: referral_not_found, referral_self, referral_not_new or referral_already_attached}
+        '429': {description: promo_rate_limited}
+  /api/v1/control/marketing/referral/program:
+    get:
+      operationId: controlMarketingReferralProgram
+      summary: Referral program terms (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralProgram'}}}}
+    put:
+      operationId: controlMarketingUpdateReferralProgram
+      summary: Change referral rewards, minimum order and caps; audited (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralProgramInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralProgram'}}}}
+        '422': {description: invalid_referral_program}
+  /api/v1/control/marketing/referrals:
+    get:
+      operationId: controlMarketingReferrals
+      summary: Referrals with hashed subjects only (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingReferral'}}}}}
+  /api/v1/control/marketing/referrals/qualify:
+    post:
+      operationId: controlMarketingQualifyReferral
+      summary: Idempotently grant referral rewards for a completed order (reconciliation until the completion hook is wired) (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralQualify'}}}}
+      responses:
+        '200': {description: result is rewarded or the reason nothing was granted, content: {application/json: {schema: {type: object, properties: {result: {type: string}}}}}}
+  /api/v1/control/marketing/referrals/{id}/revoke:
+    post:
+      operationId: controlMarketingRevokeReferral
+      summary: Revoke a referral as fraud and deactivate unused reward codes; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralRevoke'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferral'}}}}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/events/catalog:
+    get:
+      operationId: controlMarketingEventCatalog
+      summary: Versioned marketing event catalog (role control AND audience zangar-control-api; feature flag marketing.*)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingEventDefinition'}}}}}
+  /api/v1/control/marketing/campaigns:
+    get:
+      operationId: controlMarketingListCampaigns
+      summary: List campaigns (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{name: status, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingCampaign'}}}}}
+    post:
+      operationId: controlMarketingCreateCampaign
+      summary: Create a draft campaign (role control AND audience zangar-control-api; feature flag marketing.*)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaignInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '422': {description: invalid_period | invalid_budget | invalid_funding}
+  /api/v1/control/marketing/campaigns/{id}:
+    get:
+      operationId: controlMarketingGetCampaign
+      summary: Campaign (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '404': {description: campaign_not_found}
+    put:
+      operationId: controlMarketingUpdateCampaign
+      summary: Edit a draft campaign; resets approval (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaignInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '409': {description: campaign_not_editable}
+  /api/v1/control/marketing/campaigns/{id}/history:
+    get:
+      operationId: controlMarketingCampaignHistory
+      summary: Append-only state history (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingCampaignHistoryEntry'}}}}}
+  /api/v1/control/marketing/campaigns/{id}/submit:
+    post:
+      operationId: controlMarketingSubmitCampaign
+      summary: Submit a draft for approval (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/campaigns/{id}/approve:
+    post:
+      operationId: controlMarketingApproveCampaign
+      summary: Approve a pending campaign (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingActionInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/campaigns/{id}/reject:
+    post:
+      operationId: controlMarketingRejectCampaign
+      summary: Reject a pending campaign (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingActionInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/campaigns/{id}/duplicate:
+    post:
+      operationId: controlMarketingDuplicateCampaign
+      summary: Duplicate as a new draft (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+  /api/v1/control/marketing/campaigns/{id}/actions/{action}:
+    post:
+      operationId: controlMarketingCampaignAction
+      summary: Lifecycle action schedule|launch|pause|resume|complete|cancel|fail|archive (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: action, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingActionInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaign'}}}}
+        '404': {description: campaign_not_found | unknown_action}
+        '409': {description: invalid_state | campaign_ended}
+  /api/v1/control/marketing/promos:
+    get:
+      operationId: controlMarketingListPromos
+      summary: List promo codes (role control AND audience zangar-control-api; feature flag marketing.*)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingPromo'}}}}}
+    post:
+      operationId: controlMarketingCreatePromo
+      summary: Create a promo code (role control AND audience zangar-control-api; feature flag marketing.*)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromoInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromo'}}}}
+        '409': {description: promo_code_exists}
+        '422': {description: invalid_promo | invalid_period | invalid_funding}
+  /api/v1/control/marketing/promos/{id}/deactivate:
+    post:
+      operationId: controlMarketingDeactivatePromo
+      summary: Deactivate a promo code; existing reservations are kept (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromo'}}}}
+        '404': {description: promo_not_found}
+  /api/v1/control/marketing/promos/{id}/redemptions:
+    get:
+      operationId: controlMarketingPromoRedemptions
+      summary: Promo usage history (no consumer identity) (role control AND audience zangar-control-api; feature flag marketing.*)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}}}}
+  /api/v1/me/marketing/promo/quote:
+    post:
+      operationId: marketingQuotePromo
+      summary: Preview a promo code for a service; discount is computed on the server
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingQuoteInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingQuote'}}}}
+        '422': {description: promo_* (not_found, inactive, expired, min_order, limit_reached, user_limit_reached, budget_exhausted, ...)}
+        '429': {description: promo_rate_limited}
+  /api/v1/me/marketing/orders/{orderId}/promo:
+    post:
+      operationId: marketingApplyPromo
+      summary: Apply a promo code to the caller's own order (idempotent per order)
+      parameters: [{name: orderId, in: path, required: true, schema: {type: string, format: uuid}}, {name: Idempotency-Key, in: header, schema: {type: string, maxLength: 128}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingApplyInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingQuote'}}}}
+        '409': {description: promo_already_applied}
+        '422': {description: promo_*}
+    delete:
+      operationId: marketingReleasePromo
+      summary: Remove the promo from the caller's own order
+      parameters: [{name: orderId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Released}
+  /api/v1/me/marketing/events:
+    post:
+      operationId: marketingReportEvent
+      summary: Report a client-owned marketing event (catalog allow-list; deduplicated by dedupeKey)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingEventInput'}}}}
+      responses:
+        '202': {description: Accepted}
+        '422': {description: event_not_allowed | unknown_event}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -3170,6 +3463,7 @@ components:
                 properties:
                   type: {type: string, enum: [catalog, category, service]}
                   target: {type: [string, "null"], format: uuid}
+              campaignId: {type: [string, "null"], format: uuid, description: Marketing campaign to attribute banner_impression and banner_clicked events to}
         categories:
           type: array
           items:
@@ -3451,6 +3745,9 @@ components:
         active: {type: boolean}
         cities: {type: [string, 'null'], description: Comma-separated city slugs; null means all cities}
         createdAt: {type: [string, 'null'], format: date-time}
+        startsAt: {type: [string, 'null'], format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        campaignId: {type: [string, 'null'], format: uuid, description: Linked in-app banner campaign; the banner is shown only while it is ACTIVE}
     BannerInput:
       type: object
       required: [titleRu, titleKk, titleEn, ctaRu, ctaKk, ctaEn, actionType]
@@ -3469,6 +3766,9 @@ components:
         sortOrder: {type: [integer, 'null']}
         active: {type: [boolean, 'null']}
         cities: {type: [array, 'null'], items: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}}
+        startsAt: {type: [string, 'null'], format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        campaignId: {type: [string, 'null'], format: uuid}
     SystemStatus:
       type: object
       required: [service, status, database, checkedAt, paymentsProvider, commissionBps]
@@ -4524,3 +4824,291 @@ components:
       properties:
         contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
         sizeBytes: {type: integer, minimum: 1, maximum: 10485760}
+    MarketingFlag:
+      type: object
+      properties: {key: {type: string}, enabled: {type: boolean}, updatedAt: {type: string}}
+    MarketingFlagInput:
+      type: object
+      required: [enabled]
+      properties: {enabled: {type: boolean}}
+    MarketingAiSettings:
+      type: object
+      properties:
+        autonomyLevel: {type: integer, minimum: 0, maximum: 4}
+        emergencyStop: {type: boolean}
+        externalOpsEnabled: {type: boolean}
+        autopilotEnabled: {type: boolean}
+        monthlyLimitMicroUsd: {type: integer, format: int64}
+        maxDailySpendTenge: {type: integer, format: int64}
+        maxTotalSpendTenge: {type: integer, format: int64}
+        updatedBy: {type: string}
+        updatedAt: {type: string, format: date-time}
+    MarketingAiSettingsInput:
+      type: object
+      required: [autonomyLevel, emergencyStop, externalOpsEnabled, autopilotEnabled, monthlyLimitMicroUsd, maxDailySpendTenge, maxTotalSpendTenge]
+      properties:
+        autonomyLevel: {type: integer, minimum: 0, maximum: 4}
+        emergencyStop: {type: boolean}
+        externalOpsEnabled: {type: boolean}
+        autopilotEnabled: {type: boolean}
+        monthlyLimitMicroUsd: {type: integer, format: int64, minimum: 0}
+        maxDailySpendTenge: {type: integer, format: int64, minimum: 0}
+        maxTotalSpendTenge: {type: integer, format: int64, minimum: 0}
+    MarketingAiUsage:
+      type: object
+      properties:
+        monthMicroUsd: {type: integer, format: int64}
+        monthLimitMicroUsd: {type: integer, format: int64}
+        requestsThisMonth: {type: integer, format: int64}
+        mockRequestsThisMonth: {type: integer, format: int64}
+    MarketingAiPlanInput:
+      type: object
+      required: [brief]
+      properties: {brief: {type: string, maxLength: 2000}}
+    MarketingAiPlan:
+      type: object
+      properties:
+        runId: {type: string, format: uuid}
+        mock: {type: boolean, description: true when the answer came from the offline mock provider, not a real model}
+        injectionSuspected: {type: boolean}
+        rationale: {type: string}
+        assumptions: {type: array, items: {type: string}}
+        risks: {type: array, items: {type: string}}
+        campaign: {$ref: '#/components/schemas/MarketingCampaign'}
+    MarketingAiApproval:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        actionType: {type: string, enum: [launch_campaign]}
+        kind: {type: string, enum: [INTERNAL_CHANGE, EXTERNAL_SPEND]}
+        status: {type: string, enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, EXECUTING, EXECUTED, FAILED, CANCELLED, EXPIRED]}
+        campaignId: {type: string, format: uuid}
+        spendTenge: {type: integer, format: int64}
+        rationale: {type: string, nullable: true}
+        requestedBy: {type: string}
+        decidedBy: {type: string, nullable: true}
+        decisionNote: {type: string, nullable: true}
+        failureCode: {type: string, nullable: true}
+        expiresAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+    MarketingAiApprovalInput:
+      type: object
+      required: [campaignId]
+      properties:
+        campaignId: {type: string, format: uuid}
+        rationale: {type: string, maxLength: 1000}
+        idempotencyKey: {type: string, minLength: 8, maxLength: 100}
+    MarketingAiApprovalDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject, cancel]}
+        note: {type: string, maxLength: 300}
+    MarketingMyReferral:
+      type: object
+      properties:
+        code: {type: string}
+        attached: {type: integer, format: int64}
+        rewarded: {type: integer, format: int64}
+        attachedToReferrer: {type: boolean}
+        terms: {$ref: '#/components/schemas/MarketingReferralProgram'}
+    MarketingReferralAttach:
+      type: object
+      required: [code]
+      properties: {code: {type: string, maxLength: 16}}
+    MarketingReferralProgram:
+      type: object
+      properties:
+        referrerRewardTenge: {type: integer, format: int64}
+        refereeRewardTenge: {type: integer, format: int64}
+        minOrderTenge: {type: integer, format: int64}
+        maxRewardedPerReferrer: {type: integer}
+        rewardValidDays: {type: integer}
+        updatedBy: {type: string}
+        updatedAt: {type: string, format: date-time}
+    MarketingReferralProgramInput:
+      type: object
+      required: [referrerRewardTenge, refereeRewardTenge, minOrderTenge, maxRewardedPerReferrer, rewardValidDays]
+      properties:
+        referrerRewardTenge: {type: integer, format: int64, minimum: 0}
+        refereeRewardTenge: {type: integer, format: int64, minimum: 0}
+        minOrderTenge: {type: integer, format: int64, minimum: 0}
+        maxRewardedPerReferrer: {type: integer, minimum: 1, maximum: 1000}
+        rewardValidDays: {type: integer, minimum: 1, maximum: 365}
+    MarketingReferral:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [ATTACHED, REWARDED, REVOKED]}
+        referrerHash: {type: string}
+        refereeHash: {type: string}
+        qualifyingOrderId: {type: string, format: uuid, nullable: true}
+        revokeReason: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        qualifiedAt: {type: string, format: date-time, nullable: true}
+    MarketingReferralQualify:
+      type: object
+      required: [orderId]
+      properties: {orderId: {type: string, format: uuid}}
+    MarketingReferralRevoke:
+      type: object
+      required: [reason]
+      properties: {reason: {type: string, maxLength: 300}}
+    MarketingActionInput:
+      type: object
+      properties: {note: {type: [string, 'null'], maxLength: 300}}
+    MarketingEventDefinition:
+      type: object
+      properties: {name: {type: string}, version: {type: integer}, source: {type: string, enum: [client, backend]}, properties: {type: array, items: {type: string}}}
+    MarketingEventInput:
+      type: object
+      required: [name, dedupeKey]
+      properties:
+        name: {type: string, maxLength: 60}
+        dedupeKey: {type: string, maxLength: 120}
+        service: {type: [string, 'null'], maxLength: 40}
+        city: {type: [string, 'null'], maxLength: 40}
+        campaignId: {type: [string, 'null'], format: uuid}
+        props: {type: [object, 'null'], additionalProperties: true}
+    MarketingCampaignInput:
+      type: object
+      required: [name, objective, channel]
+      properties:
+        name: {type: string, maxLength: 120}
+        objective: {type: string, enum: [acquisition, activation, retention, winback, awareness, slot_fill]}
+        channel: {type: string, enum: [in_app_banner, push, sms, email, referral, google_ads, meta_ads, tiktok_ads, influencer, offline_qr, organic]}
+        services: {type: array, items: {type: string}}
+        cities: {type: array, items: {type: string}}
+        audience: {type: object, additionalProperties: true}
+        creative: {type: object, additionalProperties: true}
+        landingDeepLink: {type: [string, 'null'], maxLength: 300}
+        startsAt: {type: [string, 'null'], format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        budgetTotalTenge: {type: [integer, 'null'], format: int64, minimum: 0}
+        budgetDailyTenge: {type: [integer, 'null'], format: int64, minimum: 0}
+        fundingSource: {type: [string, 'null'], enum: [platform, partner, null]}
+        partnerId: {type: [string, 'null'], format: uuid}
+    MarketingCampaign:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        objective: {type: string}
+        channel: {type: string}
+        status: {type: string, enum: [DRAFT, SCHEDULED, ACTIVE, PAUSED, COMPLETED, ARCHIVED, CANCELLED, FAILED]}
+        approvalStatus: {type: string, enum: [not_submitted, pending, approved, rejected]}
+        services: {type: array, items: {type: string}}
+        cities: {type: array, items: {type: string}}
+        audience: {type: object, additionalProperties: true}
+        creative: {type: object, additionalProperties: true}
+        landingDeepLink: {type: [string, 'null']}
+        startsAt: {type: [string, 'null']}
+        endsAt: {type: [string, 'null']}
+        budgetTotalTenge: {type: integer, format: int64}
+        budgetDailyTenge: {type: integer, format: int64}
+        fundingSource: {type: string}
+        partnerId: {type: [string, 'null'], format: uuid}
+        failureReason: {type: [string, 'null']}
+        createdBy: {type: string}
+        createdAt: {type: string}
+        updatedAt: {type: string}
+    MarketingCampaignHistoryEntry:
+      type: object
+      properties: {action: {type: string}, fromStatus: {type: [string, 'null']}, toStatus: {type: [string, 'null']}, note: {type: [string, 'null']}, actor: {type: string}, at: {type: string}}
+    MarketingPromoInput:
+      type: object
+      required: [code, kind, value, startsAt, endsAt]
+      properties:
+        code: {type: string, minLength: 3, maxLength: 32}
+        kind: {type: string, enum: [fixed, percent]}
+        value: {type: integer, format: int64, minimum: 1, description: "tenge for fixed, whole percent for percent"}
+        audienceRule: {type: string, enum: [any, first_order, repeat_order]}
+        serviceCode: {type: [string, 'null']}
+        partnerId: {type: [string, 'null'], format: uuid}
+        personalSubject: {type: [string, 'null']}
+        minOrderTenge: {type: [integer, 'null'], format: int64}
+        maxDiscountTenge: {type: [integer, 'null'], format: int64}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        totalLimit: {type: [integer, 'null']}
+        perUserLimit: {type: [integer, 'null']}
+        budgetTenge: {type: [integer, 'null'], format: int64}
+        funding: {type: [string, 'null'], enum: [platform, partner, shared, null]}
+        platformShareBps: {type: [integer, 'null'], minimum: 1, maximum: 9999}
+        stackable: {type: [boolean, 'null']}
+        campaignId: {type: [string, 'null'], format: uuid}
+    MarketingPromo:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        kind: {type: string}
+        value: {type: integer, format: int64}
+        audienceRule: {type: string}
+        serviceCode: {type: [string, 'null']}
+        partnerId: {type: [string, 'null'], format: uuid}
+        personal: {type: boolean}
+        minOrderTenge: {type: integer, format: int64}
+        maxDiscountTenge: {type: [integer, 'null'], format: int64}
+        startsAt: {type: string}
+        endsAt: {type: string}
+        totalLimit: {type: [integer, 'null']}
+        perUserLimit: {type: integer}
+        budgetTenge: {type: [integer, 'null'], format: int64}
+        reservedTenge: {type: integer, format: int64}
+        spentTenge: {type: integer, format: int64}
+        funding: {type: string}
+        platformShareBps: {type: integer}
+        stackable: {type: boolean}
+        active: {type: boolean}
+        redemptions: {type: integer, format: int64}
+        campaignId: {type: [string, 'null'], format: uuid}
+        createdAt: {type: string}
+    MarketingRedemption:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        promoId: {type: string, format: uuid}
+        code: {type: string}
+        orderId: {type: string, format: uuid}
+        status: {type: string, enum: [reserved, redeemed, released, reversed]}
+        orderAmountTenge: {type: integer, format: int64}
+        discountTenge: {type: integer, format: int64}
+        platformFundedTenge: {type: integer, format: int64}
+        partnerFundedTenge: {type: integer, format: int64}
+        createdAt: {type: string}
+    MarketingQuoteInput:
+      type: object
+      required: [code, serviceId]
+      properties: {code: {type: string, maxLength: 40}, serviceId: {type: string, format: uuid}}
+    MarketingApplyInput:
+      type: object
+      required: [code]
+      properties: {code: {type: string, maxLength: 40}}
+    MarketingQuote:
+      type: object
+      description: Integer tenge. payableTenge = orderAmountTenge - discountTenge; platform + partner funded = discount.
+      properties:
+        code: {type: string}
+        kind: {type: string}
+        orderAmountTenge: {type: integer, format: int64}
+        discountTenge: {type: integer, format: int64}
+        platformFundedTenge: {type: integer, format: int64}
+        partnerFundedTenge: {type: integer, format: int64}
+        payableTenge: {type: integer, format: int64}
+        funding: {type: string}
+        indicative: {type: boolean, description: "true when computed on a 'from' price that is not final yet"}
+    MarketingOverview:
+      type: object
+      properties:
+        from: {type: string}
+        to: {type: string}
+        campaignsByStatus: {type: object, additionalProperties: {type: integer, format: int64}}
+        promoRedemptions: {type: integer, format: int64}
+        promoDiscountTenge: {type: integer, format: int64}
+        platformFundedTenge: {type: integer, format: int64}
+        partnerFundedTenge: {type: integer, format: int64}
+        events: {type: object, additionalProperties: {type: integer, format: int64}}
+        bannerCtrBps: {type: [integer, 'null'], format: int64, description: "clicks per 10000 impressions; null without impressions"}
+        hasData: {type: boolean}
+        unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}

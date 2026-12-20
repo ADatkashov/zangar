@@ -60,7 +60,7 @@ jobs:
           export ZANGAR_SHOTS="$RUNNER_TEMP/control-widget-audit"
           flutter test --no-pub --reporter expanded test/design_shots_test.dart --name 'capture audit-'
           test "$(find "$ZANGAR_SHOTS" -name 'ctrl-audit-*-light.png' | wc -l)" -ge 12
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: control-widget-audit
           path: ${{ runner.temp }}/control-widget-audit/*.png
@@ -85,7 +85,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -95,7 +95,7 @@ jobs:
       - run: flutter test --platform chrome test/web_session_test.dart test/finance_test.dart
       - run: flutter build web --release --no-web-resources-cdn --dart-define=ZANGAR_ENV=DEV
       - run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ../../services/home-services/gradlew --no-daemon -p bff test bootJar
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zangar-control-web
           path: apps/zangar_control/bff/build/libs/control-web-*.jar
@@ -122,13 +122,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
-        run: flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
       - name: Checksum and manifest evidence
         run: |
           cd build/app/outputs/flutter-apk
           sha256sum app-release.apk | tee app-release.apk.sha256
           ls -l app-release.apk
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zangar-control-dev-apk
           path: |
@@ -160,7 +160,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash scripts/emulator-smoke.sh apk/app-release.apk shots kz.zangar.zangar_control
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: zangar-control-emulator-screenshots

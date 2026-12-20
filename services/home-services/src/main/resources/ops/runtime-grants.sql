@@ -47,5 +47,19 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON thread_photo TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON notification_device, notification_outbox TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON notification_preference, notification_cursor TO :runtime_role;
 GRANT SELECT, INSERT ON notification_seen TO :runtime_role;
+-- Marketing & Growth (ADR 014): feature flags, campaigns, promo codes and redemptions are updated by the service; history, ledger and events are append-only.
+GRANT SELECT, INSERT, UPDATE ON mkt_feature_flag, mkt_campaign, mkt_promo_code, mkt_promo_redemption TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_campaign_event, mkt_ledger_entry, mkt_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_campaign_event_id_seq, mkt_ledger_entry_id_seq, mkt_event_id_seq TO :runtime_role;
 GRANT SELECT, INSERT ON commission_rule TO :runtime_role;
+-- AI Marketing (advisory only): settings are updated by Control; runs are written once; usage is append-only.
+GRANT SELECT, UPDATE ON mkt_ai_setting TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_ai_run, mkt_ai_usage TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_ai_usage_id_seq TO :runtime_role;
+-- AI approvals: rows are inserted and moved along the guarded status graph; never deleted.
+GRANT SELECT, INSERT, UPDATE ON mkt_ai_approval TO :runtime_role;
+-- Referral program: configuration and referral status are updated; codes are insert-only; rewards are append-only.
+GRANT SELECT, UPDATE ON mkt_referral_program TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON mkt_referral TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_referral_code, mkt_referral_reward TO :runtime_role;
 GRANT SELECT, INSERT ON payment_receipt TO :runtime_role;
