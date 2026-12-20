@@ -1,0 +1,431 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_pro/auth/pro_auth.dart';
+import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/ui/sign_in_screen.dart';
+import 'package:zangar_pro/ui/reviews_screen.dart';
+import 'package:zangar_pro/ui/disputes_screen.dart';
+import 'package:zangar_pro/ui/support_screen.dart';
+
+import 'shot.dart';
+import 'fake_jobs.dart' as ui show FakeApi;
+
+import 'capture_fixtures.dart';
+
+class _FakeBrowser implements AuthBrowser {
+  @override
+  Future<Uri?> authorize(Uri url, String scheme) async => null;
+}
+
+void registerWorkspaceCaptures() {
+  testWidgets('capture review and dispute details 62 65', skip: !shotsEnabled, (
+    t,
+  ) async {
+    final api = tripApi();
+    api.reviewsData.add(
+      ProReview(
+        id: 'rv1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        rating: 5,
+        comment: 'Отличная работа! Мастер приехал вовремя, быстро нашёл причину протечки и аккуратно заменил смеситель. Всё работает, никаких проблем.',
+        punctual: true,
+        quality: true,
+        tidy: true,
+        published: true,
+        createdAt: DateTime(2026, 12, 11, 16, 45),
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro62',
+      ReviewsScreen(api: api),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('review-rv1')));
+        await t.pumpAndSettle();
+      },
+    );
+    api.disputesData.add(
+      ProDispute(
+        id: 'dp1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        reason: 'quality',
+        description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 10, 14, 26),
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro65',
+      DisputesScreen(api: api),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('dispute-dp1')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('capture lists', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    api.meData = const ProMe(
+      name: 'Тестовый мастер',
+      partnerName: 'Тестовая компания',
+      available: true,
+      ratingAvg: 4.7,
+      publishedReviews: 3,
+      totalReviews: 3,
+      completedJobs: 214,
+    );
+    api.reviewsData.addAll([
+      ProReview(
+        id: 'rv61a',
+        bookingId: 'b61a',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        rating: 5,
+        comment: 'Отличная работа! Быстро и аккуратно заменил смеситель. Всё работает, спасибо!',
+        published: true,
+        createdAt: DateTime(2026, 12, 10, 12, 0),
+      ),
+      ProReview(
+        id: 'rv61b',
+        bookingId: 'b61b',
+        orderNumber: 'Z-100138',
+        serviceTitle: 'Установка розетки',
+        rating: 4,
+        comment: 'Качественно установил розетку, всё аккуратно. Приехал вовремя, вежливый мастер.',
+        published: true,
+        createdAt: DateTime(2026, 12, 8, 12, 0),
+      ),
+      ProReview(
+        id: 'rv61c',
+        bookingId: 'b61c',
+        orderNumber: 'Z-100132',
+        serviceTitle: 'Ремонт унитаза',
+        rating: 5,
+        comment: 'Починил унитаз, теперь всё отлично. Рекомендую!',
+        published: true,
+        createdAt: DateTime(2026, 12, 6, 12, 0),
+      ),
+    ]);
+    await captureScreen(
+      t,
+      'pro61',
+      ReviewsScreen(api: api),
+      logical: const Size(369, 800),
+    );
+    final disputesApi = tripApi();
+    disputesApi.disputesData.addAll([
+      ProDispute(
+        id: 'dp64a',
+        bookingId: 'b64a',
+        orderNumber: 'Z-100132',
+        serviceTitle: 'Ремонт смесителя',
+        reason: 'volume',
+        description: 'Клиент не согласен с объёмом работ',
+        status: 'open',
+        createdAt: DateTime(2025, 1, 22, 14, 20),
+      ),
+      ProDispute(
+        id: 'dp64b',
+        bookingId: 'b64b',
+        orderNumber: 'Z-100118',
+        serviceTitle: 'Замена смесителя',
+        reason: 'price',
+        description: 'Вопрос по стоимости материалов',
+        status: 'resolved',
+        createdAt: DateTime(2025, 1, 18, 10, 5),
+      ),
+      ProDispute(
+        id: 'dp64c',
+        bookingId: 'b64c',
+        orderNumber: 'Z-100104',
+        serviceTitle: 'Установка смесителя',
+        reason: 'quality',
+        description: 'Претензия к качеству работ',
+        status: 'rejected',
+        createdAt: DateTime(2025, 1, 12, 16, 40),
+      ),
+    ]);
+    await captureScreen(t, 'pro64', DisputesScreen(api: disputesApi));
+    await captureScreen(t, 'pro76', SupportScreen(api: tripApi()));
+  });
+
+  testWidgets('capture account states 5 8 9', skip: !shotsEnabled, (t) async {
+    final waiting = tripApi()
+      ..meError = const JobsApiException(403, 'not_a_specialist');
+    await captureScreen(t, 'pro05', shell(waiting));
+    final restricted = tripApi()
+      ..meError = const JobsApiException(403, 'account_restricted');
+    await captureScreen(t, 'pro08', shell(restricted));
+    final deactivated = tripApi()
+      ..meError = const JobsApiException(403, 'specialist_deactivated');
+    await captureScreen(t, 'pro09', shell(deactivated));
+  });
+
+  testWidgets('capture empty states 81-88', skip: !shotsEnabled, (t) async {
+    const logical = Size(369, 800);
+    Future<void> ordersSeg(String name, String seg) async {
+      final api = ui.FakeApi([]);
+      await captureScreen(
+        t,
+        name,
+        shell(api),
+        logical: logical,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await tab(t, 'tab-orders');
+          await t.tap(find.byKey(Key(seg)));
+          await t.pumpAndSettle();
+        },
+      );
+    }
+
+    await ordersSeg('pro81', 'seg-fresh');
+    await ordersSeg('pro82', 'seg-active');
+    await ordersSeg('pro83', 'seg-history');
+    await captureScreen(
+      t,
+      'pro85',
+      ReviewsScreen(api: ui.FakeApi([])),
+      logical: logical,
+    );
+    final offline = ui.FakeApi([])
+      ..listError = const JobsApiException(0, 'offline');
+    await captureScreen(
+      t,
+      'pro86',
+      shell(offline),
+      logical: logical,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-orders');
+      },
+    );
+    final broken = ui.FakeApi([])
+      ..listError = const JobsApiException(500, 'internal_error');
+    await captureScreen(
+      t,
+      'pro87',
+      shell(broken),
+      logical: logical,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await tab(t, 'tab-orders');
+      },
+    );
+    final gated = tripApi()..listGate = Completer<void>();
+    await captureScreen(
+      t,
+      'pro88',
+      shell(gated),
+      logical: logical,
+      settle: (t) async {
+        await t.pump(const Duration(milliseconds: 100));
+      },
+    );
+  });
+
+  testWidgets('capture profile sub-screens', skip: !shotsEnabled, (t) async {
+    Future<void> profileTap(
+      String name,
+      String key, {
+      bool narrow = false,
+      ui.FakeApi? api,
+      String? secondKey,
+    }) async {
+      await captureScreen(
+        t,
+        name,
+        shell(api ?? tripApi()),
+        logical: narrow ? const Size(369, 800) : const Size(512, 768),
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await tab(t, 'tab-profile');
+          for (var i = 0; i < 8; i++) {
+            if (find.byKey(Key(key)).evaluate().isNotEmpty) break;
+            await t.drag(find.byType(ListView).first, const Offset(0, -250));
+            await t.pumpAndSettle();
+          }
+          await t.ensureVisible(find.byKey(Key(key)));
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(Key(key)));
+          await t.pumpAndSettle();
+          if (secondKey != null) {
+            await t.tap(find.byKey(Key(secondKey)));
+            await t.pumpAndSettle();
+          }
+        },
+      );
+    }
+
+    await profileTap('pro67', 'profile-data');
+    await profileTap('pro68', 'profile-company');
+    final specApi = tripApi();
+    specApi.meData = const ProMe(
+      name: 'Тестовый мастер',
+      partnerName: 'Тестовая компания',
+      available: true,
+      publishedReviews: 0,
+      totalReviews: 0,
+      completedJobs: 0,
+      specialtyRu: 'Мастер по сантехнике',
+      specialtyKk: 'Сантехник шебері',
+      specialtyEn: 'Plumber',
+      verified: true,
+      experienceYears: 7,
+    );
+    await profileTap('pro69', 'profile-spec', api: specApi);
+    await profileTap('pro73', 'profile-security');
+    await profileTap('pro76help', 'profile-help');
+    await profileTap('pro80', 'sign-out', narrow: true);
+    await profileTap('pro71', 'profile-language', narrow: true);
+    await profileTap('pro72', 'profile-theme', narrow: true);
+    await profileTap(
+      'pro74',
+      'profile-security',
+      narrow: true,
+      secondKey: 'security-passkey',
+    );
+    await profileTap(
+      'pro75',
+      'profile-security',
+      narrow: true,
+      secondKey: 'security-devices',
+    );
+    // pro59 (company schedule, ref 59 at 800x1600) is captured separately with
+    // its native aspect in 'capture company schedule 59 60' below.
+  });
+
+  testWidgets('capture support flows 77 78 79', skip: !shotsEnabled, (t) async {
+    final empty = tripApi();
+    await captureScreen(
+      t,
+      'pro77',
+      SupportScreen(api: empty),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+      },
+    );
+    final seeded = tripApi();
+    seeded.supportData.add(
+      SupportReq(
+        id: 'sr1',
+        category: 'order',
+        message: 'Не открывается заказ, нужна помощь',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 14, 10, 30),
+      ),
+    );
+    await captureScreen(
+      t,
+      'pro78',
+      SupportScreen(api: seeded),
+      logical: const Size(369, 800),
+    );
+    await captureScreen(
+      t,
+      'pro79',
+      SupportScreen(api: seeded),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-sr1')));
+        await t.pumpAndSettle();
+      },
+    );
+    // Ref 37: the reschedule decision reaches Pro as a support thread reply
+    // (no structured result screen/endpoint exists) - captured as-is.
+    final reschedule = tripApi();
+    reschedule.supportData.add(
+      SupportReq(
+        id: 'sr37',
+        category: 'order',
+        bookingId: 'b37',
+        message: 'Прошу перенести заказ на 30 января, 14:00',
+        status: 'answered',
+        reply: 'Клиент согласовал перенос',
+        createdAt: DateTime(2026, 12, 14, 10, 30),
+      ),
+    );
+    reschedule.supportMsgs['sr37'] = [
+      ThreadMsg(
+        id: 'm1',
+        authorRole: 'pro',
+        body: 'Прошу перенести заказ на 30 января, 14:00. Клиент подтвердил по телефону.',
+        createdAt: DateTime(2026, 12, 14, 10, 30),
+      ),
+      ThreadMsg(
+        id: 'm2',
+        authorRole: 'control',
+        body: 'Клиент согласовал перенос. Жду вас в новое время.',
+        createdAt: DateTime(2026, 12, 14, 11, 0),
+      ),
+    ];
+    await captureScreen(
+      t,
+      'pro37',
+      SupportScreen(api: reschedule),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-sr37')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('capture sign-in 2 3', skip: !shotsEnabled, (t) async {
+    IdentitySession fakeSession() => IdentitySession(
+      config: IdentityConfig.forApp(
+        IdentityApp.pro,
+        issuer: 'https://idp.test/realms/zangar-dev',
+      ),
+      store: InMemoryStore(),
+      browser: _FakeBrowser(),
+    );
+    await captureScreen(
+      t,
+      'pro02',
+      SignInScreen(auth: ProAuth(session: fakeSession())),
+      logical: const Size(400, 800),
+    );
+    await captureScreen(
+      t,
+      'pro03',
+      SignInScreen(
+        auth: ProAuth(session: fakeSession()),
+        requestPhoneCode: (phone) async => NativePhoneChallenge(
+          txn: 'capture-txn',
+          codeLength: 6,
+          resendAfter: const Duration(seconds: 60),
+          expiresIn: const Duration(minutes: 5),
+          cooldown: false,
+          pkce: PkceSession(),
+          sentAt: DateTime.now(),
+        ),
+        verifyPhoneCode: (challenge, code) async {},
+      ),
+      logical: const Size(450, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
+        await t.tap(find.byKey(const Key('phone-submit')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+}

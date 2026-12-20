@@ -1,0 +1,70 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_pro/jobs/models.dart';
+
+import 'shot.dart';
+import 'fake_jobs.dart' as ui show FakeApi, job;
+
+import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/shell/pro_shell.dart';
+
+ProShell shell(ui.FakeApi api) =>
+    ProShell(api: api, settings: AppSettings(), onSignOut: () {});
+
+ui.FakeApi tripApi() {
+  final now = DateTime.now();
+  DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
+  return ui.FakeApi([
+    ui.job(
+      JobStatus.assigned,
+      id: 'a',
+      slot: at(14),
+      title: 'Ремонт смесителя',
+      orderNumber: 'Z-10458',
+      customerName: 'Айнур М.',
+    ),
+    ui.job(
+      JobStatus.inProgress,
+      id: 'b',
+      slot: at(10),
+      slotEnd: at(12),
+      title: 'Ремонт стиральной машины',
+      orderNumber: 'Z-10453',
+      customerName: 'Алия А.',
+    ),
+    ui.job(
+      JobStatus.enRoute,
+      id: 'c',
+      slot: at(16),
+      title: 'Прочистка канализации',
+      orderNumber: 'Z-10447',
+      customerName: 'Ерлан К.',
+    ),
+    ui.job(
+      JobStatus.completed,
+      id: 'd',
+      slot: at(8),
+      title: 'Замена розетки',
+      orderNumber: 'Z-10432',
+      customerName: 'Динара Н.',
+    ),
+  ]);
+}
+
+Future<void> tab(WidgetTester t, String key) async {
+  await t.tap(find.byKey(Key(key)));
+  await t.pumpAndSettle();
+}
+
+Future<void> trio(WidgetTester t, String name, Widget Function() w) async {
+  await captureScreen(t, name, w());
+  await captureScreen(t, '${name}_dark', w(), mode: ThemeMode.dark);
+  await captureScreen(
+    t,
+    '${name}_320',
+    w(),
+    logical: const Size(320, 640),
+    textScale: 2,
+    locale: const Locale('kk'),
+  );
+}
