@@ -12,7 +12,7 @@ import 'order_presentation.dart' show kindOf, statusLabel;
 import 'price_format.dart' show formatPrice;
 import 'biz_chrome.dart';
 import 'strings.dart';
-import 'team_screen.dart' show SpecialistFormScreen;
+import 'specialist_form.dart' show SpecialistFormScreen;
 
 /// Refs 56/67: activation/deactivation sheet — named consequence body, a
 /// lilac note with the preserved-history bullets, then the decision buttons.

@@ -4,7 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_status_screen.dart';
-import 'services_screen.dart' show ServiceFormScreen, confirmDeactivateService, formatPrice;
+import 'price_format.dart';
+import 'service_deactivation.dart';
+import 'service_form_screen.dart';
 import 'strings.dart';
 
 /// Read-only service details (ref 40): hero card with cover/status/title/

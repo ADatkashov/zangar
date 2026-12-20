@@ -1,9 +1,12 @@
 import 'biz_chrome.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'services_screen.dart' show ServiceFormScreen, formatPrice, showServicePublished;
+import 'price_format.dart';
+import 'service_form_screen.dart';
+import 'service_publication.dart';
 import 'strings.dart';
 
 /// Catalog categories of the company's offers. Counts are computed from the partner's own list:
