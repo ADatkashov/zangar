@@ -2884,6 +2884,58 @@ paths:
       responses:
         '200': {description: EXECUTED or FAILED with failureCode, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
         '409': {description: invalid_state or policy refusal}
+  /api/v1/me/marketing/referral:
+    get:
+      operationId: marketingMyReferral
+      summary: My referral code (created on first call), counters and program terms (role consumer; flag marketing.referrals)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingMyReferral'}}}}
+        '404': {description: feature_disabled}
+  /api/v1/me/marketing/referral/attach:
+    post:
+      operationId: marketingAttachReferral
+      summary: Use someone's referral code before the first completed order; no reward until the first qualifying order (role consumer; flag marketing.referrals)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralAttach'}}}}
+      responses:
+        '204': {description: Attached}
+        '422': {description: referral_not_found, referral_self, referral_not_new or referral_already_attached}
+        '429': {description: promo_rate_limited}
+  /api/v1/control/marketing/referral/program:
+    get:
+      operationId: controlMarketingReferralProgram
+      summary: Referral program terms (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralProgram'}}}}
+    put:
+      operationId: controlMarketingUpdateReferralProgram
+      summary: Change referral rewards, minimum order and caps; audited (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralProgramInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralProgram'}}}}
+        '422': {description: invalid_referral_program}
+  /api/v1/control/marketing/referrals:
+    get:
+      operationId: controlMarketingReferrals
+      summary: Referrals with hashed subjects only (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingReferral'}}}}}
+  /api/v1/control/marketing/referrals/qualify:
+    post:
+      operationId: controlMarketingQualifyReferral
+      summary: Idempotently grant referral rewards for a completed order (reconciliation until the completion hook is wired) (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralQualify'}}}}
+      responses:
+        '200': {description: result is rewarded or the reason nothing was granted, content: {application/json: {schema: {type: object, properties: {result: {type: string}}}}}}
+  /api/v1/control/marketing/referrals/{id}/revoke:
+    post:
+      operationId: controlMarketingRevokeReferral
+      summary: Revoke a referral as fraud and deactivate unused reward codes; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferralRevoke'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferral'}}}}
+        '409': {description: invalid_state}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -4805,6 +4857,56 @@ components:
       properties:
         decision: {type: string, enum: [approve, reject, cancel]}
         note: {type: string, maxLength: 300}
+    MarketingMyReferral:
+      type: object
+      properties:
+        code: {type: string}
+        attached: {type: integer, format: int64}
+        rewarded: {type: integer, format: int64}
+        attachedToReferrer: {type: boolean}
+        terms: {$ref: '#/components/schemas/MarketingReferralProgram'}
+    MarketingReferralAttach:
+      type: object
+      required: [code]
+      properties: {code: {type: string, maxLength: 16}}
+    MarketingReferralProgram:
+      type: object
+      properties:
+        referrerRewardTenge: {type: integer, format: int64}
+        refereeRewardTenge: {type: integer, format: int64}
+        minOrderTenge: {type: integer, format: int64}
+        maxRewardedPerReferrer: {type: integer}
+        rewardValidDays: {type: integer}
+        updatedBy: {type: string}
+        updatedAt: {type: string, format: date-time}
+    MarketingReferralProgramInput:
+      type: object
+      required: [referrerRewardTenge, refereeRewardTenge, minOrderTenge, maxRewardedPerReferrer, rewardValidDays]
+      properties:
+        referrerRewardTenge: {type: integer, format: int64, minimum: 0}
+        refereeRewardTenge: {type: integer, format: int64, minimum: 0}
+        minOrderTenge: {type: integer, format: int64, minimum: 0}
+        maxRewardedPerReferrer: {type: integer, minimum: 1, maximum: 1000}
+        rewardValidDays: {type: integer, minimum: 1, maximum: 365}
+    MarketingReferral:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [ATTACHED, REWARDED, REVOKED]}
+        referrerHash: {type: string}
+        refereeHash: {type: string}
+        qualifyingOrderId: {type: string, format: uuid, nullable: true}
+        revokeReason: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        qualifiedAt: {type: string, format: date-time, nullable: true}
+    MarketingReferralQualify:
+      type: object
+      required: [orderId]
+      properties: {orderId: {type: string, format: uuid}}
+    MarketingReferralRevoke:
+      type: object
+      required: [reason]
+      properties: {reason: {type: string, maxLength: 300}}
     MarketingActionInput:
       type: object
       properties: {note: {type: [string, 'null'], maxLength: 300}}
