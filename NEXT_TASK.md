@@ -1,5 +1,10 @@
 # Next task
 
+## Native Mobile Experience — Stage 0 audit and plan (docs only)
+- Added docs/mobile/ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md and NATIVE_CAPABILITIES_MATRIX.md (static audit of main aa2c285; no device/CI evidence, so no status above PARTIALLY_IMPLEMENTED). No code, dependencies or architecture changed.
+- Findings: no `ios/` project in any app; release builds signed with the debug key; Pro declares unused location permissions; no crash reporting; accessibility device checks never done.
+- Next exact action after owner agrees the plan: task #1 (remove unused Pro location permissions), then task #2 (release signing; needs owner keystore). Owner decisions needed: Apple account/iOS start, keystore, links domain, crash-reporting provider.
+
 ## R8 — Pro profile
 - profile_screen 1529 → 309, pages split into profile_* modules; profile captures byte-identical. Pro captures pro24/29/31/33 are non-deterministic between runs (time-dependent) and should be fixed before they are used as evidence. Next: Pro dashboard_screen (1238), schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
