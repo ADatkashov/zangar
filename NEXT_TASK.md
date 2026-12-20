@@ -1,5 +1,8 @@
 # Next task
 
+## Native Mobile Experience — task #4 clipboard helper
+- `ZClipboard.copy` added to `zangar_design`; Pro job address now uses it. No new dependency. Local: analyze clean (zangar_design, zangar_pro, zangar_client), zangar_design 62 and zangar_pro 59 tests passed (26 skipped). Not done on purpose: new copy buttons (order number, promo, link) on owner-reference screens — each needs the design conformance loop; Control CSV export left as is. Not run: Android build, device check. Next: task #5 ExternalLauncher.
+
 ## Native Mobile Experience — task #3 haptics (Client)
 - `ZHaptics` (selection/success/error) added to `zangar_design`, applied in Client checkout (validation error, order placed/failed) and favourite toggles (service details, search, home). No new dependency. Local: `flutter analyze` clean for zangar_design and zangar_client; zangar_design 58 tests and zangar_client 305 passed (24 skipped). Not run: Android build, device/iOS check. Next: Business, Pro, Control call sites; then task #4 clipboard.
 
