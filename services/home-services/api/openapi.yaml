@@ -3136,6 +3136,54 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAttributionSummary'}}}}
         '400': {description: validation_failed}
+  /api/v1/me/marketing/experiments/{key}/assignment:
+    post:
+      operationId: meMarketingExperimentAssignment
+      summary: Which variant of a running experiment I am in; stable per customer (role consumer)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperimentAssignment'}}}}
+        '404': {description: experiment_not_found}
+  /api/v1/control/marketing/experiments:
+    get:
+      operationId: controlMarketingListExperiments
+      summary: List A/B experiments (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingExperiment'}}}}}
+    post:
+      operationId: controlMarketingCreateExperiment
+      summary: Create a draft experiment; variants fixed at creation, first is control, weights sum to 100 (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperimentCreate'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperiment'}}}}
+        '409': {description: experiment_exists}
+        '422': {description: invalid_experiment}
+  /api/v1/control/marketing/experiments/{id}/start:
+    post:
+      operationId: controlMarketingStartExperiment
+      summary: Start a draft experiment (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperiment'}}}}
+        '404': {description: experiment_not_found}
+        '409': {description: invalid_transition}
+  /api/v1/control/marketing/experiments/{id}/stop:
+    post:
+      operationId: controlMarketingStopExperiment
+      summary: Stop a running experiment; results become decidable (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperiment'}}}}
+        '404': {description: experiment_not_found}
+        '409': {description: invalid_transition}
+  /api/v1/control/marketing/experiments/{id}/results:
+    get:
+      operationId: controlMarketingExperimentResults
+      summary: Assigned/converted per variant; no verdict while running or below the minimum sample; advisory only (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperimentResults'}}}}
+        '404': {description: experiment_not_found}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -5213,6 +5261,64 @@ components:
         failed: {type: integer, format: int64}
         noDevice: {type: integer, format: int64}
         queued: {type: integer, format: int64}
+    MarketingExperimentAssignment:
+      type: object
+      required: [variant]
+      properties:
+        variant: {type: string}
+    MarketingExperimentVariant:
+      type: object
+      required: [key, weightPercent]
+      properties:
+        key: {type: string, maxLength: 30}
+        weightPercent: {type: integer, minimum: 1, maximum: 99}
+    MarketingExperimentCreate:
+      type: object
+      required: [key, name, variants]
+      properties:
+        key: {type: string, maxLength: 40}
+        name: {type: string, maxLength: 120}
+        campaignId: {type: [string, 'null'], format: uuid}
+        variants: {type: array, minItems: 2, maxItems: 5, items: {$ref: '#/components/schemas/MarketingExperimentVariant'}}
+        minSample: {type: [integer, 'null'], minimum: 10, maximum: 1000000}
+    MarketingExperiment:
+      type: object
+      required: [id, key, name, variants, minSample, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        key: {type: string}
+        name: {type: string}
+        campaignId: {type: [string, 'null'], format: uuid}
+        variants: {type: array, items: {$ref: '#/components/schemas/MarketingExperimentVariant'}}
+        minSample: {type: integer}
+        status: {type: string, enum: [draft, running, stopped]}
+        createdAt: {type: string}
+        startedAt: {type: [string, 'null']}
+        stoppedAt: {type: [string, 'null']}
+    MarketingExperimentResults:
+      type: object
+      required: [experimentId, key, status, minSample, sufficientSample, decision, variants, note]
+      properties:
+        experimentId: {type: string}
+        key: {type: string}
+        status: {type: string}
+        minSample: {type: integer}
+        sufficientSample: {type: boolean}
+        decision: {type: string, description: 'insufficient_data, keep_running, no_significant_difference or winner:<variant>'}
+        variants:
+          type: array
+          items:
+            type: object
+            required: [variant, weightPercent, assigned, converted, conversionBasisPoints, verdict]
+            properties:
+              variant: {type: string}
+              weightPercent: {type: integer}
+              assigned: {type: integer, format: int64}
+              converted: {type: integer, format: int64}
+              conversionBasisPoints: {type: integer, format: int64}
+              zScore: {type: [number, 'null']}
+              verdict: {type: string}
+        note: {type: string}
     MarketingAttributionTouch:
       type: object
       required: [source]
