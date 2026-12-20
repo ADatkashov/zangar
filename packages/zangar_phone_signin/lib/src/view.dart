@@ -6,21 +6,41 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'controller.dart';
 import 'phone.dart';
+import 'phone_field.dart';
 import 'strings.dart';
 
 /// The two in-app sign-in screens (ADR-009) as one widget: phone number, then the SMS code. Sits inside the app's own sign-in page
 /// below its title. Behaviour lives in [PhoneSignInController]; the server decides every rule.
 class PhoneSignInView extends StatefulWidget {
-  const PhoneSignInView({super.key, required this.controller});
+  const PhoneSignInView({
+    super.key,
+    required this.controller,
+    this.fieldStyle = const PhoneFieldStyle(),
+    this.showLabel = true,
+    this.continueLabelKey = 'getCode',
+    this.submitStyle,
+    this.submitIcon,
+  });
 
   final PhoneSignInController controller;
+
+  /// Per-app look of the phone box (colours, radius, height) from that app's design reference.
+  final PhoneFieldStyle fieldStyle;
+
+  /// Label above the box ("Номер телефона"); some references have none.
+  final bool showLabel;
+
+  /// Key in [PhoneSignInStrings] of the primary button text.
+  final String continueLabelKey;
+  final ButtonStyle? submitStyle;
+  final IconData? submitIcon;
 
   @override
   State<PhoneSignInView> createState() => _PhoneSignInViewState();
 }
 
 class _PhoneSignInViewState extends State<PhoneSignInView> {
-  final _phone = TextEditingController();
+  final _phone = PhoneFieldController();
   final _code = TextEditingController();
   Timer? _tick;
 
@@ -73,26 +93,41 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
       ]);
 
   Widget _phoneForm(BuildContext context, PhoneSignInStrings s) {
-    final z = ZangarColors.of(context);
     final err = c.phoneError;
+    final v = widget;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextField(
-        key: const Key('phone-field'),
+      if (v.showLabel)
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(s['phoneLabel'], style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+        ),
+      ZangarPhoneField(
         controller: _phone,
-        keyboardType: TextInputType.phone,
-        autofillHints: const [AutofillHints.telephoneNumber],
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()\-]'))],
-        decoration: InputDecoration(labelText: s['phoneLabel'], hintText: s['phoneHint']),
-        onSubmitted: (v) => c.submitPhone(v),
+        style: v.fieldStyle,
+        errorText: err == null ? null : s.errorFor(err),
+        onChanged: () => setState(() {}),
+        onSubmitted: (_) => _submit(),
       ),
-      if (err != null) ...[
-        const SizedBox(height: ZSpace.sm),
-        Text(s.errorFor(err), key: const Key('phone-error'), style: TextStyle(color: z.danger)),
-      ],
       const SizedBox(height: ZSpace.md),
-      FilledButton(key: const Key('phone-submit'), onPressed: () => c.submitPhone(_phone.text), child: Text(s['getCode'])),
+      ListenableBuilder(
+        listenable: _phone,
+        builder: (context, _) {
+          final label = Text(s[v.continueLabelKey]);
+          return FilledButton(
+            key: const Key('phone-submit'),
+            style: v.submitStyle,
+            // Enabled only for a complete number; the server still validates it again.
+            onPressed: _phone.isValid ? _submit : null,
+            child: v.submitIcon == null
+                ? label
+                : Row(mainAxisSize: MainAxisSize.min, children: [label, const SizedBox(width: 10), Icon(v.submitIcon, size: 22)]),
+          );
+        },
+      ),
     ]);
   }
+
+  void _submit() => c.submitPhone(_phone.e164 ?? _phone.text);
 
   Widget _codeForm(BuildContext context, PhoneSignInStrings s) {
     final z = ZangarColors.of(context);

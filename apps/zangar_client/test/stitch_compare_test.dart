@@ -59,6 +59,7 @@ void main() {
       await auth.controller.bootstrap();
       await shot('phone');
       await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+      await t.pump();
       await t.tap(find.byKey(const Key('sign-in')));
       await settle(t);
       await t.enterText(find.byKey(const Key('code-field')), '4829');

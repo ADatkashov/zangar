@@ -80,6 +80,7 @@ void main() {
     final h = await boot(t);
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '8 701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     await settle(t);
 
@@ -112,6 +113,7 @@ void main() {
     final h = await boot(t, locale: const Locale('kk'));
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.ensureVisible(find.byKey(const Key('sign-in')));
     await t.tap(find.byKey(const Key('sign-in')));
     await settle(t);
@@ -136,7 +138,10 @@ void main() {
     final h = await boot(t);
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '12');
-    await t.tap(find.byKey(const Key('sign-in')));
+    await t.pump();
+    // an incomplete number keeps the button off; the keyboard action still explains why
+    expect(t.widget<FilledButton>(find.byKey(const Key('sign-in'))).onPressed, isNull);
+    await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
     expect(find.textContaining('Проверьте номер'), findsOneWidget);
     expect(h.idp.nativeRequests, isEmpty);
@@ -192,6 +197,7 @@ void main() {
     h.browser.cancel = true;
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     // several real-time hops (probe, refused SMS request, probe, browser): the fake-async microtasks need a pump between them
     for (var i = 0; i < 12; i++) {
@@ -215,6 +221,7 @@ void main() {
     h.idp.probeGate = Completer<void>();
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Подключение…'), findsOneWidget);

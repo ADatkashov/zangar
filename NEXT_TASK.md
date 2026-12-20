@@ -1,5 +1,9 @@
 # Next task
 
+## Sign-in screens — shared phone field (Client, Business, Pro, Control)
+- New shared `ZangarPhoneField` / `PhoneFieldController` in `packages/zangar_phone_signin`: KZ preselected, +7 shown, flag + chevron country picker (KZ/RU/KG/UZ), grouped national number, numeric keyboard, paste of +7/8/7 forms, caret-safe editing, E.164 output; continue button enabled only for a complete number. Business, Client, Pro and Control (DEV phone form) use it with per-app styling. Pro got the reference Z/roof mark and the bottom RU/KK/EN row; Client switcher is now the Business-style globe pill. OTP stays 6 digits; Keycloak flow untouched.
+- Evidence (before/after, local headless captures, not device): `design/verification/{client,business,pro,control}/signin-shared-phone-*.png`. Kept deviations: disabled (empty-field) button state differs from the always-enabled reference button; app logos for Client/Business/Control are the existing brand assets (reference images differ slightly); Control reference is an e-mail/password mock, the production path stays the browser flow (ADR-009), the phone form shows on DEV only. Local: analyze clean and all tests pass in the package and all four apps. No status raised in matrices.
+
 ## Native Mobile Experience — Stage 0 audit and plan (docs only)
 - Added docs/mobile/ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md and NATIVE_CAPABILITIES_MATRIX.md (static audit of main aa2c285; no device/CI evidence, so no status above PARTIALLY_IMPLEMENTED). No code, dependencies or architecture changed.
 - Findings: no `ios/` project in any app; release builds signed with the debug key; Pro declares unused location permissions; no crash reporting; accessibility device checks never done.

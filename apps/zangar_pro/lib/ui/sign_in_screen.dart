@@ -3,19 +3,26 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import '../auth/pro_auth.dart';
+import '../shell/app_settings.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
+const _deepGreen = Color(0xFF0B5A3C);
+
 class SignInScreen extends StatefulWidget {
   const SignInScreen({
     super.key,
     required this.auth,
     this.requestPhoneCode,
     this.verifyPhoneCode,
+    this.settings,
   });
   final ProAuth auth;
+
+  /// Language choice (Ref 2 shows RU / KK / EN along the bottom edge); null hides the row (tests).
+  final AppSettings? settings;
 
   /// Test seams for the design captures (the real session methods by default):
   /// the OTP screen needs a server challenge, which a headless test cannot ask
@@ -29,7 +36,8 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   late final PhoneSignInController _phone = PhoneSignInController(
-    requestCode: widget.requestPhoneCode ?? widget.auth.session.requestPhoneCode,
+    requestCode:
+        widget.requestPhoneCode ?? widget.auth.session.requestPhoneCode,
     verifyCode: widget.verifyPhoneCode ?? widget.auth.session.verifyPhoneCode,
     onSignedIn: widget.auth.completeNative,
     onBrowserFallback: widget.auth.signIn,
@@ -58,58 +66,258 @@ class _SignInScreenState extends State<SignInScreen> {
       ProAuthPhase.signingIn => s['signingIn'],
       _ => null,
     };
+    final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(ZSpace.lg),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // Ref 2: centered brand block, then the left-aligned title and hint.
-              Align(
-                alignment: Alignment.center,
-                child: Column(
-                  children: [
-                    const ProHouseMark(size: 76),
-                    const SizedBox(height: 6),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: 'ZANGAR ', style: TextStyle(color: z.ink)),
-                          TextSpan(text: 'Pro', style: TextStyle(color: ProPalette.emeraldBright, fontWeight: FontWeight.w500)),
-                        ],
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 64),
+                      // Ref 2: centered brand block, then the left-aligned title and hint.
+                      Align(
+                        alignment: Alignment.center,
+                        child: Column(
+                          children: [
+                            const ProZMark(width: 76),
+                            const SizedBox(height: 8),
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: 'ZANGAR ',
+                                    style: TextStyle(color: _ink(z)),
+                                  ),
+                                  TextSpan(
+                                    text: 'Pro',
+                                    style: TextStyle(
+                                      color: _ink(z),
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              textScaler: TextScaler.noScaling,
+                              style: const TextStyle(
+                                fontFamily: 'Manrope',
+                                fontSize: 30,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                            Text(
+                              'HOME SERVICES',
+                              textScaler: TextScaler.noScaling,
+                              style: TextStyle(
+                                fontSize: 11,
+                                letterSpacing: 5,
+                                color: _ink(z),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      textScaler: TextScaler.noScaling,
-                      style: const TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 1.5),
-                    ),
-                    Text(
-                      'HOME SERVICES',
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(fontSize: 11, letterSpacing: 5, color: z.ink, fontWeight: FontWeight.w500),
-                    ),
-                  ],
+                      const SizedBox(height: 52),
+                      Text(
+                        s['signInTitle'],
+                        key: const Key('sign-in-title'),
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: ZSpace.sm),
+                      Text(
+                        s['signInBody'],
+                        style: t.bodyLarge?.copyWith(
+                          color: z.muted,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      const SizedBox(height: 44),
+                      if (_nativePhone && !busy)
+                        PhoneSignInView(
+                          controller: _phone,
+                          showLabel: false,
+                          continueLabelKey: 'continue',
+                          fieldStyle: PhoneFieldStyle(
+                            fill: z.card,
+                            border: z.outline,
+                            focusBorder: ProPalette.emerald,
+                            radius: 16,
+                            height: 64,
+                            text: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w500,
+                              color: z.ink,
+                            ),
+                            hintText: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w400,
+                              color: z.muted.withValues(alpha: .7),
+                            ),
+                            flagSize: const Size(32, 22),
+                          ),
+                          submitStyle: FilledButton.styleFrom(
+                            backgroundColor: ProPalette.emerald,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: ProPalette.emerald
+                                .withValues(alpha: .38),
+                            disabledForegroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(62),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        )
+                      else
+                        FilledButton(
+                          key: const Key('sign-in'),
+                          onPressed: busy ? null : auth.signIn,
+                          child: Text(s['signIn']),
+                        ),
+                      if (note != null) ...[
+                        const SizedBox(height: ZSpace.md),
+                        Text(
+                          note,
+                          key: const Key('sign-in-note'),
+                          style: t.bodyMedium?.copyWith(
+                            color: auth.phase == ProAuthPhase.failed
+                                ? z.danger
+                                : z.muted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 40),
-              Text(
-                s['signInTitle'],
-                key: const Key('sign-in-title'),
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
+            ),
+            if (widget.settings != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                child: _LanguageRow(
+                  current: lang,
+                  onSelected: widget.settings!.setLanguage,
+                ),
               ),
-              const SizedBox(height: ZSpace.sm),
-              Text(s['signInBody'], style: t.bodyLarge?.copyWith(color: z.muted, fontSize: 15.5)),
-              const SizedBox(height: ZSpace.lg),
-              if (_nativePhone && !busy)
-                PhoneSignInView(controller: _phone)
-              else
-                FilledButton(key: const Key('sign-in'), onPressed: busy ? null : auth.signIn, child: Text(s['signIn'])),
-              if (note != null) ...[
-                const SizedBox(height: ZSpace.md),
-                Text(note, key: const Key('sign-in-note'), style: t.bodyMedium?.copyWith(color: auth.phase == ProAuthPhase.failed ? z.danger : z.muted)),
-              ],
-            ]),
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Color _ink(ZangarColors z) =>
+      Theme.of(context).brightness == Brightness.dark ? z.ink : _deepGreen;
+}
+
+/// «Русский • Қазақша • English»: the chosen language sits in a soft mint pill.
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow({required this.current, required this.onSelected});
+  final String current;
+  final ValueChanged<String> onSelected;
+
+  static const _names = {'ru': 'Русский', 'kk': 'Қазақша', 'en': 'English'};
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final children = <Widget>[];
+    for (final code in AppSettings.languages) {
+      if (children.isNotEmpty) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text('•', style: TextStyle(color: z.muted)),
+          ),
+        );
+      }
+      final on = code == current;
+      children.add(
+        InkWell(
+          key: Key('language-$code'),
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => onSelected(code),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: on ? ProPalette.emerald.withValues(alpha: .12) : null,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              _names[code]!,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w400,
+                color: on ? ProPalette.emerald : z.ink,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: children,
+    );
+  }
+}
+
+/// The Pro mark of the sign-in reference: an orange roof chevron over a green Z.
+class ProZMark extends StatelessWidget {
+  const ProZMark({super.key, this.width = 76});
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size(width, width * 1.05),
+      painter: const _ZMarkPainter(),
+    ),
+  );
+}
+
+class _ZMarkPainter extends CustomPainter {
+  const _ZMarkPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 100, size.height / 105);
+    final roof = Path()
+      ..moveTo(0, 30)
+      ..lineTo(50, 0)
+      ..lineTo(100, 30)
+      ..lineTo(100, 44)
+      ..lineTo(50, 18)
+      ..lineTo(0, 44)
+      ..close();
+    canvas.drawPath(roof, Paint()..color = const Color(0xFFF08A14));
+    final z = Path()
+      ..moveTo(8, 47)
+      ..lineTo(92, 47)
+      ..lineTo(92, 61)
+      ..lineTo(44, 88)
+      ..lineTo(92, 88)
+      ..lineTo(92, 72)
+      ..lineTo(100, 72)
+      ..lineTo(100, 105)
+      ..lineTo(0, 105)
+      ..lineTo(0, 92)
+      ..lineTo(56, 61)
+      ..lineTo(8, 61)
+      ..close();
+    canvas.drawPath(z, Paint()..color = _deepGreen);
+  }
+
+  @override
+  bool shouldRepaint(_ZMarkPainter old) => false;
 }
