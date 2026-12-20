@@ -28,6 +28,10 @@ Verify Home Services CI for schedule ownership, invite acceptance, assignment an
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 
+## R7 — Service catalog and team
+
+Service list 1336 → 351 lines. Team list 747 → 454. Separated editing, publication, visibility confirmation, offer and identity cards. Business cyclic import edges 10 → 2. Remaining cycle links notifications and incoming orders. Analyzer clean, 134 passed, 64 skipped. See Business matrix.
+
 ## R7 Business order presentation
 
 Shared price, order and dispute presentation removes 30 of 40 Business cyclic import edges. Analyzer clean, 134 tests passed, 64 skipped. Team and navigation cycles remain.

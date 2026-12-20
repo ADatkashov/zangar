@@ -80,3 +80,12 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 ## R7 Business order presentation
 
 Both rounds matched 57 of 58 baseline captures byte for byte. Only the moving execution time changed from 15:41–17:41 to 15:44–17:44. Compared refs 16 and 17 with queue and incoming order in each round. Existing fixture counts, actions and navigation differences remain.
+
+## R7 service catalog and team
+
+Reviewed publication confirmation, detail and status cards, add/edit specialist
+fields, availability and initials against refs 39, 40, 43, 48 and 50 twice.
+The existing fixture uses letter avatars, placeholder service covers and
+server-backed fields. Both 58-capture runs matched all 57 static fixtures
+byte for byte. The unrelated execution card moved from 15:44 to 15:04 with
+the fixture clock. No golden baselines changed.

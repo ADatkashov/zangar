@@ -13,6 +13,10 @@ Keycloak native grants and OTP flows remain unchanged.
   coverage evidence and scenario-level review remain open.
 - R2–R12 pending. No runtime, API, schema or visual changes in the inventory.
 
+## R7 — Service catalog and team
+
+Service list 1336 → 351 lines. Team list 747 → 454. Separated editing, publication, visibility confirmation, offer and identity cards. Business cyclic import edges 10 → 2. Remaining cycle links notifications and incoming orders. Analyzer clean, 134 passed, 64 skipped. See Business matrix.
+
 ## R7 Business order presentation
 
 Shared price, order and dispute presentation removes 30 of 40 Business cyclic import edges. Analyzer clean, 134 tests passed, 64 skipped. Team and navigation cycles remain.
