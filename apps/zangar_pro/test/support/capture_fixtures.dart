@@ -68,3 +68,18 @@ Future<void> trio(WidgetTester t, String name, Widget Function() w) async {
     locale: const Locale('kk'),
   );
 }
+
+Future<void> selectOrderSegment(WidgetTester tester, String key) async {
+  await tester.pumpAndSettle();
+  await tab(tester, 'tab-orders');
+  final segment = find.byKey(Key(key));
+  // Preserve the narrow layout fixture and scroll any off-screen tab into reach.
+  if (tester.view.physicalSize.width < 700 ||
+      segment.hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(segment);
+    await tester.pumpAndSettle();
+  }
+  expect(segment.hitTestable(), findsOneWidget);
+  await tester.tap(segment);
+  await tester.pumpAndSettle();
+}
