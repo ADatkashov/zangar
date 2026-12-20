@@ -44,6 +44,8 @@ public class BookingService {
     static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
     private final BookingRepository repo;
+    private final BookingScheduleRepository schedules;
+    private final SpecialistRepository specialists;
     private final EstimateRepository estimates;
     private final DisputeRepository disputes;
     private final BookingAccess access;
@@ -51,13 +53,13 @@ public class BookingService {
     private final PhotoStorage storage;
     private final TransactionTemplate tx;
     private final CallProvider calls;
-    private final com.zangar.homeservices.account.IdentityAdminClient identities;
-    private final InviteNotifier invites;
 
-    BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
-                   com.zangar.homeservices.account.IdentityAdminClient identities, InviteNotifier invites,
+    BookingService(BookingRepository repo, BookingScheduleRepository schedules, SpecialistRepository specialists,
+                   Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
+        this.schedules = schedules;
+        this.specialists = specialists;
         this.disputes = disputes;
         this.estimates = estimates;
         this.access = access;
@@ -65,8 +67,6 @@ public class BookingService {
         this.storage = storage;
         this.tx = new TransactionTemplate(txManager);
         this.calls = calls;
-        this.identities = identities;
-        this.invites = invites;
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
@@ -93,7 +93,7 @@ public class BookingService {
         for (Instant s : grid) {
             // A slot nobody can actually staff is shown unavailable, never hidden (B10 availability).
             boolean available = s.isAfter(now) && !busy.contains(s)
-                    && repo.slotHasAvailableSpecialist(offer.partnerId(), s, offer.slotMinutes(), null);
+                    && schedules.slotHasAvailableSpecialist(offer.partnerId(), s, offer.slotMinutes(), null);
             out.add(new SlotView(BookingRepository.iso(s), available));
         }
         return out;
@@ -101,7 +101,7 @@ public class BookingService {
 
     /** The offer's grid narrowed by the partner's work schedule (no schedule rows = unchanged). */
     private List<Instant> gridFor(Offer o, LocalDate date) {
-        List<ScheduleDay> schedule = repo.schedule(o.partnerId());
+        List<ScheduleDay> schedule = schedules.schedule(o.partnerId());
         if (schedule.isEmpty()) return grid(o, date);
         ScheduleDay day = schedule.stream().filter(d -> d.weekday() == date.getDayOfWeek().getValue()).findFirst().orElse(null);
         if (day == null) return List.of();
@@ -158,7 +158,7 @@ public class BookingService {
         if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
-        if (!repo.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), null)) {
+        if (!schedules.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), null)) {
             throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
         }
         checkPoint(offer, req);
@@ -324,7 +324,7 @@ public class BookingService {
         if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
-        if (!repo.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), id)) {
+        if (!schedules.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), id)) {
             throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
         }
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
@@ -441,7 +441,7 @@ public class BookingService {
     @Transactional
     public PartnerBookingView assign(String subject, UUID id, UUID specialistId) {
         UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
-        if (!repo.activeSpecialistOf(partner, specialistId)) {
+        if (!specialists.activeSpecialistOf(partner, specialistId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         }
         // Personal weekly hours gate assignment only (the slot grid stays bookable by anyone);
@@ -449,13 +449,13 @@ public class BookingService {
         PartnerBookingView current = repo.partnerBooking(partner, id).orElse(null);
         if (current != null) {
             int slotMinutes = current.slotMinutes();
-            if (!repo.specialistWithinSchedule(specialistId, OffsetDateTime.parse(current.slot()), slotMinutes)) {
+            if (!schedules.specialistWithinSchedule(specialistId, OffsetDateTime.parse(current.slot()), slotMinutes)) {
                 throw new ApiException(HttpStatus.CONFLICT, "specialist_not_available", "The specialist does not work at this time");
             }
         }
         try {
             move(BookingRepository.Scope.ofPartner(partner), id, "business", subject, "assign", Set.of("confirmed", "assigned", "accepted"),
-                    "assigned", specialistId, "Only a confirmed or assigned request can be assigned", repo.specialistName(specialistId).map(OrdersService::publicName).orElse(null));
+                    "assigned", specialistId, "Only a confirmed or assigned request can be assigned", specialists.specialistName(specialistId).map(OrdersService::publicName).orElse(null));
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
         }
@@ -477,7 +477,7 @@ public class BookingService {
     public CallSessionView requestProCall(String subject, UUID id) {
         UUID specialistId = access.specialist(subject);
         ProJobView view = repo.proJob(specialistId, id).orElseThrow(BookingAccess::notFound);
-        UUID partner = repo.partnerOfSpecialist(specialistId);
+        UUID partner = specialists.partnerOfSpecialist(specialistId);
         return openCallSession(partner, id, subject, view.customerName());
     }
 
@@ -515,175 +515,11 @@ public class BookingService {
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
-    public List<SpecialistView> specialists(String subject) { return repo.specialistsOf(access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_READ)); }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
-    }
-
-    @Transactional
-    public SpecialistView partnerCreateSpecialist(String subject, PartnerCreateSpecialist req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
-        UUID id = repo.createSpecialist(partner, req.name().strip(), null,
-                blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
-                blankToNull(req.specialtyEn()), req.experienceYears());
-        return new SpecialistView(id, req.name().strip(), false, true, true,
-                blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
-                blankToNull(req.specialtyEn()), req.experienceYears(), null, false, false);
-    }
-
-    /** B13 invite validity: a week to confirm the number in ZANGAR Pro. */
-    static final Duration INVITE_WINDOW = Duration.ofDays(7);
-
-    /**
-     * Invites a master by phone (B13): creates the unlinked, off-shift specialist row with a pending
-     * invite and hands delivery to the invite seam (mock on DEV/TEST). The master confirms possession
-     * of the number through the Keycloak phone OTP in Pro; acceptance auto-links (see acceptInvite).
-     * The same phone already present at this partner is a conflict, whatever its link state.
-     */
-    @Transactional
-    public SpecialistView inviteSpecialist(String subject, InviteSpecialist req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
-        String phone = req.phone().strip();
-        if (repo.specialistWithPhone(partner, phone).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "specialist_already_exists", "A specialist with this phone already exists");
-        }
-        Instant now = clock.instant();
-        UUID id = repo.createInvitedSpecialist(partner, req.name().strip(), phone,
-                blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()), blankToNull(req.specialtyEn()),
-                req.experienceYears(), now.plus(INVITE_WINDOW), now, invites.mode());
-        invites.invited(id, partner);
-        return repo.specialistOf(partner, id).orElseThrow(BookingAccess::notFound);
-    }
-
-    /** Re-sends an outstanding invite: refreshes expiry and delivery stamp. Linked rows are refused. */
-    @Transactional
-    public SpecialistView resendInvite(String subject, UUID id) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
-        SpecialistView current = repo.specialistOf(partner, id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
-        if (current.linked()) {
-            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The specialist account is already linked");
-        }
-        if (!current.active()) {
-            throw new ApiException(HttpStatus.CONFLICT, "specialist_deactivated", "The specialist was deactivated by the company");
-        }
-        Instant now = clock.instant();
-        repo.refreshInvite(id, now.plus(INVITE_WINDOW), now, invites.mode());
-        invites.invited(id, partner);
-        return repo.specialistOf(partner, id).orElseThrow(BookingAccess::notFound);
-    }
-
-    /**
-     * B13 acceptance, called by the Pro app right after sign-in: the token subject's verified phone
-     * (read from Identity, never from the request) auto-links the single outstanding invite for that
-     * number. Already-linked subjects get their profile back idempotently; deactivation loses only
-     * this company's access — the Pro account itself keeps working.
-     */
-    @Transactional
-    public ProMeView acceptInvite(String subject) {
-        if (repo.specialistViewOfSubject(subject).isPresent()) {
-            return proMe(subject);
-        }
-        String phone = identities.verifiedPhone(subject)
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "invite_phone_not_verified", "No verified phone on this account"));
-        var pending = repo.pendingInvitesForPhone(phone, clock.instant());
-        if (pending.isEmpty()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No invitation for this phone number");
-        }
-        if (pending.size() > 1) {
-            throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "Several invitations match this phone number");
-        }
-        if (repo.linkInvitedSpecialist(pending.get(0).id(), subject).isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The invitation was already claimed");
-        }
-        return proMe(subject);
-    }
-
-    @Transactional
-    public SpecialistView updateSpecialist(String subject, UUID id, UpdateSpecialist req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
-        SpecialistView current = repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
-        if (current.active() && !req.active() && repo.liveJobsOf(id) > 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_live_jobs", "Reassign the specialist's current jobs first");
-        }
-        repo.updateSpecialist(partner, id, req.name().strip(), req.active(), req.available(),
-                blankToNull(req.phone()), blankToNull(req.specialtyRu()), blankToNull(req.specialtyKk()),
-                blankToNull(req.specialtyEn()), req.experienceYears());
-        return repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
-    }
-
-    public Schedule schedule(String subject) { return new Schedule(repo.schedule(access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_READ))); }
-
-    private static void validateScheduleDays(List<ScheduleDay> days) {
-        java.util.Set<Integer> seen = new java.util.HashSet<>();
-        for (ScheduleDay d : days) {
-            if (!seen.add(d.weekday())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_schedule", "A weekday may appear once");
-            if (!LocalTime.parse(d.end()).isAfter(LocalTime.parse(d.start()))) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_schedule", "The end must be after the start");
-            }
-        }
-    }
-
-    @Transactional
-    public Schedule replaceSchedule(String subject, Schedule req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
-        validateScheduleDays(req.days());
-        repo.replaceSchedule(partner, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
-        return new Schedule(repo.schedule(partner));
-    }
-
-    /** Weekly hours of one own specialist; empty means no personal restriction. Another tenant's specialist is a 404. */
-    public Schedule specialistSchedule(String subject, UUID specialistId) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_READ);
-        repo.specialistOf(partner, specialistId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
-        return new Schedule(repo.specialistSchedule(specialistId));
-    }
-
-    @Transactional
-    public Schedule replaceSpecialistSchedule(String subject, UUID specialistId, Schedule req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.SCHEDULE_WRITE);
-        repo.specialistOf(partner, specialistId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
-        validateScheduleDays(req.days());
-        repo.replaceSpecialistSchedule(specialistId, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
-        return new Schedule(repo.specialistSchedule(specialistId));
-    }
-
     // ---- pro (specialist; scope = the specialist row linked to the token subject) ----------------------------------
 
     public List<ProJobView> proJobs(String subject) { return repo.proJobs(access.specialist(subject)); }
 
-    /** The calling specialist's profile: company name and rating are resolved server-side, never client-chosen. */
-    public ProMeView proMe(String subject) {
-        SpecialistView me = repo.specialistViewOfSubject(subject)
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
-        if (!me.active()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
-        }
-        if (me.restricted()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "account_restricted", "The specialist account is temporarily restricted");
-        }
-        var stats = repo.ratingStatsOf(me.id());
-        return new ProMeView(me.id(), me.name(), repo.partnerNameOfSpecialist(me.id()), me.active(), me.available(),
-                stats.publishedAvg(), stats.publishedReviews(), stats.totalReviews(), repo.completedJobsOf(me.id()),
-                me.specialtyRu(), me.specialtyKk(), me.specialtyEn(), me.verified(), me.experienceYears());
-    }
-
-    @Transactional
-    public ProMeView setProAvailability(String subject, AvailabilityInput req) {
-        UUID sp = access.specialist(subject);
-        repo.setSpecialistAvailable(sp, req.available());
-        return proMe(subject);
-    }
-
     public List<ProReviewView> proReviews(String subject) { return repo.proReviews(access.specialist(subject)); }
-
-    /** The employing partner's working schedule, read-only for the specialist (the company owns it). */
-    public Schedule proSchedule(String subject) {
-        return new Schedule(repo.schedule(repo.partnerOfSpecialist(access.specialist(subject))));
-    }
 
     /** Specialist declines an assignment (ref 23): the reason/comment rides on the audit event
      * detail exactly like the partner decline (B3): "reason" or "reason: comment". */

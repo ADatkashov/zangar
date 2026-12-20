@@ -28,12 +28,14 @@ public class CheckoutService {
     static final Duration DRAFT_TTL = Duration.ofDays(30);
 
     private final BookingRepository repo;
+    private final SpecialistRepository specialists;
     private final PhotoStorage storage;
     private final Clock clock;
     private final ObjectMapper json;
 
-    CheckoutService(BookingRepository repo, PhotoStorage storage, Clock clock, ObjectMapper json) {
+    CheckoutService(BookingRepository repo, SpecialistRepository specialists, PhotoStorage storage, Clock clock, ObjectMapper json) {
         this.repo = repo;
+        this.specialists = specialists;
         this.storage = storage;
         this.clock = clock;
         this.json = json;
@@ -136,7 +138,7 @@ public class CheckoutService {
     }
 
     private void proOrder(String subject, UUID id) {
-        UUID sp = repo.specialistOfSubject(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+        UUID sp = specialists.specialistOfSubject(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
         repo.proJob(sp, id).orElseThrow(CheckoutService::orderNotFound);
     }
 

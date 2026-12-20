@@ -15,10 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ControlService {
     private final BookingRepository repo;
+    private final BookingScheduleRepository schedules;
+    private final SpecialistRepository specialists;
     private final Clock clock;
 
-    ControlService(BookingRepository repo, Clock clock) {
+    ControlService(BookingRepository repo, BookingScheduleRepository schedules, SpecialistRepository specialists, Clock clock) {
         this.repo = repo;
+        this.schedules = schedules;
+        this.specialists = specialists;
         this.clock = clock;
     }
 
@@ -36,7 +40,7 @@ public class ControlService {
         if (!repo.partnerExists(partnerId)) throw new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found");
         String sub = req.memberSubject() == null || req.memberSubject().isBlank() ? null : req.memberSubject().strip();
         try {
-            UUID id = repo.createSpecialist(partnerId, req.name().strip(), sub);
+            UUID id = specialists.createSpecialist(partnerId, req.name().strip(), sub);
             return new SpecialistView(id, req.name().strip(), sub != null, true, true, null, null, null, null, null, null, false, false);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
@@ -48,21 +52,21 @@ public class ControlService {
 
     public List<SpecialistView> controlSpecialists(UUID partnerId) {
         if (!repo.partnerExists(partnerId)) throw new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found");
-        return repo.specialistsOf(partnerId);
+        return specialists.specialistsOf(partnerId);
     }
 
     @Transactional
     public SpecialistView linkSpecialist(UUID partnerId, UUID id, LinkSpecialist req) {
         String subject = req.memberSubject().strip();
         try {
-            var linked = repo.linkSpecialist(partnerId, id, subject);
+            var linked = specialists.linkSpecialist(partnerId, id, subject);
             if (linked.isPresent()) return linked.get();
-            var existing = repo.specialistLinkedTo(partnerId, id, subject);
+            var existing = specialists.specialistLinkedTo(partnerId, id, subject);
             if (existing.isPresent()) return existing.get();
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a specialist");
         }
-        repo.specialistOf(partnerId, id).orElseThrow(() ->
+        specialists.specialistOf(partnerId, id).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
         throw new ApiException(HttpStatus.CONFLICT, "specialist_already_linked", "The specialist already has an account");
     }
@@ -108,7 +112,7 @@ public class ControlService {
         if ((specialistId == null) == (partnerId == null)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_performance_scope", "Specify one specialist or partner");
         }
-        if (specialistId != null ? !repo.specialistExists(specialistId) : !repo.partnerExists(partnerId)) {
+        if (specialistId != null ? !specialists.specialistExists(specialistId) : !repo.partnerExists(partnerId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "performance_subject_not_found", "Specialist or partner not found");
         }
         return repo.performance(specialistId, partnerId, clock.instant());
@@ -127,14 +131,14 @@ public class ControlService {
 
     public List<ControlClientView> controlClients() { return repo.controlClients(); }
 
-    public List<ControlSpecialistView> controlSpecialists() { return repo.controlSpecialists(); }
+    public List<ControlSpecialistView> controlSpecialists() { return specialists.controlSpecialists(); }
 
     /** Read-only weekly schedule of one specialist for Control (slot 035); empty = no personal restriction. */
     public Schedule controlSpecialistSchedule(UUID specialistId) {
-        if (!repo.specialistExists(specialistId)) {
+        if (!specialists.specialistExists(specialistId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         }
-        return new Schedule(repo.specialistSchedule(specialistId));
+        return new Schedule(schedules.specialistSchedule(specialistId));
     }
 
     public List<AuditEntry> audit(UUID bookingId) {

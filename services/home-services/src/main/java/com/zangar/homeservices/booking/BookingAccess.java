@@ -9,9 +9,11 @@ import org.springframework.stereotype.Component;
 @Component
 class BookingAccess {
     private final BookingRepository repo;
+    private final SpecialistRepository specialists;
 
-    BookingAccess(BookingRepository repo) {
+    BookingAccess(BookingRepository repo, SpecialistRepository specialists) {
         this.repo = repo;
+        this.specialists = specialists;
     }
 
     static ApiException notFound() {
@@ -48,7 +50,7 @@ class BookingAccess {
     }
 
     UUID specialist(String subject) {
-        SpecialistView linked = repo.specialistViewOfSubject(subject)
+        SpecialistView linked = specialists.specialistViewOfSubject(subject)
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
         if (!linked.active()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
