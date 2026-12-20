@@ -2,6 +2,9 @@
 
 > Short handoff file. Sections older than 2026-12-19 (hardening part 1/2, FCM, CI review parts 1-3, Control/Client/Pro visual programmes, Beauty media) are archived verbatim in `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`. Add new sections at the top; move old ones to the archive when this file passes ~150 lines.
 
+## R0 — Architecture inventory
+- Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
+
 ## 2026-12-20 — Refactor: `ControlService` split out of `BookingService` (JVM verified by CI only)
 - Pure move of the 18 control methods (create partner/specialist, link, order history, categories, services, performance, dashboard, clients, audit); `BookingControllers` now takes `ControlService`. No endpoint, role check, SQL or transaction semantics changed; contract and role-guard tests are the safety net. `BookingService.STATUSES` became package-private for reuse.
 
