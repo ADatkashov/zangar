@@ -22,7 +22,7 @@ Single list of the engineering-plan items with their current status and evidence
 | Presigned PUT signs `content-length` | **Partial** | #639 `ced6ad0`, CI green. Not verified against real R2/S3; first DEV upload per app needed. |
 | Logs, headers, error handling, payment webhook review | **Done** | #656 `7a3e367`. Header behaviour not verified on a running service. |
 | Object storage honest `storage_not_configured` | **Done** | Default `none` returns 503; reviewed 2026-12-19. Bucket lifecycle rule is owner/Terraform. |
-| FCM push (server side, four apps) | **Partial** | #574, #578-#580, #582, #583 (check status of #583), #595-#599. Real push with `firebase-admin` 9.12.0 and the `ZipException` root cause unverified. Logout revocation, token rotation, per-app deep links, settings UI: not confirmed done. |
+| FCM push (server side, four apps) | **Partial** | #574, #578-#580, #582, #583, #595-#599. Real push with `firebase-admin` 9.12.0 and the `ZipException` root cause unverified. Logout revocation, token rotation, per-app deep links, settings UI: not confirmed done. |
 | Payments adapter contract, no fake PSP | **Partial** | Normalized signed webhook exists; no real PSP adapter. |
 | Business RBAC | **Unknown** | Not re-checked in this period. |
 | Product E2E across four apps | **Unknown** | `dev-app-login-capture.yml` exists; no fresh run recorded here. |
