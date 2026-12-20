@@ -2,6 +2,9 @@
 
 > Short handoff file. Sections older than 2026-12-19 (hardening part 1/2, FCM, CI review parts 1-3, Control/Client/Pro visual programmes, Beauty media) are archived verbatim in `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`. Add new sections at the top; move old ones to the archive when this file passes ~150 lines.
 
+## R11 — Pro test fixtures
+- The standard suite and all 24 optional capture scenarios passed locally after extracting shared fixtures.
+
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 

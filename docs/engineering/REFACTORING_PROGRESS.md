@@ -86,3 +86,12 @@ No golden updates. These suites do not establish emulator or DEV E2E coverage.
 
 Separate functional backlog item: Business profile requests companyStatusActive.
 English defines companyStatusVerified instead. Preserve existing lookup here.
+
+## R11 Pro test organization
+
+After #686, moved the shared jobs fake out of ui_test.dart (928 → 543 lines).
+The 1342-line capture suite now registers four scenario groups through the same
+entry point. The 24 test names are unchanged. Local Flutter 3.50.1 analysis
+passed with fatal infos. The regular suite passed 59 tests and skipped 26.
+All 24 design capture scenarios passed separately with the required fonts and
+output directory, producing 119 PNGs. Other opt-in comparisons remain separate.
