@@ -1,6 +1,6 @@
 # ADR 015: Roles inside a business (Business RBAC)
 
-Status: PROPOSED (2026-12-20). Needs owner approval before any code or migration. Reversible until the migration ships.
+Status: ACCEPTED by the owner on 2026-12-20 (matrix and one-partner-per-subject as proposed). Implementation in steps; step 1 = migration V50, `PartnerAccess`, finance gating. Reversible until members/invitations ship.
 
 ## Context
 Platform roles (`consumer`, `business`, `pro`, `control`) are enforced with `@PreAuthorize`, and the tenant is derived from the token

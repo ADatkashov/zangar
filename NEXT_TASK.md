@@ -11,6 +11,14 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — ADR 015 accepted; Business roles step 1 (backend)
+
+- Owner approved ADR 015 (matrix and one partner per subject as proposed).
+- Step 1 in this PR: `V50__partner_member_role.sql` (`role` NOT NULL DEFAULT 'OWNER', CHECK of four roles, so all existing members keep full access); `security/PartnerRole`, `Permission`, `PartnerAccess` (default-deny matrix; `require` returns the caller's own partner or 403 `not_a_partner` / `insufficient_role`); `/partner/finance/summary` and `/partner/finance/report` now require `FINANCE_READ` (OWNER, MANAGER). Tests: `PartnerAccessTest` (whole matrix, no DB) and `BusinessRolesApiTest` (default role OWNER; MANAGER 200; STAFF/VIEWER 403 `insufficient_role`; no membership 403 `not_a_partner`; DB rejects an unknown role).
+- NOT run locally (Maven 429, no Gradle); CI is the evidence.
+- Not done yet: enforcement on the other partner endpoints (offers, schedule, specialists, booking decisions, disputes, profile), members list/role change and last-owner protection, invitations (phone-bound, single use), Control read-only view and audit table, `role`/`permissions` in the session payload, Business app screens. Until step 2 lands only finance is role-gated; every other partner endpoint still treats any member as OWNER.
+- Next action: step 2 = remaining endpoint gating through `PartnerAccess.require`, one area per PR (offers/schedule, bookings/disputes, profile).
+
 ## 2026-12-20 — `main` health after the Dependabot merges and Maven 429
 
 - Evidence: on `main` `91b3ba87` all path-triggered runs are green on attempt 1 (Home Services, Home Services Image, Business/Client/Control/Pro app, Architecture Gate, Secret Scan). The earlier red runs on `7ed7146`/`15d10dd` (Home Services, Pro app, Control app) were Maven Central 429 and an emulator start failure, not the merged bumps. So setup-gradle 6.5.0, cosign 4, setup-terraform 4, docker/login 4, setup-node 7 and the Gradle wrapper bumps have now run green in Home Services, Beauty, Identity and the apps. `Identity Image` and `Terraform` last ran green on earlier heads; the cosign/terraform/docker-login bumps are exercised only when those workflows run again.

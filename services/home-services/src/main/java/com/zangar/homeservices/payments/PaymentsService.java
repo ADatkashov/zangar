@@ -527,9 +527,8 @@ public class PaymentsService {
 
     @Transactional(readOnly = true)
     public PartnerFinanceView partnerFinance(String subject) {
-        UUID partnerId = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s")
-                .param("s", subject).query(UUID.class).optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        UUID partnerId = com.zangar.homeservices.security.PartnerAccess.require(jdbc, subject,
+                com.zangar.homeservices.security.Permission.FINANCE_READ);
         return jdbc.sql("""
                 WITH captures AS (
                   SELECT s.intent_id, i.amount_tenge, i.refunded_tenge, s.created_at

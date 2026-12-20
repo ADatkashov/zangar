@@ -44,9 +44,8 @@ class FinanceReport {
 
     @Transactional(readOnly = true)
     public View own(String subject, LocalDate from, LocalDate to) {
-        var partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject=:subject")
-                .param("subject",subject).query(UUID.class).optional().orElseThrow(() ->
-                        new ApiException(HttpStatus.FORBIDDEN,"not_a_partner","Partner membership required"));
+        UUID partner = com.zangar.homeservices.security.PartnerAccess.require(jdbc, subject,
+                com.zangar.homeservices.security.Permission.FINANCE_READ);
         return report(from,to,partner,null,null,null);
     }
 
