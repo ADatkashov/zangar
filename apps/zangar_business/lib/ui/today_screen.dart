@@ -5,7 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_screen.dart';
 import 'schedule_screen.dart';
-import 'services_screen.dart' show formatPrice;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 /// Today's real numbers (reference 14): violet header, the day's order count with its delta

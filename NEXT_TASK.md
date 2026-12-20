@@ -24,6 +24,10 @@
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 
+## R7 Business order presentation
+
+Shared price, order and dispute presentation removes 30 of 40 Business cyclic import edges. Analyzer clean, 134 tests passed, 64 skipped. Team and navigation cycles remain.
+
 ## R4 — Beauty appointment boundaries
 - AppointmentService 647 → 478 lines. Verify review moderation, specialist time off and tenant isolation in Beauty CI.
 

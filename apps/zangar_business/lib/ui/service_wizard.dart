@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_photos.dart';
-import 'services_screen.dart' show formatPrice;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 final _hhmmRe = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');

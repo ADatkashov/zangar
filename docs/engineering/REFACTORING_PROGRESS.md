@@ -13,6 +13,10 @@ Keycloak native grants and OTP flows remain unchanged.
   coverage evidence and scenario-level review remain open.
 - R2–R12 pending. No runtime, API, schema or visual changes in the inventory.
 
+## R7 Business order presentation
+
+Shared price, order and dispute presentation removes 30 of 40 Business cyclic import edges. Analyzer clean, 134 tests passed, 64 skipped. Team and navigation cycles remain.
+
 ## R4 first slice
 
 Extracted AppointmentReviewService and SpecialistTimeOffService from AppointmentService

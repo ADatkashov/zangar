@@ -4,8 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel, priceText;
-import 'services_screen.dart' show formatPrice;
+import 'order_presentation.dart' show actorLabel, eventActionLabel, priceText;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 /// One estimate in full (ref 25): order card with the approval pill, grouped

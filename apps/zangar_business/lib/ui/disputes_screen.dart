@@ -5,7 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'dispute_detail_screen.dart';
-import 'feedback_section.dart' show disputeReasonLabel;
+import 'dispute_labels.dart' show disputeReasonLabel;
 import 'strings.dart';
 
 /// All disputes on the company's bookings (`GET /partner/disputes`), filterable by status.
