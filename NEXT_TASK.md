@@ -5,6 +5,9 @@
 ## R2 — Dispute extraction
 - BookingAccess centralizes caller checks. Verify Home Services CI for dispute, tenant, contract and PostgreSQL scenarios. Remaining work in docs/engineering/REFACTORING_PROGRESS.md.
 
+## R7–R10 — Localized resources
+- All 5397 dictionary values preserved. App test counts and separate Business status-key issue are in docs/engineering/REFACTORING_PROGRESS.md.
+
 ## R3 — Settlement boundaries
 - PaymentsService 729 → 466 lines. Ledger postings and transfer receipts use the caller transaction. Read-only reports moved to SettlementQueries. PR #681 merged as 64be1eb.
 
