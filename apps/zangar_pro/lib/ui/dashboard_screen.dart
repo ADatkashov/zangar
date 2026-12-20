@@ -8,6 +8,7 @@ import '../jobs/models.dart';
 import 'availability_card.dart';
 import 'availability_screen.dart';
 import 'dashboard_cards.dart';
+import 'dashboard_notices.dart';
 import 'dashboard_states.dart';
 import 'dashboard_summary.dart';
 import 'job_screen.dart';
