@@ -29,6 +29,10 @@ Initial review thresholds flag 80 files. Import graph has 59 cyclic edges
 (Business 40, Client 13, Pro 4, Control 2) and zero detected inbound violations
 to other apps or services. Count edges, not distinct cycles.
 
+## R6 — Client imports
+
+Client cyclic import edges 13 → 0. Extracted route names, logout and preference screens. Settings hub 528 → 191 lines. Analyzer clean, 295 passed, 24 skipped. Capture evidence in the Client matrix. Device verification pending.
+
 ## R6 first slice
 
 HttpBackend 963 → 915 lines. BookingTransport owns error decoding and timeout.
