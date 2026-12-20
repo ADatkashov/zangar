@@ -65,7 +65,7 @@ class MarketingPaymentHookTest extends IntegrationBase {
         return j.client();
     }
 
-    private String status(String referee) {
+    private String referralStatus(String referee) {
         return jdbc.sql("SELECT status FROM mkt_referral WHERE referee_subject = :s").param("s", referee).query(String.class).single();
     }
 
@@ -77,9 +77,9 @@ class MarketingPaymentHookTest extends IntegrationBase {
                     .andExpect(status().isOk());
             JobFlow.Job j = completedConfirmed(60);
             String referee = attach(j);
-            assertThat(status(referee)).isEqualTo("ATTACHED");
+            assertThat(referralStatus(referee)).isEqualTo("ATTACHED");
             pay(j, "hook-1");
-            assertThat(status(referee)).isEqualTo("REWARDED");
+            assertThat(referralStatus(referee)).isEqualTo("REWARDED");
             assertThat(jdbc.sql("SELECT count(*) FROM mkt_referral_reward r JOIN mkt_referral f ON f.id = r.referral_id WHERE f.referee_subject = :s")
                     .param("s", referee).query(Long.class).single()).isEqualTo(2L);
         } finally {
@@ -92,7 +92,7 @@ class MarketingPaymentHookTest extends IntegrationBase {
         JobFlow.Job j = completedConfirmed(61);
         String referee = attach(j);
         pay(j, "hook-2");
-        assertThat(status(referee)).isEqualTo("ATTACHED");
+        assertThat(referralStatus(referee)).isEqualTo("ATTACHED");
         assertThat(jdbc.sql("SELECT status FROM payment_intent WHERE order_id = :o").param("o", j.id()).query(String.class).single())
                 .isEqualTo("succeeded");
     }
