@@ -28,7 +28,7 @@ Single list of the engineering-plan items with their current status and evidence
 | Product E2E across four apps | **Unknown** | `dev-app-login-capture.yml` exists; no fresh run recorded here. |
 | Control completion (baseline `docs/control/CONTROL_AUDIT.csv`, 117 items) | **Partial** | Many screens merged (see archive); design status stays unverified until visual comparison evidence is attached. |
 | SMS / Identity | **Done (reviewed)** | 6-digit OTP, TTL, cooldown, attempts and rate limits reviewed; real delivery on DEV not re-verified. |
-| Maps | **Unknown** | Providers present (Nominatim, OSRM, KUNDE adapters); not re-checked. |
+| Maps | **Partial** | Re-read 2026-12-20: `GeoProviderConfiguration` picks exactly one geo and one route provider (KUNDE URLs when set, else Nominatim/OSRM demo); `ProductionConfigGuard` refuses the public demo servers under the `prod` profile (`ProductionConfigGuardTest`). Not verified on a running DEV service in this pass; PROD tile/search hosting is an owner decision (`LAUNCH_BLOCKERS.md`). KUNDE is not modified. |
 
 ## P2 — platform
 
