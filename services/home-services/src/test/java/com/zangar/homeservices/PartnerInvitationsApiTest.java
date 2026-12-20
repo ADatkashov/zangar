@@ -4,6 +4,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -135,5 +136,16 @@ class PartnerInvitationsApiTest extends IntegrationBase {
         VERIFIED.put("guest-4", "+77010000004");
         accept("guest-4").andExpect(status().isNotFound());
         invite(owner, "+77010000004", "VIEWER").andExpect(status().isCreated()); // an expired one no longer blocks
+
+        // Control sees the whole story, newest first, without phone numbers
+        mvc.perform(put("/api/v1/partner/members/guest-1/role").with(BookingApiTest.as(owner, "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"VIEWER\"}")).andExpect(status().isOk());
+        String audit = mvc.perform(get("/api/v1/control/partners/" + partner + "/member-audit").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(audit).contains("ROLE_CHANGED", "INVITE_CREATED", "INVITE_REVOKED", "INVITE_ACCEPTED")
+                .doesNotContain("+7701");
+        org.assertj.core.api.Assertions.assertThat(JSON.readTree(audit).get(0).get("action").asString()).isEqualTo("ROLE_CHANGED");
+        mvc.perform(get("/api/v1/control/partners/" + partner + "/member-audit").with(BookingApiTest.as(owner, "business")))
+                .andExpect(status().isForbidden());
     }
 }

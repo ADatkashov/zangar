@@ -89,6 +89,7 @@ class PartnerInvitationsController {
         } catch (org.springframework.dao.DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "invite_exists", "An invitation for this number is already pending");
         }
+        PartnerAudit.record(db, m.partnerId(), jwt.getSubject(), "INVITE_CREATED", id.toString(), role.name());
         return ResponseEntity.status(HttpStatus.CREATED).body(db.sql("SELECT " + COLS + " FROM partner_member_invite WHERE id = :id")
                 .param("id", id).query(PartnerInvitationsController::view).single());
     }
@@ -104,12 +105,15 @@ class PartnerInvitationsController {
 
     @DeleteMapping("/partner/invitations/{id}")
     @PreAuthorize("hasAuthority('ROLE_business')")
+    @Transactional
     ResponseEntity<Void> revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         UUID partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_INVITE_LOW);
         int n = db.sql("UPDATE partner_member_invite SET revoked_at = :now WHERE id = :id AND partner_id = :p "
                         + "AND accepted_at IS NULL AND revoked_at IS NULL")
                 .param("now", now()).param("id", id).param("p", partner).update();
         if (n == 0) throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No such pending invitation");
+        PartnerAudit.record(db, partner, jwt.getSubject(), "INVITE_REVOKED", id.toString(),
+                db.sql("SELECT role FROM partner_member_invite WHERE id = :id").param("id", id).query(String.class).single());
         return ResponseEntity.noContent().build();
     }
 
@@ -145,6 +149,7 @@ class PartnerInvitationsController {
         if (claimed == 0) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "The invitation was already claimed");
         db.sql("INSERT INTO partner_member(subject, partner_id, role, invite_id) VALUES (:s, :p, :r, :i)")
                 .param("s", subject).param("p", inv.get("partner")).param("r", inv.get("role")).param("i", inv.get("id")).update();
+        PartnerAudit.record(db, (UUID) inv.get("partner"), subject, "INVITE_ACCEPTED", subject, (String) inv.get("role"));
         return Map.of("role", (String) inv.get("role"));
     }
 }
