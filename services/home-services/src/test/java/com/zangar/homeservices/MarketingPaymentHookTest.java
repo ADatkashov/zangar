@@ -89,7 +89,7 @@ class MarketingPaymentHookTest extends IntegrationBase {
 
     @Test void paymentSucceedsAndNothingIsRewardedWhenFlagIsOff() throws Exception {
         flag(false);
-        JobFlow.Job j = completedConfirmed(61);
+        JobFlow.Job j = completedConfirmed(55);
         String referee = attach(j);
         pay(j, "hook-2");
         assertThat(referralStatus(referee)).isEqualTo("ATTACHED");
