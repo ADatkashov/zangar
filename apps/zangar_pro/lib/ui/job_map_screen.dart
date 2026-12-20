@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:http/http.dart' as http;
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -401,13 +400,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
           InkWell(
             key: const Key('route-copy-address'),
             borderRadius: BorderRadius.circular(10),
-            onTap: () async {
-              await Clipboard.setData(ClipboardData(text: job.address));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(s['addressCopied'])));
-            },
+            onTap: () => ZClipboard.copy(context, job.address, message: s['addressCopied']),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(Icons.content_copy_outlined, color: z.muted, size: 22),
