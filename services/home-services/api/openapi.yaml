@@ -3099,6 +3099,24 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegment'}}}}
         '404': {description: segment_not_found}
+  /api/v1/control/marketing/campaigns/{id}/push/dispatch:
+    post:
+      operationId: controlMarketingDispatchPush
+      summary: Send an approved ACTIVE push campaign to its consented segment (flag marketing.push; quiet hours and weekly cap defer, at-most-once per person); audited (role control AND audience zangar-control-api)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: batch, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 500, default: 200}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPushDispatch'}}}}
+        '404': {description: feature_disabled or campaign_not_found}
+        '409': {description: invalid_state or push_provider_unavailable}
+  /api/v1/control/marketing/campaigns/{id}/push/report:
+    get:
+      operationId: controlMarketingPushReport
+      summary: Push send counts per outcome, no personal data (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPushReport'}}}}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -5156,6 +5174,26 @@ components:
         pushReachable: {type: [integer, 'null'], format: int64}
         belowThreshold: {type: boolean}
         minCohort: {type: integer}
+    MarketingPushDispatch:
+      type: object
+      required: [considered, sent, failed, noDevice, alreadyHandled, deferredQuietHours, deferredWeeklyCap]
+      properties:
+        considered: {type: integer}
+        sent: {type: integer}
+        failed: {type: integer}
+        noDevice: {type: integer}
+        alreadyHandled: {type: integer}
+        deferredQuietHours: {type: integer}
+        deferredWeeklyCap: {type: integer}
+    MarketingPushReport:
+      type: object
+      required: [campaignId, sent, failed, noDevice, queued]
+      properties:
+        campaignId: {type: string, format: uuid}
+        sent: {type: integer, format: int64}
+        failed: {type: integer, format: int64}
+        noDevice: {type: integer, format: int64}
+        queued: {type: integer, format: int64}
     MarketingActionInput:
       type: object
       properties: {note: {type: [string, 'null'], maxLength: 300}}

@@ -25,6 +25,6 @@ Keep Dart analyzer checks. Java unused-code and complexity gates remain open.
 
 R1 merged in #678 (1cbd782). Extracted dispute SQL (237 lines), use cases
 (299) and shared BookingAccess (61). BookingRepository 1594 → 1377 lines,
-BookingService 1300 → 995. Existing partner, specialist, Control, consumer and
+BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
