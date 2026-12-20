@@ -8,7 +8,6 @@ import '../checkout/checkout_api.dart';
 import '../disputes/http_threads_api.dart';
 import '../disputes/threads_api.dart';
 import '../favorites/favorites_api.dart';
-import '../marketing/consent_api.dart';
 import '../search/search_api.dart';
 import '../security/security_api.dart';
 import '../search/search_models.dart';
@@ -35,7 +34,7 @@ export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi, ConsentApi {
+class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -114,17 +113,6 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   Future<void> setFavorite(String serviceId, bool favorite) async {
     await _json(() => http.Request(favorite ? 'PUT' : 'DELETE', _u('/api/v1/me/favorites/$serviceId'))..headers['Accept'] = 'application/json', ok: const {200, 204});
   }
-
-  @override
-  Future<MarketingConsent> consent() async =>
-      MarketingConsent.fromJson(await _json(() => _get(_u('/api/v1/me/marketing/consent'))) as Map<String, dynamic>);
-
-  @override
-  Future<MarketingConsent> updateConsent({bool? push, int? quietStartMinute, int? quietEndMinute, int? maxPerWeek}) async =>
-      MarketingConsent.fromJson(await _json(() => http.Request('PUT', _u('/api/v1/me/marketing/consent'))
-        ..headers['Content-Type'] = 'application/json'
-        ..headers['Accept'] = 'application/json'
-        ..body = jsonEncode({'push': ?push, 'quietStartMinute': ?quietStartMinute, 'quietEndMinute': ?quietEndMinute, 'maxPerWeek': ?maxPerWeek})) as Map<String, dynamic>);
 
   @override
   Future<ServiceOffer> service(String id) async {

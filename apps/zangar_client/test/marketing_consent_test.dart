@@ -7,6 +7,7 @@ import 'package:zangar_client/booking/http_backend.dart' show HttpBackend;
 import 'package:zangar_client/marketing/consent_api.dart';
 import 'package:zangar_client/marketing/consent_controller.dart';
 import 'package:zangar_client/marketing/consent_screen.dart';
+import 'package:zangar_client/marketing/http_consent_api.dart';
 import 'package:zangar_client/ui/theme.dart';
 
 const _off = MarketingConsent(push: false, sms: false, email: false, quietStartMinute: 1260, quietEndMinute: 540, maxPerWeek: 3);
@@ -75,7 +76,7 @@ void main() {
         return http.Response(jsonEncode({'push': true, 'sms': false, 'email': false, 'quietStartMinute': 1260, 'quietEndMinute': 540, 'maxPerWeek': 3}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
       }
 
-      final api = HttpBackend(baseUrl: 'https://x.test', send: send);
+      final api = HttpConsentApi.of(HttpBackend(baseUrl: 'https://x.test', send: send));
       final got = await api.consent();
       expect(got.push, isTrue);
       expect(got.hasQuietHours, isTrue);

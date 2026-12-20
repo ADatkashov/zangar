@@ -5,7 +5,6 @@ import 'package:zangar_push/zangar_push.dart';
 import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
 import '../config.dart';
-import '../marketing/consent_api.dart';
 import '../marketing/consent_screen.dart';
 import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
@@ -32,17 +31,10 @@ class SettingsScreen extends StatelessWidget {
     final api = CheckoutScope.of(context).api;
     return api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
   }
-
   SecurityApi _securityApi(BuildContext context) {
     final api = CheckoutScope.of(context).api;
     return api is SecurityApi ? api as SecurityApi : const NotConnectedSecurityApi();
   }
-
-  ConsentApi _consentApi(BuildContext context) {
-    final api = CheckoutScope.of(context).api;
-    return api is ConsentApi ? api as ConsentApi : const NotConnectedConsentApi();
-  }
-
   void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   String _initials(String name) {
@@ -117,7 +109,7 @@ class SettingsScreen extends StatelessWidget {
                             RefRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationsScreen())),
                             if (PushSettingsScreen.available())
                               RefRow(key: const Key('settings-notification-settings'), icon: Icons.tune_rounded, label: pushSettingsTitle(s.lang), onTap: () => _push(context, PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
-                            RefRow(key: const Key('settings-marketing'), icon: Icons.campaign_outlined, label: s['mktRow'], onTap: () => _push(context, MarketingConsentScreen(api: _consentApi(context)))),
+                            RefRow(key: const Key('settings-marketing'), icon: Icons.campaign_outlined, label: s['mktRow'], onTap: () => _push(context, MarketingConsentScreen(api: consentApiOf(context)))),
                             RefRow(key: const Key('settings-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen())),
                             RefRow(key: const Key('settings-payments'), icon: Icons.credit_card_rounded, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context)))),
                             RefRow(key: const Key('settings-security'), icon: Icons.verified_user_outlined, label: s['secTitle'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context)))),

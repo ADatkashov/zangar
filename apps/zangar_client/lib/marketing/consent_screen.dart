@@ -1,9 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../booking/http_backend.dart' show HttpBackend;
+import '../checkout/scope.dart';
 import '../ui/strings.dart';
 import 'consent_api.dart';
 import 'consent_controller.dart';
+import 'http_consent_api.dart';
+
+/// The consent API of the running app: the real HTTP backend when signed in, an honest "not connected" otherwise.
+ConsentApi consentApiOf(BuildContext context) {
+  final api = CheckoutScope.of(context).api;
+  return api is HttpBackend ? HttpConsentApi.of(api) : api is ConsentApi ? api as ConsentApi : const NotConnectedConsentApi();
+}
 
 /// Marketing consent and delivery preferences, reached from the settings hub row «Рассылки и акции».
 /// There is no owner reference for this screen (the 51 Client references have none): it is composed from the
