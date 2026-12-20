@@ -37,6 +37,7 @@ class PaymentsController {
     record RefundInput(@Min(1) Integer amountTenge) {}
 
     private final PaymentsService service;
+    private final SettlementQueries settlements;
 
     private final CommissionRules rules;
     private final FinanceReport reports;
@@ -77,10 +78,11 @@ class PaymentsController {
         return rules.append(input, jwt.getSubject());
     }
 
-    PaymentsController(PaymentsService service, CommissionRules rules, FinanceReport reports) {
+    PaymentsController(PaymentsService service, CommissionRules rules, FinanceReport reports, SettlementQueries settlements) {
         this.reports = reports;
         this.rules = rules;
         this.service = service;
+        this.settlements = settlements;
     }
 
     @PostMapping("/me/orders/{id}/payment-intents")
@@ -138,8 +140,8 @@ class PaymentsController {
     /** The caller's own company finance over its settlement legs (today + all time); tenant resolved server-side. */
     @GetMapping("/partner/finance/summary")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    PaymentsService.PartnerFinanceView partnerFinance(@AuthenticationPrincipal Jwt jwt) {
-        return service.partnerFinance(jwt.getSubject());
+    SettlementQueries.PartnerFinanceView partnerFinance(@AuthenticationPrincipal Jwt jwt) {
+        return settlements.partnerFinance(jwt.getSubject());
     }
 
     @PostMapping("/control/payments/{intentId}/refund")
@@ -152,26 +154,26 @@ class PaymentsController {
 
     @GetMapping("/control/payments")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    java.util.List<PaymentsService.ControlPaymentView> controlPayments() {
-        return service.controlPayments();
+    java.util.List<SettlementQueries.ControlPaymentView> controlPayments() {
+        return settlements.controlPayments();
     }
 
     @GetMapping("/control/payments/payouts")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    java.util.List<PaymentsService.ControlPayoutView> controlPayouts(@RequestParam(required = false) UUID partnerId) {
-        return service.controlPayouts(partnerId);
+    java.util.List<SettlementQueries.ControlPayoutView> controlPayouts(@RequestParam(required = false) UUID partnerId) {
+        return settlements.controlPayouts(partnerId);
     }
 
     @GetMapping("/control/payments/payouts/{partnerId}/legs")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    java.util.List<PaymentsService.PayoutLegView> controlPayoutLegs(@PathVariable UUID partnerId) {
-        return service.controlPayoutLegs(partnerId);
+    java.util.List<SettlementQueries.PayoutLegView> controlPayoutLegs(@PathVariable UUID partnerId) {
+        return settlements.controlPayoutLegs(partnerId);
     }
 
     @GetMapping("/control/payments/{intentId}/settlement")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    PaymentsService.SettlementView settlement(@PathVariable UUID intentId) {
-        return service.settlement(intentId);
+    SettlementQueries.SettlementView settlement(@PathVariable UUID intentId) {
+        return settlements.settlement(intentId);
     }
 
     /**

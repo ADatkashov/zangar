@@ -5,6 +5,9 @@
 ## R2 — Dispute extraction
 - BookingAccess centralizes caller checks. Verify Home Services CI for dispute, tenant, contract and PostgreSQL scenarios. Remaining work in docs/engineering/REFACTORING_PROGRESS.md.
 
+## R3 — Settlement boundaries
+- PaymentsService 729 → 466 lines. Ledger postings and transfer receipts use the caller transaction. Read-only reports moved to SettlementQueries. PR #681 merged as 64be1eb.
+
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 

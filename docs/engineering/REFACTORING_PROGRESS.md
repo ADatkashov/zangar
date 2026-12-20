@@ -28,3 +28,12 @@ R1 merged in #678 (1cbd782). Extracted dispute SQL (237 lines), use cases
 BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
+
+## R3 first slice
+
+Prepared independently against 4752c56. PaymentsService 729 → 466 lines.
+SettlementLedger handles captures, reversals and provider receipts. SettlementQueries
+owns finance projections and FINANCE_READ. IntentRow shares the exact projection
+and mapper between locked commands and reads. Commission tests use the moved
+calculation unchanged. Local syntax and literal comparison passed. PR #681 passed CI and merged as 64be1eb.
+Marketing push arrived separately in #672. Reassess before changing marketing.
