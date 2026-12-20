@@ -1,0 +1,126 @@
+"""Compare tracked sources in two Git trees without executing code from the base."""
+import argparse
+import io
+import posixpath
+import re
+import subprocess
+import tarfile
+from pathlib import PurePosixPath
+
+
+def sources(ref):
+    data = subprocess.check_output(['git', 'archive', ref, '--', '*.java', '*.dart', '*.sql'])
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        return {item.name: archive.extractfile(item).read().decode()
+                for item in archive if item.isfile()}
+
+
+def limit(path):
+    name = PurePosixPath(path).stem.lower()
+    if '/test/' in path or name.endswith(('_test', 'test', 'tests')):
+        return 800
+    if path.endswith('.java'):
+        if name.endswith(('controller', 'controllers')):
+            return 300
+        if name.endswith(('dto', 'dtos', 'mapper')):
+            return 250
+    else:
+        if name.endswith(('controller', 'repository')):
+            return 400
+        if name.endswith(('widget', 'widgets')):
+            return 300
+        if name.endswith(('model', 'models')):
+            return 250
+    return 500
+
+
+def migration_key(path):
+    match = re.fullmatch(r'(.*/db/migration)/(?:.*/)?V([0-9]+(?:[._][0-9]+)*)__.+\.sql', path)
+    if match:
+        version = list(map(int, re.split('[._]', match[2])))
+        while len(version) > 1 and version[-1] == 0:
+            version.pop()
+        return match[1], tuple(version)
+
+
+def imports(files):
+    graph = {p: set() for p in files if p.endswith(('.java', '.dart'))}
+    java = {}
+    for path in graph:
+        package = re.search(r'(?m)^\s*package\s+([\w.]+)\s*;', files[path])
+        if path.endswith('.java') and package:
+            java[package[1] + '.' + PurePosixPath(path).stem] = path
+    roots = {p.split('/')[1]: '/'.join(p.split('/')[:2]) for p in graph
+             if p.startswith(('apps/', 'packages/'))}
+    for path, edges in graph.items():
+        if path.endswith('.dart'):
+            for uri in re.findall(r"""(?m)^\s*(?:import|export)\s+['"]([^'"]+)['"]""", files[path]):
+                if uri.startswith('package:'):
+                    package, _, suffix = uri[8:].partition('/')
+                    if package not in roots:
+                        continue
+                    target = roots[package] + '/lib/' + suffix
+                else:
+                    target = posixpath.join(posixpath.dirname(path), uri)
+                edges.add(posixpath.normpath(target))
+        else:
+            for target in re.findall(r'(?m)^\s*import\s+(?:static\s+)?([\w.*]+)\s*;', files[path]):
+                if target.endswith('.*'):
+                    edges.update(p for name, p in java.items() if name.rpartition('.')[0] == target[:-2])
+                while target and target not in java:
+                    target = target.rpartition('.')[0]
+                if target:
+                    edges.add(java[target])
+        edges.discard(path)
+    return graph
+
+
+def reaches(graph, node, goal, visited):
+    if node == goal:
+        return True
+    if node in visited:
+        return False
+    visited.add(node)
+    return any(reaches(graph, child, goal, visited) for child in graph.get(node, ()))
+
+
+def violations(files):
+    result = {}
+    versions = {}
+    for path, code in files.items():
+        key = migration_key(path)
+        if key:
+            if key in versions:
+                raise ValueError(f'Duplicate Flyway version in {versions[key]} and {path}')
+            versions[key] = path
+        if path.endswith(('.dart', '.java')):
+            length = len(code.splitlines())
+            if length > limit(path):
+                result['size', path] = length
+    graph = imports(files)
+    for path, edges in graph.items():
+        for target in edges:
+            if target.startswith(('apps/', 'services/')) and path.split('/')[:2] != target.split('/')[:2]:
+                result['boundary', path, target] = 1
+            if reaches(graph, target, path, set()):
+                result['cycle', path, target] = 1
+    return result
+
+
+def regressions(before, after):
+    return [(*key, before.get(key, 0), value) for key, value in after.items()
+            if value > before.get(key, 0)]
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--base')
+    args = parser.parse_args()
+    current = violations(sources('HEAD'))
+    baseline = violations(sources(args.base)) if args.base and args.base.strip('0') else current
+    for kind in ('size', 'boundary', 'cycle'):
+        print(kind, sum(key[0] == kind for key in current))
+    errors = regressions(baseline, current)
+    for error in errors:
+        print(*error)
+    raise SystemExit(bool(errors))
