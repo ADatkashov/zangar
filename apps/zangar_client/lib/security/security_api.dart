@@ -1,4 +1,4 @@
-import '../booking/http_backend.dart' show BookingApiException;
+import '../booking/booking_transport.dart' show BookingApiException;
 import '../booking/models.dart' show ContractUnavailable;
 
 /// One active Identity session of the signed-in user, as the server returns it.
