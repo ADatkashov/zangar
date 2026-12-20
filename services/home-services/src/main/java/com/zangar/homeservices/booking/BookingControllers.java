@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.*;
 class BookingControllers {
     private final BookingService service;
     private final OrdersService orders;
+    private final ControlService control;
 
-    BookingControllers(BookingService service, OrdersService orders) {
+    BookingControllers(BookingService service, OrdersService orders, ControlService control) {
         this.service = service;
         this.orders = orders;
+        this.control = control;
     }
 
     // ---- consumer -------------------------------------------------------------------------------------------------
@@ -244,7 +246,7 @@ class BookingControllers {
     @PostMapping("/control/partners")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ResponseEntity<PartnerView> createPartner(@Valid @RequestBody CreatePartner body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createPartner(body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(control.createPartner(body));
     }
 
     // ---- pro (role pro; the specialist is resolved server-side from the token subject) ---------------------------------
@@ -328,81 +330,81 @@ class BookingControllers {
 
     @GetMapping("/control/partners")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlPartnerView> controlPartners() { return service.controlPartners(); }
+    List<ControlPartnerView> controlPartners() { return control.controlPartners(); }
 
     @GetMapping("/control/partners/{id}/specialists")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<SpecialistView> controlSpecialists(@PathVariable UUID id) { return service.controlSpecialists(id); }
+    List<SpecialistView> controlSpecialists(@PathVariable UUID id) { return control.controlSpecialists(id); }
 
     @PutMapping("/control/partners/{id}/specialists/{specialistId}/account")
     @PreAuthorize("hasAuthority('ROLE_control')")
     SpecialistView linkSpecialist(@PathVariable UUID id, @PathVariable UUID specialistId,
                                   @Valid @RequestBody LinkSpecialist body) {
-        return service.linkSpecialist(id, specialistId, body);
+        return control.linkSpecialist(id, specialistId, body);
     }
 
     @PostMapping("/control/partners/{id}/specialists")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createSpecialist(id, body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(control.createSpecialist(id, body));
     }
 
     @GetMapping("/control/categories")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<CategoryView> controlCategories() { return service.controlCategories(); }
+    List<CategoryView> controlCategories() { return control.controlCategories(); }
 
     @PostMapping("/control/categories")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ResponseEntity<CategoryView> createCategory(@Valid @RequestBody CategoryInput body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCategory(body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(control.createCategory(body));
     }
 
     @PutMapping("/control/categories/{id}")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return service.updateCategory(id, body); }
+    CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return control.updateCategory(id, body); }
 
     @GetMapping("/control/services")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlServiceView> controlServices() { return service.controlServices(); }
+    List<ControlServiceView> controlServices() { return control.controlServices(); }
 
     @PostMapping("/control/services/{id}/activate")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlServiceView> controlActivate(@PathVariable UUID id) { return service.setServiceActive(id, true); }
+    List<ControlServiceView> controlActivate(@PathVariable UUID id) { return control.setServiceActive(id, true); }
 
     @PostMapping("/control/services/{id}/deactivate")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
+    List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return control.setServiceActive(id, false); }
 
     @GetMapping("/control/performance")
     @PreAuthorize("hasAuthority('ROLE_control')")
     PerformanceReport performance(@RequestParam(required = false) UUID specialistId,
                                   @RequestParam(required = false) UUID partnerId) {
-        return service.performance(specialistId, partnerId);
+        return control.performance(specialistId, partnerId);
     }
 
     @GetMapping("/control/dashboard")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    DashboardSummary dashboard() { return service.dashboard(); }
+    DashboardSummary dashboard() { return control.dashboard(); }
 
     @GetMapping("/control/clients/page")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ControlClientPage clientPage(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "all") String activity,
             @RequestParam(defaultValue = "last") String sort, @RequestParam(defaultValue = "10") int limit,
             @RequestParam(defaultValue = "0") int offset) {
-        return service.clientPage(q, activity, sort, limit, offset);
+        return control.clientPage(q, activity, sort, limit, offset);
     }
 
     @GetMapping("/control/clients")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlClientView> controlClients() { return service.controlClients(); }
+    List<ControlClientView> controlClients() { return control.controlClients(); }
 
     @GetMapping("/control/specialists")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlSpecialistView> controlSpecialists() { return service.controlSpecialists(); }
+    List<ControlSpecialistView> controlSpecialists() { return control.controlSpecialists(); }
 
     @GetMapping("/control/specialists/{id}/schedule")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    Schedule controlSpecialistSchedule(@PathVariable UUID id) { return service.controlSpecialistSchedule(id); }
+    Schedule controlSpecialistSchedule(@PathVariable UUID id) { return control.controlSpecialistSchedule(id); }
 
     @GetMapping("/control/order-history")
     @PreAuthorize("hasAuthority('ROLE_control')")
@@ -412,19 +414,19 @@ class BookingControllers {
                                   @RequestParam(defaultValue = "") String q,
                                   @RequestParam(defaultValue = "0") int offset,
                                   @RequestParam(defaultValue = "8") int limit) {
-        return service.orderHistory(partnerId, specialistId, status, q, offset, limit);
+        return control.orderHistory(partnerId, specialistId, status, q, offset, limit);
     }
 
     @GetMapping("/control/booking-requests")
     @PreAuthorize("hasAuthority('ROLE_control')")
     List<ControlOrderView> controlOrders(@RequestParam(required = false) String status,
                                          @RequestParam(required = false) UUID specialistId) {
-        return service.controlOrders(status, specialistId);
+        return control.controlOrders(status, specialistId);
     }
 
     @GetMapping("/control/booking-requests/{id}/events")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<AuditEntry> audit(@PathVariable UUID id) { return service.audit(id); }
+    List<AuditEntry> audit(@PathVariable UUID id) { return control.audit(id); }
 
     @GetMapping("/control/booking-requests/{id}/estimates")
     @PreAuthorize("hasAuthority('ROLE_control')")
