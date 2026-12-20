@@ -1,5 +1,8 @@
 # Next task
 
+## Native Mobile Experience — task #4 clipboard helper
+- `ZClipboard.copy` added to `zangar_design`; Pro job address now uses it. No new dependency. Local: analyze clean (zangar_design, zangar_pro, zangar_client), zangar_design 62 and zangar_pro 59 tests passed (26 skipped). Not done on purpose: new copy buttons (order number, promo, link) on owner-reference screens — each needs the design conformance loop; Control CSV export left as is. Not run: Android build, device check. Next: task #5 ExternalLauncher.
+
 ## R8 — Pro schedule
 - schedule_screen 1126 → 356, split into schedule_day_view / schedule_month_view / schedule_company_card / schedule_widgets; captures byte-identical (except the 8 known non-deterministic job-screen ones). Next: Pro pro_chrome (1090), jobs_screen (990), job_screen (954); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
