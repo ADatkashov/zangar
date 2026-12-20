@@ -2,6 +2,9 @@
 
 > Short handoff file. Sections older than 2026-12-19 (hardening part 1/2, FCM, CI review parts 1-3, Control/Client/Pro visual programmes, Beauty media) are archived verbatim in `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`. Add new sections at the top; move old ones to the archive when this file passes ~150 lines.
 
+## R3 — Settlement boundaries
+- PaymentsService 729 → 466 lines. Ledger postings and transfer receipts use the caller transaction. Read-only reports moved to SettlementQueries. CI results pending.
+
 ## R1 — Architecture Gate
 - Local baseline 80 size flags and 59 cyclic edges. See docs/engineering/REFACTORING_PROGRESS.md. Next isolate Booking SQL under existing authorizations.
 
