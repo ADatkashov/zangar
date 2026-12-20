@@ -3117,6 +3117,25 @@ paths:
       parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPushReport'}}}}
+  /api/v1/me/marketing/attribution:
+    post:
+      operationId: meMarketingAttributionTouch
+      summary: Record how I arrived (tracked link or campaign); duplicates within an hour and more than 20 a day are ignored (role consumer)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAttributionTouch'}}}}
+      responses:
+        '204': {description: Recorded or ignored}
+        '422': {description: invalid_attribution}
+  /api/v1/control/marketing/attribution/summary:
+    get:
+      operationId: controlMarketingAttributionSummary
+      summary: First- or last-touch customers, orders and revenue by source/medium/campaign over succeeded payments; best effort, small groups merged (role control AND audience zangar-control-api)
+      parameters:
+        - {name: model, in: query, required: false, schema: {type: string, enum: [first_touch, last_touch], default: last_touch}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAttributionSummary'}}}}
+        '400': {description: validation_failed}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -5194,6 +5213,36 @@ components:
         failed: {type: integer, format: int64}
         noDevice: {type: integer, format: int64}
         queued: {type: integer, format: int64}
+    MarketingAttributionTouch:
+      type: object
+      required: [source]
+      properties:
+        source: {type: string, maxLength: 40}
+        medium: {type: [string, 'null'], maxLength: 40}
+        campaign: {type: [string, 'null'], format: uuid}
+    MarketingAttributionSummary:
+      type: object
+      required: [model, from, to, rows, unattributedOrders, totalOrders, totalRevenueTenge, note]
+      properties:
+        model: {type: string}
+        from: {type: string}
+        to: {type: string}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [source, medium, orders, customers, revenueTenge]
+            properties:
+              source: {type: string}
+              medium: {type: string}
+              campaignId: {type: [string, 'null'], format: uuid}
+              orders: {type: integer, format: int64}
+              customers: {type: integer, format: int64}
+              revenueTenge: {type: integer, format: int64}
+        unattributedOrders: {type: integer, format: int64}
+        totalOrders: {type: integer, format: int64}
+        totalRevenueTenge: {type: integer, format: int64}
+        note: {type: string}
     MarketingActionInput:
       type: object
       properties: {note: {type: [string, 'null'], maxLength: 300}}
