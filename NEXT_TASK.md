@@ -120,6 +120,16 @@
 
 ADR 013 accepted. Next verify model 2 migration, ledger, API compatibility and four apps. No deployment.
 
+## 2026-12-20 - Marketing backend: approvals, referral, banners, consent/segments, push sender, attribution (main 4759452a)
+
+- Merged with green CI on each head (one runner-infrastructure rerun where noted in the PR): #653 Approval Center (V47), #655 referral (V48), #661 banner schedule/campaign link (V49), #668 referral reward after successful payment (after-commit hook `MarketingPaymentHooks`), #670 consent + delivery preferences + segments (V54), #672 campaign push sender (V60, at-most-once ledger `mkt_push_send`), #680 first-party attribution (V61). Contract count 323. Also merged on request: #637, #640 (receipts migration renumbered).
+- Rules kept: all marketing flags default OFF except campaigns/promos; consent is opt-in and never flag-gated; AI is advisory only; no real ad spend; no floats for money; texts for push only from the approved campaign creative.
+- Blocked by an owner decision: applying a promo discount to the payment amount (platform-funded discount: commission basis, partner top-up leg, refund reversal in `PaymentsService.reverseSettlement`). `redeemOrder`/`reverseOrder` are NOT called from payments. See matrix row 4.3a.
+- NOT done: scheduler for auto launch/complete and push dispatch (dispatch is a manual idempotent Control call), A/B, Flutter UI for consent/referral/promo/banners/Control Marketing Center (needs the design process: reference image, before/after screenshots), app-side attribution capture (Install Referrer), registering Android channel `zangar_marketing`, real AI providers (owner API key, never in Git), ad provider gateways (all external spend stays off), market intelligence, forecasting, CRM, SEO/GEO, E2E, independent audit, four separate DEV APKs, final report.
+- Migration numbers: other agents also allocate Vxx; always re-check `ls db/migration | sort -V | tail` after merging main (collisions at V45, V50, V53, V55 happened). Open Dependabot PRs #608/#605 (JRE 25) are red and need a Java 25 toolchain decision.
+- Not verified locally: Gradle/JUnit and Flutter (Maven Central unreachable); verified only by CI.
+- Next action: owner decision on promo-discount settlement; then scheduler + A/B backend, then Flutter UI per the design process.
+
 ## 2026-12-19 - Marketing & Growth + AI Marketing core merged (PR #641, main 684bd813)
 
 - Merged (squash) after green CI on head df14ef80 (home-services, DEV APK after one runner-network rerun, ci-gate re-evaluated). CodeRabbit does not auto-review this repo (<10 stars), so no review findings exist, not "review passed".
