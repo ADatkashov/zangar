@@ -2843,6 +2843,47 @@ paths:
         '409': {description: ai_not_permitted (autonomy level or emergency stop)}
         '429': {description: ai_budget_exhausted}
         '503': {description: ai_unavailable}
+  /api/v1/control/marketing/ai/approvals:
+    get:
+      operationId: controlMarketingAiApprovals
+      summary: Approval Center list (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingAiApproval'}}}}}
+    post:
+      operationId: controlMarketingAiRequestApproval
+      summary: Request approval to launch a campaign; kind and spend are derived by the server from the campaign (role control AND audience zangar-control-api; flag marketing.ai; paid channels need marketing.ads_paid)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApprovalInput'}}}}
+      responses:
+        '201': {description: Created or existing request for the same idempotency key, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '409': {description: refused by the AI policy (emergency_stop, level_below_approval, external_ops_disabled, daily_limit, total_limit)}
+        '422': {description: budget_required}
+  /api/v1/control/marketing/ai/approvals/{id}:
+    get:
+      operationId: controlMarketingAiApproval
+      summary: One approval (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '404': {description: approval_not_found}
+  /api/v1/control/marketing/ai/approvals/{id}/decision:
+    post:
+      operationId: controlMarketingAiDecideApproval
+      summary: Approve, reject or cancel; the policy is re-checked on approve (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApprovalDecision'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '403': {description: four_eyes}
+        '409': {description: invalid_state or policy refusal}
+  /api/v1/control/marketing/ai/approvals/{id}/execute:
+    post:
+      operationId: controlMarketingAiExecuteApproval
+      summary: Execute an approved request exactly once; the policy is re-checked (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: EXECUTED or FAILED with failureCode, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiApproval'}}}}
+        '409': {description: invalid_state or policy refusal}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -4735,6 +4776,35 @@ components:
         assumptions: {type: array, items: {type: string}}
         risks: {type: array, items: {type: string}}
         campaign: {$ref: '#/components/schemas/MarketingCampaign'}
+    MarketingAiApproval:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        actionType: {type: string, enum: [launch_campaign]}
+        kind: {type: string, enum: [INTERNAL_CHANGE, EXTERNAL_SPEND]}
+        status: {type: string, enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, EXECUTING, EXECUTED, FAILED, CANCELLED, EXPIRED]}
+        campaignId: {type: string, format: uuid}
+        spendTenge: {type: integer, format: int64}
+        rationale: {type: string, nullable: true}
+        requestedBy: {type: string}
+        decidedBy: {type: string, nullable: true}
+        decisionNote: {type: string, nullable: true}
+        failureCode: {type: string, nullable: true}
+        expiresAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+    MarketingAiApprovalInput:
+      type: object
+      required: [campaignId]
+      properties:
+        campaignId: {type: string, format: uuid}
+        rationale: {type: string, maxLength: 1000}
+        idempotencyKey: {type: string, minLength: 8, maxLength: 100}
+    MarketingAiApprovalDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject, cancel]}
+        note: {type: string, maxLength: 300}
     MarketingActionInput:
       type: object
       properties: {note: {type: [string, 'null'], maxLength: 300}}

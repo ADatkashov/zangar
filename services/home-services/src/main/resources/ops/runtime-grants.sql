@@ -56,3 +56,5 @@ GRANT SELECT, INSERT ON commission_rule TO :runtime_role;
 GRANT SELECT, UPDATE ON mkt_ai_setting TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_ai_run, mkt_ai_usage TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_ai_usage_id_seq TO :runtime_role;
+-- AI approvals: rows are inserted and moved along the guarded status graph; never deleted.
+GRANT SELECT, INSERT, UPDATE ON mkt_ai_approval TO :runtime_role;
