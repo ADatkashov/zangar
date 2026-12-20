@@ -144,7 +144,7 @@ jobs:
           ZANGAR_LOCAL_ENROLLMENT_TEST=1 python platform/identity/scripts/kc_realm.py apply --env local
           cd platform/identity/tests && python -m unittest test_business_enrollment -v
       - name: Trivy database cache (DB downloads are rate limited at mirror.gcr.io, 429 seen 2026-12-02)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/trivy
           key: trivy-db-${{ github.run_id }}

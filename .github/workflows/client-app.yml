@@ -10,6 +10,7 @@ on:
       - 'packages/zangar_design/**'
       - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/client-app.yml'
+      - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
   push:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - 'packages/zangar_design/**'
       - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/client-app.yml'
+      - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
   workflow_dispatch:
 permissions:
@@ -53,7 +55,7 @@ jobs:
         if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
         continue-on-error: true
         run: flutter test --update-goldens test/catalog_test.dart test/orders_golden_test.dart
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'pull_request' && contains(github.head_ref, 'goldens-fix')
         with:
           name: goldens-regen
@@ -70,7 +72,7 @@ jobs:
           export ZANGAR_SHOTS="$RUNNER_TEMP/client-shots"
           flutter test --no-pub test/design_shots_test.dart -r expanded
           git rev-parse HEAD > "$ZANGAR_SHOTS/source.txt"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'pull_request' && contains(github.head_ref, 'client-design')
         with:
           name: client-design-shots
@@ -105,13 +107,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
-        run: flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
       - name: Checksum and manifest evidence
         run: |
           cd build/app/outputs/flutter-apk
           sha256sum app-release.apk | tee app-release.apk.sha256
           ls -l app-release.apk
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zangar-client-dev-apk
           path: |
@@ -143,7 +145,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash scripts/emulator-smoke.sh apk/app-release.apk shots
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: zangar-client-emulator-screenshots
