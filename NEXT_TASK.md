@@ -11,6 +11,12 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — `main` health after the Dependabot merges and Maven 429
+
+- Evidence: on `main` `91b3ba87` all path-triggered runs are green on attempt 1 (Home Services, Home Services Image, Business/Client/Control/Pro app, Architecture Gate, Secret Scan). The earlier red runs on `7ed7146`/`15d10dd` (Home Services, Pro app, Control app) were Maven Central 429 and an emulator start failure, not the merged bumps. So setup-gradle 6.5.0, cosign 4, setup-terraform 4, docker/login 4, setup-node 7 and the Gradle wrapper bumps have now run green in Home Services, Beauty, Identity and the apps. `Identity Image` and `Terraform` last ran green on earlier heads; the cosign/terraform/docker-login bumps are exercised only when those workflows run again.
+- Maven Central still answers 429 to this sandbox, so local Gradle remains impossible; 429 comes in waves and clears within hours.
+- Gradle dependency verification: not started, and I recommend the owner decides first. It needs a CI-generated `verification-metadata.xml` per project, and afterwards every Dependabot Gradle bump fails until its checksums are added, so it costs a regular chore (or a workflow that updates the file) in exchange for supply-chain integrity. Worth it for PROD readiness; not worth doing silently.
+
 ## 2026-12-20 — ADR 015 (Business roles) proposed
 
 - `architecture/adr/015-business-roles.md`: roles OWNER/MANAGER/STAFF/VIEWER in `partner_member.role`, default-deny permission matrix, invitations bound to phone sign-in, `PartnerAccess` enforcement, audit, migration of existing members to OWNER. Status PROPOSED: no code, no migration. Needs owner approval (matrix and one-partner-per-subject are open choices).
