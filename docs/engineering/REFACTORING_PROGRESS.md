@@ -52,6 +52,15 @@ BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
 
+## R2 estimates and evidence
+
+After #679 merged at ad00ab0, separated work-photo and estimate controllers,
+services and persistence. BookingService 994 → 823 lines, BookingRepository
+1377 → 1250 and BookingControllers 525 → 431. Shared lockBooking remains in
+BookingRepository for the completion, review, estimate and upload flows.
+Retained all previous method names, annotations and strings in the affected
+Java syntax trees. Run EstimateApiTest and PhotoApiTest in full Home Services CI.
+
 ## R8 first slice
 
 Job screen 4988 → 4346 lines. Extracted two routes and the shared fact row.
