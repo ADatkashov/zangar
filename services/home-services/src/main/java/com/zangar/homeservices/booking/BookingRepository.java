@@ -297,24 +297,6 @@ class BookingRepository {
                         iso(rs.getObject(4, OffsetDateTime.class)), iso(rs.getObject(5, OffsetDateTime.class)))).list();
     }
 
-    boolean specialistExists(UUID id) {
-        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id").param("id", id).query(Long.class).single() > 0;
-    }
-
-    /** Control's global specialists list: every partner's staff, newest first. The Keycloak subject never leaves the service. */
-    List<ControlSpecialistView> controlSpecialists() {
-        return jdbc.sql("""
-                SELECT s.id, s.name, s.partner_id, p.name, s.subject IS NOT NULL, s.active, s.verified, s.restricted,
-                       s.created_at, s.phone, s.specialty_ru, s.specialty_kk, s.specialty_en, s.available
-                FROM specialist s JOIN partner p ON p.id = s.partner_id
-                ORDER BY s.created_at DESC, s.id DESC LIMIT 500""")
-                .query((rs, n) -> new ControlSpecialistView(rs.getObject(1, UUID.class), rs.getString(2),
-                        rs.getObject(3, UUID.class), rs.getString(4), rs.getBoolean(5), rs.getBoolean(6),
-                        rs.getBoolean(7), rs.getBoolean(8), iso(rs.getObject(9, OffsetDateTime.class)),
-                        rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
-                        rs.getBoolean(14))).list();
-    }
-
     List<ServiceView> activeOffers(String city, UUID category) {
         return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
                 .param("c", city).param("cat", category).query(this::offerRow).list();
@@ -716,10 +698,6 @@ class BookingRepository {
                 .param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId()).update() == 1;
     }
 
-    Optional<String> specialistName(UUID specialist) {
-        return jdbc.sql("SELECT name FROM specialist WHERE id = :id").param("id", specialist).query(String.class).optional();
-    }
-
     Optional<UUID> offerIdOf(UUID bookingId) {
         return jdbc.sql("SELECT offer_id FROM booking_request WHERE id = :id").param("id", bookingId).query(UUID.class).optional();
     }
@@ -797,206 +775,8 @@ class BookingRepository {
                         rs.getLong(7), rs.getLong(8), rs.getLong(9))).list();
     }
 
-    Optional<SpecialistView> linkSpecialist(UUID partnerId, UUID id, String subject) {
-        return jdbc.sql("""
-                UPDATE specialist SET subject = :s
-                WHERE id = :id AND partner_id = :p AND subject IS NULL
-                RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified, restricted
-                """).param("id", id).param("p", partnerId).param("s", subject)
-                .query(BookingRepository::specialistRow).optional();
-    }
-
-    Optional<SpecialistView> specialistLinkedTo(UUID partnerId, UUID id, String subject) {
-        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE id = :id AND partner_id = :p AND subject = :s")
-                .param("id", id).param("p", partnerId).param("s", subject)
-                .query(BookingRepository::specialistRow).optional();
-    }
-
     boolean partnerExists(UUID id) {
         return jdbc.sql("SELECT count(*) FROM partner WHERE id = :id").param("id", id).query(Integer.class).single() > 0;
-    }
-
-    UUID createSpecialist(UUID partnerId, String name, String subject) {
-        return createSpecialist(partnerId, name, subject, null, null, null, null, null);
-    }
-
-    UUID createSpecialist(UUID partnerId, String name, String subject, String phone,
-                          String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears) {
-        UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO specialist(id, partner_id, subject, name, phone, specialty_ru, specialty_kk, specialty_en, experience_years)"
-                        + " VALUES (:id, :p, :s, :n, :ph, :sr, :sk, :se, :ex)")
-                .param("id", id).param("p", partnerId).param("s", subject).param("n", name)
-                .param("ph", phone).param("sr", specialtyRu).param("sk", specialtyKk).param("se", specialtyEn).param("ex", experienceYears).update();
-        return id;
-    }
-
-    private static final String SPECIALIST_COLUMNS =
-            "id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en, experience_years, invite_expires_at, verified, restricted";
-
-    private static SpecialistView specialistRow(ResultSet rs, int n) throws SQLException {
-        var expires = rs.getObject("invite_expires_at", java.time.OffsetDateTime.class);
-        boolean linked = rs.getString("subject") != null;
-        String inviteStatus = linked || expires == null ? null : (expires.toInstant().isAfter(Instant.now()) ? "pending" : "expired");
-        return new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), linked,
-                rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
-                rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                (Integer) rs.getObject("experience_years"), inviteStatus, rs.getBoolean("verified"), rs.getBoolean("restricted"));
-    }
-
-    /** Creates an invited specialist: unlinked, off shift until the invite is accepted (B13). */
-    UUID createInvitedSpecialist(UUID partnerId, String name, String phone,
-                                 String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
-                                 Instant inviteExpiresAt, Instant inviteDeliveredAt, String inviteProvider) {
-        UUID id = UUID.randomUUID();
-        jdbc.sql("""
-                        INSERT INTO specialist(id, partner_id, subject, name, phone, specialty_ru, specialty_kk, specialty_en,
-                                               experience_years, available, invite_expires_at, invite_delivered_at, invite_provider)
-                        VALUES (:id, :p, NULL, :n, :ph, :sr, :sk, :se, :ex, false, :exp, :del, :pr)""")
-                .param("id", id).param("p", partnerId).param("n", name).param("ph", phone)
-                .param("sr", specialtyRu).param("sk", specialtyKk).param("se", specialtyEn).param("ex", experienceYears)
-                .param("exp", inviteExpiresAt.atOffset(java.time.ZoneOffset.UTC))
-                .param("del", inviteDeliveredAt.atOffset(java.time.ZoneOffset.UTC)).param("pr", inviteProvider).update();
-        return id;
-    }
-
-    Optional<SpecialistView> specialistWithPhone(UUID partnerId, String phone) {
-        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE partner_id = :p AND phone = :ph")
-                .param("p", partnerId).param("ph", phone).query(BookingRepository::specialistRow).optional();
-    }
-
-    /** Outstanding invites for a verified phone (B13 accept path), oldest first. */
-    List<SpecialistView> pendingInvitesForPhone(String phone, Instant now) {
-        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE phone = :ph AND subject IS NULL AND active "
-                        + "AND invite_expires_at IS NOT NULL AND invite_expires_at > :now ORDER BY invite_expires_at, id")
-                .param("ph", phone).param("now", now.atOffset(java.time.ZoneOffset.UTC))
-                .query(BookingRepository::specialistRow).list();
-    }
-
-    /** CAS link on invite acceptance: fills the subject, puts the master on shift, clears the invite. */
-    Optional<SpecialistView> linkInvitedSpecialist(UUID id, String subject) {
-        return jdbc.sql("""
-                        UPDATE specialist SET subject = :s, available = true,
-                          invite_expires_at = NULL, invite_delivered_at = NULL, invite_provider = NULL
-                        WHERE id = :id AND subject IS NULL
-                        RETURNING id, name, subject, active, available, phone, specialty_ru, specialty_kk, specialty_en,
-                                  experience_years, invite_expires_at, verified, restricted""")
-                .param("id", id).param("s", subject).query(BookingRepository::specialistRow).optional();
-    }
-
-    /** Refreshes an outstanding invite (resend): new expiry + delivery stamp, still unlinked only. */
-    boolean refreshInvite(UUID id, Instant expiresAt, Instant deliveredAt, String provider) {
-        return jdbc.sql("""
-                        UPDATE specialist SET invite_expires_at = :exp, invite_delivered_at = :del, invite_provider = :pr
-                        WHERE id = :id AND subject IS NULL""")
-                .param("id", id).param("exp", expiresAt.atOffset(java.time.ZoneOffset.UTC))
-                .param("del", deliveredAt.atOffset(java.time.ZoneOffset.UTC)).param("pr", provider).update() == 1;
-    }
-
-    List<SpecialistView> specialistsOf(UUID partnerId) {
-        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE partner_id = :p ORDER BY created_at, id")
-                .param("p", partnerId).query(BookingRepository::specialistRow).list();
-    }
-
-    boolean activeSpecialistOf(UUID partnerId, UUID id) {
-        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND partner_id = :p AND active AND available")
-                .param("id", id).param("p", partnerId).query(Integer.class).single() > 0;
-    }
-
-    /** Updates a specialist of this partner; a null optional field leaves the stored value unchanged. False when not theirs. */
-    boolean updateSpecialist(UUID partnerId, UUID id, String name, boolean active, boolean available,
-                             String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears) {
-        return jdbc.sql("""
-                        UPDATE specialist SET name = :n, active = :a, available = :v,
-                          phone = coalesce(:ph, phone), specialty_ru = coalesce(:sr, specialty_ru),
-                          specialty_kk = coalesce(:sk, specialty_kk), specialty_en = coalesce(:se, specialty_en),
-                          experience_years = coalesce(:ex, experience_years)
-                        WHERE id = :id AND partner_id = :p""")
-                .param("n", name).param("a", active).param("v", available)
-                .param("ph", phone).param("sr", specialtyRu).param("sk", specialtyKk).param("se", specialtyEn).param("ex", experienceYears)
-                .param("id", id).param("p", partnerId).update() == 1;
-    }
-
-    Optional<SpecialistView> specialistOf(UUID partnerId, UUID id) {
-        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE id = :id AND partner_id = :p")
-                .param("id", id).param("p", partnerId).query(BookingRepository::specialistRow).optional();
-    }
-
-    /** Jobs of the specialist that are still on the books (assigned .. in progress). */
-    int liveJobsOf(UUID specialistId) {
-        return jdbc.sql("SELECT count(*) FROM booking_request WHERE specialist_id = :s AND status IN ('assigned','accepted','en_route','arrived','in_progress')")
-                .param("s", specialistId).query(Integer.class).single();
-    }
-
-    // ---- partner schedule ----------------------------------------------------------------------------------------
-
-    List<ScheduleDay> schedule(UUID partnerId) {
-        return jdbc.sql("SELECT weekday, start_time, end_time FROM partner_schedule WHERE partner_id = :p ORDER BY weekday")
-                .param("p", partnerId).query((rs, n) -> new ScheduleDay((int) rs.getShort(1), rs.getObject(2, LocalTime.class).toString().substring(0, 5),
-                        rs.getObject(3, LocalTime.class).toString().substring(0, 5))).list();
-    }
-
-    List<ScheduleDay> specialistSchedule(UUID specialistId) {
-        return jdbc.sql("SELECT weekday, start_time, end_time FROM specialist_schedule WHERE specialist_id = :s ORDER BY weekday")
-                .param("s", specialistId)
-                .query((rs, n) -> new ScheduleDay((int) rs.getShort(1), rs.getObject(2, LocalTime.class).toString().substring(0, 5),
-                        rs.getObject(3, LocalTime.class).toString().substring(0, 5))).list();
-    }
-
-    void replaceSpecialistSchedule(UUID specialistId, List<ScheduleDay> days) {
-        jdbc.sql("DELETE FROM specialist_schedule WHERE specialist_id = :s").param("s", specialistId).update();
-        for (ScheduleDay d : days) {
-            jdbc.sql("INSERT INTO specialist_schedule(specialist_id, weekday, start_time, end_time) VALUES (:s, :w, :st, :en)")
-                    .param("s", specialistId).param("w", d.weekday().shortValue())
-                    .param("st", LocalTime.parse(d.start())).param("en", LocalTime.parse(d.end())).update();
-        }
-    }
-
-    /**
-     * Whether [slotStart] (+[slotMinutes]) fits the specialist's own weekly hours in Almaty wall-clock time.
-     * No schedule rows means no personal restriction. The slot must lie fully inside the weekday window.
-     */
-    boolean specialistWithinSchedule(UUID specialistId, java.time.OffsetDateTime slotStart, int slotMinutes) {
-        var local = slotStart.atZoneSameInstant(ZONE);
-        int weekday = local.getDayOfWeek().getValue();
-        java.time.LocalTime from = local.toLocalTime();
-        java.time.LocalTime to = from.plusMinutes(slotMinutes);
-        Boolean hasRows = jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist_schedule WHERE specialist_id = :s)")
-                .param("s", specialistId).query(Boolean.class).single();
-        if (!hasRows) return true;
-        return jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM specialist_schedule
-                        WHERE specialist_id = :s AND weekday = :w AND start_time <= :from AND :to <= end_time)""")
-                .param("s", specialistId).param("w", weekday).param("from", from).param("to", to).query(Boolean.class).single();
-    }
-
-    /**
-     * Whether at least one specialist of the partner can actually take a job at [slotStart]:
-     * active, on shift, personal weekly hours covering the whole slot (no rows = unrestricted),
-     * and no overlapping live job already assigned to them. [excludeBooking] frees the rescheduling
-     * booking's own specialist. This is availability, not a reservation: unassigned pending
-     * requests deliberately do not block a specialist for other offers.
-     */
-    boolean slotHasAvailableSpecialist(UUID partnerId, Instant slotStart, int slotMinutes, UUID excludeBooking) {
-        var start = slotStart.atOffset(java.time.ZoneOffset.UTC);
-        var end = slotStart.plusSeconds(slotMinutes * 60L).atOffset(java.time.ZoneOffset.UTC);
-        return jdbc.sql("""
-                        SELECT EXISTS (
-                          SELECT 1 FROM specialist s
-                          WHERE s.partner_id = :p AND s.active AND s.available
-                          AND (NOT EXISTS (SELECT 1 FROM specialist_schedule ss0 WHERE ss0.specialist_id = s.id)
-                               OR EXISTS (SELECT 1 FROM specialist_schedule ss
-                                          WHERE ss.specialist_id = s.id
-                                            AND ss.weekday = CAST(EXTRACT(ISODOW FROM (:start AT TIME ZONE 'Asia/Almaty')) AS smallint)
-                                            AND ss.start_time <= CAST(:start AT TIME ZONE 'Asia/Almaty' AS time)
-                                            AND CAST(:start AT TIME ZONE 'Asia/Almaty' AS time) + (:mins || ' minutes')::interval <= ss.end_time))
-                          AND NOT EXISTS (SELECT 1 FROM booking_request b2
-                                          WHERE b2.specialist_id = s.id AND b2.id <> :x
-                                            AND b2.status IN ('assigned','accepted','en_route','arrived','in_progress')
-                                            AND b2.slot_start < :end
-                                            AND :start < b2.slot_start + (b2.slot_minutes || ' minutes')::interval))""")
-                .param("p", partnerId).param("start", start).param("end", end).param("mins", slotMinutes)
-                .param("x", excludeBooking == null ? new UUID(0, 0) : excludeBooking)
-                .query(Boolean.class).single();
     }
 
     /** Stores the structured cancellation category on the row (B5); the free text never lands here. */
@@ -1048,47 +828,6 @@ class BookingRepository {
                 .param("id", id).param("b", bookingId).param("p", partnerId).param("by", initiatedBy)
                 .param("pr", provider).param("exp", expiresAt.atOffset(java.time.ZoneOffset.UTC)).update();
         return id;
-    }
-
-    void replaceSchedule(UUID partnerId, List<ScheduleDay> days) {
-        jdbc.sql("DELETE FROM partner_schedule WHERE partner_id = :p").param("p", partnerId).update();
-        for (ScheduleDay d : days) {
-            jdbc.sql("INSERT INTO partner_schedule(partner_id, weekday, start_time, end_time) VALUES (:p, :w, :s, :e)")
-                    .param("p", partnerId).param("w", d.weekday().shortValue()).param("s", LocalTime.parse(d.start())).param("e", LocalTime.parse(d.end())).update();
-        }
-    }
-
-    Optional<UUID> specialistOfSubject(String subject) {
-        return jdbc.sql("SELECT id FROM specialist WHERE subject = :s AND active").param("s", subject).query(UUID.class).optional();
-    }
-
-    /** The specialist row linked to a subject, active or not: the service distinguishes unlinked from deactivated. */
-    Optional<SpecialistView> specialistViewOfSubject(String subject) {
-        return jdbc.sql("SELECT " + SPECIALIST_COLUMNS + " FROM specialist WHERE subject = :s")
-                .param("s", subject).query((rs, n) -> new SpecialistView(rs.getObject("id", UUID.class), rs.getString("name"), true,
-                        rs.getBoolean("active"), rs.getBoolean("available"), rs.getString("phone"),
-                        rs.getString("specialty_ru"), rs.getString("specialty_kk"), rs.getString("specialty_en"),
-                        (Integer) rs.getObject("experience_years"), null, rs.getBoolean("verified"), rs.getBoolean("restricted"))).optional();
-    }
-
-    String partnerNameOfSpecialist(UUID specialistId) {
-        return jdbc.sql("SELECT p.name FROM specialist s JOIN partner p ON p.id = s.partner_id WHERE s.id = :s")
-                .param("s", specialistId).query(String.class).single();
-    }
-
-    void setSpecialistAvailable(UUID specialistId, boolean available) {
-        jdbc.sql("UPDATE specialist SET available = :a WHERE id = :s AND active").param("a", available).param("s", specialistId).update();
-    }
-
-    /** (published average rating or null, published count, total review count) over the specialist's jobs. */
-    record RatingStats(BigDecimal publishedAvg, int publishedReviews, int totalReviews) {}
-
-    RatingStats ratingStatsOf(UUID specialistId) {
-        return jdbc.sql("""
-                SELECT avg(r.rating) FILTER (WHERE r.published), count(*) FILTER (WHERE r.published), count(*)
-                FROM review r JOIN booking_request b ON b.id = r.booking_id WHERE b.specialist_id = :s""")
-                .param("s", specialistId)
-                .query((rs, n) -> new RatingStats(rs.getObject(1, BigDecimal.class), rs.getInt(2), rs.getInt(3))).single();
     }
 
     TeamStatsView teamStats(UUID partner, java.time.LocalDate start, java.time.LocalDate endExclusive) {
@@ -1163,11 +902,6 @@ class BookingRepository {
                 .optional();
     }
 
-    int completedJobsOf(UUID specialistId) {
-        return jdbc.sql("SELECT count(*) FROM booking_request WHERE specialist_id = :s AND status = 'completed'")
-                .param("s", specialistId).query(Integer.class).single();
-    }
-
     List<ProJobView> proJobs(UUID specialistId) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
                         + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') ORDER BY b.slot_start, b.id LIMIT 200")
@@ -1190,11 +924,6 @@ class BookingRepository {
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory(),
                 r.customerName(), slotEnd, r.startedAt(), r.acceptedAt(), r.enRouteAt(), r.arrivedAt());
-    }
-
-    /** The partner that employs the specialist (for read-only schedule lookups). */
-    UUID partnerOfSpecialist(UUID specialistId) {
-        return jdbc.sql("SELECT partner_id FROM specialist WHERE id = :s").param("s", specialistId).query(UUID.class).single();
     }
 
     /** Row lock on the booking: proposing an estimate and completing the job serialize on it, so a job never completes with an open estimate. */

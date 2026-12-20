@@ -8,6 +8,10 @@
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
+## R2 — Specialists and schedules
+
+Verify Home Services CI for schedule ownership, invite acceptance, assignment and Control. Remaining catalog, events and partner data still live in BookingRepository.
+
 ## R2 — Dispute extraction
 - Further extraction of estimate and photo workflows keeps the shared booking lock in BookingRepository. See the progress log for metrics.
 - BookingAccess centralizes caller checks. Verify Home Services CI for dispute, tenant, contract and PostgreSQL scenarios. Remaining work in docs/engineering/REFACTORING_PROGRESS.md.
