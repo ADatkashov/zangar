@@ -58,6 +58,12 @@ class BookingRepository {
                         com.zangar.homeservices.security.PartnerRole.valueOf(rs.getString("role")))).optional();
     }
 
+    /** The specialist a member account is linked to (ADR 015 scope for STAFF), if any. */
+    Optional<UUID> memberSpecialist(String subject) {
+        return jdbc.sql("SELECT specialist_id FROM partner_member WHERE subject = :s AND specialist_id IS NOT NULL").param("s", subject)
+                .query(UUID.class).optional();
+    }
+
     Optional<UUID> partnerOf(String subject) {
         return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", subject)
                 .query(UUID.class).optional();
