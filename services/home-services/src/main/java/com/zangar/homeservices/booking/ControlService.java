@@ -15,12 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ControlService {
     private final BookingRepository repo;
+    private final ControlQueries queries;
     private final BookingScheduleRepository schedules;
     private final SpecialistRepository specialists;
     private final Clock clock;
 
-    ControlService(BookingRepository repo, BookingScheduleRepository schedules, SpecialistRepository specialists, Clock clock) {
+    ControlService(BookingRepository repo, ControlQueries queries, BookingScheduleRepository schedules, SpecialistRepository specialists, Clock clock) {
         this.repo = repo;
+        this.queries = queries;
         this.schedules = schedules;
         this.specialists = specialists;
         this.clock = clock;
@@ -48,7 +50,7 @@ public class ControlService {
     }
 
 
-    public List<ControlPartnerView> controlPartners() { return repo.controlPartners(); }
+    public List<ControlPartnerView> controlPartners() { return queries.controlPartners(); }
 
     public List<SpecialistView> controlSpecialists(UUID partnerId) {
         if (!repo.partnerExists(partnerId)) throw new ApiException(HttpStatus.NOT_FOUND, "partner_not_found", "Partner not found");
@@ -76,13 +78,13 @@ public class ControlService {
                 || q.length() > 128 || q.indexOf(0) >= 0 || (status != null && !BookingService.STATUSES.contains(status))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_history_filter", "Invalid order history filter");
         }
-        var rows = repo.orderHistory(status, specialistId, partnerId, q.strip(), offset, limit + 1);
+        var rows = queries.orderHistory(status, specialistId, partnerId, q.strip(), offset, limit + 1);
         return new ControlOrderPage(rows.stream().limit(limit).toList(), rows.size() > limit);
     }
 
     public List<ControlOrderView> controlOrders(String status, UUID specialistId) {
         if (status != null && !BookingService.STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_status", "Unknown status");
-        return repo.controlOrders(status, specialistId, 200);
+        return queries.controlOrders(status, specialistId, 200);
     }
 
     public List<CategoryView> controlCategories() { return repo.categories(false); }
@@ -99,12 +101,12 @@ public class ControlService {
         return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
     }
 
-    public List<ControlServiceView> controlServices() { return repo.controlServices(); }
+    public List<ControlServiceView> controlServices() { return queries.controlServices(); }
 
     @Transactional
     public List<ControlServiceView> setServiceActive(UUID id, boolean active) {
         if (!repo.setOfferActive(id, active)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
-        return repo.controlServices();
+        return queries.controlServices();
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
@@ -115,10 +117,10 @@ public class ControlService {
         if (specialistId != null ? !specialists.specialistExists(specialistId) : !repo.partnerExists(partnerId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "performance_subject_not_found", "Specialist or partner not found");
         }
-        return repo.performance(specialistId, partnerId, clock.instant());
+        return queries.performance(specialistId, partnerId, clock.instant());
     }
 
-    public DashboardSummary dashboard() { return repo.dashboard(clock.instant()); }
+    public DashboardSummary dashboard() { return queries.dashboard(clock.instant()); }
 
     public ControlClientPage clientPage(String q, String activity, String sort, int limit, int offset) {
         if (q.length() > 128 || q.indexOf(0) >= 0 || limit < 1 || limit > 100 || offset < 0
@@ -126,10 +128,10 @@ public class ControlService {
                 || !Set.of("last", "first", "orders", "name").contains(sort)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_client_filter", "Invalid client filter");
         }
-        return repo.clientPage(q.strip(), activity, sort, limit, offset);
+        return queries.clientPage(q.strip(), activity, sort, limit, offset);
     }
 
-    public List<ControlClientView> controlClients() { return repo.controlClients(); }
+    public List<ControlClientView> controlClients() { return queries.controlClients(); }
 
     public List<ControlSpecialistView> controlSpecialists() { return specialists.controlSpecialists(); }
 
@@ -143,6 +145,6 @@ public class ControlService {
 
     public List<AuditEntry> audit(UUID bookingId) {
         if (!repo.bookingExists(bookingId)) throw new ApiException(HttpStatus.NOT_FOUND, "booking_not_found", "Booking request not found");
-        return repo.audit(bookingId);
+        return queries.audit(bookingId);
     }
 }

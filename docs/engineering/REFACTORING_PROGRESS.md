@@ -1,5 +1,9 @@
 # Verified progress
 
+## R2 — Control queries
+
+BookingRepository 979 → 773 lines. Read-only Control queries (catalog, companies, customers, order history, audit, performance, dashboard) moved verbatim into ControlQueries; ControlService is the only caller. Removed the unused partners() method. SQL and API unchanged. Local compile blocked by Maven Central 429, so verification is Home Services CI only.
+
 ## R5 first slice
 
 ControlAccess shares verified claims checks across the session and proxy routes.
