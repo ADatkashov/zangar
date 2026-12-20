@@ -9,13 +9,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 /** ADR 015 step 3: the caller's role and permissions, the member list and role changes inside one business. */
 @RestController
 @RequestMapping("/api/v1/partner")
-@PreAuthorize("hasAuthority('ROLE_business')")
 class PartnerMembersController {
     private final JdbcClient db;
     PartnerMembersController(JdbcClient db) { this.db = db; }
@@ -24,7 +24,8 @@ class PartnerMembersController {
 
     /** What the caller may do; the app shows or hides actions from this, the server still enforces every call. */
     @GetMapping("/access")
-    Map<String, Object> access(Jwt jwt) {
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Map<String, Object> access(@AuthenticationPrincipal Jwt jwt) {
         PartnerAccess.Membership m = PartnerAccess.membership(db, jwt.getSubject());
         List<String> permissions = Arrays.stream(Permission.values())
                 .filter(p -> PartnerAccess.allows(m.role(), p)).map(Enum::name).toList();
@@ -32,7 +33,8 @@ class PartnerMembersController {
     }
 
     @GetMapping("/members")
-    List<Member> members(Jwt jwt) {
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<Member> members(@AuthenticationPrincipal Jwt jwt) {
         var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_INVITE_LOW);
         return db.sql("SELECT subject, role, created_at FROM partner_member WHERE partner_id = :p ORDER BY created_at, subject")
                 .param("p", partner)
@@ -43,7 +45,8 @@ class PartnerMembersController {
     record RoleChange(String role) {}
 
     @PutMapping("/members/{id}/role")
-    Member changeRole(Jwt jwt, @PathVariable String id, @RequestBody RoleChange body) {
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    Member changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody RoleChange body) {
         var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_MANAGE);
         PartnerRole role;
         try {

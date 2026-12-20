@@ -899,6 +899,35 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SpecialistStats'}}}}
         '403': {description: not_a_partner}
         '404': {description: specialist_not_found (also for another tenant's specialist)}
+  /api/v1/partner/access:
+    get:
+      operationId: getPartnerAccess
+      summary: The caller's role inside their business and the permissions it holds (role business; the server still enforces every call)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {role: {type: string, enum: [OWNER, MANAGER, STAFF, VIEWER]}, permissions: {type: array, items: {type: string}}}}}}}
+        '403': {description: not_a_partner}
+  /api/v1/partner/members:
+    get:
+      operationId: listPartnerMembers
+      summary: Members of the caller's business with their roles (OWNER and MANAGER)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: string}, role: {type: string}, joinedAt: {type: string, format: date-time}}}}}}}
+        '403': {description: not_a_partner or insufficient_role}
+  /api/v1/partner/members/{id}/role:
+    put:
+      operationId: changePartnerMemberRole
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      summary: Change a member's role inside the caller's business (OWNER only; the last owner cannot be demoted)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [role], properties: {role: {type: string, enum: [OWNER, MANAGER, STAFF, VIEWER]}}}}}
+      responses:
+        '200': {description: OK}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {description: not_a_partner or insufficient_role}
+        '404': {description: member_not_found (also for another business's member)}
+        '409': {description: last_owner}
   /api/v1/partner/finance/summary:
     get:
       operationId: getPartnerFinanceSummary
