@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -90,7 +89,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   void _next() {
     final c = _c!;
     if (!c.tryDetails()) {
-      HapticFeedback.selectionClick();
+      ZHaptics.error();
       return;
     }
     Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutAddressRoute), builder: (_) => CheckoutAddressScreen(controller: c)));

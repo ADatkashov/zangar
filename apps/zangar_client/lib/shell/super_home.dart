@@ -255,7 +255,7 @@ class _SuperHomeState extends State<SuperHome> {
         favorite: p.favorite,
         favoriteLabel: s['homeFavorite'],
         image: p.imageUrl == null ? null : _image(p.imageUrl, p.imageCacheKey),
-        onFavorite: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () => home.toggleFavorite(p.id)),
+        onFavorite: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); home.toggleFavorite(p.id); }),
         onOpen: () => _openService(p.id),
       );
 }

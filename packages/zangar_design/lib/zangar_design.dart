@@ -4,6 +4,7 @@ library;
 export 'src/checkout/checkout_components.dart';
 export 'src/components.dart';
 export 'src/evidence_photos.dart';
+export 'src/haptics.dart';
 export 'src/home/banner_art.dart';
 export 'src/home/home_components.dart';
 export 'src/home/home_icons.dart';

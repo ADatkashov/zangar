@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -77,7 +76,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
 
   void _next() {
     if (!_c.tryAddress()) {
-      HapticFeedback.selectionClick();
+      ZHaptics.error();
       return;
     }
     _c.clearSubmitError();
