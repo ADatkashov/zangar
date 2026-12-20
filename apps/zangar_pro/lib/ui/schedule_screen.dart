@@ -6,7 +6,7 @@ import '../jobs/models.dart';
 import 'availability_card.dart';
 import 'job_screen.dart';
 import 'job_card.dart' show hhmm;
-import 'jobs_screen.dart' show statusLabel;
+import 'job_status.dart' show statusLabel;
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';

@@ -7,29 +7,12 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_card.dart';
 import 'job_screen.dart';
+import 'job_status.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 
-ZStatusKind kindOf(JobStatus s) => switch (s) {
-  JobStatus.assigned => ZStatusKind.pending,
-  JobStatus.accepted ||
-  JobStatus.enRoute ||
-  JobStatus.arrived => ZStatusKind.confirmed,
-  JobStatus.inProgress => ZStatusKind.pending,
-  JobStatus.completed => ZStatusKind.success,
-  JobStatus.cancelled => ZStatusKind.declined,
-};
-
-String statusLabel(Strings s, JobStatus st) => switch (st) {
-  JobStatus.assigned => s['sNew'],
-  JobStatus.accepted => s['sAccepted'],
-  JobStatus.enRoute => s['sEnRoute'],
-  JobStatus.arrived => s['sArrived'],
-  JobStatus.inProgress => s['sInProgress'],
-  JobStatus.completed => s['sCompleted'],
-  JobStatus.cancelled => s['sCancelled'],
-};
+export 'job_status.dart' show kindOf, statusLabel;
 
 enum _Seg { all, fresh, active, history }
 

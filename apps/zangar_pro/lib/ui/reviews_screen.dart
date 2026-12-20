@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
-import 'jobs_screen.dart' show statusLabel;
+import 'job_status.dart' show statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
 
