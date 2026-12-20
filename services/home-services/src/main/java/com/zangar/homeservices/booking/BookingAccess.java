@@ -1,0 +1,61 @@
+package com.zangar.homeservices.booking;
+
+import com.zangar.homeservices.booking.Dtos.*;
+import com.zangar.homeservices.web.ApiException;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+@Component
+class BookingAccess {
+    private final BookingRepository repo;
+
+    BookingAccess(BookingRepository repo) {
+        this.repo = repo;
+    }
+
+    static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "booking_not_found", "Booking request not found");
+    }
+
+    // ---- partner (tenant = partner of the caller) ----------------------------------------------------------------
+
+    /** The caller's partner when their member role holds {@code permission} (ADR 015); 403 {@code insufficient_role} otherwise. */
+    UUID partner(String subject, com.zangar.homeservices.security.Permission permission) {
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), permission)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        return m.partnerId();
+    }
+
+    /** A booking the caller may read: the whole company's for BOOKINGS_READ_ALL roles, only the linked specialist's for STAFF. */
+    PartnerBookingView readableBooking(String subject, UUID id) {
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        var b = repo.partnerBooking(m.partnerId(), id).orElseThrow(BookingAccess::notFound);
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL)
+                && !repo.memberSpecialist(subject).map(sp -> sp.equals(b.specialistId())).orElse(false)) {
+            throw notFound();
+        }
+        return b;
+    }
+
+    UUID partner(String subject) {
+        return repo.partnerOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+    }
+
+    UUID specialist(String subject) {
+        SpecialistView linked = repo.specialistViewOfSubject(subject)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+        if (!linked.active()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
+        }
+        if (linked.restricted()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "account_restricted", "The specialist account is temporarily restricted");
+        }
+        return linked.id();
+    }
+}
