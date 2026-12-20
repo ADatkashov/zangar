@@ -347,6 +347,20 @@ public class BookingService {
         return m.partnerId();
     }
 
+    /** A booking the caller may read: the whole company's for BOOKINGS_READ_ALL roles, only the linked specialist's for STAFF. */
+    private PartnerBookingView readableBooking(String subject, UUID id) {
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        var b = repo.partnerBooking(m.partnerId(), id).orElseThrow(BookingService::notFound);
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL)
+                && !repo.memberSpecialist(subject).map(sp -> sp.equals(b.specialistId())).orElse(false)) {
+            throw notFound();
+        }
+        return b;
+    }
+
     private UUID partner(String subject) {
         return repo.partnerOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
     }
@@ -356,14 +370,22 @@ public class BookingService {
         if (status != null && !STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
         }
-        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ);
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        UUID partner = m.partnerId();
         expireDue(partner, null);
-        return repo.partnerBookings(partner, status);
+        var all = repo.partnerBookings(partner, status);
+        if (com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL)) return all;
+        // ADR 015: STAFF sees only the bookings assigned to the specialist their account is linked to (none if unlinked)
+        UUID own = repo.memberSpecialist(subject).orElse(null);
+        return own == null ? List.of() : all.stream().filter(b -> own.equals(b.specialistId())).toList();
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public TeamStatsView teamStats(String subject, String from, String to) {
-        UUID company = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ);
+        UUID company = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL);
         if (from != null && to != null && from.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && to.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
             try {
                 LocalDate start = LocalDate.parse(from);
@@ -380,13 +402,13 @@ public class BookingService {
 
     /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
     public SpecialistStatsView specialistStats(String subject, UUID specialistId) {
-        return repo.specialistStats(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), specialistId)
+        return repo.specialistStats(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL), specialistId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
     }
 
     /** Order counters of one own service; another tenant's service is indistinguishable from a missing one. */
     public ServiceStatsView serviceStats(String subject, UUID offerId) {
-        return repo.serviceStats(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), offerId)
+        return repo.serviceStats(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL), offerId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
@@ -409,7 +431,7 @@ public class BookingService {
     /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */
     @Transactional
     public List<PartnerEventView> partnerTimeline(String subject, UUID id) {
-        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
+        readableBooking(subject, id);
         expireIfDue(id);
         return repo.partnerTimeline(id);
     }
@@ -1010,7 +1032,7 @@ public class BookingService {
     }
 
     public List<EstimateView> partnerEstimates(String subject, UUID id) {
-        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
+        readableBooking(subject, id);
         return repo.estimates(id);
     }
 
@@ -1086,7 +1108,7 @@ public class BookingService {
     }
 
     public PhotoViewUrl partnerPhotoUrl(String subject, UUID id, UUID photoId) {
-        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
+        readableBooking(subject, id);
         return photoUrl(id, photoId);
     }
 
@@ -1112,14 +1134,14 @@ public class BookingService {
     }
 
     public List<PhotoView> partnerPhotos(String subject, UUID id) {
-        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
+        readableBooking(subject, id);
         return repo.photos(id, true);
     }
 
     // ---- reviews and disputes -----------------------------------------------------------------------------------
 
     public ReviewView partnerReview(String subject, UUID id) {
-        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
+        readableBooking(subject, id);
         return repo.review(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "No review yet"));
     }
 

@@ -22,11 +22,11 @@ public final class PartnerAccess {
     private static final Map<PartnerRole, Set<Permission>> MATRIX = Map.of(
             PartnerRole.OWNER, EnumSet.allOf(Permission.class),
             PartnerRole.MANAGER, EnumSet.of(OFFERS_READ, OFFERS_WRITE, SCHEDULE_READ, SCHEDULE_WRITE, SCHEDULE_WRITE_OWN,
-                    BOOKINGS_READ, BOOKINGS_WRITE, BOOKINGS_WRITE_ASSIGNED, DISPUTES_READ, DISPUTES_WRITE,
+                    BOOKINGS_READ, BOOKINGS_READ_ALL, BOOKINGS_WRITE, BOOKINGS_WRITE_ASSIGNED, DISPUTES_READ, DISPUTES_WRITE,
                     FINANCE_READ, MEMBERS_INVITE_LOW, PROFILE_READ),
             PartnerRole.STAFF, EnumSet.of(OFFERS_READ, SCHEDULE_READ, SCHEDULE_WRITE_OWN, BOOKINGS_READ,
                     BOOKINGS_WRITE_ASSIGNED, DISPUTES_READ),
-            PartnerRole.VIEWER, EnumSet.of(OFFERS_READ, SCHEDULE_READ, BOOKINGS_READ, DISPUTES_READ));
+            PartnerRole.VIEWER, EnumSet.of(OFFERS_READ, SCHEDULE_READ, BOOKINGS_READ, BOOKINGS_READ_ALL, DISPUTES_READ));
 
     public static boolean allows(PartnerRole role, Permission permission) {
         return role != null && permission != null && MATRIX.getOrDefault(role, Set.of()).contains(permission);

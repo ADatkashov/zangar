@@ -77,4 +77,61 @@ class PartnerMembersApiTest extends IntegrationBase {
         setRole(owner, "m-manager", "OWNER").andExpect(status().isOk());
         setRole(owner, owner, "MANAGER").andExpect(status().isOk());
     }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void staffSeesOnlyTheBookingsOfTheirLinkedSpecialist() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(55);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        UUID assigned = jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :i").param("i", job.id()).query(UUID.class).single();
+        UUID otherSpec = UUID.randomUUID();
+        jdbc.sql("INSERT INTO specialist(id, partner_id, name, subject) VALUES (:i, :p, 'Other', 'other-pro')")
+                .param("i", otherSpec).param("p", partner).update();
+        member("st-assigned", partner, "STAFF");
+        member("st-other", partner, "STAFF");
+        member("st-unlinked", partner, "STAFF");
+        member("v-all", partner, "VIEWER");
+        member("mg", partner, "MANAGER");
+        String list = "/api/v1/partner/booking-requests";
+        String events = list + "/" + job.id() + "/events";
+
+        // linking: OWNER only, same business, one member per specialist
+        mvc.perform(put("/api/v1/partner/members/st-assigned/specialist").with(BookingApiTest.as("mg", "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"specialistId\":\"" + assigned + "\"}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/partner/members/st-assigned/specialist").with(BookingApiTest.as(job.business(), "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"specialistId\":\"" + assigned + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.specialistId").value(assigned.toString()));
+        mvc.perform(put("/api/v1/partner/members/st-other/specialist").with(BookingApiTest.as(job.business(), "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"specialistId\":\"" + assigned + "\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("specialist_taken"));
+        mvc.perform(put("/api/v1/partner/members/st-other/specialist").with(BookingApiTest.as(job.business(), "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"specialistId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("specialist_not_found"));
+        mvc.perform(put("/api/v1/partner/members/st-other/specialist").with(BookingApiTest.as(job.business(), "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"specialistId\":\"" + otherSpec + "\"}")).andExpect(status().isOk());
+
+        // reads: the linked specialist's booking only
+        mvc.perform(get(list).with(BookingApiTest.as("st-assigned", "business"))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(events).with(BookingApiTest.as("st-assigned", "business"))).andExpect(status().isOk());
+        for (String who : new String[] {"st-other", "st-unlinked"}) {
+            mvc.perform(get(list).with(BookingApiTest.as(who, "business"))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+            mvc.perform(get(events).with(BookingApiTest.as(who, "business"))).andExpect(status().isNotFound());
+        }
+        for (String who : new String[] {job.business(), "mg", "v-all"}) {
+            mvc.perform(get(list).with(BookingApiTest.as(who, "business"))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+            mvc.perform(get(events).with(BookingApiTest.as(who, "business"))).andExpect(status().isOk());
+        }
+        // company-wide statistics are not for STAFF
+        mvc.perform(get("/api/v1/partner/team-stats").with(BookingApiTest.as("st-assigned", "business")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
+        mvc.perform(get("/api/v1/partner/team-stats?from=2026-12-01&to=2026-12-31").with(BookingApiTest.as("v-all", "business"))).andExpect(status().isOk());
+
+        // unlink, and the audit records both steps
+        mvc.perform(put("/api/v1/partner/members/st-assigned/specialist").with(BookingApiTest.as(job.business(), "business"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"specialistId\":null}")).andExpect(status().isOk());
+        mvc.perform(get(list).with(BookingApiTest.as("st-assigned", "business"))).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/control/partners/" + partner + "/member-audit").with(BookingApiTest.control()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].action").value("SPECIALIST_UNLINKED"));
+    }
 }

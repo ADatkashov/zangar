@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,7 +21,7 @@ class PartnerMembersController {
     private final JdbcClient db;
     PartnerMembersController(JdbcClient db) { this.db = db; }
 
-    record Member(String id, String role, OffsetDateTime joinedAt) {}
+    record Member(String id, String role, OffsetDateTime joinedAt, UUID specialistId) {}
 
     /** What the caller may do; the app shows or hides actions from this, the server still enforces every call. */
     @GetMapping("/access")
@@ -36,10 +37,10 @@ class PartnerMembersController {
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<Member> members(@AuthenticationPrincipal Jwt jwt) {
         var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_INVITE_LOW);
-        return db.sql("SELECT subject, role, created_at FROM partner_member WHERE partner_id = :p ORDER BY created_at, subject")
+        return db.sql("SELECT subject, role, created_at, specialist_id FROM partner_member WHERE partner_id = :p ORDER BY created_at, subject")
                 .param("p", partner)
                 .query((rs, n) -> new Member(rs.getString("subject"), rs.getString("role"),
-                        rs.getObject("created_at", OffsetDateTime.class))).list();
+                        rs.getObject("created_at", OffsetDateTime.class), rs.getObject("specialist_id", UUID.class))).list();
     }
 
     record RoleChange(String role) {}
@@ -69,8 +70,37 @@ class PartnerMembersController {
             throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
         }
         PartnerAudit.record(db, partner, jwt.getSubject(), "ROLE_CHANGED", id, role.name());
-        return db.sql("SELECT subject, role, created_at FROM partner_member WHERE subject = :s").param("s", id)
+        return db.sql("SELECT subject, role, created_at, specialist_id FROM partner_member WHERE subject = :s").param("s", id)
                 .query((rs, n) -> new Member(rs.getString("subject"), rs.getString("role"),
-                        rs.getObject("created_at", OffsetDateTime.class))).single();
+                        rs.getObject("created_at", OffsetDateTime.class), rs.getObject("specialist_id", UUID.class))).single();
+    }
+
+    record SpecialistLink(UUID specialistId) {}
+
+    /** Links a member account to one of the business's own specialists (or unlinks with null). OWNER only. */
+    @PutMapping("/members/{id}/specialist")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @org.springframework.transaction.annotation.Transactional
+    Member linkSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody SpecialistLink body) {
+        var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_MANAGE);
+        String role = db.sql("SELECT role FROM partner_member WHERE subject = :s AND partner_id = :p").param("s", id).param("p", partner)
+                .query(String.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "member_not_found", "No such member"));
+        UUID spec = body == null ? null : body.specialistId();
+        if (spec != null) {
+            if (!db.sql("SELECT EXISTS(SELECT 1 FROM specialist WHERE id = :i AND partner_id = :p)").param("i", spec).param("p", partner)
+                    .query(Boolean.class).single()) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "No such specialist in this business");
+            }
+            if (db.sql("SELECT EXISTS(SELECT 1 FROM partner_member WHERE specialist_id = :i AND subject <> :s)").param("i", spec).param("s", id)
+                    .query(Boolean.class).single()) {
+                throw new ApiException(HttpStatus.CONFLICT, "specialist_taken", "This specialist is already linked to another member");
+            }
+        }
+        db.sql("UPDATE partner_member SET specialist_id = :i WHERE subject = :s").param("i", spec).param("s", id).update();
+        PartnerAudit.record(db, partner, jwt.getSubject(), spec == null ? "SPECIALIST_UNLINKED" : "SPECIALIST_LINKED", id, role);
+        return db.sql("SELECT subject, role, created_at, specialist_id FROM partner_member WHERE subject = :s").param("s", id)
+                .query((rs, n) -> new Member(rs.getString("subject"), rs.getString("role"),
+                        rs.getObject("created_at", OffsetDateTime.class), rs.getObject("specialist_id", UUID.class))).single();
     }
 }
