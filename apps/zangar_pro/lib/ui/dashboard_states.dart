@@ -1,0 +1,392 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../jobs/jobs_api.dart';
+import '../jobs/models.dart';
+import 'pro_chrome.dart';
+import 'strings.dart';
+import 'support_screen.dart';
+
+/// Ref 88: hero block, four stat tiles, then list rows (square + bars) while the first load runs.
+class DashboardLoadingSkeleton extends StatelessWidget {
+  const DashboardLoadingSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(ZSpace.md),
+      children: [
+        const ZSkeleton(height: 150),
+        const SizedBox(height: ZSpace.md),
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++) ...[
+              Expanded(
+                child: Column(
+                  children: [
+                    const ZSkeleton(height: 84),
+                    const SizedBox(height: 6),
+                    const ZSkeleton(width: 56, height: 12),
+                  ],
+                ),
+              ),
+              if (i < 3) const SizedBox(width: ZSpace.sm),
+            ],
+          ],
+        ),
+        const SizedBox(height: ZSpace.md),
+        for (var i = 0; i < 3; i++) ...[
+          Row(
+            children: [
+              const ZSkeleton(width: 64, height: 64),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ZSkeleton(width: i == 0 ? 170 : 130, height: 16),
+                    const SizedBox(height: ZSpace.sm),
+                    const ZSkeleton(width: 100, height: 14),
+                    const SizedBox(height: ZSpace.sm),
+                    const ZSkeleton(width: 64, height: 14),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.md),
+        ],
+      ],
+    );
+  }
+}
+
+/// Offline state with a retry button.
+class DashboardOfflineState extends StatelessWidget {
+  const DashboardOfflineState({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return ProCenteredState(
+      key: const Key('dashboard-offline'),
+      illustration: const ProOfflineIllustration(),
+      title: s['offlineTitle'],
+      message: s['offlineBody'],
+      child: FilledButton.icon(
+        key: const Key('dashboard-offline-retry'),
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh, size: 20),
+        label: Text(s['retry']),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Deactivated account: the explanation and the way to contact support.
+class DashboardDeactivatedState extends StatelessWidget {
+  const DashboardDeactivatedState({super.key, required this.api});
+
+  final JobsApi api;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    return ProCenteredState(
+      key: const Key('account-deactivated'),
+      illustration: const ProDeactivatedIllustration(),
+      title: s['deactivatedTitle'],
+      message: s['deactivatedBody'],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: ProPalette.tile(
+                Theme.of(context).brightness == Brightness.dark,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: z.primary, size: 24),
+                const SizedBox(width: 12),
+                Expanded(child: Text(s['deactivatedInfo'])),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          FilledButton.icon(
+            key: const Key('account-deactivated-support'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
+            ),
+            icon: const Icon(Icons.support_agent_outlined, size: 20),
+            label: Text(s['supportContactLink']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Waiting for the company link (ref 5): passive spinner, invite accept (B13) and support.
+class DashboardWaitingState extends StatelessWidget {
+  const DashboardWaitingState({
+    super.key,
+    required this.api,
+    required this.onAcceptInvite,
+  });
+
+  final JobsApi api;
+  final VoidCallback onAcceptInvite;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ProCenteredState(
+      key: const Key('account-waiting'),
+      illustration: const ProWaitingIllustration(),
+      title: s['waitingLinkTitle'],
+      message: s['waitingLinkBody'],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: CustomPaint(painter: DashboardWaitingArcPainter()),
+            ),
+          ),
+          const SizedBox(height: ZSpace.sm),
+          Text(
+            s['waitingLinkNote'],
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: z.muted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: ZSpace.md),
+          // The B13 invite accept stays reachable above the support plate
+          // (the mock shows only the passive spinner state).
+          FilledButton(
+            key: const Key('account-waiting-accept'),
+            onPressed: onAcceptInvite,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(s['acceptInvite']),
+          ),
+          const SizedBox(height: ZSpace.md),
+          GestureDetector(
+            key: const Key('account-waiting-support'),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: ProPalette.tile(dark),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.support_agent_outlined,
+                    color: z.primary,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s['supportHelpTitle'],
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: z.ink,
+                          ),
+                        ),
+                        Text(
+                          s['supportContactLink'],
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: z.primary,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: z.muted, size: 24),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Static spinner arc of ref 5 (the mock shows a frozen arc; an animated indicator
+/// would also never let pumpAndSettle-style hosts settle).
+class DashboardWaitingArcPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF047857);
+    final rect = Offset.zero & size;
+    canvas.drawArc(rect.deflate(3), -0.6, 4.4, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Ref 6: the just-linked success screen (handshake medallion, company card, continue).
+/// The mock's «Проверенная компания» row is omitted: ProMe carries no company-verification
+/// field, so the card shows the connected company name only.
+class DashboardLinkedSuccess extends StatelessWidget {
+  const DashboardLinkedSuccess({
+    super.key,
+    required this.me,
+    required this.onContinue,
+  });
+
+  final ProMe me;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ProCenteredState(
+      key: const Key('linked-success'),
+      illustration: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 190,
+            height: 170,
+            decoration: BoxDecoration(
+              color: z.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Icon(Icons.handshake_outlined, color: z.primary, size: 92),
+          Positioned(
+            top: -6,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: z.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check, color: Colors.white, size: 26),
+            ),
+          ),
+        ],
+      ),
+      title: s['linkedTitle'],
+      message: s['linkedBody'],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ZCard(
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: ProPalette.tile(dark),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.apartment_outlined,
+                    color: z.primary,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        me.partnerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(Icons.check_circle, color: z.primary, size: 18),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              s['companyConnected'],
+                              style: t.bodyMedium?.copyWith(color: z.muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          FilledButton.icon(
+            key: const Key('linked-continue'),
+            onPressed: onContinue,
+            icon: const Icon(Icons.arrow_forward, size: 20),
+            label: Text(s['linkedContinue']),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

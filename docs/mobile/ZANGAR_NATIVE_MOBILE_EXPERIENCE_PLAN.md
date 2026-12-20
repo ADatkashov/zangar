@@ -1,6 +1,7 @@
 # ZANGAR Native Mobile Experience — long-term plan
 
 Status: PROPOSED by an agent, awaiting owner agreement. Not an approved strategy change.
+Correction 2026-12-20: finding S3 ("unused Pro location permissions") was wrong and is withdrawn, see §2.4.
 Baseline audited: `main` @ `aa2c285` (2026-12-20), no open PRs at audit time.
 Companion: [NATIVE_CAPABILITIES_MATRIX.md](NATIVE_CAPABILITIES_MATRIX.md) (per-capability status and evidence).
 
@@ -59,7 +60,7 @@ Push (Android only; iOS/APNs not wired; `getInitialMessage` and `onMessageOpened
 |---|---|---|---|
 | S1 | **Release builds are signed with the debug key** in all four apps (Gradle TODO). Not store-publishable and not update-safe. | `apps/*/android/app/build.gradle.kts` `release { signingConfig = debug }` | High before any store/device-farm distribution; owner keystore required (see §6) |
 | S2 | **No `ios/` project exists in any app.** Every iOS statement in this plan is design-only until `flutter create --platforms=ios` plus Apple team, bundle ids, APNs key and signing exist (owner-gated). | `ls apps/*/ios` | High for the "Android and iOS" requirement |
-| S3 | Pro declares `ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` but no Pro code uses location. Violates minimum-permissions and Play data-safety accuracy. | Pro manifest vs grep | Medium, trivial fix |
+| S3 | ~~Pro location permissions unused~~ **RETRACTED.** Pro uses device GPS: `job_map_screen.dart` `loadRouteFromDevice` calls `Geolocation().currentPoint()` from `kunde_maps_sdk` for the route origin. The audit grepped only `Geolocator`. The permissions are needed; removing them would break the route screen. Unverified: how the SDK requests permission at runtime, and whether FINE is needed (SDK source not available in the audit session). | `job_map_screen.dart:39` | None; follow-up: verify SDK permission flow |
 | S4 | OIDC callback uses custom URL schemes (`zangar://callback`); another app can register the same scheme on Android. Native in-app sign-in (ADR-009) reduces use of this flow, but the browser flow remains. Verified App Links reduce the risk. | manifests | Medium |
 | S5 | No crash/error reporting and no global error handler; production failures are invisible. | grep | Medium |
 | S6 | No `FLAG_SECURE` / task-switcher privacy for sensitive screens (payments, documents). | grep | Low-Medium |
@@ -87,7 +88,7 @@ Order inside a stage is simplest first. Each item is its own small PR (process i
 
 **Stage 1 — simple wins** (no backend, mostly no new plugin): haptics (shared helper, honours OS settings), shared share/copy/launch helpers + extend to company/specialist/order-tracking links (only public links, never order data), system settings deep-links for permissions/notifications, theme polish (system bars for all apps), device capabilities (camera/biometrics availability, no identifiers), network awareness (reachability to the real backend, banner + retry), calendar add, quick actions, in-app review, accessibility basics (TalkBack/VoiceOver audit, 200 % text, reduced motion, 48 dp targets).
 
-**Stage 2 — convenience and security:** remove unused Pro location permission and fix S1 first; OTP autofill verification on devices and iOS one-time-code; Android SMS User Consent/Retriever (no `READ_SMS`); biometric unlock as a local convenience gate in front of the existing session (server auth unchanged); `FLAG_SECURE`/privacy overlay on sensitive screens; Android App Links + iOS Universal Links with `assetlinks.json`/`apple-app-site-association` (needs a domain: owner); session/device management on existing Identity endpoints; local notifications scheduling and channel management UI; photo picker, compression and EXIF stripping; QR scan/generate; document scan.
+**Stage 2 — convenience and security:** fix S1 first; OTP autofill verification on devices and iOS one-time-code; Android SMS User Consent/Retriever (no `READ_SMS`); biometric unlock as a local convenience gate in front of the existing session (server auth unchanged); `FLAG_SECURE`/privacy overlay on sensitive screens; Android App Links + iOS Universal Links with `assetlinks.json`/`apple-app-site-association` (needs a domain: owner); session/device management on existing Identity endpoints; local notifications scheduling and channel management UI; photo picker, compression and EXIF stripping; QR scan/generate; document scan.
 
 **Stage 3 — stability and background:** crash reporting + performance monitoring (provider choice owner-gated), remote config/feature flags (reuse backend flags, Constitution 10), local DB and offline cache with idempotent retry queue, background sync/upload via WorkManager/BGTaskScheduler (best effort), in-app updates, edge-to-edge, predictive back, adaptive layouts, tablets and foldables.
 
@@ -121,7 +122,7 @@ Per AGENTS.md, a blocked external integration is recorded and the next available
 
 | # | Task | Why now | Size | Notes |
 |---|---|---|---|---|
-| 1 | Remove unused location permissions from Pro manifest (S3) | Minimum permissions, Play data-safety accuracy | XS | Manifest only; verify no plugin transitively needs it |
+| 1 | ~~Remove unused Pro location permissions~~ **Withdrawn (S3 was wrong).** Now: verify how `kunde_maps_sdk` requests location permission in Pro and record the data-safety entry | Pro needs GPS for routes | XS | Read SDK source; change the manifest only if FINE is provably unnecessary |
 | 2 | Release signing from CI secrets for all four apps, debug fallback only for local runs (S1) | Security-critical, blocks store/updates | S | Owner supplies keystore/secrets; do not add secrets to Git |
 | 3 | Shared haptics helper + apply to confirm order, success, error, favorite toggle | Reuses `HapticFeedback` (no plugin) | S | Respect OS setting; unit test the mapping |
 | 4 | Shared copy-to-clipboard helper (order number, address, promo, public link); Android 13+ shows its own toast, so no duplicate on 13+ | Existing partial use | S | Never copy tokens |
@@ -132,14 +133,14 @@ Per AGENTS.md, a blocked external integration is recorded and the next available
 | 9 | Accessibility audit of the four apps on TalkBack, 200 % text, reduced motion, 48 dp targets, fix blockers | `ACCESSIBILITY.md` lists these as NOT done | M | Must not break owner references |
 | 10 | Crash/error handler hooks (`FlutterError.onError`, `PlatformDispatcher.onError`) behind an interface with a no-op default | Prepares provider choice without paying | S | Provider = owner decision; no PII in reports |
 
-Recommended first task: **#1** (smallest, real compliance win), immediately followed by **#2** once the owner provisions the keystore; #3 is the first user-visible improvement.
+Recommended first task: **#3** (first user-visible improvement, no plugin) while **#2** waits for the owner's keystore; #1 is now a small verification task.
 
 Tasks needing the owner: #2 (keystore), #10 provider later, every iOS item (S2), links domain, payments.
 
 ## 7. Recommended PR sequence and process
 
 1. This docs PR (no code).
-2. PR-1 Pro manifest permissions. PR-2 release signing. PR-3 haptics. PR-4 clipboard. PR-5 launcher. PR-6 share. PR-7 system bars/settings links. PR-8 network awareness. PR-9 accessibility fixes (one app per PR). PR-10 error hooks.
+2. PR-1 Pro location-permission verification (docs). PR-2 release signing. PR-3 haptics. PR-4 clipboard. PR-5 launcher. PR-6 share. PR-7 system bars/settings links. PR-8 network awareness. PR-9 accessibility fixes (one app per PR). PR-10 error hooks.
 3. Then Stage 1 remainder (calendar, quick actions, review, capabilities), then Stage 2 in the order of §4.
 
 Per feature (from the task brief, condensed): study existing code → check current Flutter/Android/iOS docs → minimal change → backend need → security/privacy → implement → tests → `flutter analyze` → `flutter test` → backend tests if touched → Android build → iOS build only where infrastructure exists → regression of existing flows → update docs and matrix → small PR → required CI green → fix review → squash-merge per AGENTS.md merge authorization → confirm main → record next step in `NEXT_TASK.md`. Screens touched also follow the design-conformance process in AGENTS.md.
