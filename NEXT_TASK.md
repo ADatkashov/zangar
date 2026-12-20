@@ -3,6 +3,9 @@
 ## Native Mobile Experience — task #3 haptics (Client)
 - `ZHaptics` (selection/success/error) added to `zangar_design`, applied in Client checkout (validation error, order placed/failed) and favourite toggles (service details, search, home). No new dependency. Local: `flutter analyze` clean for zangar_design and zangar_client; zangar_design 58 tests and zangar_client 305 passed (24 skipped). Not run: Android build, device/iOS check. Next: Business, Pro, Control call sites; then task #4 clipboard.
 
+## R8 — Pro dashboard
+- dashboard_screen 1238 → 377, split into dashboard_cards / dashboard_notices / dashboard_summary / dashboard_states; captures byte-identical (except the 8 known non-deterministic job-screen ones). Next: Pro schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
+
 ## Native Mobile Experience — Stage 0 audit and plan (docs only)
 - Added docs/mobile/ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md and NATIVE_CAPABILITIES_MATRIX.md (static audit of main aa2c285; no device/CI evidence, so no status above PARTIALLY_IMPLEMENTED). No code, dependencies or architecture changed.
 - Findings: no `ios/` project in any app; release builds signed with the debug key; no crash reporting; accessibility device checks never done. Correction: the earlier "unused Pro location permissions" finding (S3) was wrong — Pro uses device GPS for the job route via `kunde_maps_sdk`; permissions stay.
