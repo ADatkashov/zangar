@@ -24,6 +24,10 @@
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
 
+## R9 Control estimate tab
+
+Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
+
 ## R5 — Control Web
 - Separated token checks from forwarding. Verify expired, wrong-client and decoder failure cases in Control CI.
 
