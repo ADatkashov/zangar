@@ -14,10 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ProAppointmentController {
     private final AppointmentService appointments;
+    private final AppointmentReviewService reviews;
     private final TenantAccess tenants;
 
-    public ProAppointmentController(AppointmentService appointments, TenantAccess tenants) {
+    public ProAppointmentController(AppointmentService appointments, AppointmentReviewService reviews, TenantAccess tenants) {
         this.appointments = appointments;
+        this.reviews = reviews;
         this.tenants = tenants;
     }
 
@@ -36,7 +38,7 @@ public class ProAppointmentController {
     @GetMapping("/api/v1/pro/reviews")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     List<ReviewViews.ReviewView> reviews(@AuthenticationPrincipal Jwt jwt) {
-        return appointments.proReviews(tenants.specialistOf(jwt).id());
+        return reviews.proReviews(tenants.specialistOf(jwt).id());
     }
 
     @PostMapping("/api/v1/pro/appointments/{id}/accept")

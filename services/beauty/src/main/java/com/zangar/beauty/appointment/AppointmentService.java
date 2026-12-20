@@ -44,7 +44,6 @@ public class AppointmentService {
     }
 
     public record CreateAppointment(UUID serviceId, UUID specialistId, OffsetDateTime slotStart) {}
-    public record TimeOffView(UUID id, UUID specialistId, OffsetDateTime startsAt, OffsetDateTime endsAt, String reason) {}
 
     private record Scope(String where, Map<String, Object> params) {}
 
@@ -89,7 +88,7 @@ public class AppointmentService {
                 .optional();
     }
 
-    private static String blankToNull(String value) {
+    static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
@@ -361,8 +360,6 @@ public class AppointmentService {
 
     // ---- Completion confirmation and reviews -----------------------------------
 
-    public record ReviewInput(Integer rating, Boolean punctual, Boolean quality, Boolean tidy, String comment) {}
-
     @Transactional
     public AppointmentViews.AppointmentView confirmCompletion(String consumer, UUID id) {
         Scope scope = consumerScope(consumer, id);
@@ -377,111 +374,9 @@ public class AppointmentService {
         return requiredScoped(scope, "ru", true);
     }
 
-    @Transactional
-    public ReviewViews.ReviewView createReview(String consumer, UUID id, ReviewInput input) {
+    void requireCompleted(String consumer, UUID id) {
         AppointmentViews.AppointmentView current = requiredScoped(consumerScope(consumer, id), "ru", true);
         if (!"completed".equals(current.status())) throw invalidState();
-        UUID reviewId = UUID.randomUUID();
-        int inserted = jdbc.sql("""
-                        INSERT INTO review (id, appointment_id, consumer_subject, rating, punctual, quality, tidy, comment)
-                        VALUES (:id, :appointment, :consumer, :rating, :punctual, :quality, :tidy, :comment)
-                        ON CONFLICT (appointment_id) DO NOTHING
-                        """)
-                .param("id", reviewId)
-                .param("appointment", id)
-                .param("consumer", consumer)
-                .param("rating", input.rating())
-                .param("punctual", input.punctual())
-                .param("quality", input.quality())
-                .param("tidy", input.tidy())
-                .param("comment", blankToNull(input.comment()))
-                .update();
-        if (inserted == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "review_exists", "A review already exists for this appointment");
-        }
-        return consumerReview(consumer, id);
-    }
-
-    @Transactional(readOnly = true)
-    public ReviewViews.ReviewView consumerReview(String consumer, UUID appointmentId) {
-        return jdbc.sql("SELECT " + ReviewViews.COLUMNS + " " + ReviewViews.FROM
-                        + "WHERE a.id = :appointment AND r.consumer_subject = :consumer")
-                .param("appointment", appointmentId)
-                .param("consumer", consumer)
-                .query((rs, i) -> ReviewViews.map(rs))
-                .optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "Review not found"));
-    }
-
-    @Transactional(readOnly = true)
-    public ReviewViews.ReviewView partnerReview(UUID partnerId, UUID appointmentId) {
-        return jdbc.sql("SELECT " + ReviewViews.COLUMNS + " " + ReviewViews.FROM
-                        + "WHERE a.id = :appointment AND a.partner_id = :partner")
-                .param("appointment", appointmentId)
-                .param("partner", partnerId)
-                .query((rs, i) -> ReviewViews.map(rs))
-                .optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "Review not found"));
-    }
-
-    @Transactional(readOnly = true)
-    public List<ReviewViews.ReviewView> partnerReviews(UUID partnerId, Boolean published) {
-        return jdbc.sql("SELECT " + ReviewViews.COLUMNS + " " + ReviewViews.FROM + """
-                        WHERE a.partner_id = :partner
-                          AND (CAST(:published AS boolean) IS NULL OR r.published = :published)
-                        ORDER BY r.created_at DESC, r.id LIMIT 200
-                        """)
-                .param("partner", partnerId)
-                .param("published", published)
-                .query((rs, i) -> ReviewViews.map(rs))
-                .list();
-    }
-
-    @Transactional(readOnly = true)
-    public List<ReviewViews.ReviewView> proReviews(UUID specialistId) {
-        return jdbc.sql("SELECT " + ReviewViews.COLUMNS + " " + ReviewViews.FROM + """
-                        WHERE a.specialist_id = :specialist
-                        ORDER BY r.created_at DESC, r.id LIMIT 200
-                        """)
-                .param("specialist", specialistId)
-                .query((rs, i) -> ReviewViews.map(rs))
-                .list();
-    }
-
-    @Transactional(readOnly = true)
-    public List<ReviewViews.ReviewView> controlReviews(Boolean published) {
-        return jdbc.sql("SELECT " + ReviewViews.COLUMNS + " " + ReviewViews.FROM + """
-                        WHERE CAST(:published AS boolean) IS NULL OR r.published = :published
-                        ORDER BY r.created_at DESC, r.id LIMIT 200
-                        """)
-                .param("published", published)
-                .query((rs, i) -> ReviewViews.map(rs))
-                .list();
-    }
-
-    @Transactional
-    public ReviewViews.ReviewView setReviewPublished(UUID reviewId, boolean published) {
-        int updated = jdbc.sql("""
-                        UPDATE review
-                        SET published = :published,
-                            published_at = CASE
-                                WHEN :published AND NOT published THEN current_timestamp
-                                WHEN NOT :published THEN NULL
-                                ELSE published_at
-                            END
-                        WHERE id = :id
-                        """)
-                .param("published", published)
-                .param("id", reviewId)
-                .update();
-        if (updated == 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "Review not found");
-        }
-        return jdbc.sql("SELECT " + ReviewViews.COLUMNS + " " + ReviewViews.FROM + "WHERE r.id = :id")
-                .param("id", reviewId)
-                .query((rs, i) -> ReviewViews.map(rs))
-                .optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "Review not found"));
     }
 
     @Transactional(readOnly = true)
@@ -505,70 +400,6 @@ public class AppointmentService {
                 .query((rs, i) -> AppointmentViews.map(rs, "ru", false))
                 .optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "appointment_not_found", "Appointment not found"));
-    }
-
-    // ---- Specialist time-off ---------------------------------------------------
-
-    @Transactional
-    public TimeOffView createTimeOff(UUID partnerId, UUID specialistId, OffsetDateTime startsAt, OffsetDateTime endsAt, String reason) {
-        if (!endsAt.toInstant().isAfter(startsAt.toInstant())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_time_off", "End must be after start");
-        }
-        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist WHERE id = :id AND partner_id = :partner)")
-                .param("id", specialistId).param("partner", partnerId).query(Boolean.class).single()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
-        }
-        UUID id = UUID.randomUUID();
-        jdbc.sql("""
-                        INSERT INTO specialist_time_off (id, specialist_id, partner_id, starts_at, ends_at, reason)
-                        VALUES (:id, :specialist, :partner, :starts, :ends, :reason)
-                        """)
-                .param("id", id)
-                .param("specialist", specialistId)
-                .param("partner", partnerId)
-                .param("starts", startsAt.withOffsetSameInstant(ZoneOffset.UTC))
-                .param("ends", endsAt.withOffsetSameInstant(ZoneOffset.UTC))
-                .param("reason", blankToNull(reason))
-                .update();
-        return timeOffById(partnerId, specialistId, id);
-    }
-
-    @Transactional(readOnly = true)
-    public List<TimeOffView> timeOffs(UUID partnerId, UUID specialistId) {
-        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist WHERE id = :id AND partner_id = :partner)")
-                .param("id", specialistId).param("partner", partnerId).query(Boolean.class).single()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
-        }
-        return jdbc.sql("""
-                        SELECT id, specialist_id, starts_at, ends_at, reason FROM specialist_time_off
-                        WHERE specialist_id = :specialist AND partner_id = :partner
-                        ORDER BY starts_at, id
-                        """)
-                .param("specialist", specialistId)
-                .param("partner", partnerId)
-                .query((rs, i) -> new TimeOffView(
-                        rs.getObject("id", UUID.class), rs.getObject("specialist_id", UUID.class),
-                        rs.getObject("starts_at", OffsetDateTime.class), rs.getObject("ends_at", OffsetDateTime.class), rs.getString("reason")))
-                .list();
-    }
-
-    @Transactional
-    public void deleteTimeOff(UUID partnerId, UUID specialistId, UUID timeOffId) {
-        int deleted = jdbc.sql("DELETE FROM specialist_time_off WHERE id = :id AND specialist_id = :specialist AND partner_id = :partner")
-                .param("id", timeOffId).param("specialist", specialistId).param("partner", partnerId).update();
-        if (deleted == 0) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "time_off_not_found", "Time off not found");
-        }
-    }
-
-    private TimeOffView timeOffById(UUID partnerId, UUID specialistId, UUID id) {
-        return jdbc.sql("SELECT id, specialist_id, starts_at, ends_at, reason FROM specialist_time_off WHERE id = :id AND specialist_id = :specialist AND partner_id = :partner")
-                .param("id", id).param("specialist", specialistId).param("partner", partnerId)
-                .query((rs, i) -> new TimeOffView(
-                        rs.getObject("id", UUID.class), rs.getObject("specialist_id", UUID.class),
-                        rs.getObject("starts_at", OffsetDateTime.class), rs.getObject("ends_at", OffsetDateTime.class), rs.getString("reason")))
-                .optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "time_off_not_found", "Time off not found"));
     }
 
     // ---- Shared transition machinery ------------------------------------------

@@ -30,10 +30,12 @@ public class ConsumerAppointmentController {
             "hasAnyAuthority('ROLE_consumer','ROLE_business','ROLE_pro','ROLE_control')";
 
     private final AppointmentService appointments;
+    private final AppointmentReviewService reviews;
     private final SlotsService slots;
 
-    public ConsumerAppointmentController(AppointmentService appointments, SlotsService slots) {
+    public ConsumerAppointmentController(AppointmentService appointments, AppointmentReviewService reviews, SlotsService slots) {
         this.appointments = appointments;
+        this.reviews = reviews;
         this.slots = slots;
     }
 
@@ -112,15 +114,15 @@ public class ConsumerAppointmentController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
             @Valid @RequestBody ReviewWrite body) {
-        var created = appointments.createReview(jwt.getSubject(), id,
-                new AppointmentService.ReviewInput(body.rating(), body.punctual(), body.quality(), body.tidy(), body.comment()));
+        var created = reviews.createReview(jwt.getSubject(), id,
+                new AppointmentReviewService.ReviewInput(body.rating(), body.punctual(), body.quality(), body.tidy(), body.comment()));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/api/v1/consumer/appointments/{id}/review")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ReviewViews.ReviewView review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.consumerReview(jwt.getSubject(), id);
+        return reviews.consumerReview(jwt.getSubject(), id);
     }
 
     @PostMapping("/api/v1/consumer/appointments/{id}/reschedule")
