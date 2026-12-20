@@ -33,6 +33,7 @@ class PhoneSignInStrings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'continue': 'Продолжить',
       'phoneLabel': 'Номер телефона',
       'phoneHint': '+7 701 123 45 67',
       'getCode': 'Получить код',
@@ -56,6 +57,7 @@ class PhoneSignInStrings {
       'errNetwork': 'Нет связи с сервером. Проверьте интернет и повторите.',
     },
     'kk': {
+      'continue': 'Жалғастыру',
       'phoneLabel': 'Телефон нөмірі',
       'phoneHint': '+7 701 123 45 67',
       'getCode': 'Код алу',
@@ -79,6 +81,7 @@ class PhoneSignInStrings {
       'errNetwork': 'Сервермен байланыс жоқ. Интернетті тексеріп, қайталаңыз.',
     },
     'en': {
+      'continue': 'Continue',
       'phoneLabel': 'Phone number',
       'phoneHint': '+7 701 123 45 67',
       'getCode': 'Get code',

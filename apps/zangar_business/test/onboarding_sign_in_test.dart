@@ -52,9 +52,17 @@ void main() {
       );
       final phone = find.byKey(const Key('phone-field'));
       expect(find.text('Вход в бизнес-аккаунт'), findsOneWidget);
-      expect(find.text('KZ +7'), findsOneWidget);
-      await tester.enterText(phone, '7001234567');
+      expect(find.byKey(const Key('phone-dial')), findsOneWidget);
+      expect(find.text('+7'), findsOneWidget);
       final next = find.byKey(const Key('phone-submit'));
+      // the button stays off until the number is complete
+      await tester.enterText(phone, '700123');
+      await tester.pump();
+      expect(tester.widget<ButtonStyleButton>(find.descendant(of: next, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first).enabled, isFalse);
+      // a pasted full number is cleaned up and grouped
+      await tester.enterText(phone, '+7 (700) 123-45-67');
+      await tester.pump();
+      expect(tester.widget<TextField>(phone).controller!.text, '700 123 45 67');
       await tester.ensureVisible(next);
       await tester.tap(next);
       await tester.pumpAndSettle();

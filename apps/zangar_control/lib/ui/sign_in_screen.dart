@@ -9,7 +9,10 @@ import 'strings.dart';
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.auth, this.onLanguage});
+  const SignInScreen({super.key, required this.auth, this.onLanguage, this.nativePhoneOverride});
+
+  /// Test seam for the design captures: forces the in-app phone form on or off. Production passes null.
+  final bool? nativePhoneOverride;
   final ValueChanged<String>? onLanguage;
   final ControlAuth auth;
 
@@ -26,7 +29,8 @@ class _SignInScreenState extends State<SignInScreen> {
   );
 
   /// In-app phone sign-in is on for this build.
-  bool get _nativePhone => !widget.auth.isWeb && AppConfig.environmentLabel.toUpperCase() == 'DEV';
+  bool get _nativePhone =>
+      widget.nativePhoneOverride ?? (!widget.auth.isWeb && AppConfig.environmentLabel.toUpperCase() == 'DEV');
 
   @override
   void dispose() {
@@ -174,7 +178,25 @@ class _SignInScreenState extends State<SignInScreen> {
                                     ),
                                     SizedBox(height: wide ? 42 : ZSpace.lg),
                                     if (_nativePhone && !busy)
-                                      PhoneSignInView(controller: _phone)
+                                      PhoneSignInView(
+                                        controller: _phone,
+                                        showLabel: false,
+                                        fieldStyle: PhoneFieldStyle(
+                                          fill: dark ? z.card : Colors.white,
+                                          border: dark ? z.outline : const Color(0xffd9d3ee),
+                                          radius: 14,
+                                          height: 58,
+                                          text: t.titleMedium,
+                                        ),
+                                        submitStyle: FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 58),
+                                          backgroundColor: const Color(0xff7226d9),
+                                          foregroundColor: Colors.white,
+                                          disabledBackgroundColor: const Color(0xff7226d9).withValues(alpha: .35),
+                                          disabledForegroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                      )
                                     else ...[
                                       Text(
                                         s['signInBody'],

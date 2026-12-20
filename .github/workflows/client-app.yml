@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/zangar_client/**'
       - 'packages/zangar_identity/**'
+      - 'packages/zangar_phone_signin/**'
       - 'packages/zangar_push/**'
       - 'packages/zangar_design/**'
       - 'services/home-services/api/openapi.yaml'
@@ -17,6 +18,7 @@ on:
     paths:
       - 'apps/zangar_client/**'
       - 'packages/zangar_identity/**'
+      - 'packages/zangar_phone_signin/**'
       - 'packages/zangar_push/**'
       - 'packages/zangar_design/**'
       - 'services/home-services/api/openapi.yaml'

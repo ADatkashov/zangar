@@ -28,12 +28,9 @@ class _SignInScreenState extends State<SignInScreen> {
     onSignedIn: widget.auth.completeNative,
     onBrowserFallback: widget.auth.signIn,
   );
-  final _number = TextEditingController();
+  final _number = PhoneFieldController();
   final _code = TextEditingController();
   Timer? _clock;
-  String _country = 'KZ';
-
-  static const _prefixes = {'KZ': '+7', 'RU': '+7', 'KG': '+996', 'UZ': '+998'};
 
   @override
   void initState() {
@@ -55,15 +52,9 @@ class _SignInScreenState extends State<SignInScreen> {
   String text(String key) => onboardingText(context, key);
 
   void _submitPhone() {
-    final raw = _number.text.trim();
-    final digits = raw.replaceAll(RegExp(r'\D'), '');
-    final prefix = _prefixes[_country]!;
+    // Complete numbers go out as E.164; an incomplete one is rejected locally with the shared error.
     _code.clear();
-    _flow.submitPhone(
-      raw.startsWith('+') || (prefix == '+7' && digits.length == 11)
-          ? raw
-          : '$prefix$digits',
-    );
+    _flow.submitPhone(_number.e164 ?? _number.text);
   }
 
   void _editPhone() {
@@ -133,8 +124,7 @@ class _SignInScreenState extends State<SignInScreen> {
   );
 
   Widget _phoneInput(bool busy) {
-    // Ref 02: external label over one boxed field — country selector,
-    // divider, national number.
+    // Ref 02: external label over one boxed field — flag, +7, chevron, divider, national number.
     final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,91 +133,22 @@ class _SignInScreenState extends State<SignInScreen> {
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             text('loginPhone'),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            children: [
-              DropdownButton<String>(
-                value: _country,
-                underline: const SizedBox.shrink(),
-                onChanged: busy
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => _country = value);
-                      },
-                items: [
-                  for (final entry in _prefixes.entries)
-                    DropdownMenuItem(
-                      value: entry.key,
-                      child: Text('${entry.key} ${entry.value}'),
-                    ),
-                ],
-              ),
-              Container(width: 1, height: 28, color: scheme.outlineVariant),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  key: const Key('phone-field'),
-                  controller: _number,
-                  enabled: !busy,
-                  keyboardType: TextInputType.phone,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()\-]')),
-                    if (_prefixes[_country] == '+7')
-                      TextInputFormatter.withFunction(_formatNationalNumber),
-                  ],
-                  decoration: const InputDecoration(
-                    hintText: '700 123 45 67',
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                  ),
-                  onSubmitted: (_) => _submitPhone(),
-                ),
-              ),
-            ],
+        ZangarPhoneField(
+          controller: _number,
+          enabled: !busy,
+          onSubmitted: (_) => _submitPhone(),
+          style: PhoneFieldStyle(
+            fill: scheme.surface,
+            border: scheme.outlineVariant,
+            radius: 16,
+            height: 58,
+            text: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
           ),
         ),
       ],
-    );
-  }
-
-  TextEditingValue _formatNationalNumber(
-    TextEditingValue oldValue,
-    TextEditingValue value,
-  ) {
-    if (value.text.startsWith('+') ||
-        !value.selection.isCollapsed ||
-        value.selection.end != value.text.length) {
-      return value;
-    }
-    final digits = value.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length > 10) return value;
-    if (digits.length == oldValue.text.replaceAll(RegExp(r'\D'), '').length &&
-        value.text.length < oldValue.text.length) {
-      return value;
-    }
-    final grouped = [
-      digits.substring(0, math.min(3, digits.length)),
-      if (digits.length > 3) digits.substring(3, math.min(6, digits.length)),
-      if (digits.length > 6) digits.substring(6, math.min(8, digits.length)),
-      if (digits.length > 8) digits.substring(8),
-    ].join(' ');
-    return TextEditingValue(
-      text: grouped,
-      selection: TextSelection.collapsed(offset: grouped.length),
     );
   }
 
@@ -299,7 +220,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _flow,
+    listenable: Listenable.merge([_flow, _number]),
     builder: (context, _) {
       final auth = widget.auth;
       final strings = Strings.of(context);
@@ -390,7 +311,7 @@ class _SignInScreenState extends State<SignInScreen> {
             OnboardingButton(
               key: const Key('phone-submit'),
               label: text('getCode'),
-              onPressed: busy ? null : _submitPhone,
+              onPressed: busy || !_number.isValid ? null : _submitPhone,
               icon: Icons.arrow_forward,
               iconAtEnd: true,
             ),

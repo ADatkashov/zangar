@@ -196,7 +196,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
               onSignOut: auth.signOut,
               autoRefreshInterval: const Duration(seconds: 45),
             ),
-            _ => SignInScreen(auth: auth),
+            _ => SignInScreen(auth: auth, settings: _settings),
           },
         ),
       ),

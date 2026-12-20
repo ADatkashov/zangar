@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
@@ -410,8 +411,19 @@ void registerWorkspaceCaptures() {
     await captureScreen(
       t,
       'pro02',
-      SignInScreen(auth: ProAuth(session: fakeSession())),
+      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
       logical: const Size(400, 800),
+    );
+    await captureScreen(
+      t,
+      'pro02-filled',
+      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
+      logical: const Size(400, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const Key('phone-field')), '+7 701 123 45 67');
+        await t.pump();
+      },
     );
     await captureScreen(
       t,
@@ -433,6 +445,7 @@ void registerWorkspaceCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
+        await t.pump();
         await t.tap(find.byKey(const Key('phone-submit')));
         await t.pumpAndSettle();
       },

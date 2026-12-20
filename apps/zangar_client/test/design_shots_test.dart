@@ -151,6 +151,7 @@ void main() {
     await pause(t);
     await shotOf(t, key, '26-phone');
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
     await t.pumpAndSettle();

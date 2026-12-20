@@ -723,7 +723,7 @@ void main() {
     addTearDown(auth.dispose);
     await captureScreen(t, 'otp', SignInScreen(auth: auth, settings: AppSettings()), settle: (t) async {
       await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('phone-field')), '7001234567');
+      await t.enterText(find.byKey(const Key('phone-field')), '7001234567'); await t.pump();
       await t.tap(find.byKey(const Key('phone-submit')));
       await t.pumpAndSettle();
       await t.runAsync(() async {

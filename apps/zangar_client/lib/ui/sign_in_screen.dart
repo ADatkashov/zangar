@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart' show PhoneFieldController, PhoneFieldStyle, ZangarPhoneField;
 
 import '../auth/auth_controller.dart';
 import '../auth/phone.dart';
@@ -26,7 +27,7 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _phone = TextEditingController();
+  final _phone = PhoneFieldController();
   final _code = TextEditingController();
   final _codeFocus = FocusNode();
   Timer? _tick;
@@ -213,52 +214,40 @@ class _SignInScreenState extends State<SignInScreen> {
         _ => s['codeNetwork'],
       };
 
+  void _submit() => c.submitPhone(_phone.e164 ?? _phone.text);
+
   Widget _phoneForm(Strings s, ThemeData theme) {
     final error = _phoneErrorText(s);
-    if (_phone.text.isEmpty && c.phone != null) _phone.text = c.phone!;
+    if (_phone.text.isEmpty && c.phone != null) _phone.setRaw(c.phone!);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const _BrandHeader(),
       const SizedBox(height: ZSpace.lg),
-      Text(s['phoneTitle'], key: const Key('welcome-title'), style: refText(context, size: 28, weight: FontWeight.w800, height: 1.2), textAlign: TextAlign.center),
+      FittedBox(fit: BoxFit.scaleDown, child: Text(s['phoneTitle'], key: const Key('welcome-title'), maxLines: 1, style: refText(context, size: 28, weight: FontWeight.w800, height: 1.2), textAlign: TextAlign.center)),
       const SizedBox(height: ZSpace.sm),
       Text(s['phoneBody'], style: refText(context, size: 16, weight: FontWeight.w500, color: ZHomeColors.of(context).hint, height: 1.4), textAlign: TextAlign.center),
       const SizedBox(height: ZSpace.lg),
       Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(s['phoneLabel'], style: refText(context, size: 13, weight: FontWeight.w700))),
-      TextField(
-        key: const Key('phone-field'),
+      ZangarPhoneField(
         controller: _phone,
-        keyboardType: TextInputType.phone,
-        textInputAction: TextInputAction.done,
-        autofillHints: const [AutofillHints.telephoneNumber],
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()\-]'))],
-        style: refText(context, size: 16, weight: FontWeight.w600),
-        decoration: InputDecoration(
-          hintText: s['phoneHint'],
-          filled: true,
-          fillColor: ZHomeColors.of(context).card,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: ZHomeColors.of(context).cardBorder)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: ZHomeColors.of(context).accent, width: 1.6)),
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 12, right: 10),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const KzFlag(),
-              const SizedBox(width: 8),
-              Text('+7', style: refText(context, size: 16, weight: FontWeight.w700)),
-              const SizedBox(width: 10),
-              Container(width: 1, height: 24, color: ZHomeColors.of(context).cardBorder),
-            ]),
-          ),
-          errorText: error,
+        errorText: error,
+        onChanged: () => setState(() {}),
+        onSubmitted: (_) => _submit(),
+        style: PhoneFieldStyle(
+          fill: ZHomeColors.of(context).card,
+          border: ZHomeColors.of(context).cardBorder,
+          radius: 18,
+          height: 58,
+          text: refText(context, size: 17, weight: FontWeight.w600),
+          dividerColor: ZHomeColors.of(context).cardBorder,
+          flagSize: const Size(32, 22),
         ),
-        onSubmitted: (v) => c.submitPhone(v),
       ),
       if (c.browserFallback) ...[
         const SizedBox(height: ZSpace.sm),
         Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
       ],
       const SizedBox(height: ZSpace.lg),
-      RefGradientButton(buttonKey: const Key('sign-in'), onPressed: () => c.submitPhone(_phone.text), label: s['getCode']),
+      RefGradientButton(buttonKey: const Key('sign-in'), onPressed: _phone.isValid ? _submit : null, label: s['getCode']),
       const SizedBox(height: ZSpace.md),
       Row(children: [
         const Expanded(child: Divider()),
@@ -533,6 +522,7 @@ class _BrandHeader extends StatelessWidget {
       ]);
 }
 
+/// Same white pill with a globe as the Business sign-in (the Client reference has no switcher of its own).
 class _LanguageSwitch extends StatelessWidget {
   const _LanguageSwitch({required this.current, required this.onChanged});
   final String current;
@@ -540,27 +530,32 @@ class _LanguageSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      for (final code in const ['ru', 'kk', 'en'])
-        Semantics(
-          button: true,
-          selected: code == current,
-          label: code.toUpperCase(),
-          excludeSemantics: true,
-          child: InkWell(
-            key: Key('lang-$code'),
-            borderRadius: BorderRadius.circular(999),
-            onTap: () => onChanged(code),
-            child: Container(
-              constraints: const BoxConstraints(minWidth: ZSpace.minTarget, minHeight: ZSpace.minTarget),
-              alignment: Alignment.center,
-              child: Text(
-                code.toUpperCase(),
-                style: refText(context, size: 14, weight: code == current ? FontWeight.w800 : FontWeight.w500, color: code == current ? ZHomeColors.of(context).accent : ZHomeColors.of(context).hint),
-              ),
-            ),
-          ),
+    final accent = ZHomeColors.of(context).accent;
+    return PopupMenuButton<String>(
+      key: const Key('lang-menu'),
+      tooltip: '',
+      initialValue: current,
+      onSelected: onChanged,
+      itemBuilder: (_) => [
+        for (final code in const ['ru', 'kk', 'en']) PopupMenuItem(key: Key('lang-$code'), value: code, child: Text(code.toUpperCase())),
+      ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ZHomeColors.of(context).card,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: ZHomeColors.of(context).cardBorder),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 10, offset: const Offset(0, 3))],
         ),
-    ]);
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.language, size: 20, color: accent),
+            const SizedBox(width: 6),
+            Text(current.toUpperCase(), style: TextStyle(color: accent, fontWeight: FontWeight.w700)),
+            Icon(Icons.arrow_drop_down, color: accent),
+          ]),
+        ),
+      ),
+    );
   }
 }
