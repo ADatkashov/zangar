@@ -504,8 +504,17 @@ public class BookingService {
      */
     @Transactional
     public CallSessionView requestCall(String subject, UUID id) {
-        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        boolean all = com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
+        if (!all && !com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_WRITE_ASSIGNED)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        UUID partner = m.partnerId();
         PartnerBookingView view = repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
+        // ADR 015: STAFF may call the customer only on bookings assigned to the specialist their account is linked to
+        if (!all && !repo.memberSpecialist(subject).map(sp -> sp.equals(view.specialistId())).orElse(false)) {
+            throw notFound();
+        }
         return openCallSession(partner, id, subject, view.customerName());
     }
 
