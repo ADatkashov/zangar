@@ -37,7 +37,8 @@ class BannerController {
                       String subtitleRu, String subtitleKk, String subtitleEn,
                       String ctaRu, String ctaKk, String ctaEn,
                       String actionType, UUID actionTarget, boolean hasImage,
-                      int sortOrder, boolean active, String cities, String createdAt) {}
+                      int sortOrder, boolean active, String cities, String createdAt,
+                      String startsAt, String endsAt, UUID campaignId) {}
 
     record BannerInput(
             @NotBlank @Size(max = 120) String titleRu,
@@ -53,13 +54,22 @@ class BannerController {
             UUID actionTarget,
             Integer sortOrder,
             Boolean active,
-            List<@Pattern(regexp = "^[a-z][a-z-]{1,39}$") String> cities) {
+            List<@Pattern(regexp = "^[a-z][a-z-]{1,39}$") String> cities,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            UUID campaignId) {
         BannerInput {
             subtitleRu = subtitleRu == null ? "" : subtitleRu;
             subtitleKk = subtitleKk == null ? "" : subtitleKk;
             subtitleEn = subtitleEn == null ? "" : subtitleEn;
             sortOrder = sortOrder == null ? 100 : sortOrder;
             active = active == null || active;
+        }
+
+        void validateWindow() {
+            if (startsAt != null && endsAt != null && !endsAt.isAfter(startsAt)) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_period", "The banner period is invalid");
+            }
         }
 
         void validateAction() {
@@ -73,12 +83,26 @@ class BannerController {
     private static final String COLUMNS = """
             id, title_ru, title_kk, title_en, subtitle_ru, subtitle_kk, subtitle_en,
             cta_ru, cta_kk, cta_en, action_type, action_target, image_key IS NOT NULL,
-            sort_order, active, array_to_string(cities, ','), created_at""";
+            sort_order, active, array_to_string(cities, ','), created_at, starts_at, ends_at, campaign_id""";
 
     private final JdbcClient jdbc;
 
     BannerController(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    private static String iso(OffsetDateTime t) {
+        return t == null ? null : t.toString();
+    }
+
+    /** A linked campaign must exist and use the in-app banner channel; otherwise the banner could never be attributed or shown correctly. */
+    private void checkCampaign(UUID campaignId) {
+        if (campaignId == null) return;
+        String channel = jdbc.sql("SELECT channel FROM mkt_campaign WHERE id = :id").param("id", campaignId).query(String.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "campaign_not_found", "The linked campaign does not exist"));
+        if (!"in_app_banner".equals(channel)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "campaign_channel_mismatch", "Only an in-app banner campaign can be linked to a banner");
+        }
     }
 
     private BannerView row(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -88,7 +112,8 @@ class BannerController {
                 rs.getString("subtitle_en"), rs.getString("cta_ru"), rs.getString("cta_kk"), rs.getString("cta_en"),
                 rs.getString("action_type"), rs.getObject("action_target", UUID.class), rs.getBoolean(13),
                 rs.getInt("sort_order"), rs.getBoolean("active"), rs.getString(16),
-                created == null ? null : created.toString());
+                created == null ? null : created.toString(), iso(rs.getObject("starts_at", OffsetDateTime.class)),
+                iso(rs.getObject("ends_at", OffsetDateTime.class)), rs.getObject("campaign_id", UUID.class));
     }
 
     @GetMapping("/control/banners")
@@ -104,12 +129,15 @@ class BannerController {
     @Transactional
     BannerView create(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody BannerInput in) {
         in.validateAction();
+        in.validateWindow();
+        checkCampaign(in.campaignId());
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                         INSERT INTO home_banner (id, title_ru, title_kk, title_en, subtitle_ru, subtitle_kk, subtitle_en,
-                                                 cta_ru, cta_kk, cta_en, action_type, action_target, sort_order, active, cities)
+                                                 cta_ru, cta_kk, cta_en, action_type, action_target, sort_order, active, cities,
+                                                 starts_at, ends_at, campaign_id)
                         VALUES (:id, :tru, :tkk, :ten, :sru, :skk, :sen, :cru, :ckk, :cen, :at, :target, :sort, :active,
-                                string_to_array(:cities, ','))
+                                string_to_array(:cities, ','), :starts, :ends, :campaign)
                         """)
                 .param("id", id)
                 .param("tru", in.titleRu().strip()).param("tkk", in.titleKk().strip()).param("ten", in.titleEn().strip())
@@ -118,6 +146,7 @@ class BannerController {
                 .param("at", in.actionType()).param("target", in.actionTarget())
                 .param("sort", in.sortOrder()).param("active", in.active())
                 .param("cities", in.cities() == null || in.cities().isEmpty() ? null : String.join(",", in.cities()))
+                .param("starts", in.startsAt()).param("ends", in.endsAt()).param("campaign", in.campaignId())
                 .update();
         ControlAudit.record(jdbc, actor, "banner.create", id);
         return one(id);
@@ -128,12 +157,15 @@ class BannerController {
     @Transactional
     BannerView update(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody BannerInput in) {
         in.validateAction();
+        in.validateWindow();
+        checkCampaign(in.campaignId());
         int updated = jdbc.sql("""
                         UPDATE home_banner SET title_ru = :tru, title_kk = :tkk, title_en = :ten,
                                                subtitle_ru = :sru, subtitle_kk = :skk, subtitle_en = :sen,
                                                cta_ru = :cru, cta_kk = :ckk, cta_en = :cen,
                                                action_type = :at, action_target = :target,
-                                               sort_order = :sort, active = :active, cities = string_to_array(:cities, ',')
+                                               sort_order = :sort, active = :active, cities = string_to_array(:cities, ','),
+                                               starts_at = :starts, ends_at = :ends, campaign_id = :campaign
                         WHERE id = :id
                         """)
                 .param("id", id)
@@ -143,6 +175,7 @@ class BannerController {
                 .param("at", in.actionType()).param("target", in.actionTarget())
                 .param("sort", in.sortOrder()).param("active", in.active())
                 .param("cities", in.cities() == null || in.cities().isEmpty() ? null : String.join(",", in.cities()))
+                .param("starts", in.startsAt()).param("ends", in.endsAt()).param("campaign", in.campaignId())
                 .update();
         if (updated == 0) {
             throw new ApiException(HttpStatus.NOT_FOUND, "banner_not_found", "Banner not found");
