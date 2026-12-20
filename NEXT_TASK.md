@@ -11,6 +11,14 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — Business roles step 2b: bookings and disputes
+
+- Role-aware `partner(subject, Permission)` now also guards: booking list, timeline, team/specialist/service stats, estimates, photos, photo URL, review (BOOKINGS_READ); confirm/decline, assign, call request, cancel, reschedule (BOOKINGS_WRITE: OWNER, MANAGER); dispute list, messages, photo URL (DISPUTES_READ: every role); posting a dispute message and requesting/confirming a dispute photo (DISPUTES_WRITE: OWNER, MANAGER). `ownPartnerDispute` takes the permission.
+- STAFF is denied BOOKINGS_WRITE for now: "assigned bookings only" (BOOKINGS_WRITE_ASSIGNED) needs a link from a member to a specialist, which does not exist. Proposal (not built): optional `partner_member.specialist_id`; then STAFF may act on bookings assigned to that specialist.
+- Left open on purpose: partner profile READ (app is not role-aware yet), Pro-side endpoints (they use the specialist, not the member role).
+- Test: `BusinessRolesApiTest.bookingsAndDisputesFollowTheMemberRole`. NOT run locally; CI is the evidence.
+- After this PR every partner endpoint except profile read is role-checked. Still not done: members list/role change, last-owner protection, invitations, audit, session `role`/`permissions`, app UI.
+
 ## 2026-12-20 — Business roles step 2a: offers, schedule, specialists, profile write
 
 - `BookingService.partner(subject, Permission)` (role-aware, via `BookingRepository.membershipOf`) now guards: create/update/activate/deactivate offer (OFFERS_WRITE), list offers (OFFERS_READ), read schedule and specialists (SCHEDULE_READ), replace schedule, specialist schedule, create/invite/resend/update specialist (SCHEDULE_WRITE), update partner profile (PROFILE_WRITE: OWNER only). STAFF and VIEWER get 403 `insufficient_role` on writes; reads stay open to every role.
