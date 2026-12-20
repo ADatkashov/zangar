@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'specialist_schedule_screen.dart';
+import 'specialist_identity_card.dart';
 import 'strings.dart';
 
 /// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist.
@@ -176,12 +177,6 @@ class _SpecialistFormState extends State<SpecialistForm> {
     );
   }
 
-  String get _initials {
-    final parts = (widget.existing?.name ?? _name.text).trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
-
   Future<void> _openSchedule() async {
     final existing = widget.existing;
     if (existing == null) return;
@@ -205,7 +200,6 @@ class _SpecialistFormState extends State<SpecialistForm> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final editing = widget.existing != null;
     final existing = widget.existing;
-    final activeOn = (existing?.active ?? true) && (existing?.available ?? true);
     Widget medallion(IconData icon) => Container(
       width: 44,
       height: 44,
@@ -222,90 +216,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (editing) ...[
-              ZCard(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        _initials,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: const Color(0xFF7025EF),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            existing!.name,
-                            key: const Key('specialist-form-name'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          if (existing.specialtyFor(s.lang) != null)
-                            Text(
-                              existing.specialtyFor(s.lang)!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(color: z.muted),
-                            ),
-                          const SizedBox(height: ZSpace.xs),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: activeOn ? const Color(0xFFD9FBE7) : z.skeleton,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: activeOn ? const Color(0xFF16A34A) : z.muted,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    !existing.active
-                                        ? s['inactive']
-                                        : existing.available
-                                        ? s['employeeActive']
-                                        : s['offShift'],
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: activeOn ? const Color(0xFF067647) : z.muted,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-            ],
+            if (editing) ...[SpecialistIdentityCard(specialist: existing!), const SizedBox(height: ZSpace.md)],
             ZCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
