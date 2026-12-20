@@ -63,3 +63,17 @@ Cross-cutting correction (2026-12-15, captures batch 2): the Client app itself n
 | 49 | `11.09.52 (16).jpeg` | Offline state | `lib/ui/async_view.dart / orders offline state` | DESIGN_IN_PROGRESS | BACKEND_INTEGRATED | No dedicated full-screen offline presentation: per-screen honest error/offline states with retry (home captured: cloud-off medallion, error copy, retry button inside the shell with header/search visible vs ref standalone offline screen with network-settings action) | Headless capture P10 compared 2026-12-15 | design/verification/client/ref49.jpg | Dedicated offline screen is minor/recorded; per-screen states exist everywhere | |
 | 50 | `11.09.52 (17).jpeg` | Support MVP summary sheet (landscape collage) | `n/a (reference collage)` | n/a (reference is a collage/wireframe, not a screen) | n/a | Not yet audited against the JPEG (queued) |  |  |  | |
 | 51 | `11.09.52 (18).jpeg` | Home wireframe/skeleton variant | `n/a (skeleton/wireframe variant of 01)` | n/a (reference is a collage/wireframe, not a screen) | n/a | Not yet audited against the JPEG (queued) |  |  |  | |
+
+### Checkout component extraction
+
+Before the move and in two comparison rounds after it, the Client P4 fixture
+rendered service details, checkout details, address, confirmation and success.
+All five PNGs were byte-identical in both rounds. Both light and dark checkout
+goldens passed without updates. No emulator or live maps claim from these fixtures.
+
+| Ref | Compared elements | Existing differences preserved | New deltas |
+|---|---|---|---|
+|04|Header, stepper, service and rating, date and time, notes, photo tiles, switches, gradient action|Minor: empty fixture fields, media placeholders, lower controls below fold|None|
+|05|Map, pin, locate, address, unit fields, comment, save switch and action|Major fixture limitation: map tiles unavailable. Minor: field and switch values|None|
+|32|Service, address, slot, notes, photos, price and submit|Minor: different fixture content, legal copy and empty photo list|None|
+|06|Success badge, receipt, order card, progress steps, tracking and home buttons|Minor: placeholder photo, fixture order and price|None|
