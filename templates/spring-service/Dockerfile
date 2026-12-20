@@ -4,7 +4,7 @@ COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
 RUN ./gradlew --no-daemon --version
 COPY src src
-RUN ./gradlew --no-daemon bootJar -x test
+RUN i=1; while :; do ./gradlew --no-daemon bootJar -x test >/tmp/gradle.log 2>&1 && { cat /tmp/gradle.log; exit 0; }; cat /tmp/gradle.log; if [ "$i" -ge 4 ] || grep -Eq '[0-9]+ tests? completed, [0-9]+ failed|[A-Za-z]+Test > .* FAILED|\.java:[0-9]+: error:|Compilation failed|Some tests failed' /tmp/gradle.log || ! grep -Eqi 'Could not (GET|HEAD|download)|status code[: ]+(429|5[0-9][0-9])|Too Many Requests|Read timed out|Connect timed out|Connection reset|Remote host terminated|Premature end of Content-Length|UnknownHostException|Temporary failure in name resolution|SSLHandshakeException|Tunnel failed' /tmp/gradle.log; then exit 1; fi; echo "dependency download failed, retry $i"; sleep $((i * 20)); i=$((i + 1)); done
 
 FROM eclipse-temurin:21-jre
 WORKDIR /service

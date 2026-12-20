@@ -11,8 +11,8 @@ ARG GRADLE_IMAGE=gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff
 FROM ${GRADLE_IMAGE} AS spi
 WORKDIR /src
 COPY sms-otp/ ./
-# Maven Central is occasionally unreachable from CI networks (429 observed on main 2026-12-02): bounded retries with growing pauses (up to ~7 min), then fail.
-RUN for i in 1 2 3 4 5 6; do gradle --no-daemon --console=plain test jar && exit 0; echo "gradle attempt $i failed, retrying"; sleep $((i * 20)); done; exit 1
+# Maven Central is occasionally unreachable from CI networks (429 observed on main 2026-12-02 and 2026-12-19): up to 4 attempts with growing pauses, and ONLY when the log shows a dependency-download failure; a compile or test failure fails the build at once (tests/test_dockerfile_gradle_retry.py).
+RUN i=1; while :; do gradle --no-daemon --console=plain test jar >/tmp/gradle.log 2>&1 && { cat /tmp/gradle.log; exit 0; }; cat /tmp/gradle.log; if [ "$i" -ge 4 ] || grep -Eq '[0-9]+ tests? completed, [0-9]+ failed|[A-Za-z]+Test > .* FAILED|\.java:[0-9]+: error:|Compilation failed|Some tests failed' /tmp/gradle.log || ! grep -Eqi 'Could not (GET|HEAD|download)|status code[: ]+(429|5[0-9][0-9])|Too Many Requests|Read timed out|Connect timed out|Connection reset|Remote host terminated|Premature end of Content-Length|UnknownHostException|Temporary failure in name resolution|SSLHandshakeException|Tunnel failed' /tmp/gradle.log; then exit 1; fi; echo "dependency download failed, retry $i"; sleep $((i * 20)); i=$((i + 1)); done
 
 # 1b) Optional: a jar built outside Docker (only for sandboxes whose container network cannot reach Maven Central).
 #     Select with --build-arg SPI_STAGE=spi-prebuilt. CI and release builds use the default `spi` stage.
