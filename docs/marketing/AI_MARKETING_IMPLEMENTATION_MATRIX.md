@@ -13,7 +13,7 @@ Statuses are evidence-based. "Backend (mock)" = works end to end against the off
 | Prompt versioning | Stage 1 (1 prompt) | `PromptRegistry` |
 | Prompt-injection controls | Done (guard + draft-only output) | `AiCoreTest`, `MarketingAiApiTest` |
 | Campaign draft assistant | Backend (mock) | endpoint `…/ai/plan` |
-| Approval Center / immutable approvals | Not started | |
+| Approval Center / immutable approvals | Backend | V47 + `AiApprovalService`; action `launch_campaign` only; policy re-checked at request/approve/execute; autopilot execution not implemented; no UI |
 | Creative Studio / asset storage | Not started | |
 | Advertising provider gateway | Not started | |
 | Media buyer | Not started | |
