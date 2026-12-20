@@ -34,7 +34,7 @@ Single list of the engineering-plan items with their current status and evidence
 
 | Item | Status | Evidence / blocker |
 |---|---|---|
-| Refactor large files | **Not started** | |
+| Refactor large files | **Partial** | Control use cases moved out of `BookingService` into `ControlService` (behaviour unchanged, 1421 -> 1300 lines; verified by CI only). Next candidates: pro, estimates, photos, disputes sections; `BookingRepository` (1594 lines). |
 | ZANGAR Beauty completion | **Partial** | Media storage #559; rest not re-checked. |
 | PROD Terraform, monitoring, load tests | **Not started** | Owner-gated (PROD, paid resources). |
 | Android release, iOS readiness | **Not started** | |
