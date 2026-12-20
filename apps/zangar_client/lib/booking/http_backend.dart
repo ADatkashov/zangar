@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_repository.dart';
 import '../checkout/checkout_api.dart';
+import '../disputes/http_threads_api.dart';
 import '../disputes/threads_api.dart';
 import '../favorites/favorites_api.dart';
 import '../search/search_api.dart';
@@ -24,20 +25,9 @@ import '../shell/support_center.dart';
 import '../shell/user_profile.dart';
 import 'models.dart';
 import 'repository.dart';
+import 'booking_transport.dart';
 
-/// Sends an authenticated request. The real app passes `IdentitySession.send` (Bearer token from the shared Identity SDK, one refresh
-/// and retry on 401). Tests pass a function over a fake server.
-typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
-
-/// The server answered with an error that has no dedicated client meaning (problem body: code, message, correlationId).
-class BookingApiException implements Exception {
-  const BookingApiException(this.status, this.code, [this.correlationId]);
-  final int status;
-  final String code;
-  final String? correlationId;
-  @override
-  String toString() => 'BookingApiException($status, $code, $correlationId)';
-}
+export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 
 /// Real implementation of the Home Services contract (`services/home-services/api/openapi.yaml`).
 /// - catalog and slots come from the server; nothing is invented on the client;
@@ -68,27 +58,14 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
     return 'cl-${List.generate(24, (_) => r.nextInt(16).toRadixString(16)).join()}';
   }
 
-  Uri _u(String path, [Map<String, String>? q]) => Uri.parse('$baseUrl$path').replace(queryParameters: q);
+  late final _transport = BookingTransport(baseUrl, send, timeout);
+  late final _threads = HttpThreadsApi(_transport);
 
-  Future<Object?> _json(http.BaseRequest Function() build, {Set<int> ok = const {200, 201}}) async {
-    final res = await send(build).timeout(timeout);
-    if (ok.contains(res.statusCode)) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
-    String code = 'http_${res.statusCode}';
-    String? cid;
-    try {
-      final p = jsonDecode(utf8.decode(res.bodyBytes));
-      if (p is Map) {
-        code = (p['code'] as String?) ?? code;
-        cid = p['correlationId'] as String?;
-      }
-    } on FormatException {
-      // not a problem body (proxy page, cold start): keep the status-based code
-    }
-    if (res.statusCode == 409 && code == 'slot_taken') throw const SlotTaken();
-    throw BookingApiException(res.statusCode, code, cid);
-  }
+  Uri _u(String path, [Map<String, String>? q]) => _transport.uri(path, q);
+  http.Request _get(Uri uri) => _transport.get(uri);
 
-  http.Request _get(Uri u) => http.Request('GET', u)..headers['Accept'] = 'application/json';
+  Future<Object?> _json(http.BaseRequest Function() build, {Set<int> ok = const {200, 201}}) =>
+      _transport.json(build, ok: ok);
 
   @override
   Future<CatalogPage> categoryPage({
@@ -415,7 +392,7 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
 
   // ---- checkout: problem photos, address search, unfinished checkout -----------------------------------------------
 
-  static const _jsonHeaders = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+  static const _jsonHeaders = BookingTransport.jsonHeaders;
 
   @override
   Future<PhotoTicket> reservePhoto(String contentType, int sizeBytes) async {
@@ -902,50 +879,25 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
 
   // ---- dispute and support threads (API 1.27.0) -------------------------------------------------------------------
 
-  String _threadBase(ThreadRef ref) => switch (ref) {
-        DisputeThreadRef(:final bookingId, :final disputeId) => '/api/v1/booking-requests/$bookingId/disputes/$disputeId',
-        SupportThreadRef(:final supportId) => '/api/v1/me/support-requests/$supportId',
-      };
+  @override
+  Future<List<ThreadMessage>> threadMessages(ThreadRef ref) => _threads.threadMessages(ref);
 
   @override
-  Future<List<ThreadMessage>> threadMessages(ThreadRef ref) async {
-    final list = await _json(() => _get(_u('${_threadBase(ref)}/messages'))) as List<dynamic>;
-    return [for (final j in list) ThreadMessage.fromJson(j as Map<String, dynamic>)];
-  }
+  Future<ThreadMessage> postThreadMessage(ThreadRef ref, {required String id, required String body, List<String> photoIds = const []}) =>
+      _threads.postThreadMessage(ref, id: id, body: body, photoIds: photoIds);
 
   @override
-  Future<ThreadMessage> postThreadMessage(ThreadRef ref, {required String id, required String body, List<String> photoIds = const []}) async {
-    final j = await _json(() => http.Request('POST', _u('${_threadBase(ref)}/messages'))
-      ..headers.addAll(_jsonHeaders)
-      ..body = jsonEncode({'id': id, 'body': body, if (photoIds.isNotEmpty) 'photoIds': photoIds})) as Map<String, dynamic>;
-    return ThreadMessage.fromJson(j);
-  }
+  Future<String> cancelDispute(String bookingId, String disputeId) => _threads.cancelDispute(bookingId, disputeId);
 
   @override
-  Future<String> cancelDispute(String bookingId, String disputeId) async {
-    final j = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$bookingId/disputes/$disputeId/cancel'))
-      ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
-    return (j['status'] as String?) ?? 'cancelled';
-  }
+  Future<PhotoTicket> reserveThreadPhoto(ThreadRef ref, String contentType, int sizeBytes) =>
+      _threads.reserveThreadPhoto(ref, contentType, sizeBytes);
 
   @override
-  Future<PhotoTicket> reserveThreadPhoto(ThreadRef ref, String contentType, int sizeBytes) async {
-    final j = await _json(() => http.Request('POST', _u('${_threadBase(ref)}/photos'))
-      ..headers.addAll(_jsonHeaders)
-      ..body = jsonEncode({'contentType': contentType, 'sizeBytes': sizeBytes})) as Map<String, dynamic>;
-    return PhotoTicket(id: (j['photo'] as Map<String, dynamic>)['id'] as String, uploadUrl: j['uploadUrl'] as String);
-  }
+  Future<void> confirmThreadPhoto(ThreadRef ref, String photoId) => _threads.confirmThreadPhoto(ref, photoId);
 
   @override
-  Future<void> confirmThreadPhoto(ThreadRef ref, String photoId) async {
-    await _json(() => http.Request('POST', _u('${_threadBase(ref)}/photos/$photoId/confirm'))..headers['Accept'] = 'application/json');
-  }
-
-  @override
-  Future<String> threadPhotoUrl(ThreadRef ref, String photoId) async {
-    final j = await _json(() => _get(_u('${_threadBase(ref)}/photos/$photoId/view'))) as Map<String, dynamic>;
-    return j['url'] as String;
-  }
+  Future<String> threadPhotoUrl(ThreadRef ref, String photoId) => _threads.threadPhotoUrl(ref, photoId);
 
   // ---- time: the UI works with the Almaty wall clock; the wire carries an offset ------------------------------------
 
