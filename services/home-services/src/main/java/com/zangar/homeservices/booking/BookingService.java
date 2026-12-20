@@ -498,15 +498,14 @@ public class BookingService {
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
-    /**
-     * B2: asks the call provider to connect this partner with the booking's customer. No phone number
-     * crosses this API in either direction. A still-valid session for the same booking is reused.
-     */
+    /** B2: connects this partner with the booking's customer via the call provider; no phone number crosses this API. A valid session is reused. */
     @Transactional
     public CallSessionView requestCall(String subject, UUID id) {
-        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
-        PartnerBookingView view = repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
-        return openCallSession(partner, id, subject, view.customerName());
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        boolean all = com.zangar.homeservices.security.PartnerAccess.callsAnyBooking(m);
+        PartnerBookingView view = repo.partnerBooking(m.partnerId(), id).orElseThrow(BookingService::notFound);
+        if (!all && !repo.memberSpecialist(subject).map(sp -> sp.equals(view.specialistId())).orElse(false)) throw notFound();
+        return openCallSession(m.partnerId(), id, subject, view.customerName());
     }
 
     /** B2 from the specialist side: same mediated session, scoped to the specialist's own job. */

@@ -1,6 +1,7 @@
 package com.zangar.homeservices;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -133,5 +134,24 @@ class PartnerMembersApiTest extends IntegrationBase {
         mvc.perform(get(list).with(BookingApiTest.as("st-assigned", "business"))).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/v1/control/partners/" + partner + "/member-audit").with(BookingApiTest.control()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].action").value("SPECIALIST_UNLINKED"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void staffMayCallTheCustomerOnlyOfTheirAssignedBooking() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(19);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        UUID assigned = jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :i").param("i", job.id()).query(UUID.class).single();
+        member("call-own", partner, "STAFF");
+        member("call-other", partner, "STAFF");
+        member("call-viewer", partner, "VIEWER");
+        jdbc.sql("UPDATE partner_member SET specialist_id = :i WHERE subject = 'call-own'").param("i", assigned).update();
+        String call = "/api/v1/partner/booking-requests/" + job.id() + "/call";
+        mvc.perform(post(call).with(BookingApiTest.as("call-own", "business"))).andExpect(status().isOk());
+        mvc.perform(post(call).with(BookingApiTest.as("call-other", "business"))).andExpect(status().isNotFound());
+        mvc.perform(post(call).with(BookingApiTest.as("call-viewer", "business")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
+        mvc.perform(post(call).with(BookingApiTest.as(job.business(), "business"))).andExpect(status().isOk());
     }
 }

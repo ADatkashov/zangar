@@ -48,4 +48,15 @@ public final class PartnerAccess {
         }
         return m.partnerId();
     }
+
+    /** STAFF may call only assigned bookings (false); OWNER and MANAGER any (true); VIEWER 403 {@code insufficient_role}. */
+    public static boolean callsAnyBooking(Membership m) {
+        if (allows(m.role(), BOOKINGS_WRITE)) {
+            return true;
+        }
+        if (!allows(m.role(), BOOKINGS_WRITE_ASSIGNED)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        return false;
+    }
 }

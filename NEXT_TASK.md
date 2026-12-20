@@ -13,7 +13,8 @@
 
 ## 2026-12-20 — ADR 015 backend: steps 1-6 merged to main (details: `docs/history/NEXT_TASK_ARCHIVE_2026-12-20.md`)
 - Merged: #663/#664/#665 (roles, endpoint gating), #667 (access/members/role change, last-owner guard V52), #669 (invitations V53; `BusinessEntitlements.active` also grants `ROLE_business` to members who joined through an accepted invitation), #671 (audit V55 + Control `GET /api/v1/control/partners/{id}/member-audit`, runtime grants), #673 (V56 STAFF linked to one specialist, `BOOKINGS_READ_ALL`). JVM verified by CI only; nothing exercised on DEV.
-- Open: STAFF writes on assigned bookings (`BOOKINGS_WRITE_ASSIGNED` unused); disputes company-wide readable for STAFF; invitation SMS delivery (`delivery: "not_sent"`); Business app screens (members, invite, accept, role-aware menu); Control app audit screen; DEV check that an invited member's applicant token reaches `accept` and then gets `ROLE_business`.
+- Done after: STAFF may request the masked customer call (`POST /partner/booking-requests/{id}/call`) only on a booking assigned to their linked specialist (`BOOKINGS_WRITE_ASSIGNED`); deciding, assigning, cancelling and rescheduling stay OWNER/MANAGER (STAFF act in the Pro app).
+- Open: other STAFF writes (none planned); disputes company-wide readable for STAFF; invitation SMS delivery (`delivery: "not_sent"`); Business app screens (members, invite, accept, role-aware menu); Control app audit screen; DEV check that an invited member's applicant token reaches `accept` and then gets `ROLE_business`.
 - **Owner/ops:** re-run `ops/runtime-grants.sql` on DEV/PROD (grants for `partner_member_invite`, `partner_member_audit`) before deploying these migrations. Emulator-smoke is intermittently red on runners (adb/ColorBuffer/port 5554); passes on rerun. Next free migration: V57 (always re-check `origin/main` right before merge: duplicate V50 and V54 happened).
 
 ## 2026-12-20 — fix: duplicate Flyway V50 on main
