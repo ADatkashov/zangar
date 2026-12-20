@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
 

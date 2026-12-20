@@ -52,6 +52,13 @@ BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
 
+## R8 first slice
+
+Job screen 4988 → 4346 lines. Extracted two routes and the shared fact row.
+Moving status labels to a presentation helper removed all four detected Pro
+cyclic edges (repository 59 → 55). Local analyzer passed with fatal infos.
+59 tests passed, 26 skipped. Two capture comparisons in design/verification/pro/MATRIX.md.
+
 ## R3 first slice
 
 Prepared independently against 4752c56. PaymentsService 729 → 466 lines.

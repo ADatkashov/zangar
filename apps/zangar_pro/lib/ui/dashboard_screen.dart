@@ -10,7 +10,7 @@ import 'availability_screen.dart';
 import 'job_screen.dart';
 import 'restricted_state.dart';
 import 'job_card.dart' show relativeDay;
-import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
 import 'support_screen.dart';
