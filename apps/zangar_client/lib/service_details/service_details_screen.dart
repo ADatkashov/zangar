@@ -149,10 +149,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                   onBack: () => Navigator.of(context).maybePop(),
                   onFavorite: d == null
                       ? null
-                      : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () {
-                        ZHaptics.selection();
-                        ctl.toggleFavorite();
-                      }),
+                      : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(); }),
                   onShare: d == null ? null : () => _share(s, d),
                 ),
                 Expanded(child: _body(context, s, ctl, d, u)),
