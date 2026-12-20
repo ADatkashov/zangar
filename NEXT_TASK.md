@@ -11,6 +11,11 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — ADR 015 (Business roles) proposed
+
+- `architecture/adr/015-business-roles.md`: roles OWNER/MANAGER/STAFF/VIEWER in `partner_member.role`, default-deny permission matrix, invitations bound to phone sign-in, `PartnerAccess` enforcement, audit, migration of existing members to OWNER. Status PROPOSED: no code, no migration. Needs owner approval (matrix and one-partner-per-subject are open choices).
+- Next after approval: migration + `PartnerAccess` with table-driven tests, invitations, Control read-only view, Business app screens.
+
 ## 2026-12-20 — Security: Business RBAC and tenant isolation review (read-only, no code change)
 
 - Platform roles: `@PreAuthorize` uses `ROLE_consumer` (73 endpoints), `ROLE_business` (58), `ROLE_pro` (35), `ROLE_control` (89) plus a few multi-role endpoints; `/api/v1/control/**` additionally requires the audience `zangar-control-api` (a token with only `zangar-api` never reaches Control). Everything else is `authenticated()`; anonymous access is limited to the guest catalog GETs, health, optional OpenAPI docs and the HMAC-signed payment webhook. `BusinessEntitlements.active` (ACTIVE application + partner membership) is wired into the JWT converter.
