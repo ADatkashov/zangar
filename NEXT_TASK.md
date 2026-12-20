@@ -2,6 +2,10 @@
 
 > Short handoff file. Sections older than 2026-12-19 (hardening part 1/2, FCM, CI review parts 1-3, Control/Client/Pro visual programmes, Beauty media) are archived verbatim in `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`. Add new sections at the top; move old ones to the archive when this file passes ~150 lines.
 
+## 2026-12-20 — ADR 015 step 3: member management (this PR, JVM verified by CI only)
+- `V52__partner_member_keep_owner.sql`: trigger refuses demoting the last OWNER of a business (errcode 23514). `PartnerMembersController`: `GET /api/v1/partner/access` (role + permissions of the caller), `GET /partner/members` (OWNER, MANAGER), `PUT /partner/members/{id}/role` (OWNER only; 400 `validation_failed`, 404 `member_not_found`, 409 `last_owner`). Test: `PartnerMembersApiTest` (JobFlow day 37).
+- Next: invitations (phone-bound, single-use), audit table + Control read-only view, `partner_member.specialist_id` for STAFF, role-aware Business app. Next free migration: V53.
+
 ## 2026-12-20 — fix: duplicate Flyway V50 on main
 - #663 (`V50__partner_member_role`) and #640 (`V50__provider_receipts`) both landed as V50; Home Services tests on `4e5d737` failed with `FlywayException` (CompositeMigrationResolver). `provider_receipts` renamed to `V51` (it was never applied anywhere; V50 role migration may already be on DEV). Next free migration: V52. Lesson: re-check the migration number right before merge.
 
