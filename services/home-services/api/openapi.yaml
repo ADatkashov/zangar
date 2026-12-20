@@ -899,6 +899,15 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SpecialistStats'}}}}
         '403': {description: not_a_partner}
         '404': {description: specialist_not_found (also for another tenant's specialist)}
+  /api/v1/control/partners/{id}/member-audit:
+    get:
+      operationId: controlPartnerMemberAudit
+      summary: Read-only history of role changes and invitations of a business, newest first (role control; no phone numbers)
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, actor: {type: string}, action: {type: string, enum: [ROLE_CHANGED, INVITE_CREATED, INVITE_REVOKED, INVITE_ACCEPTED]}, target: {type: string}, role: {type: string}, occurredAt: {type: string, format: date-time}}}}}}}
   /api/v1/partner/access:
     get:
       operationId: getPartnerAccess

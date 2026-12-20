@@ -4,6 +4,9 @@
 -- (requests are cancelled/declined by status, never removed).
 GRANT USAGE ON SCHEMA public TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON partner, partner_member, service_offer, booking_request, specialist, estimate, estimate_line, booking_photo, review, dispute, service_category, service_offer_image, offer_work, offer_specialist TO :runtime_role;
+-- ADR 015: invitations are claimed/revoked by UPDATE; the membership audit is append-only like booking_event.
+GRANT SELECT, INSERT, UPDATE ON partner_member_invite TO :runtime_role;
+GRANT SELECT, INSERT ON partner_member_audit TO :runtime_role;
 -- booking_event is an append-only audit trail: no UPDATE, no DELETE for the runtime role.
 GRANT SELECT, INSERT ON booking_event TO :runtime_role;
 -- completion_confirmation is insert-only: a confirmation is never changed or removed.
