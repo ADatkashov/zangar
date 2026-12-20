@@ -11,6 +11,14 @@
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## 2026-12-20 — Security: Business RBAC and tenant isolation review (read-only, no code change)
+
+- Platform roles: `@PreAuthorize` uses `ROLE_consumer` (73 endpoints), `ROLE_business` (58), `ROLE_pro` (35), `ROLE_control` (89) plus a few multi-role endpoints; `/api/v1/control/**` additionally requires the audience `zangar-control-api` (a token with only `zangar-api` never reaches Control). Everything else is `authenticated()`; anonymous access is limited to the guest catalog GETs, health, optional OpenAPI docs and the HMAC-signed payment webhook. `BusinessEntitlements.active` (ACTIVE application + partner membership) is wired into the JWT converter.
+- Tenant isolation: the tenant is derived from the token subject (`partner(subject)` -> `partner_member`), never from a request parameter; a caller without a partner gets 403 `not_a_partner`; a foreign partner's resource looks like a missing one (`booking_not_found` and similar). Existing tests cover cross-tenant decisions, deactivating a foreign offer and `not_a_partner` (`BookingApiTest`, `ReviewDisputeApiTest`). Read by inspection; not re-run here (no Gradle).
+- Gap versus the plan: there is NO role inside a business. `partner_member.subject` is the primary key (one person belongs to exactly one partner) and there is no owner/manager/staff column, so every member has full business access. Business RBAC (owner, manager, staff, read-only) is a design and migration task: members table with a role, invitations, per-endpoint permissions, Control visibility, audit trail, UI in the Business app. Not started; needs an ADR before code because it changes the Identity/partner contract.
+- Observation: when `zangar.security.allowed-clients` is empty the `azp` check is skipped; the prod guard should be confirmed to require it (not verified in this review).
+- Next: write the Business RBAC ADR (roles, permission matrix, migration of existing members to OWNER), then backend, then the Business app.
+
 ## 2026-12-20 — Security: logs, response headers, error handling, payment webhooks (read-only, no code change)
 
 - Logs: grep of `log.*(phone|token|otp|code|email|secret|password|Authorization)` in Home Services, Beauty and Identity `sms-otp` found no log line that prints a phone, OTP, token or secret. Identity logs only fixed texts (`sms delivery failed`, "no phone, no code"); FCM logs error codes, HTTP status, app and action, not tokens. Beauty has none of these patterns.
