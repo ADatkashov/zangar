@@ -45,6 +45,15 @@ class BookingAccess {
         return b;
     }
 
+    /** Which bookings the caller's disputes view covers: {@code null} = the whole company, otherwise only that specialist's (STAFF; unlinked STAFF sees none). */
+    UUID readScope(String subject) {
+        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        if (com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ_ALL)) {
+            return null;
+        }
+        return repo.memberSpecialist(subject).orElse(new UUID(0, 0));
+    }
+
     UUID partner(String subject) {
         return repo.partnerOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
     }

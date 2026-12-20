@@ -154,4 +154,25 @@ class PartnerMembersApiTest extends IntegrationBase {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
         mvc.perform(post(call).with(BookingApiTest.as(job.business(), "business"))).andExpect(status().isOk());
     }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void staffSeesOnlyDisputesOfTheirAssignedBookings() throws Exception {
+        var f = new JobFlow(mvc);
+        JobFlow.Job job = f.jobAtArrived(32);
+        f.finish(job);
+        mvc.perform(post("/api/v1/booking-requests/" + job.id() + "/disputes").with(BookingApiTest.as(job.client(), "consumer"))
+                .contentType("application/json").content("{\"reason\":\"quality\",\"description\":\"Розетка не работает\"}")).andExpect(status().isCreated());
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business()).query(UUID.class).single();
+        UUID assigned = jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :i").param("i", job.id()).query(UUID.class).single();
+        member("disp-own", partner, "STAFF");
+        member("disp-other", partner, "STAFF");
+        jdbc.sql("UPDATE partner_member SET specialist_id = :i WHERE subject = 'disp-own'").param("i", assigned).update();
+        String thread = "/api/v1/partner/booking-requests/" + job.id() + "/disputes";
+        mvc.perform(get("/api/v1/partner/disputes").with(BookingApiTest.as("disp-own", "business"))).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/partner/disputes").with(BookingApiTest.as("disp-other", "business"))).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/partner/disputes").with(BookingApiTest.as(job.business(), "business"))).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(thread).with(BookingApiTest.as("disp-own", "business"))).andExpect(status().isOk());
+        mvc.perform(get(thread).with(BookingApiTest.as("disp-other", "business"))).andExpect(status().isNotFound());
+    }
 }

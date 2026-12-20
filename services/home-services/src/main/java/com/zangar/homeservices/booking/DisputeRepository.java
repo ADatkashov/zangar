@@ -220,15 +220,16 @@ class DisputeRepository {
     }
 
     /** All disputes of the partner's bookings (newest first); {@code status} narrows the list when given. */
-    List<PartnerDisputeView> partnerDisputesAll(UUID partnerId, String status) {
+    List<PartnerDisputeView> partnerDisputesAll(UUID partnerId, UUID specialistId, String status) {
         return jdbc.sql("""
                         SELECT d.id, d.booking_id, b.order_number, o.title, b.slot_start, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at
                         FROM dispute d
                         JOIN booking_request b ON b.id = d.booking_id
                         JOIN service_offer o ON o.id = b.offer_id
                         WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR d.status = :s)
+                          AND (CAST(:sp AS uuid) IS NULL OR b.specialist_id = :sp)
                         ORDER BY d.created_at DESC, d.id LIMIT 200""")
-                .param("p", partnerId).param("s", status)
+                .param("p", partnerId).param("s", status).param("sp", specialistId)
                 .query((rs, n) -> new PartnerDisputeView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                         iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
                         iso(rs.getObject(10, OffsetDateTime.class)),
