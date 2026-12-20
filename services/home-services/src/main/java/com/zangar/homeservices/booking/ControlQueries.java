@@ -31,7 +31,7 @@ class ControlQueries {
         String scope = specialist == null ? "b.partner_id" : "b.specialist_id";
         String sql = """
                 WITH jobs AS (
-                    SELECT date_trunc('month', b.created_at AT TIME BookingRepository.ZONE 'Asia/Almaty')::date AS cohort,
+                    SELECT date_trunc('month', b.created_at AT TIME ZONE 'Asia/Almaty')::date AS cohort,
                            b.status = 'completed' AS completed, b.status = 'cancelled' AS cancelled,
                            b.created_at BETWEEN :since AND :until AS recent, r.rating, r.punctual, r.quality, r.tidy
                     FROM booking_request b
@@ -90,7 +90,7 @@ class ControlQueries {
                            (SELECT count(*) FROM partner) AS partners
                     FROM booking_request
                 ), recent AS (
-                    SELECT status, created_at AT TIME BookingRepository.ZONE 'Asia/Almaty' AS local_at
+                    SELECT status, created_at AT TIME ZONE 'Asia/Almaty' AS local_at
                     FROM booking_request WHERE created_at >= :start AND created_at <= :asOf
                 ), grouped AS (
                     SELECT CAST(:today AS date) - local_at::date AS days_ago,
