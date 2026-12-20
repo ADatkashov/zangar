@@ -87,6 +87,33 @@ class BusinessRolesApiTest extends IntegrationBase {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
+    void bookingsAndDisputesFollowTheMemberRole() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(36);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        member("role-manager3", partner, "MANAGER");
+        member("role-staff3", partner, "STAFF");
+        member("role-viewer3", partner, "VIEWER");
+
+        // Every role of the company may read bookings and disputes.
+        for (String who : new String[] {job.business(), "role-manager3", "role-staff3", "role-viewer3"}) {
+            for (String path : new String[] {"/api/v1/partner/booking-requests", "/api/v1/partner/disputes"}) {
+                mvc.perform(get(path).with(BookingApiTest.as(who, "business"))).andExpect(status().isOk());
+            }
+        }
+        // Deciding on a booking is for OWNER and MANAGER; STAFF (assigned-only is a later step) and VIEWER are refused.
+        String missing = "/api/v1/partner/booking-requests/" + UUID.randomUUID() + "/confirm";
+        for (String denied : new String[] {"role-staff3", "role-viewer3"}) {
+            mvc.perform(post(missing).with(BookingApiTest.as(denied, "business")))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
+        }
+        for (String allowed : new String[] {job.business(), "role-manager3"}) {
+            mvc.perform(post(missing).with(BookingApiTest.as(allowed, "business"))).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void unknownRoleIsRejectedByTheDatabase() {
         UUID partner = UUID.randomUUID();
         jdbc.sql("INSERT INTO partner(id, name) VALUES (:id, 'Role test')").param("id", partner).update();

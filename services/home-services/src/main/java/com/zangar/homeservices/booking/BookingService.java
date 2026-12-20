@@ -356,14 +356,14 @@ public class BookingService {
         if (status != null && !STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
         }
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ);
         expireDue(partner, null);
         return repo.partnerBookings(partner, status);
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public TeamStatsView teamStats(String subject, String from, String to) {
-        UUID company = partner(subject);
+        UUID company = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ);
         if (from != null && to != null && from.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && to.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
             try {
                 LocalDate start = LocalDate.parse(from);
@@ -380,13 +380,13 @@ public class BookingService {
 
     /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
     public SpecialistStatsView specialistStats(String subject, UUID specialistId) {
-        return repo.specialistStats(partner(subject), specialistId)
+        return repo.specialistStats(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), specialistId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
     }
 
     /** Order counters of one own service; another tenant's service is indistinguishable from a missing one. */
     public ServiceStatsView serviceStats(String subject, UUID offerId) {
-        return repo.serviceStats(partner(subject), offerId)
+        return repo.serviceStats(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), offerId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
@@ -409,7 +409,7 @@ public class BookingService {
     /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */
     @Transactional
     public List<PartnerEventView> partnerTimeline(String subject, UUID id) {
-        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
         expireIfDue(id);
         return repo.partnerTimeline(id);
     }
@@ -421,7 +421,7 @@ public class BookingService {
         if (status != null && !DISPUTE_STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
         }
-        return repo.partnerDisputesAll(partner(subject), status);
+        return repo.partnerDisputesAll(partner(subject, com.zangar.homeservices.security.Permission.DISPUTES_READ), status);
     }
 
     @Transactional
@@ -431,7 +431,7 @@ public class BookingService {
 
     @Transactional
     public PartnerBookingView decide(String subject, UUID id, boolean confirm, DeclineRequest decline) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
         repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
         if (expireIfDue(id)) {
             throw new ApiException(HttpStatus.CONFLICT, "decision_deadline_expired", "The decision window has expired");
@@ -454,7 +454,7 @@ public class BookingService {
     /** Assigns (or replaces) the specialist. A specialist of another partner is indistinguishable from a missing one. */
     @Transactional
     public PartnerBookingView assign(String subject, UUID id, UUID specialistId) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
         if (!repo.activeSpecialistOf(partner, specialistId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         }
@@ -482,7 +482,7 @@ public class BookingService {
      */
     @Transactional
     public CallSessionView requestCall(String subject, UUID id) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
         PartnerBookingView view = repo.partnerBooking(partner, id).orElseThrow(BookingService::notFound);
         return openCallSession(partner, id, subject, view.customerName());
     }
@@ -512,7 +512,7 @@ public class BookingService {
 
     @Transactional
     public PartnerBookingView partnerCancel(String subject, UUID id, String category) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
         var scope = BookingRepository.Scope.ofPartner(partner);
         repo.statusOf(scope, id).orElseThrow(BookingService::notFound);
         expireIfDue(id);
@@ -525,7 +525,7 @@ public class BookingService {
 
     @Transactional
     public PartnerBookingView partnerReschedule(String subject, UUID id, OffsetDateTime slot) {
-        UUID partner = partner(subject);
+        UUID partner = partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
         rescheduleTo(BookingRepository.Scope.ofPartner(partner), id, "business", subject, slot);
         return repo.partnerBooking(partner, id).orElseThrow();
     }
@@ -1010,7 +1010,7 @@ public class BookingService {
     }
 
     public List<EstimateView> partnerEstimates(String subject, UUID id) {
-        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
         return repo.estimates(id);
     }
 
@@ -1086,7 +1086,7 @@ public class BookingService {
     }
 
     public PhotoViewUrl partnerPhotoUrl(String subject, UUID id, UUID photoId) {
-        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
         return photoUrl(id, photoId);
     }
 
@@ -1112,14 +1112,14 @@ public class BookingService {
     }
 
     public List<PhotoView> partnerPhotos(String subject, UUID id) {
-        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
         return repo.photos(id, true);
     }
 
     // ---- reviews and disputes -----------------------------------------------------------------------------------
 
     public ReviewView partnerReview(String subject, UUID id) {
-        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_READ), id).orElseThrow(BookingService::notFound);
         return repo.review(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "No review yet"));
     }
 
@@ -1166,7 +1166,7 @@ public class BookingService {
     }
 
     public List<DisputeView> partnerDisputes(String subject, UUID id) {
-        repo.partnerBooking(partner(subject), id).orElseThrow(BookingService::notFound);
+        repo.partnerBooking(partner(subject, com.zangar.homeservices.security.Permission.DISPUTES_READ), id).orElseThrow(BookingService::notFound);
         return repo.disputes(id);
     }
 
@@ -1193,8 +1193,8 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
     }
 
-    private DisputeView ownPartnerDispute(String subject, UUID bookingId, UUID disputeId) {
-        repo.partnerBooking(partner(subject), bookingId).orElseThrow(BookingService::notFound);
+    private DisputeView ownPartnerDispute(String subject, UUID bookingId, UUID disputeId, com.zangar.homeservices.security.Permission permission) {
+        repo.partnerBooking(partner(subject, permission), bookingId).orElseThrow(BookingService::notFound);
         return repo.dispute(disputeId).filter(d -> d.bookingId().equals(bookingId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
     }
@@ -1211,7 +1211,7 @@ public class BookingService {
 
     /** The company on the disputed booking joins the thread as a participant; deciding stays with Control. */
     public List<ThreadMessageView> partnerDisputeMessages(String subject, UUID bookingId, UUID disputeId) {
-        ownPartnerDispute(subject, bookingId, disputeId);
+        ownPartnerDispute(subject, bookingId, disputeId, com.zangar.homeservices.security.Permission.DISPUTES_READ);
         return repo.disputeMessages(disputeId);
     }
 
@@ -1239,7 +1239,7 @@ public class BookingService {
     /** The company on the disputed booking joins the thread as `business`; deciding stays with Control. */
     @Transactional
     public PostedMessage partnerPostDisputeMessage(String subject, UUID bookingId, UUID disputeId, ThreadMessageInput req) {
-        var d = ownPartnerDispute(subject, bookingId, disputeId);
+        var d = ownPartnerDispute(subject, bookingId, disputeId, com.zangar.homeservices.security.Permission.DISPUTES_WRITE);
         return postToDispute(subject, "business", disputeId, d, req);
     }
 
@@ -1324,7 +1324,7 @@ public class BookingService {
 
     @Transactional
     public ThreadPhotoUpload partnerRequestDisputePhoto(String subject, UUID bookingId, UUID disputeId, RequestThreadPhoto req) {
-        return requestDisputePhotoFor(subject, ownPartnerDispute(subject, bookingId, disputeId), disputeId, req);
+        return requestDisputePhotoFor(subject, ownPartnerDispute(subject, bookingId, disputeId, com.zangar.homeservices.security.Permission.DISPUTES_WRITE), disputeId, req);
     }
 
     private ThreadPhotoUpload requestDisputePhotoFor(String owner, DisputeView d, UUID disputeId, RequestThreadPhoto req) {
@@ -1353,7 +1353,7 @@ public class BookingService {
 
     @Transactional
     public ThreadPhotoView partnerConfirmDisputePhoto(String subject, UUID bookingId, UUID disputeId, UUID photoId) {
-        ownPartnerDispute(subject, bookingId, disputeId);
+        ownPartnerDispute(subject, bookingId, disputeId, com.zangar.homeservices.security.Permission.DISPUTES_WRITE);
         return confirmDisputePhotoFor(subject, disputeId, photoId);
     }
 
@@ -1380,7 +1380,7 @@ public class BookingService {
     }
 
     public PhotoViewUrl partnerDisputePhotoUrl(String subject, UUID bookingId, UUID disputeId, UUID photoId) {
-        ownPartnerDispute(subject, bookingId, disputeId);
+        ownPartnerDispute(subject, bookingId, disputeId, com.zangar.homeservices.security.Permission.DISPUTES_READ);
         return disputePhotoUrlFor(disputeId, photoId);
     }
 
