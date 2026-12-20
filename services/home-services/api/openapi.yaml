@@ -2983,6 +2983,62 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingReferral'}}}}
         '409': {description: invalid_state}
+  /api/v1/me/marketing/consent:
+    get:
+      operationId: meMarketingConsent
+      summary: My marketing consent per channel (opt-in, default off) and delivery preferences (role consumer)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+    put:
+      operationId: meMarketingUpdateConsent
+      summary: Grant or withdraw consent per channel and set quiet hours and weekly cap; only given fields change; history is append-only (role consumer)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsentInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+        '400': {description: validation_failed}
+  /api/v1/control/marketing/consent/stats:
+    get:
+      operationId: controlMarketingConsentStats
+      summary: Consent aggregates per channel, no personal data (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingConsentStats'}}}}}
+  /api/v1/control/marketing/segments:
+    get:
+      operationId: controlMarketingSegments
+      summary: Audience segments (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingSegment'}}}}}
+    post:
+      operationId: controlMarketingCreateSegment
+      summary: Create a segment from a whitelisted rule; audited (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegmentInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegment'}}}}
+        '422': {description: invalid_segment_rule}
+  /api/v1/control/marketing/segments/preview:
+    post:
+      operationId: controlMarketingPreviewSegment
+      summary: Audience size of an unsaved rule; counts below the minimum cohort are hidden (role control AND audience zangar-control-api)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegmentRule'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegmentEstimate'}}}}
+        '422': {description: invalid_segment_rule}
+  /api/v1/control/marketing/segments/{id}/estimate:
+    get:
+      operationId: controlMarketingSegmentEstimate
+      summary: Audience size and push-reachable size; hidden below the minimum cohort (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegmentEstimate'}}}}
+        '404': {description: segment_not_found}
+  /api/v1/control/marketing/segments/{id}/deactivate:
+    post:
+      operationId: controlMarketingDeactivateSegment
+      summary: Deactivate a segment; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingSegment'}}}}
+        '404': {description: segment_not_found}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -4983,6 +5039,55 @@ components:
       type: object
       required: [reason]
       properties: {reason: {type: string, maxLength: 300}}
+    MarketingConsent:
+      type: object
+      required: [push, sms, email, quietStartMinute, quietEndMinute, maxPerWeek]
+      properties:
+        push: {type: boolean}
+        sms: {type: boolean}
+        email: {type: boolean}
+        quietStartMinute: {type: integer, minimum: 0, maximum: 1439}
+        quietEndMinute: {type: integer, minimum: 0, maximum: 1439}
+        maxPerWeek: {type: integer, minimum: 0, maximum: 7}
+    MarketingConsentInput:
+      type: object
+      properties:
+        push: {type: [boolean, 'null']}
+        sms: {type: [boolean, 'null']}
+        email: {type: [boolean, 'null']}
+        quietStartMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
+        quietEndMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
+        maxPerWeek: {type: [integer, 'null'], minimum: 0, maximum: 7}
+    MarketingConsentStats:
+      type: object
+      required: [channel, granted, withdrawn]
+      properties: {channel: {type: string}, granted: {type: integer, format: int64}, withdrawn: {type: integer, format: int64}}
+    MarketingSegment:
+      type: object
+      required: [id, name, rule, active, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        rule: {type: object}
+        active: {type: boolean}
+        createdAt: {type: string}
+    MarketingSegmentInput:
+      type: object
+      required: [name, rule]
+      properties: {name: {type: string, maxLength: 120}, rule: {type: object}}
+    MarketingSegmentRule:
+      type: object
+      required: [rule]
+      properties: {rule: {type: object}}
+    MarketingSegmentEstimate:
+      type: object
+      required: [belowThreshold, minCohort]
+      properties:
+        segmentId: {type: [string, 'null'], format: uuid}
+        size: {type: [integer, 'null'], format: int64}
+        pushReachable: {type: [integer, 'null'], format: int64}
+        belowThreshold: {type: boolean}
+        minCohort: {type: integer}
     MarketingActionInput:
       type: object
       properties: {note: {type: [string, 'null'], maxLength: 300}}
