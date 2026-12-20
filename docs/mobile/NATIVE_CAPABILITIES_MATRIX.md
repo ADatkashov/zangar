@@ -16,7 +16,7 @@ Apps: C Client, B Business, P Pro, K Control. Complexity (Cx) S/M/L/XL; Value (V
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | F1 | iOS projects | all | n/a | none | no `ios/` dir in any app | — | — | Apple account, APNs key, macOS CI | yes | L | H | H | Every iOS claim unverifiable; push/links/widgets blocked | none | BLOCKED | Owner provides Apple team + signing; then `flutter create --platforms=ios`, one app first |
 | F2 | Release signing | all | needs keystore | needs profiles | `release` uses debug key (4 apps) | — | — | Play Console | yes | S | H | H | Not store-publishable, update key unrecoverable | none | NOT_STARTED | Task #2: CI-secret keystore, no secrets in Git |
-| F3 | Permission declarations | all | manifest | Info.plist n/a | C: location+notif.; P: location+notif. (location unused); B,K: notif. | — | — | — | no | XS | M | M | Over-declared Pro location | none | PARTIALLY_IMPLEMENTED | Task #1: drop Pro location |
+| F3 | Permission declarations | all | manifest | Info.plist n/a | C: location+notif.; P: location+notif. (location used for route origin via `kunde_maps_sdk` `Geolocation`); B,K: notif. | kunde_maps_sdk | no | — | no | XS | M | M | SDK permission flow and FINE vs COARSE unverified | none | PARTIALLY_IMPLEMENTED | Task #1: verify SDK flow; no removal |
 
 ## Stage 1 — simple
 
@@ -70,7 +70,7 @@ Apps: C Client, B Business, P Pro, K Control. Complexity (Cx) S/M/L/XL; Value (V
 | 3.7 | In-app updates | all | Play Core | n/a | none | in_app_update | no | Play | yes | S | M | L | Store only | none | NOT_STARTED | After F2 |
 | 3.8 | Edge-to-edge, predictive back | all | targetSdk-dependent | n/a | `compileSdk 37`; target from Flutter; no explicit opt-in | Flutter SDK | no | — | no | M | M | L | Layout overlap | none | NOT_STARTED | Per-app capture |
 | 3.9 | Adaptive layout, tablets, foldables | all | — | — | partly (width breakpoints in B) | — | no | devices | no | L | M | L | Design refs are phone-only | none | PARTIALLY_IMPLEMENTED | Owner design needed |
-| 4.1 | Background / live location, ETA, geofence | P→C | foreground service | background modes | none (P only declares permissions) | geolocator + service | tracking API | Maps | yes | XL | H | H | Privacy, battery, stop-on-complete | none | NOT_STARTED | Contract + ADR |
+| 4.1 | Background / live location, ETA, geofence | P→C | foreground service | background modes | none beyond one-shot GPS for the route in Pro (`job_map_screen.dart`) | geolocator + service | tracking API | Maps | yes | XL | H | H | Privacy, battery, stop-on-complete | none | NOT_STARTED | Contract + ADR |
 | 4.2 | Interactive notifications | all | actions | categories | tap routing only (`getInitialMessage`, `onMessageOpenedApp`) | — | idempotent action API | — | no | L | M | H | RBAC/state race | none | PARTIALLY_IMPLEMENTED | Backend contract first |
 | 4.3 | QR flows | all | — | — | none | see 2.15 | signed tokens | — | no | L | M | H | Replay | none | NOT_STARTED | After 2.15 |
 | 5.1 | Widgets, Live Updates, Live Activities, Spotlight/App Intents | all | Glance/AppSearch | WidgetKit/ActivityKit | none | native Kotlin/Swift (+Pigeon) | summary API | — | no | XL | M | M | Lock-screen privacy; needs iOS | none | NOT_STARTED | After F1 and Stage 4 |
@@ -83,7 +83,7 @@ Apps: C Client, B Business, P Pro, K Control. Complexity (Cx) S/M/L/XL; Value (V
 
 | Area | Status | Notes |
 |---|---|---|
-| Privacy | NOT_STARTED | No data-safety/privacy inventory exists; S3, S7 are inputs. Marketing consent screen exists in Client (`marketing_consent_test.dart`). |
+| Privacy | NOT_STARTED | No data-safety/privacy inventory exists; S7 is an input. Marketing consent screen exists in Client (`marketing_consent_test.dart`). |
 | Mobile security audit | NOT_STARTED | Cleartext policy, R8/ProGuard, dependency CVEs not examined in this audit. |
 | Battery/performance | NOT_STARTED | No measurements. |
 | Device capabilities telemetry | NOT_APPLICABLE | Deliberately not collecting identifiers. |
