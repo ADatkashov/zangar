@@ -906,6 +906,43 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: object, properties: {role: {type: string, enum: [OWNER, MANAGER, STAFF, VIEWER]}, permissions: {type: array, items: {type: string}}}}}}}
         '403': {description: not_a_partner}
+  /api/v1/partner/invitations:
+    get:
+      operationId: listPartnerInvitations
+      summary: Pending invitations into the caller's business (OWNER and MANAGER)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PartnerInvitation'}}}}}
+        '403': {description: not_a_partner or insufficient_role}
+    post:
+      operationId: createPartnerInvitation
+      summary: Invite a person by phone into the caller's business with a role (never OWNER; MANAGER needs OWNER). Single-use, 7 days, no SMS is sent yet (delivery not_sent).
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [phone, role], properties: {phone: {type: string, pattern: '^\+[1-9][0-9]{7,14}$'}, role: {type: string, enum: [MANAGER, STAFF, VIEWER]}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerInvitation'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {description: not_a_partner or insufficient_role}
+        '409': {description: invite_exists}
+  /api/v1/partner/invitations/{id}:
+    delete:
+      operationId: revokePartnerInvitation
+      summary: Revoke a pending invitation of the caller's business
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Revoked}
+        '403': {description: not_a_partner or insufficient_role}
+        '404': {description: invite_not_found (also for another business's invitation)}
+  /api/v1/business-onboarding/invitation/accept:
+    post:
+      operationId: acceptPartnerInvitation
+      summary: Claim the single outstanding invitation for the token's verified phone and join that business with the invited role
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {role: {type: string}}}}}}
+        '403': {description: invite_phone_not_verified}
+        '404': {description: invite_not_found}
+        '409': {description: already_member, has_own_application or invite_conflict}
   /api/v1/partner/members:
     get:
       operationId: listPartnerMembers
@@ -3142,6 +3179,14 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    PartnerInvitation:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        phone: {type: string}
+        role: {type: string, enum: [MANAGER, STAFF, VIEWER]}
+        expiresAt: {type: string, format: date-time}
+        delivery: {type: string, enum: [not_sent]}
     PushPreferences:
       type: object
       description: Partial update on PUT (at least one field); GET always returns both.
@@ -4216,8 +4261,8 @@ components:
         description: {type: string, maxLength: 300}
         city: {type: string, maxLength: 40}
         address: {type: string, maxLength: 240}
-        phone: {type: string, pattern: '^\\+[1-9][0-9]{7,14}$'}
-        whatsapp: {type: [string, 'null'], pattern: '^\\+[1-9][0-9]{7,14}$'}
+        phone: {type: string, pattern: '^\+[1-9][0-9]{7,14}$'}
+        whatsapp: {type: [string, 'null'], pattern: '^\+[1-9][0-9]{7,14}$'}
     PartnerDispute:
       type: object
       required: [id, bookingId, reason, description, status, createdAt]
@@ -4292,7 +4337,7 @@ components:
       required: [name, phone]
       properties:
         name: {type: string, maxLength: 120}
-        phone: {type: string, pattern: '^\\+[1-9][0-9]{7,14}$', description: Invited master's phone; confirmed via Keycloak phone OTP at acceptance}
+        phone: {type: string, pattern: '^\+[1-9][0-9]{7,14}$', description: Invited master's phone; confirmed via Keycloak phone OTP at acceptance}
         specialtyRu: {type: [string, 'null'], maxLength: 80}
         specialtyKk: {type: [string, 'null'], maxLength: 80}
         specialtyEn: {type: [string, 'null'], maxLength: 80}
@@ -4302,7 +4347,7 @@ components:
       required: [name]
       properties:
         name: {type: string, maxLength: 120}
-        phone: {type: [string, 'null'], pattern: '^\\+[1-9][0-9]{7,14}$'}
+        phone: {type: [string, 'null'], pattern: '^\+[1-9][0-9]{7,14}$'}
         specialtyRu: {type: [string, 'null'], maxLength: 80}
         specialtyKk: {type: [string, 'null'], maxLength: 80}
         specialtyEn: {type: [string, 'null'], maxLength: 80}
@@ -4315,7 +4360,7 @@ components:
         name: {type: string, maxLength: 120}
         active: {type: boolean}
         available: {type: boolean}
-        phone: {type: [string, 'null'], pattern: '^\\+[1-9][0-9]{7,14}$'}
+        phone: {type: [string, 'null'], pattern: '^\+[1-9][0-9]{7,14}$'}
         specialtyRu: {type: [string, 'null'], maxLength: 80}
         specialtyKk: {type: [string, 'null'], maxLength: 80}
         specialtyEn: {type: [string, 'null'], maxLength: 80}
