@@ -24,7 +24,7 @@ Single list of the engineering-plan items with their current status and evidence
 | Object storage honest `storage_not_configured` | **Done** | Default `none` returns 503; reviewed 2026-12-19. Bucket lifecycle rule is owner/Terraform. |
 | FCM push (server side, four apps) | **Partial** | #574, #578-#580, #582, #583, #595-#599. Real push with `firebase-admin` 9.12.0 and the `ZipException` root cause unverified. Logout revocation, token rotation, per-app deep links, settings UI: not confirmed done. |
 | Payments adapter contract, no fake PSP | **Partial** | Normalized signed webhook exists; no real PSP adapter. |
-| Business RBAC | **Unknown** | Not re-checked in this period. |
+| Business RBAC | **Not started** | Reviewed 2026-12-20: platform roles and tenant isolation are in place and tested; roles inside a business do not exist (`partner_member.subject` is the primary key, no role column). Needs an ADR first. |
 | Product E2E across four apps | **Unknown** | `dev-app-login-capture.yml` exists; no fresh run recorded here. |
 | Control completion (baseline `docs/control/CONTROL_AUDIT.csv`, 117 items) | **Partial** | Many screens merged (see archive); design status stays unverified until visual comparison evidence is attached. |
 | SMS / Identity | **Done (reviewed)** | 6-digit OTP, TTL, cooldown, attempts and rate limits reviewed; real delivery on DEV not re-verified. |
