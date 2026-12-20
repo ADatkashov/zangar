@@ -3445,6 +3445,7 @@ components:
                 properties:
                   type: {type: string, enum: [catalog, category, service]}
                   target: {type: [string, "null"], format: uuid}
+              campaignId: {type: [string, "null"], format: uuid, description: Marketing campaign to attribute banner_impression and banner_clicked events to}
         categories:
           type: array
           items:
@@ -3707,6 +3708,9 @@ components:
         active: {type: boolean}
         cities: {type: [string, 'null'], description: Comma-separated city slugs; null means all cities}
         createdAt: {type: [string, 'null'], format: date-time}
+        startsAt: {type: [string, 'null'], format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        campaignId: {type: [string, 'null'], format: uuid, description: Linked in-app banner campaign; the banner is shown only while it is ACTIVE}
     BannerInput:
       type: object
       required: [titleRu, titleKk, titleEn, ctaRu, ctaKk, ctaEn, actionType]
@@ -3725,6 +3729,9 @@ components:
         sortOrder: {type: [integer, 'null']}
         active: {type: [boolean, 'null']}
         cities: {type: [array, 'null'], items: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}}
+        startsAt: {type: [string, 'null'], format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        campaignId: {type: [string, 'null'], format: uuid}
     SystemStatus:
       type: object
       required: [service, status, database, checkedAt, paymentsProvider, commissionBps]

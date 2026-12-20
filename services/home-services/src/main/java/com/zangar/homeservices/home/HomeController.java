@@ -38,7 +38,7 @@ class HomeController {
 
     record Action(String type, UUID target) {}
 
-    record Banner(UUID id, String title, String subtitle, String cta, String imageUrl, Action action) {}
+    record Banner(UUID id, String title, String subtitle, String cta, String imageUrl, Action action, UUID campaignId) {}
 
     record Category(UUID id, String title, String icon) {}
 
@@ -97,11 +97,13 @@ class HomeController {
                   AND e.id > coalesce((SELECT last_read_event_id FROM notification_cursor WHERE subject = :s AND app='client'), 0)""")
                 .param("s", me).query(Long.class).single();
 
-        List<Banner> banners = jdbc.sql("SELECT id, title_" + l + ", subtitle_" + l + ", cta_" + l + ", image_key, action_type, action_target FROM home_banner"
-                + " WHERE active AND (cities IS NULL OR :c = ANY(cities)) ORDER BY sort_order, created_at, id LIMIT 10")
+        List<Banner> banners = jdbc.sql("SELECT id, title_" + l + ", subtitle_" + l + ", cta_" + l + ", image_key, action_type, action_target, campaign_id FROM home_banner"
+                + " WHERE active AND (cities IS NULL OR :c = ANY(cities))"
+                + " AND (starts_at IS NULL OR starts_at <= current_timestamp) AND (ends_at IS NULL OR ends_at > current_timestamp)"
+                + " AND (campaign_id IS NULL OR EXISTS (SELECT 1 FROM mkt_campaign mc WHERE mc.id = campaign_id AND mc.status = 'ACTIVE')) ORDER BY sort_order, created_at, id LIMIT 10")
                 .param("c", city.slug())
                 .query((rs, i) -> new Banner(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), imageUrl(rs.getString(5)),
-                        new Action(rs.getString(6), rs.getObject(7, UUID.class)))).list();
+                        new Action(rs.getString(6), rs.getObject(7, UUID.class)), rs.getObject(8, UUID.class))).list();
 
         List<Category> categories = jdbc.sql("SELECT id, title_" + l + ", icon_key FROM service_category"
                 + " WHERE active AND show_on_home AND (cities IS NULL OR :c = ANY(cities)) ORDER BY home_order, sort_order, id LIMIT 8")
