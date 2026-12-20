@@ -15,6 +15,15 @@ Initial review thresholds flag 80 files. Import graph has 59 cyclic edges
 (Business 40, Client 13, Pro 4, Control 2) and zero detected inbound violations
 to other apps or services. Count edges, not distinct cycles.
 
+## R6 first slice
+
+HttpBackend 963 → 915 lines. BookingTransport owns error decoding and timeout.
+HttpThreadsApi handles ticket and thread requests. HttpBackend preserves the
+public surface. Local Flutter 3.50.1 analysis passed with fatal infos and all
+295 enabled tests passed including checkout goldens. 24 skipped.
+
+### R1 limitations
+
 Scope is static direct imports and exports using repository package names and
 Java types matching filenames. Same-package references, conditional URI variants,
 reflection, generated bindings and runtime injection need separate analysis.
