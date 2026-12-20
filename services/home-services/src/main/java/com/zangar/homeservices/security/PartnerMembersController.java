@@ -54,6 +54,12 @@ class PartnerMembersController {
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unknown role");
         }
+        if (role != PartnerRole.OWNER && db.sql("SELECT EXISTS(SELECT 1 FROM partner_member WHERE subject = :s AND partner_id = :p AND role = 'OWNER')")
+                    .param("s", id).param("p", partner).query(Boolean.class).single()
+                && !db.sql("SELECT EXISTS(SELECT 1 FROM partner_member WHERE partner_id = :p AND role = 'OWNER' AND subject <> :s)")
+                    .param("s", id).param("p", partner).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
+        }
         try {
             int n = db.sql("UPDATE partner_member SET role = :r WHERE subject = :s AND partner_id = :p")
                     .param("r", role.name()).param("s", id).param("p", partner).update();
