@@ -6,6 +6,7 @@ import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
+import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
@@ -184,10 +185,19 @@ void registerWorkspaceCaptures() {
         shell(api),
         logical: logical,
         settle: (t) async {
-          await t.pumpAndSettle();
-          await tab(t, 'tab-orders');
-          await t.tap(find.byKey(Key(seg)));
-          await t.pumpAndSettle();
+          await selectOrderSegment(t, seg);
+          final empty = find.byKey(const Key('jobs-empty'));
+          final strings = Strings.of(t.element(empty));
+          final title = switch (seg) {
+            'seg-fresh' => 'noAssignedTitle',
+            'seg-active' => 'activeEmptyTitle',
+            'seg-history' => 'historyEmptyTitle',
+            _ => throw ArgumentError.value(seg),
+          };
+          expect(
+            find.descendant(of: empty, matching: find.text(strings[title])),
+            findsOneWidget,
+          );
         },
       );
     }

@@ -38,6 +38,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
 
+## R11 — Pro empty history
+
+Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized empty titles. Two runs of 16 captures matched, only 83 changed from baseline. Analyzer clean, 59 passed, 26 skipped in the regular suite.
+
 ## R9 Control estimate tab
 
 Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.

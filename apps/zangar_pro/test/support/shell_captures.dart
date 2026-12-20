@@ -286,16 +286,7 @@ void registerShellCaptures() {
       ('pro18', 'seg-active'),
       ('pro19', 'seg-history'),
     ]) {
-      Future<void> go(WidgetTester t) async {
-        await t.pumpAndSettle();
-        await tab(t, 'tab-orders');
-        if (t.view.physicalSize.width < 700) {
-          await t.ensureVisible(find.byKey(Key(seg)));
-          await t.pumpAndSettle();
-        }
-        await t.tap(find.byKey(Key(seg)));
-        await t.pumpAndSettle();
-      }
+      Future<void> go(WidgetTester t) => selectOrderSegment(t, seg);
 
       await captureScreen(t, name, shell(api), settle: go);
       await captureScreen(

@@ -115,6 +115,10 @@ No golden updates. These suites do not establish emulator or DEV E2E coverage.
 Separate functional backlog item: Business profile requests companyStatusActive.
 English defines companyStatusVerified instead. Preserve existing lookup here.
 
+## R11 — Pro empty history
+
+Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized empty titles. Two runs of 16 captures matched, only 83 changed from baseline. Analyzer clean, 59 passed, 26 skipped in the regular suite.
+
 ## R11 Pro test organization
 
 After #686, moved the shared jobs fake out of ui_test.dart (928 → 543 lines).
