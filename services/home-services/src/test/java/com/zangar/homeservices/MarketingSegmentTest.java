@@ -34,7 +34,7 @@ class MarketingSegmentTest extends IntegrationBase {
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 
-    private JsonNode put(String subject, String json) throws Exception {
+    private JsonNode setConsent(String subject, String json) throws Exception {
         return body(mvc.perform(put(ME).with(BookingApiTest.as(subject, "consumer")).contentType("application/json").content(json))
                 .andExpect(status().isOk()).andReturn());
     }
@@ -44,12 +44,12 @@ class MarketingSegmentTest extends IntegrationBase {
         JsonNode initial = body(mvc.perform(get(ME).with(BookingApiTest.as(s, "consumer"))).andExpect(status().isOk()).andReturn());
         assertThat(initial.get("push").asBoolean()).isFalse();
         assertThat(initial.get("maxPerWeek").asInt()).isEqualTo(3);
-        assertThat(put(s, "{\"push\":true}").get("push").asBoolean()).isTrue();
-        put(s, "{\"push\":true}"); // no change, no new history row
-        JsonNode prefs = put(s, "{\"quietStartMinute\":1380,\"quietEndMinute\":480,\"maxPerWeek\":1}");
+        assertThat(setConsent(s, "{\"push\":true}").get("push").asBoolean()).isTrue();
+        setConsent(s, "{\"push\":true}"); // no change, no new history row
+        JsonNode prefs = setConsent(s, "{\"quietStartMinute\":1380,\"quietEndMinute\":480,\"maxPerWeek\":1}");
         assertThat(prefs.get("push").asBoolean()).isTrue();
         assertThat(prefs.get("maxPerWeek").asInt()).isEqualTo(1);
-        put(s, "{\"push\":false}");
+        setConsent(s, "{\"push\":false}");
         assertThat(jdbc.sql("SELECT count(*) FROM mkt_consent_event WHERE channel = 'push' AND subject_hash IN (SELECT encode(sha256(convert_to('zangar-dev-salt:' || :s, 'UTF8')), 'hex'))")
                 .param("s", s).query(Long.class).single()).isEqualTo(2L);
         assertThat(jdbc.sql("SELECT id FROM mkt_consent_event ORDER BY id DESC LIMIT 1").query(Long.class).single()).isPositive();
