@@ -44,6 +44,7 @@ public class BookingService {
     static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
     private final BookingRepository repo;
+    private final EstimateRepository estimates;
     private final DisputeRepository disputes;
     private final BookingAccess access;
     private final Clock clock;
@@ -55,9 +56,10 @@ public class BookingService {
 
     BookingService(BookingRepository repo, Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
                    com.zangar.homeservices.account.IdentityAdminClient identities, InviteNotifier invites,
-                   DisputeRepository disputes, BookingAccess access) {
+                   DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
         this.disputes = disputes;
+        this.estimates = estimates;
         this.access = access;
         this.clock = clock;
         this.storage = storage;
@@ -714,7 +716,7 @@ public class BookingService {
             case "start" -> move(scope, id, "pro", subject, action, Set.of("arrived"), "in_progress", BookingRepository.KEEP, "Arrive first");
             case "complete" -> {
                 repo.lockBooking(id);
-                if (repo.proJob(sp, id).isPresent() && repo.hasOpenEstimate(id)) {
+                if (repo.proJob(sp, id).isPresent() && estimates.hasOpenEstimate(id)) {
                     throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "The customer has not decided on the proposed price yet");
                 }
                 move(scope, id, "pro", subject, action, Set.of("in_progress"), "completed", BookingRepository.KEEP, "The work has not started");
@@ -790,179 +792,6 @@ public class BookingService {
 
     public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_READ)); }
 
-
-    // ---- estimates and extra work (price approval) -------------------------------------------------------------------
-
-    static final Set<String> ESTIMATE_STATUSES = Set.of("arrived", "in_progress");
-
-    public List<EstimateView> proEstimates(String subject, UUID id) {
-        repo.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
-        return repo.estimates(id);
-    }
-
-    /** The specialist on site proposes a price (estimate) or additional work (extra). The customer must approve before completion.
-     *  With line items the server recomputes the total: the announced amount must equal the sum of qty * unit price. */
-    @Transactional
-    public EstimateView propose(String subject, UUID id, ProposeEstimate req) {
-        UUID sp = access.specialist(subject);
-        repo.lockBooking(id);
-        ProJobView job = repo.proJob(sp, id).orElseThrow(BookingAccess::notFound);
-        if (!ESTIMATE_STATUSES.contains(job.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
-        }
-        var lines = req.lines() == null ? List.<EstimateLineInput>of() : req.lines();
-        if (!lines.isEmpty()) {
-            long sum = lines.stream().mapToLong(l -> (long) l.qty() * l.unitPriceTenge()).sum();
-            if (sum > 10_000_000L) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_estimate", "The estimate total exceeds the limit");
-            }
-            if (sum != req.amountTenge()) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "estimate_amount_mismatch", "The amount must equal the sum of the line items");
-            }
-        }
-        UUID eid = UUID.randomUUID();
-        try {
-            repo.insertEstimate(eid, id, req.kind(), req.title().strip(), req.amountTenge(), req.note(), sp);
-        } catch (DuplicateKeyException e) {
-            throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "A proposed price is already waiting for the customer");
-        }
-        if (!lines.isEmpty()) repo.insertEstimateLines(eid, lines);
-        repo.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
-        return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
-    }
-
-    @Transactional
-    public EstimateView withdraw(String subject, UUID id, UUID estimateId) {
-        UUID sp = access.specialist(subject);
-        ProJobView job = repo.proJob(sp, id).orElseThrow(BookingAccess::notFound);
-        if (!repo.withdrawEstimate(sp, id, estimateId)) {
-            throw estimateConflict(id, estimateId);
-        }
-        repo.addEvent(id, "pro", subject, "estimate_withdrawn", job.status(), job.status(), null);
-        return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
-    }
-
-    public List<EstimateView> consumerEstimates(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
-        return repo.estimates(id);
-    }
-
-    @Transactional
-    public EstimateView decideEstimate(String consumer, UUID id, UUID estimateId, boolean approve) {
-        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
-        if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected")) {
-            throw estimateConflict(id, estimateId);
-        }
-        repo.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
-        return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
-    }
-
-    public List<EstimateView> partnerEstimates(String subject, UUID id) {
-        access.readableBooking(subject, id);
-        return repo.estimates(id);
-    }
-
-    /** Control read of a booking's estimates (all tenants); estimate lines carry no consumer identity. */
-    public List<EstimateView> controlEstimates(UUID id) {
-        if (!repo.bookingExists(id)) throw BookingAccess.notFound();
-        return repo.estimates(id);
-    }
-
-    private ApiException estimateConflict(UUID booking, UUID estimate) {
-        return repo.estimateOpen(booking, estimate)
-                ? new ApiException(HttpStatus.CONFLICT, "invalid_state", "The price was already decided or withdrawn")
-                : new ApiException(HttpStatus.NOT_FOUND, "estimate_not_found", "Estimate not found");
-    }
-
-    // ---- photo evidence (storage behind PhotoStorage; refused honestly when no provider is configured) --------------
-
-    static final int MAX_PHOTOS_PER_JOB = 20;
-    static final Set<String> PHOTO_STATUSES = Set.of("arrived", "in_progress");
-
-    /** Reserves a photo slot and returns the upload URL. The server picks the storage key; the client never chooses a path. */
-    @Transactional
-    public PhotoUpload requestPhoto(String subject, UUID id, RequestPhoto req) {
-        UUID sp = access.specialist(subject);
-        repo.lockBooking(id);
-        ProJobView job = repo.proJob(sp, id).orElseThrow(BookingAccess::notFound);
-        if (!PHOTO_STATUSES.contains(job.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Photos can be added after arrival and before completion");
-        }
-        if (repo.photoCount(id) >= MAX_PHOTOS_PER_JOB) {
-            throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "Too many photos for this job");
-        }
-        UUID pid = UUID.randomUUID();
-        String key = "bookings/" + id + "/" + pid;
-        PhotoStorage.UploadTarget target = storage.prepareUpload(key, req.contentType(), req.sizeBytes()); // 503 when not configured: nothing stored
-        repo.insertPhoto(pid, id, req.kind(), req.contentType(), req.sizeBytes(), key, sp);
-        repo.addEvent(id, "pro", subject, "photo_requested", job.status(), job.status(), req.kind());
-        return new PhotoUpload(repo.photo(pid), target.url(), target.expiresAt().toString());
-    }
-
-    /** Marks the photo uploaded only after the storage confirms the object exists with the announced size. */
-    @Transactional
-    public PhotoView confirmPhoto(String subject, UUID id, UUID photoId) {
-        UUID sp = access.specialist(subject);
-        ProJobView job = repo.proJob(sp, id).orElseThrow(BookingAccess::notFound);
-        String[] meta = repo.photoKey(id, photoId, sp).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
-        if (repo.photoReservationExpired(photoId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "photo_expired", "The upload window has closed; request a new photo");
-        }
-        if (!storage.confirmUpload(meta[0], meta[2], Long.parseLong(meta[1]))) {
-            throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
-        }
-        if (repo.markUploaded(photoId)) {
-            repo.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
-        }
-        return repo.photo(photoId);
-    }
-
-    private PhotoViewUrl photoUrl(UUID id, UUID photoId) {
-        String key = repo.uploadedPhotoKey(id, photoId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
-        PhotoStorage.UploadTarget t = storage.viewUrl(key);
-        return new PhotoViewUrl(t.url(), t.expiresAt().toString());
-    }
-
-    public PhotoViewUrl proPhotoUrl(String subject, UUID id, UUID photoId) {
-        repo.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
-        return photoUrl(id, photoId);
-    }
-
-    public PhotoViewUrl consumerPhotoUrl(String consumer, UUID id, UUID photoId) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
-        return photoUrl(id, photoId);
-    }
-
-    public PhotoViewUrl partnerPhotoUrl(String subject, UUID id, UUID photoId) {
-        access.readableBooking(subject, id);
-        return photoUrl(id, photoId);
-    }
-
-    /** Control reviews evidence of any order (disputes). Same private bucket and short-lived URLs as everyone else. */
-    public List<PhotoView> controlPhotos(UUID id) {
-        repo.offerIdOf(id).orElseThrow(BookingAccess::notFound);
-        return repo.photos(id, true);
-    }
-
-    public PhotoViewUrl controlPhotoUrl(UUID id, UUID photoId) {
-        repo.offerIdOf(id).orElseThrow(BookingAccess::notFound);
-        return photoUrl(id, photoId);
-    }
-
-    public List<PhotoView> proPhotos(String subject, UUID id) {
-        repo.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
-        return repo.photos(id, false);
-    }
-
-    public List<PhotoView> consumerPhotos(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
-        return repo.photos(id, true);
-    }
-
-    public List<PhotoView> partnerPhotos(String subject, UUID id) {
-        access.readableBooking(subject, id);
-        return repo.photos(id, true);
-    }
 
     // ---- reviews and completion -----------------------------------------------------------------------------------
 

@@ -6,6 +6,7 @@
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
 ## R2 — Dispute extraction
+- Further extraction of estimate and photo workflows keeps the shared booking lock in BookingRepository. See the progress log for metrics.
 - BookingAccess centralizes caller checks. Verify Home Services CI for dispute, tenant, contract and PostgreSQL scenarios. Remaining work in docs/engineering/REFACTORING_PROGRESS.md.
 
 ## R7–R10 — Localized resources
