@@ -60,3 +60,22 @@ owns finance projections and FINANCE_READ. IntentRow shares the exact projection
 and mapper between locked commands and reads. Commission tests use the moved
 calculation unchanged. Local syntax and literal comparison passed. PR #681 passed CI and merged as 64be1eb.
 Marketing push arrived separately in #672. Reassess before changing marketing.
+
+## R7–R10 localization slice
+
+Replaced the inline primary dictionaries with compile-time spreads by feature.
+Compared Dart-evaluated original and formatted maps key by key for ru, kk and en.
+All 5397 values match. Locale selection, fallback order, supplemental dictionaries
+and formatting functions remain in their original libraries.
+
+| App | strings.dart lines before → after | Entries per locale | Flutter tests passed | Skipped |
+|---|---|---:|---:|---:|
+|Business|1952 → 161|609|134|64|
+|Pro|1913 → 258|547|59|26|
+|Control|2035 → 129|643|102|66|
+
+Local Flutter 3.50.1 fatal-infos analysis passed for all three applications.
+No golden updates. These suites do not establish emulator or DEV E2E coverage.
+
+Separate functional backlog item: Business profile requests companyStatusActive.
+English defines companyStatusVerified instead. Preserve existing lookup here.
