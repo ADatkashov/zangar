@@ -1,5 +1,14 @@
 # Next task
 
+## 2026-12-20 — CI: image builds retry only dependency-download failures
+
+- Evidence: `Identity Image` (2026-12-19 22:30, `Could not resolve org.keycloak:keycloak-server-spi:26.8.3`) and `Home Services Image` (22:52, `Could not resolve ... spring-boot-buildpack-platform` / `Could not GET repo.maven.apache.org`) failed on `main` from Maven Central download errors, not from code; one re-run each went green. The Home Services/Beauty Dockerfiles had no retry; the Identity SPI stage retried 6x blindly, including failing tests.
+- Change: the Gradle step of `services/home-services`, `services/beauty`, `templates/spring-service` and `platform/identity/keycloak` Dockerfiles now retries (max 6, pauses 30 s x attempt, about 7.5 min in total) only when the log matches a download/network failure and shows no test/compile failure; anything else fails at once. Same patterns as `scripts/ci/retry_infra.py`.
+- Verified: `tests/test_dockerfile_gradle_retry.py` (6 tests) runs the real `RUN` line of each Dockerfile against a fake Gradle (download failure then success, test/compile failure never retried, functional wins over network text, unknown failure not retried, gives up after 6). Part of `python -m unittest discover -s tests` in `Architecture Gate`.
+- NOT verified: a real `docker build` with an injected Maven failure (no Docker daemon here); CI image builds are the evidence. The 2026-12-18 `Identity Image` failure cause remains unknown.
+- First CI run of this change: the loop retried (`dependency download failed, retry 1`) but Maven Central kept answering 429 for the whole 4-attempt window (~2 min), so `home-services` failed; the window was widened to 6 attempts (~7.5 min, the old Identity window). Persistent 429 from GitHub runners suggests a dependency mirror/cache is the real fix (owner decision: which mirror).
+- Next action: Flutter `pub get` / emulator boot retries only for proven infrastructure signatures; Gradle dependency verification for reproducibility.
+
 ## 2026-12-19 — Dependabot triage and merges
 
 - Merged on owner instruction (each with green `ci-gate` + all checks on its head, sha-pinned squash): 23 of 25 Dependabot PRs, among them Gradle wrapper 9.9.4 (3), `firebase-admin` 9.12.0 (Home Services, Beauty), `kc` 26.8.3, `springdoc` 3.3.0, `material_ui`, `cupertino_icons` 2.0, `cached_network_image` 4.x, `http` 1.7, and the Actions bumps (cache, attest-build-provenance, build-push-action, metadata-action).
