@@ -63,6 +63,8 @@ class MarketingPushTest extends IntegrationBase {
         String s = tag + "-" + UUID.randomUUID();
         jdbc.sql("INSERT INTO user_profile (subject, display_name) VALUES (:s, 'Push')").param("s", s).update();
         if (consent) jdbc.sql("INSERT INTO mkt_consent (subject, channel, granted) VALUES (:s, 'push', true)").param("s", s).update();
+        // No quiet hours and a generous cap unless a test overrides them (the default window would make the result depend on the clock).
+        jdbc.sql("INSERT INTO mkt_delivery_pref (subject, quiet_start_minute, quiet_end_minute, max_per_week) VALUES (:s, 0, 0, 7)").param("s", s).update();
         if (device) {
             UUID id = UUID.randomUUID();
             jdbc.sql("INSERT INTO notification_device(id,subject,app,installation_id,token,locale,updated_at) VALUES (:id,:s,'client',:id,:t,:l,now())")
@@ -105,9 +107,9 @@ class MarketingPushTest extends IntegrationBase {
             String capped = user("cap", true, true, "ru");
             ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Almaty"));
             int m = now.getHour() * 60 + now.getMinute();
-            jdbc.sql("INSERT INTO mkt_delivery_pref (subject, quiet_start_minute, quiet_end_minute) VALUES (:s, :a, :b)")
+            jdbc.sql("UPDATE mkt_delivery_pref SET quiet_start_minute = :a, quiet_end_minute = :b WHERE subject = :s")
                     .param("s", quiet).param("a", (m + 1440 - 30) % 1440).param("b", (m + 120) % 1440).update();
-            jdbc.sql("INSERT INTO mkt_delivery_pref (subject, max_per_week) VALUES (:s, 0)").param("s", capped).update();
+            jdbc.sql("UPDATE mkt_delivery_pref SET max_per_week = 0 WHERE subject = :s").param("s", capped).update();
             UUID seg = segment();
             UUID c = campaign(seg, "ACTIVE", "approved", CREATIVE);
             SENT.clear();
