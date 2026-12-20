@@ -1,0 +1,12 @@
+package com.zangar.homeservices.security;
+
+/** What a member may do inside a business (ADR 015 matrix). Scoped rights for STAFF are separate permissions. */
+public enum Permission {
+    OFFERS_READ, OFFERS_WRITE,
+    SCHEDULE_READ, SCHEDULE_WRITE, SCHEDULE_WRITE_OWN,
+    BOOKINGS_READ, BOOKINGS_WRITE, BOOKINGS_WRITE_ASSIGNED,
+    DISPUTES_READ, DISPUTES_WRITE,
+    FINANCE_READ, FINANCE_WRITE,
+    MEMBERS_MANAGE, MEMBERS_INVITE_LOW,
+    PROFILE_READ, PROFILE_WRITE
+}
