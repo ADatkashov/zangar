@@ -1,0 +1,65 @@
+package com.zangar.homeservices.security;
+
+import com.zangar.homeservices.web.ApiException;
+import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+/** ADR 015 step 3: the caller's role and permissions, the member list and role changes inside one business. */
+@RestController
+@RequestMapping("/api/v1/partner")
+@PreAuthorize("hasAuthority('ROLE_business')")
+class PartnerMembersController {
+    private final JdbcClient db;
+    PartnerMembersController(JdbcClient db) { this.db = db; }
+
+    record Member(String id, String role, OffsetDateTime joinedAt) {}
+
+    /** What the caller may do; the app shows or hides actions from this, the server still enforces every call. */
+    @GetMapping("/access")
+    Map<String, Object> access(Jwt jwt) {
+        PartnerAccess.Membership m = PartnerAccess.membership(db, jwt.getSubject());
+        List<String> permissions = Arrays.stream(Permission.values())
+                .filter(p -> PartnerAccess.allows(m.role(), p)).map(Enum::name).toList();
+        return Map.of("role", m.role().name(), "permissions", permissions);
+    }
+
+    @GetMapping("/members")
+    List<Member> members(Jwt jwt) {
+        var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_INVITE_LOW);
+        return db.sql("SELECT subject, role, created_at FROM partner_member WHERE partner_id = :p ORDER BY created_at, subject")
+                .param("p", partner)
+                .query((rs, n) -> new Member(rs.getString("subject"), rs.getString("role"),
+                        rs.getObject("created_at", OffsetDateTime.class))).list();
+    }
+
+    record RoleChange(String role) {}
+
+    @PutMapping("/members/{id}/role")
+    Member changeRole(Jwt jwt, @PathVariable String id, @RequestBody RoleChange body) {
+        var partner = PartnerAccess.require(db, jwt.getSubject(), Permission.MEMBERS_MANAGE);
+        PartnerRole role;
+        try {
+            role = PartnerRole.valueOf(body == null || body.role() == null ? "" : body.role());
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unknown role");
+        }
+        try {
+            int n = db.sql("UPDATE partner_member SET role = :r WHERE subject = :s AND partner_id = :p")
+                    .param("r", role.name()).param("s", id).param("p", partner).update();
+            if (n == 0) throw new ApiException(HttpStatus.NOT_FOUND, "member_not_found", "No such member");
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
+        }
+        return db.sql("SELECT subject, role, created_at FROM partner_member WHERE subject = :s").param("s", id)
+                .query((rs, n) -> new Member(rs.getString("subject"), rs.getString("role"),
+                        rs.getObject("created_at", OffsetDateTime.class))).single();
+    }
+}
