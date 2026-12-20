@@ -8,9 +8,9 @@ Single list of the engineering-plan items with their current status and evidence
 |---|---|---|
 | Real protection of `main` and required `ci-gate` | **Blocked** | Rulesets cannot be written from the agent sandbox (403). Owner imports `.github/rulesets/main.json`. `ci-gate` job exists and was green on every merged PR. |
 | CI retries only for proven infrastructure failures | **Done** | `scripts/ci/retry_infra.py` (#594 and earlier); Docker Gradle step #651 `9dfa5d4`; DEV APK builds #652 `e1ffa53`. Tests in `tests/`. Emulator-boot failures are not covered. |
-| Maven Central 429 from runners | **Blocked** | Owner decision: dependency mirror/cache. Home Services, Pro app and image builds were red on `main` on 2026-12-20 from this. |
+| Maven Central 429 from runners | **Blocked** | Comes in waves; `main` `91b3ba87` is fully green again. Owner decision still open: dependency mirror/cache. |
 | Least-privilege permissions, action pinning | **Done** | CI stability review parts 1-3 (see `docs/history/NEXT_TASK_ARCHIVE_2026-12-19.md`); Dependabot coverage #603, #644. |
-| Gradle dependency verification | **Blocked** | Needs a real resolution; same Maven 429. |
+| Gradle dependency verification | **Blocked** | Needs a CI-generated metadata file per project; adopting it makes every Dependabot Gradle bump need a checksum update. Owner decision. |
 | Dependabot backlog | **Partial** | 29 merged on owner instruction; #605/#608 (Java 25) held for the owner. |
 
 ## P1 — product and security
