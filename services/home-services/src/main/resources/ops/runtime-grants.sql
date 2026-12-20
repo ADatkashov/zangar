@@ -4,6 +4,9 @@
 -- (requests are cancelled/declined by status, never removed).
 GRANT USAGE ON SCHEMA public TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON partner, partner_member, service_offer, booking_request, specialist, estimate, estimate_line, booking_photo, review, dispute, service_category, service_offer_image, offer_work, offer_specialist TO :runtime_role;
+-- ADR 015: invitations are claimed/revoked by UPDATE; the membership audit is append-only like booking_event.
+GRANT SELECT, INSERT, UPDATE ON partner_member_invite TO :runtime_role;
+GRANT SELECT, INSERT ON partner_member_audit TO :runtime_role;
 -- booking_event is an append-only audit trail: no UPDATE, no DELETE for the runtime role.
 GRANT SELECT, INSERT ON booking_event TO :runtime_role;
 -- completion_confirmation is insert-only: a confirmation is never changed or removed.
@@ -63,3 +66,8 @@ GRANT SELECT, UPDATE ON mkt_referral_program TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_referral TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_referral_code, mkt_referral_reward TO :runtime_role;
 GRANT SELECT, INSERT ON payment_receipt TO :runtime_role;
+-- Marketing consent and segments: consent is upserted, its history is append-only; segments are managed by Control.
+GRANT SELECT, INSERT, UPDATE ON mkt_consent, mkt_delivery_pref TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_consent_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_consent_event_id_seq TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON mkt_segment TO :runtime_role;
