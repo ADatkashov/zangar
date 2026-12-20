@@ -1,5 +1,8 @@
 # Next task
 
+## R9 — Control orders
+- OrdersScreen 1559 → 204 and order details split into tab widgets; captures byte-identical. Next in Control: overview_screen (1120), finance_screen (1010). Other large files: Pro profile_screen (1529) and dashboard_screen (1238), Business order_screen (1247).
+
 ## R2 — Control queries
 - ControlQueries split out of BookingRepository (979 → 773). Verify Home Services CI. Next: offer catalog and problem-photo/draft SQL still in BookingRepository, then BookingService (659), Pro JobScreen (954), Control OrdersScreen (1559).
 
