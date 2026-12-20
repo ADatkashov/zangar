@@ -20,3 +20,12 @@ Java types matching filenames. Same-package references, conditional URI variants
 reflection, generated bindings and runtime injection need separate analysis.
 Filename suffixes select the review thresholds, with 500 as fallback.
 Keep Dart analyzer checks. Java unused-code and complexity gates remain open.
+
+## R3 first slice
+
+Prepared independently against 4752c56. PaymentsService 729 → 466 lines.
+SettlementLedger handles captures, reversals and provider receipts. SettlementQueries
+owns finance projections and FINANCE_READ. IntentRow shares the exact projection
+and mapper between locked commands and reads. Commission tests use the moved
+calculation unchanged. Local syntax and literal comparison passed. CI pending.
+Marketing push arrived separately in #672. Reassess before changing marketing.
