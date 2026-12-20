@@ -1,5 +1,12 @@
 # Verified progress
 
+## R5 first slice
+
+ControlAccess shares verified claims checks across the session and proxy routes.
+Added rejection cases for expiry, wrong authorized party and decoder failure.
+Both local Python identity configuration tests passed. Spring tests pending CI.
+Keycloak native grants and OTP flows remain unchanged.
+
 - R0 baseline at 188596a. No open PRs returned at initial search. Architecture Gate
   and Secret Scan passed on main, Home Services jobs were running at inspection.
   File and syntax measurements complete. Dependency cycles, unused code,
