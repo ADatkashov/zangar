@@ -1,6 +1,10 @@
 /// Strings added by the pixel-perfect design audit (RU/KK/EN); looked up after the main table.
 const bizStrings = <String, Map<String, String>>{
   'ru': {
+    'discardTitle': 'Выйти без сохранения?',
+    'discardBody': 'Внесённые изменения будут потеряны.',
+    'discardStay': 'Остаться',
+    'discardLeave': 'Выйти',
     'aptShort': 'кв.',
     'teamMainInfo': 'Основная информация',
     'teamSpecializations': 'Специализации',
@@ -78,6 +82,10 @@ const bizStrings = <String, Map<String, String>>{
     'wizPickCategoryFirst': 'Выберите категорию, чтобы продолжить.',
   },
   'kk': {
+    'discardTitle': 'Сақтамай шығу керек пе?',
+    'discardBody': 'Енгізілген өзгерістер жоғалады.',
+    'discardStay': 'Қалу',
+    'discardLeave': 'Шығу',
     'aptShort': 'пәт.',
     'teamMainInfo': 'Негізгі ақпарат',
     'teamSpecializations': 'Мамандану',
@@ -155,6 +163,10 @@ const bizStrings = <String, Map<String, String>>{
     'wizPickCategoryFirst': 'Жалғастыру үшін санатты таңдаңыз.',
   },
   'en': {
+    'discardTitle': 'Leave without saving?',
+    'discardBody': 'Your changes will be lost.',
+    'discardStay': 'Stay',
+    'discardLeave': 'Leave',
     'aptShort': 'apt',
     'teamMainInfo': 'Basic information',
     'teamSpecializations': 'Specializations',

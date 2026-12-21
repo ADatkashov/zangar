@@ -418,6 +418,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
           !_busy && step.index > 0 && step.index <= OnboardingStep.review.index
           ? () => _apply(application, OnboardingStep.values[step.index - 1])
           : null,
+      swallowBack: _busy && step.index > 0 && step.index <= OnboardingStep.review.index,
       children: [
         if (_busy) const LinearProgressIndicator(),
         if (_error != null)

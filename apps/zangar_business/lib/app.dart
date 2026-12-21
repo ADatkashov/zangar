@@ -153,15 +153,34 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == BizAuthPhase.signedIn && _phase != BizAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      _replayPendingPush();
     } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
     }
     _phase = phase;
   }
 
+  PushMessage? _pendingPush;
+
   /// A tapped push carries ids only: open the feed and, when the push names an order, that order (resolved fresh from the server).
+  /// Not signed in yet (cold start, expired session): the tap is kept and replayed once the cabinet is up, so sign-in returns to the
+  /// original action. Repeated taps never stack screens: the stack is reset to the shell first, so Back lands on Home.
   void _openFromPush(PushMessage m) {
-    _navigator.currentState?.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api, openBookingId: m.bookingId)));
+    if (widget.auth.phase != BizAuthPhase.signedIn) {
+      _pendingPush = m;
+      return;
+    }
+    final nav = _navigator.currentState;
+    if (nav == null) return;
+    nav.popUntil((r) => r.isFirst);
+    nav.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api, openBookingId: m.bookingId)));
+  }
+
+  void _replayPendingPush() {
+    final m = _pendingPush;
+    if (m == null) return;
+    _pendingPush = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openFromPush(m));
   }
 
   @override
