@@ -30,12 +30,6 @@ class OrderSummaryCard extends StatelessWidget {
 
   String _dateTimeLabel(Strings s) => formatSlotRange(s, order.slot, order.slotMinutes);
 
-  /// Street plus «кв. N» as in the reference; an empty or «-» apartment is omitted.
-  String _addressLabel(Strings s) {
-    final apt = order.apartment.trim();
-    return apt.isEmpty || apt == '-' ? order.street : '${order.street}, ${s['aptShort']} $apt';
-  }
-
   Widget _divider(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
     child: Divider(height: 1, color: ZangarColors.of(context).outline.withValues(alpha: 0.5)),
@@ -154,7 +148,7 @@ class OrderSummaryCard extends StatelessWidget {
           const SizedBox(height: ZSpace.md),
           Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
           const SizedBox(height: ZSpace.sm),
-          _factRow(context, s, Icons.location_on_outlined, s['address'], _addressLabel(s), trailing: _mapButton(context, s)),
+          _factRow(context, s, Icons.location_on_outlined, s['address'], orderAddress(s, order), trailing: _mapButton(context, s)),
           if (order.latitude != null && order.longitude != null) ...[
             const SizedBox(height: ZSpace.sm),
             ClipRRect(

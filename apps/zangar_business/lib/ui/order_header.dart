@@ -121,7 +121,7 @@ class OrderHeader extends StatelessWidget {
                     border: Border.all(color: Colors.white.withValues(alpha: muted ? 0.35 : 0.9), width: 2),
                   ),
                   child: Icon(
-                    done || i < current
+                    done || i < current || i == 0
                         ? Icons.check
                         : i == current
                         ? Icons.play_arrow

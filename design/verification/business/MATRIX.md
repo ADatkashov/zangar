@@ -156,3 +156,17 @@ Evidence: `ref17_incoming_round1_cmp.jpg` (before), `ref17_incoming_round2_cmp.j
 | Address without «кв.» | minor | fixed |
 | Comment plate tint | minor | fixed (lavender) |
 | Category prefix, peach header tint, larger deadline chip, notification dot + avatar, bottom nav, dividers between facts | minor | not built: no category field; chrome belongs to the pushed-screen pattern; chip size/dividers left (cosmetic) |
+
+## Order flow screens 19, 23, 24, 25 — 2026-12-21 production-plan pass (local harness, one compare round each + shared fixes)
+
+Evidence: `ref19_accept_sheet_round1_cmp.jpg`, `ref23_decline_round1_cmp.jpg` (README #23 = `11.19.35.jpeg`), `ref24_execution_round1_cmp.jpg`, `ref25_estimate_round1_cmp.jpg` (reference | capture | overlay). Second rounds only for what changed in code; the rest stay DESIGN_IN_PROGRESS.
+
+| Discrepancy | Screens | Result |
+|---|---|---|
+| Address without «кв.» | 19-25 family | fixed everywhere via shared `orderAddress()` |
+| «Создан» step showed a play icon for new orders (ref: check) | 19, 23 | fixed in `OrderHeader` |
+| Price beside title instead of right-aligned, category title | 23, 25 | not changed / no category field |
+| 5-node card stepper, «Этапы работ», «Комментарий мастера», executor photo/chat | 24 | not built: no work-stage, master-comment or photo data in the partner contract (honest absence) |
+| «Изменить смету» button | 25 | not built: estimates are authored by Pro; Business has no edit endpoint |
+| Accept sheet is shorter with a smaller emblem | 19 | cosmetic, kept |
+| Screens 20 (diptych graphic, different aspect), 21/22, 26, 27, 29-32 | — | not re-compared this pass; see their earlier rows; compared captures exist in the scratch run but were not reviewed |

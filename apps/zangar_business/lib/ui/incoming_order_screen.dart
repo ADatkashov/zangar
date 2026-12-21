@@ -6,7 +6,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
-import 'order_presentation.dart' show priceText;
+import 'order_presentation.dart' show orderAddress, priceText;
 import 'strings.dart';
 
 /// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to
@@ -201,7 +201,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
             _Fact(
               icon: Icons.location_on_outlined,
               label: s['address'],
-              value: _order.apartment.trim().isEmpty || _order.apartment.trim() == '-' ? _order.street : '${_order.street}, ${s['aptShort']} ${_order.apartment.trim()}',
+              value: orderAddress(s, _order),
               trailing: IconButton(
                 key: const Key('incoming-open-map'),
                 tooltip: s['orderDetails'],
