@@ -524,6 +524,11 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(found.get("partnerName").asText()).isNotBlank();
         assertThat(found.has("consumerSubject")).isFalse();
         String queue = "/api/v1/control/reviews";
+        mvc.perform(get(queue + "/" + rid).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(queue + "/" + rid + "/publication").with(BookingApiTest.as(j.client(), "consumer"))
+                .contentType("application/json").content("{\"published\":true}"))
+                .andExpect(status().isForbidden());
         String number = found.get("orderNumber").asText();
         mvc.perform(get(queue).param("q", number).param("rating", "4").param("limit", "1").with(BookingApiTest.control()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(rid));

@@ -72,6 +72,10 @@ Overview screen 1120 → 265 lines. OverviewData groups requests per refresh. KP
 
 Employee screen 1141 → 468 lines. Split order history, employment toggle and read-only cards. Unified specialist initials and localized working hours. Two new tests cover Cyrillic and supplementary code points, mixed hours, weekday ranges and gaps. Analyzer clean, 136 passed and 64 skipped.
 
+## R2 — Control review moderation
+
+ServiceCatalogController 421 to 294 lines. ControlReviewController (151) owns moderation, including the locked publication update and audit insert. CC 76 to 77, weighted 106 unchanged. Compared annotation, method name and literal multisets. Only the additional controller annotation differs. Added consumer denial checks for detail and publication. JVM checks require CI.
+
 ## R2 — Control queries
 - ControlQueries split out of BookingRepository (979 → 773). Verify Home Services CI. Next: offer catalog and problem-photo/draft SQL still in BookingRepository, then BookingService (659), Pro JobScreen (954), Control OrdersScreen (1559).
 
