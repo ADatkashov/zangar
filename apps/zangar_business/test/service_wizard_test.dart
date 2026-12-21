@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'services_test.dart' show FakePhotoPicker, FakePhotoUploader, FakeServices;
+import 'service_fixtures.dart' show FakePhotoPicker, FakePhotoUploader, FakeServices;
 
 final _png = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]);
 

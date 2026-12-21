@@ -37,9 +37,9 @@ import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'services_test.dart' show FakeServices;
+import 'service_fixtures.dart' show FakeServices;
 import 'support/shot.dart';
-import 'ui_test.dart' show FakeApi;
+import 'order_fixtures.dart' show FakeApi;
 
 class _CaptureSession implements IdentitySession {
   @override

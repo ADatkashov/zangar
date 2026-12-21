@@ -10,116 +10,10 @@ import 'package:zangar_business/ui/service_photos.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-OfferService offer({String id = 'o1', int price = 8000, bool active = true}) => OfferService(
-    id: id, title: 'Электрик', summary: 'На дом', priceFrom: price, masterName: 'Ерлан', included: const ['Выезд'], workStart: '09:00', workEnd: '13:00', slotMinutes: 60, active: active);
-
-class FakeServices implements ServicesApi {
-  FakeServices([List<OfferService>? items]) : items = items ?? [];
-  List<OfferService> items;
-  Object? listError;
-  Object? saveError;
-  Object? galleryError;
-  final calls = <String>[];
-  final galleryRequests = <String>[];
-  final galleryConfirmed = <String>[];
-  List<GalleryImage> galleryData = const [];
-  Object? galleryListError;
-  final galleryDeleted = <String>[];
-
-  @override
-  Future<List<ServiceCategory>> categories() async => const [ServiceCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical')];
-
-  @override
-  Future<List<OfferService>> list() async {
-    if (listError != null) throw listError!;
-    return List.of(items);
-  }
-
-  OfferService _from(String id, OfferInput i, bool active) =>
-      OfferService(id: id, title: i.title.trim(), summary: i.summary.trim(), priceFrom: i.priceFrom, masterName: i.masterName.trim(), included: i.included, workStart: i.workStart, workEnd: i.workEnd, slotMinutes: i.slotMinutes, active: active, categoryId: i.categoryId);
-
-  @override
-  Future<OfferService> create(OfferInput input) async {
-    calls.add('create:${input.title}:${input.priceFrom}');
-    if (saveError != null) throw saveError!;
-    final o = _from('n${items.length + 1}', input, true);
-    items = [...items, o];
-    return o;
-  }
-
-  @override
-  Future<OfferService> update(String id, OfferInput input) async {
-    calls.add('update:$id:${input.priceFrom}:${input.workStart}:${input.categoryId}');
-    if (saveError != null) throw saveError!;
-    final o = _from(id, input, items.firstWhere((x) => x.id == id).active);
-    items = [for (final x in items) x.id == id ? o : x];
-    return o;
-  }
-
-  @override
-  Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes}) async {
-    galleryRequests.add('$serviceId:$contentType:$sizeBytes');
-    if (galleryError != null) throw galleryError!;
-    return GalleryUpload(uploadUrl: 'https://storage.test/put/$serviceId', revision: 'aaaaaaaaaaaa');
-  }
-
-  @override
-  Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision}) async {
-    galleryConfirmed.add('$serviceId:$revision:$contentType:$sizeBytes');
-    if (galleryError != null) throw galleryError!;
-  }
-
-  @override
-  Future<List<GalleryImage>> gallery(String serviceId) async {
-    if (galleryListError != null) throw galleryListError!;
-    return List.of(galleryData);
-  }
-
-  @override
-  Future<void> deleteGalleryImage(String serviceId, String imageId) async {
-    galleryDeleted.add('$serviceId:$imageId');
-    galleryData = [for (final g in galleryData) if (g.id != imageId) g];
-  }
-
-  ServiceStats? statsData;
-  Object? statsError;
-
-  @override
-  Future<ServiceStats> serviceStats(String serviceId) async {
-    if (statsError != null) throw statsError!;
-    return statsData ?? ServiceStats(serviceId: serviceId, ordersTotal: 0, completedOrders: 0, activeOrders: 0, cancelledOrders: 0, declinedOrders: 0);
-  }
-
-  @override
-  Future<OfferService> setActive(String id, {required bool active}) async {
-    calls.add('active:$id:$active');
-    if (saveError != null) throw saveError!;
-    final old = items.firstWhere((x) => x.id == id);
-    final o = OfferService(id: id, title: old.title, summary: old.summary, priceFrom: old.priceFrom, masterName: old.masterName, included: old.included, workStart: old.workStart, workEnd: old.workEnd, slotMinutes: old.slotMinutes, active: active);
-    items = [for (final x in items) x.id == id ? o : x];
-    return o;
-  }
-}
+import 'service_fixtures.dart';
 
 /// A valid 1x1 PNG, so `Image.memory` previews decode in widget tests.
 final _pngBytes = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
-
-class FakePhotoPicker implements ServicePhotoPicker {
-  FakePhotoPicker(this.bytes);
-  final Uint8List bytes;
-  @override
-  Future<PickedServicePhoto?> pick() async => PickedServicePhoto(bytes, sniffGalleryImageType(bytes) ?? 'application/octet-stream');
-}
-
-class FakePhotoUploader implements ServicePhotoUploader {
-  final puts = <String>[];
-  Object? error;
-  @override
-  Future<void> put(String url, Uint8List bytes, String contentType) async {
-    puts.add('$url:$contentType:${bytes.length}');
-    if (error != null) throw error!;
-  }
-}
 
 Future<void> confirmDeactivate(WidgetTester t) async {
   await t.tap(find.byKey(const Key('svc-deactivate-confirm')));
@@ -134,13 +28,15 @@ Future<void> pump(WidgetTester t, FakeServices api, {Size size = const Size(400,
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   t.platformDispatcher.localesTestValue = [const Locale('ru')];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  await t.pumpWidget(MaterialApp(
-    theme: zangarLightTheme(),
-    darkTheme: zangarDarkTheme(),
-    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: ServicesScreen(api: api),
-  ));
+  await t.pumpWidget(
+    MaterialApp(
+      theme: zangarLightTheme(),
+      darkTheme: zangarDarkTheme(),
+      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: ServicesScreen(api: api),
+    ),
+  );
   await t.pumpAndSettle();
 }
 
@@ -344,12 +240,14 @@ void main() {
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
-    await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
-      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: uploader),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: uploader),
+      ),
+    );
     await t.pumpAndSettle();
 
     await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
@@ -383,12 +281,19 @@ void main() {
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
-    await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
-      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: FakePhotoUploader()),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: ServiceFormScreen(
+          api: api,
+          existing: offer(),
+          photoPicker: FakePhotoPicker(_pngBytes),
+          photoUploader: FakePhotoUploader(),
+        ),
+      ),
+    );
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('svc-gallery-g1')), findsOneWidget); // available row renders
@@ -410,18 +315,32 @@ void main() {
 
   testWidgets('service form shows server order counters; a failure retries without blocking the form', (t) async {
     final api = FakeServices([offer()])
-      ..statsData = const ServiceStats(serviceId: 'o1', ordersTotal: 14, completedOrders: 9, activeOrders: 3, cancelledOrders: 1, declinedOrders: 1);
+      ..statsData = const ServiceStats(
+        serviceId: 'o1',
+        ordersTotal: 14,
+        completedOrders: 9,
+        activeOrders: 3,
+        cancelledOrders: 1,
+        declinedOrders: 1,
+      );
     t.view.physicalSize = const Size(400, 1900) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
-    await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
-      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ServiceFormScreen(api: api, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: FakePhotoUploader()),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: ServiceFormScreen(
+          api: api,
+          existing: offer(),
+          photoPicker: FakePhotoPicker(_pngBytes),
+          photoUploader: FakePhotoUploader(),
+        ),
+      ),
+    );
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 100, scrollable: find.byType(Scrollable).first);
     expect(find.text('Статистика услуги'), findsOneWidget);
@@ -436,12 +355,19 @@ void main() {
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
-    await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
-      supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ServiceFormScreen(api: failing, existing: offer(), photoPicker: FakePhotoPicker(_pngBytes), photoUploader: FakePhotoUploader()),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: ServiceFormScreen(
+          api: failing,
+          existing: offer(),
+          photoPicker: FakePhotoPicker(_pngBytes),
+          photoUploader: FakePhotoUploader(),
+        ),
+      ),
+    );
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 100, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('service-stats-failed')), findsOneWidget);
@@ -462,13 +388,21 @@ void main() {
       addTearDown(t.view.reset);
       t.platformDispatcher.localesTestValue = [const Locale('ru')];
       addTearDown(t.platformDispatcher.clearLocalesTestValue);
-      await t.pumpWidget(MaterialApp(
-        theme: zangarLightTheme(),
-        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        // A fresh key per pump: element reconciliation would otherwise reuse the section state (and its picker).
-        home: ServiceFormScreen(key: ValueKey('form-${bytes.length}-${bytes.first}'), api: api, existing: offer(), photoPicker: FakePhotoPicker(bytes), photoUploader: uploader),
-      ));
+      await t.pumpWidget(
+        MaterialApp(
+          theme: zangarLightTheme(),
+          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          // A fresh key per pump: element reconciliation would otherwise reuse the section state (and its picker).
+          home: ServiceFormScreen(
+            key: ValueKey('form-${bytes.length}-${bytes.first}'),
+            api: api,
+            existing: offer(),
+            photoPicker: FakePhotoPicker(bytes),
+            photoUploader: uploader,
+          ),
+        ),
+      );
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
@@ -499,7 +433,15 @@ void main() {
       final r = build();
       seen.add('${r.method} ${r.url.path} ${r is http.Request ? r.body : ''}');
       if (r.url.path.endsWith('/gallery/confirm')) return http.Response('', 204);
-      return http.Response(jsonEncode({'uploadUrl': 'https://storage.test/put?sig=1', 'revision': 'bbbbbbbbbbbb', 'expiresAt': '2026-12-12T10:00:00Z'}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      return http.Response(
+        jsonEncode({
+          'uploadUrl': 'https://storage.test/put?sig=1',
+          'revision': 'bbbbbbbbbbbb',
+          'expiresAt': '2026-12-12T10:00:00Z',
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
     }
 
     final api = HttpServicesApi(baseUrl: 'https://x.test', send: send);
@@ -516,7 +458,9 @@ void main() {
   test('HttpServicePhotoUploader PUTs the bytes without an Authorization header', () async {
     final seen = <String>[];
     final client = MockClient((request) async {
-      seen.add('${request.method} ${request.url} ct=${request.headers['Content-Type']} auth=${request.headers['Authorization']} len=${request.bodyBytes.length}');
+      seen.add(
+        '${request.method} ${request.url} ct=${request.headers['Content-Type']} auth=${request.headers['Authorization']} len=${request.bodyBytes.length}',
+      );
       return http.Response('', request.url.path.contains('fail') ? 500 : 200);
     });
     final uploader = HttpServicePhotoUploader(client: client);
@@ -530,15 +474,46 @@ void main() {
     Future<http.Response> send(http.BaseRequest Function() build) async {
       final r = build();
       seen.add('${r.method} ${r.url.path} ${r is http.Request ? r.body : ''}');
-      final one = {'id': 'o1', 'title': 'Электрик', 'summary': 'x', 'priceFrom': 9500, 'currency': 'KZT', 'city': 'almaty', 'master': {'name': 'Ерлан', 'reviews': 0}, 'included': ['Выезд'], 'hours': {'start': '09:00', 'end': '13:00'}, 'slotMinutes': 60, 'active': false};
-      if (r.url.path.endsWith('/o1') && r.method == 'PUT') return http.Response(jsonEncode({...one, 'active': true}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
-      return http.Response(jsonEncode(r.method == 'GET' ? [one] : one), r.method == 'POST' && !r.url.path.contains('/o1/') ? 201 : 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      final one = {
+        'id': 'o1',
+        'title': 'Электрик',
+        'summary': 'x',
+        'priceFrom': 9500,
+        'currency': 'KZT',
+        'city': 'almaty',
+        'master': {'name': 'Ерлан', 'reviews': 0},
+        'included': ['Выезд'],
+        'hours': {'start': '09:00', 'end': '13:00'},
+        'slotMinutes': 60,
+        'active': false,
+      };
+      if (r.url.path.endsWith('/o1') && r.method == 'PUT') {
+        return http.Response(
+          jsonEncode({...one, 'active': true}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response(
+        jsonEncode(r.method == 'GET' ? [one] : one),
+        r.method == 'POST' && !r.url.path.contains('/o1/') ? 201 : 200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
     }
 
     final api = HttpServicesApi(baseUrl: 'https://x.test', send: send);
     final l = await api.list();
     expect(l.single.active, isFalse);
-    const input = OfferInput(title: ' Электрик ', summary: 'x', priceFrom: 9500, masterName: 'Ерлан', included: ['Выезд'], workStart: '09:00', workEnd: '13:00', slotMinutes: 60);
+    const input = OfferInput(
+      title: ' Электрик ',
+      summary: 'x',
+      priceFrom: 9500,
+      masterName: 'Ерлан',
+      included: ['Выезд'],
+      workStart: '09:00',
+      workEnd: '13:00',
+      slotMinutes: 60,
+    );
     await api.create(input);
     await api.update('o1', input);
     await api.setActive('o1', active: true);
