@@ -6,7 +6,7 @@ import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/team_screen.dart';
 
 import 'business_screens_test.dart' show pumpScreen;
-import 'ui_test.dart' show FakeApi, erlan;
+import 'order_fixtures.dart' show FakeApi, erlan;
 
 class _DelayedStats extends FakeApi {
   _DelayedStats(List<Specialist> people) : super([], team: people);

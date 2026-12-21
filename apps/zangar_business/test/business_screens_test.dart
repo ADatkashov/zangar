@@ -8,8 +8,8 @@ import 'package:zangar_business/ui/service_categories_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'services_test.dart' show FakeServices;
-import 'ui_test.dart' show FakeApi, erlan;
+import 'service_fixtures.dart' show FakeServices;
+import 'order_fixtures.dart' show FakeApi, erlan;
 
 Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false, int? priceFrom, String? priceType, String title = 'Электрик'}) => Order(
       id: id,

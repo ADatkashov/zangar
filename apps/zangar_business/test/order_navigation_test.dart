@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 
 import 'support/order_fixture.dart';
-import 'ui_test.dart' show FakeApi, pump;
+import 'order_fixtures.dart' show FakeApi, pump;
 
 void main() {
   testWidgets(

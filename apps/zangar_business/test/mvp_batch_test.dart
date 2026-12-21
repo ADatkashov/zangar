@@ -12,8 +12,8 @@ import 'package:zangar_business/ui/overview_screen.dart';
 import 'package:zangar_business/ui/queue_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'services_test.dart' show FakePhotoPicker, FakePhotoUploader, FakeServices;
-import 'ui_test.dart' show FakeApi, aida, erlan, pump;
+import 'service_fixtures.dart' show FakePhotoPicker, FakePhotoUploader, FakeServices;
+import 'order_fixtures.dart' show FakeApi, aida, erlan, pump;
 import 'support/order_fixture.dart';
 
 double _contrast(Color a, Color b) {
