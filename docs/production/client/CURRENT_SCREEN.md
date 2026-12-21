@@ -11,8 +11,8 @@ Why first: it is the first thing every launch shows (`SignInPhase.restoring`), i
 - Tests: `test/splash_test.dart`; Client analyze clean, 315 passed / 24 skipped; zangar_design analyze clean, 62 passed.
 
 ## Remaining
-1. PR CI (Client app workflow, architecture gates) green on the PR head.
-2. After merge: APK from main, then DEV launch check (splash is only visible for the session-restore moment; DEV evidence = APK boot on DEV, there is no server behaviour to verify). Release gates for the DEV APK are in `NEXT_TASK.md`.
+1. DONE: PR #739 merged (squash d9ddbc9) with green required CI incl. emulator smoke; screen 1 had no separate DEV behaviour.
+2. DEV APK only under release gates at the end of batch A; then DEV launch check (splash is only visible for the session-restore moment; DEV evidence = APK boot on DEV, there is no server behaviour to verify). Release gates for the DEV APK are in `NEXT_TASK.md`.
 3. Owner acceptance on a real device; then Production status is a separate step (nothing external is needed for this screen).
 
 ## Kept deviations (reason)
@@ -20,3 +20,6 @@ Why first: it is the first thing every launch shows (`SignInPhase.restoring`), i
 - Ribbons are drawn paths with glow, not the reference's painterly 3D light; no bundled artwork asset exists. The gem is the existing vector mark (flatter than the reference's glassy 3D render).
 - Status bar and home indicator in the reference are device chrome, not app content.
 - Wordmark uses the bundled Manrope with added tracking; the reference lettering is a wider geometric face that is not in the design system.
+
+
+**Update 2026-12-21:** screens 2–4 VISUAL_VERIFIED locally (Batch A); navigation fix (Back closed the app on Orders/Profile tabs and root sign-in) done with `test/navigation_test.dart`. Next: Batch A PR, then screen 6+ (Batch B).

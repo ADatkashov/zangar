@@ -6,8 +6,8 @@ Backend column: whether the screen needs server work. DEV column: verification o
 
 | # | Screen | Status | Backend needed | Visual evidence | Tests | PR | DEV | Notes |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Splash | VISUAL_VERIFIED | no | `design/verification/client/screen-01-splash/` (before, after, 3-way compare; headless render, 3 rounds) | `test/splash_test.dart` (5), full Client suite 315 passed / 24 skipped, analyze clean, zangar_design 62 passed | pending | not yet (needs APK from merged main) | Loading dots replace the reference pager dots; see CURRENT_SCREEN |
-| 2 | Welcome onboarding | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 1 | Splash | VISUAL_VERIFIED | no | `design/verification/client/screen-01-splash/` (before, after, 3-way compare; headless render, 3 rounds) | `test/splash_test.dart` (5), full Client suite 315 passed / 24 skipped, analyze clean, zangar_design 62 passed | #739 (d9ddbc9) | not yet (DEV APK once per merged batch) | Loading dots replace the reference pager dots; see CURRENT_SCREEN |
+| 2 | Welcome onboarding | VISUAL_VERIFIED | no | `design/verification/client/screen-02-welcome/` (before, after, 3-way, COMPARISON.md; headless, 3 rounds) | `welcome_test.dart` (7: +touch targets 48dp, 320dp/200% text, RU subtitle break), analyze clean | batch A PR | pending batch A | Behaviour unchanged; kept deviations in COMPARISON.md |
 | 3 | Phone sign-in | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED (DEV guest capture) |
 | 4 | SMS code entry | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 5 | Registration | BLOCKED | yes (existing API) | - | - | - | - | Blocked: BLOCKED (legal texts) |
@@ -53,4 +53,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 45 | Offline state | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 46 | Empty / skeleton states (48, 51 refs) | AUDITED | no | - | - | - | - | Carried over: IMPLEMENTED |
 
-Counts: 1 VISUAL_VERIFIED, 2 BLOCKED (5 registration needs owner legal texts, 44 delete account needs owner/legal retention decision), 43 AUDITED.
+Counts: 2 VISUAL_VERIFIED (1, 2), 2 BLOCKED (5, 44), 42 AUDITED.
+
+
+> **Navigation gate (2026-12-21):** every row additionally requires *Navigation verified* (see `SCREEN_ACCEPTANCE_CRITERIA.md`, `NAVIGATION_MAP.md`). Screens 1–4: root/Back behaviour verified by `test/navigation_test.dart`; no status above VISUAL_VERIFIED until the per-screen navigation checks are ticked.
