@@ -5,7 +5,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'decline_screen.dart';
-import 'notifications_screen.dart';
 import 'order_screen.dart';
 import 'order_presentation.dart' show priceText;
 import 'strings.dart';
@@ -14,7 +13,8 @@ import 'strings.dart';
 /// decide (server deadline, B1), and Accept / Decline. Accepting returns to the queue; the
 /// assignment happens from the order detail as before.
 class IncomingOrderScreen extends StatefulWidget {
-  const IncomingOrderScreen({super.key, required this.api, required this.order});
+  const IncomingOrderScreen({super.key, required this.api, required this.order, required this.notificationsBuilder});
+  final WidgetBuilder notificationsBuilder;
   final OrdersApi api;
   final Order order;
 
@@ -141,7 +141,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
             key: const Key('incoming-bell'),
             tooltip: s['notificationsTitle'],
             icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api))),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: widget.notificationsBuilder)),
           ),
         ],
       ),

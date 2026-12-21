@@ -93,3 +93,7 @@ The existing fixture uses letter avatars, placeholder service covers and
 server-backed fields. Both 58-capture runs matched all 57 static fixtures
 byte for byte. The unrelated execution card moved from 15:44 to 15:04 with
 the fixture clock. No golden baselines changed.
+
+## R7 — Order navigation
+
+Reviewed refs 15 and 17 with notifications, queue and decision captures. Both rounds matched 57 of 58 images byte for byte. Only the execution time moved from 15:47 to 15:48 and 15:49. Existing differences in item counts and incoming actions are unchanged.
