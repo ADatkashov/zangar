@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform, kIsWeb;
-import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -13,6 +10,8 @@ import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
+import 'nested_body.dart';
+import 'section_back.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
 import '../ui/geography_screen.dart';
@@ -239,38 +238,24 @@ class ControlShell extends StatefulWidget {
 class _ControlShellState extends State<ControlShell> {
   final GlobalKey<ScaffoldState> _compactScaffoldKey =
       GlobalKey<ScaffoldState>();
-
-  /// Navigator of the wide layout's content area; null in the compact layout, where details go on the root Navigator.
+  /// Navigator of each section's content area (wide layout); one key per section so state is never shared.
   final Map<_Section, GlobalKey<NavigatorState>> _nestedKeys = {};
-  GlobalKey<NavigatorState> _nestedKey(_Section section) =>
-      _nestedKeys.putIfAbsent(section, GlobalKey<NavigatorState>.new);
+  GlobalKey<NavigatorState> _nestedKey(_Section section) => _nestedKeys.putIfAbsent(section, GlobalKey<NavigatorState>.new);
   _Section _section = _Section.overview;
   bool _collapsed = false;
   int _disputesSegment = 0; // 0 = disputes, 1 = support
 
   void _select(_Section section) => setState(() => _section = section);
 
-  /// Central system/gesture Back policy. Order: open drawer, then the section's own pushed screens (honouring their
-  /// unsaved-changes guards), then any other section returns to Home, and only Home leaves the app. Dialogs and sheets
-  /// sit above this route and are dismissed by the framework before this runs.
-  Future<void> _onBack(bool didPop, Object? result) async {
-    if (didPop) return;
-    final scaffold = _compactScaffoldKey.currentState;
-    if (scaffold != null && scaffold.isDrawerOpen) {
-      scaffold.closeDrawer();
-      return;
-    }
-    final nested = _nestedKey(_section).currentState;
-    if (nested != null && await nested.maybePop()) return;
-    if (!mounted) return;
-    if (_section != _Section.overview) {
-      _select(_Section.overview);
-      return;
-    }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      await SystemNavigator.pop();
-    }
-  }
+  Future<void> _onBack(bool didPop, Object? result) => handleSectionBack(
+    didPop: didPop,
+    scaffold: _compactScaffoldKey.currentState,
+    nested: _nestedKey(_section).currentState,
+    atHome: _section == _Section.overview,
+    goHome: () {
+      if (mounted) _select(_Section.overview);
+    },
+  );
 
   void _openDisputesSupport(int segment) => setState(() {
     _section = _Section.disputesSupport;
@@ -341,20 +326,19 @@ class _ControlShellState extends State<ControlShell> {
       key: const Key('section-catalog'),
       catalog: widget.catalog!,
     ),
-    _Section.finance =>
-      widget.orders != null
-          ? FinanceScreen(
-              key: const Key('section-finance'),
-              api: widget.orders!,
-              onGoHome: () => _select(_Section.overview),
-              onGoSettings: () => _select(_Section.settings),
-            )
-          : _blocked(
-              s,
-              _Section.finance,
-              Icons.account_balance_wallet_outlined,
-              'blockedFinance',
-            ),
+    _Section.finance => widget.orders != null
+        ? FinanceScreen(
+            key: const Key('section-finance'),
+            api: widget.orders!,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.finance,
+            Icons.account_balance_wallet_outlined,
+            'blockedFinance',
+          ),
     _Section.disputesSupport => Column(
       key: const Key('section-disputes-support'),
       children: [
@@ -414,50 +398,47 @@ class _ControlShellState extends State<ControlShell> {
               onGoHome: () => _select(_Section.overview),
               onGoSettings: () => _select(_Section.settings),
             ),
-    _Section.marketing =>
-      widget.banners != null
-          ? MarketingScreen(
-              key: const Key('section-marketing'),
-              api: widget.banners!,
-              onGoHome: () => _select(_Section.overview),
-              onGoSettings: () => _select(_Section.settings),
-            )
-          : _blocked(
-              s,
-              _Section.marketing,
-              Icons.campaign_outlined,
-              'blockedMarketing',
-            ),
-    _Section.analytics =>
-      widget.orders != null
-          ? AnalyticsScreen(
-              key: const Key('section-analytics'),
-              api: widget.orders!,
-              catalog: widget.catalog,
-              partners: widget.partners,
-              onGoHome: () => _select(_Section.overview),
-              onGoSettings: () => _select(_Section.settings),
-            )
-          : _blocked(
-              s,
-              _Section.analytics,
-              Icons.analytics_outlined,
-              'blockedAnalytics',
-            ),
-    _Section.geography =>
-      widget.catalog != null
-          ? GeographyScreen(
-              key: const Key('section-geography'),
-              api: widget.catalog!,
-              onGoHome: () => _select(_Section.overview),
-              onGoSettings: () => _select(_Section.settings),
-            )
-          : _blocked(
-              s,
-              _Section.geography,
-              Icons.place_outlined,
-              'blockedGeography',
-            ),
+    _Section.marketing => widget.banners != null
+        ? MarketingScreen(
+            key: const Key('section-marketing'),
+            api: widget.banners!,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.marketing,
+            Icons.campaign_outlined,
+            'blockedMarketing',
+          ),
+    _Section.analytics => widget.orders != null
+        ? AnalyticsScreen(
+            key: const Key('section-analytics'),
+            api: widget.orders!,
+            catalog: widget.catalog,
+            partners: widget.partners,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.analytics,
+            Icons.analytics_outlined,
+            'blockedAnalytics',
+          ),
+    _Section.geography => widget.catalog != null
+        ? GeographyScreen(
+            key: const Key('section-geography'),
+            api: widget.catalog!,
+            onGoHome: () => _select(_Section.overview),
+            onGoSettings: () => _select(_Section.settings),
+          )
+        : _blocked(
+            s,
+            _Section.geography,
+            Icons.place_outlined,
+            'blockedGeography',
+          ),
     _Section.admins => _blocked(
       s,
       _Section.admins,
@@ -673,11 +654,11 @@ class _ControlShellState extends State<ControlShell> {
               // big title.
               style: _ownHeading.contains(_section)
                   ? Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: ZangarColors.of(context).muted,
-                    )
+                        fontWeight: FontWeight.w500,
+                        color: ZangarColors.of(context).muted,
+                      )
                   : Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                      ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           IconButton(
@@ -728,11 +709,7 @@ class _ControlShellState extends State<ControlShell> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: _onBack,
-    child: _layout(context),
-  );
+  Widget build(BuildContext context) => PopScope(canPop: false, onPopInvokedWithResult: _onBack, child: _layout(context));
 
   Widget _layout(BuildContext context) {
     final s = Strings.of(context);
@@ -756,13 +733,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, showAdminChip: true),
-                      Expanded(
-                        child: _NestedBody(
-                          key: ValueKey(_section),
-                          navigatorKey: _nestedKey(_section),
-                          child: _body(s),
-                        ),
-                      ),
+                      Expanded(child: NestedBody(key: ValueKey(_section), navigatorKey: _nestedKey(_section), child: _body(s))),
                     ],
                   ),
                 ),
@@ -829,47 +800,4 @@ class _ControlShellState extends State<ControlShell> {
       },
     );
   }
-}
-
-/// Hosts a section in its own Navigator so detail screens it pushes (order,
-/// dispute, support reply, onboarding...) open inside the content area and keep
-/// the sidebar and top bar, as in the references, instead of covering them.
-class _NestedBody extends StatefulWidget {
-  const _NestedBody({
-    super.key,
-    required this.child,
-    required this.navigatorKey,
-  });
-  final Widget child;
-  final GlobalKey<NavigatorState> navigatorKey;
-
-  @override
-  State<_NestedBody> createState() => _NestedBodyState();
-}
-
-class _NestedBodyState extends State<_NestedBody> {
-  late final ValueNotifier<Widget> _child = ValueNotifier(widget.child);
-
-  @override
-  void didUpdateWidget(_NestedBody old) {
-    super.didUpdateWidget(old);
-    _child.value = widget.child;
-  }
-
-  @override
-  void dispose() {
-    _child.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Navigator(
-    key: widget.navigatorKey,
-    onGenerateRoute: (_) => MaterialPageRoute<void>(
-      builder: (_) => ValueListenableBuilder<Widget>(
-        valueListenable: _child,
-        builder: (_, w, _) => w,
-      ),
-    ),
-  );
 }
