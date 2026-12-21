@@ -97,3 +97,7 @@ the fixture clock. No golden baselines changed.
 ## R7 — Order navigation
 
 Reviewed refs 15 and 17 with notifications, queue and decision captures. Both rounds matched 57 of 58 images byte for byte. Only the execution time moved from 15:47 to 15:48 and 15:49. Existing differences in item counts and incoming actions are unchanged.
+
+## R7 — Service wizard
+
+Compared refs 34–38 twice. Wizard fixtures start empty unlike the populated examples. All five matched baseline exactly in both runs. Only execution clock differed across 58 captures.
