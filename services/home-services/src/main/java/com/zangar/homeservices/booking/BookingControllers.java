@@ -97,25 +97,6 @@ class BookingControllers {
         return service.partnerTimeline(jwt.getSubject(), id);
     }
 
-    @GetMapping("/partner/services/{id}/stats")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    ServiceStatsView serviceStats(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return service.serviceStats(jwt.getSubject(), id);
-    }
-
-    @GetMapping("/partner/team-stats")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    TeamStatsView teamStats(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String from,
-                            @RequestParam(required = false) String to) {
-        return service.teamStats(jwt.getSubject(), from, to);
-    }
-
-    @GetMapping("/partner/specialists/{id}/stats")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    SpecialistStatsView specialistStats(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return service.specialistStats(jwt.getSubject(), id);
-    }
-
     @GetMapping("/partner/profile")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerProfileView partnerProfile(@AuthenticationPrincipal Jwt jwt) {
