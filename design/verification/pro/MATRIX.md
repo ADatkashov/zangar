@@ -81,3 +81,7 @@ Compared 120 captures twice against pre-extraction fixtures. 112 identical each 
 ## Pro job list
 
 Compared refs 16–20 to both sets of screenshots. All five matched the pre-change fixtures byte for byte. Across 120 captures in each round, the only differences were minute displays on 24, 29, 31 and 33 in both themes.
+
+## Job details
+
+Reviewed refs 21, 25, 29, 33, 43–45 and 55 against both rounds. The only pixel changes across the full fixtures were time digits on 24, 29, 31 and 33 in both themes, including the integration run with #733.
