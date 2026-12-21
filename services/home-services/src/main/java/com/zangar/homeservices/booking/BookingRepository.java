@@ -228,8 +228,8 @@ class BookingRepository {
                 .query((rs, n) -> new CityBox(rs.getDouble("south"), rs.getDouble("west"), rs.getDouble("north"), rs.getDouble("east"))).optional();
     }
 
-    Optional<String> offerImageKey(UUID offerId) {
-        return jdbc.sql("SELECT image_key FROM service_offer WHERE id = :id AND image_key IS NOT NULL").param("id", offerId).query(String.class).optional();
+    String offerCoverUrl(UUID offerId) {
+        return jdbc.sql("SELECT image_key FROM service_offer WHERE id = :id AND image_key IS NOT NULL").param("id", offerId).query(String.class).optional().map(this::coverUrl).orElse(null);
     }
 
     Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {

@@ -18,16 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class DisputeService {
     private static final Logger log = LoggerFactory.getLogger(DisputeService.class);
     private final DisputeRepository repo;
-    private final BookingRepository bookings;
     private final BookingEventRepository events;
     private final BookingAccess access;
     private final Clock clock;
     private final PhotoStorage storage;
 
-    DisputeService(DisputeRepository repo, BookingRepository bookings, BookingEventRepository events, BookingAccess access,
+    DisputeService(DisputeRepository repo, BookingEventRepository events, BookingAccess access,
                    Clock clock, PhotoStorage storage) {
         this.repo = repo;
-        this.bookings = bookings;
         this.events = events;
         this.access = access;
         this.clock = clock;
@@ -38,7 +36,7 @@ public class DisputeService {
 
     @Transactional
     public DisputeView openDispute(String consumer, UUID id, OpenDispute req) {
-        BookingView b = bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        BookingView b = access.consumerBooking(consumer, id);
         if (!"completed".equals(b.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A dispute can be opened for a completed job");
         }
@@ -53,7 +51,7 @@ public class DisputeService {
     }
 
     public List<DisputeView> consumerDisputes(String consumer, UUID id) {
-        bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         return repo.disputes(id);
     }
 
@@ -81,7 +79,7 @@ public class DisputeService {
     private static final Duration THREAD_PHOTO_TTL = Duration.ofHours(24);
 
     private DisputeView ownDispute(String consumer, UUID bookingId, UUID disputeId) {
-        bookings.consumerBooking(consumer, bookingId).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, bookingId);
         return repo.dispute(disputeId).filter(d -> d.bookingId().equals(bookingId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
     }

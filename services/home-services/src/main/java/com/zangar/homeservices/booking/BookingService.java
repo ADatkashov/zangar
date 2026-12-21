@@ -52,13 +52,12 @@ public class BookingService {
     private final DisputeRepository disputes;
     private final BookingAccess access;
     private final Clock clock;
-    private final PhotoStorage storage;
     private final TransactionTemplate tx;
     private final CallProvider calls;
 
     BookingService(BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                    BookingScheduleRepository schedules, SpecialistRepository specialists,
-                   Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
+                   Clock clock, PlatformTransactionManager txManager, CallProvider calls,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
         this.events = events;
@@ -69,7 +68,6 @@ public class BookingService {
         this.estimates = estimates;
         this.access = access;
         this.clock = clock;
-        this.storage = storage;
         this.tx = new TransactionTemplate(txManager);
         this.calls = calls;
     }
@@ -194,13 +192,7 @@ public class BookingService {
     }
 
     private BookingView withImage(BookingView v) {
-        String url = null;
-        try {
-            var key = repo.offerImageKey(v.serviceId());
-            if (key.isPresent()) url = storage.viewUrl(key.get()).url();
-        } catch (ApiException e) {
-            // no storage in this environment: the order is still valid without a picture
-        }
+        String url = repo.offerCoverUrl(v.serviceId());
         return new BookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(),
                 v.createdAt(), v.updatedAt(), v.version(), v.specialistName(), v.orderNumber(), v.urgent(), v.materialsNeeded(),
                 v.priceType(), v.priceFrom(), v.currency(), v.latitude(), v.longitude(), v.entrance(), v.floor(), v.addressComment(),
@@ -250,9 +242,9 @@ public class BookingService {
 
     @Transactional
     public BookingView mine(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         expireIfDue(id);
-        return withImage(repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound));
+        return withImage(access.consumerBooking(consumer, id));
     }
 
     /**
@@ -278,7 +270,7 @@ public class BookingService {
 
     @Transactional
     public List<TimelineEntry> timeline(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         expireIfDue(id);
         return events.timeline(id);
     }
@@ -601,7 +593,7 @@ public class BookingService {
     /** The customer confirms a completed job. Idempotent; refused while a dispute is open (the report must be decided first). */
     @Transactional
     public CompletionView confirmCompletion(String consumer, UUID id) {
-        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        BookingView b = access.consumerBooking(consumer, id);
         if (!"completed".equals(b.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only a completed job can be confirmed");
         }
@@ -615,7 +607,7 @@ public class BookingService {
     }
 
     public CompletionView consumerCompletion(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         return repo.completion(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "completion_not_confirmed", "Not confirmed yet"));
     }
 }

@@ -299,21 +299,13 @@ public class OrdersService {
     }
 
     private void removeObject(String key, UUID id) {
-        Runnable remove = () -> {
+        AfterCommit.run(() -> {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned review photo object {}", id); // the row is gone; a leftover object is never served
             }
-        };
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override public void afterCommit() { remove.run(); }
-                    });
-        } else {
-            remove.run();
-        }
+        });
     }
 
     /** The owner's own photo while it is still unattached (the preview before sending). */
