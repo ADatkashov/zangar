@@ -25,6 +25,10 @@ owner locking and events. FinanceController owns reports, settlement reads and c
 refund denial assertions plus a zero-refunded balance check. SQL and annotations
 compared by syntax tree. Gradle distribution refused locally. Require Home Services CI.
 
+## R8 — Job details
+
+Job screen 954 to 475 lines. Five standalone components for cancellation, route preview, estimate, final report and actions. CC 103 to 107, weighted 128 to 104. Analyzer clean. 59 tests passed before #733 and 61 after integration, 26 skipped. Compared 120 screenshots twice and again after integrating #733. Only eight clock displays changed per round.
+
 ## R8 — Pro job list
 
 jobs_screen.dart 990 to 431 lines. Shared status rules for segment counts and filtering. Separate list, sorting and filter screen. CC 108 to 103, weighted 112 to 105, repeated windows 8 to 4. Analyzer clean, 61 passed and 26 skipped including two new passing filter tests.
