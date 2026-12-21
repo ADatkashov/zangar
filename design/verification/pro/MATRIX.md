@@ -77,3 +77,7 @@ warns that the seg-history tap misses. Do not count it as verified history UI.
 ## R8 — Pro chrome
 
 Compared 120 captures twice against pre-extraction fixtures. 112 identical each round. Only minute digits changed in 24, 29, 31 and 33 in both themes. Checked brand, status, navigation and state art against reference sheets.
+
+## Pro job list
+
+Compared refs 16–20 to both sets of screenshots. All five matched the pre-change fixtures byte for byte. Across 120 captures in each round, the only differences were minute displays on 24, 29, 31 and 33 in both themes.

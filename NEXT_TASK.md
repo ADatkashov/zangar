@@ -32,6 +32,10 @@ compared by syntax tree. Gradle distribution refused locally. Require Home Servi
 ## Native Mobile Experience — task #4 clipboard helper
 - `ZClipboard.copy` added to `zangar_design`; Pro job address now uses it. No new dependency. Local: analyze clean (zangar_design, zangar_pro, zangar_client), zangar_design 62 and zangar_pro 59 tests passed (26 skipped). Not done on purpose: new copy buttons (order number, promo, link) on owner-reference screens — each needs the design conformance loop; Control CSV export left as is. Not run: Android build, device check. Next: task #5 ExternalLauncher.
 
+## R8 — Pro job list
+
+jobs_screen.dart 990 to 431 lines. Shared status rules for segment counts and filtering. Separate list, sorting and filter screen. CC 108 to 103, weighted 112 to 105, repeated windows 8 to 4. Analyzer clean, 61 passed and 26 skipped including two new passing filter tests.
+
 ## R8 — Pro chrome
 
 Split pro_chrome.dart (1090 lines) into a seven-line export surface and seven focused modules (max 314). Analyzer clean, 59 tests passed, 26 skipped.

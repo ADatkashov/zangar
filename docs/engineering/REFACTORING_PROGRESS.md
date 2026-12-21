@@ -25,6 +25,10 @@ owner locking and events. FinanceController owns reports, settlement reads and c
 refund denial assertions plus a zero-refunded balance check. SQL and annotations
 compared by syntax tree. Gradle distribution refused locally. Require Home Services CI.
 
+## R8 — Pro job list
+
+jobs_screen.dart 990 to 431 lines. Shared status rules for segment counts and filtering. Separate list, sorting and filter screen. CC 108 to 103, weighted 112 to 105, repeated windows 8 to 4. Analyzer clean, 61 passed and 26 skipped including two new passing filter tests.
+
 ## R8 — Pro chrome
 
 Split pro_chrome.dart (1090 lines) into a seven-line export surface and seven focused modules (max 314). Analyzer clean, 59 tests passed, 26 skipped.
