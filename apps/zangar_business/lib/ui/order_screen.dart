@@ -13,7 +13,8 @@ import 'reschedule_screen.dart';
 import 'order_presentation.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
-import 'order_surface.dart';
+import 'order_action_row.dart';
+import 'order_comment_card.dart';
 import 'order_header.dart';
 import 'order_specialist_card.dart';
 import 'order_confirmation.dart';
@@ -249,7 +250,6 @@ class _OrderScreenState extends State<OrderScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final hasSpecialist = _order.specialistId != null;
     return Scaffold(
       body: Column(
         children: [
@@ -275,38 +275,7 @@ class _OrderScreenState extends State<OrderScreen> {
                 ],
                 if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: ZSpace.md),
-                  OrderSurface(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.chat_bubble_outline, color: Color(0xFF7025EF), size: 20),
-                            const SizedBox(width: ZSpace.sm),
-                            Flexible(
-                              child: Text(
-                                s['customerComment'],
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: ZSpace.sm),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(ZSpace.sm),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFEAECFB),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(_order.note!, style: t.bodyMedium),
-                        ),
-                      ],
-                    ),
-                  ),
+                  OrderCommentCard(note: _order.note!),
                 ],
                 const SizedBox(height: ZSpace.md),
                 OrderSpecialistCard(
@@ -352,7 +321,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !(_order.canDecide || _order.canCancel || _order.canAssign || _order.canReschedule)
+      bottomNavigationBar: !OrderActionRow.barShownFor(_order)
           ? null
           : SafeArea(
               child: Padding(
@@ -405,29 +374,8 @@ class _OrderScreenState extends State<OrderScreen> {
                         child: Text(s['decline']),
                       ),
                     ],
-                    if (!_order.canDecide && (_order.canReschedule || _order.canAssign))
-                      // Ref 18 bottom bar: outlined secondary + filled primary side by side.
-                      Row(
-                        children: [
-                          if (_order.canReschedule)
-                            Expanded(
-                              child: OutlinedButton(
-                                key: const Key('action-reschedule'),
-                                onPressed: _busy ? null : _reschedule,
-                                child: Text(s['reschedule'], maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                            ),
-                          if (_order.canReschedule && _order.canAssign) const SizedBox(width: ZSpace.sm),
-                          if (_order.canAssign)
-                            Expanded(
-                              child: FilledButton(
-                                key: const Key('action-assign'),
-                                onPressed: _busy ? null : _pick,
-                                child: Text(hasSpecialist ? s['replace'] : s['assign'], maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                            ),
-                        ],
-                      ),
+                    if (!_order.canDecide && OrderActionRow.shownFor(_order))
+                      OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
                     if (_order.canCancel && !_order.canDecide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
