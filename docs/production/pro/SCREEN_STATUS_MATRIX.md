@@ -6,7 +6,7 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 
 | # | Screen | Status | Visual evidence | Tests | PR | DEV | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | Splash Screen | VISUAL_VERIFIED | `design/verification/pro/screen-01-splash/` (before, after light/dark, overlay; headless render, 4 rounds; not a device capture) | `test/splash_test.dart` (9), full Pro suite 70 passed / 27 skipped, analyze clean | this PR | - | No backend. Ribbon mark redrawn, layout and ground to reference, dark wordmark fixed. Kept: Manrope wordmark, quiet progress ring |
+| 1 | Splash Screen | VISUAL_VERIFIED | `design/verification/pro/screen-01-splash/` (before, after light/dark, overlay; headless render, 4 rounds; not a device capture) | `test/splash_test.dart` (9), full Pro suite 70 passed / 27 skipped, analyze clean | #742 (section A) | - | No backend. Ribbon mark redrawn, layout and ground to reference, dark wordmark fixed. Kept: Manrope wordmark, quiet progress ring |
 | 2 | Вход по номеру телефона | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 3 | Подтверждение шестизначного SMS-кода | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 4 | Регистрация профиля мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |

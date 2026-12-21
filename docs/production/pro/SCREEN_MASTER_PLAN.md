@@ -6,6 +6,26 @@ Rules over references (AGENTS.md, ADR-009): OTP is 6 digits from the Keycloak ch
 
 Parallel work: Client programme PR #739 (`docs/production/client/`); Business and Control owned by other agents - not touched here.
 
+## Delivery process (changed 2026-12-21)
+
+One PR per functional section (5-10 screens), not per screen. Per screen: full loop (reference, before, discrepancies, implement incl. backend, two compare rounds, local analyze + tests), **one commit**, matrix row updated with evidence. No CI/APK per screen. At the end of a section: sync with `main` (merge, check other agents' PRs and Flyway numbers), run the full local checks, open the PR, pass CodeRabbit and required CI, merge when green per repo rules, verify on DEV. DEV APK only under the release gates. Security, shared-API and database changes that are critical go to separate small PRs. Required CI is never weakened or skipped. Keep PRs small enough to review.
+
+| Section | Screens | PR |
+|---|---|---|
+| A Entry and access | 1-9 (splash, phone sign-in, OTP, registration, waiting, linked, not linked, restricted, deactivated) | #742 (draft, screen 1 done) |
+| B Home and availability | 10-15 | - |
+| C Orders list and details | 16-25 | - |
+| D Route and visit lifecycle | 26-34 | - |
+| E Problems and reschedule | 35-37 | - |
+| F Estimate | 38-45 | - |
+| G Photos | 46-52 | - |
+| H Completion | 53-55 | - |
+| I Schedule and availability | 56-60 | - |
+| J Reviews, rating, disputes | 61-65 | - |
+| K Profile and settings | 66-75 | - |
+| L Support and sign-out | 76-80 | - |
+| M System states | 81-88 | - |
+
 | # | Screen | Reference | Flutter route / state | API | Backend work | Prior status (carried over, not re-verified) |
 |---|---|---|---|---|---|---|
 | 1 | Splash Screen | `WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg` | SplashScreen (существ.) | существующие | existing API | DESIGN_LOCAL_VERIFIED |

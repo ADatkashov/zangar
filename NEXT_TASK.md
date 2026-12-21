@@ -4,7 +4,7 @@
 
 Plan, matrix, current screen, criteria, blockers and history: [docs/production/pro/](docs/production/pro/). Baseline re-verified on main b9164dc: `flutter analyze` clean, Pro suite 61 passed / 26 skipped (Flutter 3.50.1 installed locally from the official repo; no Gradle/JVM work). All 88 matrix rows were re-set to AUDITED; old DESIGN_* statuses are only carried over, not trusted.
 
-Screen 1 Splash: VISUAL_VERIFIED (ribbon mark redrawn from the reference, layout/ground to the reference, dark-theme wordmark fixed; 70 passed / 27 skipped, analyze clean). Evidence `design/verification/pro/screen-01-splash/`. Not device/DEV verified. Next exact action: screen 2 Phone sign-in (see CURRENT_SCREEN.md). Client programme runs in PR #739; Business/Control untouched.
+Process (2026-12-21): one PR per section of 5-10 screens, one commit per screen, CI once per section (see docs/production/pro/SCREEN_MASTER_PLAN.md). Screen 1 Splash: VISUAL_VERIFIED (ribbon mark redrawn from the reference, layout/ground to the reference, dark-theme wordmark fixed; 70 passed / 27 skipped, analyze clean). Evidence `design/verification/pro/screen-01-splash/`. Not device/DEV verified. Next exact action: screen 2 Phone sign-in (see CURRENT_SCREEN.md). Client programme runs in PR #739; Business/Control untouched.
 
 ## Refactoring checkpoint at f1fc5b7
 

@@ -16,3 +16,6 @@ A screen reaches READY_FOR_OWNER_REVIEW only when all applicable items hold, wit
 12. Documentation updated (this folder, existing matrices, `NEXT_TASK.md`); external blockers in `BLOCKERS.md`.
 
 PRODUCTION_READY additionally requires every real external integration (SMS provider, push, maps hosting, storage lifecycle) and release-environment checks; DEV readiness is not PROD readiness.
+
+## Process per section (2026-12-21)
+Per-screen items 1-9 are met locally and committed separately. Item 9 CI, 11 DEV and 12 section documentation are evidenced once per section PR (CodeRabbit, required CI green on the head, merge, DEV check). A section PR may not be merged with any screen below VISUAL_VERIFIED unless the matrix says why.
