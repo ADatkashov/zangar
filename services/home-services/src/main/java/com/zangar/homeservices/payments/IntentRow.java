@@ -18,4 +18,8 @@ record IntentRow(UUID id, UUID orderId, String consumer, String provider, String
                 rs.getInt("refunded_tenge"), rs.getString("status"), rs.getString("currency"), rs.getString("idempotency_key"),
                 (Integer) rs.getObject("commission_bps"), rs.getObject("settlement_partner_id", UUID.class));
     }
+
+    PaymentProvider.IntentDraft draft() {
+        return new PaymentProvider.IntentDraft(id, orderId, consumer, amount, commission);
+    }
 }

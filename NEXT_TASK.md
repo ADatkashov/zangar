@@ -1,5 +1,13 @@
 # Next task
 
+## R3 — Refund and provider callbacks
+
+PaymentsService 466 → 232 lines on 977be8f. PaymentWebhookService and PaymentRefundService
+own separate transactional entry points. PaymentIntentRepository shares intent reads,
+owner locking and events. FinanceController owns reports, settlement reads and commission rules. IntentView keeps its wire fields. Added consumer and business
+refund denial assertions plus a zero-refunded balance check. SQL and annotations
+compared by syntax tree. Gradle distribution refused locally. Require Home Services CI.
+
 ## Sign-in screens — shared phone field (Client, Business, Pro, Control)
 - New shared `ZangarPhoneField` / `PhoneFieldController` in `packages/zangar_phone_signin`: KZ preselected, +7 shown, flag + chevron country picker (KZ/RU/KG/UZ), grouped national number, numeric keyboard, paste of +7/8/7 forms, caret-safe editing, E.164 output; continue button enabled only for a complete number. Business, Client, Pro and Control (DEV phone form) use it with per-app styling. Pro got the reference Z/roof mark and the bottom RU/KK/EN row; Client switcher is now the Business-style globe pill. OTP stays 6 digits; Keycloak flow untouched.
 - Evidence (before/after, local headless captures, not device): `design/verification/{client,business,pro,control}/signin-shared-phone-*.png`. Kept deviations: disabled (empty-field) button state differs from the always-enabled reference button; app logos for Client/Business/Control are the existing brand assets (reference images differ slightly); Control reference is an e-mail/password mock, the production path stays the browser flow (ADR-009), the phone form shows on DEV only. Local: analyze clean and all tests pass in the package and all four apps. No status raised in matrices.
