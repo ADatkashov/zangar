@@ -1,5 +1,18 @@
 # Verified progress
 
+## Measured checkpoint at f1fc5b7
+
+Compared R0 (188596a) with f1fc5b7 using scripts/refactoring_metrics.py. Tracked files 2052 → 2290. Zero Java or Dart parse errors. Maxima and counts above 1000 exclude test directories. Other columns include tests and parallel feature work.
+
+| Language | Files | Max lines | Over 1000 | CC estimate | Weighted branches | Repeated 10-line windows |
+|---|---:|---:|---:|---:|---:|---:|
+| Java | 290 → 329 | 1594 → 773 | 2 → 0 | 5430 → 5688 | 3706 → 3944 | 2030 → 2064 |
+| Dart | 404 → 580 | 4988 → 1010 | 19 → 1 | 11342 → 11497 | 9450 → 9515 | 3119 → 3036 |
+
+The aggregate CC estimate counts method bodies as well as decisions. For changed production files only, including extracted modules, #715 increased CC 147 → 162 with weighted branches steady at 143. #720 decreased CC 218 → 208 and weighted branches 202 → 191. #722 and #723 kept both measures unchanged. These are per-merge comparisons with the first parent. They do not establish a repository-wide complexity reduction.
+
+The remaining production file above 1000 lines is Control finance. Outstanding test files above 800 are Business ui_test.dart, design_capture_test.dart and mvp_batch_test.dart. Release validation remains open.
+
 ## R3 — Refund and provider callbacks
 
 PaymentsService 466 → 232 lines on 977be8f. PaymentWebhookService and PaymentRefundService
