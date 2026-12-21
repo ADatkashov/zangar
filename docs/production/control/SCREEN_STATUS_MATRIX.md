@@ -4,6 +4,8 @@
 
 Статус KEYCLOAK_HOSTED: экран отрисовывает Keycloak (ADR-009, матрица §6.1), в приложении не реализуется; DEV-проверка темы Keycloak — отдельно, owner-gated инфраструктура.
 
+Навигация: статус «Back» исправлен централизованно для всех секций (ControlShell._onBack, тесты `navigation_back_test.dart`); остальные пункты — открытые задачи в NAVIGATION_MAP.md. До их закрытия ни один экран не получает DEV_VERIFIED.
+
 Шкала: NOT_STARTED · BACKEND_MISSING · DESIGN_MISMATCH · PARTIALLY_IMPLEMENTED · VISUAL_VERIFIED · DEV_VERIFIED · PRODUCTION_READY · BLOCKED.
 
 | № | Экран | Раздел | Статус | Доказательство | PR |

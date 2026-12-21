@@ -14,7 +14,14 @@ import 'app_settings.dart';
 /// (active cities, read-only), and an honest note for the areas that have no
 /// settings backend contract yet (110-113, 115-117). Shows no tokens/personal data.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.accountSecurity});
+  const ProfileScreen({
+    super.key,
+    required this.settings,
+    required this.onSignOut,
+    this.catalog,
+    this.orders,
+    this.accountSecurity,
+  });
   final AppSettings settings;
   final VoidCallback onSignOut;
   final CatalogApi? catalog;
@@ -34,7 +41,10 @@ class ProfileScreen extends StatelessWidget {
           key: const Key('profile'),
           padding: const EdgeInsets.all(ZSpace.md),
           children: [
-            Text(s['setSubtitle'], style: t.bodyMedium?.copyWith(color: z.muted)),
+            Text(
+              s['setSubtitle'],
+              style: t.bodyMedium?.copyWith(color: z.muted),
+            ),
             const SizedBox(height: ZSpace.md),
             if (PushSettingsScreen.available()) ...[
               ZCard(
@@ -45,8 +55,14 @@ class ProfileScreen extends StatelessWidget {
                   leading: const Icon(Icons.tune),
                   title: Text(pushSettingsTitle(s.lang)),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PushSettingsScreen(
+                        service: PushService.active!,
+                        languageCode: s.lang,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: ZSpace.md),
@@ -77,14 +93,22 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: ZSpace.md),
             ZCard(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.info_outline, color: z.muted),
-                const SizedBox(width: ZSpace.md),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['supportTitle'], style: t.titleMedium),
-                  Text(s['supportBody'], key: const Key('support-body')),
-                ])),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: z.muted),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['supportTitle'], style: t.titleMedium),
+                        Text(s['supportBody'], key: const Key('support-body')),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (catalog != null) ...[
               const SizedBox(height: ZSpace.md),
@@ -101,17 +125,20 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: ZSpace.md),
             ZCard(
               key: const Key('set-blocked-note-card'),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.lock_outline, color: z.muted),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  child: Text(
-                    s['setBlockedNote'],
-                    key: const Key('set-blocked-note'),
-                    style: t.bodyMedium?.copyWith(color: z.muted),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lock_outline, color: z.muted),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Text(
+                      s['setBlockedNote'],
+                      key: const Key('set-blocked-note'),
+                      style: t.bodyMedium?.copyWith(color: z.muted),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ),
           ],
         ),
@@ -132,9 +159,18 @@ class ProfileScreen extends StatelessWidget {
           SegmentedButton<ThemeMode>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: ThemeMode.system, label: Text(s['themeSystem'], key: const Key('theme-system'))),
-              ButtonSegment(value: ThemeMode.light, label: Text(s['themeLight'], key: const Key('theme-light'))),
-              ButtonSegment(value: ThemeMode.dark, label: Text(s['themeDark'], key: const Key('theme-dark'))),
+              ButtonSegment(
+                value: ThemeMode.system,
+                label: Text(s['themeSystem'], key: const Key('theme-system')),
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                label: Text(s['themeLight'], key: const Key('theme-light')),
+              ),
+              ButtonSegment(
+                value: ThemeMode.dark,
+                label: Text(s['themeDark'], key: const Key('theme-dark')),
+              ),
             ],
             selected: {settings.themeMode},
             onSelectionChanged: (v) => settings.setTheme(v.first),
@@ -145,9 +181,18 @@ class ProfileScreen extends StatelessWidget {
           SegmentedButton<String>(
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: 'kk', label: Text('Қазақша', key: Key('set-lang-kk'))),
-              ButtonSegment(value: 'ru', label: Text('Русский', key: Key('set-lang-ru'))),
-              ButtonSegment(value: 'en', label: Text('English', key: Key('set-lang-en'))),
+              ButtonSegment(
+                value: 'kk',
+                label: Text('Қазақша', key: Key('set-lang-kk')),
+              ),
+              ButtonSegment(
+                value: 'ru',
+                label: Text('Русский', key: Key('set-lang-ru')),
+              ),
+              ButtonSegment(
+                value: 'en',
+                label: Text('English', key: Key('set-lang-en')),
+              ),
             ],
             selected: {s.lang},
             onSelectionChanged: (v) => settings.setLanguage(v.first),
@@ -157,7 +202,12 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _sessionCard(BuildContext context, Strings s, TextTheme t, ZangarColors z) {
+  Widget _sessionCard(
+    BuildContext context,
+    Strings s,
+    TextTheme t,
+    ZangarColors z,
+  ) {
     return ZCard(
       key: const Key('set-session-card'),
       child: Column(
@@ -165,25 +215,51 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Text(s['setSession'], style: t.titleMedium),
           const SizedBox(height: ZSpace.sm),
-          Row(children: [
-            CircleAvatar(radius: 22, backgroundColor: z.primaryContainer, child: Icon(Icons.admin_panel_settings_outlined, color: z.onPrimaryContainer)),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s['account'], key: const Key('account'), style: t.titleSmall),
-                Text(s['signedInBody'], style: t.bodyMedium?.copyWith(color: z.muted)),
-              ]),
-            ),
-          ]),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: z.primaryContainer,
+                child: Icon(
+                  Icons.admin_panel_settings_outlined,
+                  color: z.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: ZSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s['account'],
+                      key: const Key('account'),
+                      style: t.titleSmall,
+                    ),
+                    Text(
+                      s['signedInBody'],
+                      style: t.bodyMedium?.copyWith(color: z.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           if (AppConfig.environmentLabel.isNotEmpty) ...[
             const SizedBox(height: ZSpace.sm),
-            Text('${s['environment']}: ${AppConfig.environmentLabel}', style: t.bodySmall?.copyWith(color: z.muted)),
+            Text(
+              '${s['environment']}: ${AppConfig.environmentLabel}',
+              style: t.bodySmall?.copyWith(color: z.muted),
+            ),
           ],
           const SizedBox(height: ZSpace.md),
           Align(
             alignment: Alignment.centerRight,
             child: IntrinsicWidth(
-              child: FilledButton(key: const Key('sign-out'), onPressed: onSignOut, child: Text(s['signOut'])),
+              child: FilledButton(
+                key: const Key('sign-out'),
+                onPressed: onSignOut,
+                child: Text(s['signOut']),
+              ),
             ),
           ),
         ],
@@ -246,11 +322,19 @@ class _CitiesCardState extends State<_CitiesCard> {
           Text(s['setCities'], style: t.titleMedium),
           const SizedBox(height: ZSpace.sm),
           if (_failed)
-            Text(s['dirFailed'], key: const Key('set-cities-error'), style: t.bodyMedium?.copyWith(color: z.muted))
+            Text(
+              s['dirFailed'],
+              key: const Key('set-cities-error'),
+              style: t.bodyMedium?.copyWith(color: z.muted),
+            )
           else if (items == null)
             const ZSkeleton(height: 48)
           else if (items.isEmpty)
-            Text(s['dirFailed'], key: const Key('set-cities-empty'), style: t.bodyMedium?.copyWith(color: z.muted))
+            Text(
+              s['dirFailed'],
+              key: const Key('set-cities-empty'),
+              style: t.bodyMedium?.copyWith(color: z.muted),
+            )
           else
             for (final c in items)
               Padding(
@@ -258,7 +342,14 @@ class _CitiesCardState extends State<_CitiesCard> {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    Expanded(child: Text(c.name, style: t.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(
+                      child: Text(
+                        c.name,
+                        style: t.bodyMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     Text(c.slug, style: t.bodySmall?.copyWith(color: z.muted)),
                   ],
                 ),
@@ -303,15 +394,29 @@ class _SystemCardState extends State<_SystemCard> {
     }
   }
 
-  Widget _fact(Strings s, TextTheme t, ZangarColors z, String label, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-            Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-          ],
+  Widget _fact(
+    Strings s,
+    TextTheme t,
+    ZangarColors z,
+    String label,
+    String value,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
         ),
-      );
+        Flexible(
+          child: Text(
+            value,
+            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            textAlign: TextAlign.end,
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -330,7 +435,9 @@ class _SystemCardState extends State<_SystemCard> {
               if (st != null)
                 ZStatusBadge(
                   key: const Key('set-system-badge'),
-                  kind: st.status == 'UP' ? ZStatusKind.success : ZStatusKind.pending,
+                  kind: st.status == 'UP'
+                      ? ZStatusKind.success
+                      : ZStatusKind.pending,
                   label: st.status,
                 ),
             ],
@@ -339,8 +446,18 @@ class _SystemCardState extends State<_SystemCard> {
           if (_failed)
             Row(
               children: [
-                Expanded(child: Text(s['dirFailed'], key: const Key('set-system-error'), style: t.bodyMedium?.copyWith(color: z.muted))),
-                TextButton(key: const Key('set-system-retry'), onPressed: _load, child: Text(s['retry'])),
+                Expanded(
+                  child: Text(
+                    s['dirFailed'],
+                    key: const Key('set-system-error'),
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                ),
+                TextButton(
+                  key: const Key('set-system-retry'),
+                  onPressed: _load,
+                  child: Text(s['retry']),
+                ),
               ],
             )
           else if (st == null)
@@ -348,8 +465,15 @@ class _SystemCardState extends State<_SystemCard> {
           else ...[
             _fact(s, t, z, s['setSysService'], st.service),
             _fact(s, t, z, s['setSysDatabase'], st.database),
-            _fact(s, t, z, s['setSysCheckedAt'], formatWhen(s.lang, st.checkedAt)),
-            if (st.paymentsProvider.isNotEmpty) _fact(s, t, z, s['setPayProvider'], st.paymentsProvider),
+            _fact(
+              s,
+              t,
+              z,
+              s['setSysCheckedAt'],
+              formatWhen(s.lang, st.checkedAt),
+            ),
+            if (st.paymentsProvider.isNotEmpty)
+              _fact(s, t, z, s['setPayProvider'], st.paymentsProvider),
             _fact(s, t, z, s['setPayCommissionBps'], '${st.commissionBps}'),
           ],
           const SizedBox(height: ZSpace.xs),
@@ -433,8 +557,18 @@ class _SecurityCardState extends State<_SecurityCard> {
           if (_failed)
             Row(
               children: [
-                Expanded(child: Text(s['dirFailed'], key: const Key('sec-error'), style: t.bodyMedium?.copyWith(color: z.muted))),
-                TextButton(key: const Key('sec-retry'), onPressed: _load, child: Text(s['retry'])),
+                Expanded(
+                  child: Text(
+                    s['dirFailed'],
+                    key: const Key('sec-error'),
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                ),
+                TextButton(
+                  key: const Key('sec-retry'),
+                  onPressed: _load,
+                  child: Text(s['retry']),
+                ),
               ],
             )
           else if (sessions == null)
@@ -461,9 +595,12 @@ class _SecurityCardState extends State<_SecurityCard> {
                             ),
                             Text(
                               [
-                                if (sn.startedAt != null) '${s['secStarted']}: ${formatWhen(s.lang, sn.startedAt!)}',
-                                if (sn.lastAccessAt != null) '${s['secLastAccess']}: ${formatWhen(s.lang, sn.lastAccessAt!)}',
-                                if (sn.clients.isNotEmpty) sn.clients.join(', '),
+                                if (sn.startedAt != null)
+                                  '${s['secStarted']}: ${formatWhen(s.lang, sn.startedAt!)}',
+                                if (sn.lastAccessAt != null)
+                                  '${s['secLastAccess']}: ${formatWhen(s.lang, sn.lastAccessAt!)}',
+                                if (sn.clients.isNotEmpty)
+                                  sn.clients.join(', '),
                               ].join(' · '),
                               style: t.bodySmall?.copyWith(color: z.muted),
                               maxLines: 1,
@@ -474,11 +611,19 @@ class _SecurityCardState extends State<_SecurityCard> {
                       ),
                       const SizedBox(width: ZSpace.sm),
                       if (sn.current)
-                        Flexible(child: ZStatusBadge(kind: ZStatusKind.confirmed, label: s['secCurrent']))
+                        Flexible(
+                          child: ZStatusBadge(
+                            kind: ZStatusKind.confirmed,
+                            label: s['secCurrent'],
+                          ),
+                        )
                       else
                         TextButton(
                           key: Key('sec-revoke-${sn.id}'),
-                          onPressed: _busy ? null : () => _act(() => widget.api.revokeSession(sn.id)),
+                          onPressed: _busy
+                              ? null
+                              : () =>
+                                    _act(() => widget.api.revokeSession(sn.id)),
                           child: Text(s['secRevoke']),
                         ),
                     ],
@@ -489,7 +634,9 @@ class _SecurityCardState extends State<_SecurityCard> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   key: const Key('sec-revoke-all'),
-                  onPressed: _busy ? null : () => _act(widget.api.revokeOtherSessions),
+                  onPressed: _busy
+                      ? null
+                      : () => _act(widget.api.revokeOtherSessions),
                   child: Text(s['secRevokeAll']),
                 ),
               ),
@@ -503,7 +650,12 @@ class _SecurityCardState extends State<_SecurityCard> {
                     children: [
                       Expanded(
                         child: Text(
-                          [c.type, if (c.label.isNotEmpty) c.label, if (c.createdAt != null) formatWhen(s.lang, c.createdAt!)].join(' · '),
+                          [
+                            c.type,
+                            if (c.label.isNotEmpty) c.label,
+                            if (c.createdAt != null)
+                              formatWhen(s.lang, c.createdAt!),
+                          ].join(' · '),
                           style: t.bodyMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -513,14 +665,21 @@ class _SecurityCardState extends State<_SecurityCard> {
                         IconButton(
                           key: Key('sec-cred-del-${c.id}'),
                           tooltip: s['secRevoke'],
-                          onPressed: _busy ? null : () => _act(() => widget.api.deleteCredential(c.id)),
+                          onPressed: _busy
+                              ? null
+                              : () => _act(
+                                  () => widget.api.deleteCredential(c.id),
+                                ),
                           icon: const Icon(Icons.delete_outline, size: 19),
                         ),
                     ],
                   ),
                 )
             else if (credentials != null)
-              Text(s['secNoCredentials'], style: t.bodySmall?.copyWith(color: z.muted)),
+              Text(
+                s['secNoCredentials'],
+                style: t.bodySmall?.copyWith(color: z.muted),
+              ),
           ],
         ],
       ),

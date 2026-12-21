@@ -7,16 +7,32 @@ import '../orders/orders_api.dart';
 const _terminal = {'completed', 'declined', 'cancelled'};
 
 /// Orders created within the last [days] days before [now] (inclusive of now's day).
-List<ControlOrder> ordersInPeriod(List<ControlOrder> orders, int days, DateTime now) {
-  final start = DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
-  return [for (final o in orders) if (!o.createdAt.isBefore(start) && !o.createdAt.isAfter(now)) o];
+List<ControlOrder> ordersInPeriod(
+  List<ControlOrder> orders,
+  int days,
+  DateTime now,
+) {
+  final start = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).subtract(Duration(days: days - 1));
+  return [
+    for (final o in orders)
+      if (!o.createdAt.isBefore(start) && !o.createdAt.isAfter(now)) o,
+  ];
 }
 
 /// Counts for the current dashboard window ([days] long, ending today shifted
 /// [agoDays] back — yesterday is days=1, agoDays=1; today is days=1, agoDays=0) and
 /// the equal-length window right before it, for the honest period-over-period delta.
 /// Windows are whole Almaty-local days: [start, end) by createdAt.
-({int current, int previous}) periodCounts(List<ControlOrder> orders, int days, int agoDays, DateTime now) {
+({int current, int previous}) periodCounts(
+  List<ControlOrder> orders,
+  int days,
+  int agoDays,
+  DateTime now,
+) {
   final range = dashboardDates(now, days, agoDays);
   final end = DateTime(range.end.year, range.end.month, range.end.day + 1);
   final start = range.start;
@@ -25,7 +41,8 @@ List<ControlOrder> ordersInPeriod(List<ControlOrder> orders, int days, DateTime 
   for (final o in orders) {
     if (!o.createdAt.isBefore(start) && o.createdAt.isBefore(end)) {
       current++;
-    } else if (!o.createdAt.isBefore(prevStart) && o.createdAt.isBefore(start)) {
+    } else if (!o.createdAt.isBefore(prevStart) &&
+        o.createdAt.isBefore(start)) {
       previous++;
     }
   }
@@ -47,7 +64,15 @@ Map<String, int> statusCounts(List<ControlOrder> orders) {
 List<int> dailyCounts(List<ControlOrder> orders, int days, DateTime now) {
   final lastDay = orders.isEmpty
       ? DateTime(now.year, now.month, now.day)
-      : orders.map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day)).reduce((a, b) => a.isAfter(b) ? a : b);
+      : orders
+            .map(
+              (o) => DateTime(
+                o.createdAt.year,
+                o.createdAt.month,
+                o.createdAt.day,
+              ),
+            )
+            .reduce((a, b) => a.isAfter(b) ? a : b);
   final buckets = List<int>.filled(days, 0);
   for (final o in orders) {
     final day = DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day);
@@ -58,12 +83,15 @@ List<int> dailyCounts(List<ControlOrder> orders, int days, DateTime now) {
 }
 
 /// Non-terminal orders whose slot already passed: they need operator attention.
-List<ControlOrder> problemOrders(List<ControlOrder> orders, DateTime now) =>
-    [for (final o in orders) if (!_terminal.contains(o.status) && o.slot.isBefore(now)) o];
+List<ControlOrder> problemOrders(List<ControlOrder> orders, DateTime now) => [
+  for (final o in orders)
+    if (!_terminal.contains(o.status) && o.slot.isBefore(now)) o,
+];
 
 /// Most recent orders first (by creation, then slot).
 List<ControlOrder> latestOrders(List<ControlOrder> orders, int limit) {
-  final sorted = [...orders]..sort((a, b) {
+  final sorted = [...orders]
+    ..sort((a, b) {
       final byCreated = b.createdAt.compareTo(a.createdAt);
       return byCreated != 0 ? byCreated : b.slot.compareTo(a.slot);
     });
@@ -74,25 +102,47 @@ List<ControlOrder> latestOrders(List<ControlOrder> orders, int limit) {
 /// Kazakhstan has used UTC+05:00 since March 2024.
 DateTime almatyWallNow(DateTime instant) {
   final wall = instant.toUtc().add(const Duration(hours: 5));
-  return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second);
+  return DateTime(
+    wall.year,
+    wall.month,
+    wall.day,
+    wall.hour,
+    wall.minute,
+    wall.second,
+  );
 }
 
-({DateTime start, DateTime end}) dashboardDates(DateTime now, int days, int ago) {
+({DateTime start, DateTime end}) dashboardDates(
+  DateTime now,
+  int days,
+  int ago,
+) {
   final end = DateTime(now.year, now.month, now.day - ago);
   return (start: DateTime(end.year, end.month, end.day - days + 1), end: end);
 }
 
 /// Hourly for one day, otherwise one bucket per calendar day including idle days.
 ({List<int> buckets, List<ControlOrder> orders}) dashboardSeries(
-  List<ControlOrder> orders, int days, int ago, DateTime now,
+  List<ControlOrder> orders,
+  int days,
+  int ago,
+  DateTime now,
 ) {
   final range = dashboardDates(now, days, ago);
-  final start = DateTime.utc(range.start.year, range.start.month, range.start.day);
+  final start = DateTime.utc(
+    range.start.year,
+    range.start.month,
+    range.start.day,
+  );
   final buckets = List<int>.filled(days == 1 ? 24 : days, 0);
   final selected = <ControlOrder>[];
   for (final order in orders) {
     final at = order.createdAt;
-    final index = DateTime.utc(at.year, at.month, at.day).difference(start).inDays;
+    final index = DateTime.utc(
+      at.year,
+      at.month,
+      at.day,
+    ).difference(start).inDays;
     if (index < 0 || index >= days) continue;
     buckets[days == 1 ? at.hour : index]++;
     selected.add(order);
@@ -101,10 +151,17 @@ DateTime almatyWallNow(DateTime instant) {
 }
 
 typedef DashboardPeriod = ({
-  int current, int previous, List<int> buckets, Map<String, int> statuses,
+  int current,
+  int previous,
+  List<int> buckets,
+  Map<String, int> statuses,
 });
 
-DashboardPeriod summarizeBuckets(List<DashboardBucket> rows, int days, int ago) {
+DashboardPeriod summarizeBuckets(
+  List<DashboardBucket> rows,
+  int days,
+  int ago,
+) {
   final buckets = List<int>.filled(days == 1 ? 24 : days, 0);
   final statuses = <String, int>{};
   int current = 0, previous = 0;
@@ -119,5 +176,10 @@ DashboardPeriod summarizeBuckets(List<DashboardBucket> rows, int days, int ago) 
     buckets[days == 1 ? row.hour : days - 1 - age] += row.orders;
     statuses[row.status] = (statuses[row.status] ?? 0) + row.orders;
   }
-  return (current: current, previous: previous, buckets: buckets, statuses: statuses);
+  return (
+    current: current,
+    previous: previous,
+    buckets: buckets,
+    statuses: statuses,
+  );
 }

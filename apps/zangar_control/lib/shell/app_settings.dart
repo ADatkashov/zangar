@@ -25,7 +25,10 @@ class AppSettings extends ChangeNotifier {
     try {
       final t = await s.read(themeKey);
       final l = await s.read(langKey);
-      _theme = ThemeMode.values.firstWhere((m) => m.name == t, orElse: () => ThemeMode.system);
+      _theme = ThemeMode.values.firstWhere(
+        (m) => m.name == t,
+        orElse: () => ThemeMode.system,
+      );
       _locale = languages.contains(l) ? Locale(l!) : null;
       notifyListeners();
     } on Object {
