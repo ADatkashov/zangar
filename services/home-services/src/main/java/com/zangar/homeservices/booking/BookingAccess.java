@@ -16,6 +16,10 @@ class BookingAccess {
         this.specialists = specialists;
     }
 
+    BookingView consumerBooking(String consumer, UUID id) {
+        return repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+    }
+
     static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "booking_not_found", "Booking request not found");
     }

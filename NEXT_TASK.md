@@ -91,6 +91,10 @@ JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
+## R2 — Booking audit events
+
+BookingEventRepository owns timeline reads, cancellation attribution and lifecycle event inserts. Shared consumer ownership lookup and post-commit cleanup for checkout, dispute and review uploads. BookingRepository 596 to 566, BookingService 619 to 613. CC 506 unchanged, weighted 354 to 350, repeated windows 6 to 0. Added synchronization callback tests for rollback, commit and no transaction. SQL literals unchanged. Require JVM and PostgreSQL CI.
+
 ## R2 — Checkout persistence
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.

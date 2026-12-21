@@ -40,12 +40,14 @@ public class OrdersService {
 
     private final OrdersRepository repo;
     private final BookingRepository bookings;
+    private final BookingEventRepository events;
     private final PhotoStorage storage;
     private final Clock clock;
 
-    OrdersService(OrdersRepository repo, BookingRepository bookings, PhotoStorage storage, Clock clock) {
+    OrdersService(OrdersRepository repo, BookingRepository bookings, BookingEventRepository events, PhotoStorage storage, Clock clock) {
         this.repo = repo;
         this.bookings = bookings;
+        this.events = events;
         this.storage = storage;
         this.clock = clock;
     }
@@ -238,7 +240,7 @@ public class OrdersService {
         if (!repo.attachPhotos(consumer, reviewId, photoIds)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
         }
-        bookings.addEvent(id, "consumer", consumer, "review", b.status(), b.status(), null);
+        events.addEvent(id, "consumer", consumer, "review", b.status(), b.status(), null);
         return review(id).orElseThrow();
     }
 
@@ -297,21 +299,13 @@ public class OrdersService {
     }
 
     private void removeObject(String key, UUID id) {
-        Runnable remove = () -> {
+        AfterCommit.run(() -> {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned review photo object {}", id); // the row is gone; a leftover object is never served
             }
-        };
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override public void afterCommit() { remove.run(); }
-                    });
-        } else {
-            remove.run();
-        }
+        });
     }
 
     /** The owner's own photo while it is still unattached (the preview before sending). */

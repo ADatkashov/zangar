@@ -103,21 +103,13 @@ public class CheckoutService {
 
     /** The object is removed only after the row deletion committed, so a rolled-back deletion never loses a stored object. */
     private void removeObject(ProblemPhoto p) {
-        Runnable remove = () -> {
+        AfterCommit.run(() -> {
             try {
                 storage.deleteImage(p.storageKey());
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned photo object {}", p.id()); // the row is gone; a leftover object is never served
             }
-        };
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override public void afterCommit() { remove.run(); }
-                    });
-        } else {
-            remove.run();
-        }
+        });
     }
 
     /** The owner's own photo, also while it belongs to an unfinished checkout (restoring a draft after a restart). */

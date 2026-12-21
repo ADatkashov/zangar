@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -21,15 +20,20 @@ import org.springframework.stereotype.Repository;
 /** Booking persistence. Tenant (partner) scoping is a parameter of every partner-side method, never request input. */
 @Repository
 class BookingRepository {
-    static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
-    private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+    static final ZoneId ZONE = BookingTime.ZONE;
 
     private final JdbcClient jdbc;
     private final PhotoStorage storage;
 
-    BookingRepository(JdbcClient jdbc, PhotoStorage storage) { this.jdbc = jdbc; this.storage = storage; }
+    private final BookingEventRepository events;
 
-    static String iso(OffsetDateTime t) { return t.atZoneSameInstant(ZONE).toOffsetDateTime().format(ISO); }
+    BookingRepository(JdbcClient jdbc, PhotoStorage storage, BookingEventRepository events) {
+        this.jdbc = jdbc;
+        this.storage = storage;
+        this.events = events;
+    }
+
+    static String iso(OffsetDateTime t) { return BookingTime.iso(t); }
 
     static String iso(Instant t) { return iso(t.atOffset(java.time.ZoneOffset.UTC)); }
 
@@ -222,8 +226,8 @@ class BookingRepository {
                 .query((rs, n) -> new CityBox(rs.getDouble("south"), rs.getDouble("west"), rs.getDouble("north"), rs.getDouble("east"))).optional();
     }
 
-    Optional<String> offerImageKey(UUID offerId) {
-        return jdbc.sql("SELECT image_key FROM service_offer WHERE id = :id AND image_key IS NOT NULL").param("id", offerId).query(String.class).optional();
+    String offerCoverUrl(UUID offerId) {
+        return jdbc.sql("SELECT image_key FROM service_offer WHERE id = :id AND image_key IS NOT NULL").param("id", offerId).query(String.class).optional().map(this::coverUrl).orElse(null);
     }
 
     Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {
@@ -327,24 +331,11 @@ class BookingRepository {
                 v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
-    /** Actor role of the latest cancellation event per booking, for the rows that were cancelled. */
-    private java.util.Map<UUID, String> cancelledByOf(java.util.Collection<UUID> bookingIds) {
-        if (bookingIds.isEmpty()) return java.util.Map.of();
-        var rows = jdbc.sql("""
-                        SELECT booking_id, actor_role FROM booking_event
-                        WHERE booking_id IN (:ids) AND to_status = 'cancelled' ORDER BY id DESC""")
-                .param("ids", bookingIds)
-                .query((rs, n) -> new java.util.AbstractMap.SimpleEntry<>(rs.getObject(1, UUID.class), rs.getString(2))).list();
-        var byBooking = new java.util.LinkedHashMap<UUID, String>();
-        for (var row : rows) byBooking.putIfAbsent(row.getKey(), row.getValue());
-        return byBooking;
-    }
-
     List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
         var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
                         + "ORDER BY b.urgent DESC, b.slot_start, b.id LIMIT 200")
                 .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list();
-        var cancelledBy = cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
+        var cancelledBy = events.cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
         return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }
 
@@ -385,14 +376,7 @@ class BookingRepository {
     Optional<PartnerBookingView> partnerBooking(UUID partnerId, UUID id) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND b.id = :id")
                 .param("p", partnerId).param("id", id).query(BookingRepository::bookingRow).optional()
-                .map(r -> partnerView(r, cancelledByOf(java.util.List.of(id)).get(id)));
-    }
-
-    /** Partner-visible history: action, from/to status and actor role. Subjects and event details never leave the service. */
-    List<PartnerEventView> partnerTimeline(UUID booking) {
-        return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
-                .param("b", booking).query((rs, n) -> new PartnerEventView(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), iso(rs.getObject(5, OffsetDateTime.class)))).list();
+                .map(r -> partnerView(r, events.cancelledByOf(java.util.List.of(id)).get(id)));
     }
 
     // ---- lifecycle ---------------------------------------------------------------------------------------------
@@ -442,20 +426,6 @@ class BookingRepository {
 
     Optional<UUID> offerIdOf(UUID bookingId) {
         return jdbc.sql("SELECT offer_id FROM booking_request WHERE id = :id").param("id", bookingId).query(UUID.class).optional();
-    }
-
-    void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail) {
-        jdbc.sql("""
-                INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail)
-                VALUES (:b, :r, :s, :a, :f, :t, :d)""")
-                .param("b", booking).param("r", role).param("s", subject).param("a", action).param("f", from).param("t", to)
-                .param("d", detail).update();
-    }
-
-    List<TimelineEntry> timeline(UUID booking) {
-        return jdbc.sql("SELECT action, to_status, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
-                .param("b", booking).query((rs, n) -> new TimelineEntry(rs.getString(1), rs.getString(2),
-                        iso(rs.getObject(3, OffsetDateTime.class)))).list();
     }
 
     boolean bookingExists(UUID id) {

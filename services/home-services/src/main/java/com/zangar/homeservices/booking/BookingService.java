@@ -44,6 +44,7 @@ public class BookingService {
     static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
     private final BookingRepository repo;
+    private final BookingEventRepository events;
     private final CheckoutRepository checkout;
     private final BookingScheduleRepository schedules;
     private final SpecialistRepository specialists;
@@ -51,15 +52,15 @@ public class BookingService {
     private final DisputeRepository disputes;
     private final BookingAccess access;
     private final Clock clock;
-    private final PhotoStorage storage;
     private final TransactionTemplate tx;
     private final CallProvider calls;
 
-    BookingService(BookingRepository repo, CheckoutRepository checkout,
+    BookingService(BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                    BookingScheduleRepository schedules, SpecialistRepository specialists,
-                   Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
+                   Clock clock, PlatformTransactionManager txManager, CallProvider calls,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
+        this.events = events;
         this.checkout = checkout;
         this.schedules = schedules;
         this.specialists = specialists;
@@ -67,7 +68,6 @@ public class BookingService {
         this.estimates = estimates;
         this.access = access;
         this.clock = clock;
-        this.storage = storage;
         this.tx = new TransactionTemplate(txManager);
         this.calls = calls;
     }
@@ -174,7 +174,7 @@ public class BookingService {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
         }
-        repo.addEvent(id, "consumer", consumer, "create", null, "pending", null);
+        events.addEvent(id, "consumer", consumer, "create", null, "pending", null);
         checkout.deleteDraft(consumer, offer.id());
         return new Created(withImage(repo.consumerBooking(consumer, id).orElseThrow()), false);
     }
@@ -192,13 +192,7 @@ public class BookingService {
     }
 
     private BookingView withImage(BookingView v) {
-        String url = null;
-        try {
-            var key = repo.offerImageKey(v.serviceId());
-            if (key.isPresent()) url = storage.viewUrl(key.get()).url();
-        } catch (ApiException e) {
-            // no storage in this environment: the order is still valid without a picture
-        }
+        String url = repo.offerCoverUrl(v.serviceId());
         return new BookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(),
                 v.createdAt(), v.updatedAt(), v.version(), v.specialistName(), v.orderNumber(), v.urgent(), v.materialsNeeded(),
                 v.priceType(), v.priceFrom(), v.currency(), v.latitude(), v.longitude(), v.entrance(), v.floor(), v.addressComment(),
@@ -218,7 +212,7 @@ public class BookingService {
     /** CAS-expires one request if its deadline passed; on success the audit event is the system auto-decline. */
     private boolean expireIfDue(UUID id) {
         if (!repo.expirePending(id, clock.instant())) return false;
-        repo.addEvent(id, "system", "system", "auto_decline", "pending", "declined", "decision_deadline_expired");
+        events.addEvent(id, "system", "system", "auto_decline", "pending", "declined", "decision_deadline_expired");
         return true;
     }
 
@@ -248,9 +242,9 @@ public class BookingService {
 
     @Transactional
     public BookingView mine(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         expireIfDue(id);
-        return withImage(repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound));
+        return withImage(access.consumerBooking(consumer, id));
     }
 
     /**
@@ -276,9 +270,9 @@ public class BookingService {
 
     @Transactional
     public List<TimelineEntry> timeline(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         expireIfDue(id);
-        return repo.timeline(id);
+        return events.timeline(id);
     }
 
     /**
@@ -298,7 +292,7 @@ public class BookingService {
             repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", conflictMessage);
         }
-        repo.addEvent(id, role, actor, action, before, to, detail);
+        events.addEvent(id, role, actor, action, before, to, detail);
     }
 
     private void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested) {
@@ -325,7 +319,7 @@ public class BookingService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
         }
-        repo.addEvent(id, role, actor, "reschedule", before, to, BookingRepository.iso(slot)); // the new time, shown in the history
+        events.addEvent(id, role, actor, "reschedule", before, to, BookingRepository.iso(slot)); // the new time, shown in the history
     }
 
     @Transactional
@@ -367,7 +361,7 @@ public class BookingService {
     public List<PartnerEventView> partnerTimeline(String subject, UUID id) {
         access.readableBooking(subject, id);
         expireIfDue(id);
-        return repo.partnerTimeline(id);
+        return events.partnerTimeline(id);
     }
 
     @Transactional
@@ -599,7 +593,7 @@ public class BookingService {
     /** The customer confirms a completed job. Idempotent; refused while a dispute is open (the report must be decided first). */
     @Transactional
     public CompletionView confirmCompletion(String consumer, UUID id) {
-        BookingView b = repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        BookingView b = access.consumerBooking(consumer, id);
         if (!"completed".equals(b.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only a completed job can be confirmed");
         }
@@ -607,13 +601,13 @@ public class BookingService {
             throw new ApiException(HttpStatus.CONFLICT, "dispute_open", "Decide the open report first");
         }
         if (repo.insertCompletion(id, consumer)) {
-            repo.addEvent(id, "consumer", consumer, "completion_confirmed", b.status(), b.status(), null);
+            events.addEvent(id, "consumer", consumer, "completion_confirmed", b.status(), b.status(), null);
         }
         return repo.completion(id).orElseThrow();
     }
 
     public CompletionView consumerCompletion(String consumer, UUID id) {
-        repo.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         return repo.completion(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "completion_not_confirmed", "Not confirmed yet"));
     }
 }

@@ -12,12 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class WorkPhotoService {
     private final BookingRepository bookings;
+    private final BookingEventRepository events;
     private final BookingAccess access;
     private final WorkPhotoRepository repo;
     private final PhotoStorage storage;
 
-    WorkPhotoService(BookingRepository bookings, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage) {
+    WorkPhotoService(BookingRepository bookings, BookingEventRepository events, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage) {
         this.bookings = bookings;
+        this.events = events;
         this.access = access;
         this.repo = repo;
         this.storage = storage;
@@ -42,7 +44,7 @@ public class WorkPhotoService {
         String key = "bookings/" + id + "/" + pid;
         PhotoStorage.UploadTarget target = storage.prepareUpload(key, req.contentType(), req.sizeBytes()); // 503 when not configured: nothing stored
         repo.insertPhoto(pid, id, req.kind(), req.contentType(), req.sizeBytes(), key, sp);
-        bookings.addEvent(id, "pro", subject, "photo_requested", job.status(), job.status(), req.kind());
+        events.addEvent(id, "pro", subject, "photo_requested", job.status(), job.status(), req.kind());
         return new PhotoUpload(repo.photo(pid), target.url(), target.expiresAt().toString());
     }
 
@@ -59,7 +61,7 @@ public class WorkPhotoService {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
         if (repo.markUploaded(photoId)) {
-            bookings.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
+            events.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
         }
         return repo.photo(photoId);
     }

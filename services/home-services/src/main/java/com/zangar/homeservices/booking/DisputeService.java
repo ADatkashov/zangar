@@ -18,15 +18,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class DisputeService {
     private static final Logger log = LoggerFactory.getLogger(DisputeService.class);
     private final DisputeRepository repo;
-    private final BookingRepository bookings;
+    private final BookingEventRepository events;
     private final BookingAccess access;
     private final Clock clock;
     private final PhotoStorage storage;
 
-    DisputeService(DisputeRepository repo, BookingRepository bookings, BookingAccess access,
+    DisputeService(DisputeRepository repo, BookingEventRepository events, BookingAccess access,
                    Clock clock, PhotoStorage storage) {
         this.repo = repo;
-        this.bookings = bookings;
+        this.events = events;
         this.access = access;
         this.clock = clock;
         this.storage = storage;
@@ -36,7 +36,7 @@ public class DisputeService {
 
     @Transactional
     public DisputeView openDispute(String consumer, UUID id, OpenDispute req) {
-        BookingView b = bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        BookingView b = access.consumerBooking(consumer, id);
         if (!"completed".equals(b.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A dispute can be opened for a completed job");
         }
@@ -46,12 +46,12 @@ public class DisputeService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "dispute_open", "This job already has an open dispute");
         }
-        bookings.addEvent(id, "consumer", consumer, "dispute_opened", b.status(), b.status(), req.reason());
+        events.addEvent(id, "consumer", consumer, "dispute_opened", b.status(), b.status(), req.reason());
         return repo.dispute(did).orElseThrow();
     }
 
     public List<DisputeView> consumerDisputes(String consumer, UUID id) {
-        bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, id);
         return repo.disputes(id);
     }
 
@@ -69,7 +69,7 @@ public class DisputeService {
         if (!repo.resolveDispute(disputeId, req.outcome(), req.resolution().strip(), actor)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The dispute is already decided");
         }
-        bookings.addEvent(d.bookingId(), "control", actor, "dispute_" + req.outcome(), "completed", "completed", null);
+        events.addEvent(d.bookingId(), "control", actor, "dispute_" + req.outcome(), "completed", "completed", null);
         return repo.dispute(disputeId).orElseThrow();
     }
 
@@ -79,7 +79,7 @@ public class DisputeService {
     private static final Duration THREAD_PHOTO_TTL = Duration.ofHours(24);
 
     private DisputeView ownDispute(String consumer, UUID bookingId, UUID disputeId) {
-        bookings.consumerBooking(consumer, bookingId).orElseThrow(BookingAccess::notFound);
+        access.consumerBooking(consumer, bookingId);
         return repo.dispute(disputeId).filter(d -> d.bookingId().equals(bookingId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
     }
@@ -182,7 +182,7 @@ public class DisputeService {
         if (!repo.cancelDispute(disputeId, consumer)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only an open dispute can be cancelled");
         }
-        bookings.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", "completed", "completed", null);
+        events.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", "completed", "completed", null);
         return anyDispute(disputeId);
     }
 
@@ -191,21 +191,13 @@ public class DisputeService {
     private ApiException threadPhotoNotFound() { return new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"); }
 
     private void removeThreadObject(String key, UUID id) {
-        Runnable remove = () -> {
+        AfterCommit.run(() -> {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned thread photo object {}", id);
             }
-        };
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override public void afterCommit() { remove.run(); }
-                    });
-        } else {
-            remove.run();
-        }
+        });
     }
 
     /** Reserves a thread photo against an open dispute; nothing is stored when no provider is configured (503). */
