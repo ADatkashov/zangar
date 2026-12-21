@@ -44,6 +44,7 @@ public class BookingService {
     static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
     private final BookingRepository repo;
+    private final CheckoutRepository checkout;
     private final BookingScheduleRepository schedules;
     private final SpecialistRepository specialists;
     private final EstimateRepository estimates;
@@ -54,10 +55,12 @@ public class BookingService {
     private final TransactionTemplate tx;
     private final CallProvider calls;
 
-    BookingService(BookingRepository repo, BookingScheduleRepository schedules, SpecialistRepository specialists,
+    BookingService(BookingRepository repo, CheckoutRepository checkout,
+                   BookingScheduleRepository schedules, SpecialistRepository specialists,
                    Clock clock, PhotoStorage storage, PlatformTransactionManager txManager, CallProvider calls,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
+        this.checkout = checkout;
         this.schedules = schedules;
         this.specialists = specialists;
         this.disputes = disputes;
@@ -167,12 +170,12 @@ public class BookingService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
         }
         UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(DECISION_WINDOW));
-        if (!repo.attachProblemPhotos(consumer, id, photoIds)) {
+        if (!checkout.attachProblemPhotos(consumer, id, photoIds)) {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
         }
         repo.addEvent(id, "consumer", consumer, "create", null, "pending", null);
-        repo.deleteDraft(consumer, offer.id());
+        checkout.deleteDraft(consumer, offer.id());
         return new Created(withImage(repo.consumerBooking(consumer, id).orElseThrow()), false);
     }
 
@@ -214,7 +217,7 @@ public class BookingService {
                 && java.util.Objects.equals(v.floor(), BookingRepository.blankToNull(req.floor()))
                 && java.util.Objects.equals(v.addressComment(), BookingRepository.blankToNull(req.addressComment()))
                 && v.photoCount() == (req.photoIds() == null ? 0 : req.photoIds().size())
-                && repo.problemPhotosOf(v.id()).stream().map(BookingRepository.ProblemPhoto::id).collect(java.util.stream.Collectors.toSet())
+                && checkout.problemPhotosOf(v.id()).stream().map(CheckoutRepository.ProblemPhoto::id).collect(java.util.stream.Collectors.toSet())
                         .equals(req.photoIds() == null ? java.util.Set.<UUID>of() : new java.util.HashSet<>(req.photoIds()));
         if (!same) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "idempotency_key_reused", "The Idempotency-Key was used for a different request");

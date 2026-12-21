@@ -1,6 +1,6 @@
 package com.zangar.homeservices.booking;
 
-import com.zangar.homeservices.booking.BookingRepository.ProblemPhoto;
+import com.zangar.homeservices.booking.CheckoutRepository.ProblemPhoto;
 import com.zangar.homeservices.booking.Dtos.*;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
@@ -28,13 +28,16 @@ public class CheckoutService {
     static final Duration DRAFT_TTL = Duration.ofDays(30);
 
     private final BookingRepository repo;
+    private final CheckoutRepository checkout;
     private final SpecialistRepository specialists;
     private final PhotoStorage storage;
     private final Clock clock;
     private final ObjectMapper json;
 
-    CheckoutService(BookingRepository repo, SpecialistRepository specialists, PhotoStorage storage, Clock clock, ObjectMapper json) {
+    CheckoutService(BookingRepository repo, CheckoutRepository checkout,
+                   SpecialistRepository specialists, PhotoStorage storage, Clock clock, ObjectMapper json) {
         this.repo = repo;
+        this.checkout = checkout;
         this.specialists = specialists;
         this.storage = storage;
         this.clock = clock;
@@ -54,45 +57,45 @@ public class CheckoutService {
     /** Reserves a photo and returns the upload URL. The server chooses the key; nothing is stored when no provider is configured (503). */
     @Transactional
     public OrderPhotoUpload requestPhoto(String owner, RequestOrderPhoto req) {
-        repo.lockOwner(owner);
+        checkout.lockOwner(owner);
         // Reservations that were never used (an abandoned checkout) are removed here, together with their objects.
-        for (ProblemPhoto stale : repo.staleProblemPhotos(owner, clock.instant().minus(RESERVATION_TTL))) {
-            if (repo.deleteOpenProblemPhoto(owner, stale.id())) removeObject(stale);
+        for (ProblemPhoto stale : checkout.staleProblemPhotos(owner, clock.instant().minus(RESERVATION_TTL))) {
+            if (checkout.deleteOpenProblemPhoto(owner, stale.id())) removeObject(stale);
         }
-        if (repo.openProblemPhotos(owner) >= MAX_PROBLEM_PHOTOS) {
+        if (checkout.openProblemPhotos(owner) >= MAX_PROBLEM_PHOTOS) {
             throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "At most " + MAX_PROBLEM_PHOTOS + " photos per order");
         }
         UUID id = UUID.randomUUID();
         String key = "order-photos/" + id;
         PhotoStorage.UploadTarget target = storage.prepareUpload(key, req.contentType(), req.sizeBytes());
-        repo.insertProblemPhoto(id, owner, req.contentType(), req.sizeBytes(), key);
-        return new OrderPhotoUpload(view(repo.problemPhoto(id).orElseThrow()), target.url(), target.expiresAt().toString());
+        checkout.insertProblemPhoto(id, owner, req.contentType(), req.sizeBytes(), key);
+        return new OrderPhotoUpload(view(checkout.problemPhoto(id).orElseThrow()), target.url(), target.expiresAt().toString());
     }
 
     /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
     @Transactional
     public ProblemPhotoView confirmPhoto(String owner, UUID id) {
-        ProblemPhoto p = repo.ownProblemPhoto(owner, id).orElseThrow(CheckoutService::photoNotFound);
+        ProblemPhoto p = checkout.ownProblemPhoto(owner, id).orElseThrow(CheckoutService::photoNotFound);
         if (!"uploaded".equals(p.status())) {
             if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            repo.markProblemPhotoUploaded(id);
+            checkout.markProblemPhotoUploaded(id);
         }
-        return view(repo.problemPhoto(id).orElseThrow(CheckoutService::photoNotFound));
+        return view(checkout.problemPhoto(id).orElseThrow(CheckoutService::photoNotFound));
     }
 
     /** Removes an unattached photo (row and object). Idempotent; a photo that belongs to an order is refused. */
     @Transactional
     public void deletePhoto(String owner, UUID id) {
-        var own = repo.ownProblemPhoto(owner, id);
+        var own = checkout.ownProblemPhoto(owner, id);
         if (own.isEmpty()) return;
         if (own.get().bookingId() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The photo already belongs to an order");
         }
-        if (repo.deleteOpenProblemPhoto(owner, id)) {
+        if (checkout.deleteOpenProblemPhoto(owner, id)) {
             removeObject(own.get());
-        } else if (repo.problemPhoto(id).map(x -> x.bookingId() != null).orElse(false)) {
+        } else if (checkout.problemPhoto(id).map(x -> x.bookingId() != null).orElse(false)) {
             // attached by an order created in the meantime
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The photo already belongs to an order");
         }
@@ -119,7 +122,7 @@ public class CheckoutService {
 
     /** The owner's own photo, also while it belongs to an unfinished checkout (restoring a draft after a restart). */
     public PhotoViewUrl ownPhotoUrl(String owner, UUID id) {
-        ProblemPhoto p = repo.ownProblemPhoto(owner, id).filter(x -> "uploaded".equals(x.status())).orElseThrow(CheckoutService::photoNotFound);
+        ProblemPhoto p = checkout.ownProblemPhoto(owner, id).filter(x -> "uploaded".equals(x.status())).orElseThrow(CheckoutService::photoNotFound);
         return url(p);
     }
 
@@ -142,10 +145,10 @@ public class CheckoutService {
         repo.proJob(sp, id).orElseThrow(CheckoutService::orderNotFound);
     }
 
-    private List<ProblemPhotoView> photos(UUID id) { return repo.problemPhotosOf(id).stream().map(CheckoutService::view).toList(); }
+    private List<ProblemPhotoView> photos(UUID id) { return checkout.problemPhotosOf(id).stream().map(CheckoutService::view).toList(); }
 
     private PhotoViewUrl orderPhotoUrl(UUID id, UUID photoId) {
-        ProblemPhoto p = repo.problemPhoto(photoId).filter(x -> id.equals(x.bookingId()) && "uploaded".equals(x.status())).orElseThrow(CheckoutService::photoNotFound);
+        ProblemPhoto p = checkout.problemPhoto(photoId).filter(x -> id.equals(x.bookingId()) && "uploaded".equals(x.status())).orElseThrow(CheckoutService::photoNotFound);
         return url(p);
     }
 
@@ -160,7 +163,7 @@ public class CheckoutService {
 
     /** The saved state of this customer's checkout for the service, or null. Opaque to the server. */
     public JsonNode draft(String owner, UUID serviceId) {
-        return repo.draft(owner, serviceId).map(this::parse).orElse(null);
+        return checkout.draft(owner, serviceId).map(this::parse).orElse(null);
     }
 
     private JsonNode parse(String s) {
@@ -177,10 +180,10 @@ public class CheckoutService {
         if (repo.offerForBooking(serviceId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
         }
-        repo.deleteOldDrafts(owner, clock.instant().minus(DRAFT_TTL));
-        repo.putDraft(owner, serviceId, text);
+        checkout.deleteOldDrafts(owner, clock.instant().minus(DRAFT_TTL));
+        checkout.putDraft(owner, serviceId, text);
     }
 
     @Transactional
-    public void deleteDraft(String owner, UUID serviceId) { repo.deleteDraft(owner, serviceId); }
+    public void deleteDraft(String owner, UUID serviceId) { checkout.deleteDraft(owner, serviceId); }
 }
