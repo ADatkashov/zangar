@@ -1,0 +1,18 @@
+# Screen acceptance criteria (every Client screen)
+
+A screen reaches READY_FOR_OWNER_REVIEW only when all applicable items hold, with evidence recorded in `SCREEN_STATUS_MATRIX.md`:
+
+1. The original reference JPEG/PNG was opened and its elements inventoried (composition, spacing, radii, colours, typography, buttons, badges, states); chosen variant recorded when several exist.
+2. Current implementation audited: what matches, what is missing, hard-coded data, mocks/TODOs, existing and missing APIs.
+3. A real "before" and "after" render at a comparable size, compared side by side with the reference; at least two compare rounds; discrepancies listed with severity (blocker / major / minor); every kept deviation justified (system limit, accessibility, agreed functional change, real data). No invented similarity percentage.
+4. Real backend data only. A reference element the API cannot supply gets an honest absence, never fabricated data or a dead control.
+5. Backend (if needed): REST API, validation, authorization and per-user isolation, transactions/idempotency, Flyway migration, indexes/constraints, OpenAPI, audit/events; no duplicate APIs. If not needed, the matrix says so.
+6. States: loading, empty, error with retry, offline, input validation.
+7. Light and dark themes; RU, KK, EN; responsive (320 dp to large phones, 200% text); accessibility (semantics, touch targets, contrast, reduced motion).
+8. Auth: guest-first. Protected actions request sign-in and return to the original action. Phone +7 default, OTP is 6 digits from the Keycloak challenge (never 4, never hard-coded; `DEV_TEST_LOGIN_CODE` only through the existing workflow).
+9. Tests: unit/widget (and backend unit/integration/contract/security where backend changes); existing tests are never removed or weakened; `flutter analyze --fatal-infos` clean; mandatory CI green on the PR head.
+10. Shared components changed only additively or with regression checks of previously accepted screens.
+11. DEV verification on a DEV backend that really contains the migrations; DEV APK only after the release gates.
+12. Documentation updated (this folder, existing matrices, `NEXT_TASK.md`); external blockers listed in `BLOCKERS.md`.
+
+Status ladder: ... -> VISUAL_VERIFIED (item 3) -> TESTED (9) -> DEV_VERIFIED (11) -> READY_FOR_OWNER_REVIEW (all) -> ACCEPTED (owner) -> PRODUCTION_READY (only with every real external integration and release-environment check; DEV readiness is not PROD readiness).
