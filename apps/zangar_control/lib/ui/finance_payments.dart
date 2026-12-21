@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import 'strings.dart';
 
-
 import 'finance_display.dart';
 
 class FinancePayments extends StatelessWidget {
@@ -95,24 +94,6 @@ class FinancePayments extends StatelessWidget {
   }
 
   Widget _table(BuildContext context, Strings s, List<ControlPayment> items, {bool shrinkWrap = false}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(color: colors.muted, fontWeight: FontWeight.w600),
-      ),
-    );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight),
-      ),
-    );
     return ListView(
       key: const Key('fin-table'),
       shrinkWrap: shrinkWrap,
@@ -123,13 +104,13 @@ class FinancePayments extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
           child: Row(
             children: [
-              head(s['catThCreated'], 18),
-              head(s['ordersThNumber'], 14),
-              head(s['catThService'], 26),
-              head(s['spThCompany'], 18),
-              head(s['finThAmount'], 14),
-              head(s['finThCommission'], 12),
-              head(s['catThStatus'], 16),
+              financeHeading(context, s['catThCreated'], 18),
+              financeHeading(context, s['ordersThNumber'], 14),
+              financeHeading(context, s['catThService'], 26),
+              financeHeading(context, s['spThCompany'], 18),
+              financeHeading(context, s['finThAmount'], 14),
+              financeHeading(context, s['finThCommission'], 12),
+              financeHeading(context, s['catThStatus'], 16),
             ],
           ),
         ),
@@ -142,12 +123,12 @@ class FinancePayments extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
               child: Row(
                 children: [
-                  cell(p.createdAt == null ? '—' : formatWhen(s.lang, p.createdAt!), 18),
-                  cell(p.orderNumber.isEmpty ? '—' : p.orderNumber, 14, weight: FontWeight.w600),
-                  cell(p.serviceTitle, 26),
-                  cell(p.partnerName, 18),
-                  cell(financeMoney(p.amountTenge), 14, weight: FontWeight.w600),
-                  cell(financeMoney(p.commissionTenge), 12),
+                  financeCell(context, p.createdAt == null ? '—' : formatWhen(s.lang, p.createdAt!), 18),
+                  financeCell(context, p.orderNumber.isEmpty ? '—' : p.orderNumber, 14, weight: FontWeight.w600),
+                  financeCell(context, p.serviceTitle, 26),
+                  financeCell(context, p.partnerName, 18),
+                  financeCell(context, financeMoney(p.amountTenge), 14, weight: FontWeight.w600),
+                  financeCell(context, financeMoney(p.commissionTenge), 12),
                   Expanded(
                     flex: 16,
                     child: Align(

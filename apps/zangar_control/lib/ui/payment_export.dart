@@ -7,7 +7,6 @@ import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-
 String _csvField(Object? v) {
   final raw = '${v ?? ''}';
   // Treat untrusted names as spreadsheet text, including after leading spaces.

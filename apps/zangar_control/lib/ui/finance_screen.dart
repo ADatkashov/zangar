@@ -8,7 +8,6 @@ import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'strings.dart';
 
-
 import 'finance_display.dart';
 import 'payment_details.dart';
 import 'payment_export.dart';

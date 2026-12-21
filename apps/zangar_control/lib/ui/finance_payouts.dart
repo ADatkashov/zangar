@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import 'strings.dart';
 
-
 import 'finance_display.dart';
 import 'partner_accrual.dart';
 
@@ -185,24 +184,6 @@ class FinancePayouts extends StatelessWidget {
   }
 
   Widget _payoutsTable(BuildContext context, Strings s, List<ControlPayout> items, {bool shrinkWrap = false}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(color: colors.muted, fontWeight: FontWeight.w600),
-      ),
-    );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight),
-      ),
-    );
     return ListView(
       key: const Key('fin-payouts-table'),
       shrinkWrap: shrinkWrap,
@@ -213,11 +194,11 @@ class FinancePayouts extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
           child: Row(
             children: [
-              head(s['spThCompany'], 30),
-              head(s['finPayable'], 20),
-              head(s['finClawback'], 20),
-              head(s['finNet'], 16),
-              head(s['finLegs'], 8),
+              financeHeading(context, s['spThCompany'], 30),
+              financeHeading(context, s['finPayable'], 20),
+              financeHeading(context, s['finClawback'], 20),
+              financeHeading(context, s['finNet'], 16),
+              financeHeading(context, s['finLegs'], 8),
             ],
           ),
         ),
@@ -230,11 +211,11 @@ class FinancePayouts extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
               child: Row(
                 children: [
-                  cell(p.partnerName, 30, weight: FontWeight.w600),
-                  cell(financeMoney(p.payableTenge), 20),
-                  cell(financeMoney(p.clawbackTenge), 20),
-                  cell(financeMoney(p.netTenge), 16, weight: FontWeight.w800),
-                  cell('${p.legs}', 8),
+                  financeCell(context, p.partnerName, 30, weight: FontWeight.w600),
+                  financeCell(context, financeMoney(p.payableTenge), 20),
+                  financeCell(context, financeMoney(p.clawbackTenge), 20),
+                  financeCell(context, financeMoney(p.netTenge), 16, weight: FontWeight.w800),
+                  financeCell(context, '${p.legs}', 8),
                 ],
               ),
             ),

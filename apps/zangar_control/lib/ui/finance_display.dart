@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-
-
 String financeMoney(int? v) {
   if (v == null) return "—";
   final digits = v.abs().toString();
@@ -64,3 +62,20 @@ Widget financeKpi(BuildContext context, String key, String label, String value, 
     ),
   );
 }
+
+Widget financeHeading(BuildContext context, String text, int flex) => Expanded(
+  flex: flex,
+  child: Text(
+    text,
+    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted, fontWeight: FontWeight.w600),
+  ),
+);
+Widget financeCell(BuildContext context, String text, int flex, {FontWeight? weight}) => Expanded(
+  flex: flex,
+  child: Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: weight),
+  ),
+);

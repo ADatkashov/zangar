@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import 'strings.dart';
 
-
 import 'finance_display.dart';
 
 Future<void> showPaymentDetails(BuildContext context, ControlOrdersApi api, Strings s, ControlPayment p) async {
