@@ -41,6 +41,7 @@ class _ProShellState extends State<ProShell> {
   /// re-reads /pro/me and the restriction is gone (ADR-011).
   bool _restricted = false;
   int _dashEpoch = 0;
+  final _jobsMemory = JobsViewMemory();
 
   @override
   void initState() {
@@ -98,6 +99,7 @@ class _ProShellState extends State<ProShell> {
       1 => JobsScreen(
         key: const Key('tab-body-orders'),
         api: widget.api,
+        memory: _jobsMemory,
         autoRefreshInterval: widget.autoRefreshInterval,
       ),
       2 => ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
@@ -109,81 +111,94 @@ class _ProShellState extends State<ProShell> {
         onOpenSchedule: () => _select(2),
       ),
     };
+    // Android back / iOS swipe: a tab other than Home returns to Home first; only Home (the root) lets the
+    // system leave the app. Pushed screens sit above the shell and pop before this is consulted.
+    Widget root(Widget child) => PopScope<Object?>(
+      canPop: _restricted || _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
+      child: child,
+    );
     if (_restricted) {
-      return Scaffold(
-        body: RestrictedState(
-          api: widget.api,
-          onRetry: () => setState(() {
-            _restricted = false;
-            _dashEpoch++;
-          }),
+      return root(
+        Scaffold(
+          body: RestrictedState(
+            api: widget.api,
+            onRetry: () => setState(() {
+              _restricted = false;
+              _dashEpoch++;
+            }),
+          ),
         ),
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
-        toolbarHeight: 58,
-        titleSpacing: 16,
-        title: const ProBrandRow(),
-        actions: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                key: const Key('open-notifications'),
-                tooltip: s['notificationsTitle'],
-                onPressed: _openNotifications,
-                iconSize: 30,
-                icon: const Icon(Icons.notifications_none_outlined),
-              ),
-              if (_unread > 0)
-                const Positioned(
-                  top: 8,
-                  right: 9,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: ProPalette.badgeRed,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox(width: 11, height: 11),
-                  ),
+    return root(
+      Scaffold(
+        appBar: AppBar(
+          // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
+          toolbarHeight: 58,
+          titleSpacing: 16,
+          title: const ProBrandRow(),
+          actions: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  key: const Key('open-notifications'),
+                  tooltip: s['notificationsTitle'],
+                  onPressed: _openNotifications,
+                  iconSize: 30,
+                  icon: const Icon(Icons.notifications_none_outlined),
                 ),
-            ],
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: body,
-      bottomNavigationBar: ProBottomNav(
-        selected: _tab,
-        onSelected: _select,
-        items: [
-          ProNavItem(
-            itemKey: const Key('tab-home'),
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home_rounded,
-            label: s['tabHome'],
-          ),
-          ProNavItem(
-            itemKey: const Key('tab-orders'),
-            icon: Icons.assignment_outlined,
-            selectedIcon: Icons.assignment,
-            label: s['tabOrders'],
-          ),
-          ProNavItem(
-            itemKey: const Key('tab-schedule'),
-            icon: Icons.calendar_month_outlined,
-            selectedIcon: Icons.calendar_month,
-            label: s['tabSchedule'],
-          ),
-          ProNavItem(
-            itemKey: const Key('tab-profile'),
-            icon: Icons.person_outline,
-            selectedIcon: Icons.person,
-            label: s['tabProfile'],
-          ),
-        ],
+                if (_unread > 0)
+                  const Positioned(
+                    top: 8,
+                    right: 9,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: ProPalette.badgeRed,
+                        shape: BoxShape.circle,
+                      ),
+                      child: SizedBox(width: 11, height: 11),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: body,
+        bottomNavigationBar: ProBottomNav(
+          selected: _tab,
+          onSelected: _select,
+          items: [
+            ProNavItem(
+              itemKey: const Key('tab-home'),
+              icon: Icons.home_outlined,
+              selectedIcon: Icons.home_rounded,
+              label: s['tabHome'],
+            ),
+            ProNavItem(
+              itemKey: const Key('tab-orders'),
+              icon: Icons.assignment_outlined,
+              selectedIcon: Icons.assignment,
+              label: s['tabOrders'],
+            ),
+            ProNavItem(
+              itemKey: const Key('tab-schedule'),
+              icon: Icons.calendar_month_outlined,
+              selectedIcon: Icons.calendar_month,
+              label: s['tabSchedule'],
+            ),
+            ProNavItem(
+              itemKey: const Key('tab-profile'),
+              icon: Icons.person_outline,
+              selectedIcon: Icons.person,
+              label: s['tabProfile'],
+            ),
+          ],
+        ),
       ),
     );
   }

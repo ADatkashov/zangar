@@ -14,6 +14,7 @@ A screen reaches READY_FOR_OWNER_REVIEW only when all applicable items hold, wit
 10. Shared packages changed only additively; Client/Business/Control regressions run after any shared change.
 11. DEV verification on a DEV backend that really contains the change; DEV APK only through the release gates.
 12. Documentation updated (this folder, existing matrices, `NEXT_TASK.md`); external blockers in `BLOCKERS.md`.
+13. **Navigation (mandatory, a screen with perfect visuals but wrong navigation is not done):** system Back / Android gesture / in-app back / iOS swipe-back return to the previous place and never close the app from a nested screen (exit only at the root, Home); the previous screen keeps its state, filters and scroll; no duplicate or cyclic routes; dialogs and sheets close with Back first; forms with typed data use `ProUnsavedGuard` (discard dialog); push/deep links open the right screen once, and are queued until sign-in; session expiry returns to sign-in without leftover routes. Each screen's entry in `NAVIGATION_MAP.md` is up to date and covered by `test/navigation_test.dart` or a screen test.
 
 PRODUCTION_READY additionally requires every real external integration (SMS provider, push, maps hosting, storage lifecycle) and release-environment checks; DEV readiness is not PROD readiness.
 

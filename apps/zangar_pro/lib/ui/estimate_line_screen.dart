@@ -132,7 +132,18 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProUnsavedGuard(
+    listenable: Listenable.merge([_title, _qty, _price]),
+    isDirty: () =>
+        _title.text != (widget.initial?.title ?? '') ||
+        _qty.text != '${widget.initial?.qty ?? 1}' ||
+        _price.text != _groupThousands(widget.initial?.unitPriceTenge) ||
+        _kind != (widget.initial?.kind ?? EstimateLineKind.service) ||
+        _unit != (widget.initial?.unit ?? 'шт'),
+    child: Builder(builder: _buildForm),
+  );
+
+  Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = ProKit.dark(context);

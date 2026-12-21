@@ -129,6 +129,10 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
   ProAuthPhase? _phase;
 
+  /// A tapped push that arrived while signed out is opened right after sign-in (the original action).
+  PushMessage? _pendingPush;
+  bool _notificationsOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -154,7 +158,14 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == ProAuthPhase.signedIn && _phase != ProAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      final pending = _pendingPush;
+      if (pending != null) {
+        _pendingPush = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _openFromPush(pending));
+      }
     } else if (phase != ProAuthPhase.signedIn && _phase == ProAuthPhase.signedIn) {
+      // Signed out or expired: no pushed screen (job, form, notifications) may stay above the sign-in page.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
     }
     _phase = phase;
@@ -162,9 +173,20 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
 
   /// A tapped push carries ids only: open the notification feed; its cards open the job (resolved fresh from the server).
   void _openFromPush(PushMessage m) {
-    _navigator.currentState?.push(MaterialPageRoute<void>(
-      builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
-    ));
+    if (widget.auth.phase != ProAuthPhase.signedIn) {
+      _pendingPush = m;
+      return;
+    }
+    if (_notificationsOpen) return; // already showing the feed: no duplicate screen
+    final nav = _navigator.currentState;
+    if (nav == null) return;
+    _notificationsOpen = true;
+    nav
+        .push(MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'notifications'),
+          builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
+        ))
+        .whenComplete(() => _notificationsOpen = false);
   }
 
   @override

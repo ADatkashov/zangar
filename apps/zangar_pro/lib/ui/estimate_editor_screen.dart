@@ -175,7 +175,16 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProUnsavedGuard(
+    listenable: Listenable.merge([_title, _note]),
+    isDirty: () =>
+        _lines.isNotEmpty ||
+        _note.text.trim().isNotEmpty ||
+        _title.text != widget.initialTitle,
+    child: Builder(builder: _buildForm),
+  );
+
+  Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
