@@ -6,6 +6,12 @@ Status legend: DESIGN_LOCAL_VERIFIED = headless harness compared against the JPE
 
 Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader with brand lockup, rounded-top white bottom nav with lavender pill, clover mark); nav icon set per reference. Accepted deviation: references mix a lavender pill (ref 11) and a plain filled icon (ref 33) for the selected tab; the pill variant is used.
 
+## R7 — Company onboarding
+
+Compared refs 04–10 with representative, company, profile, review, pending, rejected and active in both rounds. All seven onboarding images matched exactly, including legal form selection, consent and the rejection flow. Across 58 captures only the unrelated execution time changed. Existing differences in data, illustration and the enabled state of Continue remain.
+
+## Screen comparisons
+
 | ref | original JPEG | screen | Flutter path | visual status | found diffs | fixes | evidence | accepted deviations |
 |---|---|---|---|---|---|---|---|---|
 | 01 | `WhatsApp Image 2026-12-12 at 11.19.30.jpeg` | Splash | `lib/shell/splash.dart` | DESIGN_LOCAL_VERIFIED | Z mark instead of clover, no waves, magenta oversize briefcase, dark gradient | clover painter, wave painter, violet briefcase, gradient sampled | ref01_splash_cmp.jpg | pager dots omitted (no real carousel); briefcase artwork recolored asset |
@@ -76,10 +82,6 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 66 | `WhatsApp Image 2026-12-12 at 11.19.46.jpeg` | Pro account linking | `lib/ui/pro_link_screen.dart` | DESIGN_IN_PROGRESS | linking was a static card inside the employee profile | dedicated screen opened from that card: identity header with connected pill, account rows (phone/status/company binding), numbered how-it-works note, «Обновить статус» re-reading the specialists list | ref66_after_cmp.jpg (local harness) | portrait is initials (no photo field); binding value reads «Эта компания» (company trade name is not in the specialist contract) |
 | 67 | `WhatsApp Image 2026-12-12 at 11.19.47.jpeg` | Activate employee confirmation | `lib/ui/employee_screen.dart` | DESIGN_IN_PROGRESS | plain AlertDialog («Назад»/«Активировать сотрудника» text buttons) | ref-67 bottom sheet: green emblem, named body with working-hours/Pro clause, lilac bullets (catalog appearance, schedule-based orders), violet «Активировать сотрудника» + «Отмена», close X | ref67_after1_cmp.jpg (local harness) | profile header photo/rating/reviews-count have no data source |
 | 68 | `WhatsApp Image 2026-12-12 at 11.19.47 (1).jpeg` | Invite employee | `lib/ui/team_screen.dart` (SpecialistFormScreen invite mode) | DESIGN_IN_PROGRESS | invite form rebuilt in the employee wave (#441) | captured 2026-12-15 against ref 68: ФИО/телефон/специализация/опыт fields, Pro-connection toggle card, «Отправить приглашение» | invite.png (local harness); ref68 compare pending device capture | minor spacing/token differences only at this scale |
-
-
-
-Compared refs 04–10 with representative, company, profile, review, pending, rejected and active in both rounds. All seven onboarding images matched exactly, including legal form selection, consent and the rejection flow. Across 58 captures only the unrelated execution time changed. Existing differences in data, illustration and the enabled state of Continue remain.
 
 ## R7 Business order presentation
 
