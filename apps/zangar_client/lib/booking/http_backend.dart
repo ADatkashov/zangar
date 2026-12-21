@@ -20,6 +20,7 @@ import '../service_details/details_models.dart';
 import '../shell/address_book.dart';
 import '../shell/city_api.dart';
 import '../shell/notification_center.dart';
+import '../payments/http_payments_api.dart';
 import '../payments/payments_api.dart';
 import '../shell/support_center.dart';
 import '../shell/user_profile.dart';
@@ -59,6 +60,7 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   }
 
   late final _transport = BookingTransport(baseUrl, send, timeout);
+  late final _payments = HttpPaymentsApi(_transport);
   late final _threads = HttpThreadsApi(_transport);
 
   Uri _u(String path, [Map<String, String>? q]) => _transport.uri(path, q);
@@ -475,67 +477,28 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   // ---- payments ----------------------------------------------------------------------------------------------------
 
   @override
-  Future<PaymentIntent?> orderPayment(String orderId) async {
-    try {
-      return PaymentIntent.fromJson(await _json(() => _get(_u('/api/v1/me/orders/$orderId/payment'))) as Map<String, dynamic>);
-    } on BookingApiException catch (e) {
-      if (e.status == 404 && e.code == 'payment_not_found') return null;
-      rethrow;
-    }
-  }
+  Future<PaymentIntent?> orderPayment(String orderId) => _payments.orderPayment(orderId);
 
   @override
-  Future<PaymentIntent> createIntent(String orderId, String idempotencyKey) async {
-    final j = await _json(
-        () => http.Request('POST', _u('/api/v1/me/orders/$orderId/payment-intents'))
-          ..headers['Accept'] = 'application/json'
-          ..headers['Idempotency-Key'] = idempotencyKey,
-        ok: const {200, 201});
-    return PaymentIntent.fromJson(j as Map<String, dynamic>);
-  }
+  Future<PaymentIntent> createIntent(String orderId, String idempotencyKey) => _payments.createIntent(orderId, idempotencyKey);
 
   @override
-  Future<PaymentIntent> confirm(String intentId, String? methodId) async {
-    final j = await _json(() => http.Request('POST', _u('/api/v1/me/payments/$intentId/confirm'))
-      ..headers['Content-Type'] = 'application/json'
-      ..headers['Accept'] = 'application/json'
-      ..body = jsonEncode({'paymentMethodId': ?methodId}));
-    return PaymentIntent.fromJson(j as Map<String, dynamic>);
-  }
+  Future<PaymentIntent> confirm(String intentId, String? methodId) => _payments.confirm(intentId, methodId);
 
   @override
-  Future<PaymentIntent> cancel(String intentId) async {
-    final j = await _json(() => http.Request('POST', _u('/api/v1/me/payments/$intentId/cancel'))
-      ..headers['Accept'] = 'application/json');
-    return PaymentIntent.fromJson(j as Map<String, dynamic>);
-  }
+  Future<PaymentIntent> cancel(String intentId) => _payments.cancel(intentId);
 
   @override
-  Future<List<PaymentIntent>> payments() async {
-    final list = await _json(() => _get(_u('/api/v1/me/payments'))) as List<dynamic>;
-    return [for (final j in list) PaymentIntent.fromJson(j as Map<String, dynamic>)];
-  }
+  Future<List<PaymentIntent>> payments() => _payments.payments();
 
   @override
-  Future<List<PaymentMethod>> methods() async {
-    final list = await _json(() => _get(_u('/api/v1/me/payment-methods'))) as List<dynamic>;
-    return [for (final j in list) PaymentMethod.fromJson(j as Map<String, dynamic>)];
-  }
+  Future<List<PaymentMethod>> methods() => _payments.methods();
 
   @override
-  Future<PaymentMethod> createMethod(String brand, String last4) async {
-    final j = await _json(() => http.Request('POST', _u('/api/v1/me/payment-methods'))
-      ..headers['Content-Type'] = 'application/json'
-      ..headers['Accept'] = 'application/json'
-      ..body = jsonEncode({'brand': brand, 'last4': last4}));
-    return PaymentMethod.fromJson(j as Map<String, dynamic>);
-  }
+  Future<PaymentMethod> createMethod(String brand, String last4) => _payments.createMethod(brand, last4);
 
   @override
-  Future<void> deleteMethod(String methodId) async {
-    await _json(() => http.Request('DELETE', _u('/api/v1/me/payment-methods/$methodId'))
-      ..headers['Accept'] = 'application/json', ok: const {200, 204});
-  }
+  Future<void> deleteMethod(String methodId) => _payments.deleteMethod(methodId);
 
   @override
   Future<Map<String, Object?>?> loadDraft(String serviceId) async {
