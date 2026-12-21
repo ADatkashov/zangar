@@ -4,6 +4,10 @@
 
 One production source above 1000 lines remains in Control finance (#724). Checkout persistence is under review (#725). Recheck both against main before release. See [metrics](docs/engineering/REFACTORING_PROGRESS.md) and [prior handoff including Client, Control Web and ADR 015](docs/history/NEXT_TASK_ARCHIVE_2026-12-21.md).
 
+## Client screen-by-screen programme (2026-12-21) - screen 1 Splash
+
+Owner brief: finish ZANGAR Client one screen at a time, stop for owner confirmation after each. Plan and status live in `docs/production/client/` (master plan = 46 screens, status matrix, current screen, acceptance criteria, blockers). Screen 1 Splash: backdrop/wordmark/loading dots rebuilt to reference 24 (`ZangarSplashBackdrop`, additive in zangar_design), `splash_test.dart` added, evidence in `design/verification/client/screen-01-splash/`. Local: Flutter 3.50.1 installed from the official archive; Client analyze clean, 315 passed / 24 skipped; zangar_design analyze clean, 62 passed. Headless render only; no device/DEV capture, so VISUAL_VERIFIED, not DEV_VERIFIED. Next exact action: PR CI green, merge per AGENTS.md merge rule, APK from main, owner device check. Per the owner's amendment (2026-12-21) continue automatically to screen 2 (Welcome) without waiting for confirmation; record external blockers and continue with independent screens.
+
 ## Open owner actions (as of 2026-12-20)
 
 1. Import `.github/rulesets/main.json` so `main` is really protected and `ci-gate` is enforced (this sandbox cannot write rulesets: 403).

@@ -13,6 +13,7 @@ export 'src/home/home_tokens.dart';
 export 'src/home/zangar_gem.dart';
 export 'src/home/zangar_logo.dart';
 export 'src/home/zangar_sparkle.dart';
+export 'src/home/zangar_splash_backdrop.dart';
 export 'src/home/zangar_waves.dart';
 export 'src/service/service_components.dart';
 export 'src/notifications_view.dart';
