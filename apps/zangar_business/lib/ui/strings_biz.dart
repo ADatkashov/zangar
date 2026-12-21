@@ -1,6 +1,7 @@
 /// Strings added by the pixel-perfect design audit (RU/KK/EN); looked up after the main table.
 const bizStrings = <String, Map<String, String>>{
   'ru': {
+    'aptShort': 'кв.',
     'teamMainInfo': 'Основная информация',
     'teamSpecializations': 'Специализации',
     'tsToday': 'Сегодня',
@@ -77,6 +78,7 @@ const bizStrings = <String, Map<String, String>>{
     'wizPickCategoryFirst': 'Выберите категорию, чтобы продолжить.',
   },
   'kk': {
+    'aptShort': 'пәт.',
     'teamMainInfo': 'Негізгі ақпарат',
     'teamSpecializations': 'Мамандану',
     'tsToday': 'Бүгін',
@@ -153,6 +155,7 @@ const bizStrings = <String, Map<String, String>>{
     'wizPickCategoryFirst': 'Жалғастыру үшін санатты таңдаңыз.',
   },
   'en': {
+    'aptShort': 'apt',
     'teamMainInfo': 'Basic information',
     'teamSpecializations': 'Specializations',
     'tsToday': 'Today',

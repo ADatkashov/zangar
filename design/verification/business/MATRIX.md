@@ -115,3 +115,19 @@ Compared refs 34–38 twice. Wizard fixtures start empty unlike the populated ex
 ## Employee activity
 
 Compared ref 53 to week and month captures twice after extracting daily workload and sharing the schedule formatter. Same pixels as the corresponding baselines. Fixture bookings and dates differ from the reference.
+
+## Order detail (README #18, file `11.19.34.jpeg`; «23» above) — 2026-12-21 production-plan pass
+
+Evidence: `ref18_order_detail_round2_after.png` (capture, accepted order, 512x1024 dp harness, not device) and
+`ref18_order_detail_round2_cmp.jpg` (reference | capture | overlay). Before capture was compared the same session (price missing because the harness fixture used `FIXED`; real API sends `fixed`).
+
+| Discrepancy | Severity | Result |
+|---|---|---|
+| Current stepper step drew a violet play icon on a violet disc (invisible) | major | fixed: white disc + violet play, as in the reference |
+| Summary card: price and status pill stacked at right, round service icon, dividers between fact rows, «кв.» prefix | major | fixed (round 1) |
+| Comment box tint was beige-grey | minor | fixed: lavender |
+| Bottom bar: outlined secondary + filled primary side by side | major | done: «Перенести» + «Заменить мастера»; «Отменить заказ» stays below (reference has no cancel; the function is required) |
+| Reference «Завершить заказ» | blocker-by-rule | not built: Business completion authority undecided (D6, `BLOCKERS.md`) |
+| Category title «Сантехник» above the service, status pill colour (orange) | minor | no category field in the partner view; pill uses the shared status kind colour |
+| Map button on the address row, chat buttons, executor photo/rating/chevron, client photos block | significant | no API: no messaging, no executor photo; rating shows real stats (— when none); photos block appears only when real photos exist |
+| Header: status-bar area and white fade at the bottom of the gradient; step times under labels | minor | times show when the timeline has events (empty in the fixture); gradient fade not done |

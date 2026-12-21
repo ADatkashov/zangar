@@ -30,6 +30,17 @@ class OrderSummaryCard extends StatelessWidget {
 
   String _dateTimeLabel(Strings s) => formatSlotRange(s, order.slot, order.slotMinutes);
 
+  /// Street plus «кв. N» as in the reference; an empty or «-» apartment is omitted.
+  String _addressLabel(Strings s) {
+    final apt = order.apartment.trim();
+    return apt.isEmpty || apt == '-' ? order.street : '${order.street}, ${s['aptShort']} $apt';
+  }
+
+  Widget _divider(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+    child: Divider(height: 1, color: ZangarColors.of(context).outline.withValues(alpha: 0.5)),
+  );
+
   Widget _factRow(BuildContext context, Strings s, IconData icon, String label, String value, {Key? valueKey, Widget? trailing}) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
@@ -90,7 +101,7 @@ class OrderSummaryCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                  borderRadius: BorderRadius.circular(16),
+                  shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 26),
               ),
@@ -143,7 +154,7 @@ class OrderSummaryCard extends StatelessWidget {
           const SizedBox(height: ZSpace.md),
           Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
           const SizedBox(height: ZSpace.sm),
-          _factRow(context, s, Icons.location_on_outlined, s['address'], order.address, trailing: _mapButton(context, s)),
+          _factRow(context, s, Icons.location_on_outlined, s['address'], _addressLabel(s), trailing: _mapButton(context, s)),
           if (order.latitude != null && order.longitude != null) ...[
             const SizedBox(height: ZSpace.sm),
             ClipRRect(
@@ -158,10 +169,10 @@ class OrderSummaryCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: ZSpace.sm),
+          _divider(context),
           _factRow(context, s, Icons.calendar_month_outlined, s['dateTimeLabel'], _dateTimeLabel(s)),
           if (order.customerName != null) ...[
-            const SizedBox(height: ZSpace.sm),
+            _divider(context),
             _factRow(
               context,
               s,

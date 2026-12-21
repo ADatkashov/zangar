@@ -299,7 +299,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(ZSpace.sm),
                           decoration: BoxDecoration(
-                            color: z.skeleton.withValues(alpha: 0.55),
+                            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFEAECFB),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(_order.note!, style: t.bodyMedium),
@@ -316,28 +316,8 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
-                // Ref 18: the executor card itself carries no action button; assign/replace
-                // stays a separate full-width action below it.
-                if (_order.canAssign) ...[
-                  const SizedBox(height: ZSpace.md),
-                  FilledButton(
-                    key: const Key('action-assign'),
-                    onPressed: _busy ? null : _pick,
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-                    child: Text(hasSpecialist ? s['replace'] : s['assign']),
-                  ),
-                ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
-                if (_order.canReschedule) ...[
-                  const SizedBox(height: ZSpace.md),
-                  OutlinedButton.icon(
-                    key: const Key('action-reschedule'),
-                    onPressed: _busy ? null : _reschedule,
-                    icon: const Icon(Icons.event_repeat),
-                    label: Text(s['reschedule']),
-                  ),
-                ],
                 if (_order.specialistId != null) ...[
                   const SizedBox(height: ZSpace.lg),
                   EstimatesSection(
@@ -372,7 +352,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !(_order.canDecide || _order.canCancel)
+      bottomNavigationBar: !(_order.canDecide || _order.canCancel || _order.canAssign || _order.canReschedule)
           ? null
           : SafeArea(
               child: Padding(
@@ -425,6 +405,29 @@ class _OrderScreenState extends State<OrderScreen> {
                         child: Text(s['decline']),
                       ),
                     ],
+                    if (!_order.canDecide && (_order.canReschedule || _order.canAssign))
+                      // Ref 18 bottom bar: outlined secondary + filled primary side by side.
+                      Row(
+                        children: [
+                          if (_order.canReschedule)
+                            Expanded(
+                              child: OutlinedButton(
+                                key: const Key('action-reschedule'),
+                                onPressed: _busy ? null : _reschedule,
+                                child: Text(s['reschedule'], maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ),
+                            ),
+                          if (_order.canReschedule && _order.canAssign) const SizedBox(width: ZSpace.sm),
+                          if (_order.canAssign)
+                            Expanded(
+                              child: FilledButton(
+                                key: const Key('action-assign'),
+                                onPressed: _busy ? null : _pick,
+                                child: Text(hasSpecialist ? s['replace'] : s['assign'], maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ),
+                            ),
+                        ],
+                      ),
                     if (_order.canCancel && !_order.canDecide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
