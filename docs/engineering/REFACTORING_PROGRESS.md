@@ -172,6 +172,10 @@ BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
 
+## R2 — Mediated call sessions
+
+Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.
+
 ## R2 — Booking audit events
 
 BookingEventRepository owns timeline reads, cancellation attribution and lifecycle event inserts. Shared consumer ownership lookup and post-commit cleanup for checkout, dispute and review uploads. BookingRepository 596 to 566, BookingService 619 to 613. CC 506 unchanged, weighted 354 to 350, repeated windows 6 to 0. Added synchronization callback tests for rollback, commit and no transaction. SQL literals unchanged. Require JVM and PostgreSQL CI.
