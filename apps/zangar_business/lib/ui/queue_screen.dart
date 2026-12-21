@@ -483,7 +483,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                  // Ref 16: the chevron is vertically centred on the card row.
                   SizedBox(height: 52, child: Icon(Icons.chevron_right, color: colors.muted)),
                 ],
               ),
