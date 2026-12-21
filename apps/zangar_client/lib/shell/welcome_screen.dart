@@ -58,37 +58,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           // Dark theme uses the deep-indigo waves: the light wash made the (dark-adapted) ink invisible.
           Positioned.fill(child: Theme.of(context).brightness == Brightness.dark ? const ZangarWaves.dark() : const ZangarWaves.light()),
           SafeArea(
-            child: Column(children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.all(ZSpace.md),
-              child: InkWell(
-                key: const Key('welcome-lang'),
-                onTap: _cycleLanguage,
-                borderRadius: BorderRadius.circular(22),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: h.card,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: h.cardBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.language_rounded, size: 20, color: h.ink),
-                      const SizedBox(width: 6),
-                      Text(widget.langCode.toUpperCase(), style: zHomeText(size: 15, weight: FontWeight.w600, color: h.ink)),
-                      const SizedBox(width: 2),
-                      Icon(Icons.arrow_drop_down_rounded, size: 20, color: h.hint),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+            child: Stack(children: [
+            Column(children: [
           Expanded(
             child: PageView.builder(
               controller: _page,
@@ -100,21 +71,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 return LayoutBuilder(builder: (context, box) {
                   // The whole column must fit the PageView height at 400x800 (the house used to
                   // clip into the dots); on short screens it scrolls instead of clipping.
-                  final houseW = (box.maxWidth - ZSpace.lg * 2).clamp(200.0, 330.0);
+                  final houseW = (box.maxWidth - 32).clamp(200.0, 340.0);
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: box.maxHeight),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        ZangarGemMark(size: box.maxHeight >= 520 ? 96 : 84),
-                        Text('ZANGAR', style: zHomeText(size: 36, weight: FontWeight.w800, color: h.logoText, letterSpacing: 0.6), textScaler: TextScaler.noScaling),
-                        const SizedBox(height: 12),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.start, children: [
+                        SizedBox(height: box.maxHeight >= 520 ? 31 : 8),
+                        // The mark's artwork leaves air inside its box; trim it so the wordmark sits as close as in the reference.
+                        SizedBox(height: box.maxHeight >= 520 ? 78 : 70, child: OverflowBox(maxHeight: 96, child: ZangarGemMark(size: box.maxHeight >= 520 ? 96 : 84))),
+                        Text('ZANGAR', style: zHomeText(size: 36, weight: FontWeight.w800, color: h.ink, letterSpacing: 0.6), textScaler: TextScaler.noScaling),
+                        const SizedBox(height: 10),
                         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 270), child: Text(s[slide.title], key: Key('welcome-title-$i'), textAlign: TextAlign.center, style: zHomeText(size: 26, weight: FontWeight.w800, color: h.ink, height: 1.2))),
-                        const SizedBox(height: ZSpace.sm),
-                        Text(s[slide.body], textAlign: TextAlign.center, style: zHomeText(size: 14, weight: FontWeight.w500, color: h.hint, height: 1.35)),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
+                        Text(s[slide.body], textAlign: TextAlign.center, style: zHomeText(size: 14, weight: FontWeight.w500, color: h.hint, height: 1.43)),
+                        const SizedBox(height: 32),
                         if (i == 0)
-                          SizedBox(width: houseW, height: houseW * 0.55, child: FittedBox(child: const _HouseIllustration()))
+                          SizedBox(width: houseW, height: houseW * 220 / 340, child: FittedBox(child: const _HouseIllustration()))
                         else
                           Container(
                             width: 150,
@@ -135,35 +108,35 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               for (var i = 0; i < _slides.length; i++)
                 Container(
                   key: Key('welcome-dot-$i'),
-                  width: 9,
-                  height: 9,
+                  width: i == _index ? 10 : 9,
+                  height: i == _index ? 10 : 9,
                   margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(color: i == _index ? z.primary : z.primary.withValues(alpha: 0.35), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: i == _index ? const Color(0xFF5B21D6) : z.primary.withValues(alpha: 0.28), shape: BoxShape.circle),
                 ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.md, ZSpace.lg, ZSpace.sm),
+            padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
             child: InkWell(
               key: const Key('welcome-next'),
               onTap: _next,
-              borderRadius: BorderRadius.circular(27),
+              borderRadius: BorderRadius.circular(24),
               child: Container(
-                height: 54,
+                height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
-                  borderRadius: BorderRadius.circular(27),
+                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF5B21D6), Color(0xFF4F2BE3)]),
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                child: Text(s['welcomeNext'], style: zHomeText(size: 17, weight: FontWeight.w600, color: Colors.white)),
+                child: Text(s['welcomeNext'], style: zHomeText(size: 16, weight: FontWeight.w600, color: Colors.white)),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
               width: double.infinity,
-              height: 54,
+              height: 48,
               child: FilledButton(
                 key: const Key('welcome-signin'),
                 onPressed: widget.onDone,
@@ -176,10 +149,42 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           TextButton(
             key: const Key('welcome-register'),
             onPressed: widget.onDone,
-            style: TextButton.styleFrom(foregroundColor: h.ink),
-            child: Text.rich(TextSpan(text: '${s['welcomeNoAccount']} ', children: [TextSpan(text: s['welcomeRegister'], style: TextStyle(color: z.primary, fontWeight: FontWeight.w700))])),
+            style: TextButton.styleFrom(foregroundColor: h.ink, minimumSize: const Size(48, 40), textStyle: zHomeText(size: 14, weight: FontWeight.w500, color: h.ink)),
+            child: Text.rich(TextSpan(text: '${s['welcomeNoAccount']}  ', children: [TextSpan(text: s['welcomeRegister'], style: TextStyle(color: z.primary, fontWeight: FontWeight.w700))])),
           ),
-          const SizedBox(height: ZSpace.sm),
+          const SizedBox(height: 2),
+            ]),
+            // Reference 25: compact language pill floating top-right over the artwork; the tap target stays 48 dp.
+            Positioned(
+              top: 3,
+              right: 10,
+              child: InkWell(
+                key: const Key('welcome-lang'),
+                onTap: _cycleLanguage,
+                borderRadius: BorderRadius.circular(24),
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.only(left: 10, right: 6),
+                    decoration: BoxDecoration(
+                      color: h.card,
+                      borderRadius: BorderRadius.circular(17),
+                      boxShadow: [BoxShadow(color: const Color(0xFF6D28D9).withValues(alpha: 0.10), blurRadius: 12, offset: const Offset(0, 3))],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.language_rounded, size: 18, color: h.ink),
+                        const SizedBox(width: 6),
+                        Text(widget.langCode.toUpperCase(), style: zHomeText(size: 14, weight: FontWeight.w700, color: h.ink)),
+                        Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: h.ink),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
             ]),
           ),
         ],
@@ -202,10 +207,10 @@ class _HouseIllustration extends StatelessWidget {
         left: left,
         top: top,
         child: Container(
-          width: 46,
-          height: 46,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
             gradient: violet
                 ? const LinearGradient(
                     begin: Alignment.topLeft,
@@ -213,26 +218,27 @@ class _HouseIllustration extends StatelessWidget {
                     colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
                   )
                 : null,
-            color: violet ? null : z.primaryContainer,
+            color: violet ? null : Color.lerp(z.primaryContainer, const Color(0xFFD9C4FF), 0.45),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 4))],
           ),
-          child: Icon(icon, size: 24, color: violet ? Colors.white : z.primary),
+          child: Icon(icon, size: 28, color: violet ? Colors.white : z.primary),
         ),
       );
     }
 
     return SizedBox(
-      width: 330,
-      height: 230,
+      width: 340,
+      height: 220,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Positioned.fill(child: CustomPaint(painter: _HousePainter())),
-          tile(left: 6, top: 96, icon: Icons.ac_unit_rounded, violet: false),
-          tile(left: 52, top: 44, icon: Icons.handyman_rounded, violet: true),
-          tile(left: 150, top: -6, icon: Icons.format_paint_rounded, violet: false),
-          tile(left: 244, top: 48, icon: Icons.electric_bolt_rounded, violet: true),
-          tile(left: 278, top: 112, icon: Icons.plumbing_rounded, violet: false),
+          // The house sits low in the canvas so the floating tiles clear the roof and chimney, as in the reference.
+          const Positioned(left: 18, top: 48, width: 304, height: 172, child: CustomPaint(painter: _HousePainter())),
+          tile(left: 6, top: 106, icon: Icons.ac_unit_rounded, violet: false),
+          tile(left: 58, top: 36, icon: Icons.handyman_rounded, violet: true),
+          tile(left: 146, top: 6, icon: Icons.format_paint_rounded, violet: false),
+          tile(left: 232, top: 42, icon: Icons.construction_rounded, violet: true),
+          tile(left: 281, top: 111, icon: Icons.plumbing_rounded, violet: false),
         ],
       ),
     );
