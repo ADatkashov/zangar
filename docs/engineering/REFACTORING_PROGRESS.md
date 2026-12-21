@@ -8,6 +8,10 @@ owner locking and events. FinanceController owns reports, settlement reads and c
 refund denial assertions plus a zero-refunded balance check. SQL and annotations
 compared by syntax tree. Gradle distribution refused locally. Require Home Services CI.
 
+## R8 — Pro chrome
+
+Split pro_chrome.dart (1090 lines) into a seven-line export surface and seven focused modules (max 314). Analyzer clean, 59 tests passed, 26 skipped.
+
 ## R8 — Pro schedule
 
 schedule_screen 1126 → 356 lines. Day timeline (ref 57), month grid with legend (ref 56) and the read-only company schedule card became stateless widgets (schedule_day_view, schedule_month_view, schedule_company_card) driven by callbacks; chips, mode switch and day row plus the scheduleDay/jobsOnDay helpers moved to schedule_widgets. The screen keeps loading, selection state, week view and the availability sheet. Keys unchanged. Largest new module 333 lines. Analyzer clean, 59 passed, 26 opt-in skipped. design_shots (schedule tab captures in shell_captures and completion_captures included): 111 of 119 byte-identical to a fresh baseline in two rounds; the other 8 (pro24, pro29, pro31, pro33 light and dark) are non-deterministic on unchanged code. Local Flutter 3.50.1.
