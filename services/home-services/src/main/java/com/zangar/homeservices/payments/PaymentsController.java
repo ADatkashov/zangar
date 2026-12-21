@@ -1,6 +1,5 @@
 package com.zangar.homeservices.payments;
 
-import com.zangar.homeservices.payments.PaymentsService.IntentView;
 import com.zangar.homeservices.payments.PaymentsService.MethodView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -37,6 +36,8 @@ class PaymentsController {
     record RefundInput(@Min(1) Integer amountTenge) {}
 
     private final PaymentsService service;
+    private final PaymentWebhookService webhooks;
+    private final PaymentRefundService refunds;
     private final SettlementQueries settlements;
 
     private final CommissionRules rules;
@@ -78,7 +79,10 @@ class PaymentsController {
         return rules.append(input, jwt.getSubject());
     }
 
-    PaymentsController(PaymentsService service, CommissionRules rules, FinanceReport reports, SettlementQueries settlements) {
+    PaymentsController(PaymentsService service, CommissionRules rules, FinanceReport reports, SettlementQueries settlements,
+                       PaymentWebhookService webhooks, PaymentRefundService refunds) {
+        this.webhooks = webhooks;
+        this.refunds = refunds;
         this.reports = reports;
         this.rules = rules;
         this.service = service;
@@ -149,7 +153,7 @@ class PaymentsController {
     IntentView refund(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId,
                       @RequestHeader(value = "Idempotency-Key", required = false) UUID key,
                       @Valid @RequestBody(required = false) RefundInput in) {
-        return service.refund(intentId, in == null ? null : in.amountTenge(), key, jwt.getSubject());
+        return refunds.refund(intentId, in == null ? null : in.amountTenge(), key, jwt.getSubject());
     }
 
     @GetMapping("/control/payments")
@@ -185,6 +189,6 @@ class PaymentsController {
     IntentView webhook(@PathVariable String provider,
                        @RequestHeader(value = "X-Zangar-Signature", required = false) String signature,
                        @RequestBody(required = false) String rawBody) {
-        return service.applyWebhook(provider, signature, rawBody == null ? "" : rawBody);
+        return webhooks.applyWebhook(provider, signature, rawBody == null ? "" : rawBody);
     }
 }

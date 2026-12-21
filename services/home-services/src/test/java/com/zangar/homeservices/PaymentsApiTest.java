@@ -111,6 +111,17 @@ class PaymentsApiTest extends IntegrationBase {
 
         int amount = paid.get("amountTenge").asInt();
         mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
+                .with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
+                .with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/orders/" + j.id() + "/payment")
+                .with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("succeeded"))
+                .andExpect(jsonPath("$.refundedTenge").value(0));
+        mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
                 .with(BookingApiTest.control()).contentType("application/json").content("{\"amountTenge\":1000}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("partially_refunded"))
