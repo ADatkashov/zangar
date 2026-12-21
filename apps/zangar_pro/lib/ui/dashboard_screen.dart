@@ -123,7 +123,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       final jobs = await widget.api.list();
       if (!mounted) return;
       _reportRestricted(false);
-      _reportFullScreen(false);
+      _reportFullScreen(wasWaiting); // the just-linked success page is full screen too
       setState(() {
         _me = me;
         _jobs = jobs;
@@ -196,7 +196,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (_justLinked && _me != null) {
       return DashboardLinkedSuccess(
         me: _me!,
-        onContinue: () => setState(() => _justLinked = false),
+        onContinue: () {
+          _reportFullScreen(false);
+          setState(() => _justLinked = false);
+        },
       );
     }
     final me = _me!;

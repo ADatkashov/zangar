@@ -268,7 +268,7 @@ class DashboardWaitingArcPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Ref 6: the just-linked success screen (handshake medallion, company card, continue).
+/// Ref 6: the just-linked success page (wordmark, handshake medallion, company card, continue).
 /// The mock's «Проверенная компания» row is omitted: ProMe carries no company-verification
 /// field, so the card shows the connected company name only.
 class DashboardLinkedSuccess extends StatelessWidget {
@@ -287,102 +287,111 @@ class DashboardLinkedSuccess extends StatelessWidget {
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return ProCenteredState(
+    return ProAccountPage(
       key: const Key('linked-success'),
-      illustration: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 190,
-            height: 170,
-            decoration: BoxDecoration(
-              color: z.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-          ),
-          Icon(Icons.handshake_outlined, color: z.primary, size: 92),
-          Positioned(
-            top: -6,
-            child: Container(
-              width: 44,
-              height: 44,
+      topInset: 14,
+      header: ProWordmarkLockup(ink: z.ink),
+      illustration: SizedBox(
+        width: 250,
+        height: 230,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 220,
+              height: 200,
               decoration: BoxDecoration(
-                color: z.primary,
+                color: z.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check, color: Colors.white, size: 26),
             ),
-          ),
-        ],
-      ),
-      title: s['linkedTitle'],
-      message: s['linkedBody'],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ZCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(dark),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.apartment_outlined,
-                    color: z.primary,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        me.partnerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Icon(Icons.check_circle, color: z.primary, size: 18),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              s['companyConnected'],
-                              style: t.bodyMedium?.copyWith(color: z.muted),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          FilledButton.icon(
-            key: const Key('linked-continue'),
-            onPressed: onContinue,
-            icon: const Icon(Icons.arrow_forward, size: 20),
-            label: Text(s['linkedContinue']),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+            Icon(Icons.handshake_outlined, color: z.primary, size: 120),
+            Positioned(
+              top: 0,
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle),
+                child: const Icon(Icons.check, color: Colors.white, size: 36),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+      title: s['linkedTitle'],
+      body: s['linkedBody'],
+      extras: [
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          decoration: BoxDecoration(
+            color: z.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: z.outline),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: ProPalette.tile(dark),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.apartment_outlined, color: z.primary, size: 34),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      me.partnerName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleMedium?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle, color: z.primary, size: 22),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            s['companyConnected'],
+                            style: t.bodyMedium?.copyWith(fontSize: 17, color: z.muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      bottom: [
+        FilledButton(
+          key: const Key('linked-continue'),
+          onPressed: onContinue,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(64),
+            textStyle: t.labelLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(s['linkedContinue'], overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 10),
+              const Icon(Icons.arrow_forward, size: 28),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -16,6 +16,7 @@ class ProAccountPage extends StatelessWidget {
     required this.body,
     this.extras = const [],
     this.bottom = const [],
+    this.topInset = 0,
   });
 
   final Widget header;
@@ -28,6 +29,9 @@ class ProAccountPage extends StatelessWidget {
 
   /// Pinned bottom area (card + button).
   final List<Widget> bottom;
+
+  /// Extra space above the header for references that start lower.
+  final double topInset;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +47,7 @@ class ProAccountPage extends StatelessWidget {
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: IntrinsicHeight(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(26, 34, 26, 22),
+                  padding: EdgeInsets.fromLTRB(26, 34 + topInset, 26, 22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

@@ -35,6 +35,7 @@ void main() {
     'account-deactivated': 'specialist_deactivated',
     'account-restricted': 'account_restricted',
   };
+  // ref 6 has its own overflow test below (needs the accept flow first)
   for (final e in cases.entries) {
     testWidgets('${e.key}: full screen without shell bars', (t) async {
       await _boot(t, FakeApi([])..meError = JobsApiException(403, e.value));
@@ -49,6 +50,19 @@ void main() {
     });
   }
 
+  testWidgets('linked success: 320 dp, 200 % text, dark lays out without overflow', (t) async {
+    final api = FakeApi([])
+      ..meError = const JobsApiException(403, 'not_a_specialist')
+      ..acceptClearsError = true;
+    await _boot(t, api, size: const Size(320, 640), scale: 2, b: Brightness.dark);
+    await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('account-waiting-accept')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('linked-success')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('leaving the waiting state brings the tab bar back', (t) async {
     final api = FakeApi([])
       ..meError = const JobsApiException(403, 'not_a_specialist')
@@ -60,6 +74,14 @@ void main() {
     await t.tap(find.byKey(const Key('account-waiting-accept')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsNothing);
+    // ref 6: the success page is full screen as well, the bars return after "continue"
+    expect(find.byKey(const Key('linked-success')), findsOneWidget);
+    expect(find.byKey(const Key('tab-orders')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('linked-continue')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('linked-continue')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('linked-success')), findsNothing);
     expect(find.byKey(const Key('tab-orders')), findsOneWidget);
   });
 }
