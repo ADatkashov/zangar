@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'pro_palette.dart';
 
@@ -262,4 +263,133 @@ class ProWordmark extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Brand lockup of the entry references (SMS code, waiting for link): house-and-wrench mark, "ZANGAR" + "Pro" pill, "Home Services".
+class ProLockup extends StatelessWidget {
+  const ProLockup({super.key, required this.ink});
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : ProPalette.emerald;
+    return Semantics(
+      label: 'ZANGAR Pro',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 50,
+            height: 50,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.home_outlined,
+                  size: 54,
+                  color: iconColor,
+                  weight: 700,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Icon(Icons.build, size: 20, color: iconColor),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ZANGAR',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      color: ink,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ProPalette.emerald,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Pro',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                'Home Services',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: ink.withValues(alpha: .6),
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Stacked lockup of the deactivated-account reference: four-leaf mark, "ZANGAR", green "PRO" pill.
+class ProStackedLockup extends StatelessWidget {
+  const ProStackedLockup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return Semantics(
+      label: 'ZANGAR Pro',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ZangarSparkleMark(size: 44, colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)]),
+          const SizedBox(height: 4),
+          Text(
+            'ZANGAR',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w900, color: ink, height: 1.05, letterSpacing: 1),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(14)),
+            child: const Text(
+              'PRO',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

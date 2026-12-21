@@ -274,7 +274,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 56),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: _OtpLockup(ink: dark ? z.ink : _deepGreen),
+                        child: ProLockup(ink: dark ? z.ink : _deepGreen),
                       ),
                     ),
                   ],
@@ -442,95 +442,4 @@ class _ZMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ZMarkPainter old) => old.zColor != zColor;
-}
-
-/// Small brand lockup of the SMS-code reference: house-and-wrench mark, "ZANGAR" + "Pro" pill, "Home Services".
-class _OtpLockup extends StatelessWidget {
-  const _OtpLockup({required this.ink});
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 50,
-            height: 50,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  Icons.home_outlined,
-                  size: 54,
-                  color: ProPalette.emerald,
-                  weight: 700,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Icon(Icons.build, size: 20, color: ProPalette.emerald),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'ZANGAR',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: ink,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ProPalette.emerald,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Pro',
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                'Home Services',
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: ink.withValues(alpha: .6),
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

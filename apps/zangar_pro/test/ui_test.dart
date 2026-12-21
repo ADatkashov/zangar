@@ -184,6 +184,8 @@ void main() {
     ));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsOneWidget);
+    await t.ensureVisible(find.text('Принять приглашение компании'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Принять приглашение компании'));
     await t.pumpAndSettle();
     expect(api.acceptInviteCalled, isTrue);

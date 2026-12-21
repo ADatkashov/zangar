@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'pro_account_page.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 import 'support_screen.dart';
@@ -91,7 +92,8 @@ class DashboardOfflineState extends StatelessWidget {
   }
 }
 
-/// Deactivated account: the explanation and the way to contact support.
+/// Reference 9: the company deactivated the specialist (403 `specialist_deactivated`). Full-screen
+/// account page: stacked brand header, illustration, title, body, info card and the support button.
 class DashboardDeactivatedState extends StatelessWidget {
   const DashboardDeactivatedState({super.key, required this.api});
 
@@ -101,48 +103,51 @@ class DashboardDeactivatedState extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    return ProCenteredState(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ProAccountPage(
       key: const Key('account-deactivated'),
+      header: const ProStackedLockup(),
       illustration: const ProDeactivatedIllustration(),
       title: s['deactivatedTitle'],
-      message: s['deactivatedBody'],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: ProPalette.tile(
-                Theme.of(context).brightness == Brightness.dark,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, color: z.primary, size: 24),
-                const SizedBox(width: 12),
-                Expanded(child: Text(s['deactivatedInfo'])),
-              ],
-            ),
+      body: s['deactivatedBody'],
+      extras: [
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: ProPalette.tile(dark),
+            borderRadius: BorderRadius.circular(18),
           ),
-          const SizedBox(height: ZSpace.md),
-          FilledButton.icon(
-            key: const Key('account-deactivated-support'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
-            ),
-            icon: const Icon(Icons.support_agent_outlined, size: 20),
-            label: Text(s['supportContactLink']),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(Icons.info_outline, color: z.primary, size: 30),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  s['deactivatedInfo'],
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.25),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
+      bottom: [
+        FilledButton.icon(
+          key: const Key('account-deactivated-support'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
+          ),
+          icon: const Icon(Icons.headset_mic_outlined, size: 28),
+          label: Text(s['contactSupport']),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(64),
+            textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -163,93 +168,84 @@ class DashboardWaitingState extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return ProCenteredState(
+    return ProAccountPage(
       key: const Key('account-waiting'),
+      header: ProLockup(ink: z.ink),
       illustration: const ProWaitingIllustration(),
       title: s['waitingLinkTitle'],
-      message: s['waitingLinkBody'],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: CustomPaint(painter: DashboardWaitingArcPainter()),
-            ),
+      body: s['waitingLinkBody'],
+      extras: [
+        const SizedBox(height: 14),
+        Center(
+          child: SizedBox(
+            width: 56,
+            height: 56,
+            child: CustomPaint(painter: DashboardWaitingArcPainter()),
           ),
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            s['waitingLinkNote'],
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: z.muted),
-            textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+          s['waitingLinkNote'],
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18, height: 1.3, color: z.ink.withValues(alpha: 0.86)),
+          textAlign: TextAlign.center,
+        )),
+        const SizedBox(height: 18),
+        // The B13 invite accept stays reachable above the support plate
+        // (the mock shows only the passive spinner state).
+        FilledButton(
+          key: const Key('account-waiting-accept'),
+          onPressed: onAcceptInvite,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
-          const SizedBox(height: ZSpace.md),
-          // The B13 invite accept stays reachable above the support plate
-          // (the mock shows only the passive spinner state).
-          FilledButton(
-            key: const Key('account-waiting-accept'),
-            onPressed: onAcceptInvite,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(s['acceptInvite']),
+          child: Text(s['acceptInvite']),
+        ),
+      ],
+      bottom: [
+        GestureDetector(
+          key: const Key('account-waiting-support'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
           ),
-          const SizedBox(height: ZSpace.md),
-          GestureDetector(
-            key: const Key('account-waiting-support'),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+            decoration: BoxDecoration(
+              color: ProPalette.tile(dark),
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: ProPalette.tile(dark),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.support_agent_outlined,
-                    color: z.primary,
-                    size: 28,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s['supportHelpTitle'],
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: z.ink,
-                          ),
+            child: Row(
+              children: [
+                Icon(Icons.headset_mic_outlined, color: z.primary, size: 36),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['supportHelpTitle'],
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: z.ink),
+                      ),
+                      Text(
+                        s['supportContactLink'],
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: z.primary,
+                          decoration: TextDecoration.underline,
                         ),
-                        Text(
-                          s['supportContactLink'],
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: z.primary,
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  Icon(Icons.chevron_right, color: z.muted, size: 24),
-                ],
-              ),
+                ),
+                Icon(Icons.chevron_right, color: z.ink, size: 30),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

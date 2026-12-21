@@ -25,12 +25,16 @@ class DashboardScreen extends StatefulWidget {
     this.openJobs,
     this.autoRefreshInterval,
     this.onRestrictedChanged,
+    this.onFullScreenChanged,
   });
   final JobsApi api;
 
   /// Reports the ref-8 restricted state so the shell can replace the tab chrome with the
   /// full-screen restricted state; null in test hosts (the dashboard renders it inline).
   final ValueChanged<bool>? onRestrictedChanged;
+
+  /// Waiting-for-link and deactivated accounts show a full-screen account page: the shell hides its bars.
+  final ValueChanged<bool>? onFullScreenChanged;
 
   /// Switches the shell to the Orders tab («Смотреть все»); null hides the link (test hosts).
   final VoidCallback? openJobs;
@@ -54,6 +58,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// i.e. the company link just became effective in this session.
   bool _justLinked = false;
   bool _reportedRestricted = false;
+  bool _reportedFullScreen = false;
   Timer? _autoTimer;
 
   void _reportRestricted(bool value) {
@@ -61,6 +66,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     _reportedRestricted = value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onRestrictedChanged?.call(value);
+    });
+  }
+
+  void _reportFullScreen(bool value) {
+    if (!mounted || _reportedFullScreen == value) return;
+    _reportedFullScreen = value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onFullScreenChanged?.call(value);
     });
   }
 
@@ -110,6 +123,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       final jobs = await widget.api.list();
       if (!mounted) return;
       _reportRestricted(false);
+      _reportFullScreen(false);
       setState(() {
         _me = me;
         _jobs = jobs;
@@ -120,6 +134,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     } catch (e) {
       if (!mounted || silent) return;
       _reportRestricted(e is JobsApiException && e.restricted);
+      _reportFullScreen(e is JobsApiException && (e.deactivated || e.notLinked));
       setState(() {
         _error = e;
         _loading = false;

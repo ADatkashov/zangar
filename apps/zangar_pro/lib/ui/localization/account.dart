@@ -37,6 +37,7 @@ const accountRu = <String, String>{
   'restrictedHelpBody':
       'Обратитесь в поддержку, чтобы узнать подробности и решить вопрос.',
   'forSpecialists': 'Для мастеров',
+  'contactSupport': 'Связаться с поддержкой',
   'verificationTitle': 'Верификация',
   'verifiedYes': 'Подтверждена',
   'notVerified': 'Не подтверждена',
@@ -110,6 +111,7 @@ const accountKk = <String, String>{
   'restrictedHelpTitle': 'Не істеу керек?',
   'restrictedHelpBody': 'Толық ақпарат алу және мәселені шешу үшін қолдау қызметіне хабарласыңыз.',
   'forSpecialists': 'Шеберлер үшін',
+  'contactSupport': 'Қолдау қызметімен байланысу',
   'verificationTitle': 'Тексеру',
   'verifiedYes': 'Расталған',
   'notVerified': 'Расталмаған',
@@ -183,6 +185,7 @@ const accountEn = <String, String>{
   'restrictedHelpBody':
       'Contact support to learn the details and resolve the issue.',
   'forSpecialists': 'For specialists',
+  'contactSupport': 'Contact support',
   'verificationTitle': 'Verification',
   'verifiedYes': 'Verified',
   'notVerified': 'Not verified',

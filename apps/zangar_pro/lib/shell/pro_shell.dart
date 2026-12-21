@@ -40,6 +40,9 @@ class _ProShellState extends State<ProShell> {
   /// Ref 8: a restricted account replaces the whole shell (no tab bar) until a retry
   /// re-reads /pro/me and the restriction is gone (ADR-011).
   bool _restricted = false;
+
+  /// Waiting-for-link / deactivated account pages (refs 5, 9) are full screen too: no app bar, no tab bar.
+  bool _accountPage = false;
   int _dashEpoch = 0;
   final _jobsMemory = JobsViewMemory();
 
@@ -90,6 +93,9 @@ class _ProShellState extends State<ProShell> {
         api: widget.api,
         openJobs: () => _select(1),
         autoRefreshInterval: widget.autoRefreshInterval,
+        onFullScreenChanged: (value) {
+          if (mounted && _accountPage != value) setState(() => _accountPage = value);
+        },
         onRestrictedChanged: (value) {
           if (mounted && _restricted != value) {
             setState(() => _restricted = value);
@@ -135,7 +141,9 @@ class _ProShellState extends State<ProShell> {
     }
     return root(
       Scaffold(
-        appBar: AppBar(
+        appBar: _accountPage
+            ? null
+            : AppBar(
           // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
           toolbarHeight: 58,
           titleSpacing: 16,
@@ -169,7 +177,7 @@ class _ProShellState extends State<ProShell> {
           ],
         ),
         body: body,
-        bottomNavigationBar: ProBottomNav(
+        bottomNavigationBar: _accountPage ? null : ProBottomNav(
           selected: _tab,
           onSelected: _select,
           items: [
