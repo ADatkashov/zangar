@@ -307,3 +307,7 @@ All seven order and dispute captures matched baseline byte for byte in both roun
 ## R9 — Control overview
 
 Four desktop captures covering default, month, dark and Kazakh matched the original PNGs in both rounds. Reviewed ref 060 navigation, KPIs, charts and queues. Sparse fixture data leaves chart areas empty. These comparisons do not validate live data or a device build.
+
+## Finance presentation
+
+Reviewed slots 061–066 against the payment, refund, payout and export fixtures. Nine PNGs identical in both rounds. Existing fixture data and density differences from references remain.
