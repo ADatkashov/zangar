@@ -21,3 +21,7 @@
 
 ## Scope
 - Brief directions with no owner reference (analytics, support, security, settings, Beauty management, finance beyond the partner report): not designed or built here; needs owner references or an explicit scope decision.
+
+## Backlog needing backend (separate small PRs, per the section process)
+- **Reschedule reason (ref 26 «Причина переноса»)**: `reschedule` accepts only the new slot; the reference has four reasons (client request / specialist busy / extra materials / other). Needs a Home Services API change (`reason` enum on the partner reschedule + event detail + OpenAPI + Flyway only if stored outside `booking_event` detail), consumer/Pro visibility decision, backend tests. Until then the screen shows no reason picker and keeps the honest info text. Not built here: backend Gradle builds are unreliable in this sandbox (Maven 429) and shared-API changes go in their own PR.
+- Executor photo/chat/work-stages/master comment (ref 24) and estimate editing (ref 25): no backend contract; need owner product decisions.
