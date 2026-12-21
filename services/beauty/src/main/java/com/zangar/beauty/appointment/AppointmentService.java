@@ -32,12 +32,15 @@ public class AppointmentService {
             "pending", "confirmed", "declined", "assigned", "accepted", "in_progress", "completed", "cancelled", "no_show");
 
     private final JdbcClient jdbc;
+    private final AppointmentReadRepository reads;
     private final SlotsService slots;
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    public AppointmentService(JdbcClient jdbc, SlotsService slots, Clock clock, PlatformTransactionManager txManager) {
+    public AppointmentService(JdbcClient jdbc, AppointmentReadRepository reads, SlotsService slots,
+                              Clock clock, PlatformTransactionManager txManager) {
         this.jdbc = jdbc;
+        this.reads = reads;
         this.slots = slots;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
@@ -79,15 +82,6 @@ public class AppointmentService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "appointment_not_found", "Appointment not found"));
     }
 
-    private Optional<AppointmentViews.AppointmentView> byIdempotency(String consumer, String key) {
-        return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM
-                        + "WHERE a.consumer_subject = :consumer AND a.idempotency_key = :key")
-                .param("consumer", consumer)
-                .param("key", key)
-                .query((rs, i) -> AppointmentViews.map(rs, "ru", true))
-                .optional();
-    }
-
     static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
@@ -116,14 +110,14 @@ public class AppointmentService {
         try {
             return tx.execute(status -> createIn(consumer, key, request));
         } catch (DataIntegrityViolationException e) {
-            Optional<AppointmentViews.AppointmentView> existing = byIdempotency(consumer, key);
+            Optional<AppointmentViews.AppointmentView> existing = reads.byIdempotency(consumer, key);
             if (existing.isPresent()) return replayOf(existing.get(), request);
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
         }
     }
 
     private AppointmentViews.AppointmentView createIn(String consumer, String key, CreateAppointment request) {
-        Optional<AppointmentViews.AppointmentView> existing = byIdempotency(consumer, key);
+        Optional<AppointmentViews.AppointmentView> existing = reads.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(existing.get(), request);
 
         SlotsService.ServiceContext service = slots.loadBookableService(request.serviceId());
@@ -175,16 +169,7 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<AppointmentViews.AppointmentView> consumerAppointments(String consumer, String language, String status) {
-        String checkedStatus = checkedStatus(status);
-        return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + """
-                        WHERE a.consumer_subject = :consumer
-                          AND (CAST(:status AS text) IS NULL OR a.status = :status)
-                        ORDER BY a.slot_start DESC, a.id LIMIT 200
-                        """)
-                .param("consumer", consumer)
-                .param("status", checkedStatus)
-                .query((rs, i) -> AppointmentViews.map(rs, language, true))
-                .list();
+        return reads.consumerAppointments(consumer, language, checkedStatus(status));
     }
 
     @Transactional(readOnly = true)
@@ -211,16 +196,7 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<AppointmentViews.AppointmentView> partnerAppointments(UUID partnerId, String status) {
-        String checkedStatus = checkedStatus(status);
-        return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + """
-                        WHERE a.partner_id = :partner
-                          AND (CAST(:status AS text) IS NULL OR a.status = :status)
-                        ORDER BY a.slot_start, a.id LIMIT 200
-                        """)
-                .param("partner", partnerId)
-                .param("status", checkedStatus)
-                .query((rs, i) -> AppointmentViews.map(rs, "ru", false))
-                .list();
+        return reads.partnerAppointments(partnerId, checkedStatus(status));
     }
 
     @Transactional(readOnly = true)
@@ -311,14 +287,7 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<AppointmentViews.AppointmentView> proAppointments(UUID specialistId) {
-        return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + """
-                        WHERE a.specialist_id = :specialist
-                          AND a.status IN ('assigned','accepted','in_progress','completed','no_show')
-                        ORDER BY a.slot_start, a.id LIMIT 200
-                        """)
-                .param("specialist", specialistId)
-                .query((rs, i) -> AppointmentViews.map(rs, "ru", false))
-                .list();
+        return reads.proAppointments(specialistId);
     }
 
     @Transactional(readOnly = true)
@@ -381,25 +350,12 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<AppointmentViews.AppointmentView> controlAppointments(UUID partnerId, String status) {
-        String checkedStatus = checkedStatus(status);
-        return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + """
-                        WHERE (CAST(:partner AS uuid) IS NULL OR a.partner_id = :partner)
-                          AND (CAST(:status AS text) IS NULL OR a.status = :status)
-                        ORDER BY a.slot_start DESC, a.id LIMIT 200
-                        """)
-                .param("partner", partnerId)
-                .param("status", checkedStatus)
-                .query((rs, i) -> AppointmentViews.map(rs, "ru", false))
-                .list();
+        return reads.controlAppointments(partnerId, checkedStatus(status));
     }
 
     @Transactional(readOnly = true)
     public AppointmentViews.AppointmentView controlAppointment(UUID id) {
-        return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + "WHERE a.id = :id")
-                .param("id", id)
-                .query((rs, i) -> AppointmentViews.map(rs, "ru", false))
-                .optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "appointment_not_found", "Appointment not found"));
+        return reads.controlAppointment(id);
     }
 
     // ---- Shared transition machinery ------------------------------------------
