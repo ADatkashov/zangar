@@ -449,6 +449,34 @@ void registerWorkspaceCaptures() {
         verifyPhoneCode: (challenge, code) async {},
       ),
       logical: const Size(450, 800),
+      statusInset: 24,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
+        await t.pump();
+        await t.tap(find.byKey(const Key('phone-submit')));
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'pro03-dark',
+      SignInScreen(
+        auth: ProAuth(session: fakeSession()),
+        requestPhoneCode: (phone) async => NativePhoneChallenge(
+          txn: 'capture-txn',
+          codeLength: 6,
+          resendAfter: const Duration(seconds: 60),
+          expiresIn: const Duration(minutes: 5),
+          cooldown: false,
+          pkce: PkceSession(),
+          sentAt: DateTime.now(),
+        ),
+        verifyPhoneCode: (challenge, code) async {},
+      ),
+      logical: const Size(450, 800),
+      statusInset: 24,
+      mode: ThemeMode.dark,
       settle: (t) async {
         await t.pumpAndSettle();
         await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');

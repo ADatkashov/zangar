@@ -33,6 +33,8 @@ class PhoneSignInStrings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'verify': 'Подтвердить',
+      'noCode': 'Не получили код?',
       'continue': 'Продолжить',
       'phoneLabel': 'Номер телефона',
       'phoneHint': '+7 701 123 45 67',
@@ -57,6 +59,8 @@ class PhoneSignInStrings {
       'errNetwork': 'Нет связи с сервером. Проверьте интернет и повторите.',
     },
     'kk': {
+      'verify': 'Растау',
+      'noCode': 'Код келмеді ме?',
       'continue': 'Жалғастыру',
       'phoneLabel': 'Телефон нөмірі',
       'phoneHint': '+7 701 123 45 67',
@@ -81,6 +85,8 @@ class PhoneSignInStrings {
       'errNetwork': 'Сервермен байланыс жоқ. Интернетті тексеріп, қайталаңыз.',
     },
     'en': {
+      'verify': 'Confirm',
+      'noCode': 'Didn\'t get the code?',
       'continue': 'Continue',
       'phoneLabel': 'Phone number',
       'phoneHint': '+7 701 123 45 67',

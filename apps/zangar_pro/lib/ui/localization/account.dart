@@ -11,6 +11,8 @@ const accountRu = <String, String>{
   'signInTitle': 'Вход в аккаунт',
   'signInBody':
       'Введите номер телефона, чтобы войти или создать аккаунт в ZANGAR Pro.',
+  'otpTitle': 'Подтвердите номер телефона',
+  'otpBody': 'Мы отправили SMS-код на ваш номер телефона. Введите {n}-значный код из сообщения.',
   'signIn': 'Войти',
   'signingIn': 'Открываем вход…',
   'signInCancelled': 'Вход отменён.',
@@ -82,6 +84,8 @@ const accountKk = <String, String>{
   'environment': 'Орта',
   'signInTitle': 'Аккаунтқа кіру',
   'signInBody': 'ZANGAR Pro аккаунтына кіру немесе құру үшін телефон нөміріңізді енгізіңіз.',
+  'otpTitle': 'Телефон нөміріңізді растаңыз',
+  'otpBody': 'Біз телефон нөміріңізге SMS-код жібердік. Хабарламадағы {n} таңбалы кодты енгізіңіз.',
   'signIn': 'Кіру',
   'signingIn': 'Кіру ашылуда…',
   'signInCancelled': 'Кіру болдырылмады.',
@@ -153,6 +157,8 @@ const accountEn = <String, String>{
   'signInTitle': 'Sign in to your account',
   'signInBody':
       'Enter your phone number to sign in or create a ZANGAR Pro account.',
+  'otpTitle': 'Confirm your phone number',
+  'otpBody': 'We sent an SMS code to your phone number. Enter the {n}-digit code from the message.',
   'signIn': 'Sign in',
   'signingIn': 'Opening sign-in…',
   'signInCancelled': 'Sign-in cancelled.',

@@ -67,7 +67,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _ => null,
     };
     final lang = Localizations.localeOf(context).languageCode;
-    return Scaffold(
+    final phoneScaffold = Scaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -217,6 +217,122 @@ class _SignInScreenState extends State<SignInScreen> {
         ),
       ),
     );
+    return ListenableBuilder(
+      listenable: _phone,
+      builder: (context, _) {
+        final inCode =
+            _nativePhone &&
+            (_phone.phase == PhoneSignInPhase.codeEntry ||
+                _phone.phase == PhoneSignInPhase.verifying);
+        return inCode ? _otpPage(context) : phoneScaffold;
+      },
+    );
+  }
+
+  /// Ref 3: back header with the small brand lockup, title, hint, code cells, confirm, resend, number pill.
+  Widget _otpPage(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final n = _phone.challenge?.codeLength ?? 6;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // The code page is a state of this screen, not a route: system back / swipe returns to the phone form
+    // (never exits the app from here); while the code is being checked back is ignored.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _phone.phase == PhoneSignInPhase.codeEntry) {
+          _phone.editPhone();
+        }
+      },
+      child: Scaffold(
+        key: const Key('otp-page'),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 34),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Material(
+                        color: z.ink.withValues(alpha: .06),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          key: const Key('otp-back'),
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          icon: Icon(Icons.arrow_back, color: z.ink),
+                          onPressed: _phone.editPhone,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 56),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _OtpLockup(ink: dark ? z.ink : _deepGreen),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 40),
+                Text(
+                  s['otpTitle'],
+                  key: const Key('otp-title'),
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    color: z.ink,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  s['otpBody'].replaceAll('{n}', '$n'),
+                  style: TextStyle(color: z.muted, fontSize: 20, height: 1.42),
+                ),
+                const SizedBox(height: 32),
+                PhoneSignInView(
+                  controller: _phone,
+                  submitGap: 36,
+                  codeStyle: PhoneCodeStyle(
+                    showSentLine: false,
+                    cellHeight: 72,
+                    cellMaxWidth: 64,
+                    cellRadius: 16,
+                    confirmLabelKey: 'verify',
+                    stackedResend: true,
+                    phonePill: true,
+                    activeBorder: ProPalette.emerald,
+                    cellText: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: z.ink,
+                    ),
+                    confirmStyle: FilledButton.styleFrom(
+                      backgroundColor: ProPalette.emerald,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(64),
+                      textStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: ZSpace.lg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Color _ink(ZangarColors z) =>
@@ -326,4 +442,95 @@ class _ZMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ZMarkPainter old) => old.zColor != zColor;
+}
+
+/// Small brand lockup of the SMS-code reference: house-and-wrench mark, "ZANGAR" + "Pro" pill, "Home Services".
+class _OtpLockup extends StatelessWidget {
+  const _OtpLockup({required this.ink});
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'ZANGAR Pro',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 50,
+            height: 50,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.home_outlined,
+                  size: 54,
+                  color: ProPalette.emerald,
+                  weight: 700,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Icon(Icons.build, size: 20, color: ProPalette.emerald),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ZANGAR',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      color: ink,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ProPalette.emerald,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Pro',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                'Home Services',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: ink.withValues(alpha: .6),
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
