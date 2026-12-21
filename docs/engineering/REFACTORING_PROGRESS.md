@@ -73,6 +73,10 @@ Overview screen 1120 → 265 lines. OverviewData groups requests per refresh. KP
 
 OrdersScreen 1559 → 204 lines; OrderDetailScreen moved out with its tabs. New modules: orders_segments (pure filters and counts), orders_kpi_strip, orders_list_views (map, cards, table), order_detail_screen, order_overview_tab, order_stepper, order_detail_tabs, order_payment_tab, order_parts, control_order_map. Largest new module 381 lines. Public imports of orders_screen.dart unchanged. Analyzer clean, 102 passed and 66 opt-in skipped, plus 4 new segment tests. All 61 design_shots_test captures matched the pre-change captures byte for byte in two runs (orders list, map, details and every tab included). Local Flutter 3.50.1.
 
+## R7 — Employee activity
+
+Employee activity 951 to 491 lines. Shared specialist initials, schedule and duration formatting. Group orders once per successful load and calculate merged intervals once per selected day. CC 185 to 166, weighted 216 to 184. Added four tests. Analyzer clean, 140 passed, 64 skipped. Month and week snapshots matched twice.
+
 ## R7 — Employee details
 
 Employee screen 1141 → 468 lines. Split order history, employment toggle and read-only cards. Unified specialist initials and localized working hours. Two new tests cover Cyrillic and supplementary code points, mixed hours, weekday ranges and gaps. Analyzer clean, 136 passed and 64 skipped.

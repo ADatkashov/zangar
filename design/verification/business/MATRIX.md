@@ -111,3 +111,7 @@ Reviewed refs 15 and 17 with notifications, queue and decision captures. Both ro
 ## R7 — Service wizard
 
 Compared refs 34–38 twice. Wizard fixtures start empty unlike the populated examples. All five matched baseline exactly in both runs. Only execution clock differed across 58 captures.
+
+## Employee activity
+
+Compared ref 53 to week and month captures twice after extracting daily workload and sharing the schedule formatter. Same pixels as the corresponding baselines. Fixture bookings and dates differ from the reference.
