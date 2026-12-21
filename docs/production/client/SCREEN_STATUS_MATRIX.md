@@ -54,3 +54,6 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 46 | Empty / skeleton states (48, 51 refs) | AUDITED | no | - | - | - | - | Carried over: IMPLEMENTED |
 
 Counts: 2 VISUAL_VERIFIED (1, 2), 2 BLOCKED (5, 44), 42 AUDITED.
+
+
+> **Navigation gate (2026-12-21):** every row additionally requires *Navigation verified* (see `SCREEN_ACCEPTANCE_CRITERIA.md`, `NAVIGATION_MAP.md`). Screens 1–4: root/Back behaviour verified by `test/navigation_test.dart`; no status above VISUAL_VERIFIED until the per-screen navigation checks are ticked.

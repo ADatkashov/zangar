@@ -16,12 +16,15 @@ import 'strings.dart';
 /// enforces expiry, attempt and resend limits; this screen only shows what it answered. The system browser is used only as an
 /// announced fallback (native sign-in not enabled on the server, or the account needs a step the app cannot show).
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.controller, this.onLanguage});
+  const SignInScreen({super.key, required this.controller, this.onLanguage, this.onBack});
 
   final AuthController controller;
 
   /// Manual RU/KK/EN override (null hides the switcher).
   final ValueChanged<String>? onLanguage;
+
+  /// Set when sign-in is a root-level state (not a pushed route): leaves it instead of popping.
+  final VoidCallback? onBack;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -148,11 +151,11 @@ class _SignInScreenState extends State<SignInScreen> {
                       color: ZHomeColors.of(context).accent,
                       onPressed: c.editPhone,
                     )
-                  else if (!busyPhase && Navigator.of(context).canPop())
+                  else if (!busyPhase && (widget.onBack != null || Navigator.of(context).canPop()))
                     BackButton(
                       key: const Key('phone-back'),
                       color: ZHomeColors.of(context).accent,
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
                     )
                   else
                     const SizedBox.shrink(),
@@ -167,7 +170,19 @@ class _SignInScreenState extends State<SignInScreen> {
           ],
         ),
       );
-    return Scaffold(body: wavesDark ? ZangarWaves.dark(child: content) : ZangarWaves.light(child: content));
+    // System Back / swipe: the code step returns to the phone step first; a root-level sign-in leaves via onBack.
+    return PopScope(
+      canPop: !showCode && widget.onBack == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (showCode) {
+          c.editPhone();
+        } else {
+          widget.onBack?.call();
+        }
+      },
+      child: Scaffold(body: wavesDark ? ZangarWaves.dark(child: content) : ZangarWaves.light(child: content)),
+    );
   }
 
   Widget _body(Widget body, bool busyPhase) => LayoutBuilder(

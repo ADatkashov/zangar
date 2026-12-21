@@ -77,3 +77,6 @@ Per-screen fields not repeated in every row: Flutter navigation is widget-based 
 | 46 | `11.09.52 (15).jpeg` | Empty / skeleton states (48, 51 refs) | Cross-cutting empty and loading presentation | `per-screen` | - | n/a | all | AUDITED | IMPLEMENTED |
 
 Full reference path: `design/home-services/client/WhatsApp Image 2026-12-12 at <suffix>`. Screen 1 (Splash) is the current screen; see `CURRENT_SCREEN.md`.
+
+
+> **Navigation programme (2026-12-21):** central back-handling fixed in `HomeShell`/`SignInScreen`/`app.dart`; navigation is a completion criterion of every screen. See `NAVIGATION_MAP.md`.

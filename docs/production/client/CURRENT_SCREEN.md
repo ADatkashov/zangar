@@ -20,3 +20,6 @@ Why first: it is the first thing every launch shows (`SignInPhase.restoring`), i
 - Ribbons are drawn paths with glow, not the reference's painterly 3D light; no bundled artwork asset exists. The gem is the existing vector mark (flatter than the reference's glassy 3D render).
 - Status bar and home indicator in the reference are device chrome, not app content.
 - Wordmark uses the bundled Manrope with added tracking; the reference lettering is a wider geometric face that is not in the design system.
+
+
+**Update 2026-12-21:** screens 2–4 VISUAL_VERIFIED locally (Batch A); navigation fix (Back closed the app on Orders/Profile tabs and root sign-in) done with `test/navigation_test.dart`. Next: Batch A PR, then screen 6+ (Batch B).
