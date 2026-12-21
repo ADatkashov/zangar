@@ -102,6 +102,10 @@ Extracted the estimate tab and shared display functions. Orders screen shrank fr
 ## 2026-12-20 — Refactor: `ControlService` split out of `BookingService` (JVM verified by CI only)
 - Pure move of the 18 control methods (create partner/specialist, link, order history, categories, services, performance, dashboard, clients, audit); `BookingControllers` now takes `ControlService`. No endpoint, role check, SQL or transaction semantics changed; contract and role-guard tests are the safety net. `BookingService.STATUSES` became package-private for reuse.
 
+## R6 — Dispute and support threads
+
+Thread screens 1230 → 264 lines. Extracted shared conversation view, composer with draft thumbnails, message bubble and dispute header. Controller lifetime and draft state stay in the conversation view. Analyzer clean, 13 thread tests passed, regular suite 305 passed and 24 skipped. Review the 238-line view build and depth four.
+
 ## R6 — Client imports
 
 Client cyclic import edges 13 → 0. Extracted route names, logout and preference screens. Settings hub 528 → 191 lines. Analyzer clean, 295 passed, 24 skipped. Capture evidence in the Client matrix. Device verification pending.

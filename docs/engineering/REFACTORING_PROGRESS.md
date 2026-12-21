@@ -69,6 +69,10 @@ Initial review thresholds flag 80 files. Import graph has 59 cyclic edges
 (Business 40, Client 13, Pro 4, Control 2) and zero detected inbound violations
 to other apps or services. Count edges, not distinct cycles.
 
+## R6 — Dispute and support threads
+
+Thread screens 1230 → 264 lines. Extracted shared conversation view, composer with draft thumbnails, message bubble and dispute header. Controller lifetime and draft state stay in the conversation view. Analyzer clean, 13 thread tests passed, regular suite 305 passed and 24 skipped. Review the 238-line view build and depth four.
+
 ## R6 — Client imports
 
 Client cyclic import edges 13 → 0. Extracted route names, logout and preference screens. Settings hub 528 → 191 lines. Analyzer clean, 295 passed, 24 skipped. Capture evidence in the Client matrix. Device verification pending.
