@@ -311,3 +311,7 @@ Four desktop captures covering default, month, dark and Kazakh matched the origi
 ## Finance presentation
 
 Reviewed slots 061–066 against the payment, refund, payout and export fixtures. Nine PNGs identical in both rounds. Existing fixture data and density differences from references remain.
+
+## Control support
+
+Compared slots 072 and 073 with refs 177 and 030 twice. Queue and reply fixtures matched baseline exactly both times. Existing content and layout differences from reference designs remain.
