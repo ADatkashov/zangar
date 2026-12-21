@@ -81,3 +81,7 @@ goldens passed without updates. No emulator or live maps claim from these fixtur
 |05|Map, pin, locate, address, unit fields, comment, save switch and action|Major fixture limitation: map tiles unavailable. Minor: field and switch values|None|
 |32|Service, address, slot, notes, photos, price and submit|Minor: different fixture content, legal copy and empty photo list|None|
 |06|Success badge, receipt, order card, progress steps, tracking and home buttons|Minor: placeholder photo, fixture order and price|None|
+
+## R6 — Dispute and support threads
+
+Both comparison rounds matched the dispute and support PNGs byte for byte. Reviewed refs 17 and 44 for status steps, sender alignment, composer, attachment tiles and opening support text. Existing differences include photo placeholders and server-defined participants. No golden updates.
