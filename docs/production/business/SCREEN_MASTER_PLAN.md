@@ -20,20 +20,28 @@ Companion files: `SCREEN_STATUS_MATRIX.md` (all 68 references), `CURRENT_SCREEN.
 
 ## Sequence (design-conformance debt first, by user value)
 
-Each step is one PR (screen + any backend it needs). A step is closed only per `SCREEN_ACCEPTANCE_CRITERIA.md`.
+**Delivery process (owner change, 2026-12-21):** work is still strictly one screen at a time, but PRs are per *functional section*
+(5-10 related screens), not per screen.
 
-| Order | Group | README refs | Why this order |
+- Per screen: reference → before capture → implement (Flutter + backend/DB/API if needed) → ≥2 compare rounds → local
+  `flutter analyze --fatal-infos` + relevant tests (+ the complexity gate: `python3 -c` with `scripts/complexity_quality.measure` against `origin/main`) →
+  **one commit per screen** → update `SCREEN_STATUS_MATRIX.md` / `CURRENT_SCREEN.md`. No CI run, no APK per screen.
+- Per section: sync with `main` (merge, never force-push), check other agents' open PRs and Flyway numbers, run full local checks, open one PR,
+  pass CodeRabbit + required CI, merge (squash) per AGENTS.md when green, then DEV check via `dev-app-login-capture.yml` (DEV APK only per release gates).
+- Security, shared-API and database changes go in separate small PRs. Required CI checks are never weakened.
+- Sections = the table below; the working PR for section A is #740.
+
+Each step is closed only per `SCREEN_ACCEPTANCE_CRITERIA.md`.
+
+| Order | Section (one PR) | README refs | Why this order |
 |---|---|---|---|
-| 1 | Order detail (in progress) | 18 (file `11.19.34.jpeg`; design matrix calls it «23») | Core daily screen; design matrix lists unmatched blocks |
-| 2 | Orders list + incoming + accept/decline sheets | 16, 17, 19, 23 | Entry to every order flow |
-| 3 | Order execution: progress, estimate, reschedule, photo report | 24-27 | Same screen family as 1 |
-| 4 | Order history, cancelled, disputes | 29-32 | Read-only, contracts closed |
-| 5 | Home / today / notifications | 11, 14, 15 | Needs real revenue semantics (B12) |
-| 6 | Services: list, wizard, details, edit, status | 33-46 | Large but stable |
-| 7 | Team: list, add/invite, profile, schedule, stats, activity | 47-56, 65-68 | |
-| 8 | Company profile hub + edit | 63, 64 | |
-| 9 | Auth + onboarding | 01-10 | Visual sweep only; flow is integrated |
-| 10 | Ref 28 «Complete order» | 28 | Blocked by owner decision D6 |
+| A | Orders (PR #740) | 18 (file `11.19.34.jpeg`; design matrix «23»), 16, 17, 19, 23, 24-27, 29-32 | Core daily flow; 18 done locally, next 16 → 17 → 19 → 23 → 24… |
+| B | Home / today / notifications | 11, 14, 15 | Needs real revenue semantics (B12) |
+| C | Services: list, wizard, details, edit, status | 33-46 | Large but stable |
+| D | Team: list, add/invite, profile, schedule, stats, activity | 47-56, 65-68 | |
+| E | Company profile hub + edit | 63, 64 | |
+| F | Auth + onboarding | 01-10 | Visual sweep only; flow is integrated |
+| G | Ref 28 «Complete order» | 28 | Blocked by owner decision D6 |
 
 DEV verification of a finished screen uses the existing `dev-app-login-capture.yml` workflow only (AGENTS.md); it cannot be
 dispatched from this sandbox without a green APK run on main and the protected `dev` environment.
