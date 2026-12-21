@@ -2,7 +2,7 @@
 
 **Screen 1 - Splash** (reference `design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (2).jpeg`, mapped to row 24 of the visual matrix). Status: **VISUAL_VERIFIED** (headless render compared with the reference in three rounds). Not DEV_VERIFIED, not ACCEPTED.
 
-Why first: it is the first thing every launch shows (`SignInPhase.restoring`), it blocks nothing and needs no backend, so it validates the per-screen loop and the Flutter toolchain before screens with server work. Next in plan order: 2 Welcome onboarding (waits for owner confirmation).
+Why first: it is the first thing every launch shows (`SignInPhase.restoring`), it blocks nothing and needs no backend, so it validates the per-screen loop and the Flutter toolchain before screens with server work. Next in plan order: 2 Welcome onboarding (starts automatically once screen 1's PR is merged or its remaining gate is recorded as a blocker; no owner confirmation needed, per the amended brief).
 
 ## Done
 - Reference inventoried; "before" captured with the existing harness (`test/design_shots_test.dart`, 400x800 dp @2x); discrepancy list in `design/verification/client/screen-01-splash/COMPARISON.md`.

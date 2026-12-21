@@ -1,6 +1,6 @@
 # Completed screens
 
-No screen is ACCEPTED yet. Entries are added only after the owner confirms a screen.
+No screen is ACCEPTED yet. Entries are added when a screen meets every criterion (READY_FOR_OWNER_REVIEW); ACCEPTED is set only by the owner. The agent proceeds to the next screen without waiting.
 
 | # | Screen | Final status | Owner acceptance | PR | Commit |
 |---|---|---|---|---|---|

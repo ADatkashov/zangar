@@ -1,6 +1,6 @@
 # ZANGAR Client - screen master plan
 
-Owner brief 2026-12-21: one screen at a time (reference -> Flutter -> backend -> database -> integration -> tests -> DEV -> owner acceptance); do not move to the next screen without the owner's confirmation.
+Owner brief 2026-12-21, amended the same day: strictly one screen at a time (reference -> Flutter -> backend -> database -> integration -> tests -> DEV verification -> docs -> short report), then **move to the next screen automatically without waiting for owner confirmation**; continue until Client is complete. An external blocker is recorded in `BLOCKERS.md` and work continues on independent screens. An unfinished screen is never marked ready. ACCEPTED / PRODUCTION_READY remain owner/release decisions and are not set by the agent.
 
 Sources reconciled (not replaced): `design/home-services/client/README.md` (51 owner JPEGs, `WhatsApp Image 2026-12-12 at <suffix>`), `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md` (functional matrix), `design/verification/client/MATRIX.md` (visual matrix), `NEXT_TASK.md`. This folder is the screen-by-screen *execution* view; those documents keep their roles and are updated whenever a screen here changes status.
 
