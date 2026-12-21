@@ -13,6 +13,10 @@ One production source above 1000 lines remains in Control finance (#724). Checko
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
 
+## R4 — Beauty appointment reads
+
+Moved consumer, partner, Pro and Control appointment lists, Control detail and idempotency lookup to AppointmentReadRepository (83 lines). AppointmentService 478 to 434 lines. CC estimate 72 to 78, weighted branches unchanged at 38. SQL literals and transaction annotations preserved. Added AppointmentApiTest assertions for owners and unrelated consumers and partners. JVM checks require CI because local Gradle distribution downloads fail.
+
 ## R3 — Refund and provider callbacks
 
 PaymentsService 466 → 232 lines on 977be8f. PaymentWebhookService and PaymentRefundService

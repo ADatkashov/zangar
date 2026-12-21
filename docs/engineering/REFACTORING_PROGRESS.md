@@ -13,6 +13,10 @@ The aggregate CC estimate counts method bodies as well as decisions. For changed
 
 The remaining production file above 1000 lines is Control finance. Outstanding test files above 800 are Business ui_test.dart, design_capture_test.dart and mvp_batch_test.dart. Release validation remains open.
 
+## R4 — Beauty appointment reads
+
+Moved consumer, partner, Pro and Control appointment lists, Control detail and idempotency lookup to AppointmentReadRepository (83 lines). AppointmentService 478 to 434 lines. CC estimate 72 to 78, weighted branches unchanged at 38. SQL literals and transaction annotations preserved. Added AppointmentApiTest assertions for owners and unrelated consumers and partners. JVM checks require CI because local Gradle distribution downloads fail.
+
 ## R3 — Refund and provider callbacks
 
 PaymentsService 466 → 232 lines on 977be8f. PaymentWebhookService and PaymentRefundService
