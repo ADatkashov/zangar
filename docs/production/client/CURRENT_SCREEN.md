@@ -11,8 +11,8 @@ Why first: it is the first thing every launch shows (`SignInPhase.restoring`), i
 - Tests: `test/splash_test.dart`; Client analyze clean, 315 passed / 24 skipped; zangar_design analyze clean, 62 passed.
 
 ## Remaining
-1. PR CI (Client app workflow, architecture gates) green on the PR head.
-2. After merge: APK from main, then DEV launch check (splash is only visible for the session-restore moment; DEV evidence = APK boot on DEV, there is no server behaviour to verify). Release gates for the DEV APK are in `NEXT_TASK.md`.
+1. DONE: PR #739 merged (squash d9ddbc9) with green required CI incl. emulator smoke; screen 1 had no separate DEV behaviour.
+2. DEV APK only under release gates at the end of batch A; then DEV launch check (splash is only visible for the session-restore moment; DEV evidence = APK boot on DEV, there is no server behaviour to verify). Release gates for the DEV APK are in `NEXT_TASK.md`.
 3. Owner acceptance on a real device; then Production status is a separate step (nothing external is needed for this screen).
 
 ## Kept deviations (reason)

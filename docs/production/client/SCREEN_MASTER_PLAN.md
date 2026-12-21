@@ -1,10 +1,23 @@
 # ZANGAR Client - screen master plan
 
-Owner brief 2026-12-21, amended the same day: strictly one screen at a time (reference -> Flutter -> backend -> database -> integration -> tests -> DEV verification -> docs -> short report), then **move to the next screen automatically without waiting for owner confirmation**; continue until Client is complete. An external blocker is recorded in `BLOCKERS.md` and work continues on independent screens. An unfinished screen is never marked ready. ACCEPTED / PRODUCTION_READY remain owner/release decisions and are not set by the agent.
+Owner brief 2026-12-21, amended the same day: strictly one screen at a time (reference -> Flutter -> backend -> database -> integration -> tests -> DEV verification -> docs -> short report), then **move to the next screen automatically without waiting for owner confirmation** (PR granularity: see Delivery process); continue until Client is complete. An external blocker is recorded in `BLOCKERS.md` and work continues on independent screens. An unfinished screen is never marked ready. ACCEPTED / PRODUCTION_READY remain owner/release decisions and are not set by the agent.
 
 Sources reconciled (not replaced): `design/home-services/client/README.md` (51 owner JPEGs, `WhatsApp Image 2026-12-12 at <suffix>`), `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md` (functional matrix), `design/verification/client/MATRIX.md` (visual matrix), `NEXT_TASK.md`. This folder is the screen-by-screen *execution* view; those documents keep their roles and are updated whenever a screen here changes status.
 
 51 reference files = 46 screens: 23 is a rejected variant of 07, 29 a rejected variant of 30, 36/37 theme variants (one implementation), 50 is a landscape collage (not a screen), 51 is the wireframe of 01.
+
+## Delivery process (amended 2026-12-21, supersedes one-PR-per-screen)
+
+Work stays strictly one screen at a time and continuous (no waiting for the owner), but PRs are per functional section of 5-10 screens, not per screen. After each screen: local checks (analyze, affected tests), a separate commit, matrix update. Full CI, CodeRabbit and merge happen once per section: sync with main first, open the PR, fix CodeRabbit findings, merge on green required CI per AGENTS.md, then verify on DEV. No APK per screen: local renders for visual checks, a DEV APK only under the release gates (once per merged section at most). Security, shared API and database changes that are critical go to separate small PRs. Required CI is never weakened or skipped. PRs must not grow too large: split a section if it passes ~10 screens or touches shared contracts.
+
+| Batch | Screens | Section | State |
+|---|---|---|---|
+| A | 1-5 | Entry and sign-in | screen 1 merged (PR #739, d9ddbc9); 2-4 in progress; 5 blocked (legal) |
+| B | 6-11 | City, home, catalog, search, details, favourites | planned |
+| C | 12-16 | Checkout and order placed | planned |
+| D | 17-26 | Orders lifecycle, payment, review, disputes | planned |
+| E | 27-43 | Notifications, profile, addresses, settings, security, support, logout | planned |
+| F | 44-46 | Delete account (blocked), offline, empty/skeleton states | planned |
 
 ## Ordering rationale
 
