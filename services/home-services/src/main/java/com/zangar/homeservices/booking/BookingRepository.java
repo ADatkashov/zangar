@@ -464,31 +464,6 @@ class BookingRepository {
                 .param("id", id).param("now", now.atOffset(java.time.ZoneOffset.UTC)).update() == 1;
     }
 
-    // ---- B2 call sessions ----------------------------------------------------------------------------------------
-
-    record CallSessionRow(UUID id, UUID bookingId, String status, String provider, OffsetDateTime expiresAt) {}
-
-    /** The newest still-valid call session for this partner+booking, if any (reused instead of spamming new ones). */
-    Optional<CallSessionRow> activeCallSession(UUID partnerId, UUID bookingId, Instant now) {
-        return jdbc.sql("""
-                        SELECT id, booking_id, status, provider, expires_at FROM booking_call_session
-                        WHERE partner_id = :p AND booking_id = :b AND expires_at > :now
-                        ORDER BY created_at DESC, id DESC LIMIT 1""")
-                .param("p", partnerId).param("b", bookingId).param("now", now.atOffset(java.time.ZoneOffset.UTC))
-                .query((rs, n) -> new CallSessionRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-                        rs.getString(3), rs.getString(4), rs.getObject(5, OffsetDateTime.class))).optional();
-    }
-
-    UUID insertCallSession(UUID bookingId, UUID partnerId, String initiatedBy, String provider, Instant expiresAt) {
-        UUID id = UUID.randomUUID();
-        jdbc.sql("""
-                        INSERT INTO booking_call_session(id, booking_id, partner_id, initiated_by, provider, status, expires_at)
-                        VALUES (:id, :b, :p, :by, :pr, 'requested', :exp)""")
-                .param("id", id).param("b", bookingId).param("p", partnerId).param("by", initiatedBy)
-                .param("pr", provider).param("exp", expiresAt.atOffset(java.time.ZoneOffset.UTC)).update();
-        return id;
-    }
-
     List<ProJobView> proJobs(UUID specialistId) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
                         + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') ORDER BY b.slot_start, b.id LIMIT 200")

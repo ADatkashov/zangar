@@ -53,11 +53,10 @@ public class BookingService {
     private final BookingAccess access;
     private final Clock clock;
     private final TransactionTemplate tx;
-    private final CallProvider calls;
 
     BookingService(BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                    BookingScheduleRepository schedules, SpecialistRepository specialists,
-                   Clock clock, PlatformTransactionManager txManager, CallProvider calls,
+                   Clock clock, PlatformTransactionManager txManager,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
         this.events = events;
@@ -69,7 +68,6 @@ public class BookingService {
         this.access = access;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
-        this.calls = calls;
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
@@ -414,39 +412,6 @@ public class BookingService {
             throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
         }
         return repo.partnerBooking(partner, id).orElseThrow();
-    }
-
-    /** B2: connects this partner with the booking's customer via the call provider; no phone number crosses this API. A valid session is reused. */
-    @Transactional
-    public CallSessionView requestCall(String subject, UUID id) {
-        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
-        boolean all = com.zangar.homeservices.security.PartnerAccess.callsAnyBooking(m);
-        PartnerBookingView view = repo.partnerBooking(m.partnerId(), id).orElseThrow(BookingAccess::notFound);
-        if (!all && !repo.memberSpecialist(subject).map(sp -> sp.equals(view.specialistId())).orElse(false)) throw BookingAccess.notFound();
-        return openCallSession(m.partnerId(), id, subject, view.customerName());
-    }
-
-    /** B2 from the specialist side: same mediated session, scoped to the specialist's own job. */
-    @Transactional
-    public CallSessionView requestProCall(String subject, UUID id) {
-        UUID specialistId = access.specialist(subject);
-        ProJobView view = repo.proJob(specialistId, id).orElseThrow(BookingAccess::notFound);
-        UUID partner = specialists.partnerOfSpecialist(specialistId);
-        return openCallSession(partner, id, subject, view.customerName());
-    }
-
-    private CallSessionView openCallSession(UUID partner, UUID id, String initiatedBy, String customerName) {
-        Instant now = clock.instant();
-        var active = repo.activeCallSession(partner, id, now);
-        if (active.isPresent()) {
-            var s = active.get();
-            return new CallSessionView(s.id(), s.bookingId(), customerName, s.status(), s.provider(),
-                    BookingRepository.iso(s.expiresAt()));
-        }
-        Instant expires = now.plus(Duration.ofMinutes(10));
-        UUID sessionId = repo.insertCallSession(id, partner, initiatedBy, calls.mode(), expires);
-        return new CallSessionView(sessionId, id, customerName, "requested", calls.mode(),
-                BookingRepository.iso(expires.atOffset(java.time.ZoneOffset.UTC)));
     }
 
     @Transactional
