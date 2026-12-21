@@ -76,6 +76,10 @@ Overview screen 1120 → 265 lines. OverviewData groups requests per refresh. KP
 ## R9 — Control orders
 - OrdersScreen 1559 → 204 and order details split into tab widgets; captures byte-identical. Next in Control: overview_screen (1120), finance_screen (1010). Other large files: Pro profile_screen (1529) and dashboard_screen (1238), Business order_screen (1247).
 
+## R7 — Employee activity
+
+Employee activity 951 to 491 lines. Shared specialist initials, schedule and duration formatting. Group orders once per successful load and calculate merged intervals once per selected day. CC 185 to 166, weighted 216 to 184. Added four tests. Analyzer clean, 140 passed, 64 skipped. Month and week snapshots matched twice.
+
 ## R7 — Employee details
 
 Employee screen 1141 → 468 lines. Split order history, employment toggle and read-only cards. Unified specialist initials and localized working hours. Two new tests cover Cyrillic and supplementary code points, mixed hours, weekday ranges and gaps. Analyzer clean, 136 passed and 64 skipped.
