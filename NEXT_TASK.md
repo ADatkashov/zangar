@@ -21,6 +21,10 @@ compared by syntax tree. Gradle distribution refused locally. Require Home Servi
 ## Native Mobile Experience — task #3 haptics (Client)
 - `ZHaptics` (selection/success/error) added to `zangar_design`, applied in Client checkout (validation error, order placed/failed) and favourite toggles (service details, search, home). No new dependency. Local: `flutter analyze` clean for zangar_design and zangar_client; zangar_design 58 tests and zangar_client 305 passed (24 skipped). Not run: Android build, device/iOS check. Next: Business, Pro, Control call sites; then task #4 clipboard.
 
+## R7 — Company onboarding
+
+Onboarding flow 1234 → 489 lines. Extracted step selection, localized options, shared logo, field rendering, application details and status panels. Submission, lifecycle and controller disposal stay in the flow. Analyzer clean, 16 onboarding tests passed, regular suite 134 passed with 64 skips.
+
 ## R8 — Pro dashboard
 - dashboard_screen 1238 → 377, split into dashboard_cards / dashboard_notices / dashboard_summary / dashboard_states; captures byte-identical (except the 8 known non-deterministic job-screen ones). Next: Pro schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 

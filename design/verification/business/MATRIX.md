@@ -6,6 +6,12 @@ Status legend: DESIGN_LOCAL_VERIFIED = headless harness compared against the JPE
 
 Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader with brand lockup, rounded-top white bottom nav with lavender pill, clover mark); nav icon set per reference. Accepted deviation: references mix a lavender pill (ref 11) and a plain filled icon (ref 33) for the selected tab; the pill variant is used.
 
+## R7 — Company onboarding
+
+Compared refs 04–10 with representative, company, profile, review, pending, rejected and active in both rounds. All seven onboarding images matched exactly, including legal form selection, consent and the rejection flow. Across 58 captures only the unrelated execution time changed. Existing differences in data, illustration and the enabled state of Continue remain.
+
+## Screen comparisons
+
 | ref | original JPEG | screen | Flutter path | visual status | found diffs | fixes | evidence | accepted deviations |
 |---|---|---|---|---|---|---|---|---|
 | 01 | `WhatsApp Image 2026-12-12 at 11.19.30.jpeg` | Splash | `lib/shell/splash.dart` | DESIGN_LOCAL_VERIFIED | Z mark instead of clover, no waves, magenta oversize briefcase, dark gradient | clover painter, wave painter, violet briefcase, gradient sampled | ref01_splash_cmp.jpg | pager dots omitted (no real carousel); briefcase artwork recolored asset |
