@@ -148,6 +148,10 @@ BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
 
+## R2 — Checkout persistence
+
+Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
+
 ## R2 — Specialists and schedules
 
 SpecialistController and SpecialistService own team changes, invitations, profile and weekly schedules. SpecialistRepository and BookingScheduleRepository share the transaction-bound JdbcClient. BookingRepository 1250 → 979 lines, BookingService 823 → 659 and BookingControllers 431 → 364. Compared parsed method names, SQL and other literals and annotations against a51428c. Only the new Spring components and controller base path added tokens. Gradle download blocked locally. JVM and database checks require CI.
