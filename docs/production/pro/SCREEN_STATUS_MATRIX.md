@@ -1,0 +1,96 @@
+# ZANGAR Pro - screen status matrix (actual readiness)
+
+Single writer for the programme started 2026-12-21. Statuses from `design/home-services/pro/IMPLEMENTATION_STATUS.md` and `design/verification/pro/MATRIX.md` were **not** trusted: each screen is re-audited in order and only raised with evidence recorded here.
+
+Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DEV_VERIFIED -> READY_FOR_OWNER_REVIEW -> ACCEPTED -> PRODUCTION_READY. DEV is not PROD.
+
+| # | Screen | Status | Visual evidence | Tests | PR | DEV | Notes |
+|---|---|---|---|---|---|---|---|
+| 1 | Splash Screen | VISUAL_VERIFIED | `design/verification/pro/screen-01-splash/` (before, after light/dark, overlay; headless render, 4 rounds; not a device capture) | `test/splash_test.dart` (9), full Pro suite 70 passed / 27 skipped, analyze clean | this PR | - | No backend. Ribbon mark redrawn, layout and ground to reference, dark wordmark fixed. Kept: Manrope wordmark, quiet progress ring |
+| 2 | Вход по номеру телефона | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 3 | Подтверждение шестизначного SMS-кода | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 4 | Регистрация профиля мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 5 | Ожидание подключения к компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 6 | Мастер успешно подключён к компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 7 | Аккаунт не привязан к компании | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 8 | Доступ к аккаунту ограничен | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
+| 9 | Мастер деактивирован компанией | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 10 | Dashboard мастера | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 11 | Сводка заказов за сегодня | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 12 | Переключение статуса доступности | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 13 | Мастер недоступен для новых заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 14 | Новый назначенный заказ — уведомление | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 15 | Центр уведомлений | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 16 | Все заказы | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 17 | Новые назначенные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 18 | Активные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 19 | История заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 20 | Фильтрация заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 21 | Детали нового заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 22 | Подтверждение назначения | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 23 | Отказ от назначения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 24 | Детали активного заказа | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
+| 25 | Отменённый заказ | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 26 | Адрес клиента на карте | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 27 | Маршрут до клиента | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 28 | Подтверждение выезда | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 29 | Статус «В пути» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 30 | Подтверждение прибытия | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 31 | Статус «На месте» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 32 | Начало выполнения работ | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 33 | Статус «В работе» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 34 | Информация о клиенте и связь с ним | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 35 | Возникла проблема при выполнении заказа | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 36 | Запрос переноса даты и времени | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 37 | Результат рассмотрения запроса на перенос | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 38 | Создание сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 39 | Добавление позиции в смету | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 40 | Редактирование позиции сметы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 41 | Предварительный просмотр сметы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 42 | Отправка сметы клиенту | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 43 | Ожидание согласования сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 44 | Смета согласована | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 45 | Смета отклонена — редактирование | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 46 | Фото до начала работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 47 | Камера — фотографирование результата | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 48 | Выбор фотографий из галереи | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 49 | Предварительный просмотр фотографии | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 50 | Загрузка фотографий | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 51 | Ошибка загрузки фотографии | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 52 | Фото после выполнения работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 53 | Итоговый отчёт о выполненной работе | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 54 | Подтверждение завершения заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 55 | Заказ успешно завершён | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 56 | Календарь заказов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 57 | Расписание на день | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 58 | Расписание на неделю | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 59 | Мой рабочий график | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 60 | Управление доступностью | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 61 | Отзывы клиентов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 62 | Детали отзыва | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 63 | Рейтинг мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 64 | Список споров по моим заказам | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 65 | Детали спора | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 66 | Профиль мастера | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
+| 67 | Редактирование личных данных | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 68 | Информация о компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 69 | Моя специализация | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 70 | Настройки приложения | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 71 | Выбор языка | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 72 | Выбор темы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 73 | Безопасность аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 74 | Управление Passkey | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 75 | Активные устройства | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 76 | Помощь и поддержка | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 77 | Создание обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 78 | Мои обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 79 | Детали обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 80 | Подтверждение выхода из аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 81 | Нет назначенных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 82 | Нет активных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 83 | История заказов пуста | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 84 | Нет уведомлений | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 85 | Нет отзывов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 86 | Нет подключения к интернету | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 87 | Ошибка сервера | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 88 | Skeleton UI | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
