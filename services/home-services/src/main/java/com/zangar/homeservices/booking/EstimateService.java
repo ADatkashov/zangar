@@ -13,11 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EstimateService {
     private final BookingRepository bookings;
+    private final BookingEventRepository events;
     private final BookingAccess access;
     private final EstimateRepository repo;
 
-    EstimateService(BookingRepository bookings, BookingAccess access, EstimateRepository repo) {
+    EstimateService(BookingRepository bookings, BookingEventRepository events, BookingAccess access, EstimateRepository repo) {
         this.bookings = bookings;
+        this.events = events;
         this.access = access;
         this.repo = repo;
     }
@@ -56,7 +58,7 @@ public class EstimateService {
             throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "A proposed price is already waiting for the customer");
         }
         if (!lines.isEmpty()) repo.insertEstimateLines(eid, lines);
-        bookings.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
+        events.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
         return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
     }
 
@@ -67,7 +69,7 @@ public class EstimateService {
         if (!repo.withdrawEstimate(sp, id, estimateId)) {
             throw estimateConflict(id, estimateId);
         }
-        bookings.addEvent(id, "pro", subject, "estimate_withdrawn", job.status(), job.status(), null);
+        events.addEvent(id, "pro", subject, "estimate_withdrawn", job.status(), job.status(), null);
         return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
     }
 
@@ -82,7 +84,7 @@ public class EstimateService {
         if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected")) {
             throw estimateConflict(id, estimateId);
         }
-        bookings.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
+        events.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
         return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
     }
 

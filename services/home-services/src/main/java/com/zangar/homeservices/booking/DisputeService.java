@@ -19,14 +19,16 @@ public class DisputeService {
     private static final Logger log = LoggerFactory.getLogger(DisputeService.class);
     private final DisputeRepository repo;
     private final BookingRepository bookings;
+    private final BookingEventRepository events;
     private final BookingAccess access;
     private final Clock clock;
     private final PhotoStorage storage;
 
-    DisputeService(DisputeRepository repo, BookingRepository bookings, BookingAccess access,
+    DisputeService(DisputeRepository repo, BookingRepository bookings, BookingEventRepository events, BookingAccess access,
                    Clock clock, PhotoStorage storage) {
         this.repo = repo;
         this.bookings = bookings;
+        this.events = events;
         this.access = access;
         this.clock = clock;
         this.storage = storage;
@@ -46,7 +48,7 @@ public class DisputeService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "dispute_open", "This job already has an open dispute");
         }
-        bookings.addEvent(id, "consumer", consumer, "dispute_opened", b.status(), b.status(), req.reason());
+        events.addEvent(id, "consumer", consumer, "dispute_opened", b.status(), b.status(), req.reason());
         return repo.dispute(did).orElseThrow();
     }
 
@@ -69,7 +71,7 @@ public class DisputeService {
         if (!repo.resolveDispute(disputeId, req.outcome(), req.resolution().strip(), actor)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The dispute is already decided");
         }
-        bookings.addEvent(d.bookingId(), "control", actor, "dispute_" + req.outcome(), "completed", "completed", null);
+        events.addEvent(d.bookingId(), "control", actor, "dispute_" + req.outcome(), "completed", "completed", null);
         return repo.dispute(disputeId).orElseThrow();
     }
 
@@ -182,7 +184,7 @@ public class DisputeService {
         if (!repo.cancelDispute(disputeId, consumer)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only an open dispute can be cancelled");
         }
-        bookings.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", "completed", "completed", null);
+        events.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", "completed", "completed", null);
         return anyDispute(disputeId);
     }
 
