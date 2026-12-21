@@ -2,17 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 class SpecialistIdentityCard extends StatelessWidget {
   const SpecialistIdentityCard({super.key, required this.specialist});
   final Specialist specialist;
-
-  String get _initials {
-    final parts = specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +29,7 @@ class SpecialistIdentityCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              _initials,
+              specialistInitials(specialist.name),
               style: theme.textTheme.headlineSmall?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
             ),
           ),
