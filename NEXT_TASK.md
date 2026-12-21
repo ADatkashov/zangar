@@ -57,6 +57,10 @@ Onboarding flow 1234 → 489 lines. Extracted step selection, localized options,
 ## R8 — Pro profile
 - profile_screen 1529 → 309, pages split into profile_* modules; profile captures byte-identical. Pro captures pro24/29/31/33 are non-deterministic between runs (time-dependent) and should be fixed before they are used as evidence. Next: Pro dashboard_screen (1238), schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
+## R9 — Finance presentation
+
+Split finance_screen.dart from 1010 to 328 lines. Payment and payout lists share table cells. Separate settlement details, accrual and CSV dialogs. CC 116 to 115, weighted branches 101 unchanged. Analyzer clean, 108 passed, 66 skipped. All nine finance-related captures matched twice.
+
 ## R9 — Control overview
 
 Overview screen 1120 → 265 lines. OverviewData groups requests per refresh. KPI, latest orders, queue, charts and painters have independent modules. Added HTTP 401 and 403 tests for restricted fallback reads. Local analyzer clean, 11 focused tests passed, 108 regular tests passed and 66 skipped.
