@@ -252,6 +252,22 @@ class AppointmentApiTest extends IntegrationBase {
     }
 
     @Test
+    void appointmentListsOnlyReturnRowsForTheAuthenticatedOwner() throws Exception {
+        Scenario s = scenario(true);
+        String consumer = "owner-" + UUID.randomUUID();
+        String id = createAppointment(consumer, "list-key-01", s, null, slot(futureDate(), "10:00")).get("id").asString();
+
+        mvc.perform(get("/api/v1/consumer/appointments").with(as(consumer, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/api/v1/consumer/appointments").with(as("other-" + UUID.randomUUID(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/v1/partner/appointments").with(as(s.bizA(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/api/v1/partner/appointments").with(as(s.bizB(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     void crossTenantAndWrongRoleActionsAreRejected() throws Exception {
         Scenario s = scenario(true);
         String id = createAppointment("consumer-1", "cross-key-01", s, null, slot(futureDate(), "10:00")).get("id").asString();
