@@ -191,6 +191,10 @@ No golden updates. These suites do not establish emulator or DEV E2E coverage.
 Separate functional backlog item: Business profile requests companyStatusActive.
 English defines companyStatusVerified instead. Preserve existing lookup here.
 
+## R11 — Business UI fixtures
+
+Replaced the 938-line ui_test.dart with workspace, order details and queue suites (191, 150 and 262 lines). Shared order and service fixtures no longer require imports from test entry points. All 34 distinct test titles in the two source suites preserved. Business analyzer clean, 136 passed and 64 skipped.
+
 ## R11 — Pro empty history
 
 Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized empty titles. Two runs of 16 captures matched, only 83 changed from baseline. Analyzer clean, 59 passed, 26 skipped in the regular suite.
