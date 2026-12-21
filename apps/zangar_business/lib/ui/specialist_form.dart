@@ -6,6 +6,7 @@ import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'specialist_schedule_screen.dart';
 import 'specialist_identity_card.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 /// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist.
@@ -45,24 +46,6 @@ class _SpecialistFormState extends State<SpecialistForm> {
     } catch (_) {
       // summary stays hidden; the editor itself reports load failures
     }
-  }
-
-  /// Uniform-range summary («Пн – Сб, 09:00 – 19:00») or null without personal hours.
-  String? _scheduleSummary(Strings s) {
-    final days = _schedule;
-    if (days == null || days.isEmpty) return null;
-    final sorted = <WorkDay>[...days]..sort((a, b) => a.weekday.compareTo(b.weekday));
-    if (!sorted.every((d) => d.start == sorted.first.start && d.end == sorted.first.end)) {
-      return null;
-    }
-    final labels = [s['mon'], s['tue'], s['wed'], s['thu'], s['fri'], s['sat'], s['sun']];
-    final contiguous = sorted.every((d) => d.weekday == sorted.first.weekday + sorted.indexOf(d));
-    final range = contiguous
-        ? (sorted.length == 1
-              ? labels[sorted.first.weekday - 1]
-              : '${labels[sorted.first.weekday - 1]} – ${labels[sorted.last.weekday - 1]}')
-        : [for (final d in sorted) labels[d.weekday - 1]].join(', ');
-    return '$range, ${sorted.first.start} – ${sorted.first.end}';
   }
 
   @override
@@ -328,7 +311,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
                                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                               ),
                               Text(
-                                _scheduleSummary(s) ?? '—',
+                                specialistScheduleLabel(s, _schedule) ?? '—',
                                 key: const Key('specialist-form-schedule-value'),
                                 style: theme.textTheme.bodyMedium?.copyWith(color: z.muted),
                               ),
