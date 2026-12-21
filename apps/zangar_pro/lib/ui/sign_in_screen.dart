@@ -78,14 +78,14 @@ class _SignInScreenState extends State<SignInScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 64),
+                      const SizedBox(height: 84),
                       // Ref 2: centered brand block, then the left-aligned title and hint.
                       Align(
                         alignment: Alignment.center,
                         child: Column(
                           children: [
                             const ProZMark(width: 76),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text.rich(
                               TextSpan(
                                 children: [
@@ -105,17 +105,19 @@ class _SignInScreenState extends State<SignInScreen> {
                               textScaler: TextScaler.noScaling,
                               style: const TextStyle(
                                 fontFamily: 'Manrope',
-                                fontSize: 30,
+                                fontSize: 36,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.2,
+                                height: 1.0,
                               ),
                             ),
                             Text(
                               'HOME SERVICES',
                               textScaler: TextScaler.noScaling,
                               style: TextStyle(
-                                fontSize: 11,
-                                letterSpacing: 5,
+                                fontSize: 13,
+                                height: 1.2,
+                                letterSpacing: 6,
                                 color: _ink(z),
                                 fontWeight: FontWeight.w500,
                               ),
@@ -123,13 +125,13 @@ class _SignInScreenState extends State<SignInScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 52),
+                      const SizedBox(height: 44),
                       Text(
                         s['signInTitle'],
                         key: const Key('sign-in-title'),
                         style: TextStyle(
                           fontFamily: 'Manrope',
-                          fontSize: 32,
+                          fontSize: 41,
                           fontWeight: FontWeight.w800,
                           color: z.ink,
                           height: 1.25,
@@ -140,14 +142,15 @@ class _SignInScreenState extends State<SignInScreen> {
                         s['signInBody'],
                         style: t.bodyLarge?.copyWith(
                           color: z.muted,
-                          fontSize: 15.5,
+                          fontSize: 19,
                         ),
                       ),
-                      const SizedBox(height: 44),
+                      const SizedBox(height: 24),
                       if (_nativePhone && !busy)
                         PhoneSignInView(
                           controller: _phone,
                           showLabel: false,
+                          submitGap: 34,
                           continueLabelKey: 'continue',
                           fieldStyle: PhoneFieldStyle(
                             fill: z.card,
@@ -204,7 +207,7 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
             if (widget.settings != null)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                padding: const EdgeInsets.only(top: ZSpace.md, bottom: 44),
                 child: _LanguageRow(
                   current: lang,
                   onSelected: widget.settings!.setLanguage,
@@ -282,13 +285,16 @@ class ProZMark extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: Size(width, width * 1.05),
-      painter: const _ZMarkPainter(),
+      painter: _ZMarkPainter(
+        Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : _deepGreen,
+      ),
     ),
   );
 }
 
 class _ZMarkPainter extends CustomPainter {
-  const _ZMarkPainter();
+  const _ZMarkPainter(this.zColor);
+  final Color zColor;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 100, size.height / 105);
@@ -315,9 +321,9 @@ class _ZMarkPainter extends CustomPainter {
       ..lineTo(56, 61)
       ..lineTo(8, 61)
       ..close();
-    canvas.drawPath(z, Paint()..color = _deepGreen);
+    canvas.drawPath(z, Paint()..color = zColor);
   }
 
   @override
-  bool shouldRepaint(_ZMarkPainter old) => false;
+  bool shouldRepaint(_ZMarkPainter old) => old.zColor != zColor;
 }

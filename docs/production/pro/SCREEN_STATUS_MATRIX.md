@@ -7,7 +7,7 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | # | Screen | Status | Visual evidence | Tests | PR | DEV | Notes |
 |---|---|---|---|---|---|---|---|
 | 1 | Splash Screen | VISUAL_VERIFIED | `design/verification/pro/screen-01-splash/` (before, after light/dark, overlay; headless render, 4 rounds; not a device capture) | `test/splash_test.dart` (9), full Pro suite 70 passed / 27 skipped, analyze clean | #742 (section A) | - | No backend. Ribbon mark redrawn, layout and ground to reference, dark wordmark fixed. Kept: Manrope wordmark, quiet progress ring |
-| 2 | Вход по номеру телефона | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 2 | Вход по номеру телефона | VISUAL_VERIFIED | `design/verification/pro/screen-02-phone-signin/` (before/after light+dark, overlay; headless, 4 rounds) | Pro 70 passed / 27 skipped, analyze clean; phone_signin package 23 passed | #742 (section A) | - | No backend. Shared package: additive `submitGap`. Kept: pale disabled button until a valid number, shared field flag/placeholder |
 | 3 | Подтверждение шестизначного SMS-кода | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 4 | Регистрация профиля мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 5 | Ожидание подключения к компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |

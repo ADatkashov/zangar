@@ -412,13 +412,20 @@ void registerWorkspaceCaptures() {
       t,
       'pro02',
       SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
-      logical: const Size(400, 800),
+      logical: const Size(450, 800), // reference aspect 9:16
+    );
+    await captureScreen(
+      t,
+      'pro02-dark',
+      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
     );
     await captureScreen(
       t,
       'pro02-filled',
       SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
-      logical: const Size(400, 800),
+      logical: const Size(450, 800),
       settle: (t) async {
         await t.pumpAndSettle();
         await t.enterText(find.byKey(const Key('phone-field')), '+7 701 123 45 67');

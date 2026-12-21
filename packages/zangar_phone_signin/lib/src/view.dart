@@ -20,6 +20,7 @@ class PhoneSignInView extends StatefulWidget {
     this.continueLabelKey = 'getCode',
     this.submitStyle,
     this.submitIcon,
+    this.submitGap = ZSpace.md,
   });
 
   final PhoneSignInController controller;
@@ -34,6 +35,9 @@ class PhoneSignInView extends StatefulWidget {
   final String continueLabelKey;
   final ButtonStyle? submitStyle;
   final IconData? submitIcon;
+
+  /// Space between the phone box and the primary button (additive; default keeps every app as is).
+  final double submitGap;
 
   @override
   State<PhoneSignInView> createState() => _PhoneSignInViewState();
@@ -109,7 +113,7 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
         onChanged: () => setState(() {}),
         onSubmitted: (_) => _submit(),
       ),
-      const SizedBox(height: ZSpace.md),
+      SizedBox(height: v.submitGap),
       ListenableBuilder(
         listenable: _phone,
         builder: (context, _) {
