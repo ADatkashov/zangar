@@ -95,6 +95,10 @@ JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
 
+## R2 — Partner statistics
+
+Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
+
 ## R2 — Specialists and schedules
 
 Verify Home Services CI for schedule ownership, invite acceptance, assignment and Control. Remaining catalog, events and partner data still live in BookingRepository.
