@@ -145,3 +145,14 @@ Evidence: `ref16_orders_list_round1_cmp.jpg` (before the fix, rich fixture), `re
 | Header: back arrow, title under logo left-aligned, filter icon instead of refresh, fade | minor | refresh kept (real function); no filter sheet exists |
 | Filter chips «Новые/В работе/Ожидают/Завершены» vs real «Новые/Активные/Завершённые» | minor | chips follow real server groupings and counts |
 | Inline Подтвердить/Отклонить/Назначить on actionable cards | n/a | kept: functional requirement, not in the mock |
+
+## New order incoming (README #17, `11.19.33 (4).jpeg`) — 2026-12-21 production-plan pass
+
+Evidence: `ref17_incoming_round1_cmp.jpg` (before), `ref17_incoming_round2_cmp.jpg` + `ref17_incoming_round2_after.png` (local harness, not device).
+
+| Discrepancy | Severity | Result |
+|---|---|---|
+| «№ HS-…» with a space | minor | fixed: «№HS-…» (test expectation updated) |
+| Address without «кв.» | minor | fixed |
+| Comment plate tint | minor | fixed (lavender) |
+| Category prefix, peach header tint, larger deadline chip, notification dot + avatar, bottom nav, dividers between facts | minor | not built: no category field; chrome belongs to the pushed-screen pattern; chip size/dividers left (cosmetic) |

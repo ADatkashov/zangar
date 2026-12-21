@@ -33,7 +33,7 @@ void main() {
       ); // namedOrder carries no note
       expect(find.text('Новый заказ'), findsWidgets);
       expect(find.text('Требуется ваше решение'), findsOneWidget);
-      expect(find.text('№ Z-100050'), findsOneWidget);
+      expect(find.text('№Z-100050'), findsOneWidget);
       expect(find.text('18 000 ₸'), findsOneWidget);
       expect(find.text('Айгерим Н.'), findsWidgets);
       expect(find.byKey(const Key('incoming-call')), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
       expect(find.byKey(const Key('notifications-empty')), findsOneWidget);
       expect(await t.binding.handlePopRoute(), isTrue);
       await t.pumpAndSettle();
-      expect(find.text('№ Z-100050'), findsOneWidget);
+      expect(find.text('№Z-100050'), findsOneWidget);
       await t.tap(find.byKey(const Key('incoming-accept')));
       await t.pumpAndSettle();
       expect(api.calls, contains('confirm:in1'));

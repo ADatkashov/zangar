@@ -9,7 +9,7 @@ and the section «Order detail» in `design/verification/business/MATRIX.md`.
 Not done / honest absences: see that table (no category, chat, executor photo; «Завершить заказ» blocked by D6; header fade).
 Status: UI parity improved, still DESIGN_IN_PROGRESS; not DEV_VERIFIED (no CI run / DEV capture yet).
 
-Section A progress: #18 order detail ✔ (local), #16 orders list ✔ (local: dates Сегодня/Вчера, chevron; deviations in MATRIX.md). Next: #17 incoming order.
+Section A progress: #18 order detail ✔ (local), #16 orders list ✔ (local: dates Сегодня/Вчера, chevron; deviations in MATRIX.md). #17 incoming order ✔ (local). Next: #19 accept sheet, #23 decline, #24-27, #29-32.
 
 **Process:** section PRs (see master plan); this branch/PR #740 is section A «Orders» and stays draft while more screens are added.
 
