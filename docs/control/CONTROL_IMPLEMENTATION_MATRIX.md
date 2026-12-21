@@ -303,3 +303,7 @@ Finance extension — lib/ui/commercial.dart opens from the HTTP finance screen.
 ## R9 Control estimate tab
 
 All seven order and dispute captures matched baseline byte for byte in both rounds. Compared estimate rows, status and total with refs 001 and 101 each round. The isolated fixture omits the sidebar. Existing read-only actions remain unchanged.
+
+## R9 — Control overview
+
+Four desktop captures covering default, month, dark and Kazakh matched the original PNGs in both rounds. Reviewed ref 060 navigation, KPIs, charts and queues. Sparse fixture data leaves chart areas empty. These comparisons do not validate live data or a device build.
