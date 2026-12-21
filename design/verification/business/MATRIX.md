@@ -77,6 +77,10 @@ Shared chrome (all screens inherit): `lib/ui/biz_chrome.dart` (violet BizHeader 
 | 67 | `WhatsApp Image 2026-12-12 at 11.19.47.jpeg` | Activate employee confirmation | `lib/ui/employee_screen.dart` | DESIGN_IN_PROGRESS | plain AlertDialog («Назад»/«Активировать сотрудника» text buttons) | ref-67 bottom sheet: green emblem, named body with working-hours/Pro clause, lilac bullets (catalog appearance, schedule-based orders), violet «Активировать сотрудника» + «Отмена», close X | ref67_after1_cmp.jpg (local harness) | profile header photo/rating/reviews-count have no data source |
 | 68 | `WhatsApp Image 2026-12-12 at 11.19.47 (1).jpeg` | Invite employee | `lib/ui/team_screen.dart` (SpecialistFormScreen invite mode) | DESIGN_IN_PROGRESS | invite form rebuilt in the employee wave (#441) | captured 2026-12-15 against ref 68: ФИО/телефон/специализация/опыт fields, Pro-connection toggle card, «Отправить приглашение» | invite.png (local harness); ref68 compare pending device capture | minor spacing/token differences only at this scale |
 
+## R7 — Business order details
+
+Checked order details, acceptance, execution, photo report and cancellation against the comparison sheets for refs 19, 24, 27 and 30. In both rounds, 57 of 58 images matched exactly. Only the execution slot advanced from 15:47 to 15:51. Fixture image placeholders remain. No production map or device verification inferred.
+
 ## R7 Business order presentation
 
 Both rounds matched 57 of 58 baseline captures byte for byte. Only the moving execution time changed from 15:41–17:41 to 15:44–17:44. Compared refs 16 and 17 with queue and incoming order in each round. Existing fixture counts, actions and navigation differences remain.
