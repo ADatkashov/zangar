@@ -2,15 +2,17 @@
 
 Статусы — по `docs/control/CONTROL_AUDIT.csv` на b9164dc; ни один экран не имеет статуса DEV_VERIFIED или PRODUCTION_READY: DEV-проверки по этому пакету не проводились. Статус поднимается только с приложенным доказательством (снимок до/после, run id CI). Колонка «Доказательство» — путь к существующему снимку, не означает прохождения сравнения.
 
+Статус KEYCLOAK_HOSTED: экран отрисовывает Keycloak (ADR-009, матрица §6.1), в приложении не реализуется; DEV-проверка темы Keycloak — отдельно, owner-gated инфраструктура.
+
 Шкала: NOT_STARTED · BACKEND_MISSING · DESIGN_MISMATCH · PARTIALLY_IMPLEMENTED · VISUAL_VERIFIED · DEV_VERIFIED · PRODUCTION_READY · BLOCKED.
 
 | № | Экран | Раздел | Статус | Доказательство | PR |
 |---|---|---|---|---|---|
 | 001 | Вход | Auth | PARTIALLY_IMPLEMENTED | `design/verification/control/signin-001-before.png` → `signin-001-round2-after.png` (локальный headless-захват, 2 раунда); DEV не проверен | — |
-| 002 | Подтверждение входа (код) | Auth | PARTIALLY_IMPLEMENTED | — | — |
-| 003 | MFA enrollment (QR) | Auth | PARTIALLY_IMPLEMENTED | — | — |
-| 004 | Восстановление доступа | Auth | PARTIALLY_IMPLEMENTED | — | — |
-| 005 | Доступ запрещён | Auth | DESIGN_MISMATCH | docs/control/captures/ctrl-access-denied-light.png | — |
+| 002 | Подтверждение входа (код) | Auth | KEYCLOAK_HOSTED | — | — |
+| 003 | MFA enrollment (QR) | Auth | KEYCLOAK_HOSTED | — | — |
+| 004 | Восстановление доступа | Auth | KEYCLOAK_HOSTED | — | — |
+| 005 | Доступ запрещён | Auth | PARTIALLY_IMPLEMENTED | `design/verification/control/access-denied-005-before.png` → `access-denied-005-round2-after.png` (локальный захват, 2 раунда); golden `docs/control/captures/ctrl-access-denied-light.png` обновлён; DEV не проверен | — |
 | 006 | Dashboard (главная панель) | Главная | DESIGN_MISMATCH | docs/control/captures/ctrl-overview-month.png | — |
 | 007 | Центр событий | Главная | BACKEND_MISSING | — | — |
 | 008 | Требуют внимания | Главная | PARTIALLY_IMPLEMENTED | — | — |
