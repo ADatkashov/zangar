@@ -2,6 +2,7 @@
 /// KK texts are written by the team and are NOT yet reviewed by a native speaker.
 const designStrings = <String, Map<String, String>>{
   'ru': {
+    'splashLoading': 'Загрузка приложения',
     'orNumberShort': '№ {n}',
     'profThemeRow': 'Тема оформления',
     'profLogoutRow': 'Выйти из аккаунта',
@@ -14,6 +15,7 @@ const designStrings = <String, Map<String, String>>{
     'themeNameSystem': 'Системная',
   },
   'kk': {
+    'splashLoading': 'Қолданба жүктелуде',
     'orNumberShort': '№ {n}',
     'profThemeRow': 'Безендіру тақырыбы',
     'profLogoutRow': 'Аккаунттан шығу',
@@ -26,6 +28,7 @@ const designStrings = <String, Map<String, String>>{
     'themeNameSystem': 'Жүйелік',
   },
   'en': {
+    'splashLoading': 'Loading the app',
     'orNumberShort': 'No. {n}',
     'profThemeRow': 'Appearance',
     'profLogoutRow': 'Sign out',

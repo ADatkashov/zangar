@@ -1,0 +1,56 @@
+# ZANGAR Client - screen status matrix (actual readiness)
+
+Single writer for the screen-by-screen programme started 2026-12-21. Existing statuses in `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`, `design/home-services/client/IMPLEMENTATION_STATUS.md` and `design/verification/client/MATRIX.md` were **not** trusted: a screen only gets a status here after this programme re-checks its code and compares a real capture with the reference (`SCREEN_ACCEPTANCE_CRITERIA.md`). Until then it is `AUDITED` (code and documents read; no new capture, no claim).
+
+Backend column: whether the screen needs server work. DEV column: verification on the DEV backend; DEV is not PROD.
+
+| # | Screen | Status | Backend needed | Visual evidence | Tests | PR | DEV | Notes |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Splash | VISUAL_VERIFIED | no | `design/verification/client/screen-01-splash/` (before, after, 3-way compare; headless render, 3 rounds) | `test/splash_test.dart` (5), full Client suite 315 passed / 24 skipped, analyze clean, zangar_design 62 passed | pending | not yet (needs APK from merged main) | Loading dots replace the reference pager dots; see CURRENT_SCREEN |
+| 2 | Welcome onboarding | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 3 | Phone sign-in | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED (DEV guest capture) |
+| 4 | SMS code entry | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 5 | Registration | BLOCKED | yes (existing API) | - | - | - | - | Blocked: BLOCKED (legal texts) |
+| 6 | City picker (photo grid, owner-selected) | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 7 | Home | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
+| 8 | Catalog with category chips | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
+| 9 | Search results | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 10 | Service details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
+| 11 | Favorites | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 12 | Checkout - details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 13 | Checkout - address | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 14 | Add address | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 15 | Order confirmation | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 16 | Order placed | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 17 | My orders (+ empty state 48; rejected variant 23) | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 18 | Order history | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 19 | Estimate approval | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 20 | Reschedule | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 21 | Cancel order | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 22 | Work result | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 23 | Payment for order | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
+| 24 | Review the master | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 25 | Open dispute | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 26 | Dispute details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 27 | Notifications center | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 28 | Profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 29 | Edit profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 30 | My addresses | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 31 | Payment methods | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
+| 32 | Settings hub | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 33 | Language selection | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 34 | Theme selection (list variant; 36 = alternative) | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 35 | Security hub | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 36 | Passkey list | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 37 | Active devices | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 38 | Support hub | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 39 | Create appeal | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 40 | My appeals | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 41 | Appeal details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 42 | Logout confirmation | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 43 | Logged-out screen | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 44 | Delete account | BLOCKED | no | - | - | - | - | Blocked: BLOCKED (legal/retention) |
+| 45 | Offline state | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 46 | Empty / skeleton states (48, 51 refs) | AUDITED | no | - | - | - | - | Carried over: IMPLEMENTED |
+
+Counts: 1 VISUAL_VERIFIED, 2 BLOCKED (5 registration needs owner legal texts, 44 delete account needs owner/legal retention decision), 43 AUDITED.
