@@ -7,9 +7,9 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'decline_screen.dart';
-import 'incoming_order_screen.dart';
+import 'order_navigation.dart';
 import 'order_presentation.dart';
-import 'order_screen.dart';
+import 'notifications_screen.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
 
@@ -126,12 +126,11 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     if (_working) return;
     // Pending requests open the dedicated incoming-order decision screen (ref 17);
     // everything else opens the order detail as before.
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => o.canDecide
-            ? IncomingOrderScreen(order: o, api: widget.api)
-            : OrderScreen(order: o, api: widget.api),
-      ),
+    await openBusinessOrder(
+      context,
+      api: widget.api,
+      order: o,
+      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) _load(); // the list always reflects the server
   }

@@ -4,8 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'incoming_order_screen.dart';
-import 'order_screen.dart';
+import 'order_navigation.dart';
 import 'strings.dart';
 
 enum _NtfFilter { all, orders, company, system }
@@ -90,12 +89,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['actionFailed'])));
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => found.status == OrderStatus.pending
-            ? IncomingOrderScreen(order: found, api: widget.api)
-            : OrderScreen(order: found, api: widget.api),
-      ),
+    await openBusinessOrder(
+      context,
+      api: widget.api,
+      order: found,
+      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) await _load();
   }
