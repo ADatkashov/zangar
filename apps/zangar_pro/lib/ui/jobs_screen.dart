@@ -5,82 +5,20 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
-import 'job_card.dart';
 import 'job_screen.dart';
-import 'job_status.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 
+import '../jobs/job_filter.dart';
+import 'job_list.dart';
+import 'job_filter_screen.dart';
 export 'job_status.dart' show kindOf, statusLabel;
-
-enum _Seg { all, fresh, active, history }
-
-class _Filter {
-  const _Filter({
-    this.query = '',
-    this.period = 'all',
-    this.status = 'all',
-    this.sort = 'default',
-  });
-  final String query;
-  final String period; // all | today | tomorrow | week
-  final String status; // all | fresh | active | done | cancelled (ref 20 chips)
-  final String sort; // default (server order) | time (nearest slot first)
-  bool get isActive =>
-      query.trim().isNotEmpty ||
-      period != 'all' ||
-      status != 'all' ||
-      sort != 'default';
-
-  bool matches(Job j) {
-    final q = query.trim().toLowerCase();
-    if (q.isNotEmpty &&
-        !'${j.serviceTitle} ${j.address}'.toLowerCase().contains(q)) {
-      return false;
-    }
-    final statusOk = switch (status) {
-      'fresh' => j.status == JobStatus.assigned,
-      'active' =>
-        j.status == JobStatus.accepted ||
-            j.status == JobStatus.enRoute ||
-            j.status == JobStatus.arrived ||
-            j.status == JobStatus.inProgress,
-      'done' => j.status == JobStatus.completed,
-      'cancelled' => j.status == JobStatus.cancelled,
-      _ => true,
-    };
-    if (!statusOk) return false;
-    final now = DateTime.now();
-    bool sameDay(DateTime a, DateTime b) =>
-        a.year == b.year && a.month == b.month && a.day == b.day;
-    return switch (period) {
-      'today' => sameDay(j.slot, now),
-      'tomorrow' => sameDay(j.slot, now.add(const Duration(days: 1))),
-      'week' =>
-        !j.slot.isBefore(DateTime(now.year, now.month, now.day)) &&
-            j.slot.isBefore(
-              DateTime(
-                now.year,
-                now.month,
-                now.day,
-              ).add(const Duration(days: 7)),
-            ),
-      _ => true,
-    };
-  }
-}
 
 /// The specialist's jobs, read from the server. Segments (Все / Новые / Активные / История) and a local
 /// search/period filter narrow the loaded list; the server stays the source of every status.
 class JobsScreen extends StatefulWidget {
-  const JobsScreen({
-    super.key,
-    required this.api,
-    this.onSignOut,
-    this.initialSegment,
-    this.autoRefreshInterval,
-  });
+  const JobsScreen({super.key, required this.api, this.onSignOut, this.initialSegment, this.autoRefreshInterval});
   final JobsApi api;
   final VoidCallback? onSignOut;
 
@@ -99,8 +37,8 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   List<Job>? _jobs;
   Object? _error;
   bool _loading = true;
-  _Seg _seg = _Seg.all;
-  _Filter _filter = const _Filter();
+  JobSegment _seg = JobSegment.all;
+  JobFilter _filter = const JobFilter();
   Timer? _autoTimer;
 
   @override
@@ -113,8 +51,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        widget.autoRefreshInterval != null) {
+    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) {
       _silentLoad();
     }
   }
@@ -134,10 +71,10 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       _autoTimer = Timer.periodic(interval, (_) => _silentLoad());
     }
     _seg = switch (widget.initialSegment) {
-      'fresh' => _Seg.fresh,
-      'active' => _Seg.active,
-      'history' => _Seg.history,
-      _ => _Seg.all,
+      'fresh' => JobSegment.fresh,
+      'active' => JobSegment.active,
+      'history' => JobSegment.history,
+      _ => JobSegment.all,
     };
     _load();
   }
@@ -176,48 +113,15 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openFilter() async {
-    final result = await Navigator.of(context).push<_Filter>(
-      MaterialPageRoute<_Filter>(
-        builder: (_) => _FilterScreen(initial: _filter),
-      ),
-    );
+    final result = await Navigator.of(context)
+        .push<JobFilter>(MaterialPageRoute<JobFilter>(builder: (_) => JobFilterScreen(initial: _filter)));
     if (result != null && mounted) {
       _search.text = result.query;
       setState(() => _filter = result);
     }
   }
 
-  bool _inSeg(Job j) => switch (_seg) {
-    _Seg.all => true,
-    _Seg.fresh => j.status == JobStatus.assigned,
-    _Seg.active =>
-      j.status == JobStatus.accepted ||
-          j.status == JobStatus.enRoute ||
-          j.status == JobStatus.arrived ||
-          j.status == JobStatus.inProgress,
-    _Seg.history =>
-      j.status == JobStatus.completed || j.status == JobStatus.cancelled,
-  };
-
-  int _count(_Seg seg) {
-    final jobs = _jobs ?? const <Job>[];
-    return jobs
-        .where(
-          (j) => switch (seg) {
-            _Seg.all => true,
-            _Seg.fresh => j.status == JobStatus.assigned,
-            _Seg.active =>
-              j.status == JobStatus.accepted ||
-                  j.status == JobStatus.enRoute ||
-                  j.status == JobStatus.arrived ||
-                  j.status == JobStatus.inProgress,
-            _Seg.history =>
-              j.status == JobStatus.completed ||
-                  j.status == JobStatus.cancelled,
-          },
-        )
-        .length;
-  }
+  int _count(JobSegment seg) => (_jobs ?? const <Job>[]).where((j) => seg.includes(j.status)).length;
 
   late final TextEditingController _search = TextEditingController();
 
@@ -234,13 +138,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
             Expanded(
               child: Text(
                 s['tabOrders'],
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: z.ink,
-                  height: 1.25,
-                ),
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
               ),
             ),
             IconButton(
@@ -266,15 +164,13 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final seg in _Seg.values) ...[
-                _SegChip(
+              for (final seg in JobSegment.values) ...[
+                JobSegmentChip(
                   label: segLabel(s, seg),
                   labelKey: Key('seg-${seg.name}'),
                   count: _count(seg),
                   selected: _seg == seg,
-                  onTap: _loading && _jobs == null
-                      ? null
-                      : () => setState(() => _seg = seg),
+                  onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
                 ),
                 const SizedBox(width: 6),
               ],
@@ -305,12 +201,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
                   key: const Key('jobs-search'),
                   controller: _search,
                   onChanged: (v) => setState(
-                    () => _filter = _Filter(
-                      query: v,
-                      period: _filter.period,
-                      status: _filter.status,
-                      sort: _filter.sort,
-                    ),
+                    () => _filter = JobFilter(query: v, period: _filter.period, status: _filter.status, sort: _filter.sort),
                   ),
                   textInputAction: TextInputAction.search,
                   style: const TextStyle(fontSize: 16),
@@ -349,30 +240,24 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-      if (_seg != _Seg.all)
+      if (_seg != JobSegment.all)
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 14, 18, 0),
           child: switch (_seg) {
-            _Seg.active => Text(
-              s['secActiveCount'].replaceAll('{n}', '${_count(_Seg.active)}'),
+            JobSegment.active => Text(
+              s['secActiveCount'].replaceAll('{n}', '${_count(JobSegment.active)}'),
               style: TextStyle(fontSize: 15, color: z.muted),
             ),
             _ => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _seg == _Seg.fresh ? s['secNewTitle'] : s['secHistTitle'],
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: z.ink,
-                    height: 1.25,
-                  ),
+                  _seg == JobSegment.fresh ? s['secNewTitle'] : s['secHistTitle'],
+                  style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _seg == _Seg.fresh ? s['secNewBody'] : s['secHistBody'],
+                  _seg == JobSegment.fresh ? s['secNewBody'] : s['secHistBody'],
                   style: TextStyle(fontSize: 14, color: z.muted, height: 1.3),
                 ),
               ],
@@ -381,17 +266,14 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         ),
       const SizedBox(height: 8),
     ];
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: _body(s, header),
-    );
+    return Scaffold(backgroundColor: Colors.transparent, body: _body(s, header));
   }
 
-  String segLabel(Strings s, _Seg seg) => switch (seg) {
-    _Seg.all => s['segAll'],
-    _Seg.fresh => s['segNew'],
-    _Seg.active => s['segActive'],
-    _Seg.history => s['segHistory'],
+  String segLabel(Strings s, JobSegment seg) => switch (seg) {
+    JobSegment.all => s['segAll'],
+    JobSegment.fresh => s['segNew'],
+    JobSegment.active => s['segActive'],
+    JobSegment.history => s['segHistory'],
   };
 
   /// Header (title, segments, search) scrolls with the content so 320dp / 200% text never starves the list.
@@ -450,9 +332,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               label: Text(s['retry']),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
@@ -481,9 +361,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               onPressed: _load,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               child: Text(s['checkAgain']),
             ),
@@ -507,36 +385,21 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
             label: Text(s['retry']),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
         ),
       );
     }
-    final jobs =
-        (_jobs ?? const <Job>[])
-            .where((j) => _inSeg(j) && _filter.matches(j))
-            .toList()
-          ..sort((a, b) {
-            if (_filter.sort == 'time') return a.slot.compareTo(b.slot);
-            int rank(JobStatus st) => st == JobStatus.completed
-                ? 1
-                : st == JobStatus.cancelled
-                ? 2
-                : 0;
-            final ra = rank(a.status), rb = rank(b.status);
-            return ra != rb ? ra - rb : a.slot.compareTo(b.slot);
-          });
+    final jobs = _filter.select(_jobs ?? const <Job>[], _seg);
     if (jobs.isEmpty) {
       final (title, body) = _filter.isActive
           ? (s['jobsEmptyTitle'], s['jobsEmptyBody'])
           : switch (_seg) {
-              _Seg.all => (s['jobsEmptyTitle'], s['jobsEmptyBody']),
-              _Seg.fresh => (s['noAssignedTitle'], s['noAssignedBody']),
-              _Seg.active => (s['activeEmptyTitle'], s['activeEmptyBody']),
-              _Seg.history => (s['historyEmptyTitle'], s['historyEmptyBody']),
+              JobSegment.all => (s['jobsEmptyTitle'], s['jobsEmptyBody']),
+              JobSegment.fresh => (s['noAssignedTitle'], s['noAssignedBody']),
+              JobSegment.active => (s['activeEmptyTitle'], s['activeEmptyBody']),
+              JobSegment.history => (s['historyEmptyTitle'], s['historyEmptyBody']),
             };
       return _state(
         header,
@@ -549,442 +412,20 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
             alignment: Alignment.center,
             child: FilledButton.icon(
               key: const Key('jobs-empty-action'),
-              onPressed: _filter.isActive
-                  ? () => setState(() => _filter = const _Filter())
-                  : _load,
+              onPressed: _filter.isActive ? () => setState(() => _filter = const JobFilter()) : _load,
               icon: const Icon(Icons.refresh, size: 20),
               label: Text(_filter.isActive ? s['reset'] : s['refresh']),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(190, 50),
-                backgroundColor: ProPalette.tile(
-                  Theme.of(context).brightness == Brightness.dark,
-                ),
+                backgroundColor: ProPalette.tile(Theme.of(context).brightness == Brightness.dark),
                 foregroundColor: ZangarColors.of(context).primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: Builder(
-        builder: (context) {
-          // history is grouped by day (ref 19); the other segments are a flat list
-          final rows = <Object>[];
-          DateTime? lastDay;
-          for (final j in jobs) {
-            final d = DateTime(j.slot.year, j.slot.month, j.slot.day);
-            if (_seg == _Seg.history && d != lastDay) {
-              rows.add(relativeDay(s, j.slot));
-              lastDay = d;
-            }
-            rows.add(j);
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 16),
-            itemCount: rows.length + 1,
-            separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 12),
-            itemBuilder: (context, i) {
-              if (i == 0) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: header,
-                );
-              }
-              final row = rows[i - 1];
-              if (row is String) {
-                final z = ZangarColors.of(context);
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 4, 18, 0),
-                  child: Text(
-                    row,
-                    style: TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: z.muted,
-                    ),
-                  ),
-                );
-              }
-              final j = row as Job;
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: KeyedSubtree(
-                  key: Key('job-${j.id}'),
-                  child: ProJobCard(
-                    job: j,
-                    statusLabel: statusLabel(s, j.status),
-                    onTap: () => _open(j),
-                    variant: switch (_seg) {
-                      _Seg.fresh => ProJobCardVariant.fresh,
-                      _Seg.active => ProJobCardVariant.active,
-                      _Seg.history => ProJobCardVariant.history,
-                      _Seg.all => ProJobCardVariant.standard,
-                    },
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Segment chip with a count capsule (refs 16-19): selected = deep emerald, white text.
-class _SegChip extends StatelessWidget {
-  const _SegChip({
-    required this.label,
-    required this.labelKey,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final Key labelKey;
-  final int count;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final fg = selected ? Colors.white : z.ink;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? const Color(0xFF07784F) : z.card,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected
-                ? Colors.transparent
-                : z.outline.withValues(alpha: 0.6),
-          ),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    key: labelKey,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    constraints: const BoxConstraints(
-                      minWidth: 24,
-                      minHeight: 24,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? Colors.white.withValues(alpha: 0.28)
-                          : (dark
-                                ? const Color(0xFF2A2D36)
-                                : const Color(0xFFEFEDEA)),
-                      shape: count < 100 ? BoxShape.circle : BoxShape.rectangle,
-                      borderRadius: count < 100
-                          ? null
-                          : BorderRadius.circular(13),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ref 20: order filters as a full screen (status chips, period chips, sort radios).
-/// Service-type checkboxes and sort-by-distance from the mock are absent: the Pro job
-/// model carries no service category and no distance, so those sections would be fake.
-class _FilterScreen extends StatefulWidget {
-  const _FilterScreen({required this.initial});
-  final _Filter initial;
-
-  @override
-  State<_FilterScreen> createState() => _FilterScreenState();
-}
-
-class _FilterScreenState extends State<_FilterScreen> {
-  late final _query = TextEditingController(text: widget.initial.query);
-  late String _period = widget.initial.period;
-  late String _status = widget.initial.status;
-  late String _sort = widget.initial.sort;
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
-
-  Widget _chip(String label, bool selected, VoidCallback onTap, Key key) {
-    final z = ZangarColors.of(context);
-    return InkWell(
-      key: key,
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected ? z.primary : z.skeleton,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selected) ...[
-              const Icon(Icons.check, color: Colors.white, size: 18),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : z.ink,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionCard(
-    BuildContext context,
-    IconData icon,
-    String title,
-    Widget child,
-  ) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ZCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: z.primary, size: 24),
-              const SizedBox(width: 10),
-              Text(
-                title,
-                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          child,
-        ],
-      ),
-    );
-  }
-
-  Widget _radioRow(String value, String label, bool selected) {
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: InkWell(
-        key: Key('filter-sort-$value'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => setState(() => _sort = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? z.primary.withValues(alpha: 0.08) : z.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? z.primary : z.outline.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? z.primary : z.outline,
-                    width: 2,
-                  ),
-                ),
-                child: selected
-                    ? Center(
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: z.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['filterTitle'])),
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          Text(
-            s['filterSubtitle'],
-            style: t.bodyMedium?.copyWith(color: z.muted),
-          ),
-          const SizedBox(height: ZSpace.md),
-          TextField(
-            key: const Key('filter-query'),
-            controller: _query,
-            decoration: InputDecoration(
-              hintText: s['searchHint'],
-              prefixIcon: const Icon(Icons.search),
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          _sectionCard(
-            context,
-            Icons.layers_outlined,
-            s['filterStatus'],
-            Wrap(
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.sm,
-              children: [
-                for (final (value, labelKey) in const [
-                  ('all', 'filterStatusAll'),
-                  ('fresh', 'filterStatusNew'),
-                  ('active', 'filterStatusActive'),
-                  ('done', 'filterStatusDone'),
-                  ('cancelled', 'filterStatusCancelled'),
-                ])
-                  _chip(
-                    s[labelKey],
-                    _status == value,
-                    () => setState(() => _status = value),
-                    Key('filter-status-$value'),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          _sectionCard(
-            context,
-            Icons.calendar_month_outlined,
-            s['filterPeriod'],
-            Wrap(
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.sm,
-              children: [
-                for (final (value, labelKey) in const [
-                  ('all', 'periodAll'),
-                  ('today', 'periodToday'),
-                  ('tomorrow', 'periodTomorrow'),
-                  ('week', 'periodWeek'),
-                ])
-                  _chip(
-                    s[labelKey],
-                    _period == value,
-                    () => setState(() => _period = value),
-                    Key('period-$value'),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          _sectionCard(
-            context,
-            Icons.swap_vert,
-            s['filterSort'],
-            Column(
-              children: [
-                _radioRow('default', s['sortDefault'], _sort == 'default'),
-                _radioRow('time', s['sortTime'], _sort == 'time'),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.lg),
-          FilledButton(
-            key: const Key('filter-apply'),
-            onPressed: () => Navigator.pop(
-              context,
-              _Filter(
-                query: _query.text,
-                period: _period,
-                status: _status,
-                sort: _sort,
-              ),
-            ),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(s['apply']),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          FilledButton(
-            key: const Key('filter-reset'),
-            onPressed: () => Navigator.pop(context, const _Filter()),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              backgroundColor: dark
-                  ? ProPalette.tileDark
-                  : const Color(0xFFDDF4E6),
-              foregroundColor: z.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(s['reset']),
-          ),
-        ],
-      ),
-    );
+    return JobList(header: header, jobs: jobs, segment: _seg, onRefresh: _load, onOpen: _open);
   }
 }
