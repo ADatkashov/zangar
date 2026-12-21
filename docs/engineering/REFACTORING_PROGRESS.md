@@ -105,6 +105,10 @@ Extracted AppointmentReviewService and SpecialistTimeOffService from Appointment
 Method and literal comparison identified only that expected deduplication and
 new helper methods and bean annotations. Beauty integration CI pending.
 
+## R1 — Versioned migration history
+
+Protect all 66 versioned SQL migrations in deployed service source trees against edits, deletions and renames relative to the base. New versions remain allowed. Repeatable SQL, test resources and templates are excluded from this immutability check. No SQL changed. Architecture tests 69 to 71, all passed locally.
+
 ## R1 — Complexity and boundary checks
 
 R0 parser thresholds and rollout are in docs/engineering/REFACTORING_PLAN.md. Added conditional Dart directives, part files, Identity and template boundary checks. Registry passed, 69 Python tests green. Manual scan on 13e8f9a produced 110 advisory observations with zero parser failures.

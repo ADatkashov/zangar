@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.architecture_quality import regressions, violations
+from scripts.architecture_quality import changed_migrations, regressions, violations
 
 
 class QualityTest(unittest.TestCase):
@@ -58,3 +58,18 @@ class QualityTest(unittest.TestCase):
             'services/a/A.java': 'import identity.Grant;\nimport example.Example;',
         }
         self.assertEqual(len(violations(files)), 2)
+
+    def test_versioned_migration_history_is_append_only(self):
+        root = 'services/a/src/main/resources/db/migration/'
+        path = root + 'V1_2__create.sql'
+        base = {path: 'SELECT 1;'}
+        for head in ({}, {path: 'SELECT 2;'}, {root + 'V1_2__rename.sql': base[path]}):
+            with self.subTest(head=head):
+                self.assertEqual(changed_migrations(base, head), [path])
+        self.assertFalse(changed_migrations(base, {**base, root + 'V2__add.sql': 'SELECT 2;'}))
+
+    def test_repeatables_templates_and_fixtures_have_no_immutable_history(self):
+        base = {'services/a/src/main/resources/db/migration/R__view.sql': 'old',
+                'services/a/src/test/resources/db/migration/V1__seed.sql': 'old',
+                'templates/spring-service/src/main/resources/db/migration/V1__sample.sql': 'old'}
+        self.assertFalse(changed_migrations(base, {}))

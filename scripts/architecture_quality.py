@@ -43,6 +43,13 @@ def migration_key(path):
         return match[1], tuple(version)
 
 
+def changed_migrations(before, after):
+    """Published versioned migrations are append-only. Templates have no deployed history."""
+    return sorted(path for path, sql in before.items()
+                  if path.startswith('services/') and '/src/main/resources/' in path
+                  and migration_key(path) and after.get(path) != sql)
+
+
 def dart_uris(code):
     # Include every platform alternative, even when the runner only builds Linux.
     for directive in re.finditer(r"(?m)^\s*(?:import|export|part)\s+(?!of\b)([^;]+);", code):
@@ -122,11 +129,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--base')
     args = parser.parse_args()
-    current = violations(sources('HEAD'))
-    baseline = violations(sources(args.base)) if args.base and args.base.strip('0') else current
+    head = sources('HEAD')
+    base = sources(args.base) if args.base and args.base.strip('0') else head
+    current = violations(head)
+    baseline = violations(base) if base is not head else current
+    changed = changed_migrations(base, head)
+    for path in changed:
+        print('Versioned migration changed or removed. Add a new version instead:', path)
     for kind in ('size', 'boundary', 'cycle'):
         print(kind, sum(key[0] == kind for key in current))
     errors = regressions(baseline, current)
     for error in errors:
         print(*error)
-    raise SystemExit(bool(errors))
+    raise SystemExit(bool(errors or changed))
