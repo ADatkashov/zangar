@@ -4,7 +4,7 @@
 
 PaymentsService 466 → 232 lines on 977be8f. PaymentWebhookService and PaymentRefundService
 own separate transactional entry points. PaymentIntentRepository shares intent reads,
-owner locking and events. IntentView keeps its wire fields. Added consumer and business
+owner locking and events. FinanceController owns reports, settlement reads and commission rules. IntentView keeps its wire fields. Added consumer and business
 refund denial assertions plus a zero-refunded balance check. SQL and annotations
 compared by syntax tree. Gradle distribution refused locally. Require Home Services CI.
 

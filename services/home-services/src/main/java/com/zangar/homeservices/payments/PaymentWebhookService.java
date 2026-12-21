@@ -80,70 +80,84 @@ class PaymentWebhookService {
         if (commission != null && commission != in.commission()) {
             throw invalidState("Webhook commission does not match the intent");
         }
+        applyEvent(in, type, amount, body);
+        intents.event(in.id(), type, rawBody, eventId);
+        return intents.viewById(in.id());
+    }
+
+    private void applyEvent(IntentRow in, String type, Integer amount, tools.jackson.databind.JsonNode body) {
         switch (type) {
-            case "payment.succeeded" -> {
-                if (amount == null) throw invalidState("Missing captured amount");
-                requireAmount(in, amount);
-                if ("succeeded".equals(in.status()) || in.status().startsWith("partially") || "refunded".equals(in.status())) {
-                    // Already settled (e.g. synchronous confirm won the race): record the event, change nothing.
-                } else if ("created".equals(in.status()) || "processing".equals(in.status())) {
-                    jdbc.sql("UPDATE payment_intent SET status = 'succeeded', updated_at = current_timestamp WHERE id = :id")
-                            .param("id", in.id()).update();
-                    ledger.recordSettlement(in);
-                } else {
-                    throw invalidState("Payment cannot succeed in its current state");
-                }
-            }
-            case "payment.failed" -> {
-                requireAmount(in, amount);
-                if ("created".equals(in.status()) || "processing".equals(in.status())) {
-                    jdbc.sql("UPDATE payment_intent SET status = 'failed', updated_at = current_timestamp WHERE id = :id")
-                            .param("id", in.id()).update();
-                } else if (!"failed".equals(in.status())) {
-                    throw invalidState("Payment cannot fail in its current state");
-                }
-            }
-            case "payment.cancelled" -> {
-                requireAmount(in, amount);
-                if ("created".equals(in.status()) || "processing".equals(in.status())) {
-                    jdbc.sql("UPDATE payment_intent SET status = 'cancelled', updated_at = current_timestamp WHERE id = :id")
-                            .param("id", in.id()).update();
-                } else if (!"cancelled".equals(in.status())) {
-                    throw invalidState("Payment cannot be cancelled in its current state");
-                }
-            }
-            case "payment.processing" -> {
-                requireAmount(in, amount);
-                if ("created".equals(in.status())) {
-                    jdbc.sql("UPDATE payment_intent SET status = 'processing', updated_at = current_timestamp WHERE id = :id")
-                            .param("id", in.id()).update();
-                } else if (!"processing".equals(in.status()) && !"succeeded".equals(in.status())) {
-                    throw invalidState("Payment cannot move to processing in its current state");
-                }
-            }
+            case "payment.succeeded" -> succeeded(in, amount);
+            case "payment.failed" -> failed(in, amount);
+            case "payment.cancelled" -> cancelled(in, amount);
+            case "payment.processing" -> processing(in, amount);
             case "settlement.transferred", "settlement.acquiring" ->
                 ledger.receipt(in, type.equals("settlement.transferred") ? "transfer" : "acquiring",
                         amount, text(body,"operationRef"), text(body,"partnerId"));
-            case "payment.refunded", "payment.chargeback" -> {
-                if (!"succeeded".equals(in.status()) && !"partially_refunded".equals(in.status())) {
-                    throw invalidState("Only a succeeded payment can be refunded");
-                }
-                int remaining = in.amount() - in.refunded();
-                if (amount == null) throw invalidState("Missing refund amount");
-                int refund = amount;
-                if (refund < 1 || refund > remaining) {
-                    throw invalidState("Refund exceeds the charged amount");
-                }
-                int refunded = in.refunded() + refund;
-                String status = refunded == in.amount() ? "refunded" : "partially_refunded";
-                jdbc.sql("UPDATE payment_intent SET refunded_tenge = :r, status = :st, updated_at = current_timestamp WHERE id = :id")
-                        .param("r", refunded).param("st", status).param("id", in.id()).update();
-                ledger.reverseSettlement(in, refund);
-            }
+            case "payment.refunded", "payment.chargeback" -> refunded(in, amount);
             default -> throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unknown webhook event type");
         }
-        intents.event(in.id(), type, rawBody, eventId);
-        return intents.viewById(in.id());
+    }
+
+    private void succeeded(IntentRow in, Integer amount) {
+        if (amount == null) throw invalidState("Missing captured amount");
+        requireAmount(in, amount);
+        if ("succeeded".equals(in.status()) || in.status().startsWith("partially") || "refunded".equals(in.status())) {
+            // Already settled (e.g. synchronous confirm won the race): record the event, change nothing.
+        } else if ("created".equals(in.status()) || "processing".equals(in.status())) {
+            jdbc.sql("UPDATE payment_intent SET status = 'succeeded', updated_at = current_timestamp WHERE id = :id")
+                    .param("id", in.id()).update();
+            ledger.recordSettlement(in);
+        } else {
+            throw invalidState("Payment cannot succeed in its current state");
+        }
+    }
+
+    private void failed(IntentRow in, Integer amount) {
+        requireAmount(in, amount);
+        if ("created".equals(in.status()) || "processing".equals(in.status())) {
+            jdbc.sql("UPDATE payment_intent SET status = 'failed', updated_at = current_timestamp WHERE id = :id")
+                    .param("id", in.id()).update();
+        } else if (!"failed".equals(in.status())) {
+            throw invalidState("Payment cannot fail in its current state");
+        }
+    }
+
+    private void cancelled(IntentRow in, Integer amount) {
+        requireAmount(in, amount);
+        if ("created".equals(in.status()) || "processing".equals(in.status())) {
+            jdbc.sql("UPDATE payment_intent SET status = 'cancelled', updated_at = current_timestamp WHERE id = :id")
+                    .param("id", in.id()).update();
+        } else if (!"cancelled".equals(in.status())) {
+            throw invalidState("Payment cannot be cancelled in its current state");
+        }
+    }
+
+    private void processing(IntentRow in, Integer amount) {
+        requireAmount(in, amount);
+        if ("created".equals(in.status())) {
+            jdbc.sql("UPDATE payment_intent SET status = 'processing', updated_at = current_timestamp WHERE id = :id")
+                    .param("id", in.id()).update();
+        } else if (!"processing".equals(in.status()) && !"succeeded".equals(in.status())) {
+            throw invalidState("Payment cannot move to processing in its current state");
+        }
+    }
+
+    private void refunded(IntentRow in, Integer amount) {
+        if (!"succeeded".equals(in.status()) && !"partially_refunded".equals(in.status())) {
+            throw invalidState("Only a succeeded payment can be refunded");
+        }
+        int remaining = in.amount() - in.refunded();
+        if (amount == null) throw invalidState("Missing refund amount");
+        int refund = amount;
+        if (refund < 1 || refund > remaining) {
+            throw invalidState("Refund exceeds the charged amount");
+        }
+        int refunded = in.refunded() + refund;
+        String status = refunded == in.amount() ? "refunded" : "partially_refunded";
+        jdbc.sql("UPDATE payment_intent SET refunded_tenge = :r, status = :st, updated_at = current_timestamp WHERE id = :id")
+                .param("r", refunded).param("st", status).param("id", in.id()).update();
+        ledger.reverseSettlement(in, refund);
     }
 
     private static int money(tools.jackson.databind.JsonNode node) {
