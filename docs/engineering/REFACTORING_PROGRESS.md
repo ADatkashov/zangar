@@ -45,6 +45,10 @@ dashboard_screen 1238 → 377 lines. Cards (new-job banner, unavailable block, n
 
 profile_screen 1529 → 309 lines. Moved the identity band, verified pill, menu widgets, language/theme/about/sign-out sheets and the company, personal data, specialization, security (passkey, devices) and help pages into profile_* modules; company, data and specialization share one profile loader (ProfileMeScreen) instead of three copies. Largest new module 268 lines. Analyzer clean, 59 passed, 26 opt-in skipped. Of 119 design_shots captures, 111 matched byte for byte in two runs, including every profile page (pro66–pro80, passkey, devices, help, sign-out). The other 8 (pro24, pro29, pro31, pro33 light and dark, job screens) differ between runs even on unchanged code, so they are not evidence either way. Local Flutter 3.50.1.
 
+## R6 — Client payment transport
+
+Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
+
 ## R9 — Finance presentation
 
 Split finance_screen.dart from 1010 to 328 lines. Payment and payout lists share table cells. Separate settlement details, accrual and CSV dialogs. CC 116 to 115, weighted branches 101 unchanged. Analyzer clean, 108 passed, 66 skipped. All nine finance-related captures matched twice.
