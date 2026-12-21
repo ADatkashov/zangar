@@ -27,3 +27,24 @@ String specialistInitials(String name) {
   if (parts.isEmpty) return '?';
   return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
 }
+
+String activityDuration(String lang, int minutes, {bool compact = false}) {
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  final (hour, minute) = switch (lang) {
+    'kk' => ('сағ', 'мин'),
+    'en' => ('h', 'min'),
+    _ => ('ч', 'мин'),
+  };
+  if (h <= 0) return '$m $minute';
+  if (m > 0) return '$h $hour $m $minute';
+  if (compact || lang == 'kk') return '$h $hour';
+  if (lang == 'en') return h == 1 ? '1 hour' : '$h hours';
+  return '$h ${_hourWord(h)}';
+}
+
+String _hourWord(int h) => h % 10 == 1 && h % 100 != 11
+    ? 'час'
+    : h % 10 >= 2 && h % 10 <= 4 && (h % 100 < 10 || h % 100 >= 20)
+    ? 'часа'
+    : 'часов';

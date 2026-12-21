@@ -1,3 +1,4 @@
+import 'package:zangar_business/ui/specialist_presentation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/activity_intervals.dart';
 import 'package:zangar_business/orders/models.dart';
@@ -15,6 +16,19 @@ Order visit(int hour, int? duration, {String specialist = 'a', OrderStatus statu
 );
 
 void main() {
+  test('activity duration preserves long, compact and mixed units', () {
+    expect(activityDuration('ru', 60), '1 час');
+    expect(activityDuration('ru', 120), '2 часа');
+    expect(activityDuration('ru', 660), '11 часов');
+    expect(activityDuration('ru', 120, compact: true), '2 ч');
+    expect(activityDuration('kk', 75), '1 сағ 15 мин');
+    expect(activityDuration('kk', 60, compact: true), '1 сағ');
+    expect(activityDuration('en', 60), '1 hour');
+    expect(activityDuration('en', 120), '2 hours');
+    expect(activityDuration('en', 60, compact: true), '1 h');
+    expect(activityDuration('en', 15), '15 min');
+  });
+
   test('grouping keeps only the selected specialist', () {
     final mine = visit(9, 30);
     final grouped = activityByDay([mine, visit(10, 45, specialist: 'b')], 'a');

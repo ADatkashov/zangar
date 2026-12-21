@@ -1,3 +1,5 @@
+import 'specialist_presentation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -37,62 +39,6 @@ class ActivityDay extends StatelessWidget {
     final m = (minutes % 60).toString().padLeft(2, '0');
     return '$h:$m';
   }
-
-  String _durLong(String lang, int minutes) {
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    return switch (lang) {
-      'kk' =>
-        h > 0 && m > 0
-            ? '$h сағ $m мин'
-            : h > 0
-            ? '$h сағ'
-            : '$m мин',
-      'en' =>
-        h > 0 && m > 0
-            ? '$h h $m min'
-            : h > 0
-            ? (h == 1 ? '1 hour' : '$h hours')
-            : '$m min',
-      _ =>
-        h > 0 && m > 0
-            ? '$h ч $m мин'
-            : h > 0
-            ? '$h ${_hourWord(h)}'
-            : '$m мин',
-    };
-  }
-
-  String _durShort(String lang, int minutes) {
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    return switch (lang) {
-      'kk' =>
-        h > 0 && m > 0
-            ? '$h сағ $m мин'
-            : h > 0
-            ? '$h сағ'
-            : '$m мин',
-      'en' =>
-        h > 0 && m > 0
-            ? '$h h $m min'
-            : h > 0
-            ? '$h h'
-            : '$m min',
-      _ =>
-        h > 0 && m > 0
-            ? '$h ч $m мин'
-            : h > 0
-            ? '$h ч'
-            : '$m мин',
-    };
-  }
-
-  String _hourWord(int h) => h % 10 == 1 && h % 100 != 11
-      ? 'час'
-      : h % 10 >= 2 && h % 10 <= 4 && (h % 100 < 10 || h % 100 >= 20)
-      ? 'часа'
-      : 'часов';
 
   String _ordersWord(Strings s, int n) {
     if (s.lang == 'kk') return s['activityOrder1'];
@@ -144,19 +90,17 @@ class ActivityDay extends StatelessWidget {
           ),
         );
       }
-      if (!known && occupying.isNotEmpty) {
+      if (!known) {
         // Orders without a duration snapshot render as start-only blocks.
-        for (final o in occupying) {
-          if (o.slotMinutes == null) {
-            segments.add(
-              _segmentRow(
-                context,
-                s,
-                _fmtMinutes(o.slot.hour * 60 + o.slot.minute),
-                _orderBlock(context, s, o, o.slot.hour * 60 + o.slot.minute, null),
-              ),
-            );
-          }
+        for (final o in occupying.where((o) => o.slotMinutes == null)) {
+          segments.add(
+            _segmentRow(
+              context,
+              s,
+              _fmtMinutes(o.slot.hour * 60 + o.slot.minute),
+              _orderBlock(context, s, o, o.slot.hour * 60 + o.slot.minute, null),
+            ),
+          );
         }
       }
     } else {
@@ -296,7 +240,7 @@ class ActivityDay extends StatelessWidget {
           const SizedBox(width: ZSpace.xs),
           Flexible(
             child: Text(
-              '${s['activityFree']} (${_durLong(s.lang, minutes)})',
+              '${s['activityFree']} (${activityDuration(s.lang, minutes)})',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(color: const Color(0xFF2E9E4F), fontWeight: FontWeight.w700),
@@ -373,7 +317,7 @@ class ActivityDay extends StatelessWidget {
         tile(
           'activity-summary-free',
           const Icon(Icons.schedule_outlined, color: Color(0xFF2E9E4F), size: 28),
-          freeMinutes == null ? '—' : _durShort(s.lang, freeMinutes),
+          freeMinutes == null ? '—' : activityDuration(s.lang, freeMinutes, compact: true),
           s['activityFreeLabel'],
         ),
         const SizedBox(width: ZSpace.sm),
