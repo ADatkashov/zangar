@@ -6,6 +6,7 @@ import 'biz_chrome.dart';
 import 'service_deactivation.dart';
 import 'service_photos.dart';
 import 'strings.dart';
+import 'unsaved_changes_guard.dart';
 
 class ServiceEditScreen extends StatefulWidget {
   const ServiceEditScreen({
@@ -261,7 +262,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     String? err(String k, String key) => _invalid.contains(k) ? s[key] : null;
-    return Scaffold(
+    return UnsavedChangesGuard(controllers: [_title, _summary, _price, _master, _included, _start, _end], child: Scaffold(
       appBar: BizAppBar(
         title: Text(
           widget.existing == null ? s['svcAdd'] : s['svcEditingTitle'],
@@ -471,7 +472,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

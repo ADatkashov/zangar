@@ -1,0 +1,16 @@
+# Current screen
+
+**Order 1 — Order detail (in progress)** · reference `design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34.jpeg`
+(README #18; design matrix «23») · `apps/zangar_business/lib/ui/order_screen.dart` + `order_*` widgets · branch `claude/optimistic-johnson-bk85i3`.
+
+Done this session (local harness evidence only): stepper current-step marker, summary card layout (price + pill, round icon, dividers,
+«кв.»), lavender comment box, bottom action bar (Перенести | Заменить мастера). Evidence: `design/verification/business/ref18_order_detail_round2_{after.png,cmp.jpg}`
+and the section «Order detail» in `design/verification/business/MATRIX.md`.
+Not done / honest absences: see that table (no category, chat, executor photo; «Завершить заказ» blocked by D6; header fade).
+Status: UI parity improved, still DESIGN_IN_PROGRESS; not DEV_VERIFIED (no CI run / DEV capture yet).
+
+Section A progress: #18 order detail ✔ (local), #16 orders list ✔ (local: dates Сегодня/Вчера, chevron; deviations in MATRIX.md). #17 incoming order ✔ (local). #19/#23/#24/#25 compared (shared fixes: «кв.», Создан check). Next: re-compare #21/22, #26, #27, #29-32, then run the section gate (merge main, full checks) and mark PR #740 ready.
+
+**Process:** section PRs (see master plan); this branch/PR #740 is section A «Orders» and stays draft while more screens are added.
+
+**Next exact action:** next screen in section A: orders list (README 16), then 17, 19, 23, 24-27, 29-32 with the same before/after loop and one commit each. DEV capture only after the section merges.

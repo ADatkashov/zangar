@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'order_presentation.dart' show actorLabel, eventActionLabel, priceText;
+import 'order_presentation.dart' show actorLabel, eventActionLabel, orderAddress, priceText;
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
@@ -140,7 +140,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
           Row(children: [
             const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
             const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(order.address, style: theme.textTheme.bodyMedium)),
+            Expanded(child: Text(orderAddress(Strings.of(context), order), style: theme.textTheme.bodyMedium)),
           ]),
         ],
       ),

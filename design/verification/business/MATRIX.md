@@ -115,3 +115,58 @@ Compared refs 34–38 twice. Wizard fixtures start empty unlike the populated ex
 ## Employee activity
 
 Compared ref 53 to week and month captures twice after extracting daily workload and sharing the schedule formatter. Same pixels as the corresponding baselines. Fixture bookings and dates differ from the reference.
+
+## Order detail (README #18, file `11.19.34.jpeg`; «23» above) — 2026-12-21 production-plan pass
+
+Evidence: `ref18_order_detail_round2_after.png` (capture, accepted order, 512x1024 dp harness, not device) and
+`ref18_order_detail_round2_cmp.jpg` (reference | capture | overlay). Before capture was compared the same session (price missing because the harness fixture used `FIXED`; real API sends `fixed`).
+
+| Discrepancy | Severity | Result |
+|---|---|---|
+| Current stepper step drew a violet play icon on a violet disc (invisible) | major | fixed: white disc + violet play, as in the reference |
+| Summary card: price and status pill stacked at right, round service icon, dividers between fact rows, «кв.» prefix | major | fixed (round 1) |
+| Comment box tint was beige-grey | minor | fixed: lavender |
+| Bottom bar: outlined secondary + filled primary side by side | major | done: «Перенести» + «Заменить мастера»; «Отменить заказ» stays below (reference has no cancel; the function is required) |
+| Reference «Завершить заказ» | blocker-by-rule | not built: Business completion authority undecided (D6, `BLOCKERS.md`) |
+| Category title «Сантехник» above the service, status pill colour (orange) | minor | no category field in the partner view; pill uses the shared status kind colour |
+| Map button on the address row, chat buttons, executor photo/rating/chevron, client photos block | significant | no API: no messaging, no executor photo; rating shows real stats (— when none); photos block appears only when real photos exist |
+| Header: status-bar area and white fade at the bottom of the gradient; step times under labels | minor | times show when the timeline has events (empty in the fixture); gradient fade not done |
+
+## Orders list (README #16, `11.19.33 (3).jpeg`) — 2026-12-21 production-plan pass
+
+Evidence: `ref16_orders_list_round1_cmp.jpg` (before the fix, rich fixture), `ref16_orders_list_round2_cmp.jpg` + `ref16_orders_list_round2_after.png` (local harness, not device). The old capture fixture had no order numbers/prices, which hid that the card already follows the reference; a new `capture orders list` fixture carries real fields.
+
+| Discrepancy | Severity | Result |
+|---|---|---|
+| Slot shown as «21 дек, 14:20» instead of «Сегодня/Вчера, HH:mm» | major | fixed (`formatDayTime`) |
+| Chevron under the status pill | minor | fixed: separate right-edge chevron |
+| Status pill colours/icons (ref: green «В работе», orange «Ожидает», no icon) | minor | kept: shared `ZStatusKind` mapping used by all Business screens; changing it is a cross-screen design-system decision |
+| Category prefix «Сантехник · …», per-category icons | minor | no category field in the partner order view |
+| Header: back arrow, title under logo left-aligned, filter icon instead of refresh, fade | minor | refresh kept (real function); no filter sheet exists |
+| Filter chips «Новые/В работе/Ожидают/Завершены» vs real «Новые/Активные/Завершённые» | minor | chips follow real server groupings and counts |
+| Inline Подтвердить/Отклонить/Назначить on actionable cards | n/a | kept: functional requirement, not in the mock |
+
+## New order incoming (README #17, `11.19.33 (4).jpeg`) — 2026-12-21 production-plan pass
+
+Evidence: `ref17_incoming_round1_cmp.jpg` (before), `ref17_incoming_round2_cmp.jpg` + `ref17_incoming_round2_after.png` (local harness, not device).
+
+| Discrepancy | Severity | Result |
+|---|---|---|
+| «№ HS-…» with a space | minor | fixed: «№HS-…» (test expectation updated) |
+| Address without «кв.» | minor | fixed |
+| Comment plate tint | minor | fixed (lavender) |
+| Category prefix, peach header tint, larger deadline chip, notification dot + avatar, bottom nav, dividers between facts | minor | not built: no category field; chrome belongs to the pushed-screen pattern; chip size/dividers left (cosmetic) |
+
+## Order flow screens 19, 23, 24, 25 — 2026-12-21 production-plan pass (local harness, one compare round each + shared fixes)
+
+Evidence: `ref19_accept_sheet_round1_cmp.jpg`, `ref23_decline_round1_cmp.jpg` (README #23 = `11.19.35.jpeg`), `ref24_execution_round1_cmp.jpg`, `ref25_estimate_round1_cmp.jpg` (reference | capture | overlay). Second rounds only for what changed in code; the rest stay DESIGN_IN_PROGRESS.
+
+| Discrepancy | Screens | Result |
+|---|---|---|
+| Address without «кв.» | 19-25 family | fixed everywhere via shared `orderAddress()` |
+| «Создан» step showed a play icon for new orders (ref: check) | 19, 23 | fixed in `OrderHeader` |
+| Price beside title instead of right-aligned, category title | 23, 25 | not changed / no category field |
+| 5-node card stepper, «Этапы работ», «Комментарий мастера», executor photo/chat | 24 | not built: no work-stage, master-comment or photo data in the partner contract (honest absence) |
+| «Изменить смету» button | 25 | not built: estimates are authored by Pro; Business has no edit endpoint |
+| Accept sheet is shorter with a smaller emblem | 19 | cosmetic, kept |
+| Screens 20 (diptych graphic, different aspect), 21/22, 26, 27, 29-32 | — | not re-compared this pass; see their earlier rows; compared captures exist in the scratch run but were not reviewed |

@@ -8,6 +8,7 @@ import 'specialist_schedule_screen.dart';
 import 'specialist_identity_card.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
+import 'unsaved_changes_guard.dart';
 
 /// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist.
 class SpecialistForm extends StatefulWidget {
@@ -192,7 +193,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
       ),
       child: Icon(icon, color: const Color(0xFF7025EF), size: 22),
     );
-    return Padding(
+    return UnsavedChangesGuard(controllers: [_name, _phone, _specialty, _experience], child: Padding(
       padding: EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
       child: SingleChildScrollView(
         child: Column(
@@ -421,7 +422,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

@@ -6,7 +6,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
-import 'order_presentation.dart' show priceText;
+import 'order_presentation.dart' show orderAddress, priceText;
 import 'strings.dart';
 
 /// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to
@@ -187,7 +187,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    _order.orderNumber.isEmpty ? _order.serviceTitle : '№ ${_order.orderNumber}',
+                    _order.orderNumber.isEmpty ? _order.serviceTitle : '№${_order.orderNumber}',
                     key: const Key('incoming-order-number'),
                     style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -201,7 +201,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
             _Fact(
               icon: Icons.location_on_outlined,
               label: s['address'],
-              value: _order.address,
+              value: orderAddress(s, _order),
               trailing: IconButton(
                 key: const Key('incoming-open-map'),
                 tooltip: s['orderDetails'],
@@ -235,7 +235,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
               Container(
                 key: const Key('incoming-note'),
                 padding: const EdgeInsets.all(ZSpace.sm),
-                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFEAECFB), borderRadius: BorderRadius.circular(12)),
                 child: Text(_order.note!, style: t.bodyMedium),
               ),
             ],
