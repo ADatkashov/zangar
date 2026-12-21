@@ -73,3 +73,7 @@ accept/decline buttons, progress and stage icons, customer actions, report photo
 total and completion actions. Existing fixture data, icon illustrations and
 absence of chat remain. No golden updates. The separate empty history capture
 warns that the seg-history tap misses. Do not count it as verified history UI.
+
+## R8 — Pro chrome
+
+Compared 120 captures twice against pre-extraction fixtures. 112 identical each round. Only minute digits changed in 24, 29, 31 and 33 in both themes. Checked brand, status, navigation and state art against reference sheets.
