@@ -35,6 +35,10 @@ compared by syntax tree. Gradle distribution refused locally. Require Home Servi
 ## R9 — Control orders
 - OrdersScreen 1559 → 204 and order details split into tab widgets; captures byte-identical. Next in Control: overview_screen (1120), finance_screen (1010). Other large files: Pro profile_screen (1529) and dashboard_screen (1238), Business order_screen (1247).
 
+## R7 — Employee details
+
+Employee screen 1141 → 468 lines. Split order history, employment toggle and read-only cards. Unified specialist initials and localized working hours. Two new tests cover Cyrillic and supplementary code points, mixed hours, weekday ranges and gaps. Analyzer clean, 136 passed and 64 skipped.
+
 ## R2 — Control queries
 - ControlQueries split out of BookingRepository (979 → 773). Verify Home Services CI. Next: offer catalog and problem-photo/draft SQL still in BookingRepository, then BookingService (659), Pro JobScreen (954), Control OrdersScreen (1559).
 
