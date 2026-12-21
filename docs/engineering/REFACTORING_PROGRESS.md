@@ -12,6 +12,10 @@ compared by syntax tree. Gradle distribution refused locally. Require Home Servi
 
 schedule_screen 1126 → 356 lines. Day timeline (ref 57), month grid with legend (ref 56) and the read-only company schedule card became stateless widgets (schedule_day_view, schedule_month_view, schedule_company_card) driven by callbacks; chips, mode switch and day row plus the scheduleDay/jobsOnDay helpers moved to schedule_widgets. The screen keeps loading, selection state, week view and the availability sheet. Keys unchanged. Largest new module 333 lines. Analyzer clean, 59 passed, 26 opt-in skipped. design_shots (schedule tab captures in shell_captures and completion_captures included): 111 of 119 byte-identical to a fresh baseline in two rounds; the other 8 (pro24, pro29, pro31, pro33 light and dark) are non-deterministic on unchanged code. Local Flutter 3.50.1.
 
+## R7 — Company onboarding
+
+Onboarding flow 1234 → 489 lines. Extracted step selection, localized options, shared logo, field rendering, application details and status panels. Submission, lifecycle and controller disposal stay in the flow. Analyzer clean, 16 onboarding tests passed, regular suite 134 passed with 64 skips.
+
 ## R8 — Pro dashboard
 
 dashboard_screen 1238 → 377 lines. Cards (new-job banner, unavailable block, next job, assigned card), the day summary (DashboardDay counters, header, tiles) and the loading, offline, deactivated, waiting and linked-success states moved into dashboard_cards, dashboard_summary and dashboard_states. Screen keys unchanged (each state widget owns its key). Largest new module 546 lines. Analyzer clean, 59 passed, 26 opt-in skipped. Of 119 design_shots captures, 111 matched byte for byte in two runs; the other 8 (pro24, pro29, pro31, pro33 light and dark) are non-deterministic on unchanged code. Local Flutter 3.50.1.
