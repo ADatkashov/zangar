@@ -33,7 +33,7 @@ class BookingEventRepository {
     List<PartnerEventView> partnerTimeline(UUID booking) {
         return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new PartnerEventView(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), BookingRepository.iso(rs.getObject(5, OffsetDateTime.class)))).list();
+                        rs.getString(4), BookingTime.iso(rs.getObject(5, OffsetDateTime.class)))).list();
     }
 
     void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail) {
@@ -47,6 +47,6 @@ class BookingEventRepository {
     List<TimelineEntry> timeline(UUID booking) {
         return jdbc.sql("SELECT action, to_status, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new TimelineEntry(rs.getString(1), rs.getString(2),
-                        BookingRepository.iso(rs.getObject(3, OffsetDateTime.class)))).list();
+                        BookingTime.iso(rs.getObject(3, OffsetDateTime.class)))).list();
     }
 }

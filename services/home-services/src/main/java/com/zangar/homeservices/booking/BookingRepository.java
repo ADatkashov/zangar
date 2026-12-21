@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -21,8 +20,7 @@ import org.springframework.stereotype.Repository;
 /** Booking persistence. Tenant (partner) scoping is a parameter of every partner-side method, never request input. */
 @Repository
 class BookingRepository {
-    static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
-    private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+    static final ZoneId ZONE = BookingTime.ZONE;
 
     private final JdbcClient jdbc;
     private final PhotoStorage storage;
@@ -35,7 +33,7 @@ class BookingRepository {
         this.events = events;
     }
 
-    static String iso(OffsetDateTime t) { return t.atZoneSameInstant(ZONE).toOffsetDateTime().format(ISO); }
+    static String iso(OffsetDateTime t) { return BookingTime.iso(t); }
 
     static String iso(Instant t) { return iso(t.atOffset(java.time.ZoneOffset.UTC)); }
 

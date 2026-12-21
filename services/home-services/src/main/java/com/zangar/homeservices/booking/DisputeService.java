@@ -191,21 +191,13 @@ public class DisputeService {
     private ApiException threadPhotoNotFound() { return new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"); }
 
     private void removeThreadObject(String key, UUID id) {
-        Runnable remove = () -> {
+        AfterCommit.run(() -> {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned thread photo object {}", id);
             }
-        };
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override public void afterCommit() { remove.run(); }
-                    });
-        } else {
-            remove.run();
-        }
+        });
     }
 
     /** Reserves a thread photo against an open dispute; nothing is stored when no provider is configured (503). */
