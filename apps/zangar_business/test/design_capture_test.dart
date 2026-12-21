@@ -17,7 +17,7 @@ import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
-import 'package:zangar_business/ui/incoming_order_screen.dart';
+import 'support/incoming_order_fixture.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
@@ -171,25 +171,7 @@ void main() {
 
   testWidgets('capture incoming order', skip: !shotsEnabled, (t) async {
     final a = _api();
-    final rich = Order(
-      id: 'o17',
-      status: OrderStatus.pending,
-      serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
-      slotMinutes: 120,
-      street: 'Алматы, ул. Абая, 150',
-      apartment: '32',
-      note: 'Старый смеситель течёт, нужно заменить на новый.',
-      version: 1,
-      serviceId: 's1',
-      orderNumber: 'HS-45829',
-      priceType: 'fixed',
-      priceFrom: 18000,
-      currency: 'KZT',
-      decisionDeadline: DateTime.now().add(const Duration(minutes: 2, seconds: 57)),
-      customerName: 'Ануар М.',
-    );
-    await captureScreen(t, 'order_incoming', IncomingOrderScreen(order: rich, api: a));
+    await captureScreen(t, 'order_incoming', incomingOrderFixture(a));
   });
 
   testWidgets('capture team stats', skip: !shotsEnabled, (t) async {

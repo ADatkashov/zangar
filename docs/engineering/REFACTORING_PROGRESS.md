@@ -41,6 +41,10 @@ Keycloak native grants and OTP flows remain unchanged.
   coverage evidence and scenario-level review remain open.
 - R2–R12 pending. No runtime, API, schema or visual changes in the inventory.
 
+## R7 — Order navigation
+
+Unified pending and detail routing using Order.canDecide. The incoming order receives its notifications builder. Explicit cyclic import edges 2 → 0 on 977be8f. Analyzer clean, 134 tests passed, 64 skipped. The pending-order test visits notifications and returns to the same order before acceptance.
+
 ## R7 — Service catalog and team
 
 Service list 1336 → 351 lines. Team list 747 → 454. Separated editing, publication, visibility confirmation, offer and identity cards. Business cyclic import edges 10 → 2. Remaining cycle links notifications and incoming orders. Analyzer clean, 134 passed, 64 skipped. See Business matrix.

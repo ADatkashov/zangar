@@ -14,30 +14,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'services_test.dart' show FakePhotoPicker, FakePhotoUploader, FakeServices;
 import 'ui_test.dart' show FakeApi, aida, erlan, pump;
-
-Order namedOrder(OrderStatus status, String id, String title,
-        {String? specialistId, String number = '', String? priceType, int? priceFrom, String? cancelledBy,
-        DateTime? decisionDeadline, String? cancelReasonCategory, String? customerName}) =>
-    Order(
-      id: id,
-      status: status,
-      serviceTitle: title,
-      slot: DateTime(2026, 12, 8, 10),
-      street: 'Абая 10',
-      apartment: '25',
-      version: 1,
-      specialistId: specialistId,
-      specialistName: specialistId == null ? null : 'Ерлан',
-      serviceId: 'svc1',
-      orderNumber: number,
-      priceType: priceType,
-      priceFrom: priceFrom,
-      currency: priceFrom == null ? null : 'KZT',
-      cancelledBy: cancelledBy,
-      decisionDeadline: decisionDeadline,
-      cancelReasonCategory: cancelReasonCategory,
-      customerName: customerName,
-    );
+import 'support/order_fixture.dart';
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -318,33 +295,6 @@ void main() {
     await t.tap(find.text('Закрыть'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('call-session-dialog')), findsNothing);
-  });
-
-  testWidgets('ref 17: pending card opens the incoming-order screen; accept confirms on the server', (t) async {
-    final api = FakeApi([
-      namedOrder(OrderStatus.pending, 'in1', 'Сантехник', number: 'Z-100050', priceType: 'fixed', priceFrom: 18000,
-          decisionDeadline: DateTime.now().add(const Duration(minutes: 24)), customerName: 'Айгерим Н.'),
-    ]);
-    await pump(t, api, size: const Size(400, 1400));
-    await t.tap(find.text('Сантехник'));
-    await t.pumpAndSettle();
-    // ref-17 composition: decision header, countdown chip, masked customer, accept/decline
-    expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
-    expect(find.byKey(const Key('incoming-when')), findsOneWidget);
-    expect(find.byKey(const Key('incoming-note')), findsNothing); // namedOrder carries no note
-    expect(find.text('Новый заказ'), findsWidgets);
-    expect(find.text('Требуется ваше решение'), findsOneWidget);
-    expect(find.text('№ Z-100050'), findsOneWidget);
-    expect(find.text('18 000 ₸'), findsOneWidget);
-    expect(find.text('Айгерим Н.'), findsWidgets);
-    expect(find.byKey(const Key('incoming-call')), findsOneWidget);
-    expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
-    expect(find.byKey(const Key('incoming-decline')), findsOneWidget);
-    await t.tap(find.byKey(const Key('incoming-accept')));
-    await t.pumpAndSettle();
-    expect(api.calls, contains('confirm:in1'));
-    // back in the queue the order is confirmed (assign button appears)
-    expect(find.byKey(const Key('queue-assign-in1')), findsOneWidget);
   });
 
   testWidgets('disputes: partner-wide list, status filter reaches the server, tap opens the order', (t) async {
