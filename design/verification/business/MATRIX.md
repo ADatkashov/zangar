@@ -131,3 +131,17 @@ Evidence: `ref18_order_detail_round2_after.png` (capture, accepted order, 512x10
 | Category title «Сантехник» above the service, status pill colour (orange) | minor | no category field in the partner view; pill uses the shared status kind colour |
 | Map button on the address row, chat buttons, executor photo/rating/chevron, client photos block | significant | no API: no messaging, no executor photo; rating shows real stats (— when none); photos block appears only when real photos exist |
 | Header: status-bar area and white fade at the bottom of the gradient; step times under labels | minor | times show when the timeline has events (empty in the fixture); gradient fade not done |
+
+## Orders list (README #16, `11.19.33 (3).jpeg`) — 2026-12-21 production-plan pass
+
+Evidence: `ref16_orders_list_round1_cmp.jpg` (before the fix, rich fixture), `ref16_orders_list_round2_cmp.jpg` + `ref16_orders_list_round2_after.png` (local harness, not device). The old capture fixture had no order numbers/prices, which hid that the card already follows the reference; a new `capture orders list` fixture carries real fields.
+
+| Discrepancy | Severity | Result |
+|---|---|---|
+| Slot shown as «21 дек, 14:20» instead of «Сегодня/Вчера, HH:mm» | major | fixed (`formatDayTime`) |
+| Chevron under the status pill | minor | fixed: separate right-edge chevron |
+| Status pill colours/icons (ref: green «В работе», orange «Ожидает», no icon) | minor | kept: shared `ZStatusKind` mapping used by all Business screens; changing it is a cross-screen design-system decision |
+| Category prefix «Сантехник · …», per-category icons | minor | no category field in the partner order view |
+| Header: back arrow, title under logo left-aligned, filter icon instead of refresh, fade | minor | refresh kept (real function); no filter sheet exists |
+| Filter chips «Новые/В работе/Ожидают/Завершены» vs real «Новые/Активные/Завершённые» | minor | chips follow real server groupings and counts |
+| Inline Подтвердить/Отклонить/Назначить on actionable cards | n/a | kept: functional requirement, not in the mock |

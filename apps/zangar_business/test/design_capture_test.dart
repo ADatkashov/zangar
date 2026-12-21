@@ -153,6 +153,26 @@ void main() {
     });
   });
 
+  testWidgets('capture orders list', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    Order o(String id, OrderStatus st, String num, String title, String street, int price, DateTime slot) => Order(
+        id: id, status: st, serviceId: 'svc', serviceTitle: title, slot: slot, street: street, apartment: '-', version: 1,
+        orderNumber: num, priceType: 'fixed', priceFrom: price, currency: 'KZT');
+    final a = FakeApi([
+      o('l1', OrderStatus.pending, 'HS-45828', 'Замена смесителя', 'Алматы, ул. Абая, 150', 18000, today.add(const Duration(hours: 14, minutes: 20))),
+      o('l2', OrderStatus.inProgress, 'HS-45824', 'Установка розетки', 'Алматы, ул. Сатпаева, 45', 12000, today.add(const Duration(hours: 13, minutes: 5))),
+      o('l3', OrderStatus.confirmed, 'HS-45819', 'Покраска стен', 'Алматы, пр. Достык, 98', 85000, today.add(const Duration(hours: 11, minutes: 30))),
+      o('l4', OrderStatus.completed, 'HS-45817', 'Устранение протечки', 'Алматы, ул. Навои, 23', 15000, today.subtract(const Duration(hours: 4, minutes: 50))),
+      o('l5', OrderStatus.completed, 'HS-45816', 'Замена автомата', 'Алматы, ул. Жандосова, 77', 22000, today.subtract(const Duration(hours: 6, minutes: 20))),
+    ]);
+    await captureScreen(t, 'orders_list', HomeShell(api: a, services: _svc(), onSignOut: () {}), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-queue')));
+      await t.pumpAndSettle();
+    });
+  });
+
   for (final tab in ['overview', 'queue', 'services', 'team', 'profile']) {
     testWidgets('capture tab $tab', skip: !shotsEnabled, (t) async {
       await captureScreen(t, 'tab_$tab', HomeShell(api: _api(), services: _svc(), onSignOut: () {}), settle: (t) async {
