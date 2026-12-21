@@ -1,5 +1,9 @@
 # Next task
 
+## Control production programme — plan + screen 001
+- Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
+- Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
+
 ## Refactoring checkpoint at f1fc5b7
 
 One production source above 1000 lines remains in Control finance (#724). Checkout persistence is under review (#725). Recheck both against main before release. See [metrics](docs/engineering/REFACTORING_PROGRESS.md) and [prior handoff including Client, Control Web and ADR 015](docs/history/NEXT_TASK_ARCHIVE_2026-12-21.md).
