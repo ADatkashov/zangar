@@ -10,6 +10,8 @@ import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
+import 'nested_body.dart';
+import 'section_back.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
 import '../ui/geography_screen.dart';
@@ -236,11 +238,24 @@ class ControlShell extends StatefulWidget {
 class _ControlShellState extends State<ControlShell> {
   final GlobalKey<ScaffoldState> _compactScaffoldKey =
       GlobalKey<ScaffoldState>();
+  /// Navigator of each section's content area (wide layout); one key per section so state is never shared.
+  final Map<_Section, GlobalKey<NavigatorState>> _nestedKeys = {};
+  GlobalKey<NavigatorState> _nestedKey(_Section section) => _nestedKeys.putIfAbsent(section, GlobalKey<NavigatorState>.new);
   _Section _section = _Section.overview;
   bool _collapsed = false;
   int _disputesSegment = 0; // 0 = disputes, 1 = support
 
   void _select(_Section section) => setState(() => _section = section);
+
+  Future<void> _onBack(bool didPop, Object? result) => handleSectionBack(
+    didPop: didPop,
+    scaffold: _compactScaffoldKey.currentState,
+    nested: _nestedKey(_section).currentState,
+    atHome: _section == _Section.overview,
+    goHome: () {
+      if (mounted) _select(_Section.overview);
+    },
+  );
 
   void _openDisputesSupport(int segment) => setState(() {
     _section = _Section.disputesSupport;
@@ -694,7 +709,9 @@ class _ControlShellState extends State<ControlShell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: false, onPopInvokedWithResult: _onBack, child: _layout(context));
+
+  Widget _layout(BuildContext context) {
     final s = Strings.of(context);
     return LayoutBuilder(
       builder: (context, bounds) {
@@ -716,7 +733,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, showAdminChip: true),
-                      Expanded(child: _NestedBody(key: ValueKey(_section), child: _body(s))),
+                      Expanded(child: NestedBody(key: ValueKey(_section), navigatorKey: _nestedKey(_section), child: _body(s))),
                     ],
                   ),
                 ),
@@ -783,41 +800,4 @@ class _ControlShellState extends State<ControlShell> {
       },
     );
   }
-}
-
-/// Hosts a section in its own Navigator so detail screens it pushes (order,
-/// dispute, support reply, onboarding...) open inside the content area and keep
-/// the sidebar and top bar, as in the references, instead of covering them.
-class _NestedBody extends StatefulWidget {
-  const _NestedBody({super.key, required this.child});
-  final Widget child;
-
-  @override
-  State<_NestedBody> createState() => _NestedBodyState();
-}
-
-class _NestedBodyState extends State<_NestedBody> {
-  late final ValueNotifier<Widget> _child = ValueNotifier(widget.child);
-
-  @override
-  void didUpdateWidget(_NestedBody old) {
-    super.didUpdateWidget(old);
-    _child.value = widget.child;
-  }
-
-  @override
-  void dispose() {
-    _child.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Navigator(
-        onGenerateRoute: (_) => MaterialPageRoute<void>(
-          builder: (_) => ValueListenableBuilder<Widget>(
-            valueListenable: _child,
-            builder: (_, w, _) => w,
-          ),
-        ),
-      );
 }
