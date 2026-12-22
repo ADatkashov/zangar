@@ -61,11 +61,11 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 53 | Итоговый отчёт о выполненной работе | AUDITED | `design/verification/pro/screen-53-completion-report/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
 | 54 | Подтверждение завершения заказа | AUDITED | `design/verification/pro/screen-54-completion-confirm/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
 | 55 | Заказ успешно завершён | AUDITED | `design/verification/pro/screen-55-completion-success/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
-| 56 | Календарь заказов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 57 | Расписание на день | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 58 | Расписание на неделю | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 59 | Мой рабочий график | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 60 | Управление доступностью | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 56 | Календарь заказов | AUDITED | `design/verification/pro/screen-56-schedule-month/` (round 1 audit) | - | - | - | nav order/brand header differ; legend unavailable not in API |
+| 57 | Расписание на день | AUDITED | `design/verification/pro/screen-57-schedule-day/` (round 1 audit) | - | - | - | no breaks in API; badge truncation at 369dp to fix |
+| 58 | Расписание на неделю | AUDITED | `design/verification/pro/screen-58-schedule-week/` (round 1 audit) | - | - | - | same header/nav deviations as 56 |
+| 59 | Мой рабочий график | AUDITED | `design/verification/pro/screen-59-company-schedule/` (round 1 audit) | - | - | - | GAP major: no dedicated screen, no breaks |
+| 60 | Управление доступностью | AUDITED | `design/verification/pro/screen-60-availability/` (round 1 audit) | - | - | - | GAP major: only the toggle is backed by the API |
 | 61 | Отзывы клиентов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 62 | Детали отзыва | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 63 | Рейтинг мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
