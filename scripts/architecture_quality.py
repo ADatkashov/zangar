@@ -88,13 +88,48 @@ def imports(files):
     return graph
 
 
-def reaches(graph, node, goal, visited):
-    if node == goal:
-        return True
-    if node in visited:
-        return False
-    visited.add(node)
-    return any(reaches(graph, child, goal, visited) for child in graph.get(node, ()))
+def finish_order(graph):
+    """Iterative DFS postorder for tracked files, ignoring external imports."""
+    seen = set()
+    order = []
+    for root in graph:
+        if root in seen:
+            continue
+        seen.add(root)
+        stack = [(root, iter(graph[root]))]
+        while stack:
+            node, children = stack[-1]
+            for child in children:
+                if child in graph and child not in seen:
+                    seen.add(child)
+                    stack.append((child, iter(graph[child])))
+                    break
+            else:
+                order.append(node)
+                stack.pop()
+    return order
+
+
+def import_components(graph):
+    """Kosaraju's algorithm. An edge lies on a cycle iff both ends share a component."""
+    incoming = {node: [] for node in graph}
+    for source, targets in graph.items():
+        for target in targets:
+            if target in incoming:
+                incoming[target].append(source)
+
+    component = {}
+    for root in reversed(finish_order(graph)):
+        if root in component:
+            continue
+        component[root] = root
+        pending = [root]
+        while pending:
+            for parent in incoming[pending.pop()]:
+                if parent not in component:
+                    component[parent] = root
+                    pending.append(parent)
+    return component
 
 
 def violations(files):
@@ -111,11 +146,12 @@ def violations(files):
             if length > limit(path):
                 result['size', path] = length
     graph = imports(files)
+    component = import_components(graph)
     for path, edges in graph.items():
         for target in edges:
             if target.startswith(('apps/', 'services/', 'platform/identity/', 'templates/')) and path.split('/')[:2] != target.split('/')[:2]:
                 result['boundary', path, target] = 1
-            if reaches(graph, target, path, set()):
+            if component.get(target) == component[path]:
                 result['cycle', path, target] = 1
     return result
 
