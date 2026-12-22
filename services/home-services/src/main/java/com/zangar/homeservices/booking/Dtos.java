@@ -1,5 +1,6 @@
 package com.zangar.homeservices.booking;
 
+import com.zangar.homeservices.booking.OfferDtos.Addon;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -33,20 +34,6 @@ public final class Dtos {
         }
     }
 
-    public record Addon(String title, @Min(0) @Max(100_000_000) int price) {}
-
-    public record AddonsInput(@NotNull @Size(max = 10) List<@NotNull @jakarta.validation.Valid AddonInput> items) {}
-
-    public record AddonInput(@NotBlank @Size(max = 120) String title, @NotNull @Min(0) @Max(100_000_000) Integer price) {}
-
-    /** Real counters only: views are detail-page opens recorded by the API; nothing is estimated. */
-    public record AnalyticsDay(String date, long views, long orders) {}
-
-    public record ServiceAnalytics(UUID serviceId, int days, long views, long orders, long completed, long cancelled,
-                                   long declined, long revenueTenge, List<AnalyticsDay> daily) {}
-
-    public record ModerationDecision(@NotBlank @Pattern(regexp = "^(approve|reject)$") String decision, @Size(max = 300) String reason) {}
-
     public record SlotView(String start, boolean available) {}
 
     /**
@@ -75,37 +62,6 @@ public final class Dtos {
             @Size(max = 20) String floor,
             @Size(max = 300) String addressComment,
             @Size(max = 5) List<@NotNull UUID> photoIds) {}
-
-    public record CreateOffer(
-            @NotBlank @Pattern(regexp = "^[a-z][a-z-]{1,39}$") String city,
-            @NotBlank @Size(max = 120) String title,
-            @NotBlank @Size(max = 500) String summary,
-            @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
-            @NotBlank @Size(max = 120) String masterName,
-            @Pattern(regexp = "^https://\\S{1,492}$") String masterPhotoUrl,
-            @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal rating,
-            @Min(0) Integer reviews,
-            @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
-            LocalTime workStart,
-            LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes,
-            UUID categoryId,
-            @Pattern(regexp = "^(home|office|both)$") String serviceType,
-            @Min(0) @Max(100_000_000) Integer visitFee) {}
-
-    /** Editable fields of an existing offer. The city, rating and review count are never edited by the partner. */
-    public record UpdateOffer(
-            @NotBlank @Size(max = 120) String title,
-            @NotBlank @Size(max = 500) String summary,
-            @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
-            @NotBlank @Size(max = 120) String masterName,
-            @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
-            LocalTime workStart,
-            LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes,
-            UUID categoryId,
-            @Pattern(regexp = "^(home|office|both)$") String serviceType,
-            @Min(0) @Max(100_000_000) Integer visitFee) {}
 
     public record CategoryView(UUID id, String titleRu, String titleKk, String titleEn, int sortOrder, boolean active) {}
 

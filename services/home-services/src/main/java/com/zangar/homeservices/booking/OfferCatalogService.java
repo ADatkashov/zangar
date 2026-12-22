@@ -1,6 +1,7 @@
 package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
+import com.zangar.homeservices.booking.OfferDtos.*;
 import com.zangar.homeservices.web.ApiException;
 import java.time.LocalTime;
 import java.util.List;
