@@ -157,9 +157,9 @@ class _SupportScreenState extends State<SupportScreen> {
       };
       final queryOk =
           _query.trim().isEmpty ||
-          _plainMessage(r.message).toLowerCase().contains(
-            _query.trim().toLowerCase(),
-          );
+          _plainMessage(r.message)
+              .toLowerCase()
+              .contains(_query.trim().toLowerCase());
       return statusOk && queryOk;
     }).toList();
     Widget chip(String value, String label, int count) {
@@ -227,22 +227,25 @@ class _SupportScreenState extends State<SupportScreen> {
             ),
             const SizedBox(height: ZSpace.sm),
           ],
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.sm,
-            children: [
-              chip('all', s['supportFilterAll'], requests.length),
-              chip(
-                'open',
-                s['supportFilterOpen'],
-                requests.where((r) => r.status == 'open').length,
-              ),
-              chip(
-                'answered',
-                s['supportFilterAnswered'],
-                requests.where((r) => r.status == 'answered').length,
-              ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                chip('all', s['supportFilterAll'], requests.length),
+                const SizedBox(width: ZSpace.sm),
+                chip(
+                  'open',
+                  s['supportFilterOpen'],
+                  requests.where((r) => r.status == 'open').length,
+                ),
+                const SizedBox(width: ZSpace.sm),
+                chip(
+                  'answered',
+                  s['supportFilterAnswered'],
+                  requests.where((r) => r.status == 'answered').length,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: ZSpace.md),
           if (visible.isEmpty)

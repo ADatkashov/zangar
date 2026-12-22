@@ -19,6 +19,24 @@ class QualityTest(unittest.TestCase):
         files['apps/a/lib/main.dart'] = ''
         self.assertFalse(violations(files))
 
+    def test_long_chain_and_cycle_do_not_depend_on_recursion_limit(self):
+        files = {f'm{i}.dart': f"import 'm{i + 1}.dart';" for i in range(1500)}
+        self.assertFalse(violations(files))
+        files['m1500.dart'] = "export 'm0.dart';"
+        self.assertEqual(len(violations(files)), 1501)
+
+    def test_only_edges_within_cycles_are_reported(self):
+        files = {
+            'a.dart': "import 'b.dart';",
+            'b.dart': "export 'a.dart';\nimport 'c.dart';",
+            'c.dart': "import 'd.dart';",
+            'd.dart': "import 'c.dart';\nimport 'dart:async';",
+            'e.dart': "import 'b.dart';\nimport 'd.dart';",
+        }
+        expected = {('cycle', f'{a}.dart', f'{b}.dart')
+                    for a, b in ('ab', 'ba', 'cd', 'dc')}
+        self.assertEqual(set(violations(files)), expected)
+
     def test_app_boundaries(self):
         files = {'apps/a/lib/main.dart': "import 'package:b/main.dart';",
                  'apps/b/lib/main.dart': '',

@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
-
 import '../account/account_security_api.dart';
 import '../catalog/catalog_api.dart';
 import '../config.dart';
 import '../orders/orders_api.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
+import 'shell_layout.dart';
 
 /// Settings (slots 109/114 partial): panel interface (persisted theme/language),
 /// session and access (account, environment, sign-out), system dictionaries
@@ -27,7 +27,7 @@ class ProfileScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s['tabSettings'])),
+      appBar: isShellCompact(context) ? null : AppBar(title: Text(s['tabSettings'])),
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(
