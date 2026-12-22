@@ -33,6 +33,7 @@ class AnalyticsScreen extends StatefulWidget {
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
   AnalyticsSample _sample = const AnalyticsSample();
+  List<ControlOrder>? get _orders => _sample.orders;
   int _tab = 0; // 0 overview, 1 clients, 2 business, 3 specialists, 4 services, 5 finance
   Object? _error;
   bool _loading = true;
@@ -93,7 +94,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final orders = _sample.orders;
+    final orders = _orders;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
