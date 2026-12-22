@@ -211,3 +211,15 @@ No code change this round; status stays DESIGN_IN_PROGRESS.
 Evidence: `ref02_auth_round0_cmp.jpg` → `ref02_auth_round1_cmp.jpg`; `ref03_auth_round1_cmp.jpg`; `ref04_auth_round1_cmp.jpg`, `ref04_auth_round2_legal.png`; `ref01_auth_round1_cmp.jpg` (not yet reviewed).
 Fixed: onboarding frame logo 64→84, title spacing 25→36, art 230 with top gap (02 vertical rhythm now matches reference); back arrow primary-colored (03/04); legal footer on 04 now two centered lines with compact links instead of broken wrapping.
 Kept deviations: clover mark drawn as quartered circle, 3D illustrations (storefront/phone) vs reference flat/other art (assets not in design system); 03 OTP is 6 cells (server challenge length, security rule) vs 4 in mock; 04 mandatory terms checkbox (business rule) and no role dropdown arrow; Continue appears muted while the form is invalid (reference is always active); illustration sits under the buttons, not pinned to the screen bottom.
+
+### Section F addendum — refs 01, 05–10 compared (round 1, 2026-12-22)
+Evidence: `ref01_auth_round1_cmp.jpg`, `ref05..10_auth_round1_cmp.jpg`.
+Result: composition, block order, field set and buttons match; the frame polish from 02–04 (logo size, spacing, back arrow) applies to all of them. Status stays DESIGN_IN_PROGRESS pending a round-2 recapture of 05–10 and a DEV check.
+Kept deviations / honest absences:
+- 05: BIN field shows a live 0/12 counter and a smaller business-form card (reference has taller cards, no counter).
+- 06: logo upload hint text differs from the mock; description has a 0/300 counter below the field; city is an unselected dropdown until chosen (mock shows Алматы prefilled).
+- 07: the review also lists the official name, first name and last name (real API fields); the reference omits them.
+- 08: timeline rows are looser than the reference; the submitted timestamp comes from the real application.
+- 09: the reference subtitle «К сожалению…» is absent (the reason card carries the server text); no back arrow because Back is swallowed on this terminal state; extra «Выйти» button (session control).
+- 10: the card matches the reference; the illustration is 3D vs the flat reference.
+- All: clover mark is a quartered circle and illustrations are repo assets, not the owner's artwork; the 6-digit OTP rule overrides the 4-box mock on 03.
