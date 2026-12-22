@@ -789,6 +789,12 @@ def verify_client_favorites(package):
         # Home has no favourite hearts since Batch B: the first checkable heart is on the Services catalog.
         adb("shell", "am", "force-stop", package)
         adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+        # Every fresh launch re-raises the Android 13+ notification prompt (run 51015104628); the app tree is
+        # not empty behind it, so wait_for would never decline it.
+        for _ in range(8):
+            if dismiss_notification_permission():
+                break
+            time.sleep(2)
         try:
             tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
         except RuntimeError:
