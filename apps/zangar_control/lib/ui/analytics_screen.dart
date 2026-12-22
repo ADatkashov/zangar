@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../analytics/analytics_sample.dart';
 import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
@@ -31,16 +32,8 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
-  List<ControlOrder>? _orders;
-  List<ControlPayment> _payments = const [];
-  List<ClientRow> _clients = const [];
-  List<Partner> _partners = const [];
-  List<GlobalSpecialist> _specialists = const [];
-  List<CatalogService> _services = const [];
-  Map<String,int> _totals = const {};
+  AnalyticsSample _sample = const AnalyticsSample();
   int _tab = 0; // 0 overview, 1 clients, 2 business, 3 specialists, 4 services, 5 finance
-  Map<String, String> _categoryNames = const {};
-  Map<String, String> _cityNames = const {};
   Object? _error;
   bool _loading = true;
 
@@ -61,84 +54,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       _error = null;
     });
     try {
-      final orders = await widget.api.list();
-      List<ControlPayment> payments = const [];
-      try {
-        payments = await widget.api.payments();
-      } catch (_) {
-        payments = const [];
-      }
-      var categories = const <String, String>{};
-      var cities = const <String, String>{};
-      final catalog = widget.catalog;
-      if (catalog != null) {
-        try {
-          final cats = await catalog.categories();
-          categories = {for (final c in cats) c.id: c.title(lang)};
-          final list = await catalog.cities(lang);
-          cities = {for (final c in list) c.slug: c.name};
-        } catch (_) {
-          categories = const {};
-          cities = const {};
-        }
-      }
-      var clients = const <ClientRow>[];
-      var partners = const <Partner>[];
-      var specialists = const <GlobalSpecialist>[];
-      var services = const <CatalogService>[];
-      final totals = await readTotals(widget.api);
-      final cat = widget.catalog;
-      if (cat != null) {
-        try {
-          clients = await cat.clients();
-        } catch (_) {
-          clients = const [];
-        }
-        try {
-          services = await cat.services();
-        } catch (_) {
-          services = const [];
-        }
-      }
-      final pApi = widget.partners;
-      if (pApi != null) {
-        try {
-          partners = await pApi.partners();
-        } catch (_) {
-          partners = const [];
-        }
-        try {
-          specialists = await pApi.controlSpecialists();
-        } catch (_) {
-          specialists = const [];
-        }
-      }
+      final sample = await AnalyticsSample.load(
+        widget.api,
+        lang,
+        catalog: widget.catalog,
+        partners: widget.partners,
+      );
       if (!mounted) return;
       setState(() {
-        _orders = orders;
-        _payments = payments;
-        _categoryNames = categories;
-        _cityNames = cities;
-        _clients = clients;
-        _partners = partners;
-        _specialists = specialists;
-        _services = services;
-        _totals = totals;
+        _sample = sample;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         if (e is ControlApiException && (e.status == 401 || e.forbidden)) {
-          _orders = null;
-          _payments = const [];
-          _clients = const [];
-          _partners = const [];
-          _specialists = const [];
-          _services = const [];
-          _totals = const {};
-          _categoryNames = const {};
-          _cityNames = const {};
+          _sample = const AnalyticsSample();
         }
         _error = e;
         _loading = false;
@@ -162,7 +93,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final orders = _orders;
+    final orders = _sample.orders;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,7 +241,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget _clientsTab(Strings s) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final clients = [..._clients]..sort((a, b) => b.orders.compareTo(a.orders));
+    final clients = [..._sample.clients]..sort((a, b) => b.orders.compareTo(a.orders));
     final repeat = clients.isEmpty ? 0 : (clients.where((c) => c.orders > 1).length * 100 / clients.length).round();
     final totalOrders = clients.fold<int>(0, (a, c) => a + c.orders);
     return Column(
@@ -360,7 +291,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _businessTab(Strings s, List<ControlOrder> orders) {
-    final partners = _partners;
+    final partners = _sample.partners;
     final now = DateTime.now();
     final withServices = partners.where((p) => p.servicesCount > 0).length;
     final fresh = partners.where((p) => p.createdAt != null && !p.createdAt!.isBefore(now.subtract(const Duration(days: 7)))).length;
@@ -382,7 +313,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           _kpi('kpi-ana-new7', s['anaNew7'], '$fresh', Icons.auto_awesome_outlined, const Color(0xFF7939E4)),
         ]),
         const SizedBox(height: ZSpace.md),
-        _groupCard(s, 'ana-by-city-partners', s['anaByCityPartners'], _top(byCity, 8), (slug) => _cityNames[slug] ?? slug, partners.length),
+        _groupCard(s, 'ana-by-city-partners', s['anaByCityPartners'], _top(byCity, 8), (slug) => _sample.cityNames[slug] ?? slug, partners.length),
         const SizedBox(height: ZSpace.md),
         _groupCard(s, 'ana-top-partners-tab', s['anaTopPartners'], _top(byPartner, 8), (name) => name, orders.length),
       ],
@@ -390,7 +321,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _specialistsTab(Strings s) {
-    final all = _specialists;
+    final all = _sample.specialists;
     final linked = all.where((g) => g.linked).length;
     final verified = all.where((g) => g.verified).length;
     final byCompany = <String, int>{};
@@ -412,7 +343,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _servicesTab(Strings s) {
-    final services = _services;
+    final services = _sample.services;
     final active = services.where((c) => c.active).length;
     final featured = services.where((c) => c.featured).length;
     final catIds = services.map((c) => c.categoryId).whereType<String>().toSet();
@@ -420,7 +351,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final byCity = <String, int>{};
     for (final c in services) {
       if (!c.active) continue;
-      final cat = c.categoryId == null ? '—' : (_categoryNames[c.categoryId] ?? c.categoryId!);
+      final cat = c.categoryId == null ? '—' : (_sample.categoryNames[c.categoryId] ?? c.categoryId!);
       byCategory[cat] = (byCategory[cat] ?? 0) + 1;
       byCity[c.city] = (byCity[c.city] ?? 0) + 1;
     }
@@ -435,18 +366,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         const SizedBox(height: ZSpace.md),
         _groupCard(s, 'ana-svc-by-category', s['anaByCategories'], _top(byCategory, 8), (name) => name, active),
         const SizedBox(height: ZSpace.md),
-        _groupCard(s, 'ana-svc-by-city', s['anaByCities'], _top(byCity, 8), (slug) => _cityNames[slug] ?? slug, active),
+        _groupCard(s, 'ana-svc-by-city', s['anaByCities'], _top(byCity, 8), (slug) => _sample.cityNames[slug] ?? slug, active),
       ],
     );
   }
 
   Widget _financeTab(Strings s) {
-    final paidOk = _totals['retainedTenge'];
-    final commission = _totals['commissionTenge'];
-    final refunded = _totals['refundsTenge'];
-    final net = _totals['payableTenge'];
+    final paidOk = _sample.totals['retainedTenge'];
+    final commission = _sample.totals['commissionTenge'];
+    final refunded = _sample.totals['refundsTenge'];
+    final net = _sample.totals['payableTenge'];
     final byStatus = <String, int>{};
-    for (final p in _payments) {
+    for (final p in _sample.payments) {
       byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
     }
     return Column(
@@ -459,7 +390,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           _kpi('kpi-ana-fin-net', s['anaFinPayoutsNet'], _money(net), Icons.account_balance_wallet_outlined, const Color(0xFF2FA46E)),
         ]),
         const SizedBox(height: ZSpace.md),
-        _groupCard(s, 'ana-by-pay-status', s['anaByPayStatus'], _top(byStatus, 8), (status) => paymentStatusLabel(s, status), _payments.length),
+        _groupCard(s, 'ana-by-pay-status', s['anaByPayStatus'], _top(byStatus, 8), (status) => paymentStatusLabel(s, status), _sample.payments.length),
       ],
     );
   }
@@ -567,15 +498,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final counts = statusCounts(orders);
     final completed = orders.where((o) => o.status == 'completed').length;
     final doneShare = orders.isEmpty ? 0 : (completed * 100 / orders.length).round();
-    final gmv = _totals['gmvTenge'];
-    final paidOk = _totals['retainedTenge'];
+    final gmv = _sample.totals['gmvTenge'];
+    final paidOk = _sample.totals['retainedTenge'];
 
     final byCity = <String, int>{};
     final byCategory = <String, int>{};
     final byPartner = <String, int>{};
     for (final o in orders) {
       byCity[o.city ?? '—'] = (byCity[o.city ?? '—'] ?? 0) + 1;
-      final cat = o.categoryId == null ? '—' : (_categoryNames[o.categoryId] ?? o.categoryId!);
+      final cat = o.categoryId == null ? '—' : (_sample.categoryNames[o.categoryId] ?? o.categoryId!);
       byCategory[cat] = (byCategory[cat] ?? 0) + 1;
       byPartner[o.partnerName] = (byPartner[o.partnerName] ?? 0) + 1;
     }
@@ -704,7 +635,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       );
     }
 
-    final byCities = barsCard('ana-by-cities', 'anaByCities', top(byCity, 8), (slug) => _cityNames[slug] ?? slug);
+    final byCities = barsCard('ana-by-cities', 'anaByCities', top(byCity, 8), (slug) => _sample.cityNames[slug] ?? slug);
     final byCategories = barsCard('ana-by-categories', 'anaByCategories', top(byCategory, 8), (name) => name);
     final topPartners = barsCard('ana-top-partners', 'anaTopPartners', top(byPartner, 8), (name) => name);
 
