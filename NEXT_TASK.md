@@ -127,7 +127,7 @@ Payment requests now use HttpPaymentsApi over the existing authenticated Booking
 
 ## R9 — Analytics data loading
 
-AnalyticsSample now loads the required orders and optional datasets in the existing order. The screen replaces the sample on success and clears it on 401/403. Three new widget tests cover 401, 403 and 503 refresh responses. Analyzer and four analytics tests passed. All six opt-in analytics screenshots matched byte for byte. AnalyticsScreen 837 → 768 lines. Estimated cyclomatic sum 88 → 85 and weighted score 84 → 75.
+AnalyticsSample now loads the required orders and optional datasets in the existing order. The screen replaces the sample on success and clears it on 401/403. Three new widget tests cover 401, 403 and 503 refresh responses. Analyzer and four analytics tests passed. All six opt-in analytics screenshots matched byte for byte. AnalyticsScreen 837 → 769 lines. Estimated cyclomatic sum 88 → 86 and weighted score 84 → 75.
 
 ## R9 — Finance presentation
 
