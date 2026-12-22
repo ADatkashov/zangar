@@ -276,7 +276,7 @@ class ZIncludedCard extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(top: i == 0 ? 0 : u(14)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
+                  SizedBox(
                     width: u(38),
                     height: u(38),
                     child: Icon(Icons.check_rounded, size: u(40), weight: 700, color: _check),
