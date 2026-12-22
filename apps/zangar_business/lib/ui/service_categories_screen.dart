@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'price_format.dart';
+import 'service_category_step.dart' show serviceCategoryIcon;
 import 'service_form_screen.dart';
 import 'service_publication.dart';
 import 'strings.dart';
@@ -147,14 +148,14 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-            child: Icon(Icons.category_outlined, color: colors.onPrimaryContainer),
+            child: Icon(serviceCategoryIcon(row.title), color: colors.onPrimaryContainer),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(row.title, style: theme.textTheme.titleMedium),
+                Text(row.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: ZSpace.xs),
                 Text(serviceCountText(s.lang, count), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
               ],
@@ -282,7 +283,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                     color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.category_outlined, color: Color(0xFF7025EF), size: 28),
+                  child: Icon(serviceCategoryIcon(widget.title), color: const Color(0xFF7025EF), size: 28),
                 ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
