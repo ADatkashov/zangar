@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../shell/overview_stats.dart';
 import 'order_detail_screen.dart';
+import 'orders_header.dart';
 import 'orders_kpi_strip.dart';
 import 'orders_list_views.dart';
 import 'orders_segments.dart';
@@ -83,6 +84,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const OrdersHeader(),
           if (all != null)
             OrdersKpiStrip(orders: all, problemIds: problemIds, now: now),
           SizedBox(
