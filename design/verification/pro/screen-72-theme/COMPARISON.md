@@ -1,2 +1,2 @@
 # Screen 72 - Theme choice
-Round 1 compare image stored (capture pro72); like 71 the app uses a sheet over the profile list - candidate GAP major (full screen in the reference). Not inspected in detail. Status stays AUDITED.
+Round 1 (major GAP): bottom sheet. Round 2 (fixed): full screen like 71, order Светлая/Тёмная/Как в системе, title Выбор темы, hint, Подтвердить applies. Kept deviations: no phone preview icons, per-option description lines, skyline illustration, green header; confirm button reads Подтвердить, reference Сохранить. Status DESIGN_LOCAL_VERIFIED.

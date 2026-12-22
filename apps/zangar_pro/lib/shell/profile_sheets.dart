@@ -4,74 +4,154 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 
-/// Language picker bottom sheet; choosing applies immediately.
+/// Refs 71/72: language and theme are full screens (title + hint, selectable
+/// cards, [Подтвердить]); the choice is applied only on confirm.
+class ProfileChoiceScreen<T> extends StatefulWidget {
+  const ProfileChoiceScreen({
+    super.key,
+    required this.title,
+    required this.hint,
+    required this.options,
+    required this.current,
+    required this.onConfirm,
+    required this.confirmKey,
+  });
+
+  final String title;
+  final String hint;
+  final List<(T, String, Key)> options;
+  final T current;
+  final void Function(T) onConfirm;
+  final Key confirmKey;
+
+  @override
+  State<ProfileChoiceScreen<T>> createState() => _ProfileChoiceScreenState<T>();
+}
+
+class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
+  late T _picked = widget.current;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          Text(widget.hint, style: t.bodyMedium?.copyWith(color: z.muted)),
+          const SizedBox(height: ZSpace.md),
+          for (final o in widget.options)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: InkWell(
+                key: o.$3,
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => setState(() => _picked = o.$1),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _picked == o.$1
+                          ? z.primary
+                          : z.muted.withValues(alpha: 0.3),
+                      width: _picked == o.$1 ? 2 : 1,
+                    ),
+                    color: _picked == o.$1
+                        ? z.primary.withValues(alpha: 0.08)
+                        : null,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          o.$2,
+                          style: t.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        _picked == o.$1
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        color: _picked == o.$1 ? z.primary : z.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            key: widget.confirmKey,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () {
+              widget.onConfirm(_picked);
+              Navigator.of(context).pop();
+            },
+            child: Text(s['confirm']),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Language screen (ref 71); applies on [Подтвердить].
 Future<void> showProfileLanguageSheet(
   BuildContext context,
   AppSettings settings,
-) async {
+) {
   final s = Strings.of(context);
-  await showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in const [
-            ('kk', 'Қазақша'),
-            ('ru', 'Русский'),
-            ('en', 'English'),
-          ])
-            ListTile(
-              key: Key('lang-opt-${option.$1}'),
-              leading: Icon(
-                s.lang == option.$1
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off,
-              ),
-              title: Text(option.$2),
-              onTap: () {
-                settings.setLanguage(option.$1);
-                Navigator.of(context).pop();
-              },
-            ),
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ProfileChoiceScreen<String>(
+        title: s['languageScreenTitle'],
+        hint: s['languageHint'],
+        current: s.lang,
+        confirmKey: const Key('lang-confirm'),
+        onConfirm: settings.setLanguage,
+        options: const [
+          ('kk', 'Қазақша', Key('lang-opt-kk')),
+          ('ru', 'Русский', Key('lang-opt-ru')),
+          ('en', 'English', Key('lang-opt-en')),
         ],
       ),
     ),
   );
 }
 
-/// Theme picker bottom sheet (system, light, dark); choosing applies immediately.
+/// Theme screen (ref 72); applies on [Подтвердить].
 Future<void> showProfileThemeSheet(
   BuildContext context,
   AppSettings settings,
-) async {
+) {
   final s = Strings.of(context);
-  await showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in [
-            (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
-            (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
-            (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
-          ])
-            ListTile(
-              key: option.$3,
-              leading: Icon(
-                settings.themeMode == option.$1
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off,
-              ),
-              title: Text(option.$2),
-              onTap: () {
-                settings.setTheme(option.$1);
-                Navigator.of(context).pop();
-              },
-            ),
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ProfileChoiceScreen<ThemeMode>(
+        title: s['themeScreenTitle'],
+        hint: s['themeHint'],
+        current: settings.themeMode,
+        confirmKey: const Key('theme-confirm'),
+        onConfirm: settings.setTheme,
+        options: [
+          (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
+          (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
+          (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
         ],
       ),
     ),
