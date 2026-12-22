@@ -86,11 +86,11 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 78 | Мои обращения | AUDITED | `design/verification/pro/screen-78-support-list/` | - | - | - | chips and ticket number differ; no subject in the API |
 | 79 | Детали обращения | AUDITED | `design/verification/pro/screen-79-support-details/` | - | - | - | composer label/icon fixed in round 2; bubble layout differs |
 | 80 | Подтверждение выхода из аккаунта | AUDITED | `design/verification/pro/screen-80-sign-out/` | - | - | - | structure matches; second round pending |
-| 81 | Нет назначенных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 82 | Нет активных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 83 | История заказов пуста | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 84 | Нет уведомлений | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 85 | Нет отзывов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 86 | Нет подключения к интернету | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 87 | Ошибка сервера | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 88 | Skeleton UI | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 81 | Нет назначенных заказов | AUDITED | `design/verification/pro/screen-81-empty-assigned/` (round 1 audit) | - | - | - | illustration simplified; app keeps search row |
+| 82 | Нет активных заказов | AUDITED | `design/verification/pro/screen-82-empty-active/` (round 1 audit) | - | - | - | not inspected separately |
+| 83 | История заказов пуста | AUDITED | `design/verification/pro/screen-83-empty-history/` (round 1 audit) | - | - | - | not inspected separately |
+| 84 | Нет уведомлений | AUDITED | `design/verification/pro/screen-84-empty-notifications/` (round 1 audit) | - | - | - | not inspected separately |
+| 85 | Нет отзывов | AUDITED | `design/verification/pro/screen-85-empty-reviews/` (round 1 audit) | - | - | - | not inspected separately |
+| 86 | Нет подключения к интернету | AUDITED | `design/verification/pro/screen-86-offline/` (round 1 audit) | - | - | - | state inside the list, illustration simplified |
+| 87 | Ошибка сервера | AUDITED | `design/verification/pro/screen-87-server-error/` (round 1 audit) | - | - | - | state inside the list, illustration simplified |
+| 88 | Skeleton UI | AUDITED | `design/verification/pro/screen-88-skeleton/` (round 1 audit) | - | - | - | structure matches |
