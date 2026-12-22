@@ -9,7 +9,7 @@ import 'estimate_editor_screen.dart';
 import 'pro_chrome.dart';
 import 'job_problem_screen.dart';
 import 'job_reschedule_screen.dart';
-import 'photos_section.dart';
+import 'photo_kind_screen.dart';
 import 'strings.dart';
 import 'job_cards.dart';
 import 'job_details_card.dart';
