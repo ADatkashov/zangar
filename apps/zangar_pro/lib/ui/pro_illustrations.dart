@@ -24,50 +24,76 @@ class _CalendarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final body = RRect.fromRectAndRadius(Rect.fromLTWH(0, h * 0.12, w * 0.8, h * 0.8), Radius.circular(w * 0.09));
+    const green = Color(0xFF1AA66C);
+    const deep = Color(0xFF0A8A5C);
+    if (!available) {
+      // Ref 13: warm blob behind the calendar.
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.02, h * 0.55)
+          ..cubicTo(w * -0.04, h * 0.15, w * 0.35, h * -0.02, w * 0.62, h * 0.06)
+          ..cubicTo(w * 1.0, h * 0.14, w * 1.04, h * 0.7, w * 0.8, h * 0.88)
+          ..cubicTo(w * 0.55, h * 1.04, w * 0.1, h * 0.98, w * 0.02, h * 0.55)
+          ..close(),
+        Paint()..color = dark ? const Color(0xFF3A2F1B) : const Color(0xFFFDEBD0),
+      );
+    }
+    canvas.save();
+    canvas.translate(w * 0.45, h * 0.5);
+    canvas.rotate(-0.07);
+    canvas.translate(-w * 0.45, -h * 0.5);
+    final body = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.14, h * 0.18, w * 0.62, h * 0.66),
+      Radius.circular(w * 0.08),
+    );
     canvas.drawRRect(
       body.shift(Offset(0, h * 0.02)),
       Paint()
         ..color = Colors.black.withValues(alpha: 0.08)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.03),
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.025),
     );
-    canvas.drawRRect(body, Paint()..color = dark ? const Color(0xFF1E2A27) : Colors.white);
+    canvas.drawRRect(body, Paint()..color = dark ? const Color(0xFF1E2A27) : const Color(0xFFF1F8F4));
+    canvas.save();
+    canvas.clipRRect(body);
+    canvas.drawRect(Rect.fromLTWH(w * 0.14, h * 0.18, w * 0.62, h * 0.15), Paint()..color = green);
+    canvas.restore();
     canvas.drawRRect(
       body,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.035
-        ..color = const Color(0xFF0A8A5C),
+        ..strokeWidth = w * 0.022
+        ..color = green,
     );
-    final tile = Paint()..color = dark ? const Color(0xFF244A3E) : const Color(0xFFCFEBDD);
+    final tile = Paint()..color = dark ? const Color(0xFF244A3E) : const Color(0xFFBFE6D2);
     for (var r = 0; r < 2; r++) {
       for (var c = 0; c < 3; c++) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * (0.12 + c * 0.2), h * (0.36 + r * 0.22), w * 0.14, h * 0.15),
-            Radius.circular(w * 0.03),
+            Rect.fromLTWH(w * (0.22 + c * 0.17), h * (0.42 + r * 0.19), w * 0.12, h * 0.13),
+            Radius.circular(w * 0.025),
           ),
           tile,
         );
       }
     }
     final ring = Paint()
-      ..color = const Color(0xFF0A8A5C)
+      ..color = deep
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.045
+      ..strokeWidth = w * 0.05
       ..strokeCap = StrokeCap.round;
-    for (final x in [0.2, 0.55]) {
-      canvas.drawLine(Offset(w * x, h * 0.02), Offset(w * x, h * 0.2), ring);
+    for (final x in [0.28, 0.6]) {
+      canvas.drawLine(Offset(w * x, h * 0.1), Offset(w * x, h * 0.25), ring);
     }
-    final badge = Offset(w * 0.78, h * 0.72);
-    final br = w * 0.17;
-    final color = available ? const Color(0xFF0A8A5C) : const Color(0xFFE1524E);
+    canvas.restore();
+    final badge = Offset(w * 0.74, h * 0.7);
+    final br = w * 0.15;
+    final color = available ? const Color(0xFF3DBE7D) : const Color(0xFFE1524E);
     canvas.drawCircle(badge, br + w * 0.03, Paint()..color = dark ? const Color(0xFF1E2A27) : Colors.white);
     canvas.drawCircle(badge, br, Paint()..color = color);
     final mark = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.05
+      ..strokeWidth = w * 0.045
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     if (available) {
@@ -82,12 +108,12 @@ class _CalendarPainter extends CustomPainter {
       canvas.drawLine(Offset(badge.dx - br * 0.45, badge.dy), Offset(badge.dx + br * 0.45, badge.dy), mark);
     }
     final spark = Paint()
-      ..color = const Color(0xFF0A8A5C)
+      ..color = green
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.03
+      ..strokeWidth = w * 0.025
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * 0.86, h * 0.1), Offset(w * 0.9, h * 0.02), spark);
-    canvas.drawLine(Offset(w * 0.92, h * 0.18), Offset(w * 1.0, h * 0.14), spark);
+    canvas.drawLine(Offset(w * 0.84, h * 0.2), Offset(w * 0.88, h * 0.1), spark);
+    canvas.drawLine(Offset(w * 0.88, h * 0.3), Offset(w * 0.97, h * 0.26), spark);
   }
 
   @override

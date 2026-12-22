@@ -61,6 +61,8 @@ void main() {
     await t.tap(find.byKey(const Key('availability-screen-switch')));
     await t.pumpAndSettle();
     expect(api.calls, isEmpty); // local until saved
+    await t.ensureVisible(find.byKey(const Key('availability-save')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('availability-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('availability:false'));
@@ -99,10 +101,10 @@ void main() {
       await t.tap(find.byKey(const Key('availability-switch')));
       await t.pumpAndSettle();
       expect(api.calls, contains('availability:false'));
-      expect(
-        t.widget<Switch>(find.byKey(const Key('availability-switch'))).value,
-        isFalse,
-      );
+      // Ref 13: the whole home becomes the unavailable state page (no switch, no counters).
+      expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
+      expect(find.byKey(const Key('availability-switch')), findsNothing);
+      expect(find.byKey(const Key('summary-assigned')), findsNothing);
     },
   );
 

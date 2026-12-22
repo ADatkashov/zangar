@@ -213,6 +213,32 @@ class _DashboardScreenState extends State<DashboardScreen>
     final day = DashboardDay.from(_jobs, DateTime.now());
     final fresh = day.fresh;
     final next = day.next;
+    if (!me.available) {
+      // Ref 13 is a state page of its own: no greeting, break bar or counters, only the unavailable block.
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          key: const Key('dashboard-unavailable'),
+          padding: const EdgeInsets.fromLTRB(24, 36, 24, ZSpace.md),
+          children: [
+            DashboardUnavailableBlock(
+              s: s,
+              onBecomeAvailable: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  final updated = await widget.api.setAvailability(true);
+                  if (mounted) setState(() => _me = updated);
+                } catch (_) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(s['availabilityFailed'])),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      );
+    }
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final heading = TextStyle(
@@ -294,23 +320,6 @@ class _DashboardScreenState extends State<DashboardScreen>
               if (updated != null && mounted) setState(() => _me = updated);
             },
           ),
-          if (!me.available) ...[
-            const SizedBox(height: 18),
-            DashboardUnavailableBlock(
-              s: s,
-              onBecomeAvailable: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                try {
-                  final updated = await widget.api.setAvailability(true);
-                  if (mounted) setState(() => _me = updated);
-                } catch (_) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(s['availabilityFailed'])),
-                  );
-                }
-              },
-            ),
-          ],
           // Ref 14 banner: an assigned order awaits acceptance and the feed has an unread entry (quiet state = ref 10).
           if (fresh.isNotEmpty && _hasUnread) ...[
             const SizedBox(height: ZSpace.md),
