@@ -85,8 +85,11 @@ class OrderHeader extends StatelessWidget {
                   style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                 ),
               ],
-              const SizedBox(height: ZSpace.md),
-              _stepper(context, s),
+              // Ref 30: a cancelled/declined order has no lifecycle to show, the header stays title-only.
+              if (order.status != OrderStatus.cancelled && order.status != OrderStatus.declined) ...[
+                const SizedBox(height: ZSpace.md),
+                _stepper(context, s),
+              ],
             ],
           ),
         ),
