@@ -1,4 +1,8 @@
 const commonRu = <String, String>{
+  'discardTitle': 'Выйти без сохранения?',
+  'discardBody': 'Введённые данные будут потеряны.',
+  'discardStay': 'Остаться',
+  'discardLeave': 'Выйти',
   'appName': 'ZANGAR Pro',
   'loadFailedTitle': 'Не удалось загрузить заказы',
   'loadFailedBody':
@@ -33,6 +37,10 @@ const commonRu = <String, String>{
 };
 
 const commonKk = <String, String>{
+  'discardTitle': 'Сақтамай шығу керек пе?',
+  'discardBody': 'Енгізілген деректер жоғалады.',
+  'discardStay': 'Қалу',
+  'discardLeave': 'Шығу',
   'appName': 'ZANGAR Pro',
   'loadFailedTitle': 'Тапсырыстар жүктелмеді',
   'loadFailedBody': 'Интернетті тексеріңіз. Сервис оянып жатқан болуы мүмкін — бұл бір минутқа дейін созылады.',
@@ -66,6 +74,10 @@ const commonKk = <String, String>{
 };
 
 const commonEn = <String, String>{
+  'discardTitle': 'Leave without saving?',
+  'discardBody': 'What you entered will be lost.',
+  'discardStay': 'Stay',
+  'discardLeave': 'Leave',
   'appName': 'ZANGAR Pro',
   'loadFailedTitle': 'Could not load jobs',
   'loadFailedBody': 'Check your connection. The service may be waking up; this can take up to a minute.',

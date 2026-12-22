@@ -83,6 +83,18 @@ void registerShellCaptures() {
       t,
       'pro01',
       const SplashScreen(),
+      logical: const Size(450, 800), // reference aspect 9:16
+      settle: (t) => t.pump(const Duration(milliseconds: 300)),
+    );
+  });
+
+  testWidgets('capture pro 1 splash dark', skip: !shotsEnabled, (t) async {
+    await captureScreen(
+      t,
+      'pro01-dark',
+      const SplashScreen(),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
       settle: (t) => t.pump(const Duration(milliseconds: 300)),
     );
   });

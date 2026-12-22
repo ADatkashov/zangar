@@ -17,8 +17,16 @@ export 'job_status.dart' show kindOf, statusLabel;
 
 /// The specialist's jobs, read from the server. Segments (Все / Новые / Активные / История) and a local
 /// search/period filter narrow the loaded list; the server stays the source of every status.
+/// Segment and filter the person chose; the shell keeps one so that switching tabs and coming back
+/// does not reset them (the list itself is still reloaded fresh).
+class JobsViewMemory {
+  JobSegment segment = JobSegment.all;
+  JobFilter filter = const JobFilter();
+}
+
 class JobsScreen extends StatefulWidget {
-  const JobsScreen({super.key, required this.api, this.onSignOut, this.initialSegment, this.autoRefreshInterval});
+  const JobsScreen({super.key, required this.api, this.onSignOut, this.initialSegment, this.autoRefreshInterval, this.memory});
+  final JobsViewMemory? memory;
   final JobsApi api;
   final VoidCallback? onSignOut;
 
@@ -43,6 +51,9 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    widget.memory
+      ?..segment = _seg
+      ..filter = _filter;
     _autoTimer?.cancel();
     _search.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -74,8 +85,9 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       'fresh' => JobSegment.fresh,
       'active' => JobSegment.active,
       'history' => JobSegment.history,
-      _ => JobSegment.all,
+      _ => widget.memory?.segment ?? JobSegment.all,
     };
+    if (widget.initialSegment == null && widget.memory != null) _filter = widget.memory!.filter;
     _load();
   }
 

@@ -1,3 +1,5 @@
+import 'pro_unsaved_guard.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -130,7 +132,13 @@ class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProUnsavedGuard(
+    listenable: _reason,
+    isDirty: () => _reason.text.trim().isNotEmpty,
+    child: Builder(builder: _buildForm),
+  );
+
+  Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

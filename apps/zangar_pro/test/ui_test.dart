@@ -184,6 +184,8 @@ void main() {
     ));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsOneWidget);
+    await t.ensureVisible(find.text('Принять приглашение компании'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Принять приглашение компании'));
     await t.pumpAndSettle();
     expect(api.acceptInviteCalled, isTrue);
@@ -191,6 +193,8 @@ void main() {
     expect(find.byKey(const Key('account-waiting')), findsNothing);
     // Ref 6: the just-linked success screen appears once, then continues to the dashboard.
     expect(find.byKey(const Key('linked-success')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('linked-continue')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('linked-continue')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('linked-success')), findsNothing);

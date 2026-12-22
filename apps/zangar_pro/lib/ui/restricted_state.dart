@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
+import 'pro_account_page.dart';
 import 'strings.dart';
 import 'support_screen.dart';
 
@@ -27,155 +28,130 @@ class RestrictedState extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final mint = dark ? const Color(0xFF123528) : const Color(0xFFDFF3EA);
     final peach = dark ? const Color(0xFF3A2C1C) : const Color(0xFFFDEBD3);
-    return Container(
+    return ProAccountPage(
       key: const Key('account-restricted'),
-      color: dark ? Theme.of(context).scaffoldBackgroundColor : const Color(0xFFFBF6EF),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.lg, ZSpace.lg, ZSpace.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      header: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const ZangarSparkleMark(size: 34, colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)]),
-                        const SizedBox(width: ZSpace.sm),
-                        Text(
-                          'ZANGAR',
-                          maxLines: 1,
-                          softWrap: false,
-                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(width: ZSpace.xs),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(color: _emerald, borderRadius: BorderRadius.circular(8)),
-                          child: const Text(
-                            'PRO',
-                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.6),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 42),
-                      child: Text(s['forSpecialists'], style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: ZSpace.xl),
-              Center(
-                child: SizedBox(
-                  width: 200,
-                  height: 160,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        left: 8,
-                        bottom: 0,
-                        child: Container(
-                          width: 150,
-                          height: 140,
-                          decoration: BoxDecoration(color: mint, shape: BoxShape.circle),
-                        ),
-                      ),
-                      Container(
-                        width: 118,
-                        height: 104,
-                        decoration: BoxDecoration(color: peach, borderRadius: BorderRadius.circular(28)),
-                        child: const Icon(Icons.lock_rounded, size: 68, color: _orange),
-                      ),
-                      Positioned(
-                        right: 6,
-                        top: 2,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final (width, angle) in [(16.0, -0.6), (26.0, -0.3), (18.0, 0.0)])
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Transform.rotate(
-                                  angle: angle,
-                                  child: Container(width: width, height: 5, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(999))),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: ZSpace.lg),
+              const ZangarSparkleMark(size: 40, colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)]),
+              const SizedBox(width: ZSpace.sm),
               Text(
-                s['restrictedTitle'],
-                textAlign: TextAlign.center,
-                style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                'ZANGAR',
+                maxLines: 1,
+                softWrap: false,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink),
               ),
-              const SizedBox(height: ZSpace.md),
-              Text(
-                s['restrictedBody'],
-                textAlign: TextAlign.center,
-                style: t.bodyLarge?.copyWith(color: ZangarColors.of(context).muted),
-              ),
-              const SizedBox(height: ZSpace.lg),
+              const SizedBox(width: ZSpace.xs),
               Container(
-                padding: const EdgeInsets.all(ZSpace.md),
-                decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(20)),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline, size: 30, color: dark ? const Color(0xFF34D399) : _emerald),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s['restrictedHelpTitle'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                          const SizedBox(height: ZSpace.xs),
-                          Text(s['restrictedHelpBody'], style: t.bodyMedium),
-                        ],
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(color: _emerald, borderRadius: BorderRadius.circular(8)),
+                child: const Text(
+                  'PRO',
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 50),
+            child: Text(s['forSpecialists'], textScaler: TextScaler.noScaling, style: t.bodyMedium?.copyWith(fontSize: 16, color: z.muted)),
+          ),
+        ],
+      ),
+      illustration: SizedBox(
+        width: 250,
+        height: 190,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: 12,
+              bottom: 4,
+              child: Container(width: 200, height: 180, decoration: BoxDecoration(color: mint, shape: BoxShape.circle)),
+            ),
+            Container(
+              width: 150,
+              height: 134,
+              decoration: BoxDecoration(color: peach, borderRadius: BorderRadius.circular(34)),
+              child: const Icon(Icons.lock_rounded, size: 90, color: _orange),
+            ),
+            Positioned(
+              right: 14,
+              top: 4,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (width, angle) in [(18.0, -0.6), (30.0, -0.3), (20.0, 0.0)])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Transform.rotate(
+                        angle: angle,
+                        child: Container(width: width, height: 6, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(999))),
                       ),
                     ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      title: s['restrictedTitle'],
+      body: s['restrictedBody'],
+      extras: [
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(18)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 34, color: dark ? const Color(0xFF34D399) : _emerald),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s['restrictedHelpTitle'], style: t.titleMedium?.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(s['restrictedHelpBody'], style: t.bodyMedium?.copyWith(fontSize: 17, height: 1.25)),
                   ],
                 ),
-              ),
-              const SizedBox(height: ZSpace.lg),
-              FilledButton.icon(
-                key: const Key('account-restricted-support'),
-                onPressed: () => _openSupport(context),
-                icon: const Icon(Icons.chat_bubble_outline),
-                label: Text(s['openSupport'], style: const TextStyle(fontWeight: FontWeight.w700)),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _emerald,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-              ),
-              const SizedBox(height: ZSpace.xs),
-              TextButton(
-                key: const Key('account-restricted-retry'),
-                onPressed: onRetry,
-                child: Text(s['retry']),
               ),
             ],
           ),
         ),
-      ),
+      ],
+      bottom: [
+        FilledButton.icon(
+          key: const Key('account-restricted-support'),
+          onPressed: () => _openSupport(context),
+          icon: const Icon(Icons.chat_bubble_outline, size: 28),
+          label: Text(s['openSupport'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          style: FilledButton.styleFrom(
+            backgroundColor: _emerald,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(64),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+        // Not in the mock: re-reads the profile in case the restriction was already lifted.
+        TextButton(
+          key: const Key('account-restricted-retry'),
+          onPressed: onRetry,
+          child: Text(s['retry']),
+        ),
+      ],
     );
   }
 }

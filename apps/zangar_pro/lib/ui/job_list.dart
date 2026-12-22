@@ -43,6 +43,7 @@ class JobList extends StatelessWidget {
             rows.add(j);
           }
           return ListView.separated(
+            key: PageStorageKey<String>('jobs-list-${segment.name}'),
             padding: const EdgeInsets.only(bottom: 16),
             itemCount: rows.length + 1,
             separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 12),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'pro_palette.dart';
 
@@ -30,8 +31,19 @@ class _MarkPainter extends CustomPainter {
         colors: [Color(0xFF22B573), Color(0xFF0E9A63)],
       ).createShader(Offset.zero & size);
     final c = s / 2;
-    for (final o in [Offset(c, cell / 2), Offset(c, s - cell / 2), Offset(cell / 2, c), Offset(s - cell / 2, c)]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: o, width: cell, height: cell), r), paint);
+    for (final o in [
+      Offset(c, cell / 2),
+      Offset(c, s - cell / 2),
+      Offset(cell / 2, c),
+      Offset(s - cell / 2, c),
+    ]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: o, width: cell, height: cell),
+          r,
+        ),
+        paint,
+      );
     }
   }
 
@@ -71,7 +83,10 @@ class ProBrandRow extends StatelessWidget {
         const SizedBox(width: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-          decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(999)),
+          decoration: BoxDecoration(
+            color: ProPalette.emerald,
+            borderRadius: BorderRadius.circular(999),
+          ),
           child: const Text(
             'PRO',
             textScaler: TextScaler.noScaling,
@@ -101,72 +116,109 @@ class ProHouseMark extends StatelessWidget {
     label: 'ZANGAR PRO',
     child: SizedBox.square(
       dimension: size,
-      child: CustomPaint(painter: _HousePainter(Theme.of(context).scaffoldBackgroundColor)),
+      child: CustomPaint(
+        painter: _HousePainter(Theme.of(context).scaffoldBackgroundColor),
+      ),
     ),
   );
 }
 
+/// Ribbon hexagon of the splash reference: two light ribbons and two darker fold pieces wrap a
+/// house-shaped opening (the ground shows through), a chimney and a four-pane window.
+/// Coordinates are measured from the owner reference (720 x 735 box).
 class _HousePainter extends CustomPainter {
   _HousePainter(this.hole);
   final Color hole;
 
+  static const _w = 720.0, _h = 735.0, _ox = 40.0, _oy = 35.0;
+
+  /// Parses "M x y L x y C x1 y1 x2 y2 x y Z" in reference units into a scaled path.
+  static Path _path(String d, double sx, double sy) {
+    final t = d.split(RegExp(r'\s+'));
+    final p = Path();
+    var i = 0;
+    double n() => double.parse(t[i++]);
+    Offset pt() {
+      final x = n(), y = n();
+      return Offset((x - _ox) * sx, (y - _oy) * sy);
+    }
+
+    while (i < t.length) {
+      switch (t[i++]) {
+        case 'M':
+          final a = pt();
+          p.moveTo(a.dx, a.dy);
+        case 'L':
+          final a = pt();
+          p.lineTo(a.dx, a.dy);
+        case 'C':
+          final a = pt(), b = pt(), c = pt();
+          p.cubicTo(a.dx, a.dy, b.dx, b.dy, c.dx, c.dy);
+        case 'Z':
+          p.close();
+      }
+    }
+    return p;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    Offset o(double x, double y) => Offset(x * s, y * s);
-    final hex = Path()
-      ..moveTo(o(0.5, 0.06).dx, o(0.5, 0.06).dy)
-      ..lineTo(o(0.93, 0.3).dx, o(0.93, 0.3).dy)
-      ..lineTo(o(0.93, 0.72).dx, o(0.93, 0.72).dy)
-      ..lineTo(o(0.5, 0.97).dx, o(0.5, 0.97).dy)
-      ..lineTo(o(0.07, 0.72).dx, o(0.07, 0.72).dy)
-      ..lineTo(o(0.07, 0.3).dx, o(0.07, 0.3).dy)
-      ..close();
-    final fill = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF1FB57A), Color(0xFF0A7F55)],
-      ).createShader(Offset.zero & size);
-    final round = Paint()
-      ..shader = fill.shader
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = s * 0.07;
-    canvas.drawPath(hex, fill);
-    canvas.drawPath(hex, round);
-    final chimney = RRect.fromRectAndRadius(
-      Rect.fromLTRB(o(0.66, 0.0).dx, 0, o(0.75, 0).dx, o(0, 0.3).dy),
-      Radius.circular(s * 0.015),
-    );
-    canvas.drawRRect(chimney, fill);
-    final opening = Path()
-      ..moveTo(o(0.5, 0.26).dx, o(0.5, 0.26).dy)
-      ..lineTo(o(0.78, 0.46).dx, o(0.78, 0.46).dy)
-      ..lineTo(o(0.5, 0.74).dx, o(0.5, 0.74).dy)
-      ..lineTo(o(0.2, 0.46).dx, o(0.2, 0.46).dy)
-      ..close();
-    canvas.drawPath(opening, Paint()..color = hole);
-    canvas.drawPath(
-      opening,
-      Paint()
-        ..color = hole
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = s * 0.05,
-    );
-    final win = Paint()..color = const Color(0xFF0B6B49);
-    final u = s * 0.055;
-    for (final dx in [-1.0, 1.0]) {
-      for (final dy in [-1.0, 1.0]) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: o(0.5, 0.5) + Offset(dx * u * 0.62, dy * u * 0.62 - s * 0.01), width: u, height: u),
-            Radius.circular(u * 0.28),
-          ),
-          win,
+    final sx = size.width / _w, sy = size.height / _h;
+    Offset o(double x, double y) => Offset((x - _ox) * sx, (y - _oy) * sy);
+    void fill(String d, Offset a, Offset b, Color c0, Color c1) =>
+        canvas.drawPath(
+          _path(d, sx, sy),
+          Paint()
+            ..isAntiAlias = true
+            ..shader = LinearGradient(colors: [c0, c1])
+                .createShader(Rect.fromPoints(a, b)),
         );
-      }
+
+    fill(
+      'M 62 520 C 62 496 82 474 108 464 C 135 454 172 452 205 460 L 455 582 L 668 612 L 486 760 '
+      'C 450 778 410 778 372 764 L 82 590 C 66 578 62 552 62 520 Z',
+      o(62, 520),
+      o(520, 780),
+      const Color(0xFF0E8A5E),
+      const Color(0xFF15A86F),
+    );
+    fill(
+      'M 42 462 L 42 306 C 42 286 54 268 72 256 L 338 58 C 366 34 408 30 440 50 L 580 134 L 400 196 Z',
+      o(42, 460),
+      o(440, 40),
+      const Color(0xFF0E8A5C),
+      const Color(0xFF1AAF74),
+    );
+    fill(
+      'M 400 196 L 500 128 C 530 108 568 112 592 132 L 736 250 C 750 262 757 280 757 302 L 757 458 L 670 404 Z',
+      o(420, 200),
+      o(757, 300),
+      const Color(0xFF0A7050),
+      const Color(0xFF15A56B),
+    );
+    fill(
+      'M 670 404 L 757 458 C 762 508 744 548 706 582 L 648 626 C 612 652 574 650 540 632 L 455 582 Z',
+      o(470, 600),
+      o(757, 470),
+      const Color(0xFF096A4B),
+      const Color(0xFF12915F),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromPoints(o(592, 62), o(670, 200)),
+        Radius.circular(14 * sx),
+      ),
+      Paint()..color = const Color(0xFF0C7852),
+    );
+    final win = Paint()..color = const Color(0xFF0E7A52);
+    for (final c in [o(340, 322), o(410, 322), o(340, 393), o(410, 393)]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(c.dx, c.dy, 54 * sx, 54 * sy),
+          Radius.circular(14 * sx),
+        ),
+        win,
+      );
     }
   }
 
@@ -190,8 +242,10 @@ class ProWordmark extends StatelessWidget {
           fontFamily: 'Manrope',
           fontSize: 46 * scale,
           fontWeight: FontWeight.w900,
-          letterSpacing: 2.5 * scale,
-          color: const Color(0xFF0F3526),
+          letterSpacing: 3.4 * scale,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFFE8F4EE)
+              : const Color(0xFF0F3526),
           height: 1.1,
         ),
       ),
@@ -204,9 +258,184 @@ class ProWordmark extends StatelessWidget {
           fontWeight: FontWeight.w500,
           letterSpacing: 16 * scale,
           color: ProPalette.emeraldBright,
-          height: 1.3,
+          height: 1.05,
         ),
       ),
     ],
   );
+}
+
+/// Brand lockup of the entry references (SMS code, waiting for link): house-and-wrench mark, "ZANGAR" + "Pro" pill, "Home Services".
+class ProLockup extends StatelessWidget {
+  const ProLockup({super.key, required this.ink});
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : ProPalette.emerald;
+    return Semantics(
+      label: 'ZANGAR Pro',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 50,
+            height: 50,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.home_outlined,
+                  size: 54,
+                  color: iconColor,
+                  weight: 700,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Icon(Icons.build, size: 20, color: iconColor),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ZANGAR',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      color: ink,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ProPalette.emerald,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Pro',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                'Home Services',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: ink.withValues(alpha: .6),
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Stacked lockup of the deactivated-account reference: four-leaf mark, "ZANGAR", green "PRO" pill.
+class ProStackedLockup extends StatelessWidget {
+  const ProStackedLockup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return Semantics(
+      label: 'ZANGAR Pro',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ZangarSparkleMark(size: 44, colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)]),
+          const SizedBox(height: 4),
+          Text(
+            'ZANGAR',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w900, color: ink, height: 1.05, letterSpacing: 1),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(14)),
+            child: const Text(
+              'PRO',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Wordmark lockup of the "linked" reference: "ZANGAR" with the green "Pro" pill and "Home Services" below.
+class ProWordmarkLockup extends StatelessWidget {
+  const ProWordmarkLockup({super.key, required this.ink});
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'ZANGAR Pro',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                'ZANGAR',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 34, fontWeight: FontWeight.w900, color: ink, height: 1.1),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+                decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(10)),
+                child: const Text(
+                  'Pro',
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.2),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            'Home Services',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(fontSize: 18, letterSpacing: 0.6, color: ink.withValues(alpha: 0.7)),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -1,33 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ui/pro_chrome.dart';
+import '../ui/pro_brand.dart';
+import '../ui/pro_palette.dart';
 
-/// Restoring-session screen (ref 1): the Pro house mark over the wordmark on the cream ground.
-/// A slim progress line is the only motion; it is hidden from screenshots by the settle step.
+/// Restoring-session screen (ref 1): the Pro ribbon house mark over the wordmark on the cream ground.
+/// The reference shows no progress indicator; a small, quiet one stays at the bottom so a slow
+/// session restore is not a frozen-looking screen (kept deviation, recorded in the matrix).
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // The splash reference's own cream ground (#FBF6F0) differs by a few levels from the app ground.
+    final light = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
       key: const Key('splash'),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final w = c.maxWidth.clamp(0, 520).toDouble();
-            return Column(
-          children: [
-            const Spacer(flex: 10),
-            ProHouseMark(size: w * 0.38),
-            SizedBox(height: w * 0.02),
-            ProWordmark(scale: w * 0.62 / 205),
-            const Spacer(flex: 9),
-            const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5)),
-            const SizedBox(height: 40),
-          ],
-            );
-          },
-        ),
+      backgroundColor: light ? const Color(0xFFFBF6F0) : null,
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final w = c.maxWidth.clamp(0, 520).toDouble();
+          return Stack(
+            children: [
+              // Reference (900x1600): mark top at 33% of the height, mark 40% of the width.
+              Positioned(
+                top: c.maxHeight * 0.33,
+                left: 0,
+                right: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ProHouseMark(size: w * 0.405),
+                    SizedBox(height: w * 0.005),
+                    ProWordmark(scale: w * 0.655 / 205),
+                  ],
+                ),
+              ),
+              Positioned(
+                bottom: c.maxHeight * 0.07,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: ProPalette.emeraldBright.withValues(alpha: 0.6),
+                      semanticsLabel: 'ZANGAR PRO',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -182,6 +182,8 @@ void main() {
       expect(find.text('Доступ к аккаунту ограничен'), findsOneWidget);
       expect(find.text('Что делать?'), findsOneWidget);
       expect(find.textContaining('проверкой данных'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('account-restricted-support')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('account-restricted-support')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('support-empty')), findsOneWidget);

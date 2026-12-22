@@ -58,20 +58,20 @@ class ProWaitingIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _mintBlob(
     context,
-    290,
-    150,
+    330,
+    250,
     Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _medallion(context, Icons.person, 64),
+        _medallion(context, Icons.person, 72),
         const SizedBox(width: 10),
         _dots(context),
         const SizedBox(width: 10),
-        _medallion(context, Icons.schedule, 54),
+        _medallion(context, Icons.schedule, 60),
         const SizedBox(width: 10),
         _dots(context),
         const SizedBox(width: 10),
-        _medallion(context, Icons.apartment, 64),
+        _medallion(context, Icons.apartment, 72),
       ],
     ),
   );
@@ -86,29 +86,29 @@ class ProDeactivatedIllustration extends StatelessWidget {
     final z = ZangarColors.of(context);
     return _mintBlob(
       context,
-      260,
-      160,
+      330,
+      165,
       Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: z.card,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(color: z.primary, width: 2),
             ),
-            child: Icon(Icons.badge_outlined, color: z.primary, size: 56),
+            child: Icon(Icons.badge_outlined, color: z.primary, size: 76),
           ),
           Positioned(
-            right: -14,
-            bottom: -10,
+            right: -18,
+            bottom: -12,
             child: Container(
-              width: 38,
-              height: 38,
+              width: 50,
+              height: 50,
               decoration: BoxDecoration(color: z.danger, shape: BoxShape.circle),
-              child: const Icon(Icons.close, color: Colors.white, size: 22),
+              child: const Icon(Icons.close, color: Colors.white, size: 30),
             ),
           ),
         ],

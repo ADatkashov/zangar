@@ -167,13 +167,16 @@ void registerWorkspaceCaptures() {
   testWidgets('capture account states 5 8 9', skip: !shotsEnabled, (t) async {
     final waiting = tripApi()
       ..meError = const JobsApiException(403, 'not_a_specialist');
-    await captureScreen(t, 'pro05', shell(waiting));
+    await captureScreen(t, 'pro05', shell(waiting), logical: const Size(450, 800));
+    await captureScreen(t, 'pro05-dark', shell(waiting), logical: const Size(450, 800), mode: ThemeMode.dark);
     final restricted = tripApi()
       ..meError = const JobsApiException(403, 'account_restricted');
-    await captureScreen(t, 'pro08', shell(restricted));
+    await captureScreen(t, 'pro08', shell(restricted), logical: const Size(450, 800));
+    await captureScreen(t, 'pro08-dark', shell(restricted), logical: const Size(450, 800), mode: ThemeMode.dark);
     final deactivated = tripApi()
       ..meError = const JobsApiException(403, 'specialist_deactivated');
-    await captureScreen(t, 'pro09', shell(deactivated));
+    await captureScreen(t, 'pro09', shell(deactivated), logical: const Size(450, 800));
+    await captureScreen(t, 'pro09-dark', shell(deactivated), logical: const Size(450, 800), mode: ThemeMode.dark);
   });
 
   testWidgets('capture empty states 81-88', skip: !shotsEnabled, (t) async {
@@ -412,13 +415,20 @@ void registerWorkspaceCaptures() {
       t,
       'pro02',
       SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
-      logical: const Size(400, 800),
+      logical: const Size(450, 800), // reference aspect 9:16
+    );
+    await captureScreen(
+      t,
+      'pro02-dark',
+      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
     );
     await captureScreen(
       t,
       'pro02-filled',
       SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
-      logical: const Size(400, 800),
+      logical: const Size(450, 800),
       settle: (t) async {
         await t.pumpAndSettle();
         await t.enterText(find.byKey(const Key('phone-field')), '+7 701 123 45 67');
@@ -442,6 +452,34 @@ void registerWorkspaceCaptures() {
         verifyPhoneCode: (challenge, code) async {},
       ),
       logical: const Size(450, 800),
+      statusInset: 24,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
+        await t.pump();
+        await t.tap(find.byKey(const Key('phone-submit')));
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'pro03-dark',
+      SignInScreen(
+        auth: ProAuth(session: fakeSession()),
+        requestPhoneCode: (phone) async => NativePhoneChallenge(
+          txn: 'capture-txn',
+          codeLength: 6,
+          resendAfter: const Duration(seconds: 60),
+          expiresIn: const Duration(minutes: 5),
+          cooldown: false,
+          pkce: PkceSession(),
+          sentAt: DateTime.now(),
+        ),
+        verifyPhoneCode: (challenge, code) async {},
+      ),
+      logical: const Size(450, 800),
+      statusInset: 24,
+      mode: ThemeMode.dark,
       settle: (t) async {
         await t.pumpAndSettle();
         await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
