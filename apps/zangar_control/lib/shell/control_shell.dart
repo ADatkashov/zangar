@@ -10,7 +10,7 @@ import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
-import 'nested_body.dart';
+import 'section_stack.dart';
 import 'section_back.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
@@ -286,7 +286,7 @@ class _ControlShellState extends State<ControlShell> {
     body: s[bodyKey],
   );
 
-  Widget _body(Strings s) => switch (_section) {
+  Widget _body(Strings s, [_Section? only]) => switch (only ?? _section) {
     _Section.overview => OverviewScreen(
       disputes: widget.api,
       support: widget.support,
@@ -733,7 +733,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, showAdminChip: true),
-                      Expanded(child: NestedBody(key: ValueKey(_section), navigatorKey: _nestedKey(_section), child: _body(s))),
+                      Expanded(child: SectionStack(current: _section.index, count: _Section.values.length, navigatorKey: (i) => _nestedKey(_Section.values[i]), build: (i) => _body(s, _Section.values[i]))),
                     ],
                   ),
                 ),
@@ -770,7 +770,7 @@ class _ControlShellState extends State<ControlShell> {
           drawer: Drawer(
             child: _sidebar(s, collapsed: false, popOnSelect: true),
           ),
-          body: _body(s),
+          body: SectionStack(current: _section.index, count: _Section.values.length, build: (i) => _body(s, _Section.values[i])),
           bottomNavigationBar: NavigationBar(
             selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
             onDestinationSelected: (index) {
