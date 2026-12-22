@@ -7,7 +7,9 @@ import 'availability_card.dart';
 import 'job_screen.dart';
 import 'schedule_company_card.dart';
 import 'schedule_day_view.dart';
+import 'schedule_format.dart';
 import 'schedule_month_view.dart';
+import 'schedule_orders_section.dart';
 import 'schedule_widgets.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
@@ -123,7 +125,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     if (_loading && _me == null && _error == null) {
       return ListView(
@@ -188,7 +189,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           padding: const EdgeInsets.all(ZSpace.md),
           children: [
             Text(
-              _mode == 'day' ? s['scheduleDayTitle'] : s['scheduleTitle'],
+              switch (_mode) {
+                'day' => s['scheduleDayTitle'],
+                'week' => s['scheduleWeekTitle'],
+                _ => s['scheduleMonthTitle'],
+              },
               style: TextStyle(
                 fontFamily: 'Manrope',
                 fontSize: 26,
@@ -236,16 +241,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     icon: const Icon(Icons.chevron_left),
                   ),
                   Expanded(
-                    child: Text(
-                      weekDays.first.month == weekDays.last.month
-                          ? '${weekDays.first.day} — ${formatDayLong(s.lang, weekDays.last)}'
-                          : '${formatDayLong(s.lang, weekDays.first)} — ${formatDayLong(s.lang, weekDays.last)}',
-                      key: const Key('week-range'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        formatWeekRange(s.lang, weekDays.first, weekDays.last),
+                        key: const Key('week-range'),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
@@ -295,45 +301,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
             if (_mode != 'day') ...[
               const SizedBox(height: ZSpace.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${s['dayJobs']}: ${formatDayLong(s.lang, _selected)}',
-                      style: TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: z.ink,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${dayJobs.length}',
-                    style: TextStyle(fontSize: 15, color: z.muted),
-                  ),
-                ],
+              ScheduleOrdersSection(
+                day: _selected,
+                jobs: dayJobs,
+                monthStyle: _mode == 'month',
+                onOpen: _open,
               ),
-              const SizedBox(height: ZSpace.sm),
-              if (dayJobs.isEmpty)
-                ZCard(
-                  key: const Key('schedule-empty'),
-                  child: Text(
-                    s['noJobsDay'],
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                )
-              else
-                for (final j in dayJobs)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                    child: ScheduleDayRow(
-                      key: Key('schedule-job-${j.id}'),
-                      job: j,
-                      onTap: () => _open(j),
-                    ),
-                  ),
             ],
             const SizedBox(height: ZSpace.md),
             ScheduleCompanyCard(days: _companyDays),
