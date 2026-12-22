@@ -22,16 +22,16 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 14 | Add address | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 15 | Order confirmation | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 16 | Order placed | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 17 | My orders (+ empty state 48; rejected variant 23) | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 18 | Order history | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 19 | Estimate approval | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 20 | Reschedule | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 21 | Cancel order | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 22 | Work result | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 23 | Payment for order | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
-| 24 | Review the master | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 25 | Open dispute | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 26 | Dispute details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 17 | My orders (+ empty state 48; rejected variant 23) | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 18 | Order history | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 19 | Estimate approval | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 20 | Reschedule | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 21 | Cancel order | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 22 | Work result | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 23 | Payment for order | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
+| 24 | Review the master | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 26 | Dispute details | UI_IMPLEMENTED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 27 | Notifications center | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 28 | Profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 29 | Edit profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |

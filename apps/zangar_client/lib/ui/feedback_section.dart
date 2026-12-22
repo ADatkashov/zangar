@@ -139,7 +139,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
                                               color: _reason == _disputeReasonOrder[i] ? c.accent : null,
-                                              border: Border.all(color: _reason == _disputeReasonOrder[i] ? c.accent : c.hint, width: 2.5),
+                                              border: Border.all(color: _reason == _disputeReasonOrder[i] ? c.accent : c.dotIdle, width: 2.5),
                                             ),
                                             child: _reason == _disputeReasonOrder[i]
                                                 ? Center(child: Container(width: u(20), height: u(20), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)))

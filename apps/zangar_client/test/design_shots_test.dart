@@ -440,6 +440,8 @@ void main() {
     await t.tap(find.byKey(const Key('order-card-c1')));
     await pause(t);
     await t.scrollUntilVisible(find.byKey(const Key('history-rate')), 250, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('history-rate')));
     await pause(t);
     await t.tap(find.byKey(const Key('star-5')));
@@ -457,6 +459,8 @@ void main() {
     await t.tap(find.byKey(const Key('order-card-e1')));
     await pause(t);
     await t.scrollUntilVisible(find.byKey(const Key('history-estimate')), 250, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('history-estimate')));
     await pause(t);
     await shotOf(t, key, '12-estimate');
