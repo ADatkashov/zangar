@@ -32,26 +32,26 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 24 | Review the master | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 26 | Dispute details | UI_IMPLEMENTED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 27 | Notifications center | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 28 | Profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 29 | Edit profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 30 | My addresses | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 31 | Payment methods | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
-| 32 | Settings hub | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 33 | Language selection | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 34 | Theme selection (list variant; 36 = alternative) | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 35 | Security hub | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 36 | Passkey list | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 37 | Active devices | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 38 | Support hub | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 39 | Create appeal | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 40 | My appeals | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 41 | Appeal details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 42 | Logout confirmation | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 27 | Notifications center | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 28 | Profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 30 | My addresses | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 31 | Payment methods | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
+| 32 | Settings hub | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 33 | Language selection | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 34 | Theme selection (list variant; 36 = alternative) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 36 | Passkey list | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 37 | Active devices | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 38 | Support hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 39 | Create appeal | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 40 | My appeals | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 41 | Appeal details | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 42 | Logout confirmation | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 43 | Logged-out screen | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 44 | Delete account | BLOCKED | no | - | - | - | - | Blocked: BLOCKED (legal/retention) |
-| 45 | Offline state | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 46 | Empty / skeleton states (48, 51 refs) | AUDITED | no | - | - | - | - | Carried over: IMPLEMENTED |
+| 45 | Offline state | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 46 | Empty / skeleton states (48, 51 refs) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: IMPLEMENTED |
 
 Counts: 2 VISUAL_VERIFIED (1, 2), 2 BLOCKED (5, 44), 42 AUDITED.
 
