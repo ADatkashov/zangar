@@ -10,7 +10,7 @@
 
 | № | Экран | Раздел | Статус | Доказательство | PR |
 |---|---|---|---|---|---|
-| 001 | Вход | Auth | PARTIALLY_IMPLEMENTED | `design/verification/control/signin-001-before.png` → `signin-001-round2-after.png` (локальный headless-захват, 2 раунда); DEV не проверен | — |
+| 001 | Вход | Auth | PARTIALLY_IMPLEMENTED | `design/verification/control/signin-001-before.png` → `signin-001-round2-after.png` (локальный headless-захват, 2 раунда); DEV: вход по телефону и коду прошёл на эмуляторе (run 50973836452, APK из run 50968194008), снимок `dev-50973836452-control-home.png`; статус не поднят: критерий навигации (п. 11) открыт | #741 |
 | 002 | Подтверждение входа (код) | Auth | KEYCLOAK_HOSTED | — | — |
 | 003 | MFA enrollment (QR) | Auth | KEYCLOAK_HOSTED | — | — |
 | 004 | Восстановление доступа | Auth | KEYCLOAK_HOSTED | — | — |

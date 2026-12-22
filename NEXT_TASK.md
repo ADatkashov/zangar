@@ -8,6 +8,8 @@ Process (2026-12-21): one PR per section of 5-10 screens, one commit per screen,
 
 Section A (entry and access, PR #742): VISUAL_VERIFIED screens 1, 2, 3 (own OTP page, 6 cells from the server challenge), 5, 6, 8, 9 (full-screen `ProAccountPage`, shell hides bars); screen 4 NOT_APPLICABLE (no screen/reference, Keycloak creates the account); screen 7 MERGED_INTO_5 (same 403 `not_a_specialist`). Evidence in `design/verification/pro/screen-0N-*/COMPARISON.md` (headless 450x800 renders, 2-4 rounds each; not device/DEV captures). Navigation work (owner requirement 2026-12-21): central fixes (shell back chain Home-only exit, OTP back, `ProUnsavedGuard` on 6 forms, Orders segment/filter memory, push queue/dedupe, session-expiry popUntil), `docs/production/pro/NAVIGATION_MAP.md`, criterion 13 in SCREEN_ACCEPTANCE_CRITERIA, `test/navigation_test.dart`. Checks on merged main+branch: Pro analyze clean, 85 passed / 27 skipped; phone_signin 23 passed; Client 315, Business 140, Control 108 passed, all analyze clean. Not run: Gradle/APK, DEV capture (no JVM, release gates). Next exact action: PR #742 out of draft, CodeRabbit + required CI, merge (squash) when green, then DEV verification via the existing capture workflow after an APK run on main; then section B (screen 10 Dashboard). Open navigation items: see NAVIGATION_MAP 'Open items'.
 
+Section A merged in #742 (7199a4c). Section B (home and availability, screens 10-15) on branch claude/awesome-euler-qtjbbv: VISUAL_VERIFIED 10, 12, 13, 14, 15 (2 rounds each, evidence in design/verification/pro/screen-1x-*), 11 MERGED_INTO_10 (second Home header variant; first variant wins). Changes: Home quiet next-order card; banner + detailed card only with assigned order + unread notification (counters hidden then); unavailable Home is the ref-13 state page; redrawn calendar illustration; availability screen sizes; notification chips fit 450 dp. Evidence is headless render, not device/DEV. Next action: merge the section B PR when CI is green, then section C (Orders, screens 16-23), starting at screen 16 (Все заказы).
+
 ## Control production programme — plan + screen 001
 - Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
 - Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
@@ -18,6 +20,9 @@ Section A (entry and access, PR #742): VISUAL_VERIFIED screens 1, 2, 3 (own OTP 
 ## Business production plan (2026-12-21)
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
+
+## Control B1 merged + DEV login verified
+- #741 merged (d15ccc5). DEV capture control run 50973836452 success after capture-script fixes #745-#747 (shared +7 field). Real DEV data seen. Open: Dashboard compact chips row clipped (see docs/production/control/CURRENT_SCREEN.md), navigation items (NAVIGATION_MAP.md), B2 backend (dashboard turnover/top cities, events feed). Not run: Back on a device, iOS.
 
 ## Refactoring checkpoint at f1fc5b7
 
@@ -211,6 +216,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
+
+## R11 — Business workflow tests
+
+Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
 
 ## R11 — Business UI fixtures
 

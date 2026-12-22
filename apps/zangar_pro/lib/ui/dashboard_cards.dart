@@ -15,14 +15,18 @@ class DashboardNextJobCard extends StatelessWidget {
     required this.job,
     required this.s,
     required this.onOpen,
+    this.detailed = false,
   });
   final Job job;
   final Strings s;
   final VoidCallback onOpen;
 
+  /// Ref 14 card (accept / details) while a new-assignment notification is unread; otherwise the quiet ref 10 card.
+  final bool detailed;
+
   @override
   Widget build(BuildContext context) {
-    if (job.status == JobStatus.assigned) {
+    if (detailed && job.status == JobStatus.assigned) {
       return _AssignedCard(job: job, s: s, onOpen: onOpen);
     }
     final t = Theme.of(context).textTheme;
