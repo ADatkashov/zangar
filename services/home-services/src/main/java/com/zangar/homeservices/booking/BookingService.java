@@ -6,6 +6,7 @@ import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -40,7 +41,7 @@ public class BookingService {
     private final BookingRepository repo;
     private final BookingEventRepository events;
     private final CheckoutRepository checkout;
-    private final BookingSlotService slots;
+    private final BookingSlotService availability;
     private final BookingScheduleRepository schedules;
     private final SpecialistRepository specialists;
     private final EstimateRepository estimates;
@@ -50,13 +51,13 @@ public class BookingService {
     private final TransactionTemplate tx;
 
     BookingService(BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
-                   BookingSlotService slots, BookingScheduleRepository schedules, SpecialistRepository specialists,
+                   BookingSlotService availability, BookingScheduleRepository schedules, SpecialistRepository specialists,
                    Clock clock, PlatformTransactionManager txManager,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
         this.events = events;
         this.checkout = checkout;
-        this.slots = slots;
+        this.availability = availability;
         this.schedules = schedules;
         this.specialists = specialists;
         this.disputes = disputes;
@@ -72,6 +73,10 @@ public class BookingService {
 
     public ServiceView service(UUID id) {
         return repo.activeOffer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+    }
+
+    public List<SlotView> slots(UUID serviceId, LocalDate date) {
+        return availability.slots(serviceId, date);
     }
 
     // ---- consumer: bookings ------------------------------------------------------------------------------------
@@ -105,7 +110,7 @@ public class BookingService {
         Offer offer = repo.offerForBooking(req.serviceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = req.slot().toInstant();
-        slots.requireAvailable(offer, slot, null);
+        availability.requireAvailable(offer, slot, null);
         checkPoint(offer, req);
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
@@ -244,7 +249,7 @@ public class BookingService {
         Offer offer = repo.offerForReschedule(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
-        slots.requireAvailable(offer, slot, id);
+        availability.requireAvailable(offer, slot, id);
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
         try {
