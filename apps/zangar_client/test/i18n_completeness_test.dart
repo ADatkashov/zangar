@@ -84,9 +84,9 @@ Table _parse(String path) {
 Map<String, Table> _allTables() {
   final root = Directory.current.path;
   final tables = <String, Table>{};
-  for (final p in _publicTables.keys) {
-    tables[p] = _parse('$root/$p');
-  }
+  // Public tables come from the imported objects (what the app really uses, including tables assembled from several files with
+  // spreads, e.g. ordersStrings); only the private Strings._t table has to be parsed from source.
+  tables.addAll(_publicTables);
   tables['lib/ui/strings.dart'] = _parse('$root/lib/ui/strings.dart');
   return tables;
 }
@@ -105,16 +105,7 @@ bool _hasWords(String v) {
 void main() {
   final tables = _allTables();
 
-  test('parser sees exactly the imported tables', () {
-    _publicTables.forEach((path, table) {
-      for (final l in _langs) {
-        expect(tables[path]![l], isNotNull, reason: '$path has no $l block');
-        expect(tables[path]![l]!.keys.toSet(), table[l]!.keys.toSet(), reason: '$path[$l] parser/import mismatch');
-        for (final k in table[l]!.keys) {
-          expect(tables[path]![l]![k], table[l]![k], reason: '$path[$l][$k] parser/import value mismatch');
-        }
-      }
-    });
+  test('the private Strings table is parsed for all three languages', () {
     expect(tables['lib/ui/strings.dart']!.keys.toSet(), _langs.toSet());
   });
 
