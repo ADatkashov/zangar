@@ -30,7 +30,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 22 | Work result | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 23 | Payment for order | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
 | 24 | Review the master | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 25 | Open dispute | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 26 | Dispute details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 27 | Notifications center | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 28 | Profile | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
