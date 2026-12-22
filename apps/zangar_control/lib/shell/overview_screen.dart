@@ -10,6 +10,8 @@ import '../ui/access_denied_screen.dart';
 import '../ui/strings.dart';
 import 'overview_stats.dart';
 import 'overview_data.dart';
+import '../events/events_api.dart';
+import '../events/events_screen.dart';
 import 'insights_api.dart';
 import 'overview_charts.dart';
 import 'overview_insights.dart';
@@ -223,6 +225,21 @@ class _OverviewScreenState extends State<OverviewScreen> {
               ),
               refresh,
             ],
+          ),
+        if (widget.orders is EventsApi)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('open-events'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      EventsScreen(api: widget.orders! as EventsApi),
+                ),
+              ),
+              icon: const Icon(Icons.notifications_none),
+              label: Text(s['evOpen']),
+            ),
           ),
         const SizedBox(height: ZSpace.md),
         FutureBuilder<List<ControlOrder>?>(
