@@ -1123,6 +1123,20 @@ paths:
         '200': {description: "assigned", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
         '409': {description: "invalid_state | slot_taken | specialist_busy"}
+  /api/v1/partner/booking-requests/{id}/complete:
+    post:
+      operationId: partnerCompleteBookingRequest
+      summary: Completes an order in progress on behalf of the company (D6, ref 28). OWNER and roles holding BOOKINGS_COMPLETE only; the reason is mandatory and recorded on the audit event (action complete, role business). Idempotent for an order already completed this way.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/BusinessComplete'}}}
+      responses:
+        '200': {description: "completed", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '400': {description: "validation (reason missing or longer than 240 characters)"}
+        '403': {description: "not_a_partner | insufficient_role"}
+        '404': {description: "booking_not_found (also for another tenant's request)"}
+        '409': {description: "invalid_state | estimate_pending"}
   /api/v1/partner/booking-requests/{id}/reschedule:
     post:
       operationId: partnerRescheduleBookingRequest
@@ -4528,6 +4542,10 @@ components:
       type: object
       required: [specialistId]
       properties: {specialistId: {type: string, format: uuid}}
+    BusinessComplete:
+      type: object
+      required: [reason]
+      properties: {reason: {type: string, minLength: 1, maxLength: 240}}
     DeclineRequest:
       type: object
       description: Optional reason taxonomy for a partner decline (B3). Both fields optional; unknown reason codes are refused.
