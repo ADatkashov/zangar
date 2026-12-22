@@ -1,5 +1,9 @@
 # Next task
 
+## Business production plan (2026-12-21)
+
+Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
+
 ## Refactoring checkpoint at f1fc5b7
 
 One production source above 1000 lines remains in Control finance (#724). Checkout persistence is under review (#725). Recheck both against main before release. See [metrics](docs/engineering/REFACTORING_PROGRESS.md) and [prior handoff including Client, Control Web and ADR 015](docs/history/NEXT_TASK_ARCHIVE_2026-12-21.md).

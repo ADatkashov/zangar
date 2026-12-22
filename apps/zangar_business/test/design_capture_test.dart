@@ -165,7 +165,7 @@ void main() {
 
   testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
     final a = _api();
-    final o = Order(id: 'o9', status: OrderStatus.assigned, serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 15), slotMinutes: 120, street: 'Алматы, ул. Абая, 150', apartment: '32', note: 'Старый смеситель течёт, нужно заменить на новый.', version: 2, specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'FIXED', priceFrom: 18000, currency: 'KZT', customerName: 'Ануар М.');
+    final o = Order(id: 'o9', status: OrderStatus.accepted, serviceId: 'svc1', serviceTitle: 'Замена смесителя', slot: DateTime(2026, 12, 14, 15), slotMinutes: 120, street: 'Алматы, ул. Абая, 150', apartment: '32', note: 'Старый смеситель течёт, нужно заменить на новый.', version: 2, specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'fixed', priceFrom: 18000, currency: 'KZT', customerName: 'Ануар М.');
     await captureScreen(t, 'order_detail', OrderScreen(order: o, api: a));
   });
 
