@@ -34,7 +34,10 @@ class OfferCatalogController {
     List<CategoryView> partnerCategories() { return service.categories(); }
 
     @GetMapping("/services/{id}")
-    ServiceView service(@PathVariable UUID id) { return service.service(id); }
+    ServiceView service(@PathVariable UUID id, org.springframework.security.core.Authentication auth) {
+        boolean business = auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_business".equals(a.getAuthority()));
+        return service.viewService(id, !business);
+    }
 
     @GetMapping("/partner/services")
     @PreAuthorize("hasAuthority('ROLE_business')")

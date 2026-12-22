@@ -25,7 +25,27 @@ public final class Dtos {
     /** {@code imageUrl} is a short-lived read URL of the cover (first available gallery image, else the legacy cover), or null. */
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
                               Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId,
-                              String imageUrl) {}
+                              String imageUrl, boolean archived, String serviceType, int visitFee, String moderationState,
+                              List<Addon> addons) {
+        ServiceView withAddons(List<Addon> a) {
+            return new ServiceView(id, title, summary, priceFrom, currency, city, master, included, hours, slotMinutes, active,
+                    categoryId, imageUrl, archived, serviceType, visitFee, moderationState, a);
+        }
+    }
+
+    public record Addon(String title, @Min(0) @Max(100_000_000) int price) {}
+
+    public record AddonsInput(@NotNull @Size(max = 10) List<@NotNull @jakarta.validation.Valid AddonInput> items) {}
+
+    public record AddonInput(@NotBlank @Size(max = 120) String title, @NotNull @Min(0) @Max(100_000_000) Integer price) {}
+
+    /** Real counters only: views are detail-page opens recorded by the API; nothing is estimated. */
+    public record AnalyticsDay(String date, long views, long orders) {}
+
+    public record ServiceAnalytics(UUID serviceId, int days, long views, long orders, long completed, long cancelled,
+                                   long declined, long revenueTenge, List<AnalyticsDay> daily) {}
+
+    public record ModerationDecision(@NotBlank @Pattern(regexp = "^(approve|reject)$") String decision, @Size(max = 300) String reason) {}
 
     public record SlotView(String start, boolean available) {}
 
@@ -69,7 +89,9 @@ public final class Dtos {
             LocalTime workStart,
             LocalTime workEnd,
             @Min(15) @Max(480) Integer slotMinutes,
-            UUID categoryId) {}
+            UUID categoryId,
+            @Pattern(regexp = "^(home|office|both)$") String serviceType,
+            @Min(0) @Max(100_000_000) Integer visitFee) {}
 
     /** Editable fields of an existing offer. The city, rating and review count are never edited by the partner. */
     public record UpdateOffer(
@@ -81,7 +103,9 @@ public final class Dtos {
             LocalTime workStart,
             LocalTime workEnd,
             @Min(15) @Max(480) Integer slotMinutes,
-            UUID categoryId) {}
+            UUID categoryId,
+            @Pattern(regexp = "^(home|office|both)$") String serviceType,
+            @Min(0) @Max(100_000_000) Integer visitFee) {}
 
     public record CategoryView(UUID id, String titleRu, String titleKk, String titleEn, int sortOrder, boolean active) {}
 

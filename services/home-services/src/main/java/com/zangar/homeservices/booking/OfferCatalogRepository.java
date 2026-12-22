@@ -41,27 +41,30 @@ class OfferCatalogRepository {
                 new Master(rs.getString("master_name"), rs.getString("master_photo_url"), rating, rs.getInt("reviews")),
                 items, new Hours(rs.getObject("work_start", LocalTime.class).toString(), rs.getObject("work_end", LocalTime.class).toString()),
                 rs.getInt("slot_minutes"), rs.getBoolean("active"), rs.getObject("category_id", UUID.class),
-                coverUrl(rs.getString("cover_key")));
+                coverUrl(rs.getString("cover_key")), rs.getObject("archived_at") != null, rs.getString("service_type"),
+                rs.getInt("visit_fee"), rs.getString("moderation_state"), List.of());
     }
 
     private static final String OFFER_COLUMNS = "id, title, summary, price_from, currency, city, master_name, master_photo_url, "
-            + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id, "
+            + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id, archived_at, service_type, visit_fee, moderation_state, "
             + "coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = service_offer.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), image_key) AS cover_key";
 
-    UUID createOffer(UUID partnerId, CreateOffer o, OfferHours hours) {
+    UUID createOffer(UUID partnerId, CreateOffer o, OfferHours hours, String moderation) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO service_offer(id, partner_id, city, title, summary, price_from, master_name, master_photo_url,
-                  rating, reviews, included, work_start, work_end, slot_minutes, category_id)
+                  rating, reviews, included, work_start, work_end, slot_minutes, category_id, service_type, visit_fee, moderation_state)
                 VALUES (:id, :partner, :city, :title, :summary, :price, :master, :photo, :rating, :reviews, :included,
-                  :ws, :we, :slot, :cat)""")
+                  :ws, :we, :slot, :cat, :type, :fee, :mod)""")
                 .param("id", id).param("partner", partnerId).param("city", o.city()).param("title", o.title())
                 .param("summary", o.summary()).param("price", o.priceFrom()).param("master", o.masterName())
                 .param("photo", o.masterPhotoUrl()).param("rating", o.rating()).param("reviews", o.reviews() == null ? 0 : o.reviews())
                 .param("included", o.included() == null ? "" : String.join("\n", o.included()))
                 .param("ws", hours.start())
                 .param("we", hours.end())
-                .param("slot", hours.minutes()).param("cat", o.categoryId()).update();
+                .param("slot", hours.minutes()).param("cat", o.categoryId())
+                .param("type", o.serviceType() == null ? "home" : o.serviceType())
+                .param("fee", o.visitFee() == null ? 0 : o.visitFee()).param("mod", moderation).update();
         return id;
     }
 
@@ -96,12 +99,12 @@ class OfferCatalogRepository {
     }
 
     List<ServiceView> activeOffers(String city, UUID category) {
-        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
+        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
                 .param("c", city).param("cat", category).query(this::offerRow).list();
     }
 
     Optional<ServiceView> activeOffer(UUID id) {
-        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND id = :id").param("id", id)
+        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id").param("id", id)
                 .query(this::offerRow).optional();
     }
 
@@ -120,17 +123,19 @@ class OfferCatalogRepository {
     boolean updateOffer(UUID partnerId, UUID id, UpdateOffer o, OfferHours hours) {
         return jdbc.sql("""
                 UPDATE service_offer SET title = :title, summary = :summary, price_from = :price, master_name = :master,
-                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot, category_id = :cat
-                WHERE id = :id AND partner_id = :p""")
+                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot, category_id = :cat,
+                  service_type = coalesce(:type, service_type), visit_fee = coalesce(:fee, visit_fee)
+                WHERE id = :id AND partner_id = :p AND archived_at IS NULL""")
                 .param("id", id).param("p", partnerId).param("title", o.title().strip()).param("summary", o.summary().strip())
                 .param("price", o.priceFrom()).param("master", o.masterName().strip())
                 .param("included", o.included() == null ? "" : String.join("\n", o.included()))
                 .param("ws", hours.start()).param("we", hours.end())
-                .param("slot", hours.minutes()).param("cat", o.categoryId()).update() > 0;
+                .param("slot", hours.minutes()).param("cat", o.categoryId())
+                .param("type", o.serviceType()).param("fee", o.visitFee()).update() > 0;
     }
 
     void activateOffer(UUID partnerId, UUID id) {
-        jdbc.sql("UPDATE service_offer SET active = true WHERE id = :id AND partner_id = :p AND NOT active")
+        jdbc.sql("UPDATE service_offer SET active = true WHERE id = :id AND partner_id = :p AND NOT active AND archived_at IS NULL")
                 .param("id", id).param("p", partnerId).update();
     }
 

@@ -1049,7 +1049,7 @@ paths:
   /api/v1/partner/services/{id}:
     put:
       operationId: updatePartnerService
-      summary: Edit an own offer (texts, price, master, included, hours). Hours and slot length are locked (409 schedule_locked) while future requests hold slots; city, rating and reviews are never edited
+      summary: Edit an own offer (texts, price, master, included, hours, type, visit fee; 409 service_archived while archived). Hours and slot length are locked (409 schedule_locked) while future requests hold slots; city, rating and reviews are never edited
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
         required: true
@@ -1059,6 +1059,58 @@ paths:
         '404': {description: service_not_found}
         '409': {description: schedule_locked}
         '422': {description: invalid_hours}
+  /api/v1/partner/services/{id}/archive:
+    post:
+      operationId: archivePartnerService
+      summary: Soft delete (archive) of an own offer; hidden from the catalog and closed for new orders, history/reviews/stats/finances stay (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found (also for another tenant's service)}
+  /api/v1/partner/services/{id}/restore:
+    post:
+      operationId: restorePartnerService
+      summary: Restore an archived offer; it returns paused (inactive) and is published again with activate (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
+  /api/v1/partner/services/{id}/addons:
+    put:
+      operationId: replacePartnerServiceAddons
+      summary: Replace the paid add-on options of an own offer as a whole (max 10)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AddonsInput'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
+        '409': {description: service_archived}
+  /api/v1/partner/services/{id}/analytics:
+    get:
+      operationId: getPartnerServiceAnalytics
+      summary: Real views and order counters of an own service by day (views = customer detail opens recorded by the API)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: days, in: query, required: false, schema: {type: integer, enum: [7, 30, 90], default: 30}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceAnalytics'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: service_not_found}
+        '422': {description: invalid_period}
+  /api/v1/control/services/{id}/moderation:
+    post:
+      operationId: controlModerateService
+      summary: Approve or reject a service waiting for moderation (a rejection needs a reason; audited)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ModerationDecision'}}}
+      responses:
+        '204': {description: Decided}
+        '404': {description: service_not_found}
+        '422': {description: reason_required}
   /api/v1/partner/services/{id}/activate:
     post:
       operationId: activatePartnerService
@@ -4249,6 +4301,50 @@ components:
         categoryId: {type: [string, 'null'], format: uuid}
         active: {type: boolean, description: false once the partner removed the offer from the catalog (only the partner's own list shows such offers)}
         imageUrl: {type: [string, 'null'], description: Short-lived read URL of the cover (first available gallery image, else the legacy cover)}
+        archived: {type: boolean, description: Soft-deleted by the partner (never in the catalog; restorable)}
+        serviceType: {type: string, enum: [home, office, both]}
+        visitFee: {type: integer, description: Visit fee in tenge (0 = none); informational, not added to a checkout price}
+        moderationState: {type: string, enum: [pending, approved, rejected], description: Only approved offers are in the catalog}
+        addons: {type: array, items: {$ref: '#/components/schemas/Addon'}, description: Filled in partner responses only}
+    Addon:
+      type: object
+      required: [title, price]
+      properties: {title: {type: string}, price: {type: integer}}
+    AddonsInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [title, price]
+            properties: {title: {type: string, maxLength: 120}, price: {type: integer, minimum: 0, maximum: 100000000}}
+    ServiceAnalytics:
+      type: object
+      required: [serviceId, days, views, orders, completed, cancelled, declined, revenueTenge, daily]
+      properties:
+        serviceId: {type: string, format: uuid}
+        days: {type: integer}
+        views: {type: integer, format: int64}
+        orders: {type: integer, format: int64, description: Requests created in the period}
+        completed: {type: integer, format: int64}
+        cancelled: {type: integer, format: int64}
+        declined: {type: integer, format: int64}
+        revenueTenge: {type: integer, format: int64, description: Sum of the price snapshots of requests created in the period that are completed}
+        daily:
+          type: array
+          items:
+            type: object
+            required: [date, views, orders]
+            properties: {date: {type: string, format: date}, views: {type: integer, format: int64}, orders: {type: integer, format: int64}}
+    ModerationDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        reason: {type: string, maxLength: 300}
     PartnerGalleryImage:
       type: object
       required: [id, order, available]
@@ -4330,6 +4426,8 @@ components:
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
         categoryId: {type: [string, 'null'], format: uuid, description: Must be an active category (422 invalid_category)}
+        serviceType: {type: string, enum: [home, office, both]}
+        visitFee: {type: integer, minimum: 0, maximum: 100000000}
     Slot:
       type: object
       required: [start, available]
@@ -4766,6 +4864,8 @@ components:
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
         categoryId: {type: [string, 'null'], format: uuid, description: Must be an active category (422 invalid_category)}
+        serviceType: {type: string, enum: [home, office, both]}
+        visitFee: {type: integer, minimum: 0, maximum: 100000000}
     Estimate:
       type: object
       description: A price proposed by the specialist on site (kind estimate) or additional work (kind extra); the consumer decides.
