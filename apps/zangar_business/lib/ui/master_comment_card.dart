@@ -22,16 +22,19 @@ class MasterCommentCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: controller, builder: (context, _) => _card(context));
+
+  Widget _card(BuildContext context) {
     final report = controller.report;
-    if (report == null) return const SizedBox.shrink();
-    final note = report.note;
-    if (note == null && !writable) return const SizedBox.shrink();
+    final note = report?.note;
+    if (report == null || (note == null && !writable)) return const SizedBox.shrink();
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final text = note?.comment ?? '';
-    return OrderSurface(
+    return Padding(
+      padding: const EdgeInsets.only(top: ZSpace.md),
+      child: OrderSurface(
       key: const Key('master-comment-card'),
       child: InkWell(
         key: const Key('master-comment-edit'),
@@ -56,7 +59,7 @@ class MasterCommentCard extends StatelessWidget {
           if (writable && text.isNotEmpty) Icon(Icons.edit_outlined, size: 20, color: z.muted),
         ]),
       ),
-    );
+    ));
   }
 }
 

@@ -24,7 +24,6 @@ import 'order_inline_photos.dart';
 import 'master_comment_card.dart';
 import 'work_report_controller.dart';
 import 'work_stages_card.dart';
-import '../orders/work_report.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -57,10 +56,7 @@ class _OrderScreenState extends State<OrderScreen> {
   void initState() {
     super.initState();
     _loadExtras();
-    final workApi = WorkReportApi.forOrders(widget.api);
-    if (workApi != null && widget.order.specialistId != null) {
-      _work = WorkReportController(api: workApi, orderId: widget.order.id)..load();
-    }
+    _work = WorkReportController.forOrder(widget.api, widget.order);
   }
 
   @override
@@ -303,26 +299,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
-                if (_work != null)
-                  ListenableBuilder(
-                    listenable: _work!,
-                    builder: (context, _) => Padding(
-                      padding: EdgeInsets.only(top: _work!.report == null || (_work!.report!.stages.isEmpty && !_executing) ? 0 : ZSpace.md),
-                      child: WorkStagesCard(controller: _work!, writable: _executing),
-                    ),
-                  ),
+                if (_work != null) WorkStagesCard(controller: _work!, writable: _executing),
                 // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
                 if (_order.specialistId != null) ...[
                   const SizedBox(height: ZSpace.md),
                   _photos(context),
-                  if (_work != null)
-                    ListenableBuilder(
-                      listenable: _work!,
-                      builder: (context, _) => Padding(
-                        padding: EdgeInsets.only(top: _work!.report?.note == null && !_executing ? 0 : ZSpace.md),
-                        child: MasterCommentCard(controller: _work!, writable: _executing),
-                      ),
-                    ),
+                  if (_work != null) MasterCommentCard(controller: _work!, writable: _executing),
                 ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),

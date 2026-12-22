@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../orders/models.dart' show OrdersApiException;
+import '../orders/models.dart' show Order;
+import '../orders/orders_api.dart' show OrdersApi;
 import '../orders/work_report.dart';
 
 /// State of one order's execution report (ref 24): stages and the master comment. Every change goes to the server first and the
@@ -11,6 +13,12 @@ class WorkReportController extends ChangeNotifier {
   WorkReportController({required this.api, required this.orderId});
   final WorkReportApi api;
   final String orderId;
+
+  /// A loading controller for an assigned order when the API supports the report contract, otherwise null (blocks stay hidden).
+  static WorkReportController? forOrder(OrdersApi orders, Order order) {
+    final api = WorkReportApi.forOrders(orders);
+    return api == null || order.specialistId == null ? null : (WorkReportController(api: api, orderId: order.id)..load());
+  }
 
   WorkReport? report;
   bool loadFailed = false;

@@ -29,16 +29,19 @@ class WorkStagesCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: controller, builder: (context, _) => _card(context));
+
+  Widget _card(BuildContext context) {
     final report = controller.report;
-    if (report == null) return const SizedBox.shrink();
-    if (report.stages.isEmpty && !writable) return const SizedBox.shrink();
+    if (report == null || (report.stages.isEmpty && !writable)) return const SizedBox.shrink();
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final stages = report.stages;
     final count = s['workStagesCount'].replaceAll('{done}', '${report.doneCount}').replaceAll('{total}', '${stages.length}');
-    return OrderSurface(
+    return Padding(
+      padding: const EdgeInsets.only(top: ZSpace.md),
+      child: OrderSurface(
       key: const Key('work-stages-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,7 +82,7 @@ class WorkStagesCard extends StatelessWidget {
             ),
         ],
       ),
-    );
+    ));
   }
 }
 
