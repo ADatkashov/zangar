@@ -229,11 +229,11 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             footer: benefits.isEmpty ? null : ZBenefitsRow(items: benefits),
           ),
           if (d.included.isNotEmpty) ...[
-            SizedBox(height: u(22)),
+            SizedBox(height: u(16)),
             ZIncludedCard(title: s['detailsIncluded'], items: [for (final w in d.included) w.title]),
           ],
           if (m != null) ...[
-            SizedBox(height: u(22)),
+            SizedBox(height: u(16)),
             ZMasterCard(
               name: m.name,
               verified: m.verified,

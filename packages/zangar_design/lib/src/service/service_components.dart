@@ -279,8 +279,7 @@ class ZIncludedCard extends StatelessWidget {
                   Container(
                     width: u(38),
                     height: u(38),
-                    decoration: BoxDecoration(color: _check.withValues(alpha: 0.14), shape: BoxShape.circle),
-                    child: Icon(Icons.check_rounded, size: u(32), color: _check),
+                    child: Icon(Icons.check_rounded, size: u(40), weight: 700, color: _check),
                   ),
                   SizedBox(width: u(22)),
                   Expanded(child: Padding(padding: EdgeInsets.only(top: u(4)), child: Text(items[i], style: zHomeText(size: u(28), color: c.ink, height: 1.2)))),
