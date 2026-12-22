@@ -450,6 +450,10 @@ void main() {
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
     await t.pumpAndSettle();
+    // A selected rating is an unsaved review. Leave it without submitting.
+    expect(find.byKey(const Key('unsaved-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('unsaved-leave')));
+    await t.pumpAndSettle();
     // Back from the history to the orders list.
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
