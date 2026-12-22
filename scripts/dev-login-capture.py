@@ -785,6 +785,9 @@ def _business_flow(package, output):
 
 def verify_client_favorites(package):
     """Verify DEV writes by reloading the Services catalog in a fresh app process."""
+    # Every fresh launch re-raises the Android 13+ notification prompt and declining it after a force-stop did not
+    # work (runs 51015104628, 51017197958, 51019446636): grant the runtime permission up front so it never appears.
+    adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
     def reload_home():
         # Home has no favourite hearts since Batch B: the first checkable heart is on the Services catalog.
         adb("shell", "am", "force-stop", package)
