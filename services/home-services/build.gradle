@@ -7,6 +7,8 @@ group = 'com.zangar'
 version = '0.1.0'
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 repositories { mavenCentral() }
+// CVE-2026-118028. Remove this override when the Boot BOM manages a patched Tomcat.
+ext['tomcat.version'] = '11.0.29'
 dependencies {
     implementation 'com.google.firebase:firebase-admin:9.12.0'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
