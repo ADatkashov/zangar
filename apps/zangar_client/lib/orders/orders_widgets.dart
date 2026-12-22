@@ -456,7 +456,7 @@ class StarRating extends StatelessWidget {
             onTap: () => onChanged(i),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(10)),
-              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(110), color: i <= value ? const Color(0xFFF5A623) : ZHomeColors.of(context).dotIdle),
+              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? const Color(0xFFF5A623) : ZHomeColors.of(context).dotIdle),
             ),
           ),
         ),
