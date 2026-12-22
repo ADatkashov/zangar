@@ -375,6 +375,39 @@ void registerWorkspaceCaptures() {
         await t.pumpAndSettle();
       },
     );
+    await captureScreen(
+      t,
+      'pro77f',
+      SupportScreen(api: tripApi()),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+        await t.enterText(
+          find.byKey(const Key('support-message')),
+          'При попытке принять заказ появляется ошибка. Приложение обновлено, интернет стабильный.',
+        );
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'pro77n',
+      SupportScreen(api: tripApi()),
+      logical: const Size(320, 640),
+      mode: ThemeMode.dark,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+        await t.enterText(
+          find.byKey(const Key('support-message')),
+          'При попытке принять заказ появляется ошибка. Приложение обновлено, интернет стабильный.',
+        );
+        await t.pumpAndSettle();
+      },
+    );
     final seeded = tripApi();
     seeded.supportData.add(
       SupportReq(
