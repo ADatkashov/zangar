@@ -6,7 +6,7 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
 import 'package:zangar_pro/ui/job_decline_screen.dart';
-import 'package:zangar_pro/ui/pro_kit.dart';
+import 'package:zangar_pro/ui/pro_unsaved_guard.dart';
 
 import 'support/fake_jobs.dart' show FakeApi, job;
 

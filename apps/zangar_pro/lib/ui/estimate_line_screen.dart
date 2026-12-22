@@ -3,66 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'price_formatting.dart';
 import 'pro_kit.dart';
+import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 
 /// Result popped by [EstimateLineScreen] when the master deletes the position.
 class EstimateLineDeleted {
   const EstimateLineDeleted();
-}
-
-/// Groups typed digits with spaces while typing («25000» -> «25 000»), keeping
-/// the cursor after the same digit count; deleting a separator deletes the
-/// digit before it instead of getting stuck. Digits only — the parser also
-/// strips whitespace.
-class _PriceGroupingFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final sel = newValue.selection;
-    var digitPos = digits.length;
-    if (sel.isValid && sel.start > 0) {
-      digitPos = newValue.text
-          .substring(0, sel.start)
-          .replaceAll(RegExp(r'\D'), '')
-          .length;
-    }
-    final oldDigits = oldValue.text.replaceAll(RegExp(r'\D'), '');
-    if (newValue.text.length < oldValue.text.length &&
-        digits.length == oldDigits.length &&
-        digitPos > 0) {
-      digits = digits.substring(0, digitPos - 1) + digits.substring(digitPos);
-      digitPos--;
-    }
-    if (digits.isEmpty) return const TextEditingValue(text: '');
-    final grouped = _groupThousands(int.tryParse(digits));
-    var offset = 0;
-    var seen = 0;
-    while (offset < grouped.length && seen < digitPos) {
-      if (grouped[offset] != ' ') seen++;
-      offset++;
-    }
-    return TextEditingValue(
-      text: grouped,
-      selection: TextSelection.collapsed(offset: offset),
-    );
-  }
-}
-
-/// «12 000» for the price field (refs 39/40 show grouped money; the ₸ itself is
-/// the field's suffix, so only digits are grouped here). Empty when no value.
-String _groupThousands(int? value) {
-  if (value == null) return '';
-  final digits = value.abs().toString();
-  final buf = StringBuffer(value < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
-    buf.write(digits[i]);
-  }
-  return buf.toString();
 }
 
 /// Add / edit one estimate position (refs 39 and 40): kind toggle (add), name, quantity stepper,
@@ -82,7 +30,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   late final _title = TextEditingController(text: widget.initial?.title ?? '');
   late final _qty = TextEditingController(text: '${widget.initial?.qty ?? 1}');
   late final _price = TextEditingController(
-    text: _groupThousands(widget.initial?.unitPriceTenge),
+    text: groupThousands(widget.initial?.unitPriceTenge),
   );
   late String _unit = widget.initial?.unit ?? 'шт';
   String? _titleError, _qtyError, _priceError;
@@ -137,7 +85,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
     isDirty: () =>
         _title.text != (widget.initial?.title ?? '') ||
         _qty.text != '${widget.initial?.qty ?? 1}' ||
-        _price.text != _groupThousands(widget.initial?.unitPriceTenge) ||
+        _price.text != groupThousands(widget.initial?.unitPriceTenge) ||
         _kind != (widget.initial?.kind ?? EstimateLineKind.service) ||
         _unit != (widget.initial?.unit ?? 'шт'),
     child: Builder(builder: _buildForm),
@@ -303,7 +251,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
         keyboardType: TextInputType.number,
         size: _editing ? 17 : 19,
         errorText: _priceError,
-        inputFormatters: [_PriceGroupingFormatter()],
+        inputFormatters: [PriceGroupingFormatter()],
         onChanged: (_) => setState(() {}),
         suffix: Padding(
           padding: const EdgeInsets.only(right: 10),
