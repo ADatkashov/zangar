@@ -17,11 +17,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class BookingControllers {
+    private final BookingSlotService availability;
     private final BookingService service;
     private final OrdersService orders;
     private final ControlService control;
 
-    BookingControllers(BookingService service, OrdersService orders, ControlService control) {
+    BookingControllers(BookingService service, OrdersService orders, ControlService control, BookingSlotService availability) {
+        this.availability = availability;
         this.service = service;
         this.orders = orders;
         this.control = control;
@@ -46,7 +48,7 @@ class BookingControllers {
 
     @GetMapping("/services/{id}/slots")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    List<SlotView> slots(@PathVariable UUID id, @RequestParam LocalDate date) { return service.slots(id, date); }
+    List<SlotView> slots(@PathVariable UUID id, @RequestParam LocalDate date) { return availability.slots(id, date); }
 
     @PostMapping("/booking-requests")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
