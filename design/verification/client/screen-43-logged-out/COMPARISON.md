@@ -1,0 +1,2 @@
+# Screen 43 — Logged-out screen (ref `11.09.52 (13).jpeg`) — NOT raised
+Ref: dedicated full-screen after logout («До новых встреч!», «Войти в аккаунт», «Зарегистрироваться», «Вернуться на главную», skyline art). Implementation: logout returns to the guest Profile tab (mandatory guest mode: signed-out lands on Home/guest, sign-in only on protected actions). Major structural gap; implementing a one-time post-logout screen with the real sign-in entry and «Вернуться на главную» is the next step (skyline artwork would be omitted — no asset). Status stays AUDITED.

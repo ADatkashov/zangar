@@ -50,8 +50,8 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 42 | Logout confirmation | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 43 | Logged-out screen | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 44 | Delete account | BLOCKED | no | - | - | - | - | Blocked: BLOCKED (legal/retention) |
-| 45 | Offline state | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 46 | Empty / skeleton states (48, 51 refs) | AUDITED | no | - | - | - | - | Carried over: IMPLEMENTED |
+| 45 | Offline state | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 46 | Empty / skeleton states (48, 51 refs) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: IMPLEMENTED |
 
 Counts: 2 VISUAL_VERIFIED (1, 2), 2 BLOCKED (5, 44), 42 AUDITED.
 
