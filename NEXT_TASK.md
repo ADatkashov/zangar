@@ -1,5 +1,12 @@
 # Next task
 
+## Control production programme — plan + screen 001
+- Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
+- Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
+
+## Control navigation — Back policy
+- `ControlShell._onBack` (PopScope): drawer → section's pushed screens (`maybePop`) → Home → exit only from Home (Android). Fixes app closing on nested screens. 4 new tests (`test/navigation_back_test.dart`), analyze clean, 112 passed. Map and open items (state/filters on section switch, deep links/push, post-login return, form dirty guard): `docs/production/control/NAVIGATION_MAP.md`. Next: fix section state keep-alive before B3.
+
 ## Business production plan (2026-12-21)
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
