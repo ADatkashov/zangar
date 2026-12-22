@@ -19,14 +19,17 @@ import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
 import '../shell/address_book.dart';
 import '../shell/city_api.dart';
+import '../shell/http_notifications_api.dart';
 import '../shell/notification_center.dart';
 import '../payments/http_payments_api.dart';
 import '../payments/payments_api.dart';
+import '../shell/http_support_api.dart';
 import '../shell/support_center.dart';
 import '../shell/user_profile.dart';
 import 'models.dart';
 import 'repository.dart';
 import 'booking_transport.dart';
+import 'booking_wall_time.dart';
 
 export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 
@@ -60,6 +63,8 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   }
 
   late final _transport = BookingTransport(baseUrl, send, timeout);
+  late final _notificationsApi = HttpNotificationsApi(_transport);
+  late final _supportApi = HttpSupportApi(_transport);
   late final _payments = HttpPaymentsApi(_transport);
   late final _threads = HttpThreadsApi(_transport);
 
@@ -130,33 +135,10 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   // ---- notifications ----------------------------------------------------------------------------------------------
 
   @override
-  Future<NotificationFeed> notifications() async {
-    final j = await _json(() => _get(_u('/api/v1/me/notifications'))) as Map<String, dynamic>;
-    return NotificationFeed(
-      unread: (j['unread'] as num).toInt(),
-      items: [
-        for (final i in (j['items'] as List<dynamic>).cast<Map<String, dynamic>>())
-          AppNotification(
-            id: (i['id'] as num).toInt(),
-            bookingId: i['bookingId'] as String,
-            serviceTitle: i['serviceTitle'] as String,
-            status: AppNotification.parseStatus(i['status'] as String),
-            at: _wall(i['at'] as String),
-            read: i['read'] as bool,
-            action: i['action'] as String?,
-            orderNumber: i['orderNumber'] as String?,
-            street: i['street'] as String?,
-            apartment: i['apartment'] as String?,
-            detail: i['detail'] as String?,
-          ),
-      ],
-    );
-  }
+  Future<NotificationFeed> notifications() => _notificationsApi.notifications();
 
   @override
-  Future<void> markNotificationsRead() async {
-    await _json(() => http.Request('POST', _u('/api/v1/me/notifications/read'))..headers['Accept'] = 'application/json', ok: const {200, 204});
-  }
+  Future<void> markNotificationsRead() => _notificationsApi.markNotificationsRead();
 
   // ---- profile ----------------------------------------------------------------------------------------------------
 
@@ -177,21 +159,12 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
 
   // ---- support requests -------------------------------------------------------------------------------------------
 
-  SupportRequest _support(Map<String, dynamic> j) => SupportRequest(
-        id: j['id'] as String,
-        category: SupportCategory.values.firstWhere((c) => c.name == j['category'], orElse: () => SupportCategory.other),
-        message: j['message'] as String,
-        answered: j['status'] == 'answered',
-        reply: j['reply'] as String?,
-        createdAt: _wall(j['createdAt'] as String),
-        repliedAt: j['repliedAt'] == null ? null : _wall(j['repliedAt'] as String),
-      );
+  @override
+  Future<List<SupportRequest>> listSupportRequests() => _supportApi.listSupportRequests();
 
   @override
-  Future<List<SupportRequest>> listSupportRequests() async {
-    final list = await _json(() => _get(_u('/api/v1/me/support-requests'))) as List<dynamic>;
-    return [for (final j in list.cast<Map<String, dynamic>>()) _support(j)];
-  }
+  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []}) =>
+      _supportApi.createSupportRequest(id, category, message, photoIds: photoIds);
 
   // ---- favourite services -------------------------------------------------------------------------------------------
 
@@ -285,20 +258,6 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
     return CompanyPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
   }
 
-  @override
-  Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []}) async {
-    try {
-      final j = await _json(() => http.Request('PUT', _u('/api/v1/me/support-requests/$id'))
-        ..headers['Content-Type'] = 'application/json'
-        ..headers['Accept'] = 'application/json'
-        ..body = jsonEncode({'category': category.name, 'message': message, if (photoIds.isNotEmpty) 'photoIds': photoIds})) as Map<String, dynamic>;
-      return _support(j);
-    } on BookingApiException catch (e) {
-      if (e.status == 422 && e.code == 'support_limit') throw const SupportLimitReached();
-      rethrow;
-    }
-  }
-
   // ---- saved addresses (account data, available on every device) ----------------------------------------------------
 
   @override
@@ -387,7 +346,7 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
         () {
           final start = (s as Map<String, dynamic>)['start'] as String;
           _offset = start.substring(start.length - 6);
-          return TimeSlot(_wall(start), available: s['available'] as bool);
+          return TimeSlot(bookingWallTime(start), available: s['available'] as bool);
         }(),
     ];
   }
@@ -706,7 +665,7 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       status: _status(j['status'] as String),
       draft: BookingDraft(
         service: service,
-        slot: _wall(j['slot'] as String),
+        slot: bookingWallTime(j['slot'] as String),
         street: (j['street'] as String?) ?? '',
         apartment: apt == '-' ? '' : apt,
         comment: (j['note'] as String?) ?? '',
@@ -865,14 +824,6 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   // ---- time: the UI works with the Almaty wall clock; the wire carries an offset ------------------------------------
 
   static String _pad2(int n) => n.toString().padLeft(2, '0');
-
-  static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
-
-  DateTime _wall(String iso) {
-    final m = _wallRe.firstMatch(iso);
-    if (m == null) throw BookingApiException(200, 'bad_time');
-    return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
-  }
 
   String _iso(DateTime t) => '${t.year.toString().padLeft(4, '0')}-${_pad2(t.month)}-${_pad2(t.day)}T${_pad2(t.hour)}:${_pad2(t.minute)}:00$_offset';
 }
