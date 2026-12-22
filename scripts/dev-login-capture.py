@@ -1544,6 +1544,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("wait-for-device")
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
+    try:
+        # Granted before the first launch so the post-sign-in notification dialog never appears: declining it was followed by the
+        # emulator disappearing from adb in several runs (51061451302, 51074403397, 51145087085).
+        adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
+    except RuntimeError:
+        pass  # the app does not declare it (older Android): nothing to grant
     if verify_guest:
         # Before first launch: set-app-locales after the process starts is ignored (run 49089405068
         # showed the welcome carousel in English and every Russian wait timed out).
