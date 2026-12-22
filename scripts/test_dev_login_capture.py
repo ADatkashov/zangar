@@ -36,6 +36,11 @@ class DeviceCaptureTest(unittest.TestCase):
         check = capture_script["phone_is_entered"]
         self.assertTrue(check([field], "+77019990001"))
         self.assertFalse(check([field], "+77019990002"))
+        national = ElementTree.Element(
+            "node", {"class": "android.widget.EditText", "text": "701 999 00 01"}
+        )
+        self.assertTrue(check([national], "+77019990001"))
+        self.assertFalse(check([national], "+77019990002"))
 
     def test_business_locale_switches_to_known_android_locales(self):
         # --business-locale maps to (Android locale tag, orders-tab label proving the re-render).

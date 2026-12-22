@@ -109,7 +109,10 @@ def phone_is_entered(tree, expected):
     field = editable(tree)
     if field is None:
         return False
-    return re.sub(r"\D", "", field.get("text", "")) == expected.removeprefix("+")
+    # The shared phone field shows +7 as a prefix, so its text may hold only the national digits.
+    digits = re.sub(r"\D", "", field.get("text", ""))
+    full = expected.removeprefix("+")
+    return digits in (full, full.removeprefix("7"))
 
 
 def wait_for(package, match, description, seconds=100):
