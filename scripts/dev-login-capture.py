@@ -1559,7 +1559,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                     adb(*cleanup)
                 except Exception as error:
                     print(f"cleanup skipped: {error}", flush=True)
-    code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role == "business" else GET_CODE
+    code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role in ("business", "pro") else GET_CODE
     try:
         if role == "client":
             # Fresh installs meet the welcome carousel before the phone form (once per install; pm clear
