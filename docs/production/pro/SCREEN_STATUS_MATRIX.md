@@ -29,7 +29,7 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 21 | Детали нового заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-21-new-order-details/` (1 round re-audit, no change; headless render) | - | section C PR | - | Not raised to VISUAL_VERIFIED: only one compare round. No chat/category (no API) |
 | 22 | Подтверждение назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-22-accept-confirmation/` (1 round re-audit, no change; headless render) | - | section C PR | - | Price row omitted (no earnings in MVP); one round only |
 | 23 | Отказ от назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-23-decline/` (1 round re-audit, no change; headless render) | - | section C PR | - | Reason required before enabling; one round only |
-| 24 | Детали активного заказа | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
+| 24 | Детали активного заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-24-active-order-details/` (1 round re-audit, no change; headless render) | - | section D PR | - | Consumer name/phone hidden by rule; no materials/chat/slot-duration data; one round only |
 | 25 | Отменённый заказ | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 26 | Адрес клиента на карте | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 27 | Маршрут до клиента | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
