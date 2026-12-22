@@ -11,7 +11,7 @@ import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'onboarding/onboarding_api.dart';
 import 'shell/app_settings.dart';
-import 'orders/orders_api.dart';
+import 'orders/order_completion_api.dart';
 import 'services/services_api.dart';
 
 Future<void> main() async {
@@ -32,7 +32,7 @@ Future<void> main() async {
     locale: () => settings.locale?.languageCode ?? 'ru',
   );
   unawaited(push.start());
-  final api = HttpOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push));

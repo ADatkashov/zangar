@@ -3,7 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import '../orders/order_completion_api.dart';
 import '../orders/orders_api.dart';
+import 'complete_order_screen.dart';
 import 'decline_screen.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
@@ -47,11 +49,24 @@ class _OrderScreenState extends State<OrderScreen> {
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
   DateTime? _cancelledAt;
+  bool _canComplete = false;
 
   @override
   void initState() {
     super.initState();
     _loadExtras();
+    completionAllowed(widget.api).then((ok) {
+      if (mounted) setState(() => _canComplete = ok);
+    });
+  }
+
+  /// D6: the company may close an order in progress when its role holds the permission (server decides, 403 otherwise).
+  bool get _completeShown => _canComplete && _order.status == OrderStatus.inProgress;
+
+  Future<void> _complete() async {
+    final reason = await showCompleteOrderScreen(context, _order, widget.api);
+    if (reason == null || !mounted) return;
+    await _guard(() => completeVia(widget.api, _order.id, reason));
   }
 
   /// Best-effort enrichment for the reference-style header/executor card: the assigned
@@ -321,7 +336,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !OrderActionRow.barShownFor(_order)
+      bottomNavigationBar: !OrderActionRow.barShownFor(_order) && !_completeShown
           ? null
           : SafeArea(
               child: Padding(
@@ -376,6 +391,12 @@ class _OrderScreenState extends State<OrderScreen> {
                     ],
                     if (!_order.canDecide && OrderActionRow.shownFor(_order))
                       OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
+                    if (_completeShown)
+                      FilledButton(
+                        key: const Key('action-complete'),
+                        onPressed: _busy ? null : _complete,
+                        child: Text(_busy ? '…' : s['completeSubmit']),
+                      ),
                     if (_order.canCancel && !_order.canDecide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
