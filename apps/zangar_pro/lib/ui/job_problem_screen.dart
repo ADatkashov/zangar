@@ -71,6 +71,69 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
     child: Builder(builder: _buildForm),
   );
 
+  Widget _reasonRow(BuildContext context, String code, Strings s) {
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        key: Key('problem-reason-$code'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _reason = code),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: _reason == code
+                ? z.primary.withValues(alpha: 0.08)
+                : z.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _reason == code
+                  ? z.primary
+                  : z.outline.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: _reason == code ? z.primary : z.outline,
+                    width: 2,
+                  ),
+                ),
+                child: _reason == code
+                    ? Center(
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: z.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  s['reason_$code'],
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
@@ -213,65 +276,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
             'access',
             'other',
           ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: InkWell(
-                key: Key('problem-reason-$code'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => setState(() => _reason = code),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _reason == code
-                        ? z.primary.withValues(alpha: 0.08)
-                        : z.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _reason == code
-                          ? z.primary
-                          : z.outline.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _reason == code ? z.primary : z.outline,
-                            width: 2,
-                          ),
-                        ),
-                        child: _reason == code
-                            ? Center(
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: z.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          s['reason_$code'],
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            _reasonRow(context, code, s),
           Text(
             s['problemComment'],
             style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
