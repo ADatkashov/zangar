@@ -1682,8 +1682,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
                 if role == "pro":
                     titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
-                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, titles) is not None else None,
-                                 "Business OTP form")
+                marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles
+                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, marker) is not None else None,
+                                 "Business OTP form" if role == "business" else "Pro OTP form")
                 tap(field)
             else:
                 submit_x, submit_y = wait_for_challenge()
