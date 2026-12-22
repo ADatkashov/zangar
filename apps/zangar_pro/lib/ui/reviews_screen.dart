@@ -6,6 +6,7 @@ import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'job_status.dart' show statusLabel;
 import 'pro_chrome.dart';
+import 'state_illustrations.dart';
 import 'strings.dart';
 
 Widget starsRow(int rating) => Row(
@@ -107,7 +108,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       final dark = Theme.of(context).brightness == Brightness.dark;
       return ProCenteredState(
         key: const Key('reviews-empty'),
-        illustration: const ProClipboardIllustration(stars: true),
+        illustration: const ProReviewsStateIllustration(),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
         child: Container(

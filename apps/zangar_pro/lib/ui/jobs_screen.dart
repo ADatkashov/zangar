@@ -8,6 +8,7 @@ import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
+import 'state_illustrations.dart';
 import 'strings.dart';
 
 import '../jobs/job_filter.dart';
@@ -338,7 +339,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           header,
           ProCenteredState(
             key: const Key('jobs-offline'),
-            illustration: const ProOfflineIllustration(),
+            illustration: const ProOfflineStateIllustration(),
             title: s['offlineTitle'],
             message: s['offlineBody'],
             child: FilledButton.icon(
@@ -391,7 +392,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         header,
         ProCenteredState(
           key: const Key('jobs-error'),
-          illustration: const ProServerIllustration(),
+          illustration: const ProServerStateIllustration(),
           title: s['serverErrorTitle'],
           message: s['serverErrorBody'],
           child: FilledButton.icon(
@@ -421,7 +422,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         header,
         ProCenteredState(
           key: const Key('jobs-empty'),
-          illustration: const ProClipboardIllustration(),
+          illustration: ProOrdersStateIllustration(_seg == JobSegment.active ? ProOrdersArt.active : _seg == JobSegment.history ? ProOrdersArt.history : ProOrdersArt.assigned),
           title: title,
           message: body,
           child: Align(

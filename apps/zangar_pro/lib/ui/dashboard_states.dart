@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_account_page.dart';
 import 'pro_chrome.dart';
+import 'state_illustrations.dart';
 import 'strings.dart';
 import 'support_screen.dart';
 
@@ -73,7 +74,7 @@ class DashboardOfflineState extends StatelessWidget {
     final s = Strings.of(context);
     return ProCenteredState(
       key: const Key('dashboard-offline'),
-      illustration: const ProOfflineIllustration(),
+      illustration: const ProOfflineStateIllustration(),
       title: s['offlineTitle'],
       message: s['offlineBody'],
       child: FilledButton.icon(
