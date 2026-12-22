@@ -79,3 +79,7 @@ GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
 -- A/B experiments: assignments are append-only.
 GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
+-- ADR-016 Control operators: roles are changed/deactivated by UPDATE (never deleted); the audit log is append-only.
+GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
+GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;
+GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
