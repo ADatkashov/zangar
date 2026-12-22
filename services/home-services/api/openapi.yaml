@@ -3377,6 +3377,60 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}}}}
+  /api/v1/control/marketing/dashboard:
+    get:
+      operationId: controlMarketingDashboard
+      summary: Marketing dashboard (081) - KPIs with previous period, daily series, sources, banner efficiency, recent activity; real data only (role control AND audience zangar-control-api)
+      parameters: [{name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingDashboard'}}}}
+        '422': {description: invalid_period}
+  /api/v1/control/marketing/promos/page:
+    get:
+      operationId: controlMarketingPromosPage
+      summary: Promo codes page (085) with status counts, search and period filter (role control AND audience zangar-control-api; feature flag marketing.promo_codes)
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [active, scheduled, completed, disabled]}}
+        - {name: kind, in: query, schema: {type: string, enum: [fixed, percent]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromoPage'}}}}
+        '422': {description: invalid_status | invalid_kind | invalid_query}
+  /api/v1/control/marketing/campaigns/page:
+    get:
+      operationId: controlMarketingCampaignsPage
+      summary: Campaigns page (082) with status counts, totals, search and filters (role control AND audience zangar-control-api; feature flag marketing.campaigns)
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {name: channel, in: query, schema: {type: string}}
+        - {name: objective, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaignPage'}}}}
+        '422': {description: invalid_status | invalid_channel | invalid_objective | invalid_query}
+  /api/v1/control/marketing/mailings:
+    get:
+      operationId: controlMarketingMailings
+      summary: Push / email / SMS mailings (087) from campaigns with real send ledger and opens; email and SMS are listed but not deliverable (role control AND audience zangar-control-api; feature flag marketing.campaigns)
+      parameters:
+        - {name: channel, in: query, schema: {type: string, enum: [push, sms, email]}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingMailingPage'}}}}
+        '422': {description: invalid_channel | invalid_status | invalid_query}
   /api/v1/me/marketing/promo/quote:
     post:
       operationId: marketingQuotePromo
@@ -5585,3 +5639,111 @@ components:
         bannerCtrBps: {type: [integer, 'null'], format: int64, description: "clicks per 10000 impressions; null without impressions"}
         hasData: {type: boolean}
         unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}
+
+    MarketingKpi:
+      type: object
+      properties: {value: {type: integer, format: int64}, previous: {type: integer, format: int64}}
+    MarketingDashboard:
+      type: object
+      properties:
+        from: {type: string}
+        to: {type: string}
+        kpis:
+          type: object
+          properties:
+            impressions: {$ref: '#/components/schemas/MarketingKpi'}
+            clicks: {$ref: '#/components/schemas/MarketingKpi'}
+            marketingOrders: {$ref: '#/components/schemas/MarketingKpi'}
+            promoUses: {$ref: '#/components/schemas/MarketingKpi'}
+            conversionBps: {type: [integer, 'null'], format: int64, description: "marketing orders per 10000 banner clicks; null without clicks"}
+            previousConversionBps: {type: [integer, 'null'], format: int64}
+        series: {type: array, items: {type: object, properties: {day: {type: string, format: date}, impressions: {type: integer, format: int64}, clicks: {type: integer, format: int64}, orders: {type: integer, format: int64}}}}
+        sources: {type: array, items: {type: object, properties: {key: {type: string, enum: [promo, campaign, other]}, orders: {type: integer, format: int64}}}}
+        banners: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, title: {type: string}, hasImage: {type: boolean}, impressions: {type: integer, format: int64}, clicks: {type: integer, format: int64}, ctrBps: {type: [integer, 'null'], format: int64}}}}
+        activities: {type: array, items: {type: object, properties: {at: {type: string, format: date-time}, type: {type: string, enum: [campaign, promo, banner]}, title: {type: string}, result: {type: string}}}}
+        definitions: {type: object, additionalProperties: {type: string}}
+        unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}
+    MarketingPromoPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              code: {type: string}
+              kind: {type: string, enum: [fixed, percent]}
+              value: {type: integer, format: int64}
+              audienceRule: {type: string}
+              serviceCode: {type: [string, 'null']}
+              minOrderTenge: {type: integer, format: int64}
+              totalLimit: {type: [integer, 'null']}
+              perUserLimit: {type: integer}
+              used: {type: integer, format: int64}
+              budgetTenge: {type: [integer, 'null'], format: int64}
+              spentTenge: {type: integer, format: int64}
+              startsAt: {type: string, format: date-time}
+              endsAt: {type: string, format: date-time}
+              status: {type: string, enum: [active, scheduled, completed, disabled]}
+        total: {type: integer, format: int64}
+        counts: {type: object, additionalProperties: {type: integer, format: int64}}
+        offset: {type: integer}
+        limit: {type: integer}
+    MarketingCampaignPage:
+      type: object
+      properties:
+        page:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  name: {type: string}
+                  objective: {type: string}
+                  channel: {type: string}
+                  status: {type: string}
+                  approvalStatus: {type: string}
+                  startsAt: {type: [string, 'null'], format: date-time}
+                  endsAt: {type: [string, 'null'], format: date-time}
+                  budgetTotalTenge: {type: integer, format: int64}
+                  spentTenge: {type: integer, format: int64, description: "sum of spent promo budgets linked to the campaign; ad spend is not ingested"}
+                  views: {type: integer, format: int64}
+                  orders: {type: integer, format: int64}
+            total: {type: integer, format: int64}
+            counts: {type: object, additionalProperties: {type: integer, format: int64}}
+            offset: {type: integer}
+            limit: {type: integer}
+        totals: {type: object, properties: {budgetTotalTenge: {type: integer, format: int64}, spentTenge: {type: integer, format: int64}}}
+    MarketingMailingPage:
+      type: object
+      properties:
+        page:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  name: {type: string}
+                  channel: {type: string, enum: [push, sms, email]}
+                  status: {type: string}
+                  approvalStatus: {type: string}
+                  startsAt: {type: [string, 'null'], format: date-time}
+                  audience: {type: [string, 'null'], description: "segment name"}
+                  sent: {type: integer, format: int64, description: "accepted by the push provider"}
+                  failed: {type: integer, format: int64}
+                  noDevice: {type: integer, format: int64}
+                  opened: {type: integer, format: int64}
+                  deliverable: {type: boolean, description: "false for channels without a connected provider"}
+            total: {type: integer, format: int64}
+            counts: {type: object, additionalProperties: {type: integer, format: int64}}
+            offset: {type: integer}
+            limit: {type: integer}
+        totals: {type: object, properties: {sent: {type: integer, format: int64}, failed: {type: integer, format: int64}, opened: {type: integer, format: int64}, openRateBps: {type: [integer, 'null'], format: int64}}}
+        unavailable: {type: array, items: {type: string}}
