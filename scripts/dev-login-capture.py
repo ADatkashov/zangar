@@ -1413,10 +1413,11 @@ def _checkout_flow(package, output):
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
     # confirmation
-    on_confirm = lambda tree: labelled(tree, {"Подтвердить заказ"}) is not None
+    submit_labels = {"Отправить заказ", "Подтвердить заказ"}  # the CTA of the confirmation step was renamed in the reference redesign
+    on_confirm = lambda tree: labelled(tree, submit_labels) is not None
     wait_for(package, on_confirm, "confirmation step", 60)
     toggle_variants(package, output, "3-confirm", on_confirm)
-    tap(labelled(nodes(package), {"Подтвердить заказ"}))
+    tap(labelled(nodes(package), submit_labels))
 
     # order placed: the number comes from the server
     placed = lambda tree: labelled(tree, {"Заказ оформлен!"}) is not None
