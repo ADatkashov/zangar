@@ -8,6 +8,7 @@ import '../orders/order_sheets.dart' show OrderInfoPlate, OrderServiceSummaryCar
 import '../orders/orders_models.dart' show OrderCardData;
 import '../orders/orders_widgets.dart' show GradientPill;
 import 'strings.dart';
+import 'unsaved_guard.dart';
 
 String reasonLabel(Strings s, DisputeReason r) => switch (r) {
       DisputeReason.price => s['fbReasonPrice'],
@@ -89,7 +90,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: _description, dirty: () => !_sending && _description.text.trim().isNotEmpty, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -227,6 +228,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 }
