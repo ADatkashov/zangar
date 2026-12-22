@@ -29,17 +29,17 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 21 | Детали нового заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-21-new-order-details/` (1 round re-audit, no change; headless render) | - | section C PR | - | Not raised to VISUAL_VERIFIED: only one compare round. No chat/category (no API) |
 | 22 | Подтверждение назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-22-accept-confirmation/` (1 round re-audit, no change; headless render) | - | section C PR | - | Price row omitted (no earnings in MVP); one round only |
 | 23 | Отказ от назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-23-decline/` (1 round re-audit, no change; headless render) | - | section C PR | - | Reason required before enabling; one round only |
-| 24 | Детали активного заказа | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
-| 25 | Отменённый заказ | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 26 | Адрес клиента на карте | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 27 | Маршрут до клиента | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 28 | Подтверждение выезда | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 29 | Статус «В пути» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 30 | Подтверждение прибытия | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 31 | Статус «На месте» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 32 | Начало выполнения работ | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 33 | Статус «В работе» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 34 | Информация о клиенте и связь с ним | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 24 | Детали активного заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-24-active-order-details/` (1 round re-audit, no change; headless render) | - | section D PR | - | Consumer name/phone hidden by rule; no materials/chat/slot-duration data; one round only |
+| 25 | Отменённый заказ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-25-cancelled-order/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 26 | Адрес клиента на карте | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-26-client-address-map/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 27 | Маршрут до клиента | MERGED_INTO_26 | `design/verification/pro/screen-27-route-to-client/COMPARISON.md` | - | section D PR | - | Same JobMapScreen as 26; refs 26 and 27 are two layouts of one screen, first variant (26: summary, map, address, client, comment, CTA) wins per AGENTS.md; ref-27 combined card kept as recorded deviation |
+| 28 | Подтверждение выезда | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-28-confirm-departure/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 29 | Статус «В пути» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-29-en-route/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 30 | Подтверждение прибытия | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-30-confirm-arrival/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 31 | Статус «На месте» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-31-arrived/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 32 | Начало выполнения работ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-32-start-work/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 33 | Статус «В работе» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-33-in-progress/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 34 | Информация о клиенте и связь с ним | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-34-client-info/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
 | 35 | Возникла проблема при выполнении заказа | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 36 | Запрос переноса даты и времени | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 37 | Результат рассмотрения запроса на перенос | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
