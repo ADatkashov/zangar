@@ -1047,7 +1047,8 @@ def capture_client_catalog(package, output):
     capture_png(output.with_name(output.stem + "-search" + output.suffix))
     clear = wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear catalog search")
     tap(clear)
-    hide_keyboard()
+    # No hide_keyboard() here: the IME state can already read "hidden" while the keyboard animates away, and a BACK keypress then
+    # pops the Services tab back to the tab it was opened from (Profile in this flow; run 51046740666). The chips sit above the IME.
     time.sleep(3)
     try:
         wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
