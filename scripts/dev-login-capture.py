@@ -1668,8 +1668,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         print("Phone request submitted", flush=True)
 
         try:
-            if role == "business":
+            if role in ("business", "pro"):
                 titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
+                if role == "pro":
+                    titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
                 field = wait_for(package, lambda tree: editable(tree) if labelled(tree, titles) is not None else None,
                                  "Business OTP form")
                 tap(field)
@@ -1683,6 +1685,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         enter(otp)
         if role == "business":
             adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        elif role == "pro":
+            # Pro's 6-cell code screen (design ref 2): submit with its Confirm button when it is still shown
+            # (the field may already have submitted itself on the sixth digit).
+            confirm = labelled(nodes(package), {"Confirm", "Подтвердить", "Растау"})
+            if confirm is not None:
+                tap(confirm)
         else:
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
