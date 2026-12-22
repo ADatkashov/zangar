@@ -64,6 +64,10 @@ on:
         description: Any role - open the notification settings screen and capture it in light and dark themes (settings are only read)
         type: boolean
         default: false
+      verify_control:
+        description: Control role - capture the dashboard insights, the event center and the orders list (read only)
+        type: boolean
+        default: false
       verify_guest:
         description: Client role, no sign-in - guest home/catalog/details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
         type: boolean
@@ -130,7 +134,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }}
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }} ${{ inputs.verify_control && '--verify-control' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
