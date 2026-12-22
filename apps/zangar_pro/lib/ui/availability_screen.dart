@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
+import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 
 /// «Доступность» (ref 12): the switch is local until «Сохранить»; the server stays the authority.
@@ -37,8 +38,12 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     }
   }
 
+  /// Back asks before dropping an unsaved switch change; save/failed-save pops are programmatic and never blocked.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ProUnsavedGuard(isDirty: () => _on != widget.initialAvailable && !_busy, child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
