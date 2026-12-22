@@ -25,7 +25,12 @@ import org.springframework.web.bind.annotation.*;
 class SupportController {
     private final SupportService service;
 
-    SupportController(SupportService service) { this.service = service; }
+    private final SupportPhotoService photos;
+
+    SupportController(SupportService service, SupportPhotoService photos) {
+        this.service = service;
+        this.photos = photos;
+    }
 
     record SupportView(UUID id, String category, UUID bookingId, String message, String status, String reply, OffsetDateTime createdAt, OffsetDateTime repliedAt) {}
 
@@ -77,19 +82,19 @@ class SupportController {
     @PostMapping("/api/v1/me/support-requests/{id}/photos")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<ThreadPhotoUpload> requestPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody RequestThreadPhoto in) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.requestPhoto(jwt.getSubject(), id, in));
+        return ResponseEntity.status(HttpStatus.CREATED).body(photos.requestPhoto(jwt.getSubject(), id, in));
     }
 
     @PostMapping("/api/v1/me/support-requests/{id}/photos/{photoId}/confirm")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ThreadPhotoView confirmPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
-        return service.confirmPhoto(jwt.getSubject(), id, photoId);
+        return photos.confirmPhoto(jwt.getSubject(), id, photoId);
     }
 
     @GetMapping("/api/v1/me/support-requests/{id}/photos/{photoId}/view")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     PhotoViewUrl photoUrl(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
-        return service.photoUrl(jwt.getSubject(), id, photoId);
+        return photos.photoUrl(jwt.getSubject(), id, photoId);
     }
 
     @GetMapping("/api/v1/control/support-requests/{id}/messages")
@@ -106,7 +111,7 @@ class SupportController {
     @GetMapping("/api/v1/control/support-requests/{id}/photos/{photoId}/view")
     @PreAuthorize("hasAuthority('ROLE_control')")
     PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) {
-        return service.controlPhotoUrl(id, photoId);
+        return photos.controlPhotoUrl(id, photoId);
     }
 
     // ---- pro (specialist) support ------------------------------------------------------------------------------------
