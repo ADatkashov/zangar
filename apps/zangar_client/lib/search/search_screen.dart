@@ -263,17 +263,20 @@ class _SearchScreenState extends State<SearchScreen> {
               bottom: false,
               child: Column(children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(u(16), u(16), u(40), 0),
-                  child: Row(children: [
-                    IconButton(
+                  padding: EdgeInsets.fromLTRB(u(16), 0, u(40), 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
                       key: const Key('checkout-back'),
                       tooltip: s['detailsBack'],
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52)),
                     ),
-                    SizedBox(width: u(8)),
-                    Expanded(
-                      child: TextField(
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(u(30), 0, u(30), 0),
+                  child: TextField(
                     key: const Key('search-input'),
                     controller: _text,
                     autofocus: true,
@@ -297,15 +300,16 @@ class _SearchScreenState extends State<SearchScreen> {
                               icon: Icon(Icons.close_rounded, color: c.hint, size: u(44)),
                             ),
                       filled: true,
-                      fillColor: c.field,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide.none),
+                      fillColor: c.card,
+                      contentPadding: EdgeInsets.symmetric(vertical: u(20)),
+                      border: _fieldBorder(u, c.accent.withValues(alpha: 0.28)),
+                      enabledBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.28)),
+                      focusedBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.55)),
                     ),
-                        onChanged: _changed,
-                      ),
-                    ),
-                  ]),
+                    onChanged: _changed,
+                  ),
                 ),
-                SizedBox(height: u(16)),
+                SizedBox(height: u(4)),
                 _tabs(context, ctl),
                 _chips(context, ctl),
                 Expanded(child: _body(context, ctl)),
@@ -316,6 +320,9 @@ class _SearchScreenState extends State<SearchScreen> {
       }),
     );
   }
+
+  OutlineInputBorder _fieldBorder(double Function(double) u, Color color) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: color, width: 1.5));
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
