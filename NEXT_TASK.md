@@ -208,6 +208,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
 
+## R11 — Business workflow tests
+
+Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
+
 ## R11 — Business UI fixtures
 
 Replaced the 938-line ui_test.dart with workspace, order details and queue suites (191, 150 and 262 lines). Shared order and service fixtures no longer require imports from test entry points. All 34 distinct test titles in the two source suites preserved. Business analyzer clean, 136 passed and 64 skipped.
