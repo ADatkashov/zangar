@@ -280,22 +280,6 @@ public class BookingService {
         return own == null ? List.of() : all.stream().filter(b -> own.equals(b.specialistId())).toList();
     }
 
-    /** The caller's own company profile; the tenant is the membership-resolved partner, never request input. */
-    public PartnerProfileView partnerProfile(String subject) {
-        return repo.partnerProfile(access.partner(subject)).orElseThrow(BookingAccess::notFound);
-    }
-
-    /** Replaces the editable company profile fields. Legal identity (official name, registration, sector) is never accepted here. */
-    @Transactional
-    public PartnerProfileView updatePartnerProfile(String subject, PartnerProfileInput body) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.PROFILE_WRITE);
-        if (!repo.cityActive(body.city())) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_city", "This city is unavailable");
-        }
-        repo.updatePartnerProfile(partner, body);
-        return repo.partnerProfile(partner).orElseThrow(BookingAccess::notFound);
-    }
-
     /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */
     @Transactional
     public List<PartnerEventView> partnerTimeline(String subject, UUID id) {

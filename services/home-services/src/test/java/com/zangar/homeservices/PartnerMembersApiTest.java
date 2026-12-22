@@ -40,6 +40,24 @@ class PartnerMembersApiTest extends IntegrationBase {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
+    void onlyOwnerMayEditTheCompanyProfile() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(37);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        String profile = """
+                {"tradeName":"Fixture","description":"Service provider","city":"almaty",
+                 "address":"Fixture 12","phone":"+77010000000"}""";
+        for (String role : new String[] {"MANAGER", "STAFF", "VIEWER"}) {
+            String subject = "profile-" + role;
+            member(subject, partner, role);
+            mvc.perform(put("/api/v1/partner/profile").with(BookingApiTest.as(subject, "business"))
+                            .contentType(MediaType.APPLICATION_JSON).content(profile))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("insufficient_role"));
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void accessListAndRoleChanges() throws Exception {
         JobFlow.Job job = new JobFlow(mvc).jobAtArrived(37);
         String owner = job.business();
