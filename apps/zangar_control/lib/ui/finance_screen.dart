@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
+import 'section_layout.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
@@ -96,8 +97,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final all = _items;
     final visible = [
       for (final p in all ?? const <ControlPayment>[])
@@ -107,66 +106,40 @@ class _FinanceScreenState extends State<FinanceScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['tabFinance'],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        s['finSubtitle'],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_topTab == 0)
-                  IconButton(
-                    key: const Key('fin-export'),
-                    tooltip: s['finExport'],
-                    onPressed: (_loading || all == null) ? null : () => showPaymentExport(context, s, visible),
-                    icon: const Icon(Icons.download_outlined),
-                  ),
+          SectionHeader(
+            title: s['tabFinance'],
+            subtitle: s['finSubtitle'],
+            actions: [
+              if (_topTab == 0)
                 IconButton(
-                  key: const Key('fin-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading && _topTab == 0
-                      ? null
-                      : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
-                  icon: const Icon(Icons.refresh),
+                  key: const Key('fin-export'),
+                  tooltip: s['finExport'],
+                  onPressed: (_loading || all == null) ? null : () => showPaymentExport(context, s, visible),
+                  icon: const Icon(Icons.download_outlined),
                 ),
-              ],
-            ),
+              IconButton(
+                key: const Key('fin-refresh'),
+                tooltip: s['refresh'],
+                onPressed: _loading && _topTab == 0
+                    ? null
+                    : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _topTabWidget('fin-tab-payments', s['finTabPayments'], _topTab == 0, () => setState(() => _topTab = 0)),
-                _topTabWidget('fin-tab-payouts', s['finTabPayouts'], _topTab == 1, () => setState(() => _topTab = 1)),
-                if (widget.api is HttpControlOrdersApi)
-                  _topTabWidget(
-                    'fin-rules',
-                    commercialTitle(context),
-                    false,
-                    () => Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => CommercialPage(api: widget.api as HttpControlOrdersApi))),
-                  ),
-              ],
-            ),
+          ScrollableTabs(
+            children: [
+              _topTabWidget('fin-tab-payments', s['finTabPayments'], _topTab == 0, () => setState(() => _topTab = 0)),
+              _topTabWidget('fin-tab-payouts', s['finTabPayouts'], _topTab == 1, () => setState(() => _topTab = 1)),
+              if (widget.api is HttpControlOrdersApi)
+                _topTabWidget(
+                  'fin-rules',
+                  commercialTitle(context),
+                  false,
+                  () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => CommercialPage(api: widget.api as HttpControlOrdersApi))),
+                ),
+            ],
           ),
           const Divider(height: 1),
           Expanded(
@@ -253,37 +226,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
         key: const Key('fin-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          KpiStrip(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            child: Row(
-              children: [
-                financeKpi(
-                  context,
-                  'kpi-fin-total',
-                  s['finTotal'],
-                  '${all.length}',
-                  Icons.account_balance_wallet_outlined,
-                  const Color(0xFF7939E4),
-                ),
-                financeKpi(
-                  context,
-                  'kpi-fin-sum',
-                  s['finSum'],
-                  financeMoney(sum),
-                  Icons.payments_outlined,
-                  const Color(0xFF7939E4),
-                ),
-                financeKpi(
-                  context,
-                  'kpi-fin-refunds',
-                  s['finRefundsSum'],
-                  financeMoney(refunds),
-                  Icons.money_off_outlined,
-                  const Color(0xFFF59E0B),
-                ),
-              ],
-            ),
+            children: [
+              financeKpi(context, 'kpi-fin-total', s['finTotal'], '${all.length}', Icons.account_balance_wallet_outlined, const Color(0xFF7939E4)),
+              financeKpi(context, 'kpi-fin-sum', s['finSum'], financeMoney(sum), Icons.payments_outlined, const Color(0xFF7939E4)),
+              financeKpi(context, 'kpi-fin-refunds', s['finRefundsSum'], financeMoney(refunds), Icons.money_off_outlined, const Color(0xFFF59E0B)),
+            ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
