@@ -89,6 +89,10 @@ Employee screen 1141 → 468 lines. Split order history, employment toggle and r
 
 ServiceCatalogController 421 to 294 lines. ControlReviewController (151) owns moderation, including the locked publication update and audit insert. CC 76 to 77, weighted 106 unchanged. Compared annotation, method name and literal multisets. Only the additional controller annotation differs. Added consumer denial checks for detail and publication. JVM checks require CI.
 
+## R2 — Offer catalog
+
+Moved public, partner and Control catalog handlers to OfferCatalogController, OfferCatalogService and OfferCatalogRepository. OfferHours resolves defaults once per write and checks that at least one slot fits. Booking-time offer snapshots stay in BookingRepository. BookingService 504 → 439 lines, BookingRepository 507 → 376, BookingControllers 322 → 258. Estimated cyclomatic sum 328 → 324 and weighted score 208 → 199. Two new tests cover defaults and the one-slot boundary. Existing edit, tenant, permission and schedule lock tests run in CI.
+
 ## R2 — Control queries
 
 BookingRepository 979 → 773 lines. Read-only Control queries (catalog, companies, customers, order history, audit, performance, dashboard) moved verbatim into ControlQueries; ControlService is the only caller. Removed the unused partners() method. SQL and API unchanged. Local compile blocked by Maven Central 429, so verification is Home Services CI only.
