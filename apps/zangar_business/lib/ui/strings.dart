@@ -9,6 +9,7 @@ import 'localization/schedule.dart';
 import 'localization/estimates.dart';
 import 'localization/orders.dart';
 import 'localization/common.dart';
+import 'localization/service_lifecycle.dart';
 import 'strings_biz.dart';
 
 /// RU / KK / EN. Russian is the fallback (the product's first language).
@@ -27,6 +28,7 @@ class Strings {
     'ru': {
       ...notificationsRu,
       ...catalogRu,
+      ...serviceLifecycleRu,
       ...companyRu,
       ...teamRu,
       ...disputesRu,
@@ -38,6 +40,7 @@ class Strings {
     'kk': {
       ...notificationsKk,
       ...catalogKk,
+      ...serviceLifecycleKk,
       ...companyKk,
       ...teamKk,
       ...disputesKk,
@@ -49,6 +52,7 @@ class Strings {
     'en': {
       ...notificationsEn,
       ...catalogEn,
+      ...serviceLifecycleEn,
       ...companyEn,
       ...teamEn,
       ...disputesEn,

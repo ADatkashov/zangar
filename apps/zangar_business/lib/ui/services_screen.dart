@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'service_archive.dart';
 import 'service_categories_screen.dart';
 import 'service_details_screen.dart';
 import 'service_photos.dart';
@@ -114,13 +115,31 @@ class _ServicesScreenState extends State<ServicesScreen> {
           for (final item in _list!) item.id == updated.id ? updated : item,
         ],
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s['svcSaveFailed'])));
+      final archived = e is ServicesApiException && e.serviceArchived;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(archived ? s['svcArchivedLocked'] : s['svcSaveFailed'])),
+      );
     } finally {
       if (mounted) setState(() => _changingOffer = null);
     }
+  }
+
+  /// Archive (soft delete, confirmed first) or restore (returns the offer paused).
+  Future<void> _changeArchive(OfferService offer) async {
+    if (_busy) return;
+    if (!offer.archived && !await confirmArchiveService(context, offer)) return;
+    if (!mounted) return;
+    setState(() => _changingOffer = offer.id);
+    final updated = await runArchiveToggle(context, widget.api, offer);
+    if (!mounted) return;
+    setState(() {
+      _changingOffer = null;
+      if (updated != null) {
+        _list = [for (final item in _list!) item.id == updated.id ? updated : item];
+      }
+    });
   }
 
   final _query = TextEditingController();
@@ -173,11 +192,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
   );
 
   Widget _filterChips(Strings s, List<OfferService> offers) {
-    final active = offers.where((o) => o.active).length;
     final entries = [
-      (_SvcFilter.all, s['svcFilterAll'], offers.length),
-      (_SvcFilter.active, s['svcFilterActive'], active),
-      (_SvcFilter.inactive, s['svcFilterInactive'], offers.length - active),
+      for (final f in _SvcFilter.values)
+        (f, s[f.labelKey], offers.where(f.matches).length),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -246,8 +263,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final q = _query.text.trim().toLowerCase();
     final shown = [
       for (final o in offers)
-        if ((_filter == _SvcFilter.all ||
-                (_filter == _SvcFilter.active) == o.active) &&
+        if (_filter.matches(o) &&
             (q.isEmpty ||
                 o.title.toLowerCase().contains(q) ||
                 o.summary.toLowerCase().contains(q)))
@@ -295,7 +311,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(ZSpace.lg),
                       child: Text(
-                        s['svcNoMatch'],
+                        _filter == _SvcFilter.archive && q.isEmpty
+                            ? s['svcEmptyArchive']
+                            : s['svcNoMatch'],
                         key: const Key('services-no-match'),
                         textAlign: TextAlign.center,
                       ),
@@ -317,6 +335,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                           onOpen: () => _openDetails(offer),
                           onEdit: () => _edit(offer),
                           onChangeVisibility: () => _changeVisibility(offer),
+                          onArchive: () => _changeArchive(offer),
+                          onRestore: () => _changeArchive(offer),
                         );
                       },
                     ),
@@ -348,4 +368,23 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 }
 
-enum _SvcFilter { all, active, inactive }
+/// Filters partition the list: archived offers live only under [archive]; the others split
+/// into waiting-for-moderation, in-catalog and hidden/rejected.
+enum _SvcFilter {
+  all('svcFilterAll'),
+  active('svcFilterActive'),
+  inactive('svcFilterInactive'),
+  moderation('svcFilterModeration'),
+  archive('svcFilterArchive');
+
+  const _SvcFilter(this.labelKey);
+  final String labelKey;
+
+  bool matches(OfferService o) => switch (this) {
+    all => !o.archived,
+    active => !o.archived && o.active && !o.rejected && !o.awaitsModeration,
+    inactive => !o.archived && (!o.active || o.rejected) && !o.awaitsModeration,
+    moderation => !o.archived && o.awaitsModeration,
+    archive => o.archived,
+  };
+}

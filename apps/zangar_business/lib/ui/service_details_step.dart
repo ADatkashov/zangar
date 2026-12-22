@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'strings.dart';
 
+import 'service_type_row.dart';
 import 'service_wizard_layout.dart';
 
 class ServiceDetailsStep extends StatelessWidget {
@@ -20,6 +21,8 @@ class ServiceDetailsStep extends StatelessWidget {
     required this.category,
     required this.invalid,
     required this.onSlot,
+    required this.type,
+    required this.onType,
   });
   final TextEditingController title;
   final TextEditingController summary;
@@ -32,6 +35,8 @@ class ServiceDetailsStep extends StatelessWidget {
   final String? category;
   final Set<String> invalid;
   final ValueChanged<int?> onSlot;
+  final ServiceType type;
+  final ValueChanged<ServiceType> onType;
   static const slotChoices = [15, 30, 45, 60, 90, 120, 180];
   @override
   Widget build(BuildContext context) {
@@ -73,6 +78,8 @@ class ServiceDetailsStep extends StatelessWidget {
           items: [for (final m in slotChoices) DropdownMenuItem(value: m, child: Text('$m ${s['svcMinutes']}'))],
           onChanged: (v) => onSlot(v),
         ),
+        const SizedBox(height: ZSpace.md),
+        ServiceTypeRow(type: type, onChanged: onType),
         const SizedBox(height: ZSpace.md),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
