@@ -142,6 +142,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  void _continueFromLinked() {
+    _reportFullScreen(false);
+    setState(() => _justLinked = false);
+  }
+
   /// B13: accepts the pending company invitation with this account's verified phone, then reloads.
   /// When no invitation matches, the reload simply lands back on the waiting state.
   Future<void> _acceptInvite() async {
@@ -196,10 +201,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (_justLinked && _me != null) {
       return DashboardLinkedSuccess(
         me: _me!,
-        onContinue: () {
-          _reportFullScreen(false);
-          setState(() => _justLinked = false);
-        },
+        onContinue: _continueFromLinked,
       );
     }
     final me = _me!;
