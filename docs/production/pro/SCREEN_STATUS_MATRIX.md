@@ -58,9 +58,9 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 50 | Загрузка фотографий | AUDITED | `design/verification/pro/screen-50-photos/` (round 1 audit) | - | - | - | GAP major: no dedicated queue screen, file names/sizes/ETA |
 | 51 | Ошибка загрузки фотографии | AUDITED | `design/verification/pro/screen-51-photos/` (round 1 audit) | - | - | - | GAP major: error is inline, not a modal over the queue |
 | 52 | Фото после выполнения работ | AUDITED | `design/verification/pro/screen-52-photos/` (round 1 audit) | - | - | - | GAP major: no thumbnail grid / report button variant |
-| 53 | Итоговый отчёт о выполненной работе | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 54 | Подтверждение завершения заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 55 | Заказ успешно завершён | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 53 | Итоговый отчёт о выполненной работе | AUDITED | `design/verification/pro/screen-53-completion-report/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 54 | Подтверждение завершения заказа | AUDITED | `design/verification/pro/screen-54-completion-confirm/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 55 | Заказ успешно завершён | AUDITED | `design/verification/pro/screen-55-completion-success/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
 | 56 | Календарь заказов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 57 | Расписание на день | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 58 | Расписание на неделю | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
