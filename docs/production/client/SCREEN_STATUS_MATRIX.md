@@ -11,13 +11,13 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 3 | Phone sign-in | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED (DEV guest capture) |
 | 4 | SMS code entry | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 5 | Registration | BLOCKED | yes (existing API) | - | - | - | - | Blocked: BLOCKED (legal texts) |
-| 6 | City picker (photo grid, owner-selected) | VISUAL_VERIFIED | yes (existing API) | - | headless: design/verification/client/screen-06-city | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 7 | Home | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
-| 8 | Catalog with category chips | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
-| 9 | Search results | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 10 | Service details | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
-| 11 | Favorites | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 12 | Checkout - details | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 6 | City picker (photo grid, owner-selected) | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-06-city/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | headless: design/verification/client/screen-06-city | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 7 | Home | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-07-home/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
+| 8 | Catalog with category chips | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-08-catalog/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
+| 9 | Search results | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-09-search/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 10 | Service details | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-10-details/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
+| 11 | Favorites | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-11-favorites/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 12 | Checkout - details | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-12-checkout-details/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 13 | Checkout - address | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 14 | Add address | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 15 | Order confirmation | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
@@ -31,7 +31,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 23 | Payment for order | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
 | 24 | Review the master | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 26 | Dispute details | UI_IMPLEMENTED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 26 | Dispute details | VISUAL_VERIFIED (headless) | yes (existing API) | - | - | - | - | Transcript cards, «+N» photos, role rows, «Добавить сообщение» + «Отменить спор»; evidence `design/verification/client/screen-26-dispute-details/headless-after-2026-12-22.png` (2 rounds, COMPARISON.md). Kept deviations: role-icon avatars, no master name/verified tick, date format, functional two-way composer behind the button. DEV emulator capture pending |
 | 27 | Notifications center | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 28 | Profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |

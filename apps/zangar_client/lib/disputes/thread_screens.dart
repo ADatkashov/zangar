@@ -11,6 +11,7 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import 'threads_api.dart';
 import 'dispute_header.dart';
+import 'dispute_transcript.dart';
 import 'thread_view.dart';
 
 /// Ref 17 "Детали спора": the order, the dispute description and the message thread with Control.
@@ -77,13 +78,18 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       canPost: _status == 'open',
       showCancelDispute: _status == 'open',
       onCancelled: () => setState(() => _status = 'cancelled'),
+      addMessageAction: true,
+      bodyBuilder: (context, ctl) => DisputeTranscript(
+        ctl: ctl,
+        description: _description,
+        reason: disputeReasonLabel(Strings.of(context), _reason ?? widget.dispute.reason),
+      ),
       header: DisputeHeader(
         serviceTitle: widget.serviceTitle,
         orderNumber: widget.orderNumber,
         imageUrl: widget.imageUrl,
         status: _status,
         reason: _reason ?? widget.dispute.reason,
-        description: _description,
         resolution: _resolution,
       ),
     );

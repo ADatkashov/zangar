@@ -14,7 +14,6 @@ class DisputeHeader extends StatelessWidget {
     this.imageUrl,
     required this.status,
     required this.reason,
-    this.description,
     this.resolution,
   });
   final String serviceTitle;
@@ -22,7 +21,6 @@ class DisputeHeader extends StatelessWidget {
   final String? imageUrl;
   final String status;
   final String reason;
-  final String? description;
   final String? resolution;
 
   @override
@@ -31,6 +29,7 @@ class DisputeHeader extends StatelessWidget {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final z = ZangarColors.of(context);
     final (IconData icon, Color fg, Color bg) = switch (status) {
       'resolved' => (
         Icons.check_circle_rounded,
@@ -43,7 +42,7 @@ class DisputeHeader extends StatelessWidget {
         dark ? const Color(0xFF3A1717) : const Color(0xFFFCE8E6),
       ),
       'cancelled' => (Icons.remove_circle_outline_rounded, c.hint, c.card),
-      _ => (Icons.schedule_rounded, c.accent, c.accentSoft),
+      _ => (Icons.error_outline_rounded, z.danger, z.danger.withValues(alpha: 0.12)),
     };
     final statusLabel = switch (status) {
       'resolved' => s['fbDisputeResolved'],
@@ -51,7 +50,6 @@ class DisputeHeader extends StatelessWidget {
       'cancelled' => s['fbDisputeCancelled'],
       _ => s['fbDisputeOpen'],
     };
-    final reasonText = _reasonLabelByWire(s, reason);
     return Padding(
       padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
       child: Column(
@@ -97,11 +95,6 @@ class DisputeHeader extends StatelessWidget {
                         s['orNumber'].replaceAll('{n}', orderNumber),
                         style: zHomeText(size: u(28), color: c.hint),
                       ),
-                      if (reasonText != null)
-                        Text(
-                          s['thDisputeReason'].replaceAll('{r}', reasonText),
-                          style: zHomeText(size: u(26), color: c.hint),
-                        ),
                     ],
                   ),
                 ),
@@ -140,32 +133,6 @@ class DisputeHeader extends StatelessWidget {
           ),
           SizedBox(height: u(28)),
           _DisputeStepper(status: status),
-          if (description != null && description!.isNotEmpty) ...[
-            SizedBox(height: u(28)),
-            Text(
-              s['thDisputeDescription'],
-              style: zHomeText(
-                size: u(34),
-                weight: FontWeight.w800,
-                color: c.ink,
-              ),
-            ),
-            SizedBox(height: u(12)),
-            Container(
-              key: const Key('dispute-description'),
-              width: double.infinity,
-              padding: EdgeInsets.all(u(28)),
-              decoration: BoxDecoration(
-                color: c.card,
-                borderRadius: BorderRadius.circular(u(36)),
-                border: Border.all(color: c.cardBorder),
-              ),
-              child: Text(
-                description!,
-                style: zHomeText(size: u(30), color: c.ink, height: 1.35),
-              ),
-            ),
-          ],
           if (resolution != null && resolution!.isNotEmpty) ...[
             SizedBox(height: u(28)),
             Text(
@@ -286,7 +253,7 @@ class _DisputeStepper extends StatelessWidget {
 
 /// The dispute reason as the existing copy (`reasonLabel` works on the typed enum); the brief carries
 /// the wire name (`no_show`), the typed model the enum name (`noShow`) — both are accepted.
-String? _reasonLabelByWire(Strings s, String wire) {
+String? disputeReasonLabel(Strings s, String wire) {
   final r = switch (wire) {
     'price' => DisputeReason.price,
     'quality' => DisputeReason.quality,
