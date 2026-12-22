@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/business-design.yml'
       - 'apps/zangar_business/test/*capture_test.dart'
+      - 'apps/zangar_business/test/*_captures.dart'
+      - 'apps/zangar_business/test/capture_fixtures.dart'
       - 'apps/zangar_business/lib/ui/team_stats*.dart'
       - 'apps/zangar_business/lib/ui/employee_activity_screen.dart'
   workflow_dispatch:
