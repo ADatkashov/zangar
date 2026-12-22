@@ -1,6 +1,7 @@
 package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
+import com.zangar.homeservices.booking.InsightsDtos.*;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.LocalDate;

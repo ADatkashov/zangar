@@ -98,10 +98,6 @@ public final class Dtos {
                                     List<Long> stars, List<PerformanceMonth> months) {}
     public record DashboardBucket(int daysAgo, int hour, String status, long orders) {}
     public record DashboardSummary(String asOf, long needsAttention, long clients, long partners, List<DashboardBucket> buckets) {}
-    public record DashboardCity(String city, long orders) {}
-    /** Period insights for Control's dashboard: paid turnover (integer tenge), published-review rating and the busiest cities. */
-    public record DashboardInsights(String from, String to, long paidOrders, long turnoverTenge, long reviews, BigDecimal rating,
-                                    List<DashboardCity> cities) {}
     public record ControlClientPage(long total, long active, long recent, long matched, List<ControlClientView> items) {}
     public record ControlClientView(String subject, String displayName, int orders, String lastOrderAt, String firstOrderAt) {}
 
