@@ -384,24 +384,7 @@ class _ThreadViewState extends State<ThreadView> {
                                 ),
                               ),
                       ),
-                      if (ctl.canPost &&
-                          widget.addMessageAction &&
-                          !_composing)
-                        ThreadAddMessageButton(
-                          onPressed: () => setState(() => _composing = true),
-                        )
-                      else if (ctl.canPost)
-                        ThreadComposer(
-                          controller: ctl,
-                          text: _text,
-                          validationError: _error,
-                          onChanged: () {
-                            if (_error != null) setState(() => _error = null);
-                          },
-                          onSend: _send,
-                        )
-                      else
-                        _frozenBanner(context),
+                      _bottomBar(context, ctl),
                       if (widget.showCancelDispute && ctl.canPost)
                         Padding(
                           padding: EdgeInsets.fromLTRB(u(45), 0, u(45), u(24)),
@@ -419,6 +402,21 @@ class _ThreadViewState extends State<ThreadView> {
           );
         },
       ),
+    );
+  }
+
+  /// Composer while the server accepts messages (behind «Добавить сообщение» on ref 26), otherwise the frozen banner.
+  Widget _bottomBar(BuildContext context, ThreadController ctl) {
+    if (!ctl.canPost) return _frozenBanner(context);
+    if (widget.addMessageAction && !_composing) return ThreadAddMessageButton(onPressed: () => setState(() => _composing = true));
+    return ThreadComposer(
+      controller: ctl,
+      text: _text,
+      validationError: _error,
+      onChanged: () {
+        if (_error != null) setState(() => _error = null);
+      },
+      onSend: _send,
     );
   }
 
