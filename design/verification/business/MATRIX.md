@@ -257,3 +257,8 @@ Evidence: `ref19_confirm_round2_cmp.jpg`, `ref23_decline_round2_cmp.jpg`, `ref24
 - Ref 24 (execution): kept deviations — no «Этапы работ» sub-stage block and no «Фото с места работ» / «Комментарий мастера» (API has no work-stage, photo-report or master-comment data), stepper shows the 4 real lifecycle stages, executor shows initials and «★ — (0 заказов)» because rating/photo are absent in the API.
 - Ref 25 (estimate): kept deviations — no «Изменить смету» button (estimate editing endpoint absent), summary card shows the service title and the schedule rather than category/subtitle, tall empty header band.
 Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section F — ref 01 splash round 2/3 (2026-12-22)
+Evidence: `ref01_splash_round2_cmp.jpg` (before), `ref01_splash_round3_cmp.jpg` (after).
+Fixed: wordmark 60→66 px (width now matches the reference), tagline 22→25 px with wider box, dots moved down (extra gap under the tagline).
+Kept deviations: repo briefcase artwork is a front-facing glass briefcase on a round base, the reference is a three-quarter view on an oval plinth (owner artwork not in repo); clover mark drawn natively; background waves are approximations; no status bar/home indicator (harness). Status unchanged pending DEV capture.
