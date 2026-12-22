@@ -284,6 +284,10 @@ No golden updates. These suites do not establish emulator or DEV E2E coverage.
 Separate functional backlog item: Business profile requests companyStatusActive.
 English defines companyStatusVerified instead. Preserve existing lookup here.
 
+## R11 — Client capture navigation
+
+Reproduced two broken opt-in Client screenshot flows on d8141f4. Reused openPhoneSignIn from the guest profile and the checkout-back address key. Added a support destination assertion. Both themes now pass (16 PNGs). Analyzer clean. Test file 100 → 103 lines. No production or golden baseline changes.
+
 ## R11 — Business workflow tests
 
 Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
