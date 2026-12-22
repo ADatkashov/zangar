@@ -89,6 +89,7 @@ void main() {
           slot: DateTime(now.year, now.month, now.day, 9),
         ),
       ]);
+      api.feedData = const Feed(unread: 1, items: []);
       await pumpScreen(t, api, DashboardScreen(api: api));
       expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
       expect(find.textContaining('Тестовый мастер'), findsOneWidget);

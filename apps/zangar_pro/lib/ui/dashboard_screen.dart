@@ -59,6 +59,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _justLinked = false;
   bool _reportedRestricted = false;
   bool _reportedFullScreen = false;
+
+  /// Ref 14 banner is the in-app echo of a new-assignment notification: it needs an unread feed entry.
+  bool _hasUnread = false;
   Timer? _autoTimer;
 
   void _reportRestricted(bool value) {
@@ -121,7 +124,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     try {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
+      final unread = await widget.api.notifications().then((f) => f.unread > 0, onError: (_) => false);
       if (!mounted) return;
+      _hasUnread = unread;
       _reportRestricted(false);
       _reportFullScreen(wasWaiting); // the just-linked success page is full screen too
       setState(() {
@@ -208,9 +213,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final day = DashboardDay.from(_jobs, DateTime.now());
     final fresh = day.fresh;
     final next = day.next;
-    final assignedToday = day.assignedToday;
-    final inWorkToday = day.inWorkToday;
-    final doneToday = day.doneToday;
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final heading = TextStyle(
@@ -309,8 +311,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               },
             ),
           ],
-          // Ref 14 banner only for a new order that is not already the highlighted next job below.
-          if (fresh.isNotEmpty) ...[
+          // Ref 14 banner: an assigned order awaits acceptance and the feed has an unread entry (quiet state = ref 10).
+          if (fresh.isNotEmpty && _hasUnread) ...[
             const SizedBox(height: ZSpace.md),
             DashboardNewJobBanner(
               key: const Key('new-job-banner'),
@@ -340,7 +342,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       key: const Key('summary-assigned'),
                       icon: Icons.calendar_today_outlined,
                       plainIcon: true,
-                      value: assignedToday,
+                      value: day.assignedToday,
                       label: s['assignedCount'],
                     ),
                   ),
@@ -350,7 +352,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     child: DashboardSummaryTile(
                       key: const Key('summary-inwork'),
                       icon: Icons.play_arrow_rounded,
-                      value: inWorkToday,
+                      value: day.inWorkToday,
                       label: s['inWorkCount'],
                     ),
                   ),
@@ -360,7 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     child: DashboardSummaryTile(
                       key: const Key('summary-done'),
                       icon: Icons.check_rounded,
-                      value: doneToday,
+                      value: day.doneToday,
                       label: s['doneTodayCount'],
                     ),
                   ),
@@ -389,6 +391,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               key: const Key('next-job-card'),
               job: next.first,
               s: s,
+              detailed: _hasUnread,
               onOpen: () => _open(next.first),
             ),
         ],
