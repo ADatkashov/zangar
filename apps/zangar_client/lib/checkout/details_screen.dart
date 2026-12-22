@@ -143,10 +143,11 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               rating: serviceRating(s, offer),
               image: networkImage(offer.photoUrl),
             ),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coDateTime']),
+            ZCheckoutSectionTitle(top: 22, s['coDateTime']),
             // Reference: two side-by-side pills (date | time), both opening the same picker sheet.
-            Row(
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(37)),
+              child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -170,17 +171,19 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                   ),
                 ),
               ],
+            )),
+            ZCheckoutSectionTitle(top: 22, s['coDescription']),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(37)),
+              child: ZCheckoutTextArea(
+                controller: _text,
+                maxLength: maxDescription,
+                minLines: 2,
+                hint: s['coDescriptionHint'],
+                onChanged: c.setDescription,
+              ),
             ),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coDescription']),
-            ZCheckoutTextArea(
-              controller: _text,
-              maxLength: maxDescription,
-              hint: s['coDescriptionHint'],
-              onChanged: c.setDescription,
-            ),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coPhotos'], hint: s['coOptional']),
+            ZCheckoutSectionTitle(top: 22, s['coPhotos'], hint: s['coOptional']),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(37)),
               child: Wrap(spacing: u(18), runSpacing: u(18), children: [
@@ -201,8 +204,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               ]),
             ),
             if (problem == 'coPhotoFailed' || problem == 'coPhotosWait') CheckoutNote(s[problem!]),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coExtra']),
+            ZCheckoutSectionTitle(top: 22, s['coExtra']),
             ZCheckoutCard(children: [
               ZSwitchRow(key: const Key('urgent-row'), icon: Icons.verified_user_outlined, title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
               ZSwitchRow(key: const Key('materials-row'), icon: Icons.build_outlined, title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
