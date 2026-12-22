@@ -215,7 +215,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     Widget cell(Widget value, String caption) => Expanded(
       child: Column(
         children: [
-          value,
+          FittedBox(fit: BoxFit.scaleDown, child: value),
           const SizedBox(height: 2),
           Text(
             caption,

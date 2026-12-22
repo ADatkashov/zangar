@@ -79,9 +79,12 @@ class ReviewCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                reviewDate(s.lang, r.createdAt),
-                style: t.bodySmall?.copyWith(color: z.muted),
+              Flexible(
+                child: Text(
+                  reviewDate(s.lang, r.createdAt),
+                  textAlign: TextAlign.end,
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
               ),
             ],
           ),
@@ -113,9 +116,11 @@ class ReviewCard extends StatelessWidget {
                 ),
                 if (r.orderNumber != null) ...[
                   const SizedBox(width: 8),
-                  Text(
-                    s['orderNumberTitle'].replaceAll('{n}', r.orderNumber!),
-                    style: t.bodySmall?.copyWith(color: z.muted),
+                  Flexible(
+                    child: Text(
+                      s['orderNumberTitle'].replaceAll('{n}', r.orderNumber!),
+                      style: t.bodySmall?.copyWith(color: z.muted),
+                    ),
                   ),
                 ],
               ],
