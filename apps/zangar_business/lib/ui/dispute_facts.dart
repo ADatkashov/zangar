@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'dispute_photos.dart';
 import 'strings.dart';
 
 import 'dispute_labels.dart' show disputeReasonLabel;
@@ -24,7 +25,7 @@ class DisputeFacts extends StatelessWidget {
   final String description;
   final DateTime createdAt;
   final List<ThreadPhoto> evidence;
-  final Widget Function(ThreadPhoto, {Key? key}) thumbnail;
+  final DisputeThumbnailBuilder thumbnail;
   final VoidCallback onFiles;
   final VoidCallback? onComment;
 

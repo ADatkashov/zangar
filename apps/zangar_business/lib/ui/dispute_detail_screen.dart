@@ -10,6 +10,7 @@ import 'biz_chrome.dart';
 import 'dispute_composer.dart';
 import 'dispute_facts.dart';
 import 'dispute_message.dart';
+import 'dispute_photos.dart';
 import 'dispute_status.dart';
 import 'dispute_tabs.dart';
 import 'service_photos.dart';
@@ -270,37 +271,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
     );
   }
 
-  Widget _photoThumb(ThreadPhoto photo, {double size = 84, Key? key}) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    Widget tile(Widget child) => Material(
-      key: key,
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _openPhoto(photo),
-        child: SizedBox(width: size, height: size, child: child),
-      ),
-    );
-    return tile(
-      FutureBuilder<String>(
-        future: _thumbUrl(photo.id),
-        builder: (context, snap) {
-          final url = snap.data;
-          if (url == null) {
-            return const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)));
-          }
-          return Image.network(
-            url,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stack) => const Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
-          );
-        },
-      ),
-    );
-  }
+  Widget _photoThumb(ThreadPhoto photo, {double size = 84, Key? key}) =>
+      DisputeThumbnail(key: key, url: _thumbUrl(photo.id), onOpen: () => _openPhoto(photo), size: size);
 
   Widget _draftThumb(_Draft draft) {
     return Stack(
@@ -418,28 +390,6 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
     );
   }
 
-  Widget _filesTab(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final photos = _allPhotos;
-    if (_messages == null) return const Center(child: CircularProgressIndicator());
-    if (photos.isEmpty) {
-      return Center(
-        child: Text(
-          s['disputeNoFiles'],
-          key: const Key('dispute-no-files'),
-          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-        ),
-      );
-    }
-    return GridView.builder(
-      padding: const EdgeInsets.all(ZSpace.md),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: ZSpace.sm, mainAxisSpacing: ZSpace.sm),
-      itemCount: photos.length,
-      itemBuilder: (context, i) => _photoThumb(photos[i], size: 110, key: Key('dispute-file-${photos[i].id}')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -502,7 +452,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                       },
               ),
               DisputeTab.thread => _threadTab(s),
-              DisputeTab.files => _filesTab(s),
+              DisputeTab.files => DisputeFiles(photos: _messages == null ? null : _allPhotos, thumbnail: _photoThumb),
               DisputeTab.resolution => DisputeResolution(status: widget.status, resolution: widget.resolution, resolvedAt: widget.resolvedAt),
             },
           ),

@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'dispute_photos.dart';
 import 'strings.dart';
 
 class DisputeMessage extends StatelessWidget {
   const DisputeMessage({super.key, required this.message, required this.thumbnail});
 
   final ThreadMessage message;
-  final Widget Function(ThreadPhoto, {Key? key}) thumbnail;
+  final DisputeThumbnailBuilder thumbnail;
 
   String _actorLabel(Strings s, String role) => switch (role) {
     'consumer' => s['disputeClientActor'],
