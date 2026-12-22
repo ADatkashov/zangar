@@ -94,7 +94,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: u(37)),
                             child: Container(
-                              decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
+                              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder)),
                               child: InkWell(
                                 key: const Key('address-pick-on-map'),
                                 borderRadius: BorderRadius.circular(u(32)),
@@ -105,7 +105,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                     children: [
                                       Icon(Icons.location_on_outlined, size: u(48), color: c.accent),
                                       SizedBox(width: u(20)),
-                                      Expanded(child: Text(s['addressPickOnMap'], style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink))),
+                                      Expanded(child: Text(s['addressPickOnMap'], style: zHomeText(size: u(30), weight: FontWeight.w500, color: c.ink))),
                                       Icon(Icons.chevron_right_rounded, size: u(40), color: c.hint),
                                     ],
                                   ),
