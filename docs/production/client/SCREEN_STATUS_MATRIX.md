@@ -11,7 +11,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 3 | Phone sign-in | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED (DEV guest capture) |
 | 4 | SMS code entry | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 5 | Registration | BLOCKED | yes (existing API) | - | - | - | - | Blocked: BLOCKED (legal texts) |
-| 6 | City picker (photo grid, owner-selected) | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 6 | City picker (photo grid, owner-selected) | VISUAL_VERIFIED | yes (existing API) | - | headless: design/verification/client/screen-06-city | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 7 | Home | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
 | 8 | Catalog with category chips | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
 | 9 | Search results | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
