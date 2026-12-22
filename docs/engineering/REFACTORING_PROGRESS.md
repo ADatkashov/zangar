@@ -204,6 +204,10 @@ Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRe
 
 Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
 
+## R2 — Booking availability
+
+BookingSlotService owns slot enumeration and the shared creation and rescheduling checks. Rescheduling still excludes the current booking. No change to authorization, transaction entry points or SQL. BookingService 578 → 520 lines, estimated cyclomatic sum 151 → 150, weighted score 155 → 149. Booking, lifecycle and team schedule coverage runs in CI.
+
 ## R2 — Specialists and schedules
 
 SpecialistController and SpecialistService own team changes, invitations, profile and weekly schedules. SpecialistRepository and BookingScheduleRepository share the transaction-bound JdbcClient. BookingRepository 1250 → 979 lines, BookingService 823 → 659 and BookingControllers 431 → 364. Compared parsed method names, SQL and other literals and annotations against a51428c. Only the new Spring components and controller base path added tokens. Gradle download blocked locally. JVM and database checks require CI.

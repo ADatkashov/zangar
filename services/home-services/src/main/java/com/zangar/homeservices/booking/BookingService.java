@@ -9,9 +9,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -28,8 +25,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class BookingService {
     private static final Logger log = LoggerFactory.getLogger(BookingService.class);
-    static final ZoneId ZONE = BookingRepository.ZONE;
-    static final int HORIZON_DAYS = 60;
     /** B1: a new request must be decided within this window or the server auto-declines it. */
     static final Duration DECISION_WINDOW = Duration.ofMinutes(30);
     private static final Pattern KEY = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
@@ -46,6 +41,7 @@ public class BookingService {
     private final BookingRepository repo;
     private final BookingEventRepository events;
     private final CheckoutRepository checkout;
+    private final BookingSlotService availability;
     private final BookingScheduleRepository schedules;
     private final SpecialistRepository specialists;
     private final EstimateRepository estimates;
@@ -55,12 +51,13 @@ public class BookingService {
     private final TransactionTemplate tx;
 
     BookingService(BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
-                   BookingScheduleRepository schedules, SpecialistRepository specialists,
+                   BookingSlotService availability, BookingScheduleRepository schedules, SpecialistRepository specialists,
                    Clock clock, PlatformTransactionManager txManager,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.repo = repo;
         this.events = events;
         this.checkout = checkout;
+        this.availability = availability;
         this.schedules = schedules;
         this.specialists = specialists;
         this.disputes = disputes;
@@ -78,49 +75,8 @@ public class BookingService {
         return repo.activeOffer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
-    /** Every grid slot of the day is returned; busy and past slots are marked unavailable, never hidden. */
     public List<SlotView> slots(UUID serviceId, LocalDate date) {
-        Offer offer = repo.offerForBooking(serviceId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
-        LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        if (date.isBefore(today) || date.isAfter(today.plusDays(HORIZON_DAYS))) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "date_out_of_range", "Date is outside the booking window");
-        }
-        List<Instant> grid = gridFor(offer, date);
-        if (grid.isEmpty()) return List.of();
-        Set<Instant> busy = repo.liveSlots(offer.id(), grid.get(0), grid.get(grid.size() - 1).plusSeconds(1));
-        Instant now = clock.instant();
-        List<SlotView> out = new ArrayList<>();
-        for (Instant s : grid) {
-            // A slot nobody can actually staff is shown unavailable, never hidden (B10 availability).
-            boolean available = s.isAfter(now) && !busy.contains(s)
-                    && schedules.slotHasAvailableSpecialist(offer.partnerId(), s, offer.slotMinutes(), null);
-            out.add(new SlotView(BookingRepository.iso(s), available));
-        }
-        return out;
-    }
-
-    /** The offer's grid narrowed by the partner's work schedule (no schedule rows = unchanged). */
-    private List<Instant> gridFor(Offer o, LocalDate date) {
-        List<ScheduleDay> schedule = schedules.schedule(o.partnerId());
-        if (schedule.isEmpty()) return grid(o, date);
-        ScheduleDay day = schedule.stream().filter(d -> d.weekday() == date.getDayOfWeek().getValue()).findFirst().orElse(null);
-        if (day == null) return List.of();
-        LocalTime from = LocalTime.parse(day.start()), to = LocalTime.parse(day.end());
-        return grid(o, date).stream().filter(i -> {
-            LocalTime t = i.atZone(ZONE).toLocalTime();
-            return !t.isBefore(from) && !t.plusMinutes(o.slotMinutes()).isAfter(to);
-        }).toList();
-    }
-
-    static List<Instant> grid(Offer o, LocalDate date) {
-        List<Instant> out = new ArrayList<>();
-        LocalTime t = o.workStart();
-        while (!t.plusMinutes(o.slotMinutes()).isAfter(o.workEnd()) && t.plusMinutes(o.slotMinutes()).isAfter(t)) {
-            out.add(ZonedDateTime.of(date, t, ZONE).toInstant());
-            t = t.plusMinutes(o.slotMinutes());
-        }
-        return out;
+        return availability.slots(serviceId, date);
     }
 
     // ---- consumer: bookings ------------------------------------------------------------------------------------
@@ -154,14 +110,7 @@ public class BookingService {
         Offer offer = repo.offerForBooking(req.serviceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = req.slot().toInstant();
-        LocalDate day = slot.atZone(ZONE).toLocalDate();
-        LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
-        }
-        if (!schedules.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), null)) {
-            throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
-        }
+        availability.requireAvailable(offer, slot, null);
         checkPoint(offer, req);
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
@@ -300,14 +249,7 @@ public class BookingService {
         Offer offer = repo.offerForReschedule(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
-        LocalDate day = slot.atZone(ZONE).toLocalDate();
-        LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
-        }
-        if (!schedules.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), id)) {
-            throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
-        }
+        availability.requireAvailable(offer, slot, id);
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
         try {

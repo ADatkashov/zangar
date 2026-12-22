@@ -165,6 +165,10 @@ Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRe
 
 Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
 
+## R2 — Booking availability
+
+BookingSlotService owns slot enumeration and the shared creation and rescheduling checks. Rescheduling still excludes the current booking. No change to authorization, transaction entry points or SQL. BookingService 578 → 520 lines, estimated cyclomatic sum 151 → 150, weighted score 155 → 149. Booking, lifecycle and team schedule coverage runs in CI.
+
 ## R2 — Specialists and schedules
 
 Verify Home Services CI for schedule ownership, invite acceptance, assignment and Control. Remaining catalog, events and partner data still live in BookingRepository.
