@@ -781,11 +781,15 @@ def _business_flow(package, output):
 
 
 def verify_client_favorites(package):
-    """Verify DEV writes by reloading Home in a fresh app process."""
+    """Verify DEV writes by reloading the Services catalog in a fresh app process."""
     def reload_home():
+        # Home has no favourite hearts since Batch B: the first checkable heart is on the Services catalog.
         adb("shell", "am", "force-stop", package)
         adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
-        return wait_for(package, favorite_control, "Client Home favorite control", 90)[0]
+        tap(wait_for(package, lambda tree: tightest(tree, "Услуги"), "Services tab", 90))
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+        tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
+        return wait_for(package, favorite_control, "Client catalog favorite control", 160)[0]
 
     original = reload_home()
     initial = original.get("checked")
@@ -1061,8 +1065,11 @@ def payable_completed_card(tree):
 
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
-    # Sign-in lands on the Profile tab (guest-profile entry); go Home first (see _checkout_flow).
-    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
+    # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
+    tap(wait_for(package, lambda tree: tightest(tree, "Услуги"), "Services tab", 90))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    time.sleep(3)
+    tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
     time.sleep(3)
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
     tap(card)
