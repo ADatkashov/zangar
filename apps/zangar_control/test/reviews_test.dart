@@ -165,7 +165,7 @@ void main() {
     await t.tap(find.byKey(const Key('review-r1')));
     await t.pumpAndSettle();
     expect(api.detailCalls, ['r1']);
-    expect(find.text('Детали отзыва'), findsOneWidget);
+    expect(find.text('Детали отзыва Z-100501'), findsOneWidget);
     expect(find.textContaining('Абая 10'), findsWidgets);
     expect(find.textContaining('Z-100501'), findsWidgets);
     expect(find.byType(AlertDialog), findsNothing);
