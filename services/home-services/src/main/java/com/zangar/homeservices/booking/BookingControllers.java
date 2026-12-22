@@ -1,7 +1,6 @@
 package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
-import com.zangar.homeservices.booking.InsightsDtos.*;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.LocalDate;
@@ -189,12 +188,6 @@ class BookingControllers {
     @GetMapping("/control/dashboard")
     @PreAuthorize("hasAuthority('ROLE_control')")
     DashboardSummary dashboard() { return control.dashboard(); }
-
-    @GetMapping("/control/dashboard/insights")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    DashboardInsights dashboardInsights(@RequestParam(defaultValue = "1") int days, @RequestParam(defaultValue = "0") int ago) {
-        return control.insights(days, ago);
-    }
 
     @GetMapping("/control/clients/page")
     @PreAuthorize("hasAuthority('ROLE_control')")
