@@ -1,0 +1,2 @@
+# Screen 66 - Pro profile
+Round 1 audit (capture pro66, light/dark/320 exist). Same blocks: green profile header with avatar, specialization, rating, status; grouped settings rows with chevrons; bottom nav. Deviations: no real avatar photo (API has none); rating/orders counts are fixture values; app list is longer (Отзывы, Споры, Обращения, О компании reachable from here); reference has Выплаты и доход, which is out of MVP by rule (no earnings/payouts); Выход row present in the app below the fold. Status stays AUDITED.

@@ -71,16 +71,16 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 63 | Рейтинг мастера | AUDITED | `design/verification/pro/screen-63-rating/` (round 1 audit) | - | - | - | not reviewed; no capture |
 | 64 | Список споров по моим заказам | AUDITED | `design/verification/pro/screen-64-disputes/` (round 1 audit) | - | - | - | subtitle absent; second round pending |
 | 65 | Детали спора | AUDITED | `design/verification/pro/screen-65-dispute-details/` (round 1 audit) | - | - | - | no participants, materials or support actions in the API |
-| 66 | Профиль мастера | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
-| 67 | Редактирование личных данных | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 68 | Информация о компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 69 | Моя специализация | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 70 | Настройки приложения | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 71 | Выбор языка | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 72 | Выбор темы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 73 | Безопасность аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 74 | Управление Passkey | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 75 | Активные устройства | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 66 | Профиль мастера | AUDITED | `design/verification/pro/screen-66-profile/` (round 1 audit) | - | - | - | no avatar photo; payouts out of MVP |
+| 67 | Редактирование личных данных | AUDITED | `design/verification/pro/screen-67-profile-data/` (round 1 audit) | - | - | - | not inspected |
+| 68 | Информация о компании | AUDITED | `design/verification/pro/screen-68-profile-company/` (round 1 audit) | - | - | - | not inspected |
+| 69 | Моя специализация | AUDITED | `design/verification/pro/screen-69-profile-specialization/` (round 1 audit) | - | - | - | not inspected |
+| 70 | Настройки приложения | AUDITED | `design/verification/pro/screen-70-settings/` (round 1 audit) | - | - | - | not reviewed; no capture |
+| 71 | Выбор языка | AUDITED | `design/verification/pro/screen-71-language/` (round 1 audit) | - | - | - | GAP major: sheet instead of full screen |
+| 72 | Выбор темы | AUDITED | `design/verification/pro/screen-72-theme/` (round 1 audit) | - | - | - | candidate GAP: sheet instead of full screen |
+| 73 | Безопасность аккаунта | AUDITED | `design/verification/pro/screen-73-security/` (round 1 audit) | - | - | - | GAP major by rule: no password/2FA/biometric |
+| 74 | Управление Passkey | AUDITED | `design/verification/pro/screen-74-passkey/` (round 1 audit) | - | - | - | GAP major: no key list (Identity owns it) |
+| 75 | Активные устройства | AUDITED | `design/verification/pro/screen-75-devices/` (round 1 audit) | - | - | - | GAP major: no sessions API for other devices |
 | 76 | Помощь и поддержка | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 77 | Создание обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 78 | Мои обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |

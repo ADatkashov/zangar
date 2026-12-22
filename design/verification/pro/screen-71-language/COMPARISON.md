@@ -1,0 +1,2 @@
+# Screen 71 - Language choice
+Round 1 audit (capture pro71). GAP major: the reference is a full screen (green header, flag cards for Қазақ тілі / Русский / English, Подтвердить); the app shows a bottom sheet of radio rows over the profile. Reference-vs-sheet rule: never simplify a full-screen reference into a sheet - to rebuild as a full screen in a follow-up (selection logic exists). Status stays AUDITED.
