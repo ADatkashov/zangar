@@ -149,6 +149,10 @@ JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
+## R2 — Booking membership
+
+Reuse PartnerAccess.membership for five lookups across booking access, lifecycle and masked calls. Removed one SQL copy and five repeated 403 mappings. Role decisions and assigned-only predicates remain at their original call sites. Estimated cyclomatic sum 263 → 263 and weighted score 195 → 195. Tenant and role regressions require Home Services CI.
+
 ## R2 — Mediated call sessions
 
 Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.

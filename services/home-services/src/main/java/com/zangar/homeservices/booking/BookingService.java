@@ -267,7 +267,7 @@ public class BookingService {
         if (status != null && !STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Request validation failed");
         }
-        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        var m = repo.requireMembership(subject);
         if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), com.zangar.homeservices.security.Permission.BOOKINGS_READ)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
         }

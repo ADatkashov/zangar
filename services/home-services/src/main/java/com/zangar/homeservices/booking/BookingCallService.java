@@ -32,7 +32,7 @@ class BookingCallService {
     /** B2: connects this partner with the booking's customer via the call provider; no phone number crosses this API. A valid session is reused. */
     @Transactional
     public CallSessionView requestCall(String subject, UUID id) {
-        var m = repo.membershipOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+        var m = repo.requireMembership(subject);
         boolean all = com.zangar.homeservices.security.PartnerAccess.callsAnyBooking(m);
         PartnerBookingView view = repo.partnerBooking(m.partnerId(), id).orElseThrow(BookingAccess::notFound);
         if (!all && !repo.memberSpecialist(subject).map(sp -> sp.equals(view.specialistId())).orElse(false)) throw BookingAccess.notFound();
