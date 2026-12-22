@@ -187,10 +187,13 @@ def challenge_button(png):
     """Find the primary CTA only on the verified pre-OTP screen."""
     from PIL import Image
 
-    ocr = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", "11"],
-        input=png, capture_output=True, timeout=15, check=False,
-    )
+    try:
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11"],
+            input=png, capture_output=True, timeout=45, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None  # a slow runner must not abort the capture: wait_for_challenge polls again
     if ocr.returncode or b"code sent to" not in ocr.stdout.lower():
         return None
     with Image.open(BytesIO(png)) as original:
