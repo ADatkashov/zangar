@@ -307,10 +307,10 @@ void main() {
     final a = _api();
     final now = DateTime.now();
     a.feedData = Feed(unread: 2, items: [
-      FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Замена смесителя', action: 'create', status: 'pending', at: now.copyWith(hour: 14, minute: 26), read: false),
-      FeedItem(id: 2, bookingId: 'o2', serviceTitle: 'Установка розетки', action: 'completion_confirmed', status: 'completed', at: now.copyWith(hour: 13, minute: 10), read: true),
-      FeedItem(id: 3, bookingId: 'o3', serviceTitle: 'Прочистка засора', action: 'confirm', status: 'confirmed', at: now.copyWith(hour: 12, minute: 37), read: false),
-      FeedItem(id: 4, bookingId: 'o1', serviceTitle: 'Замена смесителя', action: 'decline', status: 'declined', at: now.subtract(const Duration(days: 1)).copyWith(hour: 19, minute: 48), read: true),
+      FeedItem(id: 1, orderNumber: 'HS-45828', bookingId: 'o1', serviceTitle: 'Замена смесителя', action: 'create', status: 'pending', at: now.copyWith(hour: 14, minute: 26), read: false),
+      FeedItem(id: 2, orderNumber: 'HS-45819', bookingId: 'o2', serviceTitle: 'Установка розетки', action: 'completion_confirmed', status: 'completed', at: now.copyWith(hour: 13, minute: 10), read: true),
+      FeedItem(id: 3, orderNumber: 'HS-45824', bookingId: 'o3', serviceTitle: 'Прочистка засора', action: 'confirm', status: 'confirmed', at: now.copyWith(hour: 12, minute: 37), read: false),
+      FeedItem(id: 4, orderNumber: 'HS-45820', bookingId: 'o1', serviceTitle: 'Замена смесителя', action: 'decline', status: 'declined', at: now.subtract(const Duration(days: 1)).copyWith(hour: 19, minute: 48), read: true),
     ]);
     await captureScreen(t, 'notifications', HomeShell(api: a, services: _svc(), onSignOut: () {}), settle: (t) async {
       await t.pumpAndSettle();
