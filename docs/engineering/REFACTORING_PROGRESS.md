@@ -153,6 +153,10 @@ new helper methods and bean annotations. Beauty integration CI pending.
 
 Protect all 66 versioned SQL migrations in deployed service source trees against edits, deletions and renames relative to the base. New versions remain allowed. Repeatable SQL, test resources and templates are excluded from this immutability check. No SQL changed. Architecture tests 69 to 71, all passed locally.
 
+## R1 — Iterative cycle detection
+
+Replaced a recursive search per edge with iterative strongly connected components in O(V + E). The previous gate hit RecursionError on a synthetic chain of 1500 imports. Two new tests cover depth and one-way bridges between cycles. All 73 Python tests passed. Exact parity with the previous gate on 4096 directed four-node graphs, R0 (139 findings including 59 cycle edges) and b1daca2 (44 size findings and zero cycle or boundary findings). At b1daca2 the inventory covered 3000 files including 360 Java and 660 Dart. Production maxima were 439 and 847 lines respectively. No Java or Dart parser errors.
+
 ## R1 — Complexity and boundary checks
 
 R0 parser thresholds and rollout are in docs/engineering/REFACTORING_PLAN.md. Added conditional Dart directives, part files, Identity and template boundary checks. Registry passed, 69 Python tests green. Manual scan on 13e8f9a produced 110 advisory observations with zero parser failures.
