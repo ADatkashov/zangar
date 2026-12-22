@@ -177,6 +177,12 @@ def capture_png(output):
     output.write_bytes(png)
 
 
+def _primary_pixel(rgb):
+    """The app primary: legacy indigo #3730A3, Pro's emerald #047857, or the Client's violet gradient (~#4808E5 to #6223FF)."""
+    r, g, b = rgb[:3]
+    return rgb[:3] in ((55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+
+
 def challenge_button(png):
     """Find the primary CTA only on the verified pre-OTP screen."""
     from PIL import Image
@@ -194,8 +200,7 @@ def challenge_button(png):
         samples = [int(width * x / 10) for x in (2, 3, 4, 6, 7, 8)]
         rows = [
             y for y in range(height // 6, height * 4 // 5)
-            if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
-            or sum(screen.getpixel((x, y)) == (4, 120, 87) for x in samples) >= 5
+            if sum(_primary_pixel(screen.getpixel((x, y))) for x in samples) >= 5
         ]
         bands = []
         for y in rows:
