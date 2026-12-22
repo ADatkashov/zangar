@@ -23,3 +23,5 @@ Why first: it is the first thing every launch shows (`SignInPhase.restoring`), i
 
 
 **Update 2026-12-21:** screens 2–4 VISUAL_VERIFIED locally (Batch A); navigation fix (Back closed the app on Orders/Profile tabs and root sign-in) done with `test/navigation_test.dart`. Next: Batch A PR, then screen 6+ (Batch B).
+
+**Update 2026-12-22:** Batch B (6–11) VISUAL_VERIFIED locally, PR pending. Next: Batch C — screens 12–16 (checkout, confirmation, order placed).

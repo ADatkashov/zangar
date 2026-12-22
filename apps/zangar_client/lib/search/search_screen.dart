@@ -262,18 +262,16 @@ class _SearchScreenState extends State<SearchScreen> {
             return SafeArea(
               bottom: false,
               child: Column(children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: u(16)),
+                    child: IconButton(key: const Key('checkout-back'), tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
+                  ),
+                ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(u(16), u(16), u(40), 0),
-                  child: Row(children: [
-                    IconButton(
-                      key: const Key('checkout-back'),
-                      tooltip: s['detailsBack'],
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52)),
-                    ),
-                    SizedBox(width: u(8)),
-                    Expanded(
-                      child: TextField(
+                  padding: EdgeInsets.fromLTRB(u(30), 0, u(30), 0),
+                  child: TextField(
                     key: const Key('search-input'),
                     controller: _text,
                     autofocus: true,
@@ -297,15 +295,14 @@ class _SearchScreenState extends State<SearchScreen> {
                               icon: Icon(Icons.close_rounded, color: c.hint, size: u(44)),
                             ),
                       filled: true,
-                      fillColor: c.field,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide.none),
+                      fillColor: c.card,
+                      contentPadding: EdgeInsets.symmetric(vertical: u(20)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: c.accent.withValues(alpha: 0.3), width: 1.5)),
                     ),
-                        onChanged: _changed,
-                      ),
-                    ),
-                  ]),
+                    onChanged: _changed,
+                  ),
                 ),
-                SizedBox(height: u(16)),
+                SizedBox(height: u(4)),
                 _tabs(context, ctl),
                 _chips(context, ctl),
                 Expanded(child: _body(context, ctl)),

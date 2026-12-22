@@ -7,3 +7,6 @@ No screen is ACCEPTED yet. Entries are added when a screen meets every criterion
 | - | - | - | - | - | - |
 
 In review: screen 1 Splash (see `CURRENT_SCREEN.md`).
+
+## Batch B (2026-12-22) — screens 6–11 VISUAL_VERIFIED (headless renders, not DEV/device)
+6 City picker, 7 Home, 8 Catalog, 9 Search results, 10 Service details, 11 Favorites. Evidence: `design/verification/client/screen-06-city … screen-11-favorites`. Kept deviations (no stock photos / no masters-discount favourites / no tab counts) are listed in each COMPARISON.md.
