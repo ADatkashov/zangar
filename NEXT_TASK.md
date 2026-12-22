@@ -323,3 +323,7 @@ Screen 37 backend analysis recorded in BLOCKERS.md: needs Control/booking change
 DEV checkout capture attempts 3-4 (51074403397, 51077787589) failed from runner instability (emulator lost; service-details request error state with Retry). Script is already fixed on main (cc37f2e). Next: one more checkout run, then the city capture; SMS logins used 13:35, 13:54, 14:10 UTC - wait for the window (>=14:35 for the next pair).
 
 DEV checkout attempt 5 (51145087085, 19:11 UTC): emulator lost again right after 'Notification permission declined' (3rd time in this pattern). Script now pre-grants POST_NOTIFICATIONS before first launch for every flow; re-run checkout after merge.
+
+DEV checkout run 51147024398: order placed on DEV (Z-100068) with confirm + placed screens captured; tracking/restart not reached (emulator lost). Logins used 19:11, 19:22 UTC.
+
+DEV city capture run 51148612510 timed out waiting for the current city in the Home header and left no diagnostics; capture_client_city now saves a failure screenshot + label dump. Re-run after merge (logins used 19:11, 19:22, 19:29 UTC).
