@@ -56,10 +56,12 @@ class BookingRepository {
         return id;
     }
 
-    Optional<com.zangar.homeservices.security.PartnerAccess.Membership> membershipOf(String subject) {
-        return jdbc.sql("SELECT partner_id, role FROM partner_member WHERE subject = :s").param("s", subject)
-                .query((rs, n) -> new com.zangar.homeservices.security.PartnerAccess.Membership(rs.getObject("partner_id", UUID.class),
-                        com.zangar.homeservices.security.PartnerRole.valueOf(rs.getString("role")))).optional();
+    com.zangar.homeservices.security.PartnerAccess.Membership requireMembership(String subject) {
+        return com.zangar.homeservices.security.PartnerAccess.membership(jdbc, subject);
+    }
+
+    UUID requirePartner(String subject, com.zangar.homeservices.security.Permission permission) {
+        return com.zangar.homeservices.security.PartnerAccess.require(jdbc, subject, permission);
     }
 
     /** The specialist a member account is linked to (ADR 015 scope for STAFF), if any. */
