@@ -1255,6 +1255,16 @@ ORDER_NUMBER = re.compile(r"Z-\d{6,}")
 
 
 def capture_client_city(package, output):
+    """Wrapper that keeps a screenshot and the visible labels when a city step times out (run 51148612510 left neither)."""
+    try:
+        _city_flow(package, output)
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
+
+
+def _city_flow(package, output):
     """Real city-picker E2E on DEV: open the picker from the Home header, switch the fixture account
     to Astana and back to Almaty (restored at the end), in light and dark."""
     def shot(name):
