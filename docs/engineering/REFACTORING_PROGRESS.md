@@ -57,9 +57,17 @@ dashboard_screen 1238 → 377 lines. Cards (new-job banner, unavailable block, n
 
 profile_screen 1529 → 309 lines. Moved the identity band, verified pill, menu widgets, language/theme/about/sign-out sheets and the company, personal data, specialization, security (passkey, devices) and help pages into profile_* modules; company, data and specialization share one profile loader (ProfileMeScreen) instead of three copies. Largest new module 268 lines. Analyzer clean, 59 passed, 26 opt-in skipped. Of 119 design_shots captures, 111 matched byte for byte in two runs, including every profile page (pro66–pro80, passkey, devices, help, sign-out). The other 8 (pro24, pro29, pro31, pro33 light and dark, job screens) differ between runs even on unchanged code, so they are not evidence either way. Local Flutter 3.50.1.
 
+## R6 — Client support screens
+
+Extracted creation, appeals, FAQ, attachment picker and shared presentation from the Client support hub. Preserved all public screen imports. Hub 847 → 163 lines. Largest extracted file 293. Estimated cyclomatic sum 61 → 64, weighted 37 → 38. Preserved the unsaved form guard from b1daca2 and added a cancel and discard regression. Before the refresh, 34 focused tests passed. Nine P7 screenshots matched byte for byte. The first opt-in suite exposed two broken captures on main. With the independent test fix in #765, all 16 light and dark captures match before and after. No golden updates.
+
 ## R6 — Client support and notifications
 
 Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.
+
+## R10 — Client order localization
+
+Split order copy into list, payment, history, changes, estimate and review resources. The existing const map remains the public entry point. Largest file 826 → 221 lines. Dart JSON equality verified the exact content and order of 270 entries per locale across ru, kk and en. Two new tests guard keys and parameter names. The initial 57 order tests, including goldens, passed before synchronizing with b1daca2. Recheck in CI.
 
 ## R6 — Client payment transport
 
