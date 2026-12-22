@@ -99,10 +99,7 @@ class _CatalogTabState extends State<CatalogTab> {
     });
   }
 
-  void _clear() {
-    _search.clear();
-    _searchChanged('');
-  }
+  void _clear() { _search.clear(); _searchChanged(''); }
 
   /// Ref 31: the full-screen search (Services/Masters/Companies) with the current query carried over.
   void _openSearch() {
@@ -118,6 +115,7 @@ class _CatalogTabState extends State<CatalogTab> {
 
   void _select(String? id) {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    _searchFocus.unfocus(); // a focused field would pop the keyboard back up when a details screen above is closed
     _catalog.select(id);
   }
 
