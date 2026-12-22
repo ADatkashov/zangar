@@ -283,7 +283,7 @@ public final class Dtos {
     public record EstimateLineView(UUID id, String kind, String title, int qty, String unit, int unitPriceTenge, int lineTotalTenge, int position) {}
 
     public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
-                               String createdAt, String decidedAt, List<EstimateLineView> lines) {}
+                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt) {}
 
     public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
                                @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,

@@ -23,6 +23,9 @@ import 'order_confirmation.dart';
 import 'order_cancellation_card.dart';
 import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
+import 'master_comment_card.dart';
+import 'work_report_controller.dart';
+import 'work_stages_card.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -50,6 +53,7 @@ class _OrderScreenState extends State<OrderScreen> {
   final Map<int, String> _stepTimes = {};
   DateTime? _cancelledAt;
   bool _canComplete = false;
+  WorkReportController? _work;
 
   @override
   void initState() {
@@ -58,6 +62,7 @@ class _OrderScreenState extends State<OrderScreen> {
     completionAllowed(widget.api).then((ok) {
       if (mounted) setState(() => _canComplete = ok);
     });
+    _work = WorkReportController.forOrder(widget.api, widget.order);
   }
 
   /// D6: the company may close an order in progress when its role holds the permission (server decides, 403 otherwise).
@@ -68,6 +73,15 @@ class _OrderScreenState extends State<OrderScreen> {
     if (reason == null || !mounted) return;
     await _guard(() => completeVia(widget.api, _order.id, reason));
   }
+
+  @override
+  void dispose() {
+    _work?.dispose();
+    super.dispose();
+  }
+
+  /// Stages and the master comment can change from acceptance until the work is finished.
+  bool get _executing => const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(_order.status);
 
   /// Best-effort enrichment for the reference-style header/executor card: the assigned
   /// specialist's own profile fields and stats, plus stepper times from the server timeline.
@@ -300,6 +314,13 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
+                if (_work != null) WorkStagesCard(controller: _work!, writable: _executing),
+                // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
+                if (_order.specialistId != null) ...[
+                  const SizedBox(height: ZSpace.md),
+                  _photos(context),
+                  if (_work != null) MasterCommentCard(controller: _work!, writable: _executing),
+                ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
                 if (_order.specialistId != null) ...[
@@ -310,8 +331,6 @@ class _OrderScreenState extends State<OrderScreen> {
                     api: widget.api,
                     order: _order,
                   ),
-                  const SizedBox(height: ZSpace.lg),
-                  _photos(context),
                 ],
                 if (_order.status == OrderStatus.completed) ...[
                   const SizedBox(height: ZSpace.lg),

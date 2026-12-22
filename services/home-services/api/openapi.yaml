@@ -1729,19 +1729,25 @@ paths:
   /api/v1/booking-requests/{id}/estimates/{estimateId}/approve:
     post:
       operationId: approveEstimate
-      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {$ref: '#/components/parameters/EstimateId'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
       responses:
         '200': {description: "approved", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
-        '409': {description: "invalid_state (already decided or withdrawn)"}
+        '409': {description: "invalid_state (already decided or withdrawn) | estimate_revised (the revision query no longer matches)"}
   /api/v1/booking-requests/{id}/estimates/{estimateId}/reject:
     post:
       operationId: rejectEstimate
-      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {$ref: '#/components/parameters/EstimateId'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
       responses:
         '200': {description: "rejected", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
-        '409': {description: "invalid_state (already decided or withdrawn)"}
+        '409': {description: "invalid_state (already decided or withdrawn) | estimate_revised (the revision query no longer matches)"}
   /api/v1/partner/booking-requests/{id}/estimates:
     get:
       operationId: listPartnerEstimates
@@ -1751,6 +1757,122 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+  /api/v1/pro/jobs/{id}/estimates/{estimateId}:
+    put:
+      operationId: proReviseEstimate
+      summary: The assigned specialist revises an open (proposed) estimate; the consumer then sees the new revision. Only while the job is arrived or in_progress.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReviseEstimate'}}}}
+      responses:
+        '200': {description: revised, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: not_a_specialist}
+        '404': {description: booking_not_found | estimate_not_found}
+        '409': {description: invalid_state (job not arrived/in_progress, or the estimate is no longer open)}
+        '422': {description: estimate_amount_mismatch | invalid_estimate}
+  /api/v1/partner/booking-requests/{id}/estimates/{estimateId}:
+    put:
+      operationId: partnerReviseEstimate
+      summary: OWNER/MANAGER (or the assigned STAFF member) revises an open estimate of the company's own order; VIEWER is refused
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReviseEstimate'}}}}
+      responses:
+        '200': {description: revised, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant) | estimate_not_found}
+        '409': {description: invalid_state}
+        '422': {description: estimate_amount_mismatch | invalid_estimate}
+  /api/v1/pro/jobs/{id}/work-report:
+    get:
+      operationId: proWorkReport
+      summary: Work stages and the master comment of the specialist's own job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/WorkReport'}}}}
+        '404': {description: booking_not_found}
+  /api/v1/booking-requests/{id}/work-report:
+    get:
+      operationId: consumerWorkReport
+      summary: Work stages and the master comment of the consumer's own request
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/WorkReport'}}}}
+        '404': {description: booking_not_found}
+  /api/v1/partner/booking-requests/{id}/work-report:
+    get:
+      operationId: partnerWorkReport
+      summary: Work stages and the master comment of the company's order (same read scope as the order)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/WorkReport'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+  /api/v1/pro/jobs/{id}/stages:
+    post:
+      operationId: proAddStage
+      summary: Adds a work stage (pending) to an order being executed (accepted..in_progress), at most 12; idempotent per optional Idempotency-Key
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 64}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AddStage'}}}}
+      responses:
+        '201': {description: added, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state | stage_limit}
+        '422': {description: invalid_stage}
+  /api/v1/pro/jobs/{id}/stages/{stageId}:
+    patch:
+      operationId: proUpdateStage
+      summary: Renames a stage or moves it forward (pending, in_progress, done); a repeated identical request is a no-op
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/StageId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateStage'}}}}
+      responses:
+        '200': {description: updated, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '404': {description: booking_not_found | stage_not_found}
+        '409': {description: invalid_state}
+        '422': {description: invalid_stage}
+  /api/v1/pro/jobs/{id}/master-comment:
+    put:
+      operationId: proSetMasterComment
+      summary: Sets the current master comment (replaces the previous one; every change is audited)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SetMasterComment'}}}}
+      responses:
+        '200': {description: saved, content: {application/json: {schema: {$ref: '#/components/schemas/MasterComment'}}}}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state}
+  /api/v1/partner/booking-requests/{id}/stages:
+    post:
+      operationId: partnerAddStage
+      summary: Adds a work stage on the company's order (OWNER/MANAGER, or the assigned STAFF member); same rules as the specialist
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 64}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AddStage'}}}}
+      responses:
+        '201': {description: added, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state | stage_limit}
+        '422': {description: invalid_stage}
+  /api/v1/partner/booking-requests/{id}/stages/{stageId}:
+    patch:
+      operationId: partnerUpdateStage
+      summary: Renames a stage or moves it forward on the company's order
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/StageId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateStage'}}}}
+      responses:
+        '200': {description: updated, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found | stage_not_found}
+        '409': {description: invalid_state}
+        '422': {description: invalid_stage}
+  /api/v1/partner/booking-requests/{id}/master-comment:
+    put:
+      operationId: partnerSetMasterComment
+      summary: Sets the master comment on the company's order
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SetMasterComment'}}}}
+      responses:
+        '200': {description: saved, content: {application/json: {schema: {$ref: '#/components/schemas/MasterComment'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state}
   /api/v1/pro/jobs/{id}/photos:
     get:
       operationId: proListPhotos
@@ -3484,6 +3606,7 @@ components:
     DisputeId: {name: disputeId, in: path, required: true, schema: {type: string, format: uuid}}
     PhotoId: {name: photoId, in: path, required: true, schema: {type: string, format: uuid}}
     EstimateId: {name: estimateId, in: path, required: true, schema: {type: string, format: uuid}}
+    StageId: {name: stageId, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
@@ -4898,6 +5021,8 @@ components:
         status: {type: string, enum: [proposed, approved, rejected, withdrawn]}
         createdAt: {type: string, format: date-time}
         decidedAt: {type: [string, 'null'], format: date-time}
+        revision: {type: integer, minimum: 1, description: 'Starts at 1; incremented by every revision of the open estimate'}
+        revisedAt: {type: [string, 'null'], format: date-time}
         lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}, description: Priced positions; empty for a legacy single-amount proposal}
     EstimateLine:
       type: object
@@ -4930,6 +5055,56 @@ components:
         amountTenge: {type: integer, minimum: 1, maximum: 10000000}
         note: {type: string, maxLength: 500}
         lines: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/EstimateLineInput'}, description: When present, amountTenge must equal the sum of qty * unitPriceTenge (422 estimate_amount_mismatch otherwise)}
+    ReviseEstimate:
+      type: object
+      description: Full replacement of an open estimate (the kind never changes). With lines, amountTenge must equal the sum of qty * unitPriceTenge.
+      required: [title, amountTenge]
+      properties:
+        title: {type: string, maxLength: 120}
+        amountTenge: {type: integer, minimum: 1, maximum: 10000000}
+        note: {type: string, maxLength: 500}
+        lines: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/EstimateLineInput'}}
+    Stage:
+      type: object
+      required: [id, position, title, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        position: {type: integer, minimum: 1, maximum: 12}
+        title: {type: string, maxLength: 80}
+        status: {type: string, enum: [pending, in_progress, done]}
+        createdAt: {type: string, format: date-time}
+        startedAt: {type: [string, 'null'], format: date-time}
+        doneAt: {type: [string, 'null'], format: date-time}
+    MasterComment:
+      type: object
+      required: [comment, updatedBy, updatedAt]
+      properties:
+        comment: {type: string, maxLength: 500}
+        updatedBy: {type: string, enum: [pro, business]}
+        updatedAt: {type: string, format: date-time}
+    WorkReport:
+      type: object
+      description: Order execution report (ref 24). Photos are on the photo endpoints.
+      required: [stages]
+      properties:
+        stages: {type: array, items: {$ref: '#/components/schemas/Stage'}}
+        masterComment: {oneOf: [{$ref: '#/components/schemas/MasterComment'}, {type: 'null'}]}
+    AddStage:
+      type: object
+      required: [title]
+      properties:
+        title: {type: string, maxLength: 80}
+    UpdateStage:
+      type: object
+      description: At least one field. A stage only moves forward; a finished stage cannot be renamed.
+      properties:
+        title: {type: string, maxLength: 80}
+        status: {type: string, enum: [pending, in_progress, done]}
+    SetMasterComment:
+      type: object
+      required: [comment]
+      properties:
+        comment: {type: string, maxLength: 500}
     RequestPhoto:
       type: object
       required: [kind, contentType, sizeBytes]
