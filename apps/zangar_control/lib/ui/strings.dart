@@ -24,6 +24,12 @@ class Strings {
 
   String operator [](String key) => _t[lang]?[key] ?? _t['ru']![key] ?? key;
 
+  /// Bottom-bar label: a `<key>Short` variant when one exists (the bar has no room for two lines), else the full label.
+  String nav(String key) {
+    final short = this['${key}Short'];
+    return short == '${key}Short' ? this[key] : short;
+  }
+
   static const _t = <String, Map<String, String>>{
     'ru': {
       ...applicationsRu,
