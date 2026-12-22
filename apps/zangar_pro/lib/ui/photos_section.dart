@@ -9,7 +9,6 @@ import '../jobs/photo_io.dart';
 import 'photo_thumb.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
-
 enum _Phase { uploading, failed }
 
 class _Upload {
