@@ -8,6 +8,8 @@ import 'package:http/testing.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
+import 'package:zangar_pro/ui/photo_thumb.dart';
+import 'package:zangar_pro/ui/photos_section.dart';
 
 import 'support/fake_jobs.dart' show FakeApi, job;
 
@@ -61,6 +63,38 @@ void main() {
     expect(sniffImageType(Uint8List.fromList('RIFF\x00\x00\x00\x00WEBPVP8 '.codeUnits)), 'image/webp');
     expect(sniffImageType(Uint8List.fromList('<html>'.codeUnits)), isNull);
     expect(sniffImageType(Uint8List(0)), isNull);
+  });
+
+  testWidgets('fixed-kind section lists uploaded photos as a 2-column grid with an N / 20 counter', (t) async {
+    PhotoThumb.provider = (_) => MemoryImage(png);
+    addTearDown(() => PhotoThumb.provider = NetworkImage.new);
+    final api = FakeApi([]);
+    for (var i = 1; i <= 3; i++) {
+      api.photos_.add(JobPhoto(id: 'a$i', kind: PhotoKind.after, status: PhotoStatus.uploaded, sizeBytes: 1000));
+    }
+    api.photos_.add(JobPhoto(id: 'b1', kind: PhotoKind.before, status: PhotoStatus.uploaded, sizeBytes: 1000));
+    await t.binding.setSurfaceSize(const Size(400, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          PhotosSection(jobId: 'j', status: JobStatus.inProgress, api: api, picker: FakePicker(null), uploader: FakeUploader(), fixedKind: PhotoKind.after),
+        ]),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('photo-a1')), findsOneWidget);
+    expect(find.byKey(const Key('photo-a3')), findsOneWidget);
+    expect(find.byKey(const Key('photo-b1')), findsNothing);
+    // counter is the job total against the server cap (all kinds)
+    expect(t.widget<Text>(find.byKey(const Key('photos-counter'))).data, matches(r'^4 \D+ 20$'));
+    final a1 = t.getTopLeft(find.byKey(const Key('photo-a1')));
+    final a2 = t.getTopLeft(find.byKey(const Key('photo-a2')));
+    final a3 = t.getTopLeft(find.byKey(const Key('photo-a3')));
+    expect(a2.dy, a1.dy); // second tile shares the first row
+    expect(a2.dx, greaterThan(a1.dx));
+    expect(a3.dy, greaterThan(a1.dy)); // third wraps to a new row
+    expect(a3.dx, a1.dx);
   });
 
   testWidgets('pick, preview, upload with the server-reserved URL, confirm, and show it uploaded', (t) async {
