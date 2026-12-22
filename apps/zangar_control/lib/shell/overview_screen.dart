@@ -10,7 +10,9 @@ import '../ui/access_denied_screen.dart';
 import '../ui/strings.dart';
 import 'overview_stats.dart';
 import 'overview_data.dart';
+import 'insights_api.dart';
 import 'overview_charts.dart';
+import 'overview_insights.dart';
 import 'overview_kpis.dart';
 import 'overview_queues.dart';
 
@@ -53,6 +55,21 @@ class _OverviewScreenState extends State<OverviewScreen> {
     (30, 0, 'period-month', 'periodMonth'),
   ];
   int _periodIndex = 0;
+
+  /// Null when the server (or this client) has no insights; the cards then show an honest absence.
+  Future<DashboardInsights?> _insights() async {
+    final api = widget.orders;
+    if (api is! InsightsApi) return null;
+    try {
+      return await (api as InsightsApi).insights(
+        days: _period.$1,
+        ago: _period.$2,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   (int, int) get _period =>
       (_periods[_periodIndex].$1, _periods[_periodIndex].$2);
 
@@ -72,7 +89,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
     _load();
   }
 
+  late Future<DashboardInsights?> _insightsFuture;
+
   void _load() {
+    _insightsFuture = _insights();
     _asOf = almatyWallNow(DateTime.now());
     _data = OverviewData(
       disputesApi: widget.disputes,
@@ -123,7 +143,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
           showCheckmark: false,
           label: Text(s[_periods[i].$4]),
           selected: _periodIndex == i,
-          onSelected: (_) => setState(() => _periodIndex = i),
+          onSelected: (_) => setState(() {
+            _periodIndex = i;
+            _insightsFuture = _insights();
+          }),
         ),
     ];
     final range = Text(
@@ -164,7 +187,12 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(spacing: ZSpace.xs, children: chips),
               ),
-              Row(children: [Expanded(child: range), refresh]),
+              Row(
+                children: [
+                  Expanded(child: range),
+                  refresh,
+                ],
+              ),
             ],
           )
         else
@@ -250,6 +278,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
           },
         ),
         const SizedBox(height: ZSpace.md),
+        OverviewInsights(key: ValueKey(_periodIndex), future: _insightsFuture),
         if (!desktop) ...charts,
         FutureBuilder<List<ControlOrder>?>(
           future: _data.orders,
