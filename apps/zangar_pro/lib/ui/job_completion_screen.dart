@@ -248,48 +248,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          Container(
-            key: const Key('complete-warning'),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF3A2E12) : const Color(0xFFFFF3D6),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  color: dark
-                      ? const Color(0xFFFFC94D)
-                      : const Color(0xFFB7791F),
-                  size: 28,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['completeWarningTitle'],
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: z.ink,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        s['confirmCompleteBody'],
-                        style: t.bodyMedium?.copyWith(color: z.ink),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const _CompleteWarning(),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -333,6 +292,59 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Amber «are you sure» notice of ref 54.
+class _CompleteWarning extends StatelessWidget {
+  const _CompleteWarning();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      key: const Key('complete-warning'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF3A2E12) : const Color(0xFFFFF3D6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.error_outline,
+            color: dark ? const Color(0xFFFFC94D) : const Color(0xFFB7791F),
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s['completeWarningTitle'],
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: z.ink,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  s['confirmCompleteBody'],
+                  style: t.bodyMedium?.copyWith(color: z.ink),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
