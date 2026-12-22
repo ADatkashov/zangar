@@ -11,7 +11,7 @@ import '../catalog/catalog_repository.dart' show CatalogService;
 import '../checkout/scope.dart' show CheckoutScope;
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
-import '../service_details/strings_details.dart' show groupedNumber;
+import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
 import '../shell/city_api.dart' show CitiesApi, NotConnectedCitiesApi;
 import '../shell/city_picker_screen.dart' show CityPickerScreen;
 import '../shell/scope.dart' show ShellScope;
@@ -487,15 +487,15 @@ String _priceOf(Strings s, CatalogService item) => switch (item.priceType) {
     };
 
 String _ratingOf(Strings s, double? rating, int reviewCount) =>
-    rating == null ? '' : '${rating.toStringAsFixed(1).replaceAll('.', ',')} (${groupedNumber(reviewCount)})';
+    rating == null ? '' : '${ratingLabel(s.lang, rating)} (${groupedNumber(reviewCount)})';
 
-/// «Найдено 12 услуг» for the services tab (Russian plural); other tabs/languages keep the generic label.
+/// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
 String _foundText(Strings s, CatalogSearchController ctl, int n) {
-  if (ctl.tab != SearchTab.services || s.lang != 'ru') return '${s['srFound']} $n';
+  if (ctl.tab != SearchTab.services) return '${s['srFound']} $n';
   final mod10 = n % 10;
   final mod100 = n % 100;
-  final form = mod10 == 1 && mod100 != 11 ? 'услуга' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'услуги' : 'услуг';
-  return 'Найдено $n $form';
+  final key = mod10 == 1 && mod100 != 11 ? 'srFoundSvcOne' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'srFoundSvcFew' : 'srFoundSvcMany';
+  return s[key].replaceAll('{n}', '$n');
 }
 
 Widget _image(String? url, String? cacheKey, double Function(double) u, ZHomeColors c) {
