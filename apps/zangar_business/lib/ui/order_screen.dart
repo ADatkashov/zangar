@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/order_completion_api.dart';
+import 'order_work_blocks.dart';
 import '../orders/orders_api.dart';
 import 'complete_order_screen.dart';
 import 'decline_screen.dart';
@@ -23,9 +24,7 @@ import 'order_confirmation.dart';
 import 'order_cancellation_card.dart';
 import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
-import 'master_comment_card.dart';
 import 'work_report_controller.dart';
-import 'work_stages_card.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -314,12 +313,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
-                if (_work != null) WorkStagesCard(controller: _work!, writable: _executing),
+                OrderWorkBlock.stages(_work, _executing),
                 // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
                 if (_order.specialistId != null) ...[
                   const SizedBox(height: ZSpace.md),
                   _photos(context),
-                  if (_work != null) MasterCommentCard(controller: _work!, writable: _executing),
+                  OrderWorkBlock.comment(_work, _executing),
                 ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
@@ -410,12 +409,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     ],
                     if (!_order.canDecide && OrderActionRow.shownFor(_order))
                       OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
-                    if (_completeShown)
-                      FilledButton(
-                        key: const Key('action-complete'),
-                        onPressed: _busy ? null : _complete,
-                        child: Text(_busy ? '…' : s['completeSubmit']),
-                      ),
+                    OrderCompleteButton(visible: _completeShown, busy: _busy, label: s['completeSubmit'], onPressed: _complete),
                     if (_order.canCancel && !_order.canDecide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
