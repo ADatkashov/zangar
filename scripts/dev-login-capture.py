@@ -1513,7 +1513,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         tap(field)
         time.sleep(1)
         phone = FIXTURE_NUMBERS[role]
-        enter(phone)
+        # The shared field already shows +7; typed digits (unlike a paste) are not stripped of a leading country code,
+        # so a full number would overflow its 10 national digits. Type the national part only.
+        enter(phone.removeprefix("+7"))
         try:
             wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
         except RuntimeError as error:
