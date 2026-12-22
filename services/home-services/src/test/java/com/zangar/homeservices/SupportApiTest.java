@@ -159,6 +159,12 @@ class SupportApiTest extends IntegrationBase {
         STORED.add("support-photos/" + id + "/" + pid);
         mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/confirm").with(BookingApiTest.as(u, "consumer")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("uploaded"));
+        String other = user();
+        String photoPath = "/support-requests/" + id + "/photos/" + pid;
+        mvc.perform(post("/api/v1/me" + photoPath + "/confirm").with(BookingApiTest.as(other, "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("support_request_not_found"));
+        mvc.perform(get("/api/v1/control" + photoPath + "/view").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isForbidden());
         // an unknown photo refuses the whole message (nothing is kept)
         mvc.perform(post("/api/v1/me/support-requests/" + id + "/messages").with(BookingApiTest.as(u, "consumer")).contentType("application/json")
                 .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Смотрите фото\",\"photoIds\":[\"" + UUID.randomUUID() + "\"]}"))

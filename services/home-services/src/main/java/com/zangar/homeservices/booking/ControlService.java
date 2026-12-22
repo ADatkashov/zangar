@@ -87,28 +87,6 @@ public class ControlService {
         return queries.controlOrders(status, specialistId, 200);
     }
 
-    public List<CategoryView> controlCategories() { return repo.categories(false); }
-
-    @Transactional
-    public CategoryView createCategory(CategoryInput in) {
-        UUID id = repo.createCategory(in);
-        return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
-    }
-
-    @Transactional
-    public CategoryView updateCategory(UUID id, CategoryInput in) {
-        if (!repo.updateCategory(id, in)) throw new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
-        return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
-    }
-
-    public List<ControlServiceView> controlServices() { return queries.controlServices(); }
-
-    @Transactional
-    public List<ControlServiceView> setServiceActive(UUID id, boolean active) {
-        if (!repo.setOfferActive(id, active)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
-        return queries.controlServices();
-    }
-
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PerformanceReport performance(UUID specialistId, UUID partnerId) {
         if ((specialistId == null) == (partnerId == null)) {

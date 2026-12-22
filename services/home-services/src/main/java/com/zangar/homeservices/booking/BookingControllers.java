@@ -29,21 +29,6 @@ class BookingControllers {
 
     // ---- consumer -------------------------------------------------------------------------------------------------
 
-    @GetMapping("/services")
-    List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city, @RequestParam(required = false) UUID category) {
-        return service.services(city.strip().toLowerCase(), category);
-    }
-
-    @GetMapping("/categories")
-    List<CategoryView> categories() { return service.categories(); }
-
-    @GetMapping("/partner/categories")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    List<CategoryView> partnerCategories() { return service.categories(); }
-
-    @GetMapping("/services/{id}")
-    ServiceView service(@PathVariable UUID id) { return service.service(id); }
-
     @GetMapping("/services/{id}/slots")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<SlotView> slots(@PathVariable UUID id, @RequestParam LocalDate date) { return service.slots(id, date); }
@@ -97,18 +82,6 @@ class BookingControllers {
         return service.partnerTimeline(jwt.getSubject(), id);
     }
 
-    @GetMapping("/partner/profile")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerProfileView partnerProfile(@AuthenticationPrincipal Jwt jwt) {
-        return service.partnerProfile(jwt.getSubject());
-    }
-
-    @PutMapping("/partner/profile")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerProfileView updatePartnerProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PartnerProfileInput body) {
-        return service.updatePartnerProfile(jwt.getSubject(), body);
-    }
-
     @PostMapping("/partner/booking-requests/{id}/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerBookingView confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.decide(jwt.getSubject(), id, true); }
@@ -138,29 +111,6 @@ class BookingControllers {
                                      @RequestBody(required = false) @Valid OrderDtos.CancelOrder body) {
         return service.partnerCancel(jwt.getSubject(), id, body == null ? null : body.category());
     }
-
-    @GetMapping("/partner/services")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    List<ServiceView> partnerServices(@AuthenticationPrincipal Jwt jwt) { return service.partnerOffers(jwt.getSubject()); }
-
-    @PostMapping("/partner/services")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    ResponseEntity<ServiceView> createService(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateOffer body) {
-        ServiceView v = service.createOffer(jwt.getSubject(), body);
-        return ResponseEntity.status(HttpStatus.CREATED).location(URI.create("/api/v1/services/" + v.id())).body(v);
-    }
-
-    @PostMapping("/partner/services/{id}/deactivate")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    ServiceView deactivateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.deactivateOffer(jwt.getSubject(), id); }
-
-    @PutMapping("/partner/services/{id}")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    ServiceView updateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateOffer body) { return service.updateOffer(jwt.getSubject(), id, body); }
-
-    @PostMapping("/partner/services/{id}/activate")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    ServiceView activateService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.activateOffer(jwt.getSubject(), id); }
 
     // ---- control (onboarding of a partner; the only way a business user gets a tenant) -----------------------------
 
@@ -227,32 +177,6 @@ class BookingControllers {
     ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(control.createSpecialist(id, body));
     }
-
-    @GetMapping("/control/categories")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    List<CategoryView> controlCategories() { return control.controlCategories(); }
-
-    @PostMapping("/control/categories")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    ResponseEntity<CategoryView> createCategory(@Valid @RequestBody CategoryInput body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(control.createCategory(body));
-    }
-
-    @PutMapping("/control/categories/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return control.updateCategory(id, body); }
-
-    @GetMapping("/control/services")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlServiceView> controlServices() { return control.controlServices(); }
-
-    @PostMapping("/control/services/{id}/activate")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlServiceView> controlActivate(@PathVariable UUID id) { return control.setServiceActive(id, true); }
-
-    @PostMapping("/control/services/{id}/deactivate")
-    @PreAuthorize("hasAuthority('ROLE_control')")
-    List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return control.setServiceActive(id, false); }
 
     @GetMapping("/control/performance")
     @PreAuthorize("hasAuthority('ROLE_control')")

@@ -71,12 +71,12 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                   Expanded(
                     child: ListView(padding: EdgeInsets.only(bottom: u(30)), children: [
                       Center(child: ZSuccessBadge(size: 380)),
-                      Text(s['coCreatedTitle'], key: const Key('placed-title'), textAlign: TextAlign.center, style: zHomeText(size: u(52), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+                      Text(s['coCreatedTitle'], key: const Key('placed-title'), textAlign: TextAlign.center, style: zHomeText(size: u(60), weight: FontWeight.w800, color: c.ink, height: 1.2)),
                       SizedBox(height: u(14)),
                       if (r.orderNumber != null)
-                        Text(s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), key: const Key('placed-number'), textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w700, color: c.ink, height: 1.3)),
+                        Text(s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), key: const Key('placed-number'), textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w500, color: c.ink, height: 1.3)),
                       SizedBox(height: u(8)),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: u(60)), child: Text(s['coCreatedSub'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint, height: 1.35))),
+                      Padding(padding: EdgeInsets.symmetric(horizontal: u(60)), child: Text(s['coCreatedSub'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.ink, height: 1.35))),
                       SizedBox(height: u(34)),
                       ZOrderResultCard(
                         title: offer.title,

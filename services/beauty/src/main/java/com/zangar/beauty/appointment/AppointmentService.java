@@ -48,40 +48,6 @@ public class AppointmentService {
 
     public record CreateAppointment(UUID serviceId, UUID specialistId, OffsetDateTime slotStart) {}
 
-    private record Scope(String where, Map<String, Object> params) {}
-
-    private static Scope consumerScope(String consumer, UUID id) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("id", id);
-        params.put("consumer", consumer);
-        return new Scope("a.id = :id AND a.consumer_subject = :consumer", params);
-    }
-
-    private static Scope partnerScope(UUID partnerId, UUID id) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("id", id);
-        params.put("partner", partnerId);
-        return new Scope("a.id = :id AND a.partner_id = :partner", params);
-    }
-
-    private static Scope proScope(UUID specialistId, UUID id) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("id", id);
-        params.put("specialist", specialistId);
-        return new Scope("a.id = :id AND a.specialist_id = :specialist", params);
-    }
-
-    private Optional<AppointmentViews.AppointmentView> findScoped(Scope scope, String language, boolean includeReason) {
-        var statement = jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + "WHERE " + scope.where());
-        for (var e : scope.params().entrySet()) statement = statement.param(e.getKey(), e.getValue());
-        return statement.query((rs, i) -> AppointmentViews.map(rs, language, includeReason)).optional();
-    }
-
-    private AppointmentViews.AppointmentView requiredScoped(Scope scope, String language, boolean includeReason) {
-        return findScoped(scope, language, includeReason)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "appointment_not_found", "Appointment not found"));
-    }
-
     static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
@@ -154,7 +120,7 @@ public class AppointmentService {
                 .param("key", key)
                 .update();
         addEvent(id, "consumer", consumer, "create", null, "pending", null);
-        return requiredScoped(consumerScope(consumer, id), "ru", true);
+        return reads.requiredScoped(AppointmentScope.consumer(consumer, id), "ru", true);
     }
 
     private AppointmentViews.AppointmentView replayOf(AppointmentViews.AppointmentView existing, CreateAppointment request) {
@@ -174,21 +140,21 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentViews.AppointmentView consumerAppointment(String consumer, UUID id, String language) {
-        return requiredScoped(consumerScope(consumer, id), language, true);
+        return reads.requiredScoped(AppointmentScope.consumer(consumer, id), language, true);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView cancelConsumer(String consumer, UUID id, String reason) {
-        Scope scope = consumerScope(consumer, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", true);
+        AppointmentScope scope = AppointmentScope.consumer(consumer, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", true);
         return transition(scope, current, Set.of("pending", "confirmed", "assigned", "accepted"), "cancelled",
                 "cancel", "consumer", consumer, blankToNull(reason), null, false, blankToNull(reason), true, "ru", true);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView rescheduleConsumer(String consumer, UUID id, OffsetDateTime newSlot) {
-        Scope scope = consumerScope(consumer, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", true);
+        AppointmentScope scope = AppointmentScope.consumer(consumer, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", true);
         return reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), current.specialistId(), "ru", true);
     }
 
@@ -201,13 +167,13 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentViews.AppointmentView partnerAppointment(UUID partnerId, UUID id) {
-        return requiredScoped(partnerScope(partnerId, id), "ru", false);
+        return reads.requiredScoped(AppointmentScope.partner(partnerId, id), "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView confirmPartner(UUID partnerId, String subject, UUID id, UUID specialistId) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         if (!"pending".equals(current.status())) throw invalidState();
         UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
         String to = "confirmed";
@@ -222,16 +188,16 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentViews.AppointmentView declinePartner(UUID partnerId, String subject, UUID id) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("pending"), "declined", "decline", "business", subject, null,
                 null, false, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView assignPartner(UUID partnerId, String subject, UUID id, UUID specialistId) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         if (!"confirmed".equals(current.status())) throw invalidState();
         slots.assertSpecialistCanTake(partnerId, specialistId, current.slotStart().toInstant(),
                 current.durationMinutes() + current.bufferMinutes(), current.id());
@@ -241,32 +207,32 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentViews.AppointmentView cancelPartner(UUID partnerId, String subject, UUID id) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("confirmed", "assigned", "accepted"), "cancelled", "cancel", "business", subject, null,
                 null, false, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView startPartner(UUID partnerId, String subject, UUID id) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("assigned", "accepted"), "in_progress", "start", "business", subject, null,
                 null, false, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView completePartner(UUID partnerId, String subject, UUID id) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("in_progress"), "completed", "complete", "business", subject, null,
                 null, false, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView noShowPartner(UUID partnerId, String subject, UUID id) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         if (!Set.of("confirmed", "assigned", "accepted").contains(current.status())
                 || clock.instant().isBefore(current.slotStart().toInstant())) {
             throw invalidState();
@@ -277,8 +243,8 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentViews.AppointmentView reschedulePartner(UUID partnerId, String subject, UUID id, OffsetDateTime newSlot, UUID specialistId) {
-        Scope scope = partnerScope(partnerId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.partner(partnerId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
         return reschedule(scope, current, "business", subject, newSlot.toInstant(), finalSpecialist, "ru", false);
     }
@@ -292,37 +258,37 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentViews.AppointmentView proAppointment(UUID specialistId, UUID id) {
-        return requiredScoped(proScope(specialistId, id), "ru", false);
+        return reads.requiredScoped(AppointmentScope.pro(specialistId, id), "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView acceptPro(UUID specialistId, String subject, UUID id) {
-        Scope scope = proScope(specialistId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.pro(specialistId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("assigned"), "accepted", "accept", "pro", subject, null,
                 null, false, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView declinePro(UUID specialistId, String subject, UUID id) {
-        Scope scope = proScope(specialistId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.pro(specialistId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("assigned", "accepted"), "confirmed", "decline", "pro", subject, null,
                 null, true, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView startPro(UUID specialistId, String subject, UUID id) {
-        Scope scope = proScope(specialistId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.pro(specialistId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("accepted"), "in_progress", "start", "pro", subject, null,
                 null, false, null, false, "ru", false);
     }
 
     @Transactional
     public AppointmentViews.AppointmentView completePro(UUID specialistId, String subject, UUID id) {
-        Scope scope = proScope(specialistId, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", false);
+        AppointmentScope scope = AppointmentScope.pro(specialistId, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", false);
         return transition(scope, current, Set.of("in_progress"), "completed", "complete", "pro", subject, null,
                 null, false, null, false, "ru", false);
     }
@@ -331,8 +297,8 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentViews.AppointmentView confirmCompletion(String consumer, UUID id) {
-        Scope scope = consumerScope(consumer, id);
-        AppointmentViews.AppointmentView current = requiredScoped(scope, "ru", true);
+        AppointmentScope scope = AppointmentScope.consumer(consumer, id);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(scope, "ru", true);
         if (!"completed".equals(current.status())) throw invalidState();
         jdbc.sql("""
                         INSERT INTO completion_confirmation (appointment_id, consumer_subject)
@@ -340,11 +306,11 @@ public class AppointmentService {
                         ON CONFLICT (appointment_id) DO NOTHING
                         """)
                 .param("id", id).param("consumer", consumer).update();
-        return requiredScoped(scope, "ru", true);
+        return reads.requiredScoped(scope, "ru", true);
     }
 
     void requireCompleted(String consumer, UUID id) {
-        AppointmentViews.AppointmentView current = requiredScoped(consumerScope(consumer, id), "ru", true);
+        AppointmentViews.AppointmentView current = reads.requiredScoped(AppointmentScope.consumer(consumer, id), "ru", true);
         if (!"completed".equals(current.status())) throw invalidState();
     }
 
@@ -361,7 +327,7 @@ public class AppointmentService {
     // ---- Shared transition machinery ------------------------------------------
 
     private AppointmentViews.AppointmentView reschedule(
-            Scope scope, AppointmentViews.AppointmentView current, String actorRole, String actorSubject,
+            AppointmentScope scope, AppointmentViews.AppointmentView current, String actorRole, String actorSubject,
             java.time.Instant newSlot, UUID finalSpecialist, String language, boolean includeReason) {
         if (!Set.of("pending", "confirmed", "assigned", "accepted").contains(current.status())) throw invalidState();
         SlotsService.ServiceContext service = slots.loadBookableService(current.serviceId());
@@ -383,11 +349,11 @@ public class AppointmentService {
         for (var e : params.entrySet()) statement = statement.param(e.getKey(), e.getValue());
         if (statement.update() == 0) throw invalidState();
         addEvent(current.id(), actorRole, actorSubject, "reschedule", current.status(), to, requested.toString());
-        return requiredScoped(scope, language, includeReason);
+        return reads.requiredScoped(scope, language, includeReason);
     }
 
     private AppointmentViews.AppointmentView transition(
-            Scope scope, AppointmentViews.AppointmentView current, Collection<String> from, String to,
+            AppointmentScope scope, AppointmentViews.AppointmentView current, Collection<String> from, String to,
             String action, String actorRole, String actorSubject, String detail,
             UUID specialistId, boolean clearSpecialist, String consumerReason, boolean setConsumerReason,
             String language, boolean includeReason) {
@@ -417,7 +383,7 @@ public class AppointmentService {
         for (var e : params.entrySet()) statement = statement.param(e.getKey(), e.getValue());
         if (statement.update() == 0) throw invalidState();
         addEvent(current.id(), actorRole, actorSubject, action, current.status(), to, detail);
-        return requiredScoped(scope, language, includeReason);
+        return reads.requiredScoped(scope, language, includeReason);
     }
 
     private String checkedStatus(String status) {

@@ -239,7 +239,7 @@ Widget _fact(
             text,
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 14, height: 1.25, color: z.ink),
+            style: TextStyle(fontSize: 13.5, height: 1.25, color: z.ink),
           ),
         ),
       ],
@@ -277,7 +277,7 @@ class _FreshCard extends StatelessWidget {
     );
     final btnText = TextStyle(
       fontFamily: 'Manrope',
-      fontSize: 15,
+      fontSize: 14,
       fontWeight: FontWeight.w800,
     );
     return Container(
@@ -317,7 +317,7 @@ class _FreshCard extends StatelessWidget {
                   final wide = c.maxWidth >= 300;
                   final title = Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(job.serviceTitle, style: _title(context)),
+                    child: Text(job.serviceTitle, style: _title(context, size: 15)),
                   );
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +360,7 @@ class _FreshCard extends StatelessWidget {
                       key: Key('job-open-${job.id}'),
                       onPressed: onTap,
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
+                        minimumSize: const Size.fromHeight(40),
                         foregroundColor: z.primary,
                         side: BorderSide(
                           color: z.primary.withValues(alpha: 0.6),
@@ -377,7 +377,7 @@ class _FreshCard extends StatelessWidget {
                       key: Key('job-confirm-${job.id}'),
                       onPressed: onTap,
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
+                        minimumSize: const Size.fromHeight(40),
                         backgroundColor: const Color(0xFF047857),
                         foregroundColor: Colors.white,
                         shape: btnShape,

@@ -1,12 +1,8 @@
 package com.zangar.homeservices.support;
 
-import com.zangar.homeservices.booking.Dtos.RequestThreadPhoto;
 import com.zangar.homeservices.booking.Dtos.ThreadMessageInput;
 import com.zangar.homeservices.booking.Dtos.ThreadMessageView;
-import com.zangar.homeservices.booking.Dtos.ThreadPhotoUpload;
 import com.zangar.homeservices.booking.Dtos.ThreadPhotoView;
-import com.zangar.homeservices.booking.PhotoStorage;
-import com.zangar.homeservices.booking.Dtos.PhotoViewUrl;
 import com.zangar.homeservices.support.SupportController.SupportInput;
 import com.zangar.homeservices.support.SupportController.SupportView;
 import com.zangar.homeservices.web.ApiException;
@@ -20,35 +16,24 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 class SupportService {
-    private static final Logger log = LoggerFactory.getLogger(SupportService.class);
     static final int MAX_OPEN_PER_USER = 5;
-    static final int MAX_THREAD_PHOTOS = 5;
-    private static final int MAX_PENDING_PHOTOS_PER_OWNER = 25;
-    private static final Duration THREAD_PHOTO_TTL = Duration.ofHours(24);
     private static final String COLS = "id, category, booking_id, message, status, reply, created_at, replied_at";
 
     record Result(SupportView view, boolean created) {}
     record Posted(ThreadMessageView view, boolean created) {}
-    private record PhotoRow(UUID id, String owner, String contentType, int sizeBytes, String storageKey, String status, String createdAt) {}
 
     private final JdbcClient jdbc;
-    private final PhotoStorage storage;
     private final Clock clock;
 
-    SupportService(JdbcClient jdbc, PhotoStorage storage, Clock clock) {
+    SupportService(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
-        this.storage = storage;
         this.clock = clock;
     }
 
@@ -154,18 +139,7 @@ class SupportService {
                 .param("id", id).param("o", owner).query((rs, n) -> map(rs)).optional().orElseThrow(SupportService::notFound);
     }
 
-    /**
-     * For photo reservations only: true when the request does not exist yet, so photos can be uploaded
-     * against the client-generated id before creation (attachments at creation). An existing request owned
-     * by someone else is indistinguishable from a missing one (404), exactly like own().
-     */
-    private boolean ownOrPending(String owner, UUID supportId) {
-        var existing = jdbc.sql("SELECT owner_subject FROM support_request WHERE id = :id").param("id", supportId).query(String.class).optional();
-        if (existing.isPresent() && !existing.get().equals(owner)) throw notFound();
-        return existing.isEmpty();
-    }
-
-    private static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "support_request_not_found", "Request not found"); }
+    static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "support_request_not_found", "Request not found"); }
 
     // ---- support threads ----------------------------------------------------------------------------------------------
 
@@ -179,7 +153,7 @@ class SupportService {
         return thread(id);
     }
 
-    private void requireExists(UUID id) {
+    void requireExists(UUID id) {
         Integer n = jdbc.sql("SELECT count(*) FROM support_request WHERE id = :id").param("id", id).query(Integer.class).single();
         if (n == 0) throw notFound();
     }
@@ -191,8 +165,8 @@ class SupportService {
                         rs.getObject(4, OffsetDateTime.class).toString())).list();
         var links = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at, support_message_id FROM thread_photo WHERE support_request_id = :s AND support_message_id IS NOT NULL ORDER BY created_at, id")
                 .param("s", supportId)
-                .query((rs, n) -> Map.entry(rs.getObject(8, UUID.class), photoRow(rs))).list();
-        Map<UUID, List<PhotoRow>> byMessage = new LinkedHashMap<>();
+                .query((rs, n) -> Map.entry(rs.getObject(8, UUID.class), SupportPhotoRow.read(rs))).list();
+        Map<UUID, List<SupportPhotoRow>> byMessage = new LinkedHashMap<>();
         for (var e : links) byMessage.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(e.getValue());
         List<ThreadMessageView> out = new ArrayList<>();
         for (var m : messages) {
@@ -209,16 +183,11 @@ class SupportService {
                         rs.getObject(4, OffsetDateTime.class).toString())).optional()
                 .map(m -> {
                     var photos = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE support_message_id = :m ORDER BY created_at, id")
-                            .param("m", id).query((rs, n) -> photoRow(rs)).list();
+                            .param("m", id).query((rs, n) -> SupportPhotoRow.read(rs)).list();
                     List<ThreadPhotoView> views = new ArrayList<>();
                     for (var p : photos) views.add(new ThreadPhotoView(p.id(), p.contentType(), p.sizeBytes(), p.status(), p.createdAt()));
                     return new ThreadMessageView(m.id(), m.authorRole(), m.body(), views, m.createdAt());
                 });
-    }
-
-    private static PhotoRow photoRow(java.sql.ResultSet rs) throws java.sql.SQLException {
-        return new PhotoRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getString(5), rs.getString(6),
-                rs.getObject(7, OffsetDateTime.class).toString());
     }
 
     /**
@@ -259,101 +228,6 @@ class SupportService {
                     .param("id", supportId).update();
         }
         return new Posted(message(in.id()).orElseThrow(), true);
-    }
-
-    // ---- support thread photos ------------------------------------------------------------------------------------------
-
-    private ApiException photoNotFound() { return new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"); }
-
-    private void removeObject(String key, UUID id) {
-        Runnable remove = () -> {
-            try {
-                storage.deleteImage(key);
-            } catch (RuntimeException e) {
-                log.warn("could not remove abandoned support thread photo object {}", id);
-            }
-        };
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override public void afterCommit() { remove.run(); }
-            });
-        } else {
-            remove.run();
-        }
-    }
-
-    /** Reserves a thread photo against the caller's own support request (or its client-generated id before creation); nothing stored without a provider (503). */
-    @Transactional
-    ThreadPhotoUpload requestPhoto(String owner, UUID supportId, RequestThreadPhoto req) {
-        boolean pending = ownOrPending(owner, supportId);
-        var stale = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE owner_subject = :o AND support_request_id = :s AND support_message_id IS NULL "
-                        + (pending ? "" : "AND status = 'requested' ") + "AND created_at < :before")
-                .param("o", owner).param("s", supportId).param("before", java.sql.Timestamp.from(clock.instant().minus(THREAD_PHOTO_TTL)))
-                .query((rs, n) -> photoRow(rs)).list();
-        for (var p : stale) {
-            int deleted = jdbc.sql("DELETE FROM thread_photo WHERE id = :id AND owner_subject = :o AND support_message_id IS NULL")
-                    .param("id", p.id()).param("o", owner).update();
-            if (deleted == 1) removeObject(p.storageKey(), p.id());
-        }
-        long open = jdbc.sql("SELECT count(*) FROM thread_photo WHERE owner_subject = :o AND support_request_id = :s AND support_message_id IS NULL")
-                .param("o", owner).param("s", supportId).query(Long.class).single();
-        if (open >= MAX_THREAD_PHOTOS) {
-            throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "At most " + MAX_THREAD_PHOTOS + " unattached photos per request");
-        }
-        if (pending) {
-            // Reserve-before-create must not become unbounded storage: cap the owner's unattached support reservations.
-            long mine = jdbc.sql("SELECT count(*) FROM thread_photo WHERE owner_subject = :o AND support_message_id IS NULL AND dispute_message_id IS NULL")
-                    .param("o", owner).query(Long.class).single();
-            if (mine >= MAX_PENDING_PHOTOS_PER_OWNER) {
-                throw new ApiException(HttpStatus.CONFLICT, "photo_limit", "Too many unattached photos; finish or abandon the current appeal first");
-            }
-        }
-        UUID id = UUID.randomUUID();
-        String key = "support-photos/" + supportId + "/" + id;
-        PhotoStorage.UploadTarget target = storage.prepareUpload(key, req.contentType(), req.sizeBytes());
-        jdbc.sql("INSERT INTO thread_photo(id, owner_subject, support_request_id, content_type, size_bytes, storage_key) VALUES (:id, :o, :s, :c, :z, :k)")
-                .param("id", id).param("o", owner).param("s", supportId).param("c", req.contentType()).param("z", req.sizeBytes()).param("k", key).update();
-        var p = photo(id).orElseThrow();
-        return new ThreadPhotoUpload(new ThreadPhotoView(p.id(), p.contentType(), p.sizeBytes(), p.status(), p.createdAt()), target.url(), target.expiresAt().toString());
-    }
-
-    private Optional<PhotoRow> photo(UUID id) {
-        return jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE id = :id")
-                .param("id", id).query((rs, n) -> photoRow(rs)).optional();
-    }
-
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
-    ThreadPhotoView confirmPhoto(String owner, UUID supportId, UUID photoId) {
-        ownOrPending(owner, supportId);
-        var p = jdbc.sql("SELECT id, owner_subject, content_type, size_bytes, storage_key, status, created_at FROM thread_photo WHERE id = :id AND owner_subject = :o AND support_request_id = :s")
-                .param("id", photoId).param("o", owner).param("s", supportId).query((rs, n) -> photoRow(rs)).optional()
-                .orElseThrow(this::photoNotFound);
-        if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
-                throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
-            }
-            jdbc.sql("UPDATE thread_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
-                    .param("id", photoId).update();
-        }
-        var done = photo(photoId).orElseThrow();
-        return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());
-    }
-
-    PhotoViewUrl photoUrl(String owner, UUID supportId, UUID photoId) {
-        ownOrPending(owner, supportId);
-        String key = jdbc.sql("SELECT storage_key FROM thread_photo WHERE id = :id AND support_request_id = :s AND status = 'uploaded'")
-                .param("id", photoId).param("s", supportId).query(String.class).optional().orElseThrow(this::photoNotFound);
-        PhotoStorage.UploadTarget t = storage.viewUrl(key);
-        return new PhotoViewUrl(t.url(), t.expiresAt().toString());
-    }
-
-    PhotoViewUrl controlPhotoUrl(UUID supportId, UUID photoId) {
-        requireExists(supportId);
-        String key = jdbc.sql("SELECT storage_key FROM thread_photo WHERE id = :id AND support_request_id = :s AND status = 'uploaded'")
-                .param("id", photoId).param("s", supportId).query(String.class).optional().orElseThrow(this::photoNotFound);
-        PhotoStorage.UploadTarget t = storage.viewUrl(key);
-        return new PhotoViewUrl(t.url(), t.expiresAt().toString());
     }
 
     // ---- pro (specialist) support ------------------------------------------------------------------------------------

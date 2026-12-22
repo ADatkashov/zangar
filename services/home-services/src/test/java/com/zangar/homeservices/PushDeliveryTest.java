@@ -55,6 +55,24 @@ class PushDeliveryTest extends IntegrationBase {
     }
     @Autowired org.springframework.jdbc.core.simple.JdbcClient db;
 
+    // The visit date and public order number can both legitimately contain the apartment digits.
+    private record PublicFields(String orderNumber, int day) {
+        String removePublicNumbers(String body) {
+            return body.replaceFirst(java.util.regex.Pattern.quote("№" + orderNumber), "")
+                    .replaceFirst("Уақыты: " + day + " ", "");
+        }
+    }
+
+    @Test
+    void publicNumbersDoNotMaskAddressOrPriceLeaks() {
+        var fields = new PublicFields("Z-258000", 25);
+        String publicText = "№Z-258000 Уақыты: 25 желтоқсанда сағат 10:00";
+        org.junit.jupiter.api.Assertions.assertEquals(" желтоқсанда сағат 10:00", fields.removePublicNumbers(publicText));
+        for (String privateValue : List.of("Абая", "25", "Ерлан", "8000")) {
+            org.junit.jupiter.api.Assertions.assertTrue(fields.removePublicNumbers(publicText + " " + privateValue).contains(privateValue));
+        }
+    }
+
     @Test
     @org.springframework.transaction.annotation.Transactional
     void newOrderRetriesExactlyOnceAndDoesNotExposeAddress() throws Exception {
@@ -66,13 +84,22 @@ class PushDeliveryTest extends IntegrationBase {
             VALUES (:id,:sub,'business',:id,:token,'kk',now())
             """).param("id",device).param("sub",business).param("token",device.toString().repeat(4)).update();
         UUID booking = book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 3);
+        var publicFields = db.sql("SELECT order_number, slot_start FROM booking_request WHERE id = :id")
+                .param("id", booking)
+                .query((rs, n) -> new PublicFields(rs.getString("order_number"),
+                        rs.getObject("slot_start", java.time.OffsetDateTime.class)
+                                .atZoneSameInstant(java.time.ZoneId.of("Asia/Almaty")).getDayOfMonth()))
+                .single();
         var outcomes = new java.util.ArrayDeque<>(List.of(PushProvider.Result.RETRY, PushProvider.Result.SENT));
         var worker = new PushWorker(db, (token, content, data) -> {
             org.junit.jupiter.api.Assertions.assertEquals("Жаңа тапсырыс",content.title());
             org.junit.jupiter.api.Assertions.assertTrue(content.body().contains("«Электрик»"),content.body());
-            org.junit.jupiter.api.Assertions.assertTrue(content.body().contains("№Z-"),content.body());
-            for (String forbidden : List.of("Абая","25","Ерлан","8000"))
-                org.junit.jupiter.api.Assertions.assertFalse(content.title().concat(content.body()).contains(forbidden),forbidden);
+            org.junit.jupiter.api.Assertions.assertTrue(publicFields.orderNumber().startsWith("Z-"));
+            org.junit.jupiter.api.Assertions.assertTrue(content.body().contains("№" + publicFields.orderNumber()));
+            org.junit.jupiter.api.Assertions.assertTrue(content.body().contains("Уақыты: " + publicFields.day() + " "));
+            String remaining = content.title() + publicFields.removePublicNumbers(content.body());
+            for (String forbidden : List.of("Абая", "25", "Ерлан", "8000"))
+                org.junit.jupiter.api.Assertions.assertFalse(remaining.contains(forbidden), forbidden);
             org.junit.jupiter.api.Assertions.assertEquals(booking.toString(),data.get("bookingId"));
             org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("domain","app","eventId","bookingId","action"),data.keySet());
             return outcomes.remove();

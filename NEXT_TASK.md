@@ -10,6 +10,8 @@ Section A (entry and access, PR #742): VISUAL_VERIFIED screens 1, 2, 3 (own OTP 
 
 Section A merged in #742 (7199a4c). Section B (home and availability, screens 10-15) on branch claude/awesome-euler-qtjbbv: VISUAL_VERIFIED 10, 12, 13, 14, 15 (2 rounds each, evidence in design/verification/pro/screen-1x-*), 11 MERGED_INTO_10 (second Home header variant; first variant wins). Changes: Home quiet next-order card; banner + detailed card only with assigned order + unread notification (counters hidden then); unavailable Home is the ref-13 state page; redrawn calendar illustration; availability screen sizes; notification chips fit 450 dp. Evidence is headless render, not device/DEV. Next action: merge the section B PR when CI is green, then section C (Orders, screens 16-23), starting at screen 16 (Все заказы).
 
+Section B merged in #749 (fb4706d, screens 10-16). Section C (orders, screens 16-23) on branch claude/awesome-euler-qtjbbv: VISUAL_VERIFIED 17, 18, 19, 20 (16 merged with B); 21, 22, 23 only DESIGN_LOCAL_VERIFIED (one compare round, no change; raise only after a second compare round with a real delta). Headless evidence, not DEV. Next action: merge the section C PR on green CI, then section D (order lifecycle, screens 24-38), starting at screen 24 (Детали активного заказа).
+
 ## Control production programme — plan + screen 001
 - Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
 - Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
@@ -21,13 +23,16 @@ Section A merged in #742 (7199a4c). Section B (home and availability, screens 10
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
 
+## Control B1 merged + DEV login verified
+- #741 merged (d15ccc5). DEV capture control run 50973836452 success after capture-script fixes #745-#747 (shared +7 field). Real DEV data seen. Open: Dashboard compact chips row clipped (see docs/production/control/CURRENT_SCREEN.md), navigation items (NAVIGATION_MAP.md), B2 backend (dashboard turnover/top cities, events feed). Not run: Back on a device, iOS.
+
 ## Refactoring checkpoint at f1fc5b7
 
 One production source above 1000 lines remains in Control finance (#724). Checkout persistence is under review (#725). Recheck both against main before release. See [metrics](docs/engineering/REFACTORING_PROGRESS.md) and [prior handoff including Client, Control Web and ADR 015](docs/history/NEXT_TASK_ARCHIVE_2026-12-21.md).
 
 ## Client programme handoff (2026-12-21, after PR #743 merge `4af5699`)
 
-Autonomous mode (no per-screen confirmation); delivery in batches of 5-10 screens per PR (see `docs/production/client/SCREEN_MASTER_PLAN.md`). Done: screens 1-4 (Splash, Welcome, Phone, SMS) VISUAL_VERIFIED on headless renders (not DEV/device); screen 5 Registration BLOCKED (legal texts). Central Back navigation fixed (`HomeShell`, `SignInScreen.onBack`) with `test/navigation_test.dart`; rules in `docs/production/client/NAVIGATION_MAP.md` (navigation is a completion criterion for every screen). Client suite 324 passed / 24 skipped. DEV capture of batch A not yet run (dispatch `dev-app-login-capture.yml` with the APK run id of main). **Batch B (6-11) done and VISUAL_VERIFIED (headless); catalog goldens regenerated for the reference-sized chips.** **Next action:** Batch C (screens 12-16: checkout details/address/confirm, order placed) in order, one commit per screen, one PR per batch.
+Autonomous mode (no per-screen confirmation); delivery in batches of 5-10 screens per PR (see `docs/production/client/SCREEN_MASTER_PLAN.md`). Done: screens 1-4 (Splash, Welcome, Phone, SMS) VISUAL_VERIFIED on headless renders (not DEV/device); screen 5 Registration BLOCKED (legal texts). Central Back navigation fixed (`HomeShell`, `SignInScreen.onBack`) with `test/navigation_test.dart`; rules in `docs/production/client/NAVIGATION_MAP.md` (navigation is a completion criterion for every screen). Client suite 324 passed / 24 skipped. DEV capture of batch A not yet run (dispatch `dev-app-login-capture.yml` with the APK run id of main). **Batch B (6-11) merged via PR #744 and VISUAL_VERIFIED (headless); catalog goldens regenerated for the reference-sized chips.** **Batch C (12-16) VISUAL_VERIFIED (headless), PR pending merge.** **Next action:** merge Batch C PR, then Batch D (screens 17-26: orders lifecycle/payment/review/disputes) in order, one commit per screen, one PR per batch.
 
 ## Client screen-by-screen programme (2026-12-21) - screen 1 Splash
 
@@ -41,6 +46,10 @@ Owner brief: finish ZANGAR Client one screen at a time, stop for owner confirmat
 4. Bucket lifecycle rule for unconfirmed/oversize uploads (Terraform) and set `ZANGAR_ENV=dev` on DEV Render before making Home Services/Beauty prod guards fail-safe.
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
+
+## R4 — Beauty appointment scope
+
+Moved single-appointment reads to AppointmentReadRepository. Only three factories can construct AppointmentScope for consumer, partner and specialist. Updates still use the same bound predicates and transactional entry points. Added negative read and cancel assertions for a second consumer and verified the expected pending state in the owner assertion. AppointmentService 434 → 400 lines. Estimated cyclomatic sum 78 → 81, weighted score unchanged at 38. Integration validation pending CI.
 
 ## R4 — Beauty appointment reads
 
@@ -94,6 +103,10 @@ Onboarding flow 1234 → 489 lines. Extracted step selection, localized options,
 ## R8 — Pro profile
 - profile_screen 1529 → 309, pages split into profile_* modules; profile captures byte-identical. Pro captures pro24/29/31/33 are non-deterministic between runs (time-dependent) and should be fixed before they are used as evidence. Next: Pro dashboard_screen (1238), schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
+## R6 — Client support and notifications
+
+Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.
+
 ## R6 — Client payment transport
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
@@ -125,6 +138,10 @@ Employee screen 1141 → 468 lines. Split order history, employment toggle and r
 
 ServiceCatalogController 421 to 294 lines. ControlReviewController (151) owns moderation, including the locked publication update and audit insert. CC 76 to 77, weighted 106 unchanged. Compared annotation, method name and literal multisets. Only the additional controller annotation differs. Added consumer denial checks for detail and publication. JVM checks require CI.
 
+## R2 — Offer catalog
+
+Moved public, partner and Control catalog handlers to OfferCatalogController, OfferCatalogService and OfferCatalogRepository. OfferHours resolves defaults once per write and checks that at least one slot fits. Booking-time offer snapshots stay in BookingRepository. BookingService 504 → 439 lines, BookingRepository 507 → 376, BookingControllers 322 → 258. Estimated cyclomatic sum 328 → 324 and weighted score 208 → 199. Two new tests cover defaults and the one-slot boundary. Existing edit, tenant, permission and schedule lock tests run in CI.
+
 ## R2 — Control queries
 - ControlQueries split out of BookingRepository (979 → 773). Verify Home Services CI. Next: offer catalog and problem-photo/draft SQL still in BookingRepository, then BookingService (659), Pro JobScreen (954), Control OrdersScreen (1559).
 
@@ -140,9 +157,17 @@ JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
+## R2 — Booking membership
+
+Reuse PartnerAccess.membership for five lookups across booking access, lifecycle and masked calls. Removed one SQL copy and five repeated 403 mappings. Role decisions and assigned-only predicates remain at their original call sites. Estimated cyclomatic sum 263 → 263 and weighted score 195 → 195. Tenant and role regressions require Home Services CI.
+
 ## R2 — Mediated call sessions
 
 Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.
+
+## R2 — Support photo access
+
+Split support photo storage and owner checks from SupportService (436 to 310 lines). Reused post-commit cleanup and shared the uploaded-photo query after distinct access checks. Weighted branches 209 unchanged, CC 303 to 307 across touched production files. Added foreign confirmation and Control photo denial assertions. Architecture checks passed. Gradle download refused locally, JVM tests require CI.
 
 ## R2 — Booking audit events
 
@@ -152,9 +177,17 @@ BookingEventRepository owns timeline reads, cancellation attribution and lifecyc
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
 
+## R2 — Partner profile
+
+Moved company profile reads and writes to PartnerProfileController, PartnerProfileService and PartnerProfileRepository. Retained the owner permission check, transactional write and tenant predicate. Added denied writes for viewer, staff and manager. BookingControllers 334 → 322 lines, BookingService 578 → 562 and BookingRepository 541 → 507. Estimated cyclomatic sum 304 → 308, nesting-weighted score unchanged at 187. Integration checks pending CI.
+
 ## R2 — Partner statistics
 
 Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
+
+## R2 — Booking availability
+
+BookingSlotService owns slot enumeration and the shared creation and rescheduling checks. Rescheduling still excludes the current booking. No change to authorization, transaction entry points or SQL. BookingService 578 → 520 lines, estimated cyclomatic sum 151 → 150, weighted score 155 → 149. Booking, lifecycle and team schedule coverage runs in CI.
 
 ## R2 — Specialists and schedules
 
@@ -209,6 +242,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 
 ## R0 — Architecture inventory
 - Baseline 188596a measured. See docs/engineering/REFACTORING_PROGRESS.md for gaps and next checks.
+
+## R11 — Business workflow tests
+
+Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
 
 ## R11 — Business UI fixtures
 
