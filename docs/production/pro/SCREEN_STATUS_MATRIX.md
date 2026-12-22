@@ -40,8 +40,8 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 32 | Начало выполнения работ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-32-start-work/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
 | 33 | Статус «В работе» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-33-in-progress/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
 | 34 | Информация о клиенте и связь с ним | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-34-client-info/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
-| 35 | Возникла проблема при выполнении заказа | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 36 | Запрос переноса даты и времени | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 35 | Возникла проблема при выполнении заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-35-report-problem/` (2 rounds; densified, still below fold in capture; headless render) | Pro suite 85 passed | section E PR | - | Deltas in COMPARISON.md |
+| 36 | Запрос переноса даты и времени | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-36-reschedule-request/` (1 round re-audit, no change; headless render) | Pro suite 85 passed | section E PR | - | Deltas in COMPARISON.md |
 | 37 | Результат рассмотрения запроса на перенос | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 38 | Создание сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 39 | Добавление позиции в смету | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |

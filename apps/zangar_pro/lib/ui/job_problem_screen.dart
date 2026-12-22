@@ -158,8 +158,8 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: z.danger,
                     shape: BoxShape.circle,
@@ -179,7 +179,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                         s['problemTitle'],
                         style: TextStyle(
                           fontFamily: 'Manrope',
-                          fontSize: 16.5,
+                          fontSize: 15,
                           fontWeight: FontWeight.w800,
                           color: z.ink,
                           height: 1.25,
@@ -189,7 +189,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                       Text(
                         s['problemBannerBody'],
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 12.5,
                           color: z.ink,
                           height: 1.3,
                         ),
@@ -214,15 +214,15 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
             'other',
           ])
             Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              padding: const EdgeInsets.only(bottom: 6),
               child: InkWell(
                 key: Key('problem-reason-$code'),
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => setState(() => _reason = code),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                    horizontal: 12,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
                     color: _reason == code
@@ -261,7 +261,12 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                             : null,
                       ),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(s['reason_$code'])),
+                      Expanded(
+                        child: Text(
+                          s['reason_$code'],
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -298,7 +303,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
             icon: const Icon(Icons.send, size: 20),
             label: Text(_busy ? '…' : s['sendRequest']),
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -309,7 +314,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
             key: const Key('problem-cancel'),
             onPressed: () => Navigator.pop(context, false),
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
+              minimumSize: const Size.fromHeight(42),
               backgroundColor: z.skeleton,
               foregroundColor: z.ink,
               shape: RoundedRectangleBorder(
