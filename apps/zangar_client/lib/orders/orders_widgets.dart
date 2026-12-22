@@ -259,12 +259,9 @@ class OrderCardView extends StatelessWidget {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.cardBorder)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
-                  width: double.infinity,
-                  color: c.accentSoft.withValues(alpha: 0.45),
-                  padding: EdgeInsets.fromLTRB(u(32), u(18), u(32), u(18)),
+                  width: double.infinity, color: c.accentSoft.withValues(alpha: 0.45), padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(18)),
                   child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: u(16), runSpacing: u(8), children: [
-                    Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.hint)),
-                    OrderStatusBadge(status: o.status),
+                    Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.hint)), OrderStatusBadge(status: o.status),
                   ]),
                 ),
                 Padding(padding: EdgeInsets.fromLTRB(u(32), u(22), u(32), u(32)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
