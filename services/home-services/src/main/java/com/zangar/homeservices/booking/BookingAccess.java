@@ -28,7 +28,11 @@ class BookingAccess {
 
     /** The caller's partner when their member role holds {@code permission} (ADR 015); 403 {@code insufficient_role} otherwise. */
     UUID partner(String subject, com.zangar.homeservices.security.Permission permission) {
-        return repo.requirePartner(subject, permission);
+        var m = repo.requireMembership(subject);
+        if (!com.zangar.homeservices.security.PartnerAccess.allows(m.role(), permission)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        return m.partnerId();
     }
 
     /** A booking the caller may read: the whole company's for BOOKINGS_READ_ALL roles, only the linked specialist's for STAFF. */

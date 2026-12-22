@@ -60,10 +60,6 @@ class BookingRepository {
         return com.zangar.homeservices.security.PartnerAccess.membership(jdbc, subject);
     }
 
-    UUID requirePartner(String subject, com.zangar.homeservices.security.Permission permission) {
-        return com.zangar.homeservices.security.PartnerAccess.require(jdbc, subject, permission);
-    }
-
     /** The specialist a member account is linked to (ADR 015 scope for STAFF), if any. */
     Optional<UUID> memberSpecialist(String subject) {
         return jdbc.sql("SELECT specialist_id FROM partner_member WHERE subject = :s AND specialist_id IS NOT NULL").param("s", subject)
