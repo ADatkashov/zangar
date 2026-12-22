@@ -36,7 +36,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 28 | Profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 30 | My addresses | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 31 | Payment methods | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
+| 31 | Payment methods | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
 | 32 | Settings hub | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 33 | Language selection | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 34 | Theme selection (list variant; 36 = alternative) | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
