@@ -1449,6 +1449,49 @@ paths:
                         orders: {type: integer, format: int64, minimum: 1}
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
+  /api/v1/control/events:
+    get:
+      operationId: controlEvents
+      summary: Control - platform event feed for the last N days, newest first
+      description: Requires control role and zangar-control-api audience. Events are derived from existing records (order history, failed payments, newly registered companies) and carry language-neutral codes plus a reference id only, never personal data. Counts ignore the severity filter; total and items honour it.
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 7}}
+        - {name: severity, in: query, schema: {type: string, enum: [critical, warning, confirmation, info]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of events with window counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, counts, items]
+                properties:
+                  total: {type: integer, format: int64}
+                  counts:
+                    type: object
+                    required: [critical, warning, confirmation, info]
+                    properties:
+                      critical: {type: integer, format: int64}
+                      warning: {type: integer, format: int64}
+                      confirmation: {type: integer, format: int64}
+                      info: {type: integer, format: int64}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, kind, code, severity, refId, at]
+                      properties:
+                        id: {type: string}
+                        kind: {type: string, enum: [order, payment, partner]}
+                        code: {type: string}
+                        severity: {type: string, enum: [critical, warning, confirmation, info]}
+                        refId: {type: string}
+                        at: {type: string, format: date-time}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_events_query}
   /api/v1/control/dashboard/insights:
     get:
       operationId: controlDashboardInsights
