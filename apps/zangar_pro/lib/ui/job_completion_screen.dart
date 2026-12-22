@@ -6,6 +6,7 @@ import '../jobs/models.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'report_order_header.dart';
 import 'report_photos.dart';
 
 /// Ref 54: completion confirmation as a full screen - order card with the
@@ -102,26 +103,33 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
       );
     }
 
-    Widget summaryRow(IconData icon, String text, {bool boldValue = false}) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Row(
-          children: [
-            Icon(icon, color: z.primary, size: 24),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: boldValue ? FontWeight.w700 : FontWeight.w400,
-                  color: z.ink,
-                  height: 1.3,
+    Widget summaryRow(IconData icon, String text, {String? boldValue}) {
+      final style = TextStyle(fontSize: 16, color: z.ink, height: 1.3);
+      return Column(
+        children: [
+          Divider(height: 24, color: z.outline.withValues(alpha: 0.6)),
+          Row(
+            children: [
+              Icon(icon, color: z.primary, size: 24),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: style,
+                    children: [
+                      TextSpan(text: text),
+                      if (boldValue != null)
+                        TextSpan(
+                          text: boldValue,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       );
     }
 
@@ -131,53 +139,46 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           ZCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                tile(Icons.assignment_turned_in_outlined),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        orderTitle,
-                        style: TextStyle(
-                          fontFamily: 'Manrope',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: z.ink,
-                          height: 1.25,
-                        ),
-                      ),
-                      Text(
-                        job.serviceTitle,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  key: const Key('complete-pill'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(dark),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    s['completePill'],
+            child: ReportOrderHeader(
+              tile: tile(Icons.assignment_turned_in_outlined),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    orderTitle,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: z.primary,
+                      fontFamily: 'Manrope',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: z.ink,
+                      height: 1.25,
                     ),
                   ),
+                  Text(
+                    job.serviceTitle,
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
+                ],
+              ),
+              pill: Container(
+                key: const Key('complete-pill'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  color: ProPalette.tile(dark),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  s['completePill'],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: z.primary,
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: ZSpace.md),
@@ -189,7 +190,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                   s['completeSummaryTitle'],
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 17,
+                    fontSize: 19,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,
@@ -199,7 +200,8 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                 if (approvedTotal > 0)
                   summaryRow(
                     Icons.payments_outlined,
-                    '${s['finalTotalLabel']}: ${ProKit.money(approvedTotal)}',
+                    '${s['finalTotalLabel']}: ',
+                    boldValue: ProKit.money(approvedTotal),
                   ),
               ],
             ),
@@ -213,7 +215,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                   '${s['photosResultTitle']} (${beforeCount + afterCount})',
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 16.5,
+                    fontSize: 17.5,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,
@@ -229,6 +231,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                       s['photosBefore'],
                       beforeCount,
                       _beforeUrl,
+                      captionOnPhoto: true,
                     ),
                     const SizedBox(width: ZSpace.sm),
                     reportPhotoGroup(
@@ -237,6 +240,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                       s['photosAfter'],
                       afterCount,
                       _afterUrl,
+                      captionOnPhoto: true,
                     ),
                   ],
                 ),
@@ -255,7 +259,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  Icons.warning_amber_outlined,
+                  Icons.error_outline,
                   color: dark
                       ? const Color(0xFFFFC94D)
                       : const Color(0xFFB7791F),
