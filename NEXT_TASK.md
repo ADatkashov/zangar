@@ -316,4 +316,4 @@ DEV checkout capture PARTIAL (run 51062239959): flow verified up to the confirma
 
 Round 2 on 59/60 (no code change): remaining gaps are API-bound (breaks, intervals, exceptions, notice period); recorded in each COMPARISON.md. Next: review never-inspected screens 42, 63, 67-70, 82-85, then screen 37 backend.
 
-Inspected 63 and 67-70 (round 1b): all gaps are API/ownership-bound and recorded per screen. Remaining unreviewed: 42, 82-85.
+Inspected 63 and 67-70 (round 1b): all gaps are API/ownership-bound and recorded per screen. 42 and 82-85 inspected as well; every screen now has a recorded inspection.
