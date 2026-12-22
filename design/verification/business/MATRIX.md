@@ -179,3 +179,7 @@ Kept deviations (recorded): bottom bar tabs Команда/Профиль vs ref
 ## Ref 14 — Today summary (2026-12-22, 2 compare rounds)
 Evidence: `ref14_today_round1_cmp.jpg` (poor fixture without numbers), `ref14_today_round2_cmp.jpg` (rich fixture via `design_capture_orders_test.dart`).
 Result: composition, KPI tiles, key indicators and «Требуют внимания» rows (№ / service / reason) match; no code change needed. Minor, kept: «% к вчера» chip has no arrow glyph; tile shadow slightly heavier; the «Просрочен на N мин» red reason depends on `decisionDeadline` being present.
+
+## Ref 15 — Notifications (2026-12-22, 2 compare rounds)
+Evidence: `ref15_notifications_round0_cmp.jpg` (before), `ref15_notifications_round1_cmp.jpg` (after, `orderNumber` from API 1.72.0 now shown as «№HS-… · service»).
+Kept deviations (recorded): the reference duplicates the back arrow (internally inconsistent header) — one arrow kept; reference rows for payments, company approval, new specialist and app update have no source in `/partner/notifications` (booking events only) — honest absence, no fabricated rows; reference puts the number in the title/second line text («Услуга: Сантехник · …», «Клиент подтвердил выполнение») — the feed has no such body text, so the subtitle carries `№ · service`; unread red dot and «Заказы» tab dot are rendered from real `read`/unread flags.
