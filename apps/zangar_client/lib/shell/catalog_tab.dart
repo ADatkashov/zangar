@@ -176,7 +176,7 @@ class _CatalogTabState extends State<CatalogTab> {
                         child: Text(
                           s['tabCatalog'],
                           style: zHomeText(
-                            size: u(30.5),
+                            size: u(33),
                             weight: FontWeight.w800,
                             color: colors.ink,
                           ),
@@ -354,15 +354,15 @@ class _CatalogTabState extends State<CatalogTab> {
               constraints: BoxConstraints(minWidth: u(92), minHeight: 28),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: u(26),
-                  vertical: u(11),
+                  horizontal: u(24),
+                  vertical: u(13),
                 ),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
                   style: zHomeText(
-                    size: u(15.5),
-                    weight: FontWeight.w700,
+                    size: u(18.5),
+                    weight: FontWeight.w600,
                     color: selected ? Colors.white : colors.ink,
                   ),
                 ),

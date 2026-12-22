@@ -1,0 +1,4 @@
+# Screen 10 — Service details (ref `11.09.49 (2).jpeg`) — headless render
+Rounds: 2 (before d0 → d1). Composition (header, gallery, info card with rating/price/benefit chips, «Что входит», master card, sticky CTA) matched; fixed: section gaps 22→16 u, checkmarks without the pale circle and larger (as ref).
+Kept deviations: title «Детали услуги» (the reference has a typo «услугу»; correct Russian wins); gallery/master photo are neutral placeholders when the server has none (fixture), gallery counter «1/6» only with several photos; benefit-chip text wraps per width; master card is cut in the fixture capture by the viewport (list scrolls).
+Status: VISUAL_VERIFIED (headless). Navigation: opened via pushed route from catalog/home/favorites; Back pops to origin with list state kept; «Заказать услугу» is guarded (AuthGuard) and resumes into checkout after sign-in.
