@@ -1276,6 +1276,8 @@ def _city_flow(package, output):
         wait_for(package, lambda tree: containing(tree, "Выберите город"), "city picker", 60)
 
     adb("shell", "cmd", "uimode", "night", "no")
+    # Sign-in arrives via the guest profile, so the shell opens on Profile (run 51152174401 timed out here): go Home first.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads the current city from the API
     open_picker("Алматы", "current city in the Home header")
     shot("city-light")
