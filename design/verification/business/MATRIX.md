@@ -175,3 +175,7 @@ Evidence: `ref19_accept_sheet_round1_cmp.jpg`, `ref23_decline_round1_cmp.jpg` (R
 Evidence: `ref11_home_round0_cmp.jpg` (before), `ref11_home_round2_cmp.jpg` + `ref11_home_round2_after.png` (after; fixture with order numbers via `test/design_capture_orders_test.dart`).
 Fixed: KPI tiles — single-line labels (scale-down), larger values, equal tile heights (major); recent-orders row — `№HS-…` / service / day-time on separate lines, «Сегодня/Вчера» labels, no truncation (major).
 Kept deviations (recorded): bottom bar tabs Команда/Профиль vs reference Специалисты/Ещё (shared shell, variants B/C differ; first-variant rule overridden by existing 5-tab IA); «Активна» chip and bell unread dot are not rendered — no company-status / unread-count field on this screen's API (honest absence); status pill keeps a leading icon (shared `ZStatusBadge`); promo uses trophy icon instead of crown illustration (asset not in design system).
+
+## Ref 14 — Today summary (2026-12-22, 2 compare rounds)
+Evidence: `ref14_today_round1_cmp.jpg` (poor fixture without numbers), `ref14_today_round2_cmp.jpg` (rich fixture via `design_capture_orders_test.dart`).
+Result: composition, KPI tiles, key indicators and «Требуют внимания» rows (№ / service / reason) match; no code change needed. Minor, kept: «% к вчера» chip has no arrow glyph; tile shadow slightly heavier; the «Просрочен на N мин» red reason depends on `decisionDeadline` being present.
