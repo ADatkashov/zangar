@@ -5,6 +5,7 @@ import 'localization/directory.dart';
 import 'localization/catalog.dart';
 import 'localization/finance.dart';
 import 'localization/analytics.dart';
+import 'localization/events.dart';
 import 'localization/marketing.dart';
 import 'localization/orders.dart';
 import 'localization/support.dart';
@@ -30,6 +31,7 @@ class Strings {
       ...catalogRu,
       ...financeRu,
       ...analyticsRu,
+      ...eventsRu,
       ...marketingRu,
       ...ordersRu,
       ...supportRu,
@@ -42,6 +44,7 @@ class Strings {
       ...catalogKk,
       ...financeKk,
       ...analyticsKk,
+      ...eventsKk,
       ...marketingKk,
       ...ordersKk,
       ...supportKk,
@@ -54,6 +57,7 @@ class Strings {
       ...catalogEn,
       ...financeEn,
       ...analyticsEn,
+      ...eventsEn,
       ...marketingEn,
       ...ordersEn,
       ...supportEn,
