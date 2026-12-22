@@ -135,10 +135,7 @@ Future<void> showProfileLanguageSheet(
 }
 
 /// Theme screen (ref 72); applies on [Подтвердить].
-Future<void> showProfileThemeSheet(
-  BuildContext context,
-  AppSettings settings,
-) {
+Future<void> showProfileThemeSheet(BuildContext context, AppSettings settings) {
   final s = Strings.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -158,10 +155,16 @@ Future<void> showProfileThemeSheet(
   );
 }
 
+/// Build-time app version (`--dart-define=APP_VERSION`), shared by the profile list and settings.
+const profileAppVersion = String.fromEnvironment(
+  'APP_VERSION',
+  defaultValue: '1.1.0',
+);
+
 /// About dialog with the app version.
 Future<void> showProfileAbout(BuildContext context) async {
   final s = Strings.of(context);
-  const version = String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0');
+  const version = profileAppVersion;
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(

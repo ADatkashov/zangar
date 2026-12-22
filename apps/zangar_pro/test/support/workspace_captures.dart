@@ -324,6 +324,7 @@ void registerWorkspaceCaptures() {
       );
     }
 
+    await profileTap('pro70', 'profile-app-settings');
     await profileTap('pro67', 'profile-data');
     await profileTap('pro68', 'profile-company');
     final specApi = tripApi();
