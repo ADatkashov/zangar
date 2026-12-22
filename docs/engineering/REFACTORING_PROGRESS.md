@@ -290,7 +290,7 @@ Split the 830-line Business scenario suite into workspace (192), order history (
 
 ## R11 — Business design captures
 
-The 914-line capture suite now has a 13-line entry point, five scenario modules and shared fixtures. Largest module 493 lines. Kept all 50 test declarations and both parameterized loops. The original capture command still works. Five captures matched byte for byte on b1daca2 including updated order detail and notification fixtures from #748. Analyzer clean. No production changes.
+The 914-line capture suite now has a 13-line entry point, five scenario modules and shared fixtures. Largest module 493 lines. Kept all 50 test declarations and both parameterized loops. The original capture command still works. Five captures matched byte for byte on b1daca2 including updated order detail and notification fixtures from #748. Analyzer clean. The workflow now watches extracted modules and runs the previously omitted orders suite in a separate output directory. All three order captures rendered locally. No production changes.
 
 ## R11 — Business UI fixtures
 
