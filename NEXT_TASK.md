@@ -117,6 +117,10 @@ Onboarding flow 1234 → 489 lines. Extracted step selection, localized options,
 ## R8 — Pro profile
 - profile_screen 1529 → 309, pages split into profile_* modules; profile captures byte-identical. Pro captures pro24/29/31/33 are non-deterministic between runs (time-dependent) and should be fixed before they are used as evidence. Next: Pro dashboard_screen (1238), schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
+## R6 — Client account security
+
+HttpSecurityApi reuses BookingTransport for five authenticated operations and keeps the HttpBackend facade. Added 401 and 403 propagation tests for all five operations. No authentication or retry policy changes. HttpBackend 829 → 819 lines. Estimated cyclomatic sum 131 → 138 including forwarding methods, weighted score unchanged at 40. Flutter analyzer and all ten security tests passed locally.
+
 ## R6 — Client support and notifications
 
 Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.

@@ -57,6 +57,10 @@ dashboard_screen 1238 → 377 lines. Cards (new-job banner, unavailable block, n
 
 profile_screen 1529 → 309 lines. Moved the identity band, verified pill, menu widgets, language/theme/about/sign-out sheets and the company, personal data, specialization, security (passkey, devices) and help pages into profile_* modules; company, data and specialization share one profile loader (ProfileMeScreen) instead of three copies. Largest new module 268 lines. Analyzer clean, 59 passed, 26 opt-in skipped. Of 119 design_shots captures, 111 matched byte for byte in two runs, including every profile page (pro66–pro80, passkey, devices, help, sign-out). The other 8 (pro24, pro29, pro31, pro33 light and dark, job screens) differ between runs even on unchanged code, so they are not evidence either way. Local Flutter 3.50.1.
 
+## R6 — Client account security
+
+HttpSecurityApi reuses BookingTransport for five authenticated operations and keeps the HttpBackend facade. Added 401 and 403 propagation tests for all five operations. No authentication or retry policy changes. HttpBackend 829 → 819 lines. Estimated cyclomatic sum 131 → 138 including forwarding methods, weighted score unchanged at 40. Flutter analyzer and all ten security tests passed locally.
+
 ## R6 — Client support and notifications
 
 Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.
