@@ -19,6 +19,9 @@ Section A (entry and access, PR #742): VISUAL_VERIFIED screens 1, 2, 3 (own OTP 
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
 
+## Control B1 merged + DEV login verified
+- #741 merged (d15ccc5). DEV capture control run 50973836452 success after capture-script fixes #745-#747 (shared +7 field). Real DEV data seen. Open: Dashboard compact chips row clipped (see docs/production/control/CURRENT_SCREEN.md), navigation items (NAVIGATION_MAP.md), B2 backend (dashboard turnover/top cities, events feed). Not run: Back on a device, iOS.
+
 ## Refactoring checkpoint at f1fc5b7
 
 One production source above 1000 lines remains in Control finance (#724). Checkout persistence is under review (#725). Recheck both against main before release. See [metrics](docs/engineering/REFACTORING_PROGRESS.md) and [prior handoff including Client, Control Web and ADR 015](docs/history/NEXT_TASK_ARCHIVE_2026-12-21.md).
