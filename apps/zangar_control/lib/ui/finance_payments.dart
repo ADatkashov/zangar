@@ -73,19 +73,33 @@ class FinancePayments extends StatelessWidget {
                   ),
                   const SizedBox(width: ZSpace.sm),
                   Flexible(
-                    child: Text(
-                      formatTenge(p.amountTenge),
-                      style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        formatTenge(p.amountTenge),
+                        style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: ZSpace.xs),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ZStatusBadge(kind: paymentStatusKind(p.status), label: paymentStatusLabel(s, p.status)),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: ZSpace.sm,
+                runSpacing: 4,
+                children: [
+                  if (p.createdAt != null)
+                    Text(
+                      formatWhen(s.lang, p.createdAt!.toLocal()),
+                      key: Key('payment-date-${p.intentId}'),
+                      style: t.bodySmall?.copyWith(color: z.muted),
+                    ),
+                  ZStatusBadge(kind: paymentStatusKind(p.status), label: paymentStatusLabel(s, p.status)),
+                ],
               ),
             ],
           ),

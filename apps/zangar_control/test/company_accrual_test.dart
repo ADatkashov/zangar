@@ -54,10 +54,12 @@ void main() {
       api.failure = null;
       final retry = find
           .descendant(
-            of: find.ancestor(
-              of: find.byKey(const Key('fin-legs-error')),
-              matching: find.byType(Column),
-            ).first,
+            of: find
+                .ancestor(
+                  of: find.byKey(const Key('fin-legs-error')),
+                  matching: find.byType(Column),
+                )
+                .first,
             matching: find.byType(TextButton),
           )
           .first;

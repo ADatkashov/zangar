@@ -5,10 +5,14 @@ import '../orders/orders_api.dart';
 import 'amount_format.dart';
 import 'strings.dart';
 
-
 /// Partner accrual details (slot 065): a full page with Back, as the reference shows,
 /// not a dialog. Ledger legs only; no bank transfer entity exists.
-Future<void> showPartnerAccrual(BuildContext context, ControlOrdersApi api, String id, {ControlPayout? initial}) {
+Future<void> showPartnerAccrual(
+  BuildContext context,
+  ControlOrdersApi api,
+  String id, {
+  ControlPayout? initial,
+}) {
   final s = Strings.of(context);
   return Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
@@ -18,7 +22,12 @@ Future<void> showPartnerAccrual(BuildContext context, ControlOrdersApi api, Stri
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.md, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  ZSpace.sm,
+                  ZSpace.xs,
+                  ZSpace.md,
+                  0,
+                ),
                 child: Row(
                   children: [
                     IconButton(
@@ -27,7 +36,12 @@ Future<void> showPartnerAccrual(BuildContext context, ControlOrdersApi api, Stri
                       icon: const Icon(Icons.arrow_back),
                       onPressed: () => Navigator.of(page).pop(),
                     ),
-                    Expanded(child: Text(s['finPayoutDetails'], style: Theme.of(page).textTheme.titleLarge)),
+                    Expanded(
+                      child: Text(
+                        s['finPayoutDetails'],
+                        style: Theme.of(page).textTheme.titleLarge,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -86,7 +100,9 @@ class _AccrualState extends State<_Accrual> {
     return FutureBuilder<ControlPayout?>(
       future: summary ??= (widget.api as PartnerAccrualApi).accrual(widget.id),
       builder: (context, result) {
-        if (result.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
+        if (result.connectionState != ConnectionState.done) {
+          return const ZSkeleton(height: 64);
+        }
         if (result.hasError) return failed(s);
         final p = result.data;
         if (p == null) return Text(s['finPayoutsEmpty']);
@@ -125,7 +141,10 @@ class _AccrualState extends State<_Accrual> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.account_balance_outlined, color: Theme.of(context).colorScheme.primary),
+          Icon(
+            Icons.account_balance_outlined,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           Text(p.partnerName, style: t.titleMedium),
           Text(formatTenge(p.netTenge), style: t.headlineSmall),
           Text(s['finLedgerNotice'], style: t.bodySmall),
@@ -145,7 +164,9 @@ class _AccrualState extends State<_Accrual> {
         ],
       ),
     );
-    final wide = MediaQuery.sizeOf(context).width >= 720 && MediaQuery.textScalerOf(context).scale(14) < 20;
+    final wide =
+        MediaQuery.sizeOf(context).width >= 720 &&
+        MediaQuery.textScalerOf(context).scale(14) < 20;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,7 +196,9 @@ class _AccrualState extends State<_Accrual> {
                 key: Key('fin-legs-${p.partnerId}'),
                 future: legs ??= widget.api.payoutLegs(p.partnerId),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const ZSkeleton(height: 64);
+                  }
                   final l = MaterialLocalizations.of(context);
                   final entries = snapshot.data;
                   if (snapshot.hasError || entries == null) {
@@ -191,7 +214,10 @@ class _AccrualState extends State<_Accrual> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (entries.length < p.legs) Text(l.pageRowsInfoTitle(1, entries.length, p.legs, false)),
+                      if (entries.length < p.legs)
+                        Text(
+                          l.pageRowsInfoTitle(1, entries.length, p.legs, false),
+                        ),
                       for (final leg in entries)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
@@ -199,16 +225,25 @@ class _AccrualState extends State<_Accrual> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  leg.orderNumber.isEmpty ? kindLabel(leg.kind) : '${kindLabel(leg.kind)} · ${leg.orderNumber}',
+                                  leg.orderNumber.isEmpty
+                                      ? kindLabel(leg.kind)
+                                      : '${kindLabel(leg.kind)} · ${leg.orderNumber}',
                                   style: t.bodyMedium,
                                 ),
                               ),
                               if (wide && leg.createdAt != null)
-                                Expanded(child: Text(l.formatShortDate(leg.createdAt!.toLocal()), style: t.bodyMedium)),
+                                Expanded(
+                                  child: Text(
+                                    l.formatShortDate(leg.createdAt!.toLocal()),
+                                    style: t.bodyMedium,
+                                  ),
+                                ),
                               Flexible(
                                 child: Text(
                                   formatTenge(leg.amountTenge),
-                                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                                  style: t.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                   textAlign: TextAlign.end,
                                 ),
                               ),

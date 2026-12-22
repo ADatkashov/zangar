@@ -13,16 +13,11 @@ import 'analytics_widgets.dart';
 /// Overview tab (slots 088-089): KPIs, dynamics, status/category donuts, cities,
 /// top companies and the latest orders, all over the loaded newest-first samples.
 class AnalyticsOverviewTab extends StatelessWidget {
-  const AnalyticsOverviewTab({
-    super.key,
-    required this.sample,
-    required this.orders,
-  });
+  const AnalyticsOverviewTab({super.key, required this.sample, required this.orders});
   final AnalyticsSample sample;
   final List<ControlOrder> orders;
 
-  static String _day(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
+  static String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
@@ -33,12 +28,8 @@ class AnalyticsOverviewTab extends StatelessWidget {
     final days = dailyCounts(orders, 14, now);
     final counts = statusCounts(orders);
     final completed = orders.where((o) => o.status == 'completed').length;
-    final lost = orders
-        .where((o) => o.status == 'cancelled' || o.status == 'declined')
-        .length;
-    final doneShare = orders.isEmpty
-        ? 0
-        : (completed * 100 / orders.length).round();
+    final lost = orders.where((o) => o.status == 'cancelled' || o.status == 'declined').length;
+    final doneShare = orders.isEmpty ? 0 : (completed * 100 / orders.length).round();
     final lostShare = orders.isEmpty ? 0 : (lost * 100 / orders.length).round();
 
     final byCity = <String, int>{};
@@ -46,9 +37,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
     final byPartner = <String, int>{};
     for (final o in orders) {
       byCity[o.city ?? '—'] = (byCity[o.city ?? '—'] ?? 0) + 1;
-      final cat = o.categoryId == null
-          ? '—'
-          : (sample.categoryNames[o.categoryId] ?? o.categoryId!);
+      final cat = o.categoryId == null ? '—' : (sample.categoryNames[o.categoryId] ?? o.categoryId!);
       byCategory[cat] = (byCategory[cat] ?? 0) + 1;
       byPartner[o.partnerName] = (byPartner[o.partnerName] ?? 0) + 1;
     }
@@ -65,13 +54,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
     final anchor = orders.isEmpty
         ? now
         : orders
-              .map(
-                (o) => DateTime(
-                  o.createdAt.year,
-                  o.createdAt.month,
-                  o.createdAt.day,
-                ),
-              )
+              .map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day))
               .reduce((a, b) => a.isAfter(b) ? a : b);
     final peak = days.isEmpty ? 0 : days.reduce((a, b) => a > b ? a : b);
 
@@ -85,21 +68,14 @@ class AnalyticsOverviewTab extends StatelessWidget {
           if (orders.isEmpty)
             Text(s['dashNoOrders'], style: t.bodyMedium)
           else ...[
-            Text(
-              '${s['anaPeak']}: $peak',
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
+            Text('${s['anaPeak']}: $peak', style: t.bodySmall?.copyWith(color: z.muted)),
             const SizedBox(height: ZSpace.xs),
             Semantics(
-              label:
-                  '${s['anaDynamics']}: ${days.fold<int>(0, (a, b) => a + b)}, ${s['anaPeak']} $peak',
+              label: '${s['anaDynamics']}: ${days.fold<int>(0, (a, b) => a + b)}, ${s['anaPeak']} $peak',
               excludeSemantics: true,
               child: SizedBox(
                 height: 140,
-                child: CustomPaint(
-                  painter: AreaPainter(days),
-                  size: Size.infinite,
-                ),
+                child: CustomPaint(painter: AreaPainter(days), size: Size.infinite),
               ),
             ),
             const SizedBox(height: ZSpace.xs),
@@ -142,12 +118,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
           else
             AnaDonut(
               slices: [
-                for (final e in counts.entries)
-                  DonutSlice(
-                    orderStatusLabel(s, e.key),
-                    e.value,
-                    colorFor(e.key),
-                  ),
+                for (final e in counts.entries) DonutSlice(orderStatusLabel(s, e.key), e.value, colorFor(e.key)),
               ],
               centerValue: '${orders.length}',
               centerLabel: s['anaOrdersUnit'],
@@ -158,9 +129,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
 
     // Top 5 categories get palette colours, the remainder folds into "other".
     final catTop = anaTop(byCategory, 5);
-    final catRest =
-        byCategory.values.fold<int>(0, (a, b) => a + b) -
-        catTop.fold<int>(0, (a, e) => a + e.value);
+    final catRest = byCategory.values.fold<int>(0, (a, b) => a + b) - catTop.fold<int>(0, (a, e) => a + e.value);
     final byCategories = ZCard(
       key: const Key('ana-by-categories'),
       child: Column(
@@ -173,10 +142,8 @@ class AnalyticsOverviewTab extends StatelessWidget {
           else
             AnaDonut(
               slices: [
-                for (var i = 0; i < catTop.length; i++)
-                  DonutSlice(catTop[i].key, catTop[i].value, anaPalette[i]),
-                if (catRest > 0)
-                  DonutSlice(s['anaOther'], catRest, anaOtherColor),
+                for (var i = 0; i < catTop.length; i++) DonutSlice(catTop[i].key, catTop[i].value, anaPalette[i]),
+                if (catRest > 0) DonutSlice(s['anaOther'], catRest, anaOtherColor),
               ],
               centerValue: '${orders.length}',
               centerLabel: s['anaOrdersUnit'],
@@ -202,8 +169,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
       emptyText: s['dashNoOrders'],
     );
 
-    final recent = [...orders]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final recent = [...orders]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final recentCard = ZCard(
       key: const Key('ana-recent-orders'),
       child: Column(
@@ -217,35 +183,24 @@ class AnalyticsOverviewTab extends StatelessWidget {
             for (final o in recent.take(5))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            o.orderNumber.isEmpty
-                                ? o.serviceTitle
-                                : '${o.orderNumber} · ${o.serviceTitle}',
-                            style: t.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            formatWhen(s.lang, o.createdAt),
-                            style: t.bodySmall?.copyWith(color: z.muted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                    Text(
+                      o.orderNumber.isEmpty ? o.serviceTitle : '${o.orderNumber} · ${o.serviceTitle}',
+                      style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: ZSpace.sm),
-                    ZStatusBadge(
-                      kind: orderStatusKind(o.status),
-                      label: orderStatusLabel(s, o.status),
+                    const SizedBox(height: 2),
+                    Wrap(
+                      spacing: ZSpace.sm,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(formatWhen(s.lang, o.createdAt), style: t.bodySmall?.copyWith(color: z.muted)),
+                        ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                      ],
                     ),
                   ],
                 ),
@@ -259,12 +214,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
       padding: EdgeInsets.zero,
       children: [
         KpiStrip(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.sm,
-            ZSpace.md,
-            0,
-          ),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
           children: [
             anaKpi(
               context,
@@ -274,22 +224,8 @@ class AnalyticsOverviewTab extends StatelessWidget {
               Icons.receipt_long_outlined,
               anaViolet,
             ),
-            anaKpi(
-              context,
-              'kpi-ana-done',
-              s['anaDoneShare'],
-              '$doneShare%',
-              Icons.check_circle_outline,
-              anaGreen,
-            ),
-            anaKpi(
-              context,
-              'kpi-ana-cancelled',
-              s['anaCancelled'],
-              '$lostShare%',
-              Icons.cancel_outlined,
-              z.danger,
-            ),
+            anaKpi(context, 'kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, anaGreen),
+            anaKpi(context, 'kpi-ana-cancelled', s['anaCancelled'], '$lostShare%', Icons.cancel_outlined, z.danger),
             anaKpi(
               context,
               'kpi-ana-gmv',
