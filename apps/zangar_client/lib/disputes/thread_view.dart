@@ -12,6 +12,7 @@ import 'thread_controller.dart';
 import 'threads_api.dart';
 import 'thread_message_bubble.dart';
 import 'thread_composer.dart';
+import 'dispute_transcript.dart' show ThreadAddMessageButton;
 
 /// The shared thread body: header, messages oldest first, and (while the server accepts messages) the composer.
 class ThreadView extends StatefulWidget {
@@ -27,6 +28,8 @@ class ThreadView extends StatefulWidget {
     this.titleOverride,
     this.groupedCard = false,
     this.footerBanner,
+    this.bodyBuilder,
+    this.addMessageAction = false,
   });
   final ThreadRef ref;
   final String titleKey;
@@ -45,6 +48,12 @@ class ThreadView extends StatefulWidget {
   /// Appended after the messages (ref 44 closed banner).
   final Widget? footerBanner;
 
+  /// Ref 26: replaces the section title + message list (transcript cards).
+  final Widget Function(BuildContext, ThreadController)? bodyBuilder;
+
+  /// Ref 26: the composer opens behind a primary «Добавить сообщение» button.
+  final bool addMessageAction;
+
   @override
   State<ThreadView> createState() => _ThreadViewState();
 }
@@ -54,7 +63,7 @@ class _ThreadViewState extends State<ThreadView> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   String? _error;
-  bool _started = false;
+  bool _started = false, _composing = false;
 
   @override
   void didChangeDependencies() {
@@ -270,6 +279,7 @@ class _ThreadViewState extends State<ThreadView> {
                                   padding: EdgeInsets.only(bottom: u(30)),
                                   children: [
                                     widget.header,
+                                    if (widget.bodyBuilder != null) widget.bodyBuilder!(context, ctl) else ...[
                                     OrderSectionTitle(
                                       s[widget.titleKey == 'thDisputeTitle'
                                           ? 'thMessages'
@@ -369,11 +379,18 @@ class _ThreadViewState extends State<ThreadView> {
                                           child: widget.footerBanner!,
                                         ),
                                     ],
+                                    ],
                                   ],
                                 ),
                               ),
                       ),
-                      if (ctl.canPost)
+                      if (ctl.canPost &&
+                          widget.addMessageAction &&
+                          !_composing)
+                        ThreadAddMessageButton(
+                          onPressed: () => setState(() => _composing = true),
+                        )
+                      else if (ctl.canPost)
                         ThreadComposer(
                           controller: ctl,
                           text: _text,
