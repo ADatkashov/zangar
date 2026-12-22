@@ -1,0 +1,2 @@
+# Screen 49 - Photo preview
+Round 1 only (audit). Reference is a gallery preview with a Результат работ caption card, thumbnail strip and prev/next arrows; the app preview shows one picked photo with kind badge and Удалить / Использовать фото actions (same layout of the bottom actions). The capture fixture is a 1px image so the photo area is blank. GAP (major): no thumbnail strip/arrows/caption (caption not in API; one photo is previewed before upload). Status AUDITED.

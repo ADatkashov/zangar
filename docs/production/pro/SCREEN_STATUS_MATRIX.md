@@ -51,16 +51,16 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 43 | Ожидание согласования сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-43-estimate-waiting/` (2 rounds; new EstimateDetailScreen; headless render) | Pro suite 87 passed, analyze clean | section F PR | - | Number/timeline/reason/client comment absent: not in API |
 | 44 | Смета согласована | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-44-estimate-approved/` (2 rounds; new EstimateDetailScreen; headless render) | Pro suite 87 passed, analyze clean | section F PR | - | Number/timeline/reason/client comment absent: not in API |
 | 45 | Смета отклонена — редактирование | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-45-estimate-rejected/` (2 rounds; new EstimateDetailScreen; headless render) | Pro suite 87 passed, analyze clean | section F PR | - | Number/timeline/reason/client comment absent: not in API |
-| 46 | Фото до начала работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 47 | Камера — фотографирование результата | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 48 | Выбор фотографий из галереи | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 49 | Предварительный просмотр фотографии | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 50 | Загрузка фотографий | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 51 | Ошибка загрузки фотографии | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 52 | Фото после выполнения работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 53 | Итоговый отчёт о выполненной работе | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 54 | Подтверждение завершения заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 55 | Заказ успешно завершён | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 46 | Фото до начала работ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-46-photos-before/` (2 rounds; headless) | Pro suite 87 passed, analyze clean | section G PR | - | No order photo/counter/dashed border: not in API/contract |
+| 47 | Камера — фотографирование результата | NOT_APPLICABLE | OS camera UI via image_picker, outside the app | - | - | - | Native system screen; app side is the Камера/Сделать фото button (46) |
+| 48 | Выбор фотографий из галереи | NOT_APPLICABLE | OS gallery picker via image_picker, outside the app | - | - | - | Native system screen; app side is the Галерея button (46) |
+| 49 | Предварительный просмотр фотографии | AUDITED | `design/verification/pro/screen-49-photos/` (round 1 audit) | - | - | - | GAP major: no thumbnail strip/arrows/caption |
+| 50 | Загрузка фотографий | AUDITED | `design/verification/pro/screen-50-photos/` (round 1 audit) | - | - | - | GAP major: no dedicated queue screen, file names/sizes/ETA |
+| 51 | Ошибка загрузки фотографии | AUDITED | `design/verification/pro/screen-51-photos/` (round 1 audit) | - | - | - | GAP major: error is inline, not a modal over the queue |
+| 52 | Фото после выполнения работ | AUDITED | `design/verification/pro/screen-52-photos/` (round 1 audit) | - | - | - | GAP major: no thumbnail grid / report button variant |
+| 53 | Итоговый отчёт о выполненной работе | AUDITED | `design/verification/pro/screen-53-completion-report/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 54 | Подтверждение завершения заказа | AUDITED | `design/verification/pro/screen-54-completion-confirm/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 55 | Заказ успешно завершён | AUDITED | `design/verification/pro/screen-55-completion-success/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
 | 56 | Календарь заказов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 57 | Расписание на день | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 58 | Расписание на неделю | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |

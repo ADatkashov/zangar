@@ -1,0 +1,2 @@
+# Screen 53 - Final report
+Round 1 audit (no code change). Structure and order match: order card, Выполненные работы, photos (До/После), materials, comment, Продолжить к завершению заказа. Minor: app uses the brand header + back row, reference a green bar; reference shows real photo thumbnails (capture fixture has no photo URL); densities differ by the render scale. Status stays AUDITED (no second round).
