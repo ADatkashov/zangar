@@ -40,9 +40,9 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 32 | Settings hub | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 33 | Language selection | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 34 | Theme selection (list variant; 36 = alternative) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 36 | Passkey list | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 37 | Active devices | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-35-security-hub/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 36 | Passkey list | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-36-passkeys/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 37 | Active devices | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-37-active-devices/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 38 | Support hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 39 | Create appeal | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 40 | My appeals | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
