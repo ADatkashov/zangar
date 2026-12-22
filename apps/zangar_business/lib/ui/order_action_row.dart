@@ -16,8 +16,8 @@ class OrderActionRow extends StatelessWidget {
   /// Whether the order allows at least one of the two actions.
   static bool shownFor(Order order) => order.canReschedule || order.canAssign;
 
-  /// Whether the bottom bar has any action at all (decide, cancel, reschedule, assign).
-  static bool barShownFor(Order order) => order.canDecide || order.canCancel || shownFor(order);
+  /// Whether the bottom bar may have an action (decide, cancel, reschedule, assign; an order in progress may be completed by the company).
+  static bool barShownFor(Order order) => order.canDecide || order.canCancel || shownFor(order) || order.status == OrderStatus.inProgress;
 
   @override
   Widget build(BuildContext context) {

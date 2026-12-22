@@ -339,7 +339,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !OrderActionRow.barShownFor(_order) && _order.status != OrderStatus.inProgress
+      bottomNavigationBar: !OrderActionRow.barShownFor(_order)
           ? null
           : SafeArea(
               child: Padding(
