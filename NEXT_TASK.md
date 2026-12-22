@@ -23,6 +23,12 @@ Section B merged in #749 (fb4706d, screens 10-16). Section C (orders, screens 16
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
 
+## Business handoff (2026-12-22, main at `b14d89b`)
+Merged to main: sections A/B + navigation (#740, #748), C+D services/team (#755), D/E/F company + onboarding polish and compare evidence (#764, #768), section F round 2 compact onboarding header (#777). All required CI green on each merged head (one permitted re-run each for a DEV APK Gradle network error on #755 and an emulator-smoke 30-minute hang on #777; neither tied to the diff). Local on the last code change: analyze clean, `flutter test` 147 passed / 66 env-gated skipped, architecture + complexity gates clean.
+Compared with owner references (evidence + kept deviations in `design/verification/business/MATRIX.md`): refs 02-10 (auth/onboarding), 33-56, 63-68, plus earlier section A/B items. Status stays DESIGN_IN_PROGRESS everywhere: DEV capture via `dev-app-login-capture.yml` (role business) has NOT been run (cannot be dispatched from the agent sandbox).
+Open design items: OD-65 employee week time-grid (ref 65, no screen yet); employee profile tabs (49/56); dedicated invite screen (68); ref 28 blocked (section G); section A re-compares 20, 21/22, 26, 27, 29-32 and second rounds for 19/23/24/25; ref 01 splash round 2. Backend backlog B-C1..B-C4 in `docs/production/business/BLOCKERS.md` (separate small PRs).
+Next exact action: dispatch the DEV login capture for role business against the latest APK run on main, attach results to MATRIX.md, then continue with the open items above in the order listed.
+
 ## Control B1 merged + DEV login verified
 - #741 merged (d15ccc5). DEV capture control run 50973836452 success after capture-script fixes #745-#747 (shared +7 field). Real DEV data seen. Open: Dashboard compact chips row clipped (see docs/production/control/CURRENT_SCREEN.md), navigation items (NAVIGATION_MAP.md), B2 backend (dashboard turnover/top cities, events feed). Not run: Back on a device, iOS.
 
