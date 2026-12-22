@@ -288,5 +288,3 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
     );
   }
 }
-
-/// FAQ (extracted from the old combined support page; accordion keys preserved).

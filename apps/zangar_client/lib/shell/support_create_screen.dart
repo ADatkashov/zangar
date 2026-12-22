@@ -11,6 +11,7 @@ import 'address_book.dart';
 import 'scope.dart';
 import 'support_center.dart';
 import 'support_layout.dart';
+import 'support_photo_picker.dart';
 import 'support_pickers.dart';
 
 /// Create an appeal (ref 42): topic dropdown, description with counter, photo attach
@@ -226,46 +227,11 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                       style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink),
                     ),
                     SizedBox(height: u(20)),
-                    Wrap(
-                      spacing: u(18),
-                      runSpacing: u(18),
-                      children: [
-                        if (drafts != null)
-                          for (var i = 0; i < drafts.photos.length; i++) _draftThumb(drafts, i),
-                        if (drafts == null || drafts.photos.length < maxThreadPhotos)
-                          Semantics(
-                            button: true,
-                            label: s['thAttach'],
-                            child: InkWell(
-                              key: const Key('support-add-photo'),
-                              borderRadius: BorderRadius.circular(u(28)),
-                              onTap: _sending ? null : _addPhoto,
-                              child: Container(
-                                width: u(150),
-                                height: u(150),
-                                decoration: BoxDecoration(
-                                  color: c.card,
-                                  borderRadius: BorderRadius.circular(u(28)),
-                                  border: Border.all(color: c.accent.withValues(alpha: 0.45), width: 1.6),
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.image_outlined, size: u(52), color: c.accent),
-                                    SizedBox(height: u(8)),
-                                    Text(
-                                      s['supportAddFile'],
-                                      maxLines: 2,
-                                      textAlign: TextAlign.center,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: zHomeText(size: u(24), weight: FontWeight.w600, color: c.accent, height: 1.2),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                    SupportPhotoPicker(
+                      photos: drafts?.photos ?? const [],
+                      onAdd: _sending ? null : _addPhoto,
+                      onRetry: drafts?.retryPhoto,
+                      onRemove: _sending ? null : drafts?.removePhoto,
                     ),
                     if (drafts?.notice != null) ...[
                       SizedBox(height: u(14)),
@@ -319,63 +285,4 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
       ),
     );
   }
-
-  Widget _draftThumb(ThreadController drafts, int i) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final p = drafts.photos[i];
-    return Stack(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(u(28)),
-          child: Image.memory(p.bytes, width: u(150), height: u(150), fit: BoxFit.cover, key: Key('support-draft-photo-$i')),
-        ),
-        if (p.state == ThreadPhotoState.uploading)
-          Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black38,
-              child: Center(
-                child: SizedBox(
-                  width: u(44),
-                  height: u(44),
-                  child: const CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-        if (p.state == ThreadPhotoState.failed)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(u(28))),
-              child: IconButton(
-                key: Key('support-draft-retry-$i'),
-                icon: Icon(Icons.refresh_rounded, size: u(48), color: Colors.white),
-                onPressed: () => drafts.retryPhoto(p),
-              ),
-            ),
-          ),
-        Positioned(
-          top: u(10),
-          right: u(10),
-          child: Semantics(
-            button: true,
-            label: sLabelRemove(),
-            child: InkWell(
-              key: Key('support-draft-remove-$i'),
-              customBorder: const CircleBorder(),
-              onTap: _sending ? null : () => drafts.removePhoto(p),
-              child: Container(
-                width: u(52),
-                height: u(52),
-                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-                child: Icon(Icons.close_rounded, size: u(32), color: Colors.white),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String sLabelRemove() => Strings.of(context)['delete'];
 }

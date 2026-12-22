@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'support_layout.dart';
 
+/// Support FAQ with the original accordion keys.
 class SupportFaqScreen extends StatelessWidget {
   const SupportFaqScreen({super.key});
 
