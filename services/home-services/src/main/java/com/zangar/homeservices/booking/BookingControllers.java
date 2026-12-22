@@ -20,10 +20,8 @@ class BookingControllers {
     private final BookingService service;
     private final OrdersService orders;
     private final ControlService control;
-    private final BusinessCompleteService businessComplete;
 
-    BookingControllers(BookingService service, OrdersService orders, ControlService control, BusinessCompleteService businessComplete) {
-        this.businessComplete = businessComplete;
+    BookingControllers(BookingService service, OrdersService orders, ControlService control) {
         this.service = service;
         this.orders = orders;
         this.control = control;
@@ -105,12 +103,6 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerBookingView partnerReschedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Reschedule body) {
         return service.partnerReschedule(jwt.getSubject(), id, body.slot());
-    }
-
-    @PostMapping("/partner/booking-requests/{id}/complete")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerBookingView partnerComplete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody BusinessComplete body) {
-        return businessComplete.complete(jwt.getSubject(), id, body.reason());
     }
 
     @PostMapping("/partner/booking-requests/{id}/cancel")

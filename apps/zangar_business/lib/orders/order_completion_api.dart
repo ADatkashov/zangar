@@ -55,3 +55,8 @@ class CompletableOrdersApi extends HttpOrdersApi implements OrderCompletionApi {
     return (await list()).firstWhere((o) => o.id == id);
   }
 }
+
+/// Whether [api] supports company completion and the caller's role may use it (false for any other api).
+Future<bool> completionAllowed(OrdersApi api) => api is OrderCompletionApi ? (api as OrderCompletionApi).canComplete() : Future.value(false);
+
+Future<Order> completeVia(OrdersApi api, String id, String reason) => (api as OrderCompletionApi).complete(id, reason);

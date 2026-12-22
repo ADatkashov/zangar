@@ -55,12 +55,9 @@ class _OrderScreenState extends State<OrderScreen> {
   void initState() {
     super.initState();
     _loadExtras();
-    final api = widget.api;
-    if (api is OrderCompletionApi) {
-      (api as OrderCompletionApi).canComplete().then((ok) {
-        if (mounted) setState(() => _canComplete = ok);
-      });
-    }
+    completionAllowed(widget.api).then((ok) {
+      if (mounted) setState(() => _canComplete = ok);
+    });
   }
 
   /// D6: the company may close an order in progress when its role holds the permission (server decides, 403 otherwise).
@@ -69,7 +66,7 @@ class _OrderScreenState extends State<OrderScreen> {
   Future<void> _complete() async {
     final reason = await showCompleteOrderScreen(context, _order, widget.api);
     if (reason == null || !mounted) return;
-    await _guard(() => (widget.api as OrderCompletionApi).complete(_order.id, reason));
+    await _guard(() => completeVia(widget.api, _order.id, reason));
   }
 
   /// Best-effort enrichment for the reference-style header/executor card: the assigned
