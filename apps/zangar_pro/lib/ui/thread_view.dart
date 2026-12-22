@@ -148,17 +148,22 @@ class _ThreadViewState extends State<ThreadView> {
                 child: TextField(
                   key: const Key('thread-input'),
                   controller: _controller,
-                  decoration: InputDecoration(labelText: s['writeMessage']),
+                  decoration: InputDecoration(hintText: s['writeMessage']),
                   onSubmitted: (_) => _send(),
                 ),
               ),
               const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: FilledButton(
-                  key: const Key('thread-send'),
-                  onPressed: _sending ? null : _send,
-                  child: Text(_sending ? '…' : s['send']),
-                ),
+              IconButton.filled(
+                key: const Key('thread-send'),
+                tooltip: s['threadSend'],
+                onPressed: _sending ? null : _send,
+                icon: _sending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_rounded),
               ),
             ],
           ),
