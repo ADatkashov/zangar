@@ -5,6 +5,7 @@ import 'localization/directory.dart';
 import 'localization/catalog.dart';
 import 'localization/finance.dart';
 import 'localization/analytics.dart';
+import 'localization/events.dart';
 import 'localization/marketing.dart';
 import 'localization/orders.dart';
 import 'localization/support.dart';
@@ -23,6 +24,12 @@ class Strings {
 
   String operator [](String key) => _t[lang]?[key] ?? _t['ru']![key] ?? key;
 
+  /// Bottom-bar label: a `<key>Short` variant when one exists (the bar has no room for two lines), else the full label.
+  String nav(String key) {
+    final short = this['${key}Short'];
+    return short == '${key}Short' ? this[key] : short;
+  }
+
   static const _t = <String, Map<String, String>>{
     'ru': {
       ...applicationsRu,
@@ -30,6 +37,7 @@ class Strings {
       ...catalogRu,
       ...financeRu,
       ...analyticsRu,
+      ...eventsRu,
       ...marketingRu,
       ...ordersRu,
       ...supportRu,
@@ -42,6 +50,7 @@ class Strings {
       ...catalogKk,
       ...financeKk,
       ...analyticsKk,
+      ...eventsKk,
       ...marketingKk,
       ...ordersKk,
       ...supportKk,
@@ -54,6 +63,7 @@ class Strings {
       ...catalogEn,
       ...financeEn,
       ...analyticsEn,
+      ...eventsEn,
       ...marketingEn,
       ...ordersEn,
       ...supportEn,

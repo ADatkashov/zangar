@@ -8,6 +8,7 @@ import '../orders/order_sheets.dart' show OrderInfoPlate, OrderServiceSummaryCar
 import '../orders/orders_models.dart' show OrderCardData;
 import '../orders/orders_widgets.dart' show GradientPill;
 import 'strings.dart';
+import 'unsaved_guard.dart';
 
 String reasonLabel(Strings s, DisputeReason r) => switch (r) {
       DisputeReason.price => s['fbReasonPrice'],
@@ -89,7 +90,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: _description, dirty: () => !_sending && _description.text.trim().isNotEmpty, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -139,7 +140,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
                                               color: _reason == _disputeReasonOrder[i] ? c.accent : null,
-                                              border: Border.all(color: _reason == _disputeReasonOrder[i] ? c.accent : c.hint, width: 2.5),
+                                              border: Border.all(color: _reason == _disputeReasonOrder[i] ? c.accent : c.dotIdle, width: 2.5),
                                             ),
                                             child: _reason == _disputeReasonOrder[i]
                                                 ? Center(child: Container(width: u(20), height: u(20), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)))
@@ -227,6 +228,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 }

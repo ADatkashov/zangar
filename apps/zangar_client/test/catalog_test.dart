@@ -239,6 +239,23 @@ void main() {
     expect(find.text('4,9'), findsOneWidget);
   });
 
+  testWidgets('picking a category unfocuses the search field so the keyboard stays away after a details screen closes', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    await _mount(tester, repository);
+    repository.pending[0].complete(_page([_plumbing, _repair]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus?.hasPrimaryFocus, isTrue);
+    expect(find.byType(EditableText), findsOneWidget);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    await tester.tap(find.text(_plumbing.title).first);
+    await tester.pump();
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isFalse);
+  });
+
   for (final dark in [false, true]) {
     final theme = dark ? 'dark' : 'light';
     testWidgets('Russian catalog golden in $theme theme', (tester) async {

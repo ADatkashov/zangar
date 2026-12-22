@@ -12,3 +12,4 @@
 | Screen 1 | None | - | - |
 
 Not blockers: Flutter was not installed in this sandbox and was installed from the official release archive (FLUTTER_VERSION 3.50.1 from the CI workflow); local Gradle/JVM checks are not needed for screen 1.
+| DEV orders/review capture | `--verify-orders` (run 51059785107) renders the real Orders tabs but cannot finish: the script expects fixture text «Тестовая отмена» and an unreviewed completed order, and the re-seed workflow `home-services-dev-orders-fixtures` (run 51060849982) fails its own assertion `orders tabs mismatch` (active >= 4 expected, DEV has 2). | Needs a look at DEV seed state / `services/home-services/ops/dev_orders_fixtures.py` (not Client UI). Orders screens stay VISUAL_VERIFIED headless; partial DEV evidence in `design/verification/client/dev-2026-12-22/`. |

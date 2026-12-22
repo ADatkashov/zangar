@@ -29,68 +29,68 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 21 | Детали нового заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-21-new-order-details/` (1 round re-audit, no change; headless render) | - | section C PR | - | Not raised to VISUAL_VERIFIED: only one compare round. No chat/category (no API) |
 | 22 | Подтверждение назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-22-accept-confirmation/` (1 round re-audit, no change; headless render) | - | section C PR | - | Price row omitted (no earnings in MVP); one round only |
 | 23 | Отказ от назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-23-decline/` (1 round re-audit, no change; headless render) | - | section C PR | - | Reason required before enabling; one round only |
-| 24 | Детали активного заказа | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
-| 25 | Отменённый заказ | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 26 | Адрес клиента на карте | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 27 | Маршрут до клиента | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 28 | Подтверждение выезда | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 29 | Статус «В пути» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 30 | Подтверждение прибытия | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 31 | Статус «На месте» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 32 | Начало выполнения работ | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 33 | Статус «В работе» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 34 | Информация о клиенте и связь с ним | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 35 | Возникла проблема при выполнении заказа | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 36 | Запрос переноса даты и времени | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 37 | Результат рассмотрения запроса на перенос | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 38 | Создание сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 39 | Добавление позиции в смету | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 40 | Редактирование позиции сметы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 41 | Предварительный просмотр сметы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 42 | Отправка сметы клиенту | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 43 | Ожидание согласования сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 44 | Смета согласована | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 45 | Смета отклонена — редактирование | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 46 | Фото до начала работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 47 | Камера — фотографирование результата | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 48 | Выбор фотографий из галереи | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 49 | Предварительный просмотр фотографии | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 50 | Загрузка фотографий | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 51 | Ошибка загрузки фотографии | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 52 | Фото после выполнения работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 53 | Итоговый отчёт о выполненной работе | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 54 | Подтверждение завершения заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 55 | Заказ успешно завершён | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 56 | Календарь заказов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 57 | Расписание на день | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 58 | Расписание на неделю | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 59 | Мой рабочий график | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 60 | Управление доступностью | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 61 | Отзывы клиентов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 62 | Детали отзыва | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 63 | Рейтинг мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 64 | Список споров по моим заказам | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 65 | Детали спора | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 66 | Профиль мастера | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
-| 67 | Редактирование личных данных | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 68 | Информация о компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 69 | Моя специализация | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 70 | Настройки приложения | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 71 | Выбор языка | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 72 | Выбор темы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 73 | Безопасность аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 74 | Управление Passkey | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 75 | Активные устройства | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 76 | Помощь и поддержка | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 77 | Создание обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 78 | Мои обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 79 | Детали обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 80 | Подтверждение выхода из аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 81 | Нет назначенных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 82 | Нет активных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 83 | История заказов пуста | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 84 | Нет уведомлений | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 85 | Нет отзывов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 86 | Нет подключения к интернету | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 87 | Ошибка сервера | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 88 | Skeleton UI | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 24 | Детали активного заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-24-active-order-details/` (1 round re-audit, no change; headless render) | - | section D PR | - | Consumer name/phone hidden by rule; no materials/chat/slot-duration data; one round only |
+| 25 | Отменённый заказ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-25-cancelled-order/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 26 | Адрес клиента на карте | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-26-client-address-map/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 27 | Маршрут до клиента | MERGED_INTO_26 | `design/verification/pro/screen-27-route-to-client/COMPARISON.md` | - | section D PR | - | Same JobMapScreen as 26; refs 26 and 27 are two layouts of one screen, first variant (26: summary, map, address, client, comment, CTA) wins per AGENTS.md; ref-27 combined card kept as recorded deviation |
+| 28 | Подтверждение выезда | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-28-confirm-departure/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 29 | Статус «В пути» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-29-en-route/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 30 | Подтверждение прибытия | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-30-confirm-arrival/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 31 | Статус «На месте» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-31-arrived/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 32 | Начало выполнения работ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-32-start-work/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 33 | Статус «В работе» | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-33-in-progress/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 34 | Информация о клиенте и связь с ним | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-34-client-info/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 35 | Возникла проблема при выполнении заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-35-report-problem/` (2 rounds; densified, still below fold in capture; headless render) | Pro suite 85 passed | section E PR | - | Deltas in COMPARISON.md |
+| 36 | Запрос переноса даты и времени | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-36-reschedule-request/` (1 round re-audit, no change; headless render) | Pro suite 85 passed | section E PR | - | Deltas in COMPARISON.md |
+| 37 | Результат рассмотрения запроса на перенос | BLOCKED_BY_BACKEND | `design/verification/pro/screen-37-reschedule-result/` (gap analysis) | - | - | - | No structured reschedule decision/approved slot in API; needs backend PR, then Flutter result screen |
+| 38 | Создание сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-38-estimate-create/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 39 | Добавление позиции в смету | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-39-estimate-add-line/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 40 | Редактирование позиции сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-40-estimate-edit-line/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 41 | Предварительный просмотр сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-41-estimate-preview/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 42 | Отправка сметы клиенту | AUDITED | - | - | - | - | No capture yet (send action lives in the estimate editor/preview); not reviewed this pass |
+| 43 | Ожидание согласования сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-43-estimate-waiting/` (2 rounds; new EstimateDetailScreen; headless render) | Pro suite 87 passed, analyze clean | section F PR | - | Number/timeline/reason/client comment absent: not in API |
+| 44 | Смета согласована | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-44-estimate-approved/` (2 rounds; new EstimateDetailScreen; headless render) | Pro suite 87 passed, analyze clean | section F PR | - | Number/timeline/reason/client comment absent: not in API |
+| 45 | Смета отклонена — редактирование | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-45-estimate-rejected/` (2 rounds; new EstimateDetailScreen; headless render) | Pro suite 87 passed, analyze clean | section F PR | - | Number/timeline/reason/client comment absent: not in API |
+| 46 | Фото до начала работ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-46-photos-before/` (2 rounds; headless) | Pro suite 87 passed, analyze clean | section G PR | - | No order photo/counter/dashed border: not in API/contract |
+| 47 | Камера — фотографирование результата | NOT_APPLICABLE | OS camera UI via image_picker, outside the app | - | - | - | Native system screen; app side is the Камера/Сделать фото button (46) |
+| 48 | Выбор фотографий из галереи | NOT_APPLICABLE | OS gallery picker via image_picker, outside the app | - | - | - | Native system screen; app side is the Галерея button (46) |
+| 49 | Предварительный просмотр фотографии | AUDITED | `design/verification/pro/screen-49-photos/` (round 1 audit) | - | - | - | GAP major: no thumbnail strip/arrows/caption |
+| 50 | Загрузка фотографий | AUDITED | `design/verification/pro/screen-50-photos/` (round 1 audit) | - | - | - | GAP major: no dedicated queue screen, file names/sizes/ETA |
+| 51 | Ошибка загрузки фотографии | AUDITED | `design/verification/pro/screen-51-photos/` (round 1 audit) | - | - | - | GAP major: error is inline, not a modal over the queue |
+| 52 | Фото после выполнения работ | AUDITED | `design/verification/pro/screen-52-photos/` (round 1 audit) | - | - | - | GAP major: no thumbnail grid / report button variant |
+| 53 | Итоговый отчёт о выполненной работе | AUDITED | `design/verification/pro/screen-53-completion-report/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 54 | Подтверждение завершения заказа | AUDITED | `design/verification/pro/screen-54-completion-confirm/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 55 | Заказ успешно завершён | AUDITED | `design/verification/pro/screen-55-completion-success/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
+| 56 | Календарь заказов | AUDITED | `design/verification/pro/screen-56-schedule-month/` (round 1 audit) | - | - | - | nav order/brand header differ; legend unavailable not in API |
+| 57 | Расписание на день | AUDITED | `design/verification/pro/screen-57-schedule-day/` (round 1 audit) | - | - | - | no breaks in API; badge truncation at 369dp to fix |
+| 58 | Расписание на неделю | AUDITED | `design/verification/pro/screen-58-schedule-week/` (round 1 audit) | - | - | - | same header/nav deviations as 56 |
+| 59 | Мой рабочий график | AUDITED | `design/verification/pro/screen-59-company-schedule/` (round 1 audit) | - | - | - | GAP major: no dedicated screen, no breaks |
+| 60 | Управление доступностью | AUDITED | `design/verification/pro/screen-60-availability/` (round 1 audit) | - | - | - | GAP major: only the toggle is backed by the API |
+| 61 | Отзывы клиентов | AUDITED | `design/verification/pro/screen-61-reviews/` (round 1 audit) | - | - | - | client identity hidden by rule; no reviewer avatar |
+| 62 | Детали отзыва | AUDITED | `design/verification/pro/screen-62-review-details/` (round 1 audit) | - | - | - | no reply/contact (no API), no photos |
+| 63 | Рейтинг мастера | AUDITED | `design/verification/pro/screen-63-rating/` (round 1 audit) | - | - | - | not reviewed; no capture |
+| 64 | Список споров по моим заказам | AUDITED | `design/verification/pro/screen-64-disputes/` (round 1 audit) | - | - | - | subtitle absent; second round pending |
+| 65 | Детали спора | AUDITED | `design/verification/pro/screen-65-dispute-details/` (round 1 audit) | - | - | - | no participants, materials or support actions in the API |
+| 66 | Профиль мастера | AUDITED | `design/verification/pro/screen-66-profile/` (round 1 audit) | - | - | - | no avatar photo; payouts out of MVP |
+| 67 | Редактирование личных данных | AUDITED | `design/verification/pro/screen-67-profile-data/` (round 1 audit) | - | - | - | not inspected |
+| 68 | Информация о компании | AUDITED | `design/verification/pro/screen-68-profile-company/` (round 1 audit) | - | - | - | not inspected |
+| 69 | Моя специализация | AUDITED | `design/verification/pro/screen-69-profile-specialization/` (round 1 audit) | - | - | - | not inspected |
+| 70 | Настройки приложения | AUDITED | `design/verification/pro/screen-70-settings/` (round 1 audit) | - | - | - | not reviewed; no capture |
+| 71 | Выбор языка | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-71-language/` (2 rounds; full screen replaces sheet; headless) | Pro suite 87 passed, analyze clean | section I-K PR | - | No flags/previews/illustration/green header |
+| 72 | Выбор темы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-72-theme/` (2 rounds; full screen replaces sheet; headless) | Pro suite 87 passed, analyze clean | section I-K PR | - | No flags/previews/illustration/green header |
+| 73 | Безопасность аккаунта | AUDITED | `design/verification/pro/screen-73-security/` (round 1 audit) | - | - | - | GAP major by rule: no password/2FA/biometric |
+| 74 | Управление Passkey | AUDITED | `design/verification/pro/screen-74-passkey/` (round 1 audit) | - | - | - | GAP major: no key list (Identity owns it) |
+| 75 | Активные устройства | AUDITED | `design/verification/pro/screen-75-devices/` (round 1 audit) | - | - | - | GAP major: no sessions API for other devices |
+| 76 | Помощь и поддержка | AUDITED | `design/verification/pro/screen-76-help/` | - | - | - | no help-centre link; FAQ expands in place |
+| 77 | Создание обращения | AUDITED | `design/verification/pro/screen-77-support-create/` | - | - | - | GAP major: no subject/attachments in the API |
+| 78 | Мои обращения | AUDITED | `design/verification/pro/screen-78-support-list/` | - | - | - | chips and ticket number differ; no subject in the API |
+| 79 | Детали обращения | AUDITED | `design/verification/pro/screen-79-support-details/` | - | - | - | composer label/icon fixed in round 2; bubble layout differs |
+| 80 | Подтверждение выхода из аккаунта | AUDITED | `design/verification/pro/screen-80-sign-out/` | - | - | - | structure matches; second round pending |
+| 81 | Нет назначенных заказов | AUDITED | `design/verification/pro/screen-81-empty-assigned/` (round 1 audit) | - | - | - | illustration simplified; app keeps search row |
+| 82 | Нет активных заказов | AUDITED | `design/verification/pro/screen-82-empty-active/` (round 1 audit) | - | - | - | not inspected separately |
+| 83 | История заказов пуста | AUDITED | `design/verification/pro/screen-83-empty-history/` (round 1 audit) | - | - | - | not inspected separately |
+| 84 | Нет уведомлений | AUDITED | `design/verification/pro/screen-84-empty-notifications/` (round 1 audit) | - | - | - | not inspected separately |
+| 85 | Нет отзывов | AUDITED | `design/verification/pro/screen-85-empty-reviews/` (round 1 audit) | - | - | - | not inspected separately |
+| 86 | Нет подключения к интернету | AUDITED | `design/verification/pro/screen-86-offline/` (round 1 audit) | - | - | - | state inside the list, illustration simplified |
+| 87 | Ошибка сервера | AUDITED | `design/verification/pro/screen-87-server-error/` (round 1 audit) | - | - | - | state inside the list, illustration simplified |
+| 88 | Skeleton UI | AUDITED | `design/verification/pro/screen-88-skeleton/` (round 1 audit) | - | - | - | structure matches |

@@ -1,4 +1,9 @@
 const evidenceRu = <String, String>{
+  'photosListTitle': 'Фотографии',
+  'photoDropTitle': 'Добавьте фото',
+  'photoDropBody': 'Сделайте снимок камерой\nили выберите из галереи',
+  'photoTakeShort': 'Сделать фото',
+  'photoPickShort': 'Выбрать из галереи',
   'photosTitle': 'Фото работ',
   'photosEmpty': 'Фото пока нет. Добавьте фото до и после работы.',
   'photoKind_before': 'До',
@@ -48,6 +53,11 @@ const evidenceRu = <String, String>{
 };
 
 const evidenceKk = <String, String>{
+  'photosListTitle': 'Фотолар',
+  'photoDropTitle': 'Фото қосыңыз',
+  'photoDropBody': 'Камерамен түсіріңіз\nнемесе галереядан таңдаңыз',
+  'photoTakeShort': 'Фото түсіру',
+  'photoPickShort': 'Галереядан таңдау',
   'photosTitle': 'Жұмыс фотолары',
   'photosEmpty':
       'Әзірге фото жоқ. Жұмыс алдындағы және кейінгі фотоны қосыңыз.',
@@ -99,6 +109,11 @@ const evidenceKk = <String, String>{
 };
 
 const evidenceEn = <String, String>{
+  'photosListTitle': 'Photos',
+  'photoDropTitle': 'Add a photo',
+  'photoDropBody': 'Take a picture with the camera\nor choose from the gallery',
+  'photoTakeShort': 'Take photo',
+  'photoPickShort': 'Choose from gallery',
   'photosTitle': 'Work photos',
   'photosEmpty': 'No photos yet. Add photos before and after the work.',
   'photoKind_before': 'Before',

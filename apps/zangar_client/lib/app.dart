@@ -31,6 +31,7 @@ import 'shell/splash_screen.dart';
 import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
 import 'shell/welcome_screen.dart';
+import 'ui/route_guard.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/strings.dart';
 import 'ui/theme.dart';
@@ -148,7 +149,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     final nav = _navigator.currentState;
     if (nav == null) return;
     final id = m.bookingId;
-    nav.push(MaterialPageRoute<void>(builder: (_) => id == null ? const NotificationsScreen() : OrderHistoryScreen(orderId: id)));
+    pushOnce(nav, id == null ? 'push:notifications' : 'push:order:$id', (_) => id == null ? const NotificationsScreen() : OrderHistoryScreen(orderId: id));
   }
 
   @override

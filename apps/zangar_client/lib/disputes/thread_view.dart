@@ -170,7 +170,7 @@ class _ThreadViewState extends State<ThreadView> {
     final s = Strings.of(context);
     final ctl = _ctl!;
     return Scaffold(
-      key: const Key('thread-screen'),
+      key: const Key('thread-screen'), backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(
         builder: (context, box) {
           return ZHomeScale(

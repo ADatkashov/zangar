@@ -59,7 +59,7 @@ Widget preferenceRadioRing(BuildContext context, bool selected) {
     height: u(52),
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: selected ? c.accent : c.hint, width: 2.5),
+      border: Border.all(color: selected ? c.accent : c.dotIdle, width: 2.5),
     ),
     child: selected
         ? Center(

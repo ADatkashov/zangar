@@ -1,0 +1,2 @@
+# Screen 80 - Sign-out confirmation
+Round 1 audit (capture pro80). Reference is a bottom sheet (handle, close, rose icon tile, title, copy, red Выйти, grey Отменить) and so is the app (ref 80 rule documented in confirmProfileSignOut). Differences are only the screen behind it (the reference shows a settings screen, the app the profile) and slightly larger render scale. Status stays AUDITED pending a second round.

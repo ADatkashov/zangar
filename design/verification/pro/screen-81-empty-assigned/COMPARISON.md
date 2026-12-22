@@ -1,0 +1,2 @@
+# Screen 81 - No assigned orders
+Round 1 audit (capture pro81). Same composition: illustration, title, hint, Обновить. Deviations: simplified clipboard glyph instead of the illustration; app keeps the search row/filters and a section heading above; segment labels differ (Новые/Активные vs Назначенные/Активные/Завершённые - app-wide orders tabs); reference header/nav variant differs. Status stays AUDITED.

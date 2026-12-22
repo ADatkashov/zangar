@@ -1,6 +1,7 @@
 package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
+import com.zangar.homeservices.booking.InsightsDtos.*;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
 import java.util.List;
@@ -96,6 +97,13 @@ public class ControlService {
             throw new ApiException(HttpStatus.NOT_FOUND, "performance_subject_not_found", "Specialist or partner not found");
         }
         return queries.performance(specialistId, partnerId, clock.instant());
+    }
+
+    public DashboardInsights insights(int days, int ago) {
+        if (days < 1 || days > 90 || ago < 0 || ago > 60) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_dashboard_period", "days must be 1-90 and ago 0-60");
+        }
+        return queries.insights(days, ago, clock.instant());
     }
 
     public DashboardSummary dashboard() { return queries.dashboard(clock.instant()); }
