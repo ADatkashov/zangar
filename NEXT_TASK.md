@@ -14,6 +14,8 @@ Section B merged in #749 (fb4706d, screens 10-16). Section C (orders, screens 16
 
 Section C merged in #756 (76bc2af). Section D (screens 24-34, order lifecycle) re-audited on branch claude/awesome-euler-qtjbbv: all DESIGN_LOCAL_VERIFIED after one compare round with no code change (27 MERGED_INTO_26). Evidence in design/verification/pro/screen-24..34. Raising any of them needs a second compare round with a real code delta (e.g. flatten cards to the mock's single list, add real map tiles in captures). Next action: merge the section D PR on green CI, then section E (screens 35-37: problem, reschedule request/result), then F (estimate 38-45).
 
+Section D merged in #798 (4805478). Section E (35-37) on the branch: 35 densified (DESIGN_LOCAL_VERIFIED, 2 rounds), 36 re-audited, 37 BLOCKED_BY_BACKEND (no structured reschedule decision in API; see BLOCKERS.md). Next action: open section E PR, then section F (estimate 38-45) starting at screen 38.
+
 ## Control production programme — plan + screen 001
 - Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
 - Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
