@@ -545,9 +545,9 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, maxLines: 1, softWrap: false, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: value.length > 7 ? 14 : null)),
+            child: Text(value, maxLines: 1, softWrap: false, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: value.length > 7 ? 16 : null)),
           ),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: z.muted)),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label, maxLines: 1, softWrap: false, style: t.bodySmall?.copyWith(color: z.muted))),
         ],
       ),
     );
@@ -647,8 +647,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                                   style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 Text(
-                                  latest[i].orderNumber.isEmpty ? formatWhen(s.lang, latest[i].slot) : '${latest[i].serviceTitle} · ${formatWhen(s.lang, latest[i].slot)}',
-                                  maxLines: 1,
+                                  latest[i].orderNumber.isEmpty ? formatWhen(s.lang, latest[i].slot) : '${latest[i].serviceTitle}\n${formatDayTime(s, latest[i].slot)}',
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: t.bodySmall?.copyWith(color: z.muted),
                                 ),

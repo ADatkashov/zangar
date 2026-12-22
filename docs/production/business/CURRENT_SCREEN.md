@@ -14,3 +14,10 @@ Section A progress: #18 order detail ✔ (local), #16 orders list ✔ (local: da
 **Process:** section PRs (see master plan); this branch/PR #740 is section A «Orders» and stays draft while more screens are added.
 
 **Next exact action:** next screen in section A: orders list (README 16), then 17, 19, 23, 24-27, 29-32 with the same before/after loop and one commit each. DEV capture only after the section merges.
+
+
+## 2026-12-21 — Section A merged
+PR #740 squash-merged to main (2f95266), required CI green (foundation-gate, impact, Analyze and test, ci-gate, DEV APK). Includes the central Back-navigation fixes (see NAVIGATION_MAP.md). DEV login verification still owed (needs dispatch of `dev-app-login-capture.yml`, not possible from sandbox). Next: section B (Home/today/notifications 11, 14, 15), then C Services.
+
+## 2026-12-22 — Section B (11, 14, 15)
+Compared 2 rounds each (evidence in design/verification/business/MATRIX.md): 11 fixed KPI labels + recent-order rows; 14 matches (no code change); 15 shows order numbers. Statuses stay DESIGN_IN_PROGRESS until CI + DEV verification. Next: section C Services (33–46).
