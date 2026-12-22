@@ -23,8 +23,8 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 15 | Центр уведомлений | VISUAL_VERIFIED | `design/verification/pro/screen-15-notifications/` (2 rounds, light/dark; headless render) | `shell_test.dart` notifications, Pro suite 85 passed | section B PR | - | Chips fit at 450 dp; Back arrow kept instead of ⋮ (no menu contents defined) |
 | 16 | Все заказы | VISUAL_VERIFIED | `design/verification/pro/screen-16-all-orders/` (2 rounds, light only; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Title per segment, smaller card type; first header variant kept |
 | 17 | Новые назначенные заказы | VISUAL_VERIFIED | `design/verification/pro/screen-17-new-orders/` (2 rounds, light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Kept: search row, no category line (no API field) |
-| 18 | Активные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 19 | История заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 18 | Активные заказы | VISUAL_VERIFIED | `design/verification/pro/screen-18-active-orders/` (light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Title per segment; no Back on tab root (navigation rule) |
+| 19 | История заказов | VISUAL_VERIFIED | `design/verification/pro/screen-19-order-history/` (light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Price omitted (no earnings in MVP) |
 | 20 | Фильтрация заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 21 | Детали нового заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 22 | Подтверждение назначения | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
