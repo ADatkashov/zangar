@@ -100,7 +100,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                     Expanded(
                       child: Text(
                         _on ? s['availableForOrders'] : s['unavailCardTitle'],
-                        style: heading.copyWith(fontSize: 26, height: 1.2),
+                        style: heading.copyWith(fontSize: 30, height: 1.2),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -131,11 +131,11 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                     Expanded(
                       child: Text(
                         _on ? s['availabilityOnBody'] : s['unavailCardBody'],
-                        style: TextStyle(fontSize: 18, height: 1.35, color: z.muted),
+                        style: TextStyle(fontSize: 19, height: 1.35, color: z.muted),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    ProCalendarIllustration(available: _on, size: 150),
+                    ProCalendarIllustration(available: _on, size: 170),
                   ],
                 ),
               ],
@@ -158,9 +158,9 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 52),
           SizedBox(
-            height: 58,
+            height: 62,
             child: FilledButton(
               key: const Key('availability-save'),
               onPressed: _busy ? null : _save,

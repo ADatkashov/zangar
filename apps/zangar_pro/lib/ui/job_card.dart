@@ -60,7 +60,7 @@ class ProJobCard extends StatelessWidget {
         ? (dark ? ProPalette.tileDark : const Color(0xFFDDF4E6))
         : z.card;
     final numberText = job.orderNumber == null ? null : '№ ${job.orderNumber}';
-    final base = TextStyle(fontSize: 14, height: 1.25, color: z.ink);
+    final base = TextStyle(fontSize: 13.5, height: 1.25, color: z.ink);
     Widget fact(
       IconData icon,
       String text, {
@@ -92,7 +92,7 @@ class ProJobCard extends StatelessWidget {
             numberText,
             style: TextStyle(
               fontFamily: 'Manrope',
-              fontSize: 17,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
               color: z.ink,
               height: 1.2,
@@ -110,7 +110,7 @@ class ProJobCard extends StatelessWidget {
                   job.serviceTitle,
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 15.5,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,

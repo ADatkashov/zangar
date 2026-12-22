@@ -158,15 +158,18 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                       selected: _cat == c,
                       onSelected: (_) => setState(() => _cat = c),
                       showCheckmark: false,
-                      avatar: c == _Cat.all ? null : Icon(_icon(c), size: 18, color: _cat == c ? Colors.white : z.ink),
+                      avatar: c == _Cat.all ? null : Icon(_icon(c), size: 16, color: _cat == c ? Colors.white : z.ink),
                       label: Text('${_label(s, c)} (${count(c)})'),
-                      labelStyle: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: _cat == c ? Colors.white : z.ink),
+                      labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _cat == c ? Colors.white : z.ink),
+                      visualDensity: VisualDensity.compact,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       selectedColor: const Color(0xFF047857),
                       backgroundColor: z.card,
                       side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
                       shape: const StadiumBorder(),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                   ],
                 ],
               ),
@@ -255,13 +258,13 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(describeFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 16, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
+                  Text(describeFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
                   const SizedBox(height: 2),
                   Text(
                     n.orderNumber == null
                         ? n.serviceTitle
                         : '${s['orderNumberLabel']} №${n.orderNumber} · ${n.serviceTitle}',
-                    style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3),
+                    style: TextStyle(fontSize: 13.5, color: z.ink, height: 1.3),
                   ),
                   // Ref 15: the reschedule card carries the new time as its
                   // second line (event detail = the new slot ISO, API 1.78.0).

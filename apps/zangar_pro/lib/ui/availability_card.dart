@@ -129,7 +129,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         style: t.titleMedium?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 19.5,
+                          fontSize: 17.5,
                           height: 1.2,
                         ),
                       ),
@@ -138,7 +138,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         _available ? s['availableOn'] : s['availableOff'],
                         style: t.bodyMedium?.copyWith(
                           color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 15.5,
+                          fontSize: 13.5,
                           height: 1.25,
                         ),
                       ),

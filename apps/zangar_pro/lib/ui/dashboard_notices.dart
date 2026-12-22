@@ -101,22 +101,22 @@ class DashboardUnavailableBlock extends StatelessWidget {
           s['unavailTitle'],
           style: TextStyle(
             fontFamily: 'Manrope',
-            fontSize: 28,
+            fontSize: 33,
             fontWeight: FontWeight.w800,
             color: z.ink,
             height: 1.2,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Text(
           s['availableOff'],
-          style: TextStyle(fontSize: 17, color: z.muted, height: 1.3),
+          style: TextStyle(fontSize: 18, color: z.muted, height: 1.3),
         ),
         const SizedBox(height: 16),
-        Center(child: ProCalendarIllustration(available: false, size: 190)),
+        Center(child: ProCalendarIllustration(available: false, size: 240)),
         const SizedBox(height: 16),
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
           decoration: BoxDecoration(
             color: dark ? const Color(0xFF3A2F1B) : const Color(0xFFFFEFD2),
             borderRadius: BorderRadius.circular(20),
@@ -126,7 +126,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
             children: [
               const Icon(
                 Icons.remove_circle_outline,
-                size: 44,
+                size: 50,
                 color: Color(0xFFE59B1F),
               ),
               const SizedBox(width: 14),
@@ -138,7 +138,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
                       s['unavailCardTitle'],
                       style: TextStyle(
                         fontFamily: 'Manrope',
-                        fontSize: 20,
+                        fontSize: 23,
                         fontWeight: FontWeight.w800,
                         color: z.ink,
                         height: 1.2,
@@ -148,7 +148,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
                     Text(
                       s['unavailCardBody'],
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 17,
                         color: z.muted,
                         height: 1.3,
                       ),
@@ -161,7 +161,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 54,
+          height: 58,
           child: FilledButton.icon(
             key: const Key('become-available'),
             onPressed: onBecomeAvailable,
@@ -174,7 +174,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               textStyle: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+                  ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
             ),
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 class ProPalette {
   const ProPalette._();
 
+  static const cream = Color(0xFFFBF6EF);
   static const emerald = Color(0xFF047857);
   static const emeraldBright = Color(0xFF0A8A5C);
   static const tileLight = Color(0xFFE7F4EA);

@@ -1,3 +1,5 @@
+import 'pro_unsaved_guard.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -63,7 +65,13 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProUnsavedGuard(
+    listenable: _comment,
+    isDirty: () => _reason != 'materials' || _comment.text.trim().isNotEmpty,
+    child: Builder(builder: _buildForm),
+  );
+
+  Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

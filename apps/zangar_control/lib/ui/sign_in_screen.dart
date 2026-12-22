@@ -99,10 +99,24 @@ class _SignInScreenState extends State<SignInScreen> {
                                       ),
                                     ),
                                     if (wide) ...[
-                                      const SizedBox(width: 32),
-                                      const Icon(Icons.home_outlined),
+                                      const SizedBox(width: 24),
+                                      Container(width: 1, height: 36, color: z.outline),
+                                      const SizedBox(width: 24),
+                                      const Icon(Icons.home_outlined, size: 28),
                                       const SizedBox(width: 8),
-                                      Flexible(child: Text('Home Services', style: t.titleSmall)),
+                                      Flexible(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Home Services',
+                                              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                            ),
+                                            Text(s['controlTagline'], style: t.bodySmall?.copyWith(color: z.muted)),
+                                          ],
+                                        ),
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -135,7 +149,8 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                         ConstrainedBox(
                           constraints: BoxConstraints(minHeight: (box.maxHeight - 100).clamp(0, double.infinity)),
-                          child: Center(
+                          child: Align(
+                            alignment: wide ? const Alignment(0, -.6) : Alignment.center,
                             child: Padding(
                               padding: const EdgeInsets.all(ZSpace.md),
                               child: Container(
@@ -147,9 +162,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                   borderRadius: BorderRadius.circular(wide ? 30 : 20),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: accent.withValues(alpha: .10),
-                                      blurRadius: 36,
-                                      offset: const Offset(0, 14),
+                                      color: accent.withValues(alpha: .08),
+                                      blurRadius: 48,
+                                      offset: const Offset(0, 16),
                                     ),
                                   ],
                                 ),
@@ -172,9 +187,13 @@ class _SignInScreenState extends State<SignInScreen> {
                                     ),
                                     const SizedBox(height: ZSpace.sm),
                                     Text(
-                                      s['controlIntro'],
+                                      // One sentence per line like the reference; narrow screens wrap naturally.
+                                      wide ? s['controlIntro'].replaceFirst('. ', '.\n') : s['controlIntro'],
                                       textAlign: TextAlign.center,
-                                      style: (wide ? t.titleMedium : t.bodyLarge)?.copyWith(color: z.muted),
+                                      style: (wide ? t.titleMedium : t.bodyLarge)?.copyWith(
+                                        color: z.muted,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                     SizedBox(height: wide ? 42 : ZSpace.lg),
                                     if (_nativePhone && !busy)

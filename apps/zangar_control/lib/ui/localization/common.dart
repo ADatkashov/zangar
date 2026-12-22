@@ -30,6 +30,7 @@ const commonRu = <String, String>{
   'settings': 'Настройки',
   'environment': 'Окружение',
   'appName': 'ZANGAR Control',
+  'controlTagline': 'Операционная панель платформы',
   'controlIntro': 'Панель управления платформой Home Services. Для сотрудников и администраторов.',
   'queue': 'Открытые споры',
   'emptyTitle': 'Открытых обращений нет',
@@ -85,6 +86,7 @@ const commonKk = <String, String>{
   'settings': 'Баптаулар',
   'environment': 'Орта',
   'appName': 'ZANGAR Control',
+  'controlTagline': 'Платформаның операциялық тақтасы',
   'controlIntro':
       'Home Services басқару тақтасы. Қызметкерлер мен әкімшілерге арналған.',
   'queue': 'Ашық даулар',
@@ -140,6 +142,7 @@ const commonEn = <String, String>{
   'settings': 'Settings',
   'environment': 'Environment',
   'appName': 'ZANGAR Control',
+  'controlTagline': 'Platform operations panel',
   'controlIntro': 'Home Services dashboard for staff and administrators.',
   'queue': 'Open disputes',
   'emptyTitle': 'No open reports',

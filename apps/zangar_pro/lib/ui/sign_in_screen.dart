@@ -67,7 +67,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _ => null,
     };
     final lang = Localizations.localeOf(context).languageCode;
-    return Scaffold(
+    final phoneScaffold = Scaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -78,14 +78,14 @@ class _SignInScreenState extends State<SignInScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 64),
+                      const SizedBox(height: 84),
                       // Ref 2: centered brand block, then the left-aligned title and hint.
                       Align(
                         alignment: Alignment.center,
                         child: Column(
                           children: [
                             const ProZMark(width: 76),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text.rich(
                               TextSpan(
                                 children: [
@@ -105,17 +105,19 @@ class _SignInScreenState extends State<SignInScreen> {
                               textScaler: TextScaler.noScaling,
                               style: const TextStyle(
                                 fontFamily: 'Manrope',
-                                fontSize: 30,
+                                fontSize: 36,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.2,
+                                height: 1.0,
                               ),
                             ),
                             Text(
                               'HOME SERVICES',
                               textScaler: TextScaler.noScaling,
                               style: TextStyle(
-                                fontSize: 11,
-                                letterSpacing: 5,
+                                fontSize: 13,
+                                height: 1.2,
+                                letterSpacing: 6,
                                 color: _ink(z),
                                 fontWeight: FontWeight.w500,
                               ),
@@ -123,13 +125,13 @@ class _SignInScreenState extends State<SignInScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 52),
+                      const SizedBox(height: 44),
                       Text(
                         s['signInTitle'],
                         key: const Key('sign-in-title'),
                         style: TextStyle(
                           fontFamily: 'Manrope',
-                          fontSize: 32,
+                          fontSize: 41,
                           fontWeight: FontWeight.w800,
                           color: z.ink,
                           height: 1.25,
@@ -140,14 +142,15 @@ class _SignInScreenState extends State<SignInScreen> {
                         s['signInBody'],
                         style: t.bodyLarge?.copyWith(
                           color: z.muted,
-                          fontSize: 15.5,
+                          fontSize: 19,
                         ),
                       ),
-                      const SizedBox(height: 44),
+                      const SizedBox(height: 24),
                       if (_nativePhone && !busy)
                         PhoneSignInView(
                           controller: _phone,
                           showLabel: false,
+                          submitGap: 34,
                           continueLabelKey: 'continue',
                           fieldStyle: PhoneFieldStyle(
                             fill: z.card,
@@ -204,13 +207,129 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
             if (widget.settings != null)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                padding: const EdgeInsets.only(top: ZSpace.md, bottom: 44),
                 child: _LanguageRow(
                   current: lang,
                   onSelected: widget.settings!.setLanguage,
                 ),
               ),
           ],
+        ),
+      ),
+    );
+    return ListenableBuilder(
+      listenable: _phone,
+      builder: (context, _) {
+        final inCode =
+            _nativePhone &&
+            (_phone.phase == PhoneSignInPhase.codeEntry ||
+                _phone.phase == PhoneSignInPhase.verifying);
+        return inCode ? _otpPage(context) : phoneScaffold;
+      },
+    );
+  }
+
+  /// Ref 3: back header with the small brand lockup, title, hint, code cells, confirm, resend, number pill.
+  Widget _otpPage(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final n = _phone.challenge?.codeLength ?? 6;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // The code page is a state of this screen, not a route: system back / swipe returns to the phone form
+    // (never exits the app from here); while the code is being checked back is ignored.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _phone.phase == PhoneSignInPhase.codeEntry) {
+          _phone.editPhone();
+        }
+      },
+      child: Scaffold(
+        key: const Key('otp-page'),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 34),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Material(
+                        color: z.ink.withValues(alpha: .06),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          key: const Key('otp-back'),
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          icon: Icon(Icons.arrow_back, color: z.ink),
+                          onPressed: _phone.editPhone,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 56),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ProLockup(ink: dark ? z.ink : _deepGreen),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 40),
+                Text(
+                  s['otpTitle'],
+                  key: const Key('otp-title'),
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    color: z.ink,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  s['otpBody'].replaceAll('{n}', '$n'),
+                  style: TextStyle(color: z.muted, fontSize: 20, height: 1.42),
+                ),
+                const SizedBox(height: 32),
+                PhoneSignInView(
+                  controller: _phone,
+                  submitGap: 36,
+                  codeStyle: PhoneCodeStyle(
+                    showSentLine: false,
+                    cellHeight: 72,
+                    cellMaxWidth: 64,
+                    cellRadius: 16,
+                    confirmLabelKey: 'verify',
+                    stackedResend: true,
+                    phonePill: true,
+                    activeBorder: ProPalette.emerald,
+                    cellText: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: z.ink,
+                    ),
+                    confirmStyle: FilledButton.styleFrom(
+                      backgroundColor: ProPalette.emerald,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(64),
+                      textStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: ZSpace.lg),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -282,13 +401,16 @@ class ProZMark extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: Size(width, width * 1.05),
-      painter: const _ZMarkPainter(),
+      painter: _ZMarkPainter(
+        Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : _deepGreen,
+      ),
     ),
   );
 }
 
 class _ZMarkPainter extends CustomPainter {
-  const _ZMarkPainter();
+  const _ZMarkPainter(this.zColor);
+  final Color zColor;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 100, size.height / 105);
@@ -315,9 +437,9 @@ class _ZMarkPainter extends CustomPainter {
       ..lineTo(56, 61)
       ..lineTo(8, 61)
       ..close();
-    canvas.drawPath(z, Paint()..color = _deepGreen);
+    canvas.drawPath(z, Paint()..color = zColor);
   }
 
   @override
-  bool shouldRepaint(_ZMarkPainter old) => false;
+  bool shouldRepaint(_ZMarkPainter old) => old.zColor != zColor;
 }

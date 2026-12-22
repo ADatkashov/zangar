@@ -1,5 +1,22 @@
 # Next task
 
+## Pro screen-by-screen programme (started 2026-12-21)
+
+Plan, matrix, current screen, criteria, blockers and history: [docs/production/pro/](docs/production/pro/). Baseline re-verified on main b9164dc: `flutter analyze` clean, Pro suite 61 passed / 26 skipped (Flutter 3.50.1 installed locally from the official repo; no Gradle/JVM work). All 88 matrix rows were re-set to AUDITED; old DESIGN_* statuses are only carried over, not trusted.
+
+Process (2026-12-21): one PR per section of 5-10 screens, one commit per screen, CI once per section (see docs/production/pro/SCREEN_MASTER_PLAN.md). Screen 1 Splash: VISUAL_VERIFIED (ribbon mark redrawn from the reference, layout/ground to the reference, dark-theme wordmark fixed; 70 passed / 27 skipped, analyze clean). Evidence `design/verification/pro/screen-01-splash/`. Not device/DEV verified. Client programme runs in PR #739; Business/Control untouched.
+
+Section A (entry and access, PR #742): VISUAL_VERIFIED screens 1, 2, 3 (own OTP page, 6 cells from the server challenge), 5, 6, 8, 9 (full-screen `ProAccountPage`, shell hides bars); screen 4 NOT_APPLICABLE (no screen/reference, Keycloak creates the account); screen 7 MERGED_INTO_5 (same 403 `not_a_specialist`). Evidence in `design/verification/pro/screen-0N-*/COMPARISON.md` (headless 450x800 renders, 2-4 rounds each; not device/DEV captures). Navigation work (owner requirement 2026-12-21): central fixes (shell back chain Home-only exit, OTP back, `ProUnsavedGuard` on 6 forms, Orders segment/filter memory, push queue/dedupe, session-expiry popUntil), `docs/production/pro/NAVIGATION_MAP.md`, criterion 13 in SCREEN_ACCEPTANCE_CRITERIA, `test/navigation_test.dart`. Checks on merged main+branch: Pro analyze clean, 85 passed / 27 skipped; phone_signin 23 passed; Client 315, Business 140, Control 108 passed, all analyze clean. Not run: Gradle/APK, DEV capture (no JVM, release gates). Next exact action: PR #742 out of draft, CodeRabbit + required CI, merge (squash) when green, then DEV verification via the existing capture workflow after an APK run on main; then section B (screen 10 Dashboard). Open navigation items: see NAVIGATION_MAP 'Open items'.
+
+Section A merged in #742 (7199a4c). Section B (home and availability, screens 10-15) on branch claude/awesome-euler-qtjbbv: VISUAL_VERIFIED 10, 12, 13, 14, 15 (2 rounds each, evidence in design/verification/pro/screen-1x-*), 11 MERGED_INTO_10 (second Home header variant; first variant wins). Changes: Home quiet next-order card; banner + detailed card only with assigned order + unread notification (counters hidden then); unavailable Home is the ref-13 state page; redrawn calendar illustration; availability screen sizes; notification chips fit 450 dp. Evidence is headless render, not device/DEV. Next action: merge the section B PR when CI is green, then section C (Orders, screens 16-23), starting at screen 16 (Все заказы).
+
+## Control production programme — plan + screen 001
+- Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
+- Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
+
+## Control navigation — Back policy
+- `ControlShell._onBack` (PopScope): drawer → section's pushed screens (`maybePop`) → Home → exit only from Home (Android). Fixes app closing on nested screens. 4 new tests (`test/navigation_back_test.dart`), analyze clean, 112 passed. Map and open items (state/filters on section switch, deep links/push, post-login return, form dirty guard): `docs/production/control/NAVIGATION_MAP.md`. Next: fix section state keep-alive before B3.
+
 ## Business production plan (2026-12-21)
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
@@ -7,6 +24,10 @@ Plan and status live in `docs/production/business/` (master plan, status matrix,
 ## Refactoring checkpoint at f1fc5b7
 
 One production source above 1000 lines remains in Control finance (#724). Checkout persistence is under review (#725). Recheck both against main before release. See [metrics](docs/engineering/REFACTORING_PROGRESS.md) and [prior handoff including Client, Control Web and ADR 015](docs/history/NEXT_TASK_ARCHIVE_2026-12-21.md).
+
+## Client programme handoff (2026-12-21, after PR #743 merge `4af5699`)
+
+Autonomous mode (no per-screen confirmation); delivery in batches of 5-10 screens per PR (see `docs/production/client/SCREEN_MASTER_PLAN.md`). Done: screens 1-4 (Splash, Welcome, Phone, SMS) VISUAL_VERIFIED on headless renders (not DEV/device); screen 5 Registration BLOCKED (legal texts). Central Back navigation fixed (`HomeShell`, `SignInScreen.onBack`) with `test/navigation_test.dart`; rules in `docs/production/client/NAVIGATION_MAP.md` (navigation is a completion criterion for every screen). Client suite 324 passed / 24 skipped. DEV capture of batch A not yet run (dispatch `dev-app-login-capture.yml` with the APK run id of main). **Batch B (6-11) done and VISUAL_VERIFIED (headless); catalog goldens regenerated for the reference-sized chips.** **Next action:** Batch C (screens 12-16: checkout details/address/confirm, order placed) in order, one commit per screen, one PR per batch.
 
 ## Client screen-by-screen programme (2026-12-21) - screen 1 Splash
 

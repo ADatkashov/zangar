@@ -249,7 +249,7 @@ class ZCategoryTile extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: u(161)),
           child: Padding(
-          padding: EdgeInsets.fromLTRB(u(6), u(19), u(6), u(18)),
+          padding: EdgeInsets.fromLTRB(u(16), u(19), u(16), u(18)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ZCategoryIcon(iconKey: iconKey, size: u(72)),
             SizedBox(height: u(6)),

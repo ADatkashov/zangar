@@ -1,0 +1,92 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_pro/app.dart';
+import 'package:zangar_pro/auth/pro_auth.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/ui/sign_in_screen.dart';
+
+class _Browser implements AuthBrowser {
+  @override
+  Future<Uri?> authorize(Uri url, String scheme) async => null;
+}
+
+Future<void> _open(
+  WidgetTester t, {
+  required int codeLength,
+  Size size = const Size(400, 800),
+}) async {
+  t.view.physicalSize = size * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  final session = IdentitySession(
+    config: IdentityConfig.forApp(
+      IdentityApp.pro,
+      issuer: 'https://idp.test/realms/zangar-dev',
+    ),
+    store: InMemoryStore(),
+    browser: _Browser(),
+  );
+  await t.pumpWidget(
+    MaterialApp(
+      theme: proLightTheme(),
+      home: SignInScreen(
+        auth: ProAuth(session: session),
+        settings: AppSettings(),
+        requestPhoneCode: (phone) async => NativePhoneChallenge(
+          txn: 'txn',
+          codeLength: codeLength,
+          resendAfter: const Duration(seconds: 60),
+          expiresIn: const Duration(minutes: 5),
+          cooldown: false,
+          pkce: PkceSession(),
+          sentAt: DateTime.now(),
+        ),
+        verifyPhoneCode: (challenge, code) async {},
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+  await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
+  await t.pump();
+  await t.ensureVisible(find.byKey(const Key('phone-submit')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('phone-submit')));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'code page: title, cells follow the server code length, no 4-digit assumption',
+    (t) async {
+      await _open(t, codeLength: 6);
+      expect(find.byKey(const Key('otp-page')), findsOneWidget);
+      expect(find.byKey(const Key('otp-title')), findsOneWidget);
+      for (var i = 0; i < 6; i++) {
+        expect(find.byKey(Key('code-cell-$i')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('code-cell-6')), findsNothing);
+      expect(find.textContaining('6-digit'), findsOneWidget);
+      expect(find.byKey(const Key('code-submit')), findsOneWidget);
+      expect(find.byKey(const Key('edit-phone')), findsOneWidget);
+    },
+  );
+
+  testWidgets('code page: back returns to the phone form', (t) async {
+    await _open(t, codeLength: 6);
+    await t.tap(find.byKey(const Key('otp-back')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('otp-page')), findsNothing);
+    expect(find.byKey(const Key('phone-field')), findsOneWidget);
+  });
+
+  testWidgets('code page lays out at 320 dp with 200 % text without overflow', (
+    t,
+  ) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(t, codeLength: 6, size: const Size(320, 568));
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const Key('otp-page')), findsOneWidget);
+  });
+}
