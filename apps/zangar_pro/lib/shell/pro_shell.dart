@@ -108,13 +108,20 @@ class _ProShellState extends State<ProShell> {
         memory: _jobsMemory,
         autoRefreshInterval: widget.autoRefreshInterval,
       ),
-      2 => ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
-      _ => ProfileScreen(
-        key: const Key('tab-body-profile'),
-        settings: widget.settings,
-        onSignOut: widget.onSignOut,
-        api: widget.api,
-        onOpenSchedule: () => _select(2),
+      // PageStorageKey ancestors let the scrollables restore their offset after a trip to another tab.
+      2 => KeyedSubtree(
+        key: const PageStorageKey<String>('tab-schedule-scroll'),
+        child: ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
+      ),
+      _ => KeyedSubtree(
+        key: const PageStorageKey<String>('tab-profile-scroll'),
+        child: ProfileScreen(
+          key: const Key('tab-body-profile'),
+          settings: widget.settings,
+          onSignOut: widget.onSignOut,
+          api: widget.api,
+          onOpenSchedule: () => _select(2),
+        ),
       ),
     };
     // Android back / iOS swipe: a tab other than Home returns to Home first; only Home (the root) lets the

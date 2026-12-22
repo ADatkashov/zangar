@@ -115,7 +115,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ProBellIllustration(size: 230),
+              const ExcludeSemantics(child: ProBellStateIllustration()),
               const SizedBox(height: 18),
               Text(s['ntfEmptyTitle'], textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink)),
               const SizedBox(height: 8),
