@@ -61,26 +61,26 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 53 | Итоговый отчёт о выполненной работе | AUDITED | `design/verification/pro/screen-53-completion-report/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
 | 54 | Подтверждение завершения заказа | AUDITED | `design/verification/pro/screen-54-completion-confirm/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
 | 55 | Заказ успешно завершён | AUDITED | `design/verification/pro/screen-55-completion-success/` (round 1 audit, structure matches) | - | - | - | Minor deviations only; second round pending |
-| 56 | Календарь заказов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 57 | Расписание на день | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 58 | Расписание на неделю | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 59 | Мой рабочий график | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 60 | Управление доступностью | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 61 | Отзывы клиентов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 62 | Детали отзыва | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 63 | Рейтинг мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 64 | Список споров по моим заказам | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 65 | Детали спора | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 66 | Профиль мастера | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
-| 67 | Редактирование личных данных | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 68 | Информация о компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 69 | Моя специализация | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 70 | Настройки приложения | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 71 | Выбор языка | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 72 | Выбор темы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 73 | Безопасность аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 74 | Управление Passkey | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 75 | Активные устройства | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 56 | Календарь заказов | AUDITED | `design/verification/pro/screen-56-schedule-month/` (round 1 audit) | - | - | - | nav order/brand header differ; legend unavailable not in API |
+| 57 | Расписание на день | AUDITED | `design/verification/pro/screen-57-schedule-day/` (round 1 audit) | - | - | - | no breaks in API; badge truncation at 369dp to fix |
+| 58 | Расписание на неделю | AUDITED | `design/verification/pro/screen-58-schedule-week/` (round 1 audit) | - | - | - | same header/nav deviations as 56 |
+| 59 | Мой рабочий график | AUDITED | `design/verification/pro/screen-59-company-schedule/` (round 1 audit) | - | - | - | GAP major: no dedicated screen, no breaks |
+| 60 | Управление доступностью | AUDITED | `design/verification/pro/screen-60-availability/` (round 1 audit) | - | - | - | GAP major: only the toggle is backed by the API |
+| 61 | Отзывы клиентов | AUDITED | `design/verification/pro/screen-61-reviews/` (round 1 audit) | - | - | - | client identity hidden by rule; no reviewer avatar |
+| 62 | Детали отзыва | AUDITED | `design/verification/pro/screen-62-review-details/` (round 1 audit) | - | - | - | no reply/contact (no API), no photos |
+| 63 | Рейтинг мастера | AUDITED | `design/verification/pro/screen-63-rating/` (round 1 audit) | - | - | - | not reviewed; no capture |
+| 64 | Список споров по моим заказам | AUDITED | `design/verification/pro/screen-64-disputes/` (round 1 audit) | - | - | - | subtitle absent; second round pending |
+| 65 | Детали спора | AUDITED | `design/verification/pro/screen-65-dispute-details/` (round 1 audit) | - | - | - | no participants, materials or support actions in the API |
+| 66 | Профиль мастера | AUDITED | `design/verification/pro/screen-66-profile/` (round 1 audit) | - | - | - | no avatar photo; payouts out of MVP |
+| 67 | Редактирование личных данных | AUDITED | `design/verification/pro/screen-67-profile-data/` (round 1 audit) | - | - | - | not inspected |
+| 68 | Информация о компании | AUDITED | `design/verification/pro/screen-68-profile-company/` (round 1 audit) | - | - | - | not inspected |
+| 69 | Моя специализация | AUDITED | `design/verification/pro/screen-69-profile-specialization/` (round 1 audit) | - | - | - | not inspected |
+| 70 | Настройки приложения | AUDITED | `design/verification/pro/screen-70-settings/` (round 1 audit) | - | - | - | not reviewed; no capture |
+| 71 | Выбор языка | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-71-language/` (2 rounds; full screen replaces sheet; headless) | Pro suite 87 passed, analyze clean | section I-K PR | - | No flags/previews/illustration/green header |
+| 72 | Выбор темы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-72-theme/` (2 rounds; full screen replaces sheet; headless) | Pro suite 87 passed, analyze clean | section I-K PR | - | No flags/previews/illustration/green header |
+| 73 | Безопасность аккаунта | AUDITED | `design/verification/pro/screen-73-security/` (round 1 audit) | - | - | - | GAP major by rule: no password/2FA/biometric |
+| 74 | Управление Passkey | AUDITED | `design/verification/pro/screen-74-passkey/` (round 1 audit) | - | - | - | GAP major: no key list (Identity owns it) |
+| 75 | Активные устройства | AUDITED | `design/verification/pro/screen-75-devices/` (round 1 audit) | - | - | - | GAP major: no sessions API for other devices |
 | 76 | Помощь и поддержка | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 77 | Создание обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 78 | Мои обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |

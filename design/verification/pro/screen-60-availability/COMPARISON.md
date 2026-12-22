@@ -1,0 +1,2 @@
+# Screen 60 - Availability management
+Round 1 audit (no code change). Reference has the availability toggle plus work-day chips, work intervals, exceptions and minimum notice. The app screen is the availability toggle only (API supports just available yes/no); days/intervals are company-owned and read-only by rule, exceptions/min-notice are not in the API. GAP major: honest absence, no fake controls. Status stays AUDITED.

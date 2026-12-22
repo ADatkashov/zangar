@@ -1,4 +1,8 @@
 const accountRu = <String, String>{
+  'languageScreenTitle': 'Выбор языка',
+  'themeScreenTitle': 'Выбор темы',
+  'languageHint': 'Выберите язык приложения',
+  'themeHint': 'Настройте внешний вид приложения',
   'settings': 'Настройки',
   'theme': 'Тема',
   'themeSystem': 'Как в системе',
@@ -74,6 +78,10 @@ const accountRu = <String, String>{
 };
 
 const accountKk = <String, String>{
+  'languageScreenTitle': 'Тілді таңдау',
+  'themeScreenTitle': 'Тақырыпты таңдау',
+  'languageHint': 'Қолданба тілін таңдаңыз',
+  'themeHint': 'Қолданбаның сыртқы көрінісін баптаңыз',
   'settings': 'Баптаулар',
   'theme': 'Тақырып',
   'themeSystem': 'Жүйедегідей',
@@ -147,6 +155,10 @@ const accountKk = <String, String>{
 };
 
 const accountEn = <String, String>{
+  'languageScreenTitle': 'Choose language',
+  'themeScreenTitle': 'Choose theme',
+  'languageHint': 'Choose the app language',
+  'themeHint': 'Customize how the app looks',
   'settings': 'Settings',
   'theme': 'Theme',
   'themeSystem': 'System',

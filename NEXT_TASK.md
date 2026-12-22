@@ -297,3 +297,10 @@ Section F merged in #803 (f79e5dc). Sections G+H on the branch: 46 DESIGN_LOCAL_
 DEV catalog capture PASSED (run 51048983997, 2026-12-22 11:50 UTC); evidence in `design/verification/client/dev-2026-12-22/`. Open minor finding: keyboard reopens on Back from service details when the catalog search field was left focused (fix needs unfocus before pushing details; catalog_tab.dart is size-capped, extract first). Remaining DEV captures: orders/review (`--verify-orders`, fixtures), checkout, city. Logins used in the last hour: 11:10, 11:23, 11:35, 11:47 UTC; wait until after 12:10 UTC for another.
 
 Keyboard-on-return finding FIXED in code (picking a category unfocuses the catalog search field; `test/catalog_test.dart` pins it, fails without the change); needs a DEV re-check with the next catalog capture run.
+
+
+Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in round 1, no code change: structure matches for 56-58 (nav order and brand header kept, no breaks in API, day-badge truncation at 369dp to fix); 59 and 60 are GAP major (dedicated screen / only the availability toggle is backed by the API). Next action: section J (reviews/disputes 61-65).
+
+Section J (61-65) audited in round 1, no code change: structure matches; deviations are by rule (client identity hidden) or missing API (reply, materials, participants). 63 not reviewed. Next action: section K (profile/settings 66-75).
+
+Section K (66-75) audited in round 1, no code change. 71/72 language and theme rebuilt as full screens with Подтвердить (DESIGN_LOCAL_VERIFIED); 73-75 security/passkey/devices lack controls the reference shows because Identity owns them (no API; no password/2FA by rule). 67-69 compare images stored but not inspected; 70 not reviewed. Next action: section L (support/sign-out 76-80), then M (81-88); then second rounds, starting with the 71/72 full-screen rebuild.
