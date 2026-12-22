@@ -155,16 +155,16 @@ class _OverviewScreenState extends State<OverviewScreen> {
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
         if (!desktop)
-          Row(
+          // Chips get the full width (they scroll); the range and refresh sit on their own line so they never overlap.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(spacing: ZSpace.xs, children: chips),
-                ),
+              SingleChildScrollView(
+                key: const Key('period-chips'),
+                scrollDirection: Axis.horizontal,
+                child: Row(spacing: ZSpace.xs, children: chips),
               ),
-              Flexible(child: range),
-              refresh,
+              Row(children: [Expanded(child: range), refresh]),
             ],
           )
         else
