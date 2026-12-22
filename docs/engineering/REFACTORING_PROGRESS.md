@@ -196,6 +196,10 @@ BookingEventRepository owns timeline reads, cancellation attribution and lifecyc
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
 
+## R2 — Partner profile
+
+Moved company profile reads and writes to PartnerProfileController, PartnerProfileService and PartnerProfileRepository. Retained the owner permission check, transactional write and tenant predicate. Added denied writes for viewer, staff and manager. BookingControllers 334 → 322 lines, BookingService 578 → 562 and BookingRepository 541 → 507. Estimated cyclomatic sum 304 → 308, nesting-weighted score unchanged at 187. Integration checks pending CI.
+
 ## R2 — Partner statistics
 
 Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
