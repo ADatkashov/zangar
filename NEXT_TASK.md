@@ -259,7 +259,7 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 
 ## R11 — Client capture navigation
 
-Reproduced two broken opt-in Client screenshot flows on d8141f4. Reused openPhoneSignIn from the guest profile and the checkout-back address key. Added a support destination assertion. Both themes now pass (16 PNGs). Analyzer clean. Test file 100 → 103 lines. No production or golden baseline changes.
+Reproduced two broken opt-in Client screenshot flows on d8141f4. Reused openPhoneSignIn from the guest profile and the checkout-back address key. Added a support destination assertion. Both themes now pass (16 PNGs). Analyzer clean. Test file 100 → 103 lines. On b1daca2 the P9 test now explicitly discards the unsent rating. Verified both review and estimate screenshots locally. No production or golden baseline changes.
 
 ## R11 — Business workflow tests
 
