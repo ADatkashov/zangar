@@ -284,20 +284,22 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-          child: Row(
+          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
             children: [
               for (final tab in _OrdersTab.values)
                 Padding(
                   padding: const EdgeInsets.only(right: ZSpace.sm),
                   child: ChoiceChip(
                     key: Key('employee-orders-tab-${tab.name}'),
-                    label: Text('${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})'),
+                    label: Text('${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})', style: _tab == tab ? const TextStyle(color: Colors.white, fontWeight: FontWeight.w700) : null),
+                    selectedColor: ZangarColors.of(context).primary,
+                    showCheckmark: false,
                     selected: _tab == tab,
                     onSelected: (_) => setState(() => _tab = tab),
                   ),
                 ),
             ],
-          ),
+          )),
         ),
         Expanded(child: _listBody(s, shown)),
       ],

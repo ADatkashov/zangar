@@ -24,3 +24,6 @@ Compared 2 rounds each (evidence in design/verification/business/MATRIX.md): 11 
 
 ## 2026-12-22 — Section C (33–46)
 Compared all 14 (round 1) and re-captured changed ones (round 2): wizard review rows, photo badge, category icons. Gaps are backend-driven (see BLOCKERS B-C1..B-C4). Status stays DESIGN_IN_PROGRESS until CI + DEV verification. Next: section D Team (47–56, 65–68).
+
+## 2026-12-22 — Section D (47–56, 68)
+Compared 47–56 and 68 (round 2 for 53, 54). 65–67 pending. Open design items: profile tabs (49/56), dedicated invite screen (68). Statuses stay DESIGN_IN_PROGRESS.
