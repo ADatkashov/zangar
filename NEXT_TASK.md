@@ -319,6 +319,7 @@ Round 2 on 59/60 (no code change): remaining gaps are API-bound (breaks, interva
 Inspected 63 and 67-70 (round 1b): all gaps are API/ownership-bound and recorded per screen. 42 and 82-85 inspected as well; every screen now has a recorded inspection.
 DEV checkout re-run (51070365361): the app restored the previous checkout draft; script now keeps a restored draft (details+address). Next: one more checkout run after this merges, then the city capture. Logins in the last hour: 13:35 UTC only (12:55 aged out at 13:55 is NOT yet; counted: 12:55, 13:35) - spread by >= 15 min.
 
+Screen 37 backend analysis recorded in BLOCKERS.md: needs Control/booking changes and a decision on who approves reschedules; not started. Remaining Pro work is Pro-owned: second rounds for AUDITED screens and DEV verification after an APK run on main.
 DEV checkout capture attempts 3-4 (51074403397, 51077787589) failed from runner instability (emulator lost; service-details request error state with Retry). Script is already fixed on main (cc37f2e). Next: one more checkout run, then the city capture; SMS logins used 13:35, 13:54, 14:10 UTC - wait for the window (>=14:35 for the next pair).
 
 DEV checkout attempt 5 (51145087085, 19:11 UTC): emulator lost again right after 'Notification permission declined' (3rd time in this pattern). Script now pre-grants POST_NOTIFICATIONS before first launch for every flow; re-run checkout after merge.
