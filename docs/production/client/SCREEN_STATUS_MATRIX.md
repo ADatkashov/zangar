@@ -37,7 +37,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-29-edit-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 30 | My addresses | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 31 | Payment methods | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-31-payment-methods/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
-| 32 | Settings hub | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 32 | Settings hub | VISUAL_VERIFIED | no | `design/verification/client/screen-32-settings-hub/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 33 | Language selection | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 34 | Theme selection (list variant; 36 = alternative) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-35-security-hub/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
