@@ -65,6 +65,10 @@ Extracted creation, appeals, FAQ, attachment picker and shared presentation from
 
 Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.
 
+## R10 — Client order localization
+
+Split order copy into list, payment, history, changes, estimate and review resources. The existing const map remains the public entry point. Largest file 826 → 221 lines. Dart JSON equality verified the exact content and order of 270 entries per locale across ru, kk and en. Two new tests guard keys and parameter names. The initial 57 order tests, including goldens, passed before synchronizing with b1daca2. Recheck in CI.
+
 ## R6 — Client payment transport
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
