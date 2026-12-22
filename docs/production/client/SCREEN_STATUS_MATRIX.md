@@ -31,7 +31,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 23 | Payment for order | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
 | 24 | Review the master | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 26 | Dispute details | UI_IMPLEMENTED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 26 | Dispute details | VISUAL_VERIFIED (headless) | yes (existing API) | - | - | - | - | Transcript cards, «+N» photos, role rows, «Добавить сообщение» + «Отменить спор»; evidence `design/verification/client/screen-26-dispute-details/headless-after-2026-12-22.png` (2 rounds, COMPARISON.md). Kept deviations: role-icon avatars, no master name/verified tick, date format, functional two-way composer behind the button. DEV emulator capture pending |
 | 27 | Notifications center | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-27-notifications/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 28 | Profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-28-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-29-edit-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
