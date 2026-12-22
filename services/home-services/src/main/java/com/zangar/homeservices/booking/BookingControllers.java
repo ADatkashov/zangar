@@ -189,6 +189,12 @@ class BookingControllers {
     @PreAuthorize("hasAuthority('ROLE_control')")
     DashboardSummary dashboard() { return control.dashboard(); }
 
+    @GetMapping("/control/dashboard/insights")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    DashboardInsights dashboardInsights(@RequestParam(defaultValue = "1") int days, @RequestParam(defaultValue = "0") int ago) {
+        return control.insights(days, ago);
+    }
+
     @GetMapping("/control/clients/page")
     @PreAuthorize("hasAuthority('ROLE_control')")
     ControlClientPage clientPage(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "all") String activity,

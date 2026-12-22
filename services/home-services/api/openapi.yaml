@@ -1449,6 +1449,41 @@ paths:
                         orders: {type: integer, format: int64, minimum: 1}
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
+  /api/v1/control/dashboard/insights:
+    get:
+      operationId: controlDashboardInsights
+      summary: Control - paid turnover, published-review rating and busiest cities for a window of Almaty calendar days
+      description: Requires control role and zangar-control-api audience. The window is days ending ago days before today. Turnover is the sum of settled payment amounts minus refunds in integer tenge. Rating is null when there are no published reviews. No personal data.
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 1}}
+        - {name: ago, in: query, schema: {type: integer, minimum: 0, maximum: 60, default: 0}}
+      responses:
+        '200':
+          description: Aggregated snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, paidOrders, turnoverTenge, reviews, rating, cities]
+                properties:
+                  from: {type: string, format: date-time}
+                  to: {type: string, format: date-time}
+                  paidOrders: {type: integer, format: int64}
+                  turnoverTenge: {type: integer, format: int64}
+                  reviews: {type: integer, format: int64}
+                  rating: {type: number, nullable: true}
+                  cities:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      required: [city, orders]
+                      properties:
+                        city: {type: string}
+                        orders: {type: integer, format: int64}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_dashboard_period}
   /api/v1/control/clients/page:
     get:
       operationId: controlClientPage

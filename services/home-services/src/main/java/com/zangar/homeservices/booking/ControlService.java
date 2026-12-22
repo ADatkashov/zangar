@@ -98,6 +98,13 @@ public class ControlService {
         return queries.performance(specialistId, partnerId, clock.instant());
     }
 
+    public DashboardInsights insights(int days, int ago) {
+        if (days < 1 || days > 90 || ago < 0 || ago > 60) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_dashboard_period", "days must be 1-90 and ago 0-60");
+        }
+        return queries.insights(days, ago, clock.instant());
+    }
+
     public DashboardSummary dashboard() { return queries.dashboard(clock.instant()); }
 
     public ControlClientPage clientPage(String q, String activity, String sort, int limit, int offset) {
