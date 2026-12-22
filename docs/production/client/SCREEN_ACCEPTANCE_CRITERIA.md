@@ -16,3 +16,12 @@ A screen reaches READY_FOR_OWNER_REVIEW only when all applicable items hold, wit
 12. Documentation updated (this folder, existing matrices, `NEXT_TASK.md`); external blockers listed in `BLOCKERS.md`.
 
 Status ladder: ... -> VISUAL_VERIFIED (item 3) -> TESTED (9) -> DEV_VERIFIED (11) -> READY_FOR_OWNER_REVIEW (all) -> ACCEPTED (owner) -> PRODUCTION_READY (only with every real external integration and release-environment check; DEV readiness is not PROD readiness).
+
+
+## Navigation (mandatory for every screen — added 2026-12-21)
+A screen that matches the reference but has wrong navigation is NOT complete. Per screen verify and cover with an automated test where applicable (see `NAVIGATION_MAP.md`, `test/navigation_test.dart`):
+- system Back / gesture never closes the app on a nested screen (exit only at the Home root); in-app back button; iOS swipe-back not disabled;
+- correct stack: no duplicate screens, no cyclic transitions; dialogs/sheets close first;
+- previous screen state, filters and scroll position preserved on return;
+- bottom navigation, push/deep-link entry, and post-authorization return to the original action;
+- unsaved-changes warning when leaving a form with edits.

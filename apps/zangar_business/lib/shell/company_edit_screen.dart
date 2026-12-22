@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../onboarding/onboarding_api.dart';
 import '../ui/strings.dart';
 import 'company_profile.dart';
+import '../ui/unsaved_changes_guard.dart';
 
 /// Edits the approved company's editable profile (`PUT /partner/profile`).
 /// Legal identity fields (official name, registration number, sector) are server-owned
@@ -167,7 +168,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     final t = Theme.of(context).textTheme;
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
+    return UnsavedChangesGuard(controllers: [_tradeName, _description, _address, _phone, _whatsapp], child: Scaffold(
       appBar: BizAppBar(title: Text(s['companyEdit'])),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -370,6 +371,6 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }

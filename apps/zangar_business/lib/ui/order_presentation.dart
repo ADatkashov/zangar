@@ -21,6 +21,12 @@ ZStatusKind kindOf(OrderStatus s) => switch (s) {
 /// The server's creation price snapshot, read as the server defines it: a `fixed` price is the amount,
 /// `from` is a floor. `negotiable`/`after_diagnostics` have no honest amount to show, and an older server
 /// sends nothing - both render as no price line rather than an invented number.
+/// Street plus «кв. N» as the references show it; an empty or «-» apartment is omitted.
+String orderAddress(Strings s, Order order) {
+  final apt = order.apartment.trim();
+  return apt.isEmpty || apt == '-' ? order.street : '${order.street}, ${s['aptShort']} $apt';
+}
+
 String? priceText(Strings s, Order order) {
   final amount = order.priceFrom;
   if (amount == null) return null;

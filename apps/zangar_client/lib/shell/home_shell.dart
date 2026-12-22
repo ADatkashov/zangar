@@ -78,9 +78,12 @@ class _HomeShellState extends State<HomeShell> {
     final home = ShellScope.of(context).home;
     final api = BookingScope.of(context).api;
     return PopScope(
-      canPop: _tab != 1,
+      // Android Back / iOS swipe: only Home is the root where the OS may close the app; the Catalog returns to the tab it
+      // was opened from, Orders and Profile return to Home. (Pushed routes above the shell are popped by the Navigator first.)
+      canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _tab == 1) _go(_beforeCatalog);
+        if (didPop) return;
+        _go(_tab == 1 ? _beforeCatalog : 0);
       },
       child: Scaffold(
         backgroundColor: ZHomeColors.of(context).page,

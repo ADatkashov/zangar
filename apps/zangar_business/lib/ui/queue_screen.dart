@@ -440,7 +440,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                         const SizedBox(height: 2),
                         _QueueFact(
                           icon: Icons.calendar_today_outlined,
-                          value: formatWhen(s.lang, order.slot),
+                          value: formatDayTime(s, order.slot),
                         ),
                       ],
                     ),
@@ -480,10 +480,10 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                             ),
                           ),
                         ],
-                        Icon(Icons.chevron_right, color: colors.muted),
                       ],
                     ),
                   ),
+                  SizedBox(height: 52, child: Icon(Icons.chevron_right, color: colors.muted)),
                 ],
               ),
               if (order.canDecide && order.decisionDeadline != null) ...[

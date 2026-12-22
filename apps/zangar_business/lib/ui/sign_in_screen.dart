@@ -242,6 +242,7 @@ class _SignInScreenState extends State<SignInScreen> {
             ? '${text('otpHint')}\n${_groupPhone(_flow.phone ?? '')}'
             : text('signInHint'),
         onBack: otp && !busy ? _editPhone : null,
+        swallowBack: otp && busy,
         trailing: otp || widget.settings == null ? null : _language(),
         children: [
           if (busy) const LinearProgressIndicator(),
