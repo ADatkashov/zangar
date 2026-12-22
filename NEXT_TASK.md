@@ -117,6 +117,9 @@ Onboarding flow 1234 → 489 lines. Extracted step selection, localized options,
 ## R8 — Pro profile
 - profile_screen 1529 → 309, pages split into profile_* modules; profile captures byte-identical. Pro captures pro24/29/31/33 are non-deterministic between runs (time-dependent) and should be fixed before they are used as evidence. Next: Pro dashboard_screen (1238), schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
+## R6 — Client support screens
+
+Extracted creation, appeals, FAQ, attachment picker and shared presentation from the Client support hub. Preserved all public screen imports. Hub 847 → 163 lines. Largest extracted file 293. Estimated cyclomatic sum 61 → 64, weighted 37 → 38. Preserved the unsaved form guard from b1daca2 and added a cancel and discard regression. Before the refresh, 34 focused tests passed. Nine P7 screenshots matched byte for byte. The first opt-in suite exposed two broken captures on main. With the independent test fix in #765, all 16 light and dark captures match before and after. No golden updates.
 ## R6 — Client account security
 
 HttpSecurityApi reuses BookingTransport for five authenticated operations and keeps the HttpBackend facade. Added 401 and 403 propagation tests for all five operations. No authentication or retry policy changes. HttpBackend 829 → 819 lines. Estimated cyclomatic sum 131 → 138 including forwarding methods, weighted score unchanged at 40. Flutter analyzer and all ten security tests passed locally.
@@ -327,3 +330,7 @@ Screen 37 backend analysis recorded in BLOCKERS.md: needs Control/booking change
 DEV checkout capture attempts 3-4 (51074403397, 51077787589) failed from runner instability (emulator lost; service-details request error state with Retry). Script is already fixed on main (cc37f2e). Next: one more checkout run, then the city capture; SMS logins used 13:35, 13:54, 14:10 UTC - wait for the window (>=14:35 for the next pair).
 
 DEV checkout attempt 5 (51145087085, 19:11 UTC): emulator lost again right after 'Notification permission declined' (3rd time in this pattern). Script now pre-grants POST_NOTIFICATIONS before first launch for every flow; re-run checkout after merge.
+
+DEV checkout run 51147024398: order placed on DEV (Z-100068) with confirm + placed screens captured; tracking/restart not reached (emulator lost). Logins used 19:11, 19:22 UTC.
+
+DEV city capture run 51148612510 timed out waiting for the current city in the Home header and left no diagnostics; capture_client_city now saves a failure screenshot + label dump. Re-run after merge (logins used 19:11, 19:22, 19:29 UTC).
