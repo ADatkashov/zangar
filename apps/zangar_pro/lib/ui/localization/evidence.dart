@@ -1,6 +1,7 @@
 const evidenceRu = <String, String>{
   'photosListTitle': 'Фотографии',
   'photoDropTitle': 'Добавьте фото',
+  'photoCounter': '{n} из {max}',
   'photoDropBody': 'Сделайте снимок камерой\nили выберите из галереи',
   'photoTakeShort': 'Сделать фото',
   'photoPickShort': 'Выбрать из галереи',
@@ -55,6 +56,7 @@ const evidenceRu = <String, String>{
 const evidenceKk = <String, String>{
   'photosListTitle': 'Фотолар',
   'photoDropTitle': 'Фото қосыңыз',
+  'photoCounter': '{n} / {max}',
   'photoDropBody': 'Камерамен түсіріңіз\nнемесе галереядан таңдаңыз',
   'photoTakeShort': 'Фото түсіру',
   'photoPickShort': 'Галереядан таңдау',
@@ -111,6 +113,7 @@ const evidenceKk = <String, String>{
 const evidenceEn = <String, String>{
   'photosListTitle': 'Photos',
   'photoDropTitle': 'Add a photo',
+  'photoCounter': '{n} of {max}',
   'photoDropBody': 'Take a picture with the camera\nor choose from the gallery',
   'photoTakeShort': 'Take photo',
   'photoPickShort': 'Choose from gallery',

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -7,6 +8,7 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
+import 'package:zangar_pro/ui/pro_status_pill.dart';
 
 import 'support/fake_jobs.dart' show FakeApi, job;
 
@@ -285,6 +287,45 @@ void main() {
       expect(t.takeException(), isNull, reason: k);
     }
   });
+
+  testWidgets(
+    'schedule day badges are never truncated at 320/369/450 dp and 200 % text',
+    (t) async {
+      final now = DateTime.now();
+      final slot = DateTime(now.year, now.month, now.day, 9);
+      for (final (size, scale) in [
+        (const Size(369, 800), 1.0),
+        (const Size(450, 800), 1.0),
+        (const Size(320, 640), 1.0),
+        (const Size(320, 640), 2.0),
+      ]) {
+        final api = FakeApi([
+          job(
+            JobStatus.inProgress,
+            id: 'p',
+            slot: slot,
+            orderNumber: 'Z-100147',
+          ),
+          job(JobStatus.accepted, id: 'q', slot: slot, orderNumber: 'Z-100148'),
+        ]);
+        await shell(t, api, size: size, textScale: scale);
+        await tab(t, 'tab-schedule');
+        expect(t.takeException(), isNull, reason: '$size x$scale');
+        final pills = find.descendant(
+          of: find.byType(ProStatusPill),
+          matching: find.byType(Text),
+        );
+        expect(pills, findsAtLeastNWidgets(2));
+        for (final e in pills.evaluate()) {
+          final p = t.renderObject<RenderParagraph>(find.byWidget(e.widget));
+          // Wraps (no maxLines) and never ellipsizes the status label.
+          expect(p.maxLines, isNull, reason: '$size x$scale');
+          expect(p.overflow, isNot(TextOverflow.ellipsis));
+          expect(p.didExceedMaxLines, isFalse, reason: '$size x$scale');
+        }
+      }
+    },
+  );
 
   test('settings persist and ignore unknown values', () async {
     final store = InMemoryStore();

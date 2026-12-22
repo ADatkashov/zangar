@@ -161,6 +161,13 @@ void registerWorkspaceCaptures() {
       ),
     ]);
     await captureScreen(t, 'pro64', DisputesScreen(api: disputesApi));
+    await captureScreen(
+      t,
+      'pro64_320',
+      DisputesScreen(api: disputesApi),
+      logical: const Size(320, 640),
+      textScale: 2,
+    );
     await captureScreen(t, 'pro76', SupportScreen(api: tripApi()));
   });
 

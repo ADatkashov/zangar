@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_card.dart' show hhmm;
 import 'job_status.dart' show statusLabel;
-import 'pro_chrome.dart';
+import 'schedule_job_title_row.dart';
 import 'strings.dart';
 
 import 'schedule_widgets.dart';
@@ -37,6 +37,8 @@ class ScheduleDayTimeline extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // The decorative tile is dropped at large text scales so labels keep the width.
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final today = scheduleDay(DateTime.now());
     final isToday = selected == today;
     final dateLabel = isToday
@@ -106,8 +108,7 @@ class ScheduleDayTimeline extends StatelessWidget {
                         child: Text(
                           dateLabel,
                           key: const Key('day-label'),
-                          maxLines: 1,
-                          softWrap: false,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: t.bodyLarge?.copyWith(
                             fontSize: 13.5,
@@ -148,11 +149,15 @@ class ScheduleDayTimeline extends StatelessWidget {
                   width: 46,
                   child: Padding(
                     padding: const EdgeInsets.only(top: ZSpace.sm),
-                    child: Text(
-                      hhmm(jobs[i].slot),
-                      textAlign: TextAlign.right,
-                      style: t.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        hhmm(jobs[i].slot),
+                        maxLines: 1,
+                        style: t.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -193,50 +198,37 @@ class ScheduleDayTimeline extends StatelessWidget {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(
-                                    alpha: dark ? 0.12 : 0.7,
+                              if (!largeText) ...[
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(
+                                      alpha: dark ? 0.12 : 0.7,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  borderRadius: BorderRadius.circular(12),
+                                  child: Icon(
+                                    Icons.build_outlined,
+                                    color: tint(jobs[i].status).$2,
+                                    size: 26,
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.build_outlined,
-                                  color: tint(jobs[i].status).$2,
-                                  size: 26,
-                                ),
-                              ),
-                              const SizedBox(width: ZSpace.sm),
+                                const SizedBox(width: ZSpace.sm),
+                              ],
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            jobs[i].orderNumber ??
-                                                jobs[i].serviceTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: t.titleSmall?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: ZSpace.xs),
-                                        Flexible(
-                                          child: ProStatusPill(
-                                            status: jobs[i].status,
-                                            label: statusLabel(
-                                              s,
-                                              jobs[i].status,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                    ScheduleJobTitleRow(
+                                      title:
+                                          jobs[i].orderNumber ??
+                                          jobs[i].serviceTitle,
+                                      status: jobs[i].status,
+                                      statusLabel: statusLabel(
+                                        s,
+                                        jobs[i].status,
+                                      ),
                                     ),
                                     if (jobs[i].orderNumber != null)
                                       Text(

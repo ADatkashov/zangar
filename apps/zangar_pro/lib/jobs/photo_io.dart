@@ -17,6 +17,9 @@ class PickedPhoto {
 /// What the server accepts: JPEG, PNG or WebP up to 10 MiB (the server re-checks both).
 const maxPhotoBytes = 10 * 1024 * 1024;
 
+/// Server-side cap of photos per job (WorkPhotoService.MAX_PHOTOS_PER_JOB), all kinds together.
+const maxPhotosPerJob = 20;
+
 /// JPEG, PNG or WebP by magic bytes, otherwise null.
 String? sniffImageType(Uint8List b) {
   if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return 'image/jpeg';

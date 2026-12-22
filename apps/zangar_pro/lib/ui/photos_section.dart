@@ -6,7 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
-import 'photo_thumb.dart';
+import 'photo_grid.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
@@ -197,10 +197,10 @@ class _PhotosSectionState extends State<PhotosSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          (widget.fixedKind != null ? s['photosListTitle'] : s['photosTitle']) +
-              (visible.isEmpty ? '' : ' (${visible.length})'),
-          style: t.titleMedium,
+        PhotosHeader(
+          title: widget.fixedKind != null ? s['photosListTitle'] : s['photosTitle'],
+          count: widget.fixedKind != null ? _photos.where((p) => p.status == PhotoStatus.uploaded).length : null,
+          max: widget.fixedKind != null ? maxPhotosPerJob : null,
         ),
         const SizedBox(height: ZSpace.sm),
         if (_canAdd)
@@ -272,20 +272,10 @@ class _PhotosSectionState extends State<PhotosSection> {
           widget.fixedKind != null && _canAdd
               ? _dropZone(s, t, z)
               : Text(s['photosEmpty'], style: t.bodyMedium?.copyWith(color: z.muted)),
-        for (final p in visible)
+        if (visible.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: ZCard(
-              key: Key('photo-${p.id}'),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: PhotoThumb(load: () => widget.api.photoViewUrl(widget.jobId, p.id)),
-                title: Text(s['photoKind_${p.kind.name}']),
-                subtitle: Text('${(p.sizeBytes / 1024).round()} KB'),
-                trailing: ZStatusBadge(kind: ZStatusKind.success, label: s['photoUploaded']),
-                onTap: () => _view(p),
-              ),
-            ),
+            child: PhotoGrid(photos: visible, viewUrl: (p) => widget.api.photoViewUrl(widget.jobId, p.id), onOpen: _view),
           ),
         for (final u in _uploads)
           Padding(
