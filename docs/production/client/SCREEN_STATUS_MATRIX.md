@@ -33,7 +33,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 26 | Dispute details | UI_IMPLEMENTED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 27 | Notifications center | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-27-notifications/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 28 | Profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 28 | Profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-28-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-29-edit-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 30 | My addresses | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 31 | Payment methods | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-31-payment-methods/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
