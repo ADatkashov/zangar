@@ -3,10 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import '../orders/order_completion_api.dart';
 import 'order_work_blocks.dart';
 import '../orders/orders_api.dart';
-import 'complete_order_screen.dart';
 import 'decline_screen.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
@@ -51,26 +49,13 @@ class _OrderScreenState extends State<OrderScreen> {
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
   DateTime? _cancelledAt;
-  bool _canComplete = false;
   WorkReportController? _work;
 
   @override
   void initState() {
     super.initState();
     _loadExtras();
-    completionAllowed(widget.api).then((ok) {
-      if (mounted) setState(() => _canComplete = ok);
-    });
     _work = WorkReportController.forOrder(widget.api, widget.order);
-  }
-
-  /// D6: the company may close an order in progress when its role holds the permission (server decides, 403 otherwise).
-  bool get _completeShown => _canComplete && _order.status == OrderStatus.inProgress;
-
-  Future<void> _complete() async {
-    final reason = await showCompleteOrderScreen(context, _order, widget.api);
-    if (reason == null || !mounted) return;
-    await _guard(() => completeVia(widget.api, _order.id, reason));
   }
 
   @override
@@ -354,7 +339,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !OrderActionRow.barShownFor(_order) && !_completeShown
+      bottomNavigationBar: !OrderActionRow.barShownFor(_order) && _order.status != OrderStatus.inProgress
           ? null
           : SafeArea(
               child: Padding(
@@ -409,7 +394,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     ],
                     if (!_order.canDecide && OrderActionRow.shownFor(_order))
                       OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
-                    OrderCompleteButton(visible: _completeShown, busy: _busy, label: s['completeSubmit'], onPressed: _complete),
+                    OrderCompleteButton(api: widget.api, order: _order, busy: _busy, guard: _guard),
                     if (_order.canCancel && !_order.canDecide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
