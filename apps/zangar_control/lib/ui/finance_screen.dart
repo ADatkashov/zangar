@@ -7,6 +7,7 @@ import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
+import 'amount_format.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
@@ -230,8 +231,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             children: [
               financeKpi(context, 'kpi-fin-total', s['finTotal'], '${all.length}', Icons.account_balance_wallet_outlined, const Color(0xFF7939E4)),
-              financeKpi(context, 'kpi-fin-sum', s['finSum'], financeMoney(sum), Icons.payments_outlined, const Color(0xFF7939E4)),
-              financeKpi(context, 'kpi-fin-refunds', s['finRefundsSum'], financeMoney(refunds), Icons.money_off_outlined, const Color(0xFFF59E0B)),
+              financeKpi(context, 'kpi-fin-sum', s['finSum'], formatTenge(sum), Icons.payments_outlined, const Color(0xFF7939E4)),
+              financeKpi(context, 'kpi-fin-refunds', s['finRefundsSum'], formatTenge(refunds), Icons.money_off_outlined, const Color(0xFFF59E0B)),
             ],
           ),
           Padding(

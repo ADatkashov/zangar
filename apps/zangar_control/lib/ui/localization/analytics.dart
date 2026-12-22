@@ -61,6 +61,13 @@ const analyticsRu = <String, String>{
   'dashPaidOrders': 'Оплаченных заказов: ',
   'dashNoOrders': 'Заказов нет',
   'dashAllOrders': 'Все заказы',
+  'anaCancelled': 'Отменено и отклонено',
+  'anaRecent': 'Последние заказы',
+  'anaOther': 'Прочие',
+  'anaPeak': 'Пик за день',
+  'anaOrdersUnit': 'заказов',
+  'anaPartnersKpi': 'Компании / специалисты',
+  'anaNoPeriod': 'Выбор периода, сравнение с прошлым периодом и выгрузка отчёта недоступны: сервер не отдаёт агрегаты по периодам.',
 };
 
 const analyticsKk = <String, String>{
@@ -125,6 +132,13 @@ const analyticsKk = <String, String>{
   'dashPaidOrders': 'Төленген тапсырыстар: ',
   'dashNoOrders': 'Тапсырыс жоқ',
   'dashAllOrders': 'Барлық тапсырыстар',
+  'anaCancelled': 'Бас тартылған және қабылданбаған',
+  'anaRecent': 'Соңғы тапсырыстар',
+  'anaOther': 'Басқалар',
+  'anaPeak': 'Күндік шың',
+  'anaOrdersUnit': 'тапсырыс',
+  'anaPartnersKpi': 'Компаниялар / мамандар',
+  'anaNoPeriod': 'Кезеңді таңдау, өткен кезеңмен салыстыру және есепті жүктеу қолжетімсіз: сервер кезеңдер бойынша агрегаттарды бермейді.',
 };
 
 const analyticsEn = <String, String>{
@@ -189,4 +203,11 @@ const analyticsEn = <String, String>{
   'dashPaidOrders': 'Paid orders: ',
   'dashNoOrders': 'No orders',
   'dashAllOrders': 'All orders',
+  'anaCancelled': 'Cancelled or declined',
+  'anaRecent': 'Latest orders',
+  'anaOther': 'Other',
+  'anaPeak': 'Daily peak',
+  'anaOrdersUnit': 'orders',
+  'anaPartnersKpi': 'Companies / specialists',
+  'anaNoPeriod': 'Period selection, previous-period comparison and report export are unavailable: the server provides no per-period aggregates.',
 };

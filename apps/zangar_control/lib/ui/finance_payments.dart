@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import 'amount_format.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
@@ -73,7 +74,7 @@ class FinancePayments extends StatelessWidget {
                   const SizedBox(width: ZSpace.sm),
                   Flexible(
                     child: Text(
-                      financeMoney(p.amountTenge),
+                      formatTenge(p.amountTenge),
                       style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -127,8 +128,8 @@ class FinancePayments extends StatelessWidget {
                   financeCell(context, p.orderNumber.isEmpty ? '—' : p.orderNumber, 14, weight: FontWeight.w600),
                   financeCell(context, p.serviceTitle, 26),
                   financeCell(context, p.partnerName, 18),
-                  financeCell(context, financeMoney(p.amountTenge), 14, weight: FontWeight.w600),
-                  financeCell(context, financeMoney(p.commissionTenge), 12),
+                  financeCell(context, formatTenge(p.amountTenge), 14, weight: FontWeight.w600),
+                  financeCell(context, formatTenge(p.commissionTenge), 12),
                   Expanded(
                     flex: 16,
                     child: Align(

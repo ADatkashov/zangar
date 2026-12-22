@@ -3,17 +3,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'section_layout.dart';
 
-String financeMoney(int? v) {
-  if (v == null) return "—";
-  final digits = v.abs().toString();
-  final buf = StringBuffer(v < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
-    buf.write(digits[i]);
-  }
-  return '$buf ₸';
-}
-
 ZStatusKind paymentStatusKind(String status) => switch (status) {
   'succeeded' => ZStatusKind.success,
   'failed' || 'cancelled' => ZStatusKind.declined,

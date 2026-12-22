@@ -2,20 +2,51 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import 'amount_format.dart';
 import 'strings.dart';
 
-import 'finance_display.dart';
 
+/// Partner accrual details (slot 065): a full page with Back, as the reference shows,
+/// not a dialog. Ledger legs only; no bank transfer entity exists.
 Future<void> showPartnerAccrual(BuildContext context, ControlOrdersApi api, String id, {ControlPayout? initial}) {
   final s = Strings.of(context);
-  return showDialog<void>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      scrollable: true,
-      title: Text(s['finPayoutDetails']),
-      insetPadding: const EdgeInsets.all(16),
-      content: SizedBox(width: 920, child: _Accrual(api, id, initial)),
-      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(s['close']))],
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (page) => Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.md, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      key: const Key('fin-payout-back'),
+                      tooltip: MaterialLocalizations.of(page).backButtonTooltip,
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.of(page).pop(),
+                    ),
+                    Expanded(child: Text(s['finPayoutDetails'], style: Theme.of(page).textTheme.titleLarge)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(ZSpace.md),
+                      child: _Accrual(api, id, initial),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -96,7 +127,7 @@ class _AccrualState extends State<_Accrual> {
         children: [
           Icon(Icons.account_balance_outlined, color: Theme.of(context).colorScheme.primary),
           Text(p.partnerName, style: t.titleMedium),
-          Text(financeMoney(p.netTenge), style: t.headlineSmall),
+          Text(formatTenge(p.netTenge), style: t.headlineSmall),
           Text(s['finLedgerNotice'], style: t.bodySmall),
         ],
       ),
@@ -107,14 +138,14 @@ class _AccrualState extends State<_Accrual> {
         children: [
           Text(s['finBreakdown'], style: t.titleMedium),
           const SizedBox(height: ZSpace.sm),
-          fact(s['finPayable'], financeMoney(p.payableTenge)),
-          fact(s['finClawback'], financeMoney(p.clawbackTenge)),
+          fact(s['finPayable'], formatTenge(p.payableTenge)),
+          fact(s['finClawback'], formatTenge(p.clawbackTenge)),
           const Divider(),
-          fact(s['finNet'], financeMoney(p.netTenge)),
+          fact(s['finNet'], formatTenge(p.netTenge)),
         ],
       ),
     );
-    final wide = MediaQuery.sizeOf(context).width >= 880 && MediaQuery.textScalerOf(context).scale(14) < 20;
+    final wide = MediaQuery.sizeOf(context).width >= 720 && MediaQuery.textScalerOf(context).scale(14) < 20;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +207,7 @@ class _AccrualState extends State<_Accrual> {
                                 Expanded(child: Text(l.formatShortDate(leg.createdAt!.toLocal()), style: t.bodyMedium)),
                               Flexible(
                                 child: Text(
-                                  financeMoney(leg.amountTenge),
+                                  formatTenge(leg.amountTenge),
                                   style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                                   textAlign: TextAlign.end,
                                 ),
