@@ -78,6 +78,94 @@ void registerWorkspaceCaptures() {
     );
   });
 
+  testWidgets('capture reviews and dispute variants 61 62 65', skip: !shotsEnabled, (
+    t,
+  ) async {
+    final api = tripApi();
+    api.meData = const ProMe(
+      name: 'Тестовый мастер',
+      partnerName: 'Тестовая компания',
+      available: true,
+      ratingAvg: 4.7,
+      publishedReviews: 2,
+      totalReviews: 3,
+      completedJobs: 214,
+    );
+    api.reviewsData.addAll([
+      ProReview(
+        id: 'rv1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        rating: 5,
+        comment: 'Отличная работа! Мастер приехал вовремя, быстро нашёл причину протечки и аккуратно заменил смеситель.',
+        punctual: true,
+        quality: true,
+        tidy: false,
+        published: true,
+        createdAt: DateTime(2026, 12, 11, 16, 45),
+      ),
+      ProReview(
+        id: 'rv2',
+        bookingId: 'b2',
+        orderNumber: 'Z-100138',
+        serviceTitle: 'Установка розетки',
+        rating: 4,
+        comment: 'Качественно установил розетку.',
+        published: false,
+        createdAt: DateTime(2026, 12, 8, 12, 0),
+      ),
+    ]);
+    api.disputesData.add(
+      ProDispute(
+        id: 'dp1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        reason: 'quality',
+        description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 10, 14, 26),
+      ),
+    );
+    for (final (suffix, size, mode) in [
+      ('320', const Size(320, 800), ThemeMode.light),
+      ('dark', const Size(369, 800), ThemeMode.dark),
+    ]) {
+      await captureScreen(
+        t,
+        'pro61_$suffix',
+        ReviewsScreen(api: api),
+        logical: size,
+        mode: mode,
+      );
+      await captureScreen(
+        t,
+        'pro62_$suffix',
+        ReviewsScreen(api: api),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('review-rv1')));
+          await t.pumpAndSettle();
+        },
+      );
+      await captureScreen(
+        t,
+        'pro65_$suffix',
+        DisputesScreen(api: api),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('dispute-dp1')));
+          await t.pumpAndSettle();
+        },
+      );
+    }
+  });
+
   testWidgets('capture lists', skip: !shotsEnabled, (t) async {
     final api = tripApi();
     api.meData = const ProMe(
