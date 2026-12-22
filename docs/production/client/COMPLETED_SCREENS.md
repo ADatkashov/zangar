@@ -10,3 +10,6 @@ In review: screen 1 Splash (see `CURRENT_SCREEN.md`).
 
 ## Batch B (2026-12-22) — screens 6–11 VISUAL_VERIFIED (headless renders, not DEV/device)
 6 City picker, 7 Home, 8 Catalog, 9 Search results, 10 Service details, 11 Favorites. Evidence: `design/verification/client/screen-06-city … screen-11-favorites`. Kept deviations (no stock photos / no masters-discount favourites / no tab counts) are listed in each COMPARISON.md.
+
+## Batch C (2026-12-22) — screens 12–16 VISUAL_VERIFIED (headless renders, not DEV/device)
+12 Checkout details, 13 Checkout address, 14 Add address, 15 Order confirmation, 16 Order placed. Evidence: `design/verification/client/screen-12-checkout-details … screen-16-order-placed` (before/after/reference-before-after + COMPARISON.md). Shared change (additive): `ZCheckoutSectionTitle.top`, `ZCheckoutServiceCard.inkPrice`. Kept deviations are listed per COMPARISON.md (no primary-address toggle: not in contract; partner-confirmation wording on order placed). Open navigation item: unsaved-changes warning on checkout forms.

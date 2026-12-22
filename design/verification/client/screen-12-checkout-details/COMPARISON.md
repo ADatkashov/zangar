@@ -1,0 +1,4 @@
+# Screen 12 — Checkout details (ref `11.09.49 (3).jpeg`) — headless render
+Rounds: 3 (before d1 → k1 → k2). Blocker fixed: date/time pills and description box were full-bleed (no side margin) → 37 u horizontal padding; major: section gaps ~1.7x too large → `ZCheckoutSectionTitle.top` parameter (default unchanged, order form uses 22), description box 2 min lines. All sections now fit one screen as in the ref.
+Kept deviations: no photos in fixture capture (service photo / attached photos come from the server / picker); fixture date «Сегодня, 3 дек.» is longer than the ref's «Завтра, 9 дек.» so it wraps; «Срочный заказ» hint text and materials toggle default follow the existing business rules/strings (ref copy differs); Next button is disabled until valid.
+Status: VISUAL_VERIFIED (headless). Navigation: pushed route over the shell; Back pops to service details; unsaved-changes warning for the filled form — OPEN (see NAVIGATION_MAP).

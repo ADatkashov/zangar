@@ -653,9 +653,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                     style: zHomeText(size: u(29), color: c.ink),
                     decoration: InputDecoration(
                       hintText: s['addressSearchHint'],
-                      hintStyle: zHomeText(size: u(29), color: c.hint),
-                      prefixIcon: Icon(Icons.search_rounded, size: u(40), color: c.hint),
-                      border: InputBorder.none,
+                      hintStyle: zHomeText(size: u(29), color: c.ink),
+                      prefixIcon: Icon(Icons.search_rounded, size: u(40), color: c.accent),
+                      border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                       contentPadding: EdgeInsets.symmetric(vertical: u(22)),
                     ),
                   ),

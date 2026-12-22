@@ -5,8 +5,11 @@ import '../home/home_tokens.dart';
 
 /// Section caption ("Дата и время"); [hint] is the lighter suffix of "Фото (необязательно)".
 class ZCheckoutSectionTitle extends StatelessWidget {
-  const ZCheckoutSectionTitle(this.title, {super.key, this.hint});
+  const ZCheckoutSectionTitle(this.title, {super.key, this.hint, this.top = 40});
   final String title;
+
+  /// Space above the title in design units (the order form packs its sections tighter).
+  final double top;
   final String? hint;
 
   @override
@@ -14,7 +17,7 @@ class ZCheckoutSectionTitle extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(37), u(40), u(37), u(14)),
+      padding: EdgeInsets.fromLTRB(u(37), u(top), u(37), u(14)),
       child: Text.rich(
         TextSpan(
           children: [
