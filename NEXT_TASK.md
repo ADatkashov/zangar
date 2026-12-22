@@ -304,3 +304,5 @@ Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in rou
 Section J (61-65) audited in round 1, no code change: structure matches; deviations are by rule (client identity hidden) or missing API (reply, materials, participants). 63 not reviewed. Next action: section K (profile/settings 66-75).
 
 Section K (66-75) audited in round 1, no code change. 71/72 language and theme rebuilt as full screens with Подтвердить (DESIGN_LOCAL_VERIFIED); 73-75 security/passkey/devices lack controls the reference shows because Identity owns them (no API; no password/2FA by rule). 67-69 compare images stored but not inspected; 70 not reviewed. Next action: section L (support/sign-out 76-80), then M (81-88); then second rounds, starting with the 71/72 full-screen rebuild.
+
+Section K merged in #808 (a45b695). Section L (76-80) audited; real fix: the support/dispute thread composer no longer says 'Отправить клиенту' (Pro must not contact clients) and uses an input + send icon. 77 GAP (no subject/attachments in the API). Next action: section M (81-88 system states), then second rounds for AUDITED screens.

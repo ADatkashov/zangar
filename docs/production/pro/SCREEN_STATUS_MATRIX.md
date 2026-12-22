@@ -81,11 +81,11 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 73 | Безопасность аккаунта | AUDITED | `design/verification/pro/screen-73-security/` (round 1 audit) | - | - | - | GAP major by rule: no password/2FA/biometric |
 | 74 | Управление Passkey | AUDITED | `design/verification/pro/screen-74-passkey/` (round 1 audit) | - | - | - | GAP major: no key list (Identity owns it) |
 | 75 | Активные устройства | AUDITED | `design/verification/pro/screen-75-devices/` (round 1 audit) | - | - | - | GAP major: no sessions API for other devices |
-| 76 | Помощь и поддержка | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 77 | Создание обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 78 | Мои обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 79 | Детали обращения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 80 | Подтверждение выхода из аккаунта | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 76 | Помощь и поддержка | AUDITED | `design/verification/pro/screen-76-help/` | - | - | - | no help-centre link; FAQ expands in place |
+| 77 | Создание обращения | AUDITED | `design/verification/pro/screen-77-support-create/` | - | - | - | GAP major: no subject/attachments in the API |
+| 78 | Мои обращения | AUDITED | `design/verification/pro/screen-78-support-list/` | - | - | - | chips and ticket number differ; no subject in the API |
+| 79 | Детали обращения | AUDITED | `design/verification/pro/screen-79-support-details/` | - | - | - | composer label/icon fixed in round 2; bubble layout differs |
+| 80 | Подтверждение выхода из аккаунта | AUDITED | `design/verification/pro/screen-80-sign-out/` | - | - | - | structure matches; second round pending |
 | 81 | Нет назначенных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 82 | Нет активных заказов | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 83 | История заказов пуста | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
