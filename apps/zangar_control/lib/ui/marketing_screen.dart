@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../marketing/banners_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
+import 'section_header.dart';
 import 'strings.dart';
 
 /// Marketing section (slots 083-084): Home banner management on the control
@@ -81,8 +82,6 @@ class _MarketingScreenState extends State<MarketingScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final all = _items;
     final q = _query.trim().toLowerCase();
     final visible = [
@@ -94,45 +93,34 @@ class _MarketingScreenState extends State<MarketingScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['tabMarketing'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['mktSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: const Key('mkt-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-                const SizedBox(width: ZSpace.xs),
-                if (MediaQuery.sizeOf(context).width < 700)
-                  IconButton.filled(
+          SectionHeader(
+            title: s['tabMarketing'],
+            subtitle: s['mktSubtitle'],
+            actions: [
+              IconButton(
+                key: const Key('mkt-refresh'),
+                tooltip: s['refresh'],
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh),
+              ),
+              const SizedBox(width: ZSpace.xs),
+              if (MediaQuery.sizeOf(context).width < 700)
+                IconButton.filled(
+                  key: const Key('mkt-create'),
+                  tooltip: s['mktCreate'],
+                  onPressed: () => _edit(null),
+                  icon: const Icon(Icons.add),
+                )
+              else
+                IntrinsicWidth(
+                  child: FilledButton.icon(
                     key: const Key('mkt-create'),
-                    tooltip: s['mktCreate'],
                     onPressed: () => _edit(null),
                     icon: const Icon(Icons.add),
-                  )
-                else
-                  IntrinsicWidth(
-                    child: FilledButton.icon(
-                      key: const Key('mkt-create'),
-                      onPressed: () => _edit(null),
-                      icon: const Icon(Icons.add),
-                      label: Text(s['mktCreate']),
-                    ),
+                    label: Text(s['mktCreate']),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
           Expanded(
             child: _loading && all == null
@@ -166,40 +154,6 @@ class _MarketingScreenState extends State<MarketingScreen> {
     );
   }
 
-  Widget _kpi(String key, String label, String value, IconData icon, Color tint) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: 220,
-        child: ZCard(
-          key: Key(key),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _listBody(Strings s, List<ControlBanner> all, List<ControlBanner> visible) {
     return RefreshIndicator(
       onRefresh: _load,
@@ -207,16 +161,12 @@ class _MarketingScreenState extends State<MarketingScreen> {
         key: const Key('mkt-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            child: Row(
-              children: [
-                _kpi('kpi-mkt-total', s['mktTotal'], '${all.length}', Icons.campaign_outlined, const Color(0xFF7939E4)),
-                _kpi('kpi-mkt-active', s['mktActiveKpi'], '${all.where((b) => b.active).length}', Icons.play_circle_outline, const Color(0xFF2FA46E)),
-                _kpi('kpi-mkt-image', s['mktWithImage'], '${all.where((b) => b.hasImage).length}', Icons.image_outlined, const Color(0xFFF59E0B)),
-              ],
-            ),
+          SectionKpiStrip(
+            children: [
+              (w) => SectionKpi(key: const Key('kpi-mkt-total'), label: s['mktTotal'], value: '${all.length}', icon: Icons.campaign_outlined, tint: const Color(0xFF7939E4), width: w),
+              (w) => SectionKpi(key: const Key('kpi-mkt-active'), label: s['mktActiveKpi'], value: '${all.where((b) => b.active).length}', icon: Icons.play_circle_outline, tint: const Color(0xFF2FA46E), width: w),
+              (w) => SectionKpi(key: const Key('kpi-mkt-image'), label: s['mktWithImage'], value: '${all.where((b) => b.hasImage).length}', icon: Icons.image_outlined, tint: const Color(0xFFF59E0B), width: w),
+            ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
@@ -289,7 +239,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
                             b.cities.isEmpty ? s['mktAllCities'] : b.cities,
                           ].join(' · '),
                           style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
+import 'section_header.dart';
 import 'strings.dart';
 
 /// Geography section (slot 097): the read-only admin city dictionary with geo
@@ -75,8 +76,6 @@ class _GeographyScreenState extends State<GeographyScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final all = _items;
     final q = _query.trim().toLowerCase();
     final visible = [
@@ -87,28 +86,17 @@ class _GeographyScreenState extends State<GeographyScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['tabGeography'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['geoSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: const Key('geo-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
+          SectionHeader(
+            title: s['tabGeography'],
+            subtitle: s['geoSubtitle'],
+            actions: [
+              IconButton(
+                key: const Key('geo-refresh'),
+                tooltip: s['refresh'],
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
           ),
           Expanded(
             child: _loading && all == null
@@ -142,40 +130,6 @@ class _GeographyScreenState extends State<GeographyScreen> {
     );
   }
 
-  Widget _kpi(String key, String label, String value, IconData icon, Color tint) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: 220,
-        child: ZCard(
-          key: Key(key),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _listBody(Strings s, List<CityAdminRow> all, List<CityAdminRow> visible) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
@@ -185,16 +139,12 @@ class _GeographyScreenState extends State<GeographyScreen> {
         key: const Key('geo-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            child: Row(
-              children: [
-                _kpi('kpi-geo-total', s['geoTotal'], '${all.length}', Icons.place_outlined, const Color(0xFF7939E4)),
-                _kpi('kpi-geo-active', s['geoActiveKpi'], '${all.where((c) => c.active).length}', Icons.check_circle_outline, const Color(0xFF2FA46E)),
-                _kpi('kpi-geo-box', s['geoWithBox'], '${all.where((c) => c.hasBox).length}', Icons.crop_square_outlined, const Color(0xFFF59E0B)),
-              ],
-            ),
+          SectionKpiStrip(
+            children: [
+              (w) => SectionKpi(key: const Key('kpi-geo-total'), label: s['geoTotal'], value: '${all.length}', icon: Icons.place_outlined, tint: const Color(0xFF7939E4), width: w),
+              (w) => SectionKpi(key: const Key('kpi-geo-active'), label: s['geoActiveKpi'], value: '${all.where((c) => c.active).length}', icon: Icons.check_circle_outline, tint: const Color(0xFF2FA46E), width: w),
+              (w) => SectionKpi(key: const Key('kpi-geo-box'), label: s['geoWithBox'], value: '${all.where((c) => c.hasBox).length}', icon: Icons.crop_square_outlined, tint: const Color(0xFFF59E0B), width: w),
+            ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
@@ -239,7 +189,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
                                   ? '${c.slug} · ${_coord(c.south)} → ${_coord(c.north)}'
                                   : '${c.slug} · ${s['geoNoBox']}',
                               style: t.bodySmall?.copyWith(color: z.muted),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
