@@ -172,6 +172,33 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (mounted) _load();
   }
 
+  /// Ref 13 is a state page of its own: no greeting, break bar or counters, only the unavailable block.
+  Widget _unavailablePage(Strings s) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        key: const Key('dashboard-unavailable'),
+        padding: const EdgeInsets.fromLTRB(24, 36, 24, ZSpace.md),
+        children: [
+          DashboardUnavailableBlock(
+            s: s,
+            onBecomeAvailable: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                final updated = await widget.api.setAvailability(true);
+                if (mounted) setState(() => _me = updated);
+              } catch (_) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(s['availabilityFailed'])),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -214,32 +241,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final fresh = day.fresh;
     final detailed = _hasUnread && fresh.isNotEmpty;
     final next = day.next;
-    if (!me.available) {
-      // Ref 13 is a state page of its own: no greeting, break bar or counters, only the unavailable block.
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          key: const Key('dashboard-unavailable'),
-          padding: const EdgeInsets.fromLTRB(24, 36, 24, ZSpace.md),
-          children: [
-            DashboardUnavailableBlock(
-              s: s,
-              onBecomeAvailable: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                try {
-                  final updated = await widget.api.setAvailability(true);
-                  if (mounted) setState(() => _me = updated);
-                } catch (_) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(s['availabilityFailed'])),
-                  );
-                }
-              },
-            ),
-          ],
-        ),
-      );
-    }
+    if (!me.available) return _unavailablePage(s);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final heading = TextStyle(
