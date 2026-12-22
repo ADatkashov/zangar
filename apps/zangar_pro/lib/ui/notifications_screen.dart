@@ -5,7 +5,6 @@ import '../jobs/jobs_api.dart';
 import 'job_card.dart' show relativeDay;
 import 'job_screen.dart';
 import 'pro_chrome.dart';
-import 'state_illustrations.dart';
 import 'strings.dart';
 
 enum _Cat { all, orders, schedule, system }

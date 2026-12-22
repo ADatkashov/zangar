@@ -5,7 +5,6 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_account_page.dart';
 import 'pro_chrome.dart';
-import 'state_illustrations.dart';
 import 'strings.dart';
 import 'support_screen.dart';
 

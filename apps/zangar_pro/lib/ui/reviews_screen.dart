@@ -6,7 +6,6 @@ import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'job_status.dart' show statusLabel;
 import 'pro_chrome.dart';
-import 'state_illustrations.dart';
 import 'strings.dart';
 
 Widget starsRow(int rating) => Row(

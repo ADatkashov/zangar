@@ -8,7 +8,6 @@ import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
-import 'state_illustrations.dart';
 import 'strings.dart';
 
 import '../jobs/job_filter.dart';
