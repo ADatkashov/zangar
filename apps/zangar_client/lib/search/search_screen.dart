@@ -541,12 +541,12 @@ class _ServiceCard extends StatelessWidget {
                 ]),
               ]),
             ),
-            IconButton(
+            Semantics(checked: item.favorite, button: true, label: s['homeFavorite'], onTap: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(item.id); }), excludeSemantics: true, child: IconButton(
               key: Key('search-favorite-${item.id}'),
               tooltip: s['homeFavorite'],
               onPressed: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(item.id); }),
               icon: Icon(item.favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: item.favorite ? const Color(0xFFE5393B) : c.accent, size: u(52)),
-            ),
+            )),
           ]),
         ),
       ),
