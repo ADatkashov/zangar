@@ -223,3 +223,13 @@ Kept deviations / honest absences:
 - 09: the reference subtitle «К сожалению…» is absent (the reason card carries the server text); no back arrow because Back is swallowed on this terminal state; extra «Выйти» button (session control).
 - 10: the card matches the reference; the illustration is 3D vs the flat reference.
 - All: clover mark is a quartered circle and illustrations are repo assets, not the owner's artwork; the 6-digit OTP rule overrides the 4-box mock on 03.
+
+### Section F round 2 — 05–10 (2026-12-22)
+Evidence: `ref05..10_auth_round2_cmp.jpg`.
+Fixed: `OnboardingFrame.compact` (steps after representative registration: logo 56, header gap 16) so the company/profile/review/status screens match the reference's smaller mark and tighter header; the Continue button on 05 moved from y≈1322 to y≈1250 of 1600 (reference 1177 — remaining gap is the taller field/card spacing, kept as minor). Deviations from round 1 unchanged.
+Status: 01–10 DESIGN_IN_PROGRESS until DEV capture.
+
+### Section D — ref 65 reviewed against the reference image (2026-12-22)
+Reference: employee schedule = profile card (photo, role, «Активен», rating) + Неделя/Месяц tabs + week navigation + 7-day time grid (09:00–19:00) with assigned-order blocks + legend + «Настроить график».
+Current app has no per-employee week time-grid: the closest screens are `SpecialistScheduleScreen` (personal working hours editor, shown for ref 51) and the activity calendar/day summary (`activity_calendar.dart`, `employee_activity_screen.dart`).
+Verdict: MAJOR gap, not a quick fix — needs a new week-grid widget fed by the existing bookings API filtered by specialist (data exists via orders with specialist + start/end; no new endpoint identified yet, to be confirmed). Employee photo and rating are absent from the API (honest absence). Status stays NOT_STARTED for the grid; tracked as open design item OD-65.

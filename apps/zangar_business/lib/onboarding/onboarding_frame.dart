@@ -51,6 +51,7 @@ class OnboardingFrame extends StatelessWidget {
     this.subtitle,
     this.onBack,
     this.swallowBack = false,
+    this.compact = false,
     this.trailing,
     required this.children,
   });
@@ -63,6 +64,9 @@ class OnboardingFrame extends StatelessWidget {
   final bool swallowBack;
   final Widget? trailing;
   final List<Widget> children;
+
+  /// Refs 05-10: smaller mark, tighter header than the sign-in steps.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +113,7 @@ class OnboardingFrame extends StatelessWidget {
                     child: Column(
                       children: [
                         // Refs 02-10: clover mark over the wordmark, pill under it.
-                        const _CloverMark(size: 84),
+                        _CloverMark(size: compact ? 56 : 84),
                         const SizedBox(height: 8),
                         Text(
                           'ZANGAR',
@@ -142,7 +146,7 @@ class OnboardingFrame extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 36),
+                  SizedBox(height: compact ? 16 : 36),
                   Semantics(
                     header: true,
                     child: Text(
