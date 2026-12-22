@@ -1381,19 +1381,23 @@ def _checkout_flow(package, output):
     toggle_variants(package, output, "1-details", on_details)
 
     # time: tomorrow's first free slot (today may have none left), then the description and urgency
-    tap(wait_for(package, lambda tree: containing(tree, "Выберите дату"), "date and time field"))
-    sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
-    wait_for(package, sheet, "time sheet", 30)
-    chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
-    tap(chips[1])
-    tap(wait_for(package, free_slot, "free time slot", 60))
-    wait_for(package, lambda tree: containing(tree, " – ") if labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
-    tap(wait_for(package, editable, "description field"))
-    enter("E2E_checkout_check")
-    hide_keyboard()
-    urgent = wait_for(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch", 30)
-    tap(urgent)
-    time.sleep(2)
+    # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
+    # re-entering would append to the description and toggle urgency off.
+    first = wait_for(package, lambda tree: containing(tree, "Выберите дату") or containing(tree, "E2E_checkout_check"), "date and time field or the restored draft")
+    if "Выберите дату" in (first.get("text", "") + first.get("content-desc", "")):
+        tap(first)
+        sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
+        wait_for(package, sheet, "time sheet", 30)
+        chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
+        tap(chips[1])
+        tap(wait_for(package, free_slot, "free time slot", 60))
+        wait_for(package, lambda tree: containing(tree, " – ") if labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
+        tap(wait_for(package, editable, "description field"))
+        enter("E2E_checkout_check")
+        hide_keyboard()
+        urgent = wait_for(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch", 30)
+        tap(urgent)
+        time.sleep(2)
     capture_png(output.with_name(output.stem + "-1-details-filled" + output.suffix))
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
@@ -1402,13 +1406,16 @@ def _checkout_flow(package, output):
     wait_for(package, on_address, "address step", 60)
     time.sleep(6)  # tiles come from the public OSM server
     toggle_variants(package, output, "2-address", on_address)
-    tap(wait_for(package, lambda tree: containing(tree, "Укажите адрес"), "address field", 30))
-    tap(wait_for(package, editable, "address search field", 30))
-    enter("Abaya_1")
-    time.sleep(3)
-    hide_keyboard()
-    tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
-    wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
+    # The restored draft may already hold the typed address: only type it when the field still asks for one.
+    field = wait_for(package, lambda tree: containing(tree, "Укажите адрес") or containing(tree, "Abaya_1"), "address field or the restored address", 30)
+    if "Укажите адрес" in (field.get("text", "") + field.get("content-desc", "")):
+        tap(field)
+        tap(wait_for(package, editable, "address search field", 30))
+        enter("Abaya_1")
+        time.sleep(3)
+        hide_keyboard()
+        tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
+        wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
     capture_png(output.with_name(output.stem + "-2-address-filled" + output.suffix))
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
