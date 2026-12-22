@@ -308,3 +308,5 @@ Section K (66-75) audited in round 1, no code change. 71/72 language and theme r
 Keyboard-on-return fix VERIFIED on DEV (catalog run 51057625183, APK 51054726059 = main 1e426a1, 12:35 UTC); evidence `design/verification/client/dev-2026-12-22/*-after-fix.png`. Latest Client APK for DEV captures: run 51054726059. Logins in the last hour: 12:30 UTC (11:47 aged out). Remaining DEV captures: orders/review (fixtures), checkout, city.
 
 DEV orders capture PARTIAL (run 51059785107): Orders tabs render real DEV data; review flow blocked by stale fixtures (see BLOCKERS 'DEV orders/review capture'). Not retried: do not loop the fixtures workflow. Remaining DEV captures: checkout, city. Logins in the last hour: 12:30, 12:43 UTC.
+
+DEV checkout capture PARTIAL (run 51062239959): flow verified up to the confirmation step; script CTA label fixed (Отправить заказ). Re-run checkout once after merge, no earlier than ~13:31 UTC (logins used: 12:30, 12:43, 12:50, 12:55). Remaining after that: city capture.
