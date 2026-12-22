@@ -200,3 +200,9 @@ Kept deviations / honest absences: employee photos (no photo field; initials ava
 66 Pro link status: structure, rows, numbered how-to steps and button match (`ref66_team_round1_cmp.jpg`); deviations: no photo, «Привязка к компании» shows «Эта компания» (company name not in the specialist payload), no chevron on identity card.
 67 Activate sheet: green accent, bullets, buttons match (`ref67_team_round1_cmp.jpg`); minor: Cancel label purple vs dark in reference, icon glyph differs (Material vs custom). Profile behind the sheet is the single scrolling screen (see open design item for 49/56).
 65 (week grid schedule): not compared yet — needs its own capture.
+
+## Section E — Company 63–64 (2026-12-22, round 1)
+Evidence: `ref63_company_round1_cmp.jpg`, `ref64_company_round1_cmp.jpg`.
+63 edit company: header block, verified chip, labelled fields, locked legal block with lock icons, info note and save button match structurally. Deviations: ours has real extra fields (city, address, WhatsApp; 300-char description) and no e-mail field (not in company contract); legal block sits below the fold because of the extra fields; field style = shared floating-label outlined (see section C note).
+64 company hub: hero card, section cards (main info, contacts, address/schedule) match. Deviations: no e-mail row (no field); ours adds Город and «Рабочий график» as separate rows and real extras (company account, reviews, disputes); «Безопасность»/«Поддержка» rows live elsewhere in the app (not on hub); sphere label truncates («Сфера деятельнос…»).
+No code change this round; status stays DESIGN_IN_PROGRESS.
