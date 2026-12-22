@@ -277,6 +277,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 
 Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
 
+## R11 — Business design captures
+
+The 914-line capture suite now has a 13-line entry point, five scenario modules and shared fixtures. Largest module 493 lines. Kept all 50 test declarations and both parameterized loops. The original capture command still works. Five captures matched byte for byte on b1daca2 including updated order detail and notification fixtures from #748. Analyzer clean. The workflow now watches extracted modules and runs the previously omitted orders suite in a separate output directory. All three order captures rendered locally. No production changes.
+
 ## R11 — Business UI fixtures
 
 Replaced the 938-line ui_test.dart with workspace, order details and queue suites (191, 150 and 262 lines). Shared order and service fixtures no longer require imports from test entry points. All 34 distinct test titles in the two source suites preserved. Business analyzer clean, 136 passed and 64 skipped.

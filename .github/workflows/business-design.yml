@@ -4,6 +4,9 @@ on:
     paths:
       - '.github/workflows/business-design.yml'
       - 'apps/zangar_business/test/*capture_test.dart'
+      - 'apps/zangar_business/test/*_captures.dart'
+      - 'apps/zangar_business/test/capture_fixtures.dart'
+      - 'apps/zangar_business/test/design_capture_orders_test.dart'
       - 'apps/zangar_business/lib/ui/team_stats*.dart'
       - 'apps/zangar_business/lib/ui/employee_activity_screen.dart'
   workflow_dispatch:
@@ -31,6 +34,8 @@ jobs:
           export ZANGAR_FONTS="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
           export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
           flutter test --no-pub --reporter expanded test/*capture_test.dart
+          # Order scenarios use different data for today.png and tab_overview.png.
+          ZANGAR_SHOTS="$RUNNER_TEMP/shots/orders" flutter test --no-pub --reporter expanded test/design_capture_orders_test.dart
           git rev-parse HEAD > "$ZANGAR_SHOTS/commit.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
