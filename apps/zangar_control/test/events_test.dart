@@ -170,6 +170,17 @@ void main() {
     expect(find.text('Страница 2 из 3'), findsOneWidget);
   });
 
+  testWidgets('phone: count tiles sit two per row, not one per row', (t) async {
+    await t.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(_app(EventsScreen(api: _Api())));
+    await t.pumpAndSettle();
+    final all = t.getRect(find.byKey(const Key('ev-count-all')));
+    final critical = t.getRect(find.byKey(const Key('ev-count-critical')));
+    expect(critical.top, all.top); // same row
+    expect(all.width, lessThan(180));
+  });
+
   testWidgets('Back from the event center returns to the previous screen', (
     t,
   ) async {

@@ -104,49 +104,61 @@ class _EventsScreenState extends State<EventsScreen> {
             children: [
               Text(s['evSubtitle'], style: t.bodyMedium),
               const SizedBox(height: ZSpace.md),
-              Wrap(
-                spacing: ZSpace.md,
-                runSpacing: ZSpace.md,
-                children: [
-                  for (final sev in _tabs)
-                    SizedBox(
-                      width: 200,
-                      child: ZCard(
-                        key: Key('ev-count-${sev.isEmpty ? 'all' : sev}'),
-                        child: Row(
-                          children: [
-                            Icon(
-                              sev.isEmpty
-                                  ? Icons.notifications_none
-                                  : _look(sev).$1,
-                              color: sev.isEmpty
-                                  ? const Color(0xFF7939E4)
-                                  : _look(sev).$2,
-                            ),
-                            const SizedBox(width: ZSpace.sm),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _label(s, sev),
-                                    style: t.bodySmall,
-                                    maxLines: 2,
+              LayoutBuilder(
+                builder: (context, box) {
+                  // Phones: two tiles per row; wider screens keep fixed 200 dp tiles in one row.
+                  final tile = box.maxWidth < 700
+                      ? (box.maxWidth - ZSpace.md) / 2
+                      : 200.0;
+                  return Wrap(
+                    spacing: ZSpace.md,
+                    runSpacing: ZSpace.md,
+                    children: [
+                      for (final sev in _tabs)
+                        SizedBox(
+                          width: tile,
+                          child: ZCard(
+                            key: Key('ev-count-${sev.isEmpty ? 'all' : sev}'),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  sev.isEmpty
+                                      ? Icons.notifications_none
+                                      : _look(sev).$1,
+                                  color: sev.isEmpty
+                                      ? const Color(0xFF7939E4)
+                                      : _look(sev).$2,
+                                ),
+                                const SizedBox(width: ZSpace.sm),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _label(s, sev),
+                                        style: t.bodySmall,
+                                        maxLines: 2,
+                                      ),
+                                      countOf(sev) == null
+                                          ? const ZSkeleton(
+                                              width: 40,
+                                              height: 22,
+                                            )
+                                          : Text(
+                                              '${countOf(sev)}',
+                                              style: t.headlineSmall,
+                                            ),
+                                    ],
                                   ),
-                                  countOf(sev) == null
-                                      ? const ZSkeleton(width: 40, height: 22)
-                                      : Text(
-                                          '${countOf(sev)}',
-                                          style: t.headlineSmall,
-                                        ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: ZSpace.md),
               SingleChildScrollView(
@@ -169,10 +181,11 @@ class _EventsScreenState extends State<EventsScreen> {
                 ),
               ),
               const SizedBox(height: ZSpace.sm),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: ZSpace.xs,
                 children: [
                   Text('${s['evPeriod']}:', style: t.bodyMedium),
-                  const SizedBox(width: ZSpace.sm),
                   for (final d in _periods) ...[
                     ChoiceChip(
                       key: Key('ev-days-$d'),
@@ -184,9 +197,7 @@ class _EventsScreenState extends State<EventsScreen> {
                         _page = 0;
                       }),
                     ),
-                    const SizedBox(width: ZSpace.xs),
                   ],
-                  const Spacer(),
                   IconButton(
                     key: const Key('ev-refresh'),
                     tooltip: s['refresh'],
