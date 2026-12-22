@@ -262,16 +262,11 @@ class _SearchScreenState extends State<SearchScreen> {
             return SafeArea(
               bottom: false,
               child: Column(children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(u(16), 0, u(40), 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      key: const Key('checkout-back'),
-                      tooltip: s['detailsBack'],
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52)),
-                    ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: u(16)),
+                    child: IconButton(key: const Key('checkout-back'), tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
                   ),
                 ),
                 Padding(
@@ -302,9 +297,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       filled: true,
                       fillColor: c.card,
                       contentPadding: EdgeInsets.symmetric(vertical: u(20)),
-                      border: _fieldBorder(u, c.accent.withValues(alpha: 0.28)),
-                      enabledBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.28)),
-                      focusedBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.55)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: c.accent.withValues(alpha: 0.3), width: 1.5)),
                     ),
                     onChanged: _changed,
                   ),
@@ -320,9 +313,6 @@ class _SearchScreenState extends State<SearchScreen> {
       }),
     );
   }
-
-  OutlineInputBorder _fieldBorder(double Function(double) u, Color color) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: color, width: 1.5));
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
