@@ -244,3 +244,8 @@ Evidence: `ref{21,26,27,29,31,32}_orders_round1_cmp.jpg`, `ref30_orders_round1_c
 - 31 Disputes list: structure and tabs match; row titles are the service/topic (dispute number and client name are not in the API), tab set shows real statuses (Открыт/Решён/Отклонён), search placeholder shortened accordingly, no bottom bar in the harness.
 - 32 Dispute detail: header, status banner, tabs, essence, evidence and party positions match; evidence thumbnails/video and «+N» tile absent (placeholders only), no «Добавить комментарий» button (comments are on the Переписка tab), heading shows the order number because the dispute number is not in the API.
 Status: unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section A — ref 20 Order accepted, compared by hand (2026-12-22)
+The reference is a two-panel export (full screen + header-only variant); the full-screen left panel is compared side by side with the capture (aspect differs, so no overlay): `ref20_accepted_round1_cmp.png`, `ref20_accepted_round2_cmp.png`.
+Fixed: the violet header gradient now fades out behind the heading (end at 30% of the screen instead of 50%), so the muted subtitle is legible on a near-white ground as in the reference (background at subtitle height went from rgb 180,151,254 to 252,248,255).
+Kept deviations: confetti drawn smaller/closer to the badge, icon is a plumbing glyph vs the faucet pictogram, the card shows the real service title where the mock shows a category line, CTA/secondary labels are tighter («К заказу»; the mock's typo «К зазазу» is not copied). Status unchanged pending DEV capture.
