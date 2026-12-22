@@ -22,13 +22,13 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 14 | Новый назначенный заказ — уведомление | VISUAL_VERIFIED | `design/verification/pro/screen-14-new-order/` (2 rounds, light/dark; headless render) | `workspace_test.dart` dashboard (banner needs unread feed), Pro suite 85 passed | section B PR | - | Banner + detailed card when assigned order + unread notification; counters hidden in that state. Kept: first Home header variant, no description/duration fields |
 | 15 | Центр уведомлений | VISUAL_VERIFIED | `design/verification/pro/screen-15-notifications/` (2 rounds, light/dark; headless render) | `shell_test.dart` notifications, Pro suite 85 passed | section B PR | - | Chips fit at 450 dp; Back arrow kept instead of ⋮ (no menu contents defined) |
 | 16 | Все заказы | VISUAL_VERIFIED | `design/verification/pro/screen-16-all-orders/` (2 rounds, light only; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Title per segment, smaller card type; first header variant kept |
-| 17 | Новые назначенные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 18 | Активные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 19 | История заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 20 | Фильтрация заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 21 | Детали нового заказа | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 22 | Подтверждение назначения | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 23 | Отказ от назначения | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
+| 17 | Новые назначенные заказы | VISUAL_VERIFIED | `design/verification/pro/screen-17-new-orders/` (2 rounds, light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Kept: search row, no category line (no API field) |
+| 18 | Активные заказы | VISUAL_VERIFIED | `design/verification/pro/screen-18-active-orders/` (light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Title per segment; no Back on tab root (navigation rule) |
+| 19 | История заказов | VISUAL_VERIFIED | `design/verification/pro/screen-19-order-history/` (light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Price omitted (no earnings in MVP) |
+| 20 | Фильтрация заказов | VISUAL_VERIFIED | `design/verification/pro/screen-20-order-filter/` (2 rounds, light; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Absent by contract: service type, custom period, distance sort |
+| 21 | Детали нового заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-21-new-order-details/` (1 round re-audit, no change; headless render) | - | section C PR | - | Not raised to VISUAL_VERIFIED: only one compare round. No chat/category (no API) |
+| 22 | Подтверждение назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-22-accept-confirmation/` (1 round re-audit, no change; headless render) | - | section C PR | - | Price row omitted (no earnings in MVP); one round only |
+| 23 | Отказ от назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-23-decline/` (1 round re-audit, no change; headless render) | - | section C PR | - | Reason required before enabling; one round only |
 | 24 | Детали активного заказа | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
 | 25 | Отменённый заказ | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 26 | Адрес клиента на карте | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |

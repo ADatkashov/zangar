@@ -149,7 +149,11 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           children: [
             Expanded(
               child: Text(
-                _seg == JobSegment.all ? s['allOrdersTitle'] : s['tabOrders'],
+                switch (_seg) {
+                  JobSegment.all => s['allOrdersTitle'],
+                  JobSegment.active => s['activeOrdersTitle'],
+                  _ => s['tabOrders'],
+                },
                 style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
               ),
             ),
