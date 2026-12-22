@@ -288,20 +288,14 @@ class _SearchScreenState extends State<SearchScreen> {
                           : IconButton(
                               key: const Key('search-clear'),
                               tooltip: s['srClear'],
-                              onPressed: () {
-                                _text.clear();
-                                _ctl!.setQuery('');
-                              },
+                              onPressed: () { _text.clear(); _ctl!.setQuery(''); },
                               icon: Icon(Icons.close_rounded, color: c.hint, size: u(44)),
                             ),
                       filled: true,
                       fillColor: c.card,
                       contentPadding: EdgeInsets.symmetric(vertical: u(20)),
-                      // The app theme's default focused ring is a heavy dark outline; the field is autofocused, so set both states
-                      // explicitly: thin lavender at rest, a slightly stronger accent when focused (reference shows the thin lavender ring).
-                      border: _fieldBorder(u, c.accent.withValues(alpha: 0.3), 1.5),
-                      enabledBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.3), 1.5),
-                      focusedBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.55), 1.5),
+                      enabledBorder: _ring(u, 0.3), // explicit: the theme's focused ring is a heavy dark outline
+                      focusedBorder: _ring(u, 0.55),
                     ),
                     onChanged: _changed,
                   ),
@@ -318,8 +312,7 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  OutlineInputBorder _fieldBorder(double Function(double) u, Color color, double width) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: color, width: width));
+  OutlineInputBorder _ring(double Function(double) u, double alpha) => OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: ZHomeColors.of(context).accent.withValues(alpha: alpha), width: 1.5));
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
@@ -492,8 +485,7 @@ String _ratingOf(Strings s, double? rating, int reviewCount) =>
 /// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
 String _foundText(Strings s, CatalogSearchController ctl, int n) {
   if (ctl.tab != SearchTab.services) return '${s['srFound']} $n';
-  final mod10 = n % 10;
-  final mod100 = n % 100;
+  final mod10 = n % 10, mod100 = n % 100;
   final key = mod10 == 1 && mod100 != 11 ? 'srFoundSvcOne' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'srFoundSvcFew' : 'srFoundSvcMany';
   return s[key].replaceAll('{n}', '$n');
 }
