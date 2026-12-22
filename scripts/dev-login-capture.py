@@ -1049,7 +1049,11 @@ def capture_client_catalog(package, output):
     tap(clear)
     hide_keyboard()
     time.sleep(3)
-    wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
+    try:
+        wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
+    except RuntimeError:
+        capture_png(Path("dev-login-diagnostics") / "client-catalog-after-clear.png")
+        raise
     swipe_chips(nodes(package), "right")  # refreshes the chip row height: it differs from the search layout
     # Plumbing -> faucet service -> details -> back keeps the category.
     tap(chip(package, "Сантехника"))
