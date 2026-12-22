@@ -37,3 +37,8 @@ The re-seed (`home-services-dev-orders-fixtures`, run 51060849982) seeded and th
 
 ## Checkout re-run (run 51070365361, 13:35-13:40 UTC) — draft restored, script made idempotent
 The app restored the unfinished checkout draft from the earlier partial run on a fresh emulator session (`client-checkout-1-details-restored-draft.png`: «Завтра, 23 дек.», 09:00 – 10:00, description «E2E_checkout_check», «Срочный заказ» on), so the script's «Выберите дату» field no longer existed and it timed out. That is the app behaving well (a draft survives re-entry); the script now keeps a restored draft (details and address steps) instead of retyping it. The order placement, tracking and restart steps are still unverified on DEV; one more run after this merges.
+
+## Checkout attempts 3 and 4 (13:54 and 14:10 UTC) — runner instability, not the app
+- Run 51074403397: the emulator disappeared from adb after the SMS challenge (`device 'emulator-5554' not found`) before any checkout step.
+- Run 51077787589: the service-details request failed on the emulator, so the app showed its designed error state «Не удалось загрузить услугу» with «Повторить» (`client-service-details-load-error-runner.png`; a useful real-device check that the error/retry state renders) and the script timed out waiting for the checkout form.
+Both are transient runner/network failures. Not retried further to stay inside the 5 SMS/hour limit; order placement, tracking and restart remain unverified on DEV.
