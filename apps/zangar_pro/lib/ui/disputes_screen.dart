@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'dispute_list_card.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 import 'thread_view.dart';
@@ -110,66 +111,23 @@ class _DisputesScreenState extends State<DisputesScreen> {
       child: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: ZSpace.md),
+            child: Text(
+              s['disputesSubtitle'],
+              textAlign: TextAlign.center,
+              style: t.bodyLarge,
+            ),
+          ),
           for (final d in disputes)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
+              child: DisputeListCard(
                 key: Key('dispute-${d.id}'),
+                dispute: d,
+                badgeKind: _badge(s, d.status).$1,
+                badgeLabel: _badge(s, d.status).$2,
                 onTap: () => _open(d),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Ref 64: order number as the title, status pill top-right.
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            d.orderNumber == null
-                                ? d.serviceTitle
-                                : '${s['orderNumberLabel']} №${d.orderNumber}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.titleMedium,
-                          ),
-                        ),
-                        const SizedBox(width: ZSpace.sm),
-                        ZStatusBadge(
-                          kind: _badge(s, d.status).$1,
-                          label: _badge(s, d.status).$2,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(
-                      d.description,
-                      style: t.bodyMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 16,
-                          color: z.muted,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          formatWhen(s.lang, d.createdAt),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                        ),
-                        const Spacer(),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 20,
-                          color: z.muted,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
               ),
             ),
         ],
@@ -362,7 +320,9 @@ class _DisputesScreenState extends State<DisputesScreen> {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Expanded(child: subtitle ?? const SizedBox.shrink()),
+                              Expanded(
+                                child: subtitle ?? const SizedBox.shrink(),
+                              ),
                               badge,
                             ],
                           ),
@@ -401,8 +361,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color:
-                            Theme.of(context).brightness == Brightness.dark
+                        color: Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFF3A1A20)
                             : const Color(0xFFFDE6E4),
                         shape: BoxShape.circle,
