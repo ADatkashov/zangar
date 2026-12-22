@@ -322,3 +322,5 @@ DEV checkout re-run (51070365361): the app restored the previous checkout draft;
 DEV checkout capture attempts 3-4 (51074403397, 51077787589) failed from runner instability (emulator lost; service-details request error state with Retry). Script is already fixed on main (cc37f2e). Next: one more checkout run, then the city capture; SMS logins used 13:35, 13:54, 14:10 UTC - wait for the window (>=14:35 for the next pair).
 
 DEV checkout attempt 5 (51145087085, 19:11 UTC): emulator lost again right after 'Notification permission declined' (3rd time in this pattern). Script now pre-grants POST_NOTIFICATIONS before first launch for every flow; re-run checkout after merge.
+
+DEV checkout run 51147024398: order placed on DEV (Z-100068) with confirm + placed screens captured; tracking/restart not reached (emulator lost). Logins used 19:11, 19:22 UTC.
