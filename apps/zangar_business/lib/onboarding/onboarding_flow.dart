@@ -460,12 +460,14 @@ class _OnboardingFlowState extends State<OnboardingFlow>
                         TextButton(
                           onPressed: () =>
                               _openDocument(policy!['termsUrl'] as String),
+                          style: _legalLink,
                           child: Text(text('terms')),
                         ),
                         Text(text('and')),
                         TextButton(
                           onPressed: () =>
                               _openDocument(policy!['privacyUrl'] as String),
+                          style: _legalLink,
                           child: Text(text('privacy')),
                         ),
                       ],
@@ -488,3 +490,5 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     );
   }
 }
+
+final _legalLink = TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 3), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap);

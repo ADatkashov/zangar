@@ -195,3 +195,19 @@ Evidence: `design/verification/business/ref{47..56,65..68}_team_round1_cmp.jpg`;
 Fixed: 53 summary tiles scale down instead of ellipsis («3 ч 30 мин»); 54 order-filter chips scroll horizontally (4th chip was clipped, unreachable), selected chip solid primary without check; 56 added employee deactivate capture (`test/team_capture_test.dart`), sheet matches reference (red accent, bullets).
 Matches closely: 47, 51, 52, 55 (structure/typography/colors).
 Kept deviations / honest absences: employee photos (no photo field; initials avatar) on 47/49/50/51/53/54/55; «Занят» status and rating on team rows (no busy state; rating shown only with data); 48 role picker (Мастер/Бригадир/Менеджер), «Тип занятости», +7 country selector, and photo upload — no API fields; Pro toggle is administrator-bound by security rule; 49/56 profile is single scrolling screen with action rows rather than tabs «Информация/График/Заказы/Действия» (open design item); 50 phone editable (API allows) vs locked field in reference; 54 order number/price appear only when present in data; 55 «С фото», review photos and reviewer name absent from API; 68 invite is a toggle inside the add form (phone required), not a dedicated screen with intro banner/SMS note (open design item).
+
+### Section D addendum — 66, 67 compared (2026-12-22); 65 still pending
+66 Pro link status: structure, rows, numbered how-to steps and button match (`ref66_team_round1_cmp.jpg`); deviations: no photo, «Привязка к компании» shows «Эта компания» (company name not in the specialist payload), no chevron on identity card.
+67 Activate sheet: green accent, bullets, buttons match (`ref67_team_round1_cmp.jpg`); minor: Cancel label purple vs dark in reference, icon glyph differs (Material vs custom). Profile behind the sheet is the single scrolling screen (see open design item for 49/56).
+65 (week grid schedule): not compared yet — needs its own capture.
+
+## Section E — Company 63–64 (2026-12-22, round 1)
+Evidence: `ref63_company_round1_cmp.jpg`, `ref64_company_round1_cmp.jpg`.
+63 edit company: header block, verified chip, labelled fields, locked legal block with lock icons, info note and save button match structurally. Deviations: ours has real extra fields (city, address, WhatsApp; 300-char description) and no e-mail field (not in company contract); legal block sits below the fold because of the extra fields; field style = shared floating-label outlined (see section C note).
+64 company hub: hero card, section cards (main info, contacts, address/schedule) match. Deviations: no e-mail row (no field); ours adds Город and «Рабочий график» as separate rows and real extras (company account, reviews, disputes); «Безопасность»/«Поддержка» rows live elsewhere in the app (not on hub); sphere label truncates («Сфера деятельнос…»).
+No code change this round; status stays DESIGN_IN_PROGRESS.
+
+## Section F — Auth/onboarding 01–10 (2026-12-22): 02, 03, 04 compared; 01 and 05–10 captures generated, review pending
+Evidence: `ref02_auth_round0_cmp.jpg` → `ref02_auth_round1_cmp.jpg`; `ref03_auth_round1_cmp.jpg`; `ref04_auth_round1_cmp.jpg`, `ref04_auth_round2_legal.png`; `ref01_auth_round1_cmp.jpg` (not yet reviewed).
+Fixed: onboarding frame logo 64→84, title spacing 25→36, art 230 with top gap (02 vertical rhythm now matches reference); back arrow primary-colored (03/04); legal footer on 04 now two centered lines with compact links instead of broken wrapping.
+Kept deviations: clover mark drawn as quartered circle, 3D illustrations (storefront/phone) vs reference flat/other art (assets not in design system); 03 OTP is 6 cells (server challenge length, security rule) vs 4 in mock; 04 mandatory terms checkbox (business rule) and no role dropdown arrow; Continue appears muted while the form is invalid (reference is always active); illustration sits under the buttons, not pinned to the screen bottom.

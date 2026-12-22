@@ -98,7 +98,7 @@ class OnboardingFrame extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         if (onBack != null)
-                          BackButton(onPressed: onBack)
+                          BackButton(onPressed: onBack, color: const Color(0xFF6419E8))
                         else
                           const SizedBox.shrink(),
                         ?trailing,
@@ -109,7 +109,7 @@ class OnboardingFrame extends StatelessWidget {
                     child: Column(
                       children: [
                         // Refs 02-10: clover mark over the wordmark, pill under it.
-                        const _CloverMark(size: 64),
+                        const _CloverMark(size: 84),
                         const SizedBox(height: 8),
                         Text(
                           'ZANGAR',
@@ -142,7 +142,7 @@ class OnboardingFrame extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 25),
+                  const SizedBox(height: 36),
                   Semantics(
                     header: true,
                     child: Text(
@@ -257,10 +257,10 @@ class OnboardingArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: const EdgeInsets.only(top: 28, bottom: 10),
     child: Image.asset(
       'assets/onboarding/$name.png',
-      height: 200,
+      height: 230,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
     ),
