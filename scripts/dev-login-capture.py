@@ -1513,8 +1513,15 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         tap(field)
         time.sleep(1)
         phone = FIXTURE_NUMBERS[role]
-        enter(phone)
-        wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
+        # The shared field already shows +7; typed digits (unlike a paste) are not stripped of a leading country code,
+        # so a full number would overflow its 10 national digits. Type the national part only.
+        enter(phone.removeprefix("+7"))
+        try:
+            wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
+        except RuntimeError as error:
+            # Synthetic fixture phone only (never the OTP): show what the field actually holds.
+            seen = editable(nodes(package))
+            raise RuntimeError(f"{error}; field text={None if seen is None else seen.get('text')!r}") from error
         # The phone field handles keyboard submission too. Prefer it while focused.
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
         time.sleep(2)
