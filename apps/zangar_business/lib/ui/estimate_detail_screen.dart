@@ -3,16 +3,18 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../orders/work_report.dart';
 import 'biz_chrome.dart';
+import 'estimate_edit_screen.dart';
 import 'order_presentation.dart' show actorLabel, eventActionLabel, orderAddress, priceText;
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 /// One estimate in full (ref 25): order card with the approval pill, grouped
 /// work/material lines with totals, the approval stepper, a status note and
-/// refresh/history actions. There is no partner edit endpoint for an
-/// estimate (the specialist proposes, the customer decides), so no edit
-/// button is shown.
+/// refresh/history actions. An open estimate can be revised («Изменить смету»)
+/// by the company while the order is arrived or in progress; the customer
+/// decides on the latest revision, so the button is hidden once it is decided.
 class EstimateDetailScreen extends StatefulWidget {
   const EstimateDetailScreen({super.key, required this.api, required this.order, required this.estimate});
   final OrdersApi api;
@@ -40,6 +42,20 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  WorkReportApi? get _work => WorkReportApi.forOrders(widget.api);
+
+  bool get _canEdit =>
+      _work != null &&
+      _estimate.status == EstimateStatus.proposed &&
+      (widget.order.status == OrderStatus.arrived || widget.order.status == OrderStatus.inProgress);
+
+  Future<void> _edit() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => EstimateEditScreen(api: _work!, order: widget.order, estimate: _estimate)),
+    );
+    if (saved == true && mounted) await _refresh();
   }
 
   Future<void> _history(Strings s) async {
@@ -350,6 +366,16 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
             icon: const Icon(Icons.check),
             label: Text(s['estimateRefreshStatus']),
           ),
+          if (_canEdit) ...[
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton.icon(
+              key: const Key('estimate-edit'),
+              onPressed: _busy ? null : _edit,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(s['estimateEdit']),
+            ),
+          ],
           const SizedBox(height: ZSpace.md),
           Material(
             color: colors.card,
