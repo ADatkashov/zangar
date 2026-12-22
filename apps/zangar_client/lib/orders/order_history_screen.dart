@@ -326,7 +326,7 @@ class _ServiceCard extends StatelessWidget {
           SizedBox(width: u(20)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(29), weight: FontWeight.w800, color: c.ink, height: 1.2))), SizedBox(width: u(8)), OrderStatusBadge(status: o.status)]),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(29), weight: FontWeight.w800, color: c.ink, height: 1.2))), SizedBox(width: u(8)), Flexible(child: OrderStatusBadge(status: o.status))]),
               if (o.category != null) Text(o.category!, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), color: c.accent)),
               SizedBox(height: u(6)),
               Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), key: const Key('history-number'), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink)),
