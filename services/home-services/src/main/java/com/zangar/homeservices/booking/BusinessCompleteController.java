@@ -1,8 +1,9 @@
 package com.zangar.homeservices.booking;
 
-import com.zangar.homeservices.booking.Dtos.BusinessComplete;
 import com.zangar.homeservices.booking.Dtos.PartnerBookingView;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1")
 class BusinessCompleteController {
     private final BusinessCompleteService service;
+
+    /** Business completion of an order (D6, ref 28): the reason is mandatory and rides on the audit event detail. */
+    public record BusinessComplete(@NotBlank @Size(max = 240) String reason) {}
 
     BusinessCompleteController(BusinessCompleteService service) { this.service = service; }
 

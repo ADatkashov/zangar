@@ -170,9 +170,6 @@ public final class Dtos {
 
     public record Assign(@NotNull UUID specialistId) {}
 
-    /** Business completion of an order (D6, ref 28): the reason is mandatory and rides on the audit event detail. */
-    public record BusinessComplete(@NotBlank @Size(max = 240) String reason) {}
-
     /**
      * Why the partner declines a pending request (blocker B3, ref 23). Optional for backward compatibility:
      * older clients send no body. The reason (and optional comment) is stored on the decline audit event and
