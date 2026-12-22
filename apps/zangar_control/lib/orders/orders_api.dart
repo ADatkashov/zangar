@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-
 import '../disputes/disputes_api.dart';
+import '../events/events_api.dart';
 import '../shell/insights_api.dart';
 
 /// One order as Control sees it: every partner, no customer identity.
@@ -323,7 +323,7 @@ Future<Map<String,int>> readTotals(ControlOrdersApi api) async {
   }
 }
 
-class HttpControlOrdersApi with InsightsFetch implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+class HttpControlOrdersApi with InsightsFetch, EventsFetch implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
   @override
   Future<Map<String,int>> ledgerTotals() async =>
       (await _get('/api/v1/control/payments/totals') as Map).cast<String,int>();
