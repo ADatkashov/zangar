@@ -59,9 +59,11 @@ class ServiceReviewStep extends StatelessWidget {
           Column(
             children: [
               for (final (key, icon, label, value, step) in rows)
-                Padding(
+                Container(
                   key: Key('wiz-review-$key'),
-                  padding: const EdgeInsets.symmetric(vertical: ZSpace.xs + 2),
+                  margin: const EdgeInsets.only(bottom: ZSpace.xs + 2),
+                  padding: const EdgeInsets.fromLTRB(ZSpace.sm + 2, ZSpace.xs, ZSpace.xs, ZSpace.xs),
+                  decoration: BoxDecoration(border: Border.all(color: z.outline), borderRadius: BorderRadius.circular(14)),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -71,11 +73,8 @@ class ServiceReviewStep extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-                            Text(
-                              value.isEmpty ? s['wizNone'] : value,
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                            ),
+                            Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                            Text(value.isEmpty ? s['wizNone'] : value, style: Theme.of(context).textTheme.bodyMedium),
                           ],
                         ),
                       ),
@@ -89,9 +88,10 @@ class ServiceReviewStep extends StatelessWidget {
                     ],
                   ),
                 ),
-              Padding(
+              Container(
                 key: const Key('wiz-review-photos'),
-                padding: const EdgeInsets.symmetric(vertical: ZSpace.xs + 2),
+                padding: const EdgeInsets.fromLTRB(ZSpace.sm + 2, ZSpace.xs, ZSpace.xs, ZSpace.xs),
+                decoration: BoxDecoration(border: Border.all(color: z.outline), borderRadius: BorderRadius.circular(14)),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -103,7 +103,7 @@ class ServiceReviewStep extends StatelessWidget {
                         children: [
                           Text(
                             s['wizPhotosCount'].replaceAll('{n}', '${photos.length}'),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted),
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           if (photos.isNotEmpty) ...[
                             const SizedBox(height: ZSpace.xs),
