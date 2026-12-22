@@ -396,15 +396,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
                 ),
               ),
             ],
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: ZSpace.sm),
-                child: Text(
-                  _error!,
-                  key: const Key('specialist-error'),
-                  style: TextStyle(color: z.danger, fontWeight: FontWeight.w600),
-                ),
-              ),
+            if (_error != null) _errorText(z),
             if (!editing && _inviteMode) ...[const SizedBox(height: ZSpace.md), const InviteSmsNote()],
             const SizedBox(height: ZSpace.md),
             FilledButton(
@@ -427,7 +419,17 @@ class _SpecialistFormState extends State<SpecialistForm> {
       ),
     ));
   }
+
+  Widget _errorText(ZangarColors z) => Padding(
+    padding: const EdgeInsets.only(top: ZSpace.sm),
+    child: Text(
+      _error!,
+      key: const Key('specialist-error'),
+      style: TextStyle(color: z.danger, fontWeight: FontWeight.w600),
+    ),
+  );
 }
+
 
 /// Full-screen wrapper for [SpecialistForm] (refs 48/50): violet header over
 /// the card layout, replacing the old bottom sheet at every entry point.

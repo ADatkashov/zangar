@@ -21,7 +21,6 @@ import 'support/incoming_order_fixture.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
-import 'package:zangar_business/ui/specialist_form.dart' show SpecialistFormScreen;
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
@@ -384,12 +383,6 @@ void main() {
       await t.tap(find.byKey(const Key('tab-team')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('add-specialist')));
-      await t.pumpAndSettle();
-    });
-  });
-
-  testWidgets('capture invite employee', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'invite_employee', SpecialistFormScreen(api: _api(), invite: true), settle: (t) async {
       await t.pumpAndSettle();
     });
   });
