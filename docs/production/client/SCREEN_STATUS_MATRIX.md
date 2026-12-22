@@ -43,11 +43,11 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 36 | Passkey list | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 37 | Active devices | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 38 | Support hub | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 39 | Create appeal | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 40 | My appeals | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 41 | Appeal details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 42 | Logout confirmation | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 38 | Support hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 39 | Create appeal | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 40 | My appeals | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 41 | Appeal details | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 42 | Logout confirmation | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 43 | Logged-out screen | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 44 | Delete account | BLOCKED | no | - | - | - | - | Blocked: BLOCKED (legal/retention) |
 | 45 | Offline state | AUDITED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
