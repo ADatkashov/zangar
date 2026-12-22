@@ -51,6 +51,7 @@ class OnboardingFrame extends StatelessWidget {
     this.subtitle,
     this.onBack,
     this.swallowBack = false,
+    this.compact = false,
     this.trailing,
     required this.children,
   });
@@ -63,6 +64,9 @@ class OnboardingFrame extends StatelessWidget {
   final bool swallowBack;
   final Widget? trailing;
   final List<Widget> children;
+
+  /// Refs 05-10: smaller mark, tighter header than the sign-in steps.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +102,7 @@ class OnboardingFrame extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         if (onBack != null)
-                          BackButton(onPressed: onBack)
+                          BackButton(onPressed: onBack, color: const Color(0xFF6419E8))
                         else
                           const SizedBox.shrink(),
                         ?trailing,
@@ -109,7 +113,7 @@ class OnboardingFrame extends StatelessWidget {
                     child: Column(
                       children: [
                         // Refs 02-10: clover mark over the wordmark, pill under it.
-                        const _CloverMark(size: 64),
+                        _CloverMark(size: compact ? 56 : 84),
                         const SizedBox(height: 8),
                         Text(
                           'ZANGAR',
@@ -142,7 +146,7 @@ class OnboardingFrame extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 25),
+                  SizedBox(height: compact ? 16 : 36),
                   Semantics(
                     header: true,
                     child: Text(
@@ -257,10 +261,10 @@ class OnboardingArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: const EdgeInsets.only(top: 28, bottom: 10),
     child: Image.asset(
       'assets/onboarding/$name.png',
-      height: 200,
+      height: 230,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
     ),

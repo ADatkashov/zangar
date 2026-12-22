@@ -1,0 +1,2 @@
+# Screen 71 - Language choice
+Round 1 (major GAP): bottom sheet instead of the full-screen reference. Round 2 (fixed): full screen (back, title Выбор языка, hint, three selectable cards Қазақша/Русский/English, Подтвердить applies and closes; ProfileChoiceScreen, keys lang-opt-*/lang-confirm). Kept deviations: no flag icons, native-name subtitle line, skyline illustration or green header (no assets in the design system). Status DESIGN_LOCAL_VERIFIED (headless 400dp light only).

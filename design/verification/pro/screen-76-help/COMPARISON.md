@@ -1,0 +1,2 @@
+# Screen 76 - Help and support
+Round 1 audit (capture pro76help). Same blocks: banner, FAQ list, Написать в поддержку. Deviations: FAQ rows expand in place (chevron down) vs reference opening an item (chevron right); icons differ; the app has no 'Больше ответов в справочном центре' row (no help-centre URL in the contract) and one extra FAQ (availability); headset illustration absent. Status stays AUDITED.

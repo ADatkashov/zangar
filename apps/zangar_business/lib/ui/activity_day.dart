@@ -284,13 +284,10 @@ class ActivityDay extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    value,
-                    key: Key('$key-value'),
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(value, key: Key('$key-value'), maxLines: 1, softWrap: false, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                   ),
                   Text(
                     label,

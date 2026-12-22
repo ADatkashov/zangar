@@ -1,5 +1,6 @@
 import '../orders/activity_intervals.dart';
 import 'activity_calendar.dart';
+import 'employee_week_grid.dart';
 import 'biz_chrome.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -347,12 +348,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
           onNext: () => _shiftWeek(1),
         ),
         const SizedBox(height: ZSpace.sm),
-        ActivityWeekStrip(
-          weekStart: _weekStart,
-          selectedDay: _selectedDay,
-          isWorking: (day) => _windowFor(day) != null,
-          onSelect: _selectDay,
-        ),
+        ActivityWeekGrid(weekStart: _weekStart, selectedDay: _selectedDay, ordersOf: _dayOrders, isWorking: (d) => _windowFor(d) != null, onSelect: _selectDay, onOpen: _openOrder),
         const SizedBox(height: ZSpace.md),
         ActivityDay(title: _dayTitle(s.lang, day), orders: _dayOrders(day), window: _windowFor(day), onOpen: _openOrder),
       ],

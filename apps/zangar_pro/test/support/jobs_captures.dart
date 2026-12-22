@@ -3,12 +3,44 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/estimate_editor_screen.dart';
+import 'package:zangar_pro/ui/estimate_detail_screen.dart';
 
 import 'shot.dart';
 
 import 'capture_fixtures.dart';
+import 'fake_jobs.dart' as ui show job;
 
 void registerJobsCaptures() {
+  testWidgets('capture estimate detail 43 44 45', skip: !shotsEnabled, (
+    t,
+  ) async {
+    Estimate est(EstimateStatus st) => Estimate(
+      id: 'e1',
+      kind: EstimateKind.estimate,
+      title: 'Замена и подключение смесителя',
+      amountTenge: 36200,
+      status: st,
+      lines: const [
+        EstimateLine(kind: EstimateLineKind.service, title: 'Замена смесителя', qty: 1, unit: 'усл.', unitPriceTenge: 8000),
+        EstimateLine(kind: EstimateLineKind.service, title: 'Демонтаж старого смесителя', qty: 1, unit: 'усл.', unitPriceTenge: 3000),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Смеситель (кухонный)', qty: 1, unit: 'шт.', unitPriceTenge: 24000),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Уплотнительная лента', qty: 1, unit: 'шт.', unitPriceTenge: 1200),
+      ],
+    );
+    final j = ui.job(JobStatus.accepted, id: 'a', title: 'Ремонт смесителя на кухне');
+    for (final (name, st) in [
+      ('pro43d', EstimateStatus.proposed),
+      ('pro44d', EstimateStatus.approved),
+      ('pro45d', EstimateStatus.rejected),
+    ]) {
+      await captureScreen(
+        t,
+        name,
+        EstimateDetailScreen(estimate: est(st), job: j, onWithdraw: () async {}),
+      );
+    }
+  });
+
   testWidgets('capture job screens', skip: !shotsEnabled, (t) async {
     final api = tripApi();
     Job rich(JobStatus st, {String? cancelReasonCategory}) => Job(

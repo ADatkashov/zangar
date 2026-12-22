@@ -137,7 +137,7 @@ class LavenderPill extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: u(44), vertical: u(20)),
           decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(u(60))),
           alignment: Alignment.center,
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(33), weight: FontWeight.w800, color: c.accent, height: 1.2)),
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(33), weight: FontWeight.w800, color: c.ink, height: 1.2)),
         ),
       ),
     );
@@ -254,7 +254,7 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
                                             color: _category == _cancelPageCategories[i] ? c.accent : null,
-                                            border: Border.all(color: _category == _cancelPageCategories[i] ? c.accent : c.hint, width: 2.5),
+                                            border: Border.all(color: _category == _cancelPageCategories[i] ? c.accent : c.dotIdle, width: 2.5),
                                           ),
                                           child: _category == _cancelPageCategories[i]
                                               ? Center(child: Container(width: u(20), height: u(20), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)))

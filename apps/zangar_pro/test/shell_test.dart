@@ -225,6 +225,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('theme-opt-dark')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('theme-confirm')));
+      await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byKey(const Key('profile')))).brightness,
         Brightness.dark,
@@ -235,6 +237,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-en')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('lang-confirm')));
+      await t.pumpAndSettle();
       expect(
         find.text('Settings'),
         findsNothing,
@@ -243,6 +247,8 @@ void main() {
       await t.tap(find.byKey(const Key('profile-language')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-kk')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
       expect(find.text('Көмек және қолдау'), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 200, scrollable: find.byType(Scrollable).first);

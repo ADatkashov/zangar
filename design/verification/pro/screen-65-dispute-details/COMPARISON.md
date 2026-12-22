@@ -1,0 +1,2 @@
+# Screen 65 - Dispute details
+Round 1 audit (capture pro65). Order card with status, reason card, status timeline, messages with composer present. Deviations: no participants block (client name/phone hidden by rule), no dispute materials/photos strip and no Добавить материалы / Написать в поддержку actions (not in the API); messages empty in the fixture; composer button reads Отправить клиенту. Status stays AUDITED.

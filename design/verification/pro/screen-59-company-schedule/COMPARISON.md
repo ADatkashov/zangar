@@ -1,0 +1,5 @@
+# Screen 59 - My work schedule (read-only)
+Round 1 audit (no code change). Reference is a dedicated screen with tabs Расписание/Календарь/Доступность, week strip and Рабочее время/Перерыв/Недоступен blocks; the app shows the read-only company schedule as a card (Пн-Вс hours + explanation) inside the Schedule tab. GAP major: no dedicated screen, no breaks/unavailable blocks (company schedule API has weekday start/end only). Business rule kept: schedule is set in ZANGAR Business, read-only here. Status stays AUDITED.
+
+## Round 2 (re-inspected, no code change)
+Reference = Расписание/Календарь/Доступность tabs, week strip, day timeline (work/break/unavailable), "Мой рабочий график" summary card. App = company working hours list per weekday (read-only, backed by the company schedule API) plus the availability toggle. The API provides weekday hours and days off only: no breaks, no per-day timeline of blocks, no calendar tabs inside this screen (tabs are the app-wide Расписание segments). Kept deviation, honest absence; no fake rows. Status stays AUDITED (GAP major vs reference, API-bound).

@@ -183,3 +183,94 @@ Result: composition, KPI tiles, key indicators and «Требуют вниман
 ## Ref 15 — Notifications (2026-12-22, 2 compare rounds)
 Evidence: `ref15_notifications_round0_cmp.jpg` (before), `ref15_notifications_round1_cmp.jpg` (after, `orderNumber` from API 1.72.0 now shown as «№HS-… · service»).
 Kept deviations (recorded): the reference duplicates the back arrow (internally inconsistent header) — one arrow kept; reference rows for payments, company approval, new specialist and app update have no source in `/partner/notifications` (booking events only) — honest absence, no fabricated rows; reference puts the number in the title/second line text («Услуга: Сантехник · …», «Клиент подтвердил выполнение») — the feed has no such body text, so the subtitle carries `№ · service`; unread red dot and «Заказы» tab dot are rendered from real `read`/unread flags.
+
+## Section C — Services 33–46 (2026-12-22, round 1 compare for all, round 2 where code changed)
+Evidence: `design/verification/business/ref{33..46}_*_cmp.jpg` (reference | capture | overlay).
+Fixed: 35/36 section heading size; 37 first-photo badge «Главное» (was «1»); 38 review rows as bordered cards, bold label / regular value (round 2 `ref38_review_round2_cmp.jpg`); 45 + 46 per-category icons (shared `serviceCategoryIcon`), bolder names (round 2 files).
+Kept deviations / honest absences (API 1.x has no source): 33 «На модерации» chip and per-service order counts; 35/36/38/40/42 «Тип услуги» (home/office), «Требуется выезд», fixed-vs-range price, paid add-on options; 39 3D success illustration and full-bleed header (asset not in design system); 41 dedicated statistics screen with views/clicks/revenue/time-series (backend has only order counts by status — statistics card kept inside the edit screen; views/clicks shown as «—» on ref 43); 43 «Удалить услугу» (no DELETE `/partner/services/{id}`); 42 labels-above field style (cross-cutting: Material outlined floating-label fields kept); fixtures carry no photos, so thumbnail rows are compared structurally only.
+Backend backlog added to BLOCKERS: service analytics (views, order transitions, revenue, daily series), service delete/archive, service type + visit fee + add-on options, moderation state.
+
+## Section D — Team 47–56, 68 (2026-12-22; 65–67 not yet compared — capture 65 reuses the schedule screen, 66/67 pending)
+Evidence: `design/verification/business/ref{47..56,65..68}_team_round1_cmp.jpg`; round 2 for changed screens: `ref53_team_round2_summary.png`, `ref54_team_round2_tabs.png`.
+Fixed: 53 summary tiles scale down instead of ellipsis («3 ч 30 мин»); 54 order-filter chips scroll horizontally (4th chip was clipped, unreachable), selected chip solid primary without check; 56 added employee deactivate capture (`test/team_capture_test.dart`), sheet matches reference (red accent, bullets).
+Matches closely: 47, 51, 52, 55 (structure/typography/colors).
+Kept deviations / honest absences: employee photos (no photo field; initials avatar) on 47/49/50/51/53/54/55; «Занят» status and rating on team rows (no busy state; rating shown only with data); 48 role picker (Мастер/Бригадир/Менеджер), «Тип занятости», +7 country selector, and photo upload — no API fields; Pro toggle is administrator-bound by security rule; 49/56 profile is single scrolling screen with action rows rather than tabs «Информация/График/Заказы/Действия» (open design item); 50 phone editable (API allows) vs locked field in reference; 54 order number/price appear only when present in data; 55 «С фото», review photos and reviewer name absent from API; 68 invite is a toggle inside the add form (phone required), not a dedicated screen with intro banner/SMS note (open design item).
+
+### Section D addendum — 66, 67 compared (2026-12-22); 65 still pending
+66 Pro link status: structure, rows, numbered how-to steps and button match (`ref66_team_round1_cmp.jpg`); deviations: no photo, «Привязка к компании» shows «Эта компания» (company name not in the specialist payload), no chevron on identity card.
+67 Activate sheet: green accent, bullets, buttons match (`ref67_team_round1_cmp.jpg`); minor: Cancel label purple vs dark in reference, icon glyph differs (Material vs custom). Profile behind the sheet is the single scrolling screen (see open design item for 49/56).
+65 (week grid schedule): not compared yet — needs its own capture.
+
+## Section E — Company 63–64 (2026-12-22, round 1)
+Evidence: `ref63_company_round1_cmp.jpg`, `ref64_company_round1_cmp.jpg`.
+63 edit company: header block, verified chip, labelled fields, locked legal block with lock icons, info note and save button match structurally. Deviations: ours has real extra fields (city, address, WhatsApp; 300-char description) and no e-mail field (not in company contract); legal block sits below the fold because of the extra fields; field style = shared floating-label outlined (see section C note).
+64 company hub: hero card, section cards (main info, contacts, address/schedule) match. Deviations: no e-mail row (no field); ours adds Город and «Рабочий график» as separate rows and real extras (company account, reviews, disputes); «Безопасность»/«Поддержка» rows live elsewhere in the app (not on hub); sphere label truncates («Сфера деятельнос…»).
+No code change this round; status stays DESIGN_IN_PROGRESS.
+
+## Section F — Auth/onboarding 01–10 (2026-12-22): 02, 03, 04 compared; 01 and 05–10 captures generated, review pending
+Evidence: `ref02_auth_round0_cmp.jpg` → `ref02_auth_round1_cmp.jpg`; `ref03_auth_round1_cmp.jpg`; `ref04_auth_round1_cmp.jpg`, `ref04_auth_round2_legal.png`; `ref01_auth_round1_cmp.jpg` (not yet reviewed).
+Fixed: onboarding frame logo 64→84, title spacing 25→36, art 230 with top gap (02 vertical rhythm now matches reference); back arrow primary-colored (03/04); legal footer on 04 now two centered lines with compact links instead of broken wrapping.
+Kept deviations: clover mark drawn as quartered circle, 3D illustrations (storefront/phone) vs reference flat/other art (assets not in design system); 03 OTP is 6 cells (server challenge length, security rule) vs 4 in mock; 04 mandatory terms checkbox (business rule) and no role dropdown arrow; Continue appears muted while the form is invalid (reference is always active); illustration sits under the buttons, not pinned to the screen bottom.
+
+### Section F addendum — refs 01, 05–10 compared (round 1, 2026-12-22)
+Evidence: `ref01_auth_round1_cmp.jpg`, `ref05..10_auth_round1_cmp.jpg`.
+Result: composition, block order, field set and buttons match; the frame polish from 02–04 (logo size, spacing, back arrow) applies to all of them. Status stays DESIGN_IN_PROGRESS pending a round-2 recapture of 05–10 and a DEV check.
+Kept deviations / honest absences:
+- 05: BIN field shows a live 0/12 counter and a smaller business-form card (reference has taller cards, no counter).
+- 06: logo upload hint text differs from the mock; description has a 0/300 counter below the field; city is an unselected dropdown until chosen (mock shows Алматы prefilled).
+- 07: the review also lists the official name, first name and last name (real API fields); the reference omits them.
+- 08: timeline rows are looser than the reference; the submitted timestamp comes from the real application.
+- 09: the reference subtitle «К сожалению…» is absent (the reason card carries the server text); no back arrow because Back is swallowed on this terminal state; extra «Выйти» button (session control).
+- 10: the card matches the reference; the illustration is 3D vs the flat reference.
+- All: clover mark is a quartered circle and illustrations are repo assets, not the owner's artwork; the 6-digit OTP rule overrides the 4-box mock on 03.
+
+### Section F round 2 — 05–10 (2026-12-22)
+Evidence: `ref05..10_auth_round2_cmp.jpg`.
+Fixed: `OnboardingFrame.compact` (steps after representative registration: logo 56, header gap 16) so the company/profile/review/status screens match the reference's smaller mark and tighter header; the Continue button on 05 moved from y≈1322 to y≈1250 of 1600 (reference 1177 — remaining gap is the taller field/card spacing, kept as minor). Deviations from round 1 unchanged.
+Status: 01–10 DESIGN_IN_PROGRESS until DEV capture.
+
+### Section D — ref 65 reviewed against the reference image (2026-12-22)
+Reference: employee schedule = profile card (photo, role, «Активен», rating) + Неделя/Месяц tabs + week navigation + 7-day time grid (09:00–19:00) with assigned-order blocks + legend + «Настроить график».
+Current app has no per-employee week time-grid: the closest screens are `SpecialistScheduleScreen` (personal working hours editor, shown for ref 51) and the activity calendar/day summary (`activity_calendar.dart`, `employee_activity_screen.dart`).
+Verdict: MAJOR gap, not a quick fix — needs a new week-grid widget fed by the existing bookings API filtered by specialist (data exists via orders with specialist + start/end; no new endpoint identified yet, to be confirmed). Employee photo and rating are absent from the API (honest absence). Status stays NOT_STARTED for the grid; tracked as open design item OD-65.
+
+## Section A re-compare — refs 21, 26, 27, 29–32 (2026-12-22)
+Evidence: `ref{21,26,27,29,31,32}_orders_round1_cmp.jpg`, `ref30_orders_round1_cmp.jpg` → `ref30_orders_round2_cmp.jpg`. Ref 20 is a diptych export (the compare script cannot split it): to be compared by hand later.
+- 21 Assign master: composition, order card, search, filter chips, list, buttons all match. Kept: initials avatars (no employee photos in API), real counts, plumbing icon vs the faucet pictogram.
+- 26 Reschedule: slot pickers + info note + CTA match; reason list absent because the reschedule contract takes only the slot (documented in `reschedule_screen.dart`); CTA label «Перенести заказ», info note shorter than the mock («и должен подтвердить изменение» is not true for the business-initiated flow).
+- 27 Photo report: tabs + grouped sections match; photo thumbnails are placeholders in the harness (no network); mock's «Комментарий мастера» and «История фотоотчёта» rows absent (no API field / no screen).
+- 29 Order history: timeline and link rows match; actor labels show the role (Клиент/Компания/Мастер) instead of the mock's narrative text; photo/estimate/changes counters limited to real data; «Изменения и переносы» row absent.
+- 30 Cancelled order: FIXED — the 4-step lifecycle stepper no longer shows in the header of cancelled/declined orders (`order_header.dart`); round 2 shows a title-only header like the reference. Remaining: reason/initiator card sits below the order card instead of above the timeline; cancel time absent from API; harness history is empty.
+- 31 Disputes list: structure and tabs match; row titles are the service/topic (dispute number and client name are not in the API), tab set shows real statuses (Открыт/Решён/Отклонён), search placeholder shortened accordingly, no bottom bar in the harness.
+- 32 Dispute detail: header, status banner, tabs, essence, evidence and party positions match; evidence thumbnails/video and «+N» tile absent (placeholders only), no «Добавить комментарий» button (comments are on the Переписка tab), heading shows the order number because the dispute number is not in the API.
+Status: unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section A — ref 20 Order accepted, compared by hand (2026-12-22)
+The reference is a two-panel export (full screen + header-only variant); the full-screen left panel is compared side by side with the capture (aspect differs, so no overlay): `ref20_accepted_round1_cmp.png`, `ref20_accepted_round2_cmp.png`.
+Fixed: the violet header gradient now fades out behind the heading (end at 30% of the screen instead of 50%), so the muted subtitle is legible on a near-white ground as in the reference (background at subtitle height went from rgb 180,151,254 to 252,248,255).
+Kept deviations: confetti drawn smaller/closer to the badge, icon is a plumbing glyph vs the faucet pictogram, the card shows the real service title where the mock shows a category line, CTA/secondary labels are tighter («К заказу»; the mock's typo «К зазазу» is not copied). Status unchanged pending DEV capture.
+
+### Section A round 2 — refs 19, 23, 24, 25 (2026-12-22)
+Evidence: `ref19_confirm_round2_cmp.jpg`, `ref23_decline_round2_cmp.jpg`, `ref24_execution_round2_cmp.jpg`, `ref25_estimate_round2_cmp.jpg` (ref | capture | overlay).
+- Ref 19 (confirm sheet): fixed in round 2 — badge 96→120 / inner 72→88, check icon 40→48, title 26 px, body 18 px, larger gap under the badge; sheet is now taller like the reference. Kept: no status-bar/map button in the dimmed background (harness), real service title instead of the category line.
+- Ref 23 (decline): matches in structure (reasons, comment field, info note, CTAs). Kept deviations: header is taller than the reference and the real service title replaces the category line; the comment field has no bordered frame and the counter sits below it.
+- Ref 24 (execution): kept deviations — no «Этапы работ» sub-stage block and no «Фото с места работ» / «Комментарий мастера» (API has no work-stage, photo-report or master-comment data), stepper shows the 4 real lifecycle stages, executor shows initials and «★ — (0 заказов)» because rating/photo are absent in the API.
+- Ref 25 (estimate): kept deviations — no «Изменить смету» button (estimate editing endpoint absent), summary card shows the service title and the schedule rather than category/subtitle, tall empty header band.
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section F — ref 01 splash round 2/3 (2026-12-22)
+Evidence: `ref01_splash_round2_cmp.jpg` (before), `ref01_splash_round3_cmp.jpg` (after).
+Fixed: wordmark 60→66 px (width now matches the reference), tagline 22→25 px with wider box, dots moved down (extra gap under the tagline).
+Kept deviations: repo briefcase artwork is a front-facing glass briefcase on a round base, the reference is a three-quarter view on an oval plinth (owner artwork not in repo); clover mark drawn natively; background waves are approximations; no status bar/home indicator (harness). Status unchanged pending DEV capture.
+
+### Section D — ref 65 employee week time-grid (OD-65 closed for the grid, 2026-12-22)
+Evidence: `ref65_week_round1_cmp.jpg` (before: day-chip strip + day list only), `ref65_week_round2_cmp.jpg` (after).
+Implemented: new `ActivityWeekGrid` (`lib/ui/employee_week_grid.dart`) — 7 day columns × hour axis (09:00–19:00, extended to cover any booking), real bookings of the specialist drawn as blocks (slot .. slot + `slotMinutes`, 1 h when the snapshot is absent), tappable header selects the day (keys `activity-week-day-YYYY-MM-DD` reused, non-working days tinted), legend «Назначенный заказ / Свободное время» (RU/KK/EN). The old chip strip is replaced by the grid header; the day detail list stays below. Test: `employee_week_grid_test.dart` (column placement, height ∝ duration).
+Kept deviations: screen title «Календарь занятости» + refresh (ref «График сотрудника» + ⋯), identity card shows initials/work window instead of photo + rating (absent from API), no «Настроить график» CTA on this screen (schedule editing lives in the specialist-schedule screen), no «Месяц» pill alignment (adds «Список»), block text wraps tighter, the grid is taller (52 px/h) so the legend sits below the fold at 800×1600.
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section D — refs 49, 56, 68 decisions (2026-12-22)
+- Ref 49 (employee profile) re-compared: composition matches (identity card, phone/Pro pills, info/specializations/statistics/schedule rows, Edit + Deactivate CTAs; `ref49_employee_profile_round2_cmp.jpg`). Kept: initials instead of photo, «126 отзывов» shown as «(126)», «98% выполнено в срок» shown as «—» (no on-time metric in API), extra «Аккаунт ZANGAR Pro» status card (real link state).
+- Ref 56 shows the same profile as four tabs «Информация / График / Заказы / Действия» + action rows. Decision (first variant wins, ref 49 precedes): the single scrolling profile of ref 49 stays; the actions of ref 56 exist as buttons (edit, schedule, orders, reviews, activity, deactivate with confirm sheet). Recorded as a kept deviation; the open design item for tabs is closed.
+- Ref 68 (invite): the dedicated invite route now carries the intro banner «Добавьте сотрудника в команду…» and the SMS note above «Отправить приглашение»; title «Пригласить сотрудника» (RU/KK/EN strings). Evidence `ref68_invite_round1_cmp.jpg` → `ref68_invite_round2_cmp.jpg`. Kept: field order/labels differ (name first, no country flag/contact picker, specialty and experience are text fields — no specialization catalog or «Тип занятости» in API), no work-schedule row on the invite form, Pro-connection toggle retained (invite on/off).
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.

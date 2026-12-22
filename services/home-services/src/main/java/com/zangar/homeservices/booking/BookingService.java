@@ -7,7 +7,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
@@ -38,6 +37,7 @@ public class BookingService {
     static final Set<String> BUSINESS_CANCEL = Set.of("confirmed", "assigned", "accepted", "en_route", "arrived");
     static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
+    private final OfferCatalogRepository catalog;
     private final BookingRepository repo;
     private final BookingEventRepository events;
     private final CheckoutRepository checkout;
@@ -50,10 +50,11 @@ public class BookingService {
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    BookingService(BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
+    BookingService(OfferCatalogRepository catalog, BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                    BookingSlotService availability, BookingScheduleRepository schedules, SpecialistRepository specialists,
                    Clock clock, PlatformTransactionManager txManager,
                    DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
+        this.catalog = catalog;
         this.repo = repo;
         this.events = events;
         this.checkout = checkout;
@@ -68,12 +69,6 @@ public class BookingService {
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
-
-    public List<ServiceView> services(String city, UUID category) { return repo.activeOffers(city, category); }
-
-    public ServiceView service(UUID id) {
-        return repo.activeOffer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
-    }
 
     public List<SlotView> slots(UUID serviceId, LocalDate date) {
         return availability.slots(serviceId, date);
@@ -139,7 +134,7 @@ public class BookingService {
     }
 
     private BookingView withImage(BookingView v) {
-        String url = repo.offerCoverUrl(v.serviceId());
+        String url = catalog.offerCoverUrl(v.serviceId());
         return new BookingView(v.id(), v.status(), v.serviceId(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(),
                 v.createdAt(), v.updatedAt(), v.version(), v.specialistName(), v.orderNumber(), v.urgent(), v.materialsNeeded(),
                 v.priceType(), v.priceFrom(), v.currency(), v.latitude(), v.longitude(), v.entrance(), v.floor(), v.addressComment(),
@@ -413,66 +408,6 @@ public class BookingService {
         }
         return repo.proJob(sp, id).orElseThrow();
     }
-
-    @Transactional
-    public ServiceView createOffer(String subject, CreateOffer req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
-        LocalTime ws = req.workStart() == null ? LocalTime.of(9, 0) : req.workStart();
-        LocalTime we = req.workEnd() == null ? LocalTime.of(20, 0) : req.workEnd();
-        int slot = req.slotMinutes() == null ? 60 : req.slotMinutes();
-        if (!we.isAfter(ws) || Duration.between(ws, we).toMinutes() < slot) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_hours", "Working hours must fit at least one slot");
-        }
-        checkCategory(req.categoryId());
-        return service(repo.createOffer(partner, req));
-    }
-
-    private void checkCategory(UUID categoryId) {
-        if (categoryId != null && !repo.categoryActive(categoryId)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_category", "Unknown or inactive category");
-        }
-    }
-
-    public List<CategoryView> categories() { return repo.categories(true); }
-
-    /** Idempotent. Only the owning partner can deactivate; another tenant's offer is indistinguishable from a missing one. */
-    @Transactional
-    public ServiceView deactivateOffer(String subject, UUID id) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
-        repo.deactivateOffer(partner, id);
-        return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
-    }
-
-    /** The partner edits its own offer. Price, texts and the master change freely; working hours and the slot length only while no future request holds a slot. */
-    @Transactional
-    public ServiceView updateOffer(String subject, UUID id, UpdateOffer req) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
-        ServiceView current = repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
-        LocalTime ws = req.workStart() == null ? LocalTime.of(9, 0) : req.workStart();
-        LocalTime we = req.workEnd() == null ? LocalTime.of(20, 0) : req.workEnd();
-        int slot = req.slotMinutes() == null ? 60 : req.slotMinutes();
-        if (!we.isAfter(ws) || Duration.between(ws, we).toMinutes() < slot) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_hours", "Working hours must fit at least one slot");
-        }
-        boolean scheduleChanged = !ws.equals(LocalTime.parse(current.hours().start())) || !we.equals(LocalTime.parse(current.hours().end())) || slot != current.slotMinutes();
-        if (scheduleChanged && repo.openFutureBookings(id) > 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "schedule_locked", "Working hours cannot change while future requests hold slots");
-        }
-        checkCategory(req.categoryId());
-        repo.updateOffer(partner, id, req, ws, we, slot);
-        return repo.offerOf(partner, id).orElseThrow();
-    }
-
-    /** Idempotent counterpart of deactivate. */
-    @Transactional
-    public ServiceView activateOffer(String subject, UUID id) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
-        repo.activateOffer(partner, id);
-        return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
-    }
-
-    public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_READ)); }
-
 
     // ---- reviews and completion -----------------------------------------------------------------------------------
 
