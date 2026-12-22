@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'order_presentation.dart' show priceText;
+import 'order_presentation.dart' show orderAddress, priceText;
 import 'strings.dart';
 
 /// Ref 20: «Заказ принят» — shown after the ref-19 sheet confirms, with
@@ -114,7 +114,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                       children: [
                         const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
                         const SizedBox(width: ZSpace.sm),
-                        Expanded(child: Text(order.address, style: theme.textTheme.bodyLarge)),
+                        Expanded(child: Text(orderAddress(Strings.of(context), order), style: theme.textTheme.bodyLarge)),
                       ],
                     ),
                     if (order.customerName != null) ...[

@@ -45,7 +45,13 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
+    // Android Back / iOS swipe on a non-home tab returns to Home first; only Home may leave the app.
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
+      child: Scaffold(
       // Only the selected tab is built: every switch reloads from the server, so the queue and the team never show stale data.
       body: switch (_tab) {
         0 => OverviewScreen(
@@ -84,6 +90,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['team']),
           NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
         ],
+      ),
       ),
       ),
     );

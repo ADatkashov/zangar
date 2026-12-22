@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart' show DeclineChoice;
 import 'biz_chrome.dart';
-import 'order_presentation.dart' show kindOf, priceText, statusLabel;
+import 'order_presentation.dart' show kindOf, orderAddress, priceText, statusLabel;
 import 'strings.dart';
 
 /// The decline-reason taxonomy (B3, ref 23): the same codes the server accepts.
@@ -116,7 +116,7 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
           Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
           const SizedBox(height: ZSpace.sm),
           fact(Icons.calendar_month_outlined, formatSlotRange(s, order.slot, order.slotMinutes), const Key('decline-slot')),
-          fact(Icons.location_on_outlined, order.address, const Key('decline-address')),
+          fact(Icons.location_on_outlined, orderAddress(s, order), const Key('decline-address')),
         ],
       ),
     );

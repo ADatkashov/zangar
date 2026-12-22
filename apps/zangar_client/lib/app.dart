@@ -258,7 +258,12 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
                 onSignIn: () => setState(() { _showLoggedOut = false; _showSignIn = true; }),
                 onContinueAsGuest: () => setState(() => _showLoggedOut = false),
               ),
-            _ when _showSignIn => SignInScreen(controller: widget.controller, onLanguage: _settings.setLanguage),
+            // Sign-in opened from the logged-out screen is a root-level state, not a route: Back returns to the guest shell.
+            _ when _showSignIn => SignInScreen(
+                controller: widget.controller,
+                onLanguage: _settings.setLanguage,
+                onBack: () => setState(() => _showSignIn = false),
+              ),
             _ when _settings.hasStore && !_settings.welcomeSeen => WelcomeScreen(
                 langCode: Strings.of(context).lang,
                 onLanguage: _settings.setLanguage,

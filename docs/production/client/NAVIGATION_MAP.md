@@ -1,0 +1,31 @@
+# ZANGAR Client — navigation map and rules
+
+Architecture: single `MaterialApp` (`lib/app.dart`) with a **state-switch root** (`home:` switches on `SignInPhase`, `_showLoggedOut`, `_showSignIn`, welcome flag) and imperative `Navigator.push` for sub-screens. `HomeShell` holds 4 tabs in an `IndexedStack` (state of each tab preserved). No named routes.
+
+## Root states and Back behaviour (verified by `test/navigation_test.dart`)
+| State | System Back / swipe | Mechanism |
+|---|---|---|
+| Splash (restoring) | ignored/OS | non-interactive |
+| Welcome (first run) | OS exit (it is the root) | — |
+| Guest/Signed-in shell, tab Home | OS exit (the only exit point) | `PopScope(canPop: _tab == 0)` in `HomeShell` |
+| Shell, tab Orders / Profile | → Home tab (state kept) | `HomeShell` PopScope |
+| Shell, tab Catalog | → tab it was opened from (`_beforeCatalog`) | `HomeShell` PopScope |
+| Any pushed route over the shell | pops that route, tab below untouched | Navigator |
+| Modal sheet/dialog (AuthGuard etc.) | closes first, screen below stays | Navigator (modal route) |
+| Sign-in pushed (AuthGuard/guest profile) | phone step → pop back to origin; code step → phone step first | `SignInScreen` PopScope |
+| Sign-in as root state (from logged-out) | code step → phone step; phone step → guest shell (`onBack`) | `SignInScreen.onBack` |
+| Logged-out screen | OS exit (root) | — |
+
+Previous bug: Back on Orders/Profile tab and on root-level sign-in closed the app (`canPop` true / no stack). Fixed centrally in `HomeShell`, `SignInScreen`, `app.dart` — no per-screen hacks.
+
+## Post-auth resume
+`AuthGuard.require` shows the reason sheet → pushes sign-in → on success runs the original action (open orders, favourite, checkout). Cancel leaves the user where they were. Tested in `guest_test.dart`.
+
+## Entries from outside
+Push tap → `_openFromPush` pushes `OrderHistoryScreen`/`NotificationsScreen` on the root navigator (Back returns to the shell). Deep link `zangar://callback` handled by identity (auth). **Open items:** verify push-open when signed out; duplicate push of the same order screen (guard against stacking identical routes).
+
+## Open verification items (tracked per screen in the status matrix, column "Navigation")
+- Unsaved-changes warning on forms (address editor, profile edit, review, dispute, support message, checkout) — audit as each screen is reached.
+- iOS swipe-back: Material page transitions on iOS use `CupertinoPageTransitionsBuilder` by default; verify no route disables it.
+- Scroll/filter preservation inside catalog/search when returning from details.
+- No duplicate/cyclic routes: checkout → placed → order → back must not re-enter checkout.

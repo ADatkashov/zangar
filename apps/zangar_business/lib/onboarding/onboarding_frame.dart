@@ -50,6 +50,7 @@ class OnboardingFrame extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onBack,
+    this.swallowBack = false,
     this.trailing,
     required this.children,
   });
@@ -57,6 +58,9 @@ class OnboardingFrame extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback? onBack;
+
+  /// Non-root step that is temporarily busy: system Back is ignored instead of leaving the app.
+  final bool swallowBack;
   final Widget? trailing;
   final List<Widget> children;
 
@@ -67,7 +71,13 @@ class OnboardingFrame extends StatelessWidget {
     final colors = dark
         ? const [Color(0xFF201731), Color(0xFF171023)]
         : const [Color(0xFFF5EEFF), Color(0xFFFCF8FF)];
-    return Scaffold(
+    // System Back / gesture mirrors the in-app arrow: steps go back one step, only the first screen may leave the app.
+    return PopScope(
+      canPop: onBack == null && !swallowBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBack?.call();
+      },
+      child: Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -159,6 +169,7 @@ class OnboardingFrame extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

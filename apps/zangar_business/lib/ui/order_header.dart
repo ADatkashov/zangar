@@ -117,11 +117,11 @@ class OrderHeader extends StatelessWidget {
                   height: 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: (done || i < current) ? Colors.white : const Color(0xFF6F2CEA),
+                    color: (done || i <= current) && !(muted && i == current) ? Colors.white : const Color(0xFF6F2CEA),
                     border: Border.all(color: Colors.white.withValues(alpha: muted ? 0.35 : 0.9), width: 2),
                   ),
                   child: Icon(
-                    done || i < current
+                    done || i < current || i == 0
                         ? Icons.check
                         : i == current
                         ? Icons.play_arrow
