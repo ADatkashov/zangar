@@ -11,6 +11,7 @@ import 'orders_models.dart';
 import 'orders_widgets.dart';
 import 'review_controller.dart';
 import 'scope.dart';
+import '../ui/unsaved_guard.dart';
 
 /// Screen №10 "Оцените мастера".
 class ReviewScreen extends StatefulWidget {
@@ -100,7 +101,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final ctl = _c!;
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: Listenable.merge([ctl, _comment]), dirty: () => !_sentView && (ctl.rating > 0 || _comment.text.isNotEmpty), child: Scaffold(
       key: const Key('review-screen'),
       backgroundColor: c.page,
       resizeToAvoidBottomInset: true,
@@ -137,7 +138,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           }),
         );
       }),
-    );
+    ));
   }
 
   Widget _form(BuildContext context, OrderDetailData d, ReviewController ctl) {

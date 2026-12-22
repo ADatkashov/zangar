@@ -1,2 +1,4 @@
-# Screen 43 — Logged-out screen (ref `11.09.52 (13).jpeg`) — NOT raised
-Ref: dedicated full-screen after logout («До новых встреч!», «Войти в аккаунт», «Зарегистрироваться», «Вернуться на главную», skyline art). Implementation: logout returns to the guest Profile tab (mandatory guest mode: signed-out lands on Home/guest, sign-in only on protected actions). Major structural gap; implementing a one-time post-logout screen with the real sign-in entry and «Вернуться на главную» is the next step (skyline artwork would be omitted — no asset). Status stays AUDITED.
+# Screen 43 — Logged-out screen (ref `11.09.52 (13).jpeg`) — headless render
+Correction: an earlier note said this screen was missing. `LoggedOutScreen` already exists and `lib/app.dart` shows it after an explicit logout (`_showLoggedOut`), with «Войти в аккаунт», «Зарегистрироваться» and «Вернуться на главную» (guest Home). Single compare round: composition, hierarchy and CTA order match.
+Deviations: block sits lower than the ref; the Almaty skyline photo-art is replaced by a flat token-colour illustration and the logo is the design-system mark (no copied artwork); a cold launch while signed out still lands on Home (guest mode).
+Status: VISUAL_VERIFIED (headless).
