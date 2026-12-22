@@ -43,14 +43,14 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 35 | Возникла проблема при выполнении заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-35-report-problem/` (2 rounds; densified, still below fold in capture; headless render) | Pro suite 85 passed | section E PR | - | Deltas in COMPARISON.md |
 | 36 | Запрос переноса даты и времени | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-36-reschedule-request/` (1 round re-audit, no change; headless render) | Pro suite 85 passed | section E PR | - | Deltas in COMPARISON.md |
 | 37 | Результат рассмотрения запроса на перенос | BLOCKED_BY_BACKEND | `design/verification/pro/screen-37-reschedule-result/` (gap analysis) | - | - | - | No structured reschedule decision/approved slot in API; needs backend PR, then Flutter result screen |
-| 38 | Создание сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 39 | Добавление позиции в смету | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 40 | Редактирование позиции сметы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 41 | Предварительный просмотр сметы | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 42 | Отправка сметы клиенту | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 43 | Ожидание согласования сметы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 44 | Смета согласована | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 45 | Смета отклонена — редактирование | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 38 | Создание сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-38-estimate-create/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 39 | Добавление позиции в смету | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-39-estimate-add-line/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 40 | Редактирование позиции сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-40-estimate-edit-line/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 41 | Предварительный просмотр сметы | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-41-estimate-preview/` (1 round re-audit, no change; headless render) | - | section F PR | - | Deltas in COMPARISON.md; one round only |
+| 42 | Отправка сметы клиенту | AUDITED | - | - | - | - | No capture yet (send action lives in the estimate editor/preview); not reviewed this pass |
+| 43 | Ожидание согласования сметы | AUDITED | `design/verification/pro/screen-43-estimate-waiting/` (gap analysis) | - | - | - | Reference is a dedicated estimate screen; app has only the job-details section. Needs dedicated screen + possibly API fields (rejection reason, client comment) |
+| 44 | Смета согласована | AUDITED | `design/verification/pro/screen-44-estimate-approved/` (gap analysis) | - | - | - | Reference is a dedicated estimate screen; app has only the job-details section. Needs dedicated screen + possibly API fields (rejection reason, client comment) |
+| 45 | Смета отклонена — редактирование | AUDITED | `design/verification/pro/screen-45-estimate-rejected/` (gap analysis) | - | - | - | Reference is a dedicated estimate screen; app has only the job-details section. Needs dedicated screen + possibly API fields (rejection reason, client comment) |
 | 46 | Фото до начала работ | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 47 | Камера — фотографирование результата | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 48 | Выбор фотографий из галереи | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
