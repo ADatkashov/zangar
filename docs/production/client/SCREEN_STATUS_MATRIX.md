@@ -16,7 +16,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 8 | Catalog with category chips | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
 | 9 | Search results | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 10 | Service details | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
-| 11 | Favorites | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 11 | Favorites | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 12 | Checkout - details | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 13 | Checkout - address | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 14 | Add address | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
