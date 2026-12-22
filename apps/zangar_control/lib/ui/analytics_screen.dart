@@ -9,6 +9,7 @@ import '../partners/partners_api.dart';
 import '../shell/overview_stats.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
+import 'section_layout.dart';
 import 'orders_screen.dart' show orderStatusKind, orderStatusLabel;
 import 'strings.dart';
 
@@ -160,50 +161,32 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final orders = _orders;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['tabAnalytics'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['anaSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: const Key('ana-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : () => _load(s.lang),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
+          SectionHeader(
+            title: s['tabAnalytics'],
+            subtitle: s['anaSubtitle'],
+            actions: [
+              IconButton(
+                key: const Key('ana-refresh'),
+                tooltip: s['refresh'],
+                onPressed: _loading ? null : () => _load(s.lang),
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _topTab('ana-tab-overview', s['anaTabOverview'], _tab == 0, () => setState(() => _tab = 0)),
-                _topTab('ana-tab-clients', s['anaTabClients'], _tab == 1, () => setState(() => _tab = 1)),
-                _topTab('ana-tab-business', s['anaTabBusiness'], _tab == 2, () => setState(() => _tab = 2)),
-                _topTab('ana-tab-specialists', s['anaTabSpecialists'], _tab == 3, () => setState(() => _tab = 3)),
-                _topTab('ana-tab-services', s['anaTabServices'], _tab == 4, () => setState(() => _tab = 4)),
-                _topTab('ana-tab-finance', s['anaTabFinance'], _tab == 5, () => setState(() => _tab = 5)),
-              ],
-            ),
+          ScrollableTabs(
+            children: [
+              _topTab('ana-tab-overview', s['anaTabOverview'], _tab == 0, () => setState(() => _tab = 0)),
+              _topTab('ana-tab-clients', s['anaTabClients'], _tab == 1, () => setState(() => _tab = 1)),
+              _topTab('ana-tab-business', s['anaTabBusiness'], _tab == 2, () => setState(() => _tab = 2)),
+              _topTab('ana-tab-specialists', s['anaTabSpecialists'], _tab == 3, () => setState(() => _tab = 3)),
+              _topTab('ana-tab-services', s['anaTabServices'], _tab == 4, () => setState(() => _tab = 4)),
+              _topTab('ana-tab-finance', s['anaTabFinance'], _tab == 5, () => setState(() => _tab = 5)),
+            ],
           ),
           const Divider(height: 1),
           Expanded(
@@ -300,12 +283,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
-  Widget _kpiRow(List<Widget> kpis) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: kpis)),
-    );
-  }
+  Widget _kpiRow(List<Widget> kpis) => KpiStrip(children: kpis);
 
   Widget _clientsTab(Strings s) {
     final t = Theme.of(context).textTheme;
@@ -478,39 +456,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
-  Widget _kpi(String key, String label, String value, IconData icon, Color tint) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: 230,
-        child: ZCard(
-          key: Key(key),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-                    Text(value, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _kpi(String key, String label, String value, IconData icon, Color tint) =>
+      zKpiTile(context, key, label, value, icon, tint);
 
   Widget _barRow(String label, int count, int max, int total) {
     final t = Theme.of(context).textTheme;
@@ -712,20 +659,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       key: const Key('ana-scroll'),
       padding: EdgeInsets.zero,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        KpiStrip(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: IntrinsicHeight(
-            child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _kpi('kpi-ana-orders', s['anaOrders'], '${orders.length}', Icons.receipt_long_outlined, const Color(0xFF7939E4)),
-              _kpi('kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, const Color(0xFF2FA46E)),
-              _kpi('kpi-ana-gmv', s['anaGmv'], _money(gmv), Icons.payments_outlined, const Color(0xFF7939E4)),
-              _kpi('kpi-ana-paid', s['anaPaymentsOk'], _money(paidOk), Icons.account_balance_wallet_outlined, const Color(0xFF2FA46E)),
-            ],
-          ),
-          ),
+          children: [
+            _kpi('kpi-ana-orders', s['anaOrders'], '${orders.length}', Icons.receipt_long_outlined, const Color(0xFF7939E4)),
+            _kpi('kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, const Color(0xFF2FA46E)),
+            _kpi('kpi-ana-gmv', s['anaGmv'], _money(gmv), Icons.payments_outlined, const Color(0xFF7939E4)),
+            _kpi('kpi-ana-paid', s['anaPaymentsOk'], _money(paidOk), Icons.account_balance_wallet_outlined, const Color(0xFF2FA46E)),
+          ],
         ),
         Padding(
           padding: const EdgeInsets.all(ZSpace.md),
