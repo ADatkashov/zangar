@@ -297,7 +297,11 @@ class _SearchScreenState extends State<SearchScreen> {
                       filled: true,
                       fillColor: c.card,
                       contentPadding: EdgeInsets.symmetric(vertical: u(20)),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: c.accent.withValues(alpha: 0.3), width: 1.5)),
+                      // The app theme's default focused ring is a heavy dark outline; the field is autofocused, so set both states
+                      // explicitly: thin lavender at rest, a slightly stronger accent when focused (reference shows the thin lavender ring).
+                      border: _fieldBorder(u, c.accent.withValues(alpha: 0.3), 1.5),
+                      enabledBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.3), 1.5),
+                      focusedBorder: _fieldBorder(u, c.accent.withValues(alpha: 0.55), 1.5),
                     ),
                     onChanged: _changed,
                   ),
@@ -313,6 +317,9 @@ class _SearchScreenState extends State<SearchScreen> {
       }),
     );
   }
+
+  OutlineInputBorder _fieldBorder(double Function(double) u, Color color, double width) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: color, width: width));
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
