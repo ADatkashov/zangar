@@ -262,20 +262,15 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        s['cliTitle'],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(
-                          fontSize: wide ? 32 : null,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      if (MediaQuery.sizeOf(context).width >= 900)
+                        Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: t.titleLarge?.copyWith(fontSize: wide ? 32 : null, fontWeight: FontWeight.w800)),
                       Text(
                         all != null && !_remote && all.length >= 500
                             ? s['cliCap']
                             : s['cliSubtitle'],
-                        maxLines: 1,
+                        key: const Key('cli-subtitle'),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: t.bodyMedium?.copyWith(color: z.muted),
                       ),

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'ids.dart';
 import 'strings.dart';
+import 'thread_bubbles.dart';
 
 typedef ThreadLoader = Future<List<ThreadMsg>> Function();
 typedef ThreadPoster = Future<void> Function(String messageId, String body);
@@ -85,12 +86,6 @@ class _ThreadViewState extends State<ThreadView> {
     }
   }
 
-  String _authorLabel(Strings s, String role) => switch (role) {
-    'pro' => s['you'],
-    'control' => s['supportName'],
-    _ => s['customer'],
-  };
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -117,29 +112,9 @@ class _ThreadViewState extends State<ThreadView> {
         Text(s['thread'], style: t.titleSmall),
         const SizedBox(height: ZSpace.sm),
         if (messages.isEmpty)
-          Text(
-            s['threadEmpty'],
-            style: t.bodyMedium?.copyWith(color: z.muted),
-          )
+          Text(s['threadEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))
         else
-          for (final m in messages)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                key: Key('thread-msg-${m.id}'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_authorLabel(s, m.authorRole)} · ${formatWhen(s.lang, m.createdAt)}',
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(m.body, style: t.bodyMedium),
-                  ],
-                ),
-              ),
-            ),
+          ThreadBubbles(messages: messages),
         if (!widget.readOnly) ...[
           const SizedBox(height: ZSpace.sm),
           Row(

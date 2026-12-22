@@ -12,8 +12,8 @@ import 'specialist_history.dart';
 import 'finance_screen.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
+import '../shell/shell_layout.dart';
 import 'strings.dart';
-
 /// Business section (slots 015-017, 025): connected companies list with derived
 /// activity counters, onboarding applications, and partner creation on the existing
 /// onboarding flow. No dedicated companies-list reference exists in the package —
@@ -229,8 +229,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s['tabBusiness'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['bizSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
+                      if (!isShellCompact(context)) Text(s['tabBusiness'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(s['bizSubtitle'], key: const Key('biz-subtitle'), maxLines: sectionSubtitleLines(context), overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
                     ],
                   ),
                 ),

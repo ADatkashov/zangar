@@ -133,8 +133,8 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s['tabSpecialists'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['spSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
+                      if (MediaQuery.sizeOf(context).width >= 900) Text(s['tabSpecialists'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(s['spSubtitle'], key: const Key('sp-subtitle'), maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
                     ],
                   ),
                 ),

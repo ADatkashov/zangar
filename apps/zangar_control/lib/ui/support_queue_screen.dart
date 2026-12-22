@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
+import '../shell/shell_layout.dart';
 import '../support/support_api.dart';
 import 'access_denied_screen.dart';
 import 'strings.dart';
@@ -115,7 +116,7 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                       ),
                       Text(
                         s['supSubtitle'],
-                        maxLines: 1,
+                        maxLines: sectionSubtitleLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: t.bodyMedium?.copyWith(color: z.muted),
                       ),
