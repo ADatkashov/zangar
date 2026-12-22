@@ -111,6 +111,18 @@ class CatalogAdminApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.items[0].subject").value(prefix + "501"));
     }
 
+    @Test void dashboardInsightsAreControlOnlyAggregatesWithValidatedWindow() throws Exception {
+        String url = "/api/v1/control/dashboard/insights";
+        mvc.perform(get(url).with(BookingApiTest.as("c-1", "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "30")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.turnoverTenge").isNumber()).andExpect(jsonPath("$.paidOrders").isNumber())
+                .andExpect(jsonPath("$.reviews").isNumber()).andExpect(jsonPath("$.cities").isArray())
+                .andExpect(jsonPath("$.cities.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(5)));
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "0")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "91")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("ago", "61")).andExpect(status().isUnprocessableEntity());
+    }
+
     private static long bucketTotal(JsonNode dashboard) {
         long count = 0;
         for (JsonNode bucket : dashboard.get("buckets")) count += bucket.get("orders").asLong();

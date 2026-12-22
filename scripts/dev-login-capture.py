@@ -177,14 +177,23 @@ def capture_png(output):
     output.write_bytes(png)
 
 
+def _primary_pixel(rgb):
+    """The app primary: legacy indigo #3730A3, Pro's emerald #047857, or the Client's violet gradient (~#4808E5 to #6223FF)."""
+    r, g, b = rgb[:3]
+    return rgb[:3] in ((55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+
+
 def challenge_button(png):
     """Find the primary CTA only on the verified pre-OTP screen."""
     from PIL import Image
 
-    ocr = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", "11"],
-        input=png, capture_output=True, timeout=15, check=False,
-    )
+    try:
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11"],
+            input=png, capture_output=True, timeout=45, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None  # a slow runner must not abort the capture: wait_for_challenge polls again
     if ocr.returncode or b"code sent to" not in ocr.stdout.lower():
         return None
     with Image.open(BytesIO(png)) as original:
@@ -194,8 +203,7 @@ def challenge_button(png):
         samples = [int(width * x / 10) for x in (2, 3, 4, 6, 7, 8)]
         rows = [
             y for y in range(height // 6, height * 4 // 5)
-            if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
-            or sum(screen.getpixel((x, y)) == (4, 120, 87) for x in samples) >= 5
+            if sum(_primary_pixel(screen.getpixel((x, y))) for x in samples) >= 5
         ]
         bands = []
         for y in rows:
@@ -776,11 +784,25 @@ def _business_flow(package, output):
 
 
 def verify_client_favorites(package):
-    """Verify DEV writes by reloading Home in a fresh app process."""
+    """Verify DEV writes by reloading the Services catalog in a fresh app process."""
     def reload_home():
+        # Home has no favourite hearts since Batch B: the first checkable heart is on the Services catalog.
         adb("shell", "am", "force-stop", package)
         adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
-        return wait_for(package, favorite_control, "Client Home favorite control", 90)[0]
+        # Every fresh launch re-raises the Android 13+ notification prompt (run 51015104628); the app tree is
+        # not empty behind it, so wait_for would never decline it.
+        for _ in range(8):
+            if dismiss_notification_permission():
+                break
+            time.sleep(2)
+        try:
+            tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+        except RuntimeError:
+            capture_png(Path("dev-login-diagnostics") / "client-favorites-services-tab.png")  # the OTP is long gone here
+            raise
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+        tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
+        return wait_for(package, favorite_control, "Client catalog favorite control", 160)[0]
 
     original = reload_home()
     initial = original.get("checked")
@@ -824,7 +846,7 @@ def capture_client_new_screens(package, output):
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
-    wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
+    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # Services tab (ru) reads «Найдено N услуг» since Batch B: no colon
     time.sleep(4)
     # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
     # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
@@ -1056,8 +1078,11 @@ def payable_completed_card(tree):
 
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
-    # Sign-in lands on the Profile tab (guest-profile entry); go Home first (see _checkout_flow).
-    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
+    # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    time.sleep(3)
+    tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
     time.sleep(3)
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
     tap(card)

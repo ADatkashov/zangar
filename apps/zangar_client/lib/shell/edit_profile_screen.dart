@@ -12,6 +12,7 @@ import 'addresses_screen.dart';
 import 'scope.dart';
 import 'language_settings_screen.dart' show LanguageSettingsScreen;
 import 'user_profile.dart';
+import '../ui/unsaved_guard.dart';
 
 /// Edit profile (ref 20): person card, personal-data name/surname fields, language row,
 /// passkey status row, addresses/payment-methods shortcuts, save. Elements the contract
@@ -213,7 +214,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
     }
 
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: Listenable.merge([_name, _surname]), dirty: () => !_busy && (_name.text != (widget.profile.displayName ?? '') || _surname.text != (widget.profile.surname ?? '')), child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -339,6 +340,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 }

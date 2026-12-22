@@ -1,6 +1,7 @@
 package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
+import com.zangar.homeservices.booking.InsightsDtos.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -112,6 +113,31 @@ class ControlQueries {
                     } while (rs.next());
                     return new DashboardSummary(BookingRepository.iso(instant), attention, clients, partners, buckets);
                 });
+    }
+
+    /** Insights for [today - ago - days + 1, today - ago] in Almaty calendar days; amounts are real settled payments, never estimates. */
+    DashboardInsights insights(int days, int ago, Instant instant) {
+        var today = instant.atZone(BookingRepository.ZONE).toLocalDate();
+        var from = today.minusDays((long) ago + days - 1).atStartOfDay(BookingRepository.ZONE).toOffsetDateTime();
+        var to = today.minusDays(ago).plusDays(1).atStartOfDay(BookingRepository.ZONE).toOffsetDateTime();
+        var money = jdbc.sql("""
+                SELECT count(*) AS paid, coalesce(sum(amount_tenge - refunded_tenge), 0) AS turnover
+                FROM payment_intent
+                WHERE status IN ('succeeded', 'partially_refunded') AND created_at >= :from AND created_at < :to
+                """).param("from", from).param("to", to).query((rs, n) -> new long[] {rs.getLong("paid"), rs.getLong("turnover")}).single();
+        var rating = jdbc.sql("""
+                SELECT count(*) AS reviews, round(avg(rating)::numeric, 2) AS rating FROM review
+                WHERE published AND created_at >= :from AND created_at < :to
+                """).param("from", from).param("to", to)
+                .query((rs, n) -> new Object[] {rs.getLong("reviews"), rs.getBigDecimal("rating")}).single();
+        var cities = jdbc.sql("""
+                SELECT coalesce(nullif(btrim(o.city), ''), '-') AS city, count(*) AS orders
+                FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
+                WHERE b.created_at >= :from AND b.created_at < :to
+                GROUP BY 1 ORDER BY orders DESC, city LIMIT 5
+                """).param("from", from).param("to", to).query((rs, n) -> new DashboardCity(rs.getString("city"), rs.getLong("orders"))).list();
+        return new DashboardInsights(BookingRepository.iso(from), BookingRepository.iso(to), money[0], money[1],
+                (Long) rating[0], (BigDecimal) rating[1], cities);
     }
 
     /** One snapshot, including global KPIs and a count even for empty or out-of-range pages. */

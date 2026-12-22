@@ -13,6 +13,7 @@ import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import 'address_book.dart';
 import 'scope.dart';
 import 'support_center.dart';
+import '../ui/unsaved_guard.dart';
 
 String _categoryLabel(Strings s, SupportCategory c) => switch (c) {
       SupportCategory.order => s['supportCatOrder'],
@@ -60,7 +61,6 @@ Widget _centeredHeader(BuildContext context, String title) {
     ),
   );
 }
-
 Widget _scaleWrap(BuildContext context, Widget Function(BuildContext context) body) {
   return LayoutBuilder(builder: (context, box) {
     return ZHomeScale(unit: ZHomeScale.unitFor(box.maxWidth), child: Builder(builder: body));
@@ -345,7 +345,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: _text, dirty: () => !_sending && _text.text.trim().isNotEmpty, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -510,7 +510,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
           },
         ),
       ),
-    );
+    ));
   }
 
   Widget _draftThumb(ThreadController drafts, int i) {
