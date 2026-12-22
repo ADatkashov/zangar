@@ -149,6 +149,10 @@ JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and
 
 Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.
 
+## R2 — Support photo access
+
+Split support photo storage and owner checks from SupportService (436 to 310 lines). Reused post-commit cleanup and shared the uploaded-photo query after distinct access checks. Weighted branches 209 unchanged, CC 303 to 307 across touched production files. Added foreign confirmation and Control photo denial assertions. Architecture checks passed. Gradle download refused locally, JVM tests require CI.
+
 ## R2 — Booking audit events
 
 BookingEventRepository owns timeline reads, cancellation attribution and lifecycle event inserts. Shared consumer ownership lookup and post-commit cleanup for checkout, dispute and review uploads. BookingRepository 596 to 566, BookingService 619 to 613. CC 506 unchanged, weighted 354 to 350, repeated windows 6 to 0. Added synchronization callback tests for rollback, commit and no transaction. SQL literals unchanged. Require JVM and PostgreSQL CI.
