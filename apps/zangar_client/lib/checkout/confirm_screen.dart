@@ -151,7 +151,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
             scrollController: _scroll,
             bar: ZCheckoutBar(label: sending ? s['coSending'] : s['coConfirmOrder'], busy: sending, onPressed: ready ? _confirm : null),
             children: [
-              ZCheckoutServiceCard(title: offer.title, subtitle: offer.summary, price: priceLabel(s, offer.priceType, offer.priceFromTenge), image: networkImage(offer.photoUrl)),
+              ZCheckoutServiceCard(inkPrice: true, title: offer.title, subtitle: offer.summary, price: priceLabel(s, offer.priceType, offer.priceFromTenge), image: networkImage(offer.photoUrl)),
               if (error != null) CheckoutNote(error, action: _c.submitState == SubmitState.failed ? s['coRetry'] : null, onAction: _c.submitState == SubmitState.failed ? _confirm : null),
               SizedBox(height: u(30)),
               ZCheckoutCard(children: [
@@ -203,7 +203,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(u(28), u(16), u(28), u(24)),
-                    child: Wrap(spacing: u(18), runSpacing: u(18), children: [
+                    child: SizedBox(width: double.infinity, child: Wrap(spacing: u(18), runSpacing: u(18), children: [
                       for (final p in _c.photos)
                         ZPhotoTile(
                           key: ValueKey('photo-${p.localId}'),
@@ -219,7 +219,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                         ),
                       if (_c.photos.length < maxPhotos)
                         ZAddPhotoTile(label: s['coAddPhoto'], tileWidth: 262, tileHeight: 150, onTap: sending ? null : () => _edit(checkoutDetailsRoute)),
-                    ]),
+                    ])),
                   ),
                 ],
               ),

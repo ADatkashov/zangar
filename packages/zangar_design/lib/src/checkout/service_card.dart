@@ -12,6 +12,7 @@ class ZCheckoutServiceCard extends StatelessWidget {
     this.subtitle,
     this.rating,
     this.image,
+    this.inkPrice = false,
   });
   final String title;
 
@@ -22,6 +23,9 @@ class ZCheckoutServiceCard extends StatelessWidget {
   final String? price;
   final Widget? rating;
   final Widget? image;
+
+  /// Price in ink instead of the accent price colour (the confirmation reference).
+  final bool inkPrice;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +86,7 @@ class ZCheckoutServiceCard extends StatelessWidget {
                     style: zHomeText(
                       size: u(35),
                       weight: FontWeight.w800,
-                      color: c.price,
+                      color: inkPrice ? c.ink : c.price,
                       height: 1.15,
                     ),
                   ),
