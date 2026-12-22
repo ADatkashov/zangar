@@ -1,6 +1,7 @@
 package com.zangar.homeservices;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,6 +34,7 @@ class PhotoApiTest extends IntegrationBase {
 
     /** In-memory stand-in: `put` simulates the client's HTTP PUT reaching storage. */
     static final Set<String> STORED = ConcurrentHashMap.newKeySet();
+    static final Set<String> DELETED = ConcurrentHashMap.newKeySet();
 
     @TestConfiguration
     static class Fake {
@@ -44,6 +46,7 @@ class PhotoApiTest extends IntegrationBase {
                 @Override public UploadTarget viewUrl(String key) {
                     return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
                 }
+                @Override public void deleteImage(String key) { STORED.remove(key); DELETED.add(key); }
                 @Override public boolean exists(String key, long sizeBytes) { return STORED.contains(key); }
             };
         }
@@ -168,5 +171,50 @@ class PhotoApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/pro/jobs/" + a.id() + "/photos").with(BookingApiTest.as(a.client(), "consumer")).contentType("application/json").content(PHOTO)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/pro/jobs/" + a.id() + "/photos").contentType("application/json").content(PHOTO)).andExpect(status().isUnauthorized());
         assertThat(List.of(a.id(), b.id())).doesNotHaveDuplicates();
+    }
+
+    @Test void proDeletesOwnPhotoIdempotentlyFreesSlotAndAudits() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job a = flow.jobAtArrived(30), b = flow.jobAtArrived(31);
+        UUID pid = UUID.fromString(body(request(a, PHOTO, 201)).get("photo").get("id").asString());
+        String key = "bookings/" + a.id() + "/" + pid;
+        STORED.add(key);
+        mvc.perform(post("/api/v1/pro/jobs/" + a.id() + "/photos/" + pid + "/confirm").with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isOk());
+        String url = "/api/v1/pro/jobs/" + a.id() + "/photos/" + pid;
+        // not assigned / wrong role / anonymous: nothing is revealed or removed
+        mvc.perform(delete(url).with(BookingApiTest.as(b.pro(), "pro"))).andExpect(status().isNotFound());
+        mvc.perform(delete(url).with(BookingApiTest.as(a.client(), "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(delete(url)).andExpect(status().isUnauthorized());
+        // a photo id of another job does not delete anything on this one
+        mvc.perform(delete("/api/v1/pro/jobs/" + b.id() + "/photos/" + pid).with(BookingApiTest.as(b.pro(), "pro"))).andExpect(status().isNoContent());
+        assertThat(STORED).contains(key);
+        mvc.perform(get("/api/v1/pro/jobs/" + a.id() + "/photos").with(BookingApiTest.as(a.pro(), "pro"))).andExpect(jsonPath("$.length()").value(1));
+        // owner deletes: row and object are gone, second delete is still 204
+        mvc.perform(delete(url).with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isNoContent());
+        assertThat(DELETED).contains(key);
+        assertThat(STORED).doesNotContain(key);
+        mvc.perform(delete(url).with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/pro/jobs/" + a.id() + "/photos").with(BookingApiTest.as(a.pro(), "pro"))).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/pro/jobs/" + a.id() + "/photos/" + pid + "/view").with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/control/booking-requests/" + a.id() + "/events").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$[?(@.action=='photo_deleted')]").isNotEmpty());
+        // the 20-photo cap counts again after deletes
+        UUID first = null;
+        for (int i = 0; i < 20; i++) {
+            UUID id = UUID.fromString(body(request(a, PHOTO, 201)).get("photo").get("id").asString());
+            if (first == null) first = id;
+        }
+        request(a, PHOTO, 409);
+        mvc.perform(delete("/api/v1/pro/jobs/" + a.id() + "/photos/" + first).with(BookingApiTest.as(a.pro(), "pro"))).andExpect(status().isNoContent());
+        request(a, PHOTO, 201);
+    }
+
+    @Test void deleteIsRefusedAfterCompletion() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job j = flow.jobAtArrived(32);
+        UUID pid = UUID.fromString(body(request(j, PHOTO, 201)).get("photo").get("id").asString());
+        flow.finish(j);
+        mvc.perform(delete("/api/v1/pro/jobs/" + j.id() + "/photos/" + pid).with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
     }
 }

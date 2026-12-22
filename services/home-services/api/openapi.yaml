@@ -1725,6 +1725,15 @@ paths:
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state | photo_limit"}
         '503': {description: "storage_not_configured"}
+  /api/v1/pro/jobs/{id}/photos/{photoId}:
+    delete:
+      operationId: deleteWorkPhoto
+      summary: The specialist removes an own work photo (row and stored object) while the job is arrived or in_progress; idempotent, the freed slot counts against the 20-photo cap again; audited as booking event photo_deleted
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '204': {description: Removed or already absent}
+        '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state (job not arrived/in_progress)"}
   /api/v1/pro/jobs/{id}/photos/{photoId}/confirm:
     post:
       operationId: confirmPhoto

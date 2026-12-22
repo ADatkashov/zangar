@@ -117,6 +117,8 @@ public final class PushTemplates {
                 "Estimate withdrawn|The specialist withdrew the estimate for order[ {order}].");
         reg("client", "photo_requested", Category.ORDERS, false, true,
                 "Фото|Фото", "Фото|Фото", "Photo|Photo"); // internal specialist step, never pushed to the customer
+        reg("client", "photo_deleted", Category.ORDERS, false, true,
+                "Фото|Фото", "Фото|Фото", "Photo|Photo"); // internal specialist step, never pushed to the customer
         reg("client", "photo_uploaded", Category.ORDERS, false,
                 "Добавлены фото|Специалист добавил фото по заказу[ {order}].",
                 "Фото қосылды|Маман тапсырыс[ {order}] бойынша фото қосты.",

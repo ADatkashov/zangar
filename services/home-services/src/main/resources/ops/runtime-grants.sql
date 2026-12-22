@@ -29,6 +29,8 @@ REVOKE UPDATE ON home_banner FROM :runtime_role;
 GRANT SELECT ON home_banner TO :runtime_role;
 GRANT UPDATE (image_key) ON home_banner TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON user_favorite TO :runtime_role;
+-- booking_photo: the specialist removes an own work photo while the job is open (row deleted; the removal is audited in booking_event).
+GRANT DELETE ON booking_photo TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON business_application TO :runtime_role;

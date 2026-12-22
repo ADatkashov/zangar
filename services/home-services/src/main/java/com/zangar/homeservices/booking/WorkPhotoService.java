@@ -2,15 +2,19 @@ package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
 import com.zangar.homeservices.web.ApiException;
+import com.zangar.homeservices.AfterCommit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WorkPhotoService {
+    private static final Logger log = LoggerFactory.getLogger(WorkPhotoService.class);
     private final BookingRepository bookings;
     private final BookingEventRepository events;
     private final BookingAccess access;
@@ -64,6 +68,30 @@ public class WorkPhotoService {
             events.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
         }
         return repo.photo(photoId);
+    }
+
+    /**
+     * Removes the specialist's own photo (row and object) while the job still accepts photos. Idempotent: an already removed photo is 204.
+     * The object goes only after the row deletion committed, so a rolled-back deletion never loses a stored object; the freed slot counts again at once.
+     */
+    @Transactional
+    public void deletePhoto(String subject, UUID id, UUID photoId) {
+        UUID sp = access.specialist(subject);
+        bookings.lockBooking(id);
+        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
+        if (!PHOTO_STATUSES.contains(job.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Photos can be removed only after arrival and before completion");
+        }
+        repo.deletePhoto(id, photoId, sp).ifPresent(meta -> {
+            events.addEvent(id, "pro", subject, "photo_deleted", job.status(), job.status(), meta[1]);
+            AfterCommit.run(() -> {
+                try {
+                    storage.deleteImage(meta[0]);
+                } catch (RuntimeException e) {
+                    log.warn("could not remove deleted work photo object {}", photoId); // the row is gone; a leftover object is never served
+                }
+            });
+        });
     }
 
     private PhotoViewUrl photoUrl(UUID id, UUID photoId) {

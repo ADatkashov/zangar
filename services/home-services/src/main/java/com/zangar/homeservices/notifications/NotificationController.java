@@ -41,7 +41,7 @@ class NotificationController {
     private Audience partner(Jwt jwt) {
         UUID p = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", jwt.getSubject()).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
-        return new Audience("business", "b.partner_id = :v", p, "e.actor_role <> 'business' AND e.action NOT IN ('photo_requested','photo_uploaded')");
+        return new Audience("business", "b.partner_id = :v", p, "e.actor_role <> 'business' AND e.action NOT IN ('photo_requested','photo_uploaded','photo_deleted')");
     }
 
     private Audience pro(Jwt jwt) {

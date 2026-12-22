@@ -66,6 +66,13 @@ class WorkPhotoRepository {
                 .param("p", photo).update() == 1;
     }
 
+    /** Removes the specialist's own photo row; returns its storage key, or empty when there was nothing to remove (already deleted or not theirs). */
+    Optional<String[]> deletePhoto(UUID booking, UUID photo, UUID specialist) {
+        return jdbc.sql("DELETE FROM booking_photo WHERE id = :p AND booking_id = :b AND uploaded_by = :s RETURNING storage_key, kind")
+                .param("p", photo).param("b", booking).param("s", specialist)
+                .query((rs, n) -> new String[]{rs.getString(1), rs.getString(2)}).optional();
+    }
+
     PhotoView photo(UUID id) {
         return jdbc.sql(PHOTO_SELECT + "WHERE id = :id").param("id", id).query(WorkPhotoRepository::photoRow).single();
     }
