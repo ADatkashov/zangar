@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
 import 'catalog_service_cards.dart';
-import 'section_header.dart';
+import 'section_layout.dart';
 import 'strings.dart';
 
 /// Catalog section (slots 049-053, 058) per ref-106: services table with

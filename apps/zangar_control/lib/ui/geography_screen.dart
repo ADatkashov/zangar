@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
-import 'section_header.dart';
+import 'section_layout.dart';
 import 'strings.dart';
 
 /// Geography section (slot 097): the read-only admin city dictionary with geo
@@ -139,11 +139,12 @@ class _GeographyScreenState extends State<GeographyScreen> {
         key: const Key('geo-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          SectionKpiStrip(
+          KpiStrip(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             children: [
-              (w) => SectionKpi(key: const Key('kpi-geo-total'), label: s['geoTotal'], value: '${all.length}', icon: Icons.place_outlined, tint: const Color(0xFF7939E4), width: w),
-              (w) => SectionKpi(key: const Key('kpi-geo-active'), label: s['geoActiveKpi'], value: '${all.where((c) => c.active).length}', icon: Icons.check_circle_outline, tint: const Color(0xFF2FA46E), width: w),
-              (w) => SectionKpi(key: const Key('kpi-geo-box'), label: s['geoWithBox'], value: '${all.where((c) => c.hasBox).length}', icon: Icons.crop_square_outlined, tint: const Color(0xFFF59E0B), width: w),
+              zKpiTile(context, 'kpi-geo-total', s['geoTotal'], '${all.length}', Icons.place_outlined, const Color(0xFF7939E4)),
+              zKpiTile(context, 'kpi-geo-active', s['geoActiveKpi'], '${all.where((c) => c.active).length}', Icons.check_circle_outline, const Color(0xFF2FA46E)),
+              zKpiTile(context, 'kpi-geo-box', s['geoWithBox'], '${all.where((c) => c.hasBox).length}', Icons.crop_square_outlined, const Color(0xFFF59E0B)),
             ],
           ),
           Padding(

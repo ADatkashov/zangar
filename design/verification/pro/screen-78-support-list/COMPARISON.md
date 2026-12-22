@@ -1,2 +1,4 @@
 # Screen 78 - My tickets
 Round 1 audit (capture pro78). Same blocks: title, search icon, status chips with counts, ticket cards with status badges, Создать обращение. Deviations: chip set is Все/Открытые/С ответом (reference Все/Открытые/В работе/Закрытые), no ticket number line, the card shows the category not the subject (no subject in the API). Status stays AUDITED.
+
+Round 2 (compare-round1b.png -> compare-round2.png). Status chips now sit in one horizontally scrollable row like the reference instead of wrapping to two lines. The chip set stays Все / Открытые / С ответом with counts: the OpenAPI support-request status enum is only `open|answered`, so "В работе" and "Закрыты" chips (and an "В работе" card badge) would be invented and are not shown. Kept deviations: no `№ ZP-…` ticket number (the API only has a UUID id; none is displayed), no subject field (title = first line of the message), card shows category + date + status badge. Status stays AUDITED.

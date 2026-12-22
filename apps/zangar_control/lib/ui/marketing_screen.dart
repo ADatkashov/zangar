@@ -6,7 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../marketing/banners_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
-import 'section_header.dart';
+import 'section_layout.dart';
 import 'strings.dart';
 
 /// Marketing section (slots 083-084): Home banner management on the control
@@ -161,11 +161,12 @@ class _MarketingScreenState extends State<MarketingScreen> {
         key: const Key('mkt-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          SectionKpiStrip(
+          KpiStrip(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             children: [
-              (w) => SectionKpi(key: const Key('kpi-mkt-total'), label: s['mktTotal'], value: '${all.length}', icon: Icons.campaign_outlined, tint: const Color(0xFF7939E4), width: w),
-              (w) => SectionKpi(key: const Key('kpi-mkt-active'), label: s['mktActiveKpi'], value: '${all.where((b) => b.active).length}', icon: Icons.play_circle_outline, tint: const Color(0xFF2FA46E), width: w),
-              (w) => SectionKpi(key: const Key('kpi-mkt-image'), label: s['mktWithImage'], value: '${all.where((b) => b.hasImage).length}', icon: Icons.image_outlined, tint: const Color(0xFFF59E0B), width: w),
+              zKpiTile(context, 'kpi-mkt-total', s['mktTotal'], '${all.length}', Icons.campaign_outlined, const Color(0xFF7939E4)),
+              zKpiTile(context, 'kpi-mkt-active', s['mktActiveKpi'], '${all.where((b) => b.active).length}', Icons.play_circle_outline, const Color(0xFF2FA46E)),
+              zKpiTile(context, 'kpi-mkt-image', s['mktWithImage'], '${all.where((b) => b.hasImage).length}', Icons.image_outlined, const Color(0xFFF59E0B)),
             ],
           ),
           Padding(

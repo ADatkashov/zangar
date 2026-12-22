@@ -167,16 +167,49 @@ void registerWorkspaceCaptures() {
   testWidgets('capture account states 5 8 9', skip: !shotsEnabled, (t) async {
     final waiting = tripApi()
       ..meError = const JobsApiException(403, 'not_a_specialist');
-    await captureScreen(t, 'pro05', shell(waiting), logical: const Size(450, 800));
-    await captureScreen(t, 'pro05-dark', shell(waiting), logical: const Size(450, 800), mode: ThemeMode.dark);
+    await captureScreen(
+      t,
+      'pro05',
+      shell(waiting),
+      logical: const Size(450, 800),
+    );
+    await captureScreen(
+      t,
+      'pro05-dark',
+      shell(waiting),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
+    );
     final restricted = tripApi()
       ..meError = const JobsApiException(403, 'account_restricted');
-    await captureScreen(t, 'pro08', shell(restricted), logical: const Size(450, 800));
-    await captureScreen(t, 'pro08-dark', shell(restricted), logical: const Size(450, 800), mode: ThemeMode.dark);
+    await captureScreen(
+      t,
+      'pro08',
+      shell(restricted),
+      logical: const Size(450, 800),
+    );
+    await captureScreen(
+      t,
+      'pro08-dark',
+      shell(restricted),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
+    );
     final deactivated = tripApi()
       ..meError = const JobsApiException(403, 'specialist_deactivated');
-    await captureScreen(t, 'pro09', shell(deactivated), logical: const Size(450, 800));
-    await captureScreen(t, 'pro09-dark', shell(deactivated), logical: const Size(450, 800), mode: ThemeMode.dark);
+    await captureScreen(
+      t,
+      'pro09',
+      shell(deactivated),
+      logical: const Size(450, 800),
+    );
+    await captureScreen(
+      t,
+      'pro09-dark',
+      shell(deactivated),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
+    );
   });
 
   testWidgets('capture empty states 81-88', skip: !shotsEnabled, (t) async {
@@ -345,6 +378,32 @@ void registerWorkspaceCaptures() {
         createdAt: DateTime(2026, 12, 14, 10, 30),
       ),
     );
+    seeded.supportMsgs['sr1'] = [
+      ThreadMsg(
+        id: 'm1',
+        authorRole: 'pro',
+        body: 'Здравствуйте! Не могу открыть детали заказа. Пишет ошибку доступа.',
+        createdAt: DateTime(2026, 12, 14, 10, 30),
+      ),
+      ThreadMsg(
+        id: 'm2',
+        authorRole: 'control',
+        body: 'Здравствуйте! Проверяем информацию. Вернёмся с ответом в ближайшее время.',
+        createdAt: DateTime(2026, 12, 14, 10, 40),
+      ),
+      ThreadMsg(
+        id: 'm3',
+        authorRole: 'control',
+        body: 'Проблема устранена. Попробуйте открыть заказ ещё раз.',
+        createdAt: DateTime(2026, 12, 15, 9, 3),
+      ),
+      ThreadMsg(
+        id: 'm4',
+        authorRole: 'pro',
+        body: 'Спасибо, всё работает!',
+        createdAt: DateTime(2026, 12, 15, 9, 5),
+      ),
+    ];
     await captureScreen(
       t,
       'pro78',
@@ -414,24 +473,36 @@ void registerWorkspaceCaptures() {
     await captureScreen(
       t,
       'pro02',
-      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
+      SignInScreen(
+        auth: ProAuth(session: fakeSession()),
+        settings: AppSettings(),
+      ),
       logical: const Size(450, 800), // reference aspect 9:16
     );
     await captureScreen(
       t,
       'pro02-dark',
-      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
+      SignInScreen(
+        auth: ProAuth(session: fakeSession()),
+        settings: AppSettings(),
+      ),
       logical: const Size(450, 800),
       mode: ThemeMode.dark,
     );
     await captureScreen(
       t,
       'pro02-filled',
-      SignInScreen(auth: ProAuth(session: fakeSession()), settings: AppSettings()),
+      SignInScreen(
+        auth: ProAuth(session: fakeSession()),
+        settings: AppSettings(),
+      ),
       logical: const Size(450, 800),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.enterText(find.byKey(const Key('phone-field')), '+7 701 123 45 67');
+        await t.enterText(
+          find.byKey(const Key('phone-field')),
+          '+7 701 123 45 67',
+        );
         await t.pump();
       },
     );
