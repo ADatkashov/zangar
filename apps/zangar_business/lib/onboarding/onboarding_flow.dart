@@ -410,6 +410,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     };
     return OnboardingFrame(
       key: ValueKey(step),
+      compact: step != OnboardingStep.representative,
       title: text(step.name),
       subtitle: step == OnboardingStep.rejected
           ? null

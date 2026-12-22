@@ -223,3 +223,8 @@ Kept deviations / honest absences:
 - 09: the reference subtitle «К сожалению…» is absent (the reason card carries the server text); no back arrow because Back is swallowed on this terminal state; extra «Выйти» button (session control).
 - 10: the card matches the reference; the illustration is 3D vs the flat reference.
 - All: clover mark is a quartered circle and illustrations are repo assets, not the owner's artwork; the 6-digit OTP rule overrides the 4-box mock on 03.
+
+### Section F round 2 — 05–10 (2026-12-22)
+Evidence: `ref05..10_auth_round2_cmp.jpg`.
+Fixed: `OnboardingFrame.compact` (steps after representative registration: logo 56, header gap 16) so the company/profile/review/status screens match the reference's smaller mark and tighter header; the Continue button on 05 moved from y≈1322 to y≈1250 of 1600 (reference 1177 — remaining gap is the taller field/card spacing, kept as minor). Deviations from round 1 unchanged.
+Status: 01–10 DESIGN_IN_PROGRESS until DEV capture.
