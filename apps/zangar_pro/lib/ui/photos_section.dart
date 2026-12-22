@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
+import 'photo_thumb.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 
@@ -279,7 +280,7 @@ class _PhotosSectionState extends State<PhotosSection> {
               key: Key('photo-${p.id}'),
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.photo_outlined),
+                leading: PhotoThumb(load: () => widget.api.photoViewUrl(widget.jobId, p.id)),
                 title: Text(s['photoKind_${p.kind.name}']),
                 subtitle: Text('${(p.sizeBytes / 1024).round()} KB'),
                 trailing: ZStatusBadge(kind: ZStatusKind.success, label: s['photoUploaded']),
