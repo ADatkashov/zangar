@@ -300,3 +300,5 @@ Keyboard-on-return finding FIXED in code (picking a category unfocuses the catal
 
 
 Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in round 1, no code change: structure matches for 56-58 (nav order and brand header kept, no breaks in API, day-badge truncation at 369dp to fix); 59 and 60 are GAP major (dedicated screen / only the availability toggle is backed by the API). Next action: section J (reviews/disputes 61-65).
+
+Section J (61-65) audited in round 1, no code change: structure matches; deviations are by rule (client identity hidden) or missing API (reply, materials, participants). 63 not reviewed. Next action: section K (profile/settings 66-75).

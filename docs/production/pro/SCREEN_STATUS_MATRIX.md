@@ -66,11 +66,11 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 58 | Расписание на неделю | AUDITED | `design/verification/pro/screen-58-schedule-week/` (round 1 audit) | - | - | - | same header/nav deviations as 56 |
 | 59 | Мой рабочий график | AUDITED | `design/verification/pro/screen-59-company-schedule/` (round 1 audit) | - | - | - | GAP major: no dedicated screen, no breaks |
 | 60 | Управление доступностью | AUDITED | `design/verification/pro/screen-60-availability/` (round 1 audit) | - | - | - | GAP major: only the toggle is backed by the API |
-| 61 | Отзывы клиентов | AUDITED | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 62 | Детали отзыва | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 63 | Рейтинг мастера | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 64 | Список споров по моим заказам | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 65 | Детали спора | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 61 | Отзывы клиентов | AUDITED | `design/verification/pro/screen-61-reviews/` (round 1 audit) | - | - | - | client identity hidden by rule; no reviewer avatar |
+| 62 | Детали отзыва | AUDITED | `design/verification/pro/screen-62-review-details/` (round 1 audit) | - | - | - | no reply/contact (no API), no photos |
+| 63 | Рейтинг мастера | AUDITED | `design/verification/pro/screen-63-rating/` (round 1 audit) | - | - | - | not reviewed; no capture |
+| 64 | Список споров по моим заказам | AUDITED | `design/verification/pro/screen-64-disputes/` (round 1 audit) | - | - | - | subtitle absent; second round pending |
+| 65 | Детали спора | AUDITED | `design/verification/pro/screen-65-dispute-details/` (round 1 audit) | - | - | - | no participants, materials or support actions in the API |
 | 66 | Профиль мастера | AUDITED | - | - | - | - | Carried over: DESIGN_VERIFIED |
 | 67 | Редактирование личных данных | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
 | 68 | Информация о компании | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
