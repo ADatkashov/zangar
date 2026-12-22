@@ -30,10 +30,10 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 22 | Подтверждение назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-22-accept-confirmation/` (1 round re-audit, no change; headless render) | - | section C PR | - | Price row omitted (no earnings in MVP); one round only |
 | 23 | Отказ от назначения | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-23-decline/` (1 round re-audit, no change; headless render) | - | section C PR | - | Reason required before enabling; one round only |
 | 24 | Детали активного заказа | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-24-active-order-details/` (1 round re-audit, no change; headless render) | - | section D PR | - | Consumer name/phone hidden by rule; no materials/chat/slot-duration data; one round only |
-| 25 | Отменённый заказ | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 26 | Адрес клиента на карте | AUDITED | - | - | - | - | Carried over: DESIGN_LOCAL_VERIFIED |
-| 27 | Маршрут до клиента | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
-| 28 | Подтверждение выезда | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 25 | Отменённый заказ | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-25-cancelled-order/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 26 | Адрес клиента на карте | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-26-client-address-map/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
+| 27 | Маршрут до клиента | AUDITED | `design/verification/pro/screen-27-route-to-client/` (gap found, not fixed) | - | - | - | Layout differs from ref 27 (split cards, CTA label); needs dedicated pass |
+| 28 | Подтверждение выезда | DESIGN_LOCAL_VERIFIED | `design/verification/pro/screen-28-confirm-departure/` (1 round re-audit, no change; headless render) | - | section D PR | - | Deltas listed in COMPARISON.md; one round only |
 | 29 | Статус «В пути» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 30 | Подтверждение прибытия | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 31 | Статус «На месте» | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
