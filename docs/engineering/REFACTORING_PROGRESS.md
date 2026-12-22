@@ -13,6 +13,10 @@ The aggregate CC estimate counts method bodies as well as decisions. For changed
 
 The remaining production file above 1000 lines is Control finance. Outstanding test files above 800 are Business ui_test.dart, design_capture_test.dart and mvp_batch_test.dart. Release validation remains open.
 
+## R4 — Beauty appointment scope
+
+Moved single-appointment reads to AppointmentReadRepository. Only three factories can construct AppointmentScope for consumer, partner and specialist. Updates still use the same bound predicates and transactional entry points. Added negative read and cancel assertions for a second consumer and verified the expected pending state in the owner assertion. AppointmentService 434 → 400 lines. Estimated cyclomatic sum 78 → 81, weighted score unchanged at 38. Integration validation pending CI.
+
 ## R4 — Beauty appointment reads
 
 Moved consumer, partner, Pro and Control appointment lists, Control detail and idempotency lookup to AppointmentReadRepository (83 lines). AppointmentService 478 to 434 lines. CC estimate 72 to 78, weighted branches unchanged at 38. SQL literals and transaction annotations preserved. Added AppointmentApiTest assertions for owners and unrelated consumers and partners. JVM checks require CI because local Gradle distribution downloads fail.
@@ -53,6 +57,10 @@ dashboard_screen 1238 → 377 lines. Cards (new-job banner, unavailable block, n
 
 profile_screen 1529 → 309 lines. Moved the identity band, verified pill, menu widgets, language/theme/about/sign-out sheets and the company, personal data, specialization, security (passkey, devices) and help pages into profile_* modules; company, data and specialization share one profile loader (ProfileMeScreen) instead of three copies. Largest new module 268 lines. Analyzer clean, 59 passed, 26 opt-in skipped. Of 119 design_shots captures, 111 matched byte for byte in two runs, including every profile page (pro66–pro80, passkey, devices, help, sign-out). The other 8 (pro24, pro29, pro31, pro33 light and dark, job screens) differ between runs even on unchanged code, so they are not evidence either way. Local Flutter 3.50.1.
 
+## R6 — Client support and notifications
+
+Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.
+
 ## R6 — Client payment transport
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
@@ -84,6 +92,10 @@ Employee screen 1141 → 468 lines. Split order history, employment toggle and r
 ## R2 — Control review moderation
 
 ServiceCatalogController 421 to 294 lines. ControlReviewController (151) owns moderation, including the locked publication update and audit insert. CC 76 to 77, weighted 106 unchanged. Compared annotation, method name and literal multisets. Only the additional controller annotation differs. Added consumer denial checks for detail and publication. JVM checks require CI.
+
+## R2 — Offer catalog
+
+Moved public, partner and Control catalog handlers to OfferCatalogController, OfferCatalogService and OfferCatalogRepository. OfferHours resolves defaults once per write and checks that at least one slot fits. Booking-time offer snapshots stay in BookingRepository. BookingService 504 → 439 lines, BookingRepository 507 → 376, BookingControllers 322 → 258. Estimated cyclomatic sum 328 → 324 and weighted score 208 → 199. Two new tests cover defaults and the one-slot boundary. Existing edit, tenant, permission and schedule lock tests run in CI.
 
 ## R2 — Control queries
 
@@ -184,9 +196,17 @@ BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
 
+## R2 — Booking membership
+
+Reuse PartnerAccess.membership for five lookups across booking access, lifecycle and masked calls. Removed one SQL copy and five repeated 403 mappings. Role decisions and assigned-only predicates remain at their original call sites. Estimated cyclomatic sum 263 → 263 and weighted score 195 → 195. Tenant and role regressions require Home Services CI.
+
 ## R2 — Mediated call sessions
 
 Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.
+
+## R2 — Support photo access
+
+Split support photo storage and owner checks from SupportService (436 to 310 lines). Reused post-commit cleanup and shared the uploaded-photo query after distinct access checks. Weighted branches 209 unchanged, CC 303 to 307 across touched production files. Added foreign confirmation and Control photo denial assertions. Architecture checks passed. Gradle download refused locally, JVM tests require CI.
 
 ## R2 — Booking audit events
 
@@ -196,9 +216,17 @@ BookingEventRepository owns timeline reads, cancellation attribution and lifecyc
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
 
+## R2 — Partner profile
+
+Moved company profile reads and writes to PartnerProfileController, PartnerProfileService and PartnerProfileRepository. Retained the owner permission check, transactional write and tenant predicate. Added denied writes for viewer, staff and manager. BookingControllers 334 → 322 lines, BookingService 578 → 562 and BookingRepository 541 → 507. Estimated cyclomatic sum 304 → 308, nesting-weighted score unchanged at 187. Integration checks pending CI.
+
 ## R2 — Partner statistics
 
 Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
+
+## R2 — Booking availability
+
+BookingSlotService owns slot enumeration and the shared creation and rescheduling checks. Rescheduling still excludes the current booking. No change to authorization, transaction entry points or SQL. BookingService 578 → 520 lines, estimated cyclomatic sum 151 → 150, weighted score 155 → 149. Booking, lifecycle and team schedule coverage runs in CI.
 
 ## R2 — Specialists and schedules
 

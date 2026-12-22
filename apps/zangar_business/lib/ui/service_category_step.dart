@@ -24,33 +24,7 @@ class ServiceCategoryStep extends StatelessWidget {
   final Set<String> invalid;
   final VoidCallback onSearch;
   final ValueChanged<String> onSelect;
-  IconData _categoryIcon(ServiceCategory c) {
-    final t = '${c.titleRu} ${c.titleEn}'.toLowerCase();
-    if (t.contains('сантех') || t.contains('plumb')) return Icons.plumbing;
-    if (t.contains('электр') || t.contains('electr')) {
-      return Icons.bolt_outlined;
-    }
-    if (t.contains('кондиц') || t.contains('climate') || t.contains('air')) {
-      return Icons.ac_unit;
-    }
-    if (t.contains('отдел') || t.contains('finish')) {
-      return Icons.format_paint_outlined;
-    }
-    if (t.contains('ремонт') || t.contains('repair')) {
-      return Icons.build_outlined;
-    }
-    if (t.contains('техник') || t.contains('appliance')) {
-      return Icons.kitchen_outlined;
-    }
-    if (t.contains('мебел') || t.contains('furnit')) {
-      return Icons.chair_outlined;
-    }
-    if (t.contains('сад') || t.contains('garden')) return Icons.yard_outlined;
-    if (t.contains('уборк') || t.contains('clean')) {
-      return Icons.cleaning_services_outlined;
-    }
-    return Icons.category_outlined;
-  }
+  IconData _categoryIcon(ServiceCategory c) => serviceCategoryIcon('${c.titleRu} ${c.titleEn}');
 
   @override
   Widget build(BuildContext context) {
@@ -129,4 +103,33 @@ class ServiceCategoryStep extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Icon for a catalog category by its (ru/en) title; generic when unknown.
+IconData serviceCategoryIcon(String title) {
+  final t = title.toLowerCase();
+  if (t.contains('сантех') || t.contains('plumb')) return Icons.plumbing;
+  if (t.contains('электр') || t.contains('electr')) {
+    return Icons.bolt_outlined;
+  }
+  if (t.contains('кондиц') || t.contains('climate') || t.contains('air')) {
+    return Icons.ac_unit;
+  }
+  if (t.contains('отдел') || t.contains('finish')) {
+    return Icons.format_paint_outlined;
+  }
+  if (t.contains('ремонт') || t.contains('repair')) {
+    return Icons.build_outlined;
+  }
+  if (t.contains('техник') || t.contains('appliance')) {
+    return Icons.kitchen_outlined;
+  }
+  if (t.contains('мебел') || t.contains('furnit')) {
+    return Icons.chair_outlined;
+  }
+  if (t.contains('сад') || t.contains('garden')) return Icons.yard_outlined;
+  if (t.contains('уборк') || t.contains('clean')) {
+    return Icons.cleaning_services_outlined;
+  }
+  return Icons.category_outlined;
 }

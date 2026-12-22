@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 Widget wizardHeading(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(bottom: ZSpace.sm),
-  child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+  child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20)),
 );
 
 Widget wizardCard(BuildContext context, Widget child) {

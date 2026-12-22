@@ -272,6 +272,13 @@ class AppointmentApiTest extends IntegrationBase {
         Scenario s = scenario(true);
         String id = createAppointment("consumer-1", "cross-key-01", s, null, slot(futureDate(), "10:00")).get("id").asString();
 
+        String detail = "/api/v1/consumer/appointments/" + id;
+        mvc.perform(get(detail).with(as("another-consumer", "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("appointment_not_found"));
+        mvc.perform(post(detail + "/cancel").with(as("another-consumer", "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("appointment_not_found"));
+        mvc.perform(get(detail).with(as("consumer-1", "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("pending"));
         mvc.perform(post("/api/v1/partner/appointments/" + id + "/confirm").with(as(s.bizB(), "business")))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("appointment_not_found"));
         mvc.perform(post("/api/v1/partner/appointments/" + id + "/confirm").with(as("consumer-1", "consumer")))

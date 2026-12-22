@@ -104,11 +104,11 @@ class ServicePhotoStep extends StatelessWidget {
           bottom: 6,
           child: DecoratedBox(
             decoration: BoxDecoration(color: ZangarColors.of(context).primary, borderRadius: BorderRadius.circular(8)),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Text(
-                '1',
-                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                s['wizPhotoMain'],
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
               ),
             ),
           ),

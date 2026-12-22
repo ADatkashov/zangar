@@ -65,6 +65,7 @@ const jobListRu = <String, String>{
   'allOrdersTitle': 'Все заказы',
   'segNew': 'Новые',
   'segActive': 'Активные',
+  'activeOrdersTitle': 'Активные заказы',
   'segHistory': 'История',
   'jobDoneTitle': 'Заказ успешно завершён',
   'jobDoneBody': 'Работы выполнены, отчёт и фотографии сохранены в заказе.',
@@ -143,6 +144,7 @@ const jobListKk = <String, String>{
   'allOrdersTitle': 'Барлық тапсырыстар',
   'segNew': 'Жаңа',
   'segActive': 'Белсенді',
+  'activeOrdersTitle': 'Белсенді тапсырыстар',
   'segHistory': 'Тарих',
   'jobDoneTitle': 'Тапсырыс сәтті аяқталды',
   'jobDoneBody': 'Жұмыс орындалды, есеп пен фотолар тапсырыста сақталды.',
@@ -220,6 +222,7 @@ const jobListEn = <String, String>{
   'allOrdersTitle': 'All orders',
   'segNew': 'New',
   'segActive': 'Active',
+  'activeOrdersTitle': 'Active orders',
   'segHistory': 'History',
   'jobDoneTitle': 'Job completed',
   'jobDoneBody':
