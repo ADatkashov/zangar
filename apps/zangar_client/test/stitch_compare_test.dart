@@ -10,7 +10,7 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
 import 'support.dart' show Harness;
-import 'ui_test.dart' show settle;
+import 'ui_test.dart' show openPhoneSignIn, settle;
 
 /// Opt-in screenshot generator for the Stitch comparison (design/super-app). NOT part of the normal run:
 ///   ZANGAR_SHOTS=OUT_DIR ZANGAR_FONTS=FLUTTER_SDK/bin/cache/artifacts/material_fonts ZANGAR_DESIGN_FONTS=REPO/packages/zangar_design/fonts flutter test test/stitch_compare_test.dart
@@ -57,6 +57,8 @@ void main() {
       final auth = Harness();
       await t.pumpWidget(RepaintBoundary(key: key, child: ZangarApp(controller: auth.controller)));
       await auth.controller.bootstrap();
+      await settle(t);
+      await openPhoneSignIn(t);
       await shot('phone');
       await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
       await t.pump();
@@ -91,10 +93,11 @@ void main() {
       await t.tap(find.byKey(const Key('menu-addresses')));
       await t.pumpAndSettle();
       await shot('addresses');
-      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.tap(find.byKey(const Key('checkout-back')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('menu-support')));
       await t.pumpAndSettle();
+      expect(find.byKey(const Key('support-create')), findsOneWidget);
       await shot('support');
     });
   }
