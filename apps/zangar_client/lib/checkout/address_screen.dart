@@ -140,16 +140,19 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
           physics: _touchingMap ? const NeverScrollableScrollPhysics() : null,
           bar: ZCheckoutBar(label: s['coNext'], onPressed: _next),
           children: [
-            ZCheckoutSectionTitle(s['coAddressTitle']),
+            ZCheckoutSectionTitle(top: 22, s['coAddressTitle']),
             _mapArea(s, colors, u),
             SizedBox(height: u(24)),
-            ZPickerField(
-              key: const Key('checkout-address-field'),
-              icon: Icons.location_on_outlined,
-              text: _c.street.trim().isEmpty ? s['coAddressPlaceholder'] : _c.street,
-              placeholder: _c.street.trim().isEmpty,
-              onTap: _search,
-              errorText: problem == null ? null : s[problem],
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(37)),
+              child: ZPickerField(
+                key: const Key('checkout-address-field'),
+                icon: Icons.location_on_outlined,
+                text: _c.street.trim().isEmpty ? s['coAddressPlaceholder'] : _c.street,
+                placeholder: _c.street.trim().isEmpty,
+                onTap: _search,
+                errorText: problem == null ? null : s[problem],
+              ),
             ),
             switch (_c.place) {
               PlaceState.resolving => CheckoutNote(s['coResolving'], error: false),
@@ -158,8 +161,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
               _ => const SizedBox.shrink(),
             },
             if (_c.hasPoint && _c.city != null && !_c.city!.contains(_c.latitude!, _c.longitude!)) CheckoutNote(s['coAddressOutside']),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coEntranceFloorApt']),
+            ZCheckoutSectionTitle(top: 22, s['coEntranceFloorApt']),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(37)),
               child: _BorderlessFields(
