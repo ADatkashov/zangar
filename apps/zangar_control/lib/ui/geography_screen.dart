@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/unsaved_guard.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
@@ -67,7 +68,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
   Future<void> _showCity(Strings s, CityAdminRow c) async {
     // A full page inside the shell (reference: «Настройки города»), not a sheet.
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => _CitySheet(api: widget.api, city: c)),
+      MaterialPageRoute<bool>(builder: (_) => UnsavedChangesGuard(child: _CitySheet(api: widget.api, city: c))),
     );
     if (saved == true && mounted) _load();
   }
