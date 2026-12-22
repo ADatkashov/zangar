@@ -157,7 +157,7 @@ class _WelcomeContent extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: textTheme.displaySmall?.copyWith(
                     color: Colors.white,
-                    fontSize: 60,
+                    fontSize: 66,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
                   ),
@@ -197,7 +197,7 @@ class _WelcomeContent extends StatelessWidget {
           ),
           const SizedBox(height: ZSpace.md),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 290),
+            constraints: const BoxConstraints(maxWidth: 330),
             child: Text(
               key: const Key('splash-tagline'),
               Strings.of(context)['welcomeTagline'],
@@ -205,11 +205,12 @@ class _WelcomeContent extends StatelessWidget {
               style: textTheme.titleLarge?.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.w400,
-                fontSize: 22,
+                fontSize: 25,
               ),
             ),
           ),
-          const SizedBox(height: ZSpace.xl),
+          // Ref 01: the dots sit well below the tagline.
+          const SizedBox(height: ZSpace.xl + ZSpace.lg),
           // Reference dots: decorative loading indicator, not a control.
           ExcludeSemantics(
             child: Row(

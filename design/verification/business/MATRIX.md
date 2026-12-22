@@ -257,3 +257,20 @@ Evidence: `ref19_confirm_round2_cmp.jpg`, `ref23_decline_round2_cmp.jpg`, `ref24
 - Ref 24 (execution): kept deviations — no «Этапы работ» sub-stage block and no «Фото с места работ» / «Комментарий мастера» (API has no work-stage, photo-report or master-comment data), stepper shows the 4 real lifecycle stages, executor shows initials and «★ — (0 заказов)» because rating/photo are absent in the API.
 - Ref 25 (estimate): kept deviations — no «Изменить смету» button (estimate editing endpoint absent), summary card shows the service title and the schedule rather than category/subtitle, tall empty header band.
 Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section F — ref 01 splash round 2/3 (2026-12-22)
+Evidence: `ref01_splash_round2_cmp.jpg` (before), `ref01_splash_round3_cmp.jpg` (after).
+Fixed: wordmark 60→66 px (width now matches the reference), tagline 22→25 px with wider box, dots moved down (extra gap under the tagline).
+Kept deviations: repo briefcase artwork is a front-facing glass briefcase on a round base, the reference is a three-quarter view on an oval plinth (owner artwork not in repo); clover mark drawn natively; background waves are approximations; no status bar/home indicator (harness). Status unchanged pending DEV capture.
+
+### Section D — ref 65 employee week time-grid (OD-65 closed for the grid, 2026-12-22)
+Evidence: `ref65_week_round1_cmp.jpg` (before: day-chip strip + day list only), `ref65_week_round2_cmp.jpg` (after).
+Implemented: new `ActivityWeekGrid` (`lib/ui/employee_week_grid.dart`) — 7 day columns × hour axis (09:00–19:00, extended to cover any booking), real bookings of the specialist drawn as blocks (slot .. slot + `slotMinutes`, 1 h when the snapshot is absent), tappable header selects the day (keys `activity-week-day-YYYY-MM-DD` reused, non-working days tinted), legend «Назначенный заказ / Свободное время» (RU/KK/EN). The old chip strip is replaced by the grid header; the day detail list stays below. Test: `employee_week_grid_test.dart` (column placement, height ∝ duration).
+Kept deviations: screen title «Календарь занятости» + refresh (ref «График сотрудника» + ⋯), identity card shows initials/work window instead of photo + rating (absent from API), no «Настроить график» CTA on this screen (schedule editing lives in the specialist-schedule screen), no «Месяц» pill alignment (adds «Список»), block text wraps tighter, the grid is taller (52 px/h) so the legend sits below the fold at 800×1600.
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
+### Section D — refs 49, 56, 68 decisions (2026-12-22)
+- Ref 49 (employee profile) re-compared: composition matches (identity card, phone/Pro pills, info/specializations/statistics/schedule rows, Edit + Deactivate CTAs; `ref49_employee_profile_round2_cmp.jpg`). Kept: initials instead of photo, «126 отзывов» shown as «(126)», «98% выполнено в срок» shown as «—» (no on-time metric in API), extra «Аккаунт ZANGAR Pro» status card (real link state).
+- Ref 56 shows the same profile as four tabs «Информация / График / Заказы / Действия» + action rows. Decision (first variant wins, ref 49 precedes): the single scrolling profile of ref 49 stays; the actions of ref 56 exist as buttons (edit, schedule, orders, reviews, activity, deactivate with confirm sheet). Recorded as a kept deviation; the open design item for tabs is closed.
+- Ref 68 (invite): the dedicated invite route now carries the intro banner «Добавьте сотрудника в команду…» and the SMS note above «Отправить приглашение»; title «Пригласить сотрудника» (RU/KK/EN strings). Evidence `ref68_invite_round1_cmp.jpg` → `ref68_invite_round2_cmp.jpg`. Kept: field order/labels differ (name first, no country flag/contact picker, specialty and experience are text fields — no specialization catalog or «Тип занятости» in API), no work-schedule row on the invite form, Pro-connection toggle retained (invite on/off).
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
