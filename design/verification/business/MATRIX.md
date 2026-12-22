@@ -249,3 +249,11 @@ Status: unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
 The reference is a two-panel export (full screen + header-only variant); the full-screen left panel is compared side by side with the capture (aspect differs, so no overlay): `ref20_accepted_round1_cmp.png`, `ref20_accepted_round2_cmp.png`.
 Fixed: the violet header gradient now fades out behind the heading (end at 30% of the screen instead of 50%), so the muted subtitle is legible on a near-white ground as in the reference (background at subtitle height went from rgb 180,151,254 to 252,248,255).
 Kept deviations: confetti drawn smaller/closer to the badge, icon is a plumbing glyph vs the faucet pictogram, the card shows the real service title where the mock shows a category line, CTA/secondary labels are tighter («К заказу»; the mock's typo «К зазазу» is not copied). Status unchanged pending DEV capture.
+
+### Section A round 2 — refs 19, 23, 24, 25 (2026-12-22)
+Evidence: `ref19_confirm_round2_cmp.jpg`, `ref23_decline_round2_cmp.jpg`, `ref24_execution_round2_cmp.jpg`, `ref25_estimate_round2_cmp.jpg` (ref | capture | overlay).
+- Ref 19 (confirm sheet): fixed in round 2 — badge 96→120 / inner 72→88, check icon 40→48, title 26 px, body 18 px, larger gap under the badge; sheet is now taller like the reference. Kept: no status-bar/map button in the dimmed background (harness), real service title instead of the category line.
+- Ref 23 (decline): matches in structure (reasons, comment field, info note, CTAs). Kept deviations: header is taller than the reference and the real service title replaces the category line; the comment field has no bordered frame and the counter sits below it.
+- Ref 24 (execution): kept deviations — no «Этапы работ» sub-stage block and no «Фото с места работ» / «Комментарий мастера» (API has no work-stage, photo-report or master-comment data), stepper shows the 4 real lifecycle stages, executor shows initials and «★ — (0 заказов)» because rating/photo are absent in the API.
+- Ref 25 (estimate): kept deviations — no «Изменить смету» button (estimate editing endpoint absent), summary card shows the service title and the schedule rather than category/subtitle, tall empty header band.
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
