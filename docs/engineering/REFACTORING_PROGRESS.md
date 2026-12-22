@@ -184,6 +184,10 @@ BookingService 1299 → 994. Existing partner, specialist, Control, consumer and
 photo tests retained. Gradle distribution download refused locally. JVM checks
 require Actions. Booking lifecycle and other SQL boundaries remain pending.
 
+## R2 — Booking membership
+
+Reuse PartnerAccess.membership for five lookups across booking access, lifecycle and masked calls. Removed one SQL copy and five repeated 403 mappings. Role decisions and assigned-only predicates remain at their original call sites. Estimated cyclomatic sum 263 → 263 and weighted score 195 → 195. Tenant and role regressions require Home Services CI.
+
 ## R2 — Mediated call sessions
 
 Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.
@@ -195,10 +199,6 @@ BookingEventRepository owns timeline reads, cancellation attribution and lifecyc
 ## R2 — Checkout persistence
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
-
-## R2 — Booking membership
-
-Reuse PartnerAccess.membership for five lookups across booking access, lifecycle and masked calls. Removed one SQL copy and five repeated 403 mappings. Role decisions and assigned-only predicates remain at their original call sites. Estimated cyclomatic sum 263 → 263 and weighted score 195 → 195. Tenant and role regressions require Home Services CI.
 
 ## R2 — Partner statistics
 
