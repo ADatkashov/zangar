@@ -16,6 +16,8 @@ Section C merged in #756 (76bc2af). Section D (screens 24-34, order lifecycle) r
 
 Section D merged in #798 (4805478). Section E (35-37) on the branch: 35 densified (DESIGN_LOCAL_VERIFIED, 2 rounds), 36 re-audited, 37 BLOCKED_BY_BACKEND (no structured reschedule decision in API; see BLOCKERS.md). Next action: open section E PR, then section F (estimate 38-45) starting at screen 38.
 
+Section E merged in #799 (f4983e7). Section F (estimate 38-45) on the branch: 38-41 re-audited (DESIGN_LOCAL_VERIFIED); 43-45 got a new EstimateDetailScreen (opened from the estimate tile) built on real estimate data, 2 rounds, DESIGN_LOCAL_VERIFIED; 42 not reviewed (no capture). Absent by API: estimate number, sent/approved time, rejection reason, client comment. Next action: merge the section F PR on green CI, then section G (photos 46-52), H (completion 53-55).
+
 ## Control production programme — plan + screen 001
 - Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
 - Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
