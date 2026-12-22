@@ -152,8 +152,8 @@ void registerShellCaptures() {
         customerName: 'Алия А.',
       ),
     ]);
-    await captureScreen(t, 'pro10', shell(api));
-    await captureScreen(t, 'pro10_dark', shell(api), mode: ThemeMode.dark);
+    await captureScreen(t, 'pro10', shell(api), logical: const Size(450, 800));
+    await captureScreen(t, 'pro10_dark', shell(api), logical: const Size(450, 800), mode: ThemeMode.dark);
     await captureScreen(
       t,
       'pro10_320',
@@ -332,7 +332,11 @@ void registerShellCaptures() {
         title: 'Ремонт сантехники',
       ),
     ]);
-    await trio(t, 'pro14', () => shell(one()));
+    await trio(t, 'pro14', () {
+      final a = one();
+      a.feedData = const Feed(unread: 1, items: []);
+      return shell(a);
+    });
     ui.FakeApi off() {
       final a = ui.FakeApi([]);
       a.setAvailability(false);
