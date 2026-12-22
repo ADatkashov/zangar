@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../shell/insights_api.dart';
 
 /// One order as Control sees it: every partner, no customer identity.
 class ControlOrder {
@@ -322,7 +323,7 @@ Future<Map<String,int>> readTotals(ControlOrdersApi api) async {
   }
 }
 
-class HttpControlOrdersApi implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+class HttpControlOrdersApi with InsightsFetch implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
   @override
   Future<Map<String,int>> ledgerTotals() async =>
       (await _get('/api/v1/control/payments/totals') as Map).cast<String,int>();
@@ -373,15 +374,14 @@ class HttpControlOrdersApi implements LedgerApi, ControlOrdersApi, DashboardApi,
     );
   }
 
-
   HttpControlOrdersApi({
     required this.baseUrl,
     required this.send,
     this.timeout = const Duration(seconds: 100),
   });
-  final String baseUrl;
-  final AuthorizedSend send;
-  final Duration timeout;
+  @override final String baseUrl;
+  @override final AuthorizedSend send;
+  @override final Duration timeout;
 
   Future<Object?> _get(String path) => controlJson(
     send,

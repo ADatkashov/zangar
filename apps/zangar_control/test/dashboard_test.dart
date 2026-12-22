@@ -27,6 +27,18 @@ void main() {
           if (path == '/api/v1/control/booking-requests') {
             return http.Response('[]', 200);
           }
+          if (path == '/api/v1/control/dashboard/insights') {
+            return http.Response(
+              jsonEncode({
+                'paidOrders': 1,
+                'turnoverTenge': 5000,
+                'reviews': 0,
+                'rating': null,
+                'cities': [],
+              }),
+              200,
+            );
+          }
           return http.Response(
             jsonEncode({
               'asOf': '2027-01-01T07:00:00+05:00',
@@ -89,11 +101,13 @@ void main() {
         expect(count(), value);
         expect(find.text(date), findsOneWidget);
       }
+      // Insights are refetched per selected period, so compare the distinct endpoints.
       expect(
-        requests,
+        requests.toSet(),
         unorderedEquals([
           '/api/v1/control/booking-requests',
           '/api/v1/control/dashboard',
+          '/api/v1/control/dashboard/insights',
         ]),
       );
       denied = true;
