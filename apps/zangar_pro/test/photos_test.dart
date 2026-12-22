@@ -33,6 +33,22 @@ class FakePicker implements PhotoPicker {
   }
 }
 
+class GatedUploader implements PhotoUploader {
+  GatedUploader(this.gate);
+  final Completer<void> gate;
+  @override
+  Future<void> put(
+    String url,
+    Uint8List bytes,
+    String contentType,
+    void Function(double) onProgress,
+  ) async {
+    onProgress(0.5);
+    await gate.future;
+    onProgress(1);
+  }
+}
+
 class FakeUploader implements PhotoUploader {
   final sent = <String>[];
   Object? error;
@@ -141,6 +157,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('upload-error-cancel')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
     expect(api.calls, ['reserve:before:image/png:${png.length}']); // not confirmed
     await t.tap(find.byKey(const Key('upload-retry-0')));
@@ -161,7 +180,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
-    expect(find.textContaining('Photo storage is not enabled'), findsOneWidget);
+    expect(find.byKey(const Key('upload-error-dialog-text')), findsOneWidget);
+    expect(find.textContaining('Photo storage is not enabled'), findsWidgets);
     expect(up.sent, isEmpty);
     expect(find.byKey(const Key('photo-p1')), findsNothing);
   });
@@ -175,6 +195,9 @@ void main() {
     await t.tap(find.byKey(const Key('photo-camera')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('upload-error-cancel')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
     api.confirmError = null;
@@ -213,6 +236,202 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+
+  testWidgets(
+    'a failed upload opens the error modal; Retry from it re-sends, Cancel keeps the failed row',
+    (t) async {
+      final api = FakeApi([]);
+      final up = FakeUploader()..error = const PhotoUploadException(0);
+      await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
+      await t.tap(find.byKey(const Key('photo-kind-before')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('photo-camera')));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const Key('upload-error-dialog')),
+        findsNothing,
+      ); // nothing failed yet
+      await t.tap(find.byKey(const Key('photo-send')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
+      expect(
+        find.byIcon(Icons.wifi),
+        findsOneWidget,
+      ); // offline hint only for a real offline failure
+      await t.tap(find.byKey(const Key('upload-error-retry')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('upload-error-dialog')), findsNothing);
+      expect(api.reserves, 1);
+      expect(find.byKey(const Key('photo-p1')), findsOneWidget);
+      expect(find.byKey(const Key('upload-0')), findsNothing);
+    },
+  );
+
+  testWidgets('the modal has no connection hint for a non-network failure', (
+    t,
+  ) async {
+    final api = FakeApi([])
+      ..confirmError = const JobsApiException(409, 'photo_expired');
+    await open(
+      t,
+      api,
+      FakePicker(PickedPhoto(png, 'image/png')),
+      FakeUploader(),
+    );
+    await t.tap(find.byKey(const Key('photo-kind-before')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-camera')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-send')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
+    expect(find.byIcon(Icons.wifi), findsNothing);
+    await t.tap(find.byKey(const Key('upload-error-close')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
+    await t.tap(find.byKey(const Key('upload-drop-0')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('upload-queue')), findsNothing);
+  });
+
+  testWidgets(
+    'queue shows real count, percent and a per-photo cancel while uploading',
+    (t) async {
+      final gate = Completer<void>();
+      final up = GatedUploader(gate);
+      await t.binding.setSurfaceSize(const Size(400, 1400));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                PhotosSection(
+                  jobId: 'j',
+                  status: JobStatus.inProgress,
+                  api: FakeApi([]),
+                  picker: FakePicker(PickedPhoto(png, 'image/png')),
+                  uploader: up,
+                  fixedKind: PhotoKind.after,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('photo-camera')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('photo-send')));
+      await t.pump();
+      await t.pump();
+      expect(find.byKey(const Key('upload-queue')), findsOneWidget);
+      expect(
+        t.widget<Text>(find.byKey(const Key('upload-queue-count'))).data,
+        matches(r'0 \D+ 1$'),
+      );
+      expect(
+        t.widget<Text>(find.byKey(const Key('upload-queue-percent'))).data,
+        '50%',
+      );
+      await t.tap(find.byKey(const Key('upload-cancel-0')));
+      await t.pump();
+      expect(find.byKey(const Key('upload-queue')), findsNothing);
+      gate.complete();
+      await t.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'dashed add tile appears under the grid when photos exist and adds via the camera',
+    (t) async {
+      PhotoThumb.provider = (_) => MemoryImage(png);
+      addTearDown(() => PhotoThumb.provider = NetworkImage.new);
+      final api = FakeApi([]);
+      api.photos_.add(
+        JobPhoto(
+          id: 'a1',
+          kind: PhotoKind.after,
+          status: PhotoStatus.uploaded,
+          sizeBytes: 1000,
+        ),
+      );
+      final picker = FakePicker(PickedPhoto(png, 'image/png'));
+      await t.binding.setSurfaceSize(const Size(400, 1400));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      Widget host(JobStatus st, PhotoKind? fixed) => MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              PhotosSection(
+                jobId: 'j',
+                status: st,
+                api: api,
+                picker: picker,
+                uploader: FakeUploader(),
+                fixedKind: fixed,
+              ),
+            ],
+          ),
+        ),
+      );
+      await t.pumpWidget(host(JobStatus.inProgress, PhotoKind.after));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('photo-add-tile')), findsOneWidget);
+      expect(find.byKey(const Key('photo-dropzone')), findsNothing);
+      await t.tap(find.byKey(const Key('photo-add-tile')));
+      await t.pumpAndSettle();
+      expect(picker.last, PhotoSource.camera);
+      expect(find.byKey(const Key('photo-preview')), findsOneWidget);
+      await t.tap(find.byKey(const Key('photo-discard')));
+      await t.pumpAndSettle();
+      await t.pumpWidget(
+        host(JobStatus.completed, PhotoKind.after),
+      ); // uploads no longer allowed
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('photo-add-tile')), findsNothing);
+    },
+  );
+
+  testWidgets('no add tile once the job reached the 20 photo cap', (t) async {
+    PhotoThumb.provider = (_) => MemoryImage(png);
+    addTearDown(() => PhotoThumb.provider = NetworkImage.new);
+    final api = FakeApi([]);
+    for (var i = 0; i < maxPhotosPerJob; i++) {
+      api.photos_.add(
+        JobPhoto(
+          id: 'a$i',
+          kind: PhotoKind.after,
+          status: PhotoStatus.uploaded,
+          sizeBytes: 10,
+        ),
+      );
+    }
+    await t.binding.setSurfaceSize(const Size(400, 3000));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              PhotosSection(
+                jobId: 'j',
+                status: JobStatus.inProgress,
+                api: api,
+                picker: FakePicker(null),
+                uploader: FakeUploader(),
+                fixedKind: PhotoKind.after,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('photo-add-tile')), findsNothing);
+  });
+
 
   test('http uploader sends a PUT with the content type and no Authorization header, and maps failures', () async {
     final seen = <http.BaseRequest>[];

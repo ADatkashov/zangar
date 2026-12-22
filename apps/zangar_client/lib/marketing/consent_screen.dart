@@ -63,7 +63,9 @@ class _MarketingConsentScreenState extends State<MarketingConsentScreen> {
     final v = _ctl.value;
     if (v == null) return;
     final initial = start ? v.quietStartMinute : v.quietEndMinute;
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60));
+    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60),
+      builder: (ctx, child) => MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!), // 24h in every language
+    );
     if (picked == null) return;
     final minute = picked.hour * 60 + picked.minute;
     await _ctl.setQuietHours(start ? minute : v.quietStartMinute, start ? v.quietEndMinute : minute);

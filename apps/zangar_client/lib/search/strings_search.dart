@@ -30,6 +30,9 @@ const searchStrings = <String, Map<String, String>>{
     'srServiceCount': 'Услуг: {n}',
     'srReviews': '{n} отзывов',
     'srFound': 'Найдено:',
+    'srFoundSvcOne': 'Найдено {n} услуга',
+    'srFoundSvcFew': 'Найдено {n} услуги',
+    'srFoundSvcMany': 'Найдено {n} услуг',
     'srClear': 'Очистить поиск',
   },
   'kk': {
@@ -61,6 +64,9 @@ const searchStrings = <String, Map<String, String>>{
     'srServiceCount': 'Қызметтер: {n}',
     'srReviews': '{n} пікір',
     'srFound': 'Табылды:',
+    'srFoundSvcOne': 'Табылды: {n} қызмет',
+    'srFoundSvcFew': 'Табылды: {n} қызмет',
+    'srFoundSvcMany': 'Табылды: {n} қызмет',
     'srClear': 'Іздеуді тазарту',
   },
   'en': {
@@ -92,6 +98,9 @@ const searchStrings = <String, Map<String, String>>{
     'srServiceCount': 'Services: {n}',
     'srReviews': '{n} reviews',
     'srFound': 'Found:',
+    'srFoundSvcOne': 'Found {n} service',
+    'srFoundSvcFew': 'Found {n} services',
+    'srFoundSvcMany': 'Found {n} services',
     'srClear': 'Clear search',
   },
 };

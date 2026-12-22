@@ -152,7 +152,7 @@ class DashboardNextJobCard extends StatelessWidget {
           ),
           const SizedBox(height: 17),
           SizedBox(
-            height: 46,
+            height: 48,
             child: FilledButton.icon(
               key: const Key('next-job-open'),
               onPressed: onOpen,
@@ -334,7 +334,7 @@ class _AssignedCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 46,
+            height: 48,
             child: FilledButton(
               key: const Key('assigned-details'),
               onPressed: onOpen,

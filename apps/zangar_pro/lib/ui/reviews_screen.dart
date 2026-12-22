@@ -107,7 +107,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       final dark = Theme.of(context).brightness == Brightness.dark;
       return ProCenteredState(
         key: const Key('reviews-empty'),
-        illustration: const ProClipboardIllustration(stars: true),
+        illustration: const ProReviewsStateIllustration(),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
         child: Container(
