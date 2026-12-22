@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'invite_banner.dart';
 import 'specialist_schedule_screen.dart';
 import 'specialist_identity_card.dart';
 import 'specialist_presentation.dart';
@@ -201,6 +202,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (editing) ...[SpecialistIdentityCard(specialist: existing!), const SizedBox(height: ZSpace.md)],
+            if (!editing && widget.invite) ...[const InviteIntroBanner(), const SizedBox(height: ZSpace.md)],
             ZCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -394,15 +396,8 @@ class _SpecialistFormState extends State<SpecialistForm> {
                 ),
               ),
             ],
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: ZSpace.sm),
-                child: Text(
-                  _error!,
-                  key: const Key('specialist-error'),
-                  style: TextStyle(color: z.danger, fontWeight: FontWeight.w600),
-                ),
-              ),
+            if (_error != null) _errorText(z),
+            if (!editing && _inviteMode) ...[const SizedBox(height: ZSpace.md), const InviteSmsNote()],
             const SizedBox(height: ZSpace.md),
             FilledButton(
               key: const Key('specialist-save'),
@@ -424,7 +419,17 @@ class _SpecialistFormState extends State<SpecialistForm> {
       ),
     ));
   }
+
+  Widget _errorText(ZangarColors z) => Padding(
+    padding: const EdgeInsets.only(top: ZSpace.sm),
+    child: Text(
+      _error!,
+      key: const Key('specialist-error'),
+      style: TextStyle(color: z.danger, fontWeight: FontWeight.w600),
+    ),
+  );
 }
+
 
 /// Full-screen wrapper for [SpecialistForm] (refs 48/50): violet header over
 /// the card layout, replacing the old bottom sheet at every entry point.

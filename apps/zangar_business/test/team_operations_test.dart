@@ -247,7 +247,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('team-invite')));
     await t.pumpAndSettle();
-    expect(find.text('Пригласить специалиста'), findsOneWidget);
+    expect(find.text('Пригласить сотрудника'), findsOneWidget);
     await t.enterText(find.byKey(const Key('specialist-name')), 'Новый Мастер');
     // phone is required for an invite
     await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
