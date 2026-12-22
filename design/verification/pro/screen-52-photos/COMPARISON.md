@@ -1,0 +1,2 @@
+# Screen 52 - Photos after work
+Round 1 only (audit). Reference uses another header variant (green ZANGAR Pro bar; first variant wins) and a grid of uploaded photos with delete icons and a "Перейти к итоговому отчёту" button. The app after-photo screen is the same PhotoKindScreen as 46 (now with the new empty state); uploaded photos are listed as rows, not a grid, and no photo URL/thumbnail API is used. GAP (major): thumbnail grid. Status AUDITED.
