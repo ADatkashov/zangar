@@ -212,6 +212,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final me = _me!;
     final day = DashboardDay.from(_jobs, DateTime.now());
     final fresh = day.fresh;
+    final detailed = _hasUnread && fresh.isNotEmpty;
     final next = day.next;
     if (!me.available) {
       // Ref 13 is a state page of its own: no greeting, break bar or counters, only the unavailable block.
@@ -321,7 +322,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             },
           ),
           // Ref 14 banner: an assigned order awaits acceptance and the feed has an unread entry (quiet state = ref 10).
-          if (fresh.isNotEmpty && _hasUnread) ...[
+          if (detailed) ...[
             const SizedBox(height: ZSpace.md),
             DashboardNewJobBanner(
               key: const Key('new-job-banner'),
@@ -330,79 +331,90 @@ class _DashboardScreenState extends State<DashboardScreen>
               onOpen: () => _open(fresh.first),
             ),
           ],
-          const SizedBox(height: 7),
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: DashboardSummaryHeader(
-              style: heading.copyWith(fontSize: 22, height: 1.2),
-              onViewAll: widget.openJobs,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 151,
-                    child: DashboardSummaryTile(
-                      key: const Key('summary-assigned'),
-                      icon: Icons.calendar_today_outlined,
-                      plainIcon: true,
-                      value: day.assignedToday,
-                      label: s['assignedCount'],
-                    ),
-                  ),
-                  const SizedBox(width: 15),
-                  Expanded(
-                    flex: 145,
-                    child: DashboardSummaryTile(
-                      key: const Key('summary-inwork'),
-                      icon: Icons.play_arrow_rounded,
-                      value: day.inWorkToday,
-                      label: s['inWorkCount'],
-                    ),
-                  ),
-                  const SizedBox(width: 15),
-                  Expanded(
-                    flex: 150,
-                    child: DashboardSummaryTile(
-                      key: const Key('summary-done'),
-                      icon: Icons.check_rounded,
-                      value: day.doneToday,
-                      label: s['doneTodayCount'],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Text(
-              s['nextJob'],
-              style: heading.copyWith(fontSize: 22, height: 1.2),
-            ),
-          ),
-          const SizedBox(height: 13),
-          if (next.isEmpty)
-            ZCard(
-              child: Text(
-                s['noJobsToday'],
-                style: t.bodyMedium?.copyWith(color: z.muted),
-              ),
-            )
-          else
+          if (detailed) ...[
+            const SizedBox(height: 12),
             DashboardNextJobCard(
               key: const Key('next-job-card'),
-              job: next.first,
+              job: fresh.first,
               s: s,
-              detailed: _hasUnread,
-              onOpen: () => _open(next.first),
+              detailed: true,
+              onOpen: () => _open(fresh.first),
             ),
+          ] else ...[
+            const SizedBox(height: 7),
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: DashboardSummaryHeader(
+                style: heading.copyWith(fontSize: 22, height: 1.2),
+                onViewAll: widget.openJobs,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 151,
+                      child: DashboardSummaryTile(
+                        key: const Key('summary-assigned'),
+                        icon: Icons.calendar_today_outlined,
+                        plainIcon: true,
+                        value: day.assignedToday,
+                        label: s['assignedCount'],
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      flex: 145,
+                      child: DashboardSummaryTile(
+                        key: const Key('summary-inwork'),
+                        icon: Icons.play_arrow_rounded,
+                        value: day.inWorkToday,
+                        label: s['inWorkCount'],
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      flex: 150,
+                      child: DashboardSummaryTile(
+                        key: const Key('summary-done'),
+                        icon: Icons.check_rounded,
+                        value: day.doneToday,
+                        label: s['doneTodayCount'],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Text(
+                s['nextJob'],
+                style: heading.copyWith(fontSize: 22, height: 1.2),
+              ),
+            ),
+            const SizedBox(height: 13),
+            if (next.isEmpty)
+              ZCard(
+                child: Text(
+                  s['noJobsToday'],
+                  style: t.bodyMedium?.copyWith(color: z.muted),
+                ),
+              )
+            else
+              DashboardNextJobCard(
+                key: const Key('next-job-card'),
+                job: next.first,
+                s: s,
+                detailed: false,
+                onOpen: () => _open(next.first),
+              ),
+          ],
         ],
       ),
     );

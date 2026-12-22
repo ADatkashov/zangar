@@ -332,7 +332,11 @@ void registerShellCaptures() {
         title: 'Ремонт сантехники',
       ),
     ]);
-    await trio(t, 'pro14', () => shell(one()));
+    await trio(t, 'pro14', () {
+      final a = one();
+      a.feedData = const Feed(unread: 1, items: []);
+      return shell(a);
+    });
     ui.FakeApi off() {
       final a = ui.FakeApi([]);
       a.setAvailability(false);
