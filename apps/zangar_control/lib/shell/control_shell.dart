@@ -786,7 +786,7 @@ class _ControlShellState extends State<ControlShell> {
                   key: Key(d.key),
                   icon: Icon(d.icon),
                   selectedIcon: Icon(d.selectedIcon),
-                  label: s[d.labelKey],
+                  label: s.nav(d.labelKey),
                 ),
               NavigationDestination(
                 key: const Key('tab-more'),

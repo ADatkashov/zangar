@@ -8,9 +8,32 @@ from xml.etree import ElementTree
 capture_script = runpy.run_path(str(Path(__file__).with_name("dev-login-capture.py")))
 capture = capture_script["capture"]
 signed_in = capture_script["signed_in"]
+challenge_button = capture_script["challenge_button"]
 
 
 class DeviceCaptureTest(unittest.TestCase):
+    def test_challenge_button_finds_the_client_violet_gradient_cta(self):
+        from io import BytesIO
+        from types import SimpleNamespace
+
+        from PIL import Image, ImageDraw
+
+        image = Image.new("RGB", (1080, 2400), (248, 245, 255))
+        draw = ImageDraw.Draw(image)
+        for x in range(40, 1040):  # horizontal gradient like the real Continue button
+            t = (x - 40) / 1000
+            draw.line([(x, 1255), (x, 1380)], fill=(int(72 + 38 * t), int(8 + 37 * t), int(229 + 26 * t)))
+        buffer = BytesIO()
+        image.save(buffer, "PNG")
+        ocr = SimpleNamespace(returncode=0, stdout=b"Code sent to")
+        with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=ocr):
+            point = challenge_button(buffer.getvalue())
+        self.assertIsNotNone(point)
+        self.assertEqual(point[0], 540)
+        self.assertTrue(1255 <= point[1] <= 1380)
+        with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
+            self.assertIsNone(challenge_button(buffer.getvalue()))
+
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
             """<hierarchy>

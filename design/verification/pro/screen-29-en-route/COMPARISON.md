@@ -1,0 +1,3 @@
+# Screen 29
+Reference `WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg`; headless 450x800 render (not device/DEV). One compare round, no code change: DESIGN_LOCAL_VERIFIED (re-audit), not VISUAL_VERIFIED.
+Matches: status banner with ETA chip, 5-step stepper with real timestamps, map with route/distance chip, order card, primary action. Deltas (kept): the mock's flat address/visit-time/comment list and 3-button action row (navigate/call/write) are split into cards with one bottom action 'Я на месте'; no chat/write (no messaging in MVP), no district line; consumer name/phone hidden; map tiles absent in headless render.

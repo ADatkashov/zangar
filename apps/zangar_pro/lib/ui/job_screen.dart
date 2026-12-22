@@ -9,7 +9,7 @@ import 'estimate_editor_screen.dart';
 import 'pro_chrome.dart';
 import 'job_problem_screen.dart';
 import 'job_reschedule_screen.dart';
-import 'photos_section.dart';
+import 'photo_kind_screen.dart';
 import 'strings.dart';
 import 'job_cards.dart';
 import 'job_details_card.dart';
@@ -24,6 +24,7 @@ import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
 import 'job_route_strip.dart';
+import 'estimate_detail_screen.dart';
 import 'job_estimate_tile.dart';
 import 'job_report_card.dart';
 import 'job_action_bar.dart';
@@ -303,6 +304,18 @@ class _JobScreenState extends State<JobScreen> {
     }
   }
 
+  void _openEstimate(Estimate e) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EstimateDetailScreen(
+          estimate: e,
+          job: _job,
+          onWithdraw: () => _withdraw(e),
+        ),
+      ),
+    );
+  }
+
   Future<void> _withdraw(Estimate e) async {
     final s = Strings.of(context);
     setState(() {
@@ -400,7 +413,11 @@ class _JobScreenState extends State<JobScreen> {
             Text(s['priceTitle'], style: t.titleMedium),
             const SizedBox(height: ZSpace.sm),
             if (_estimates.isEmpty) Text(s['noEstimates'], style: t.bodyMedium?.copyWith(color: z.muted)),
-            for (final e in _estimates) JobEstimateTile(estimate: e, onWithdraw: _busy ? null : () => _withdraw(e)),
+            for (final e in _estimates) JobEstimateTile(
+                estimate: e,
+                onWithdraw: _busy ? null : () => _withdraw(e),
+                onOpen: () => _openEstimate(e),
+              ),
             if (_priceStage && !_hasOpen && hasRejected)
               Padding(
                 padding: const EdgeInsets.only(bottom: ZSpace.sm),

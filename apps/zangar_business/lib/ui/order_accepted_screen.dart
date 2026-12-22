@@ -28,7 +28,8 @@ class OrderAcceptedScreen extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
-            end: Alignment.center,
+            // Ref 20: the violet fades out behind the heading so the dark title and muted subtitle stay readable.
+            end: dark ? Alignment.center : const Alignment(0, -0.4),
             colors: dark
                 ? const [Color(0xFF3B1470), Color(0xFF171023)]
                 : const [Color(0xFF8B5CF6), Color(0xFFB79CFF), Color(0xFFFCF8FF)],

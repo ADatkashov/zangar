@@ -15,15 +15,15 @@
 | 003 | MFA enrollment (QR) | Auth | KEYCLOAK_HOSTED | — | — |
 | 004 | Восстановление доступа | Auth | KEYCLOAK_HOSTED | — | — |
 | 005 | Доступ запрещён | Auth | PARTIALLY_IMPLEMENTED | `design/verification/control/access-denied-005-before.png` → `access-denied-005-round2-after.png` (локальный захват, 2 раунда); golden `docs/control/captures/ctrl-access-denied-light.png` обновлён; DEV не проверен | — |
-| 006 | Dashboard (главная панель) | Главная | DESIGN_MISMATCH | docs/control/captures/ctrl-overview-month.png | — |
-| 007 | Центр событий | Главная | BACKEND_MISSING | — | — |
+| 006 | Dashboard (главная панель) | Главная | PARTIALLY_IMPLEMENTED | `design/verification/control/dev-51058475017-control-dashboard-insights.png` (DEV, 2 раунда; отклонения от ref-060 в CURRENT_SCREEN.md) | #776 #780 #805 |
+| 007 | Центр событий | Главная | PARTIALLY_IMPLEMENTED | `design/verification/control/dev-51058475017-control-event-center.png` (DEV, 2 раунда; нет трендов/«Важно сейчас»/доната/системных событий — нет данных в API) | #784 #788 #805 |
 | 008 | Требуют внимания | Главная | PARTIALLY_IMPLEMENTED | — | — |
 | 009 | Клиенты: список | Клиенты | DESIGN_MISMATCH | docs/control/captures/ctrl-clients-light.png | — |
-| 010 | Клиенты: карточка (обзор) | Клиенты | BACKEND_MISSING | — | — |
-| 011 | Клиенты: история заказов | Клиенты | BACKEND_MISSING | — | — |
-| 012 | Клиенты: адреса | Клиенты | BACKEND_MISSING | — | — |
-| 013 | Клиенты: отзывы и жалобы | Клиенты | BACKEND_MISSING | — | — |
-| 014 | Клиенты: блокировка/разблокировка | Клиенты | BACKEND_MISSING | — | — |
+| 010 | Клиенты: карточка (обзор) | Клиенты | BLOCKED | — | — |
+| 011 | Клиенты: история заказов | Клиенты | BLOCKED | — | — |
+| 012 | Клиенты: адреса | Клиенты | BLOCKED | — | — |
+| 013 | Клиенты: отзывы и жалобы | Клиенты | BLOCKED | — | — |
+| 014 | Клиенты: блокировка/разблокировка | Клиенты | BLOCKED | — | — |
 | 015 | Бизнес: список компаний | Бизнес | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-business-light.png | — |
 | 016 | Бизнес: заявки на подключение | Бизнес | PARTIALLY_IMPLEMENTED | — | — |
 | 017 | Бизнес: заявка — документы и решение | Бизнес | PARTIALLY_IMPLEMENTED | — | — |
@@ -111,13 +111,13 @@
 | 099 | География: карта покрытия и зоны | География | BACKEND_MISSING | — | — |
 | 100 | География: редактирование зоны | География | BACKEND_MISSING | — | — |
 | 101 | География: районы и доступность | География | BACKEND_MISSING | — | — |
-| 102 | Администраторы: список | Администраторы | BACKEND_MISSING | docs/control/captures/ctrl-admins-light.png | — |
-| 103 | Администраторы: создание | Администраторы | BACKEND_MISSING | — | — |
-| 104 | Администраторы: профиль | Администраторы | BACKEND_MISSING | — | — |
-| 105 | Администраторы: роли и матрица доступа | Администраторы | BACKEND_MISSING | — | — |
-| 106 | Администраторы: активные сессии | Администраторы | BACKEND_MISSING | — | — |
-| 107 | Администраторы: журнал аудита | Администраторы | BACKEND_MISSING | — | — |
-| 108 | Администраторы: события безопасности | Администраторы | BACKEND_MISSING | — | — |
+| 102 | Администраторы: список | Администраторы | BLOCKED | docs/control/captures/ctrl-admins-light.png | — |
+| 103 | Администраторы: создание | Администраторы | BLOCKED | — | — |
+| 104 | Администраторы: профиль | Администраторы | BLOCKED | — | — |
+| 105 | Администраторы: роли и матрица доступа | Администраторы | BLOCKED | — | — |
+| 106 | Администраторы: активные сессии | Администраторы | BLOCKED | — | — |
+| 107 | Администраторы: журнал аудита | Администраторы | BLOCKED | — | — |
+| 108 | Администраторы: события безопасности | Администраторы | BLOCKED | — | — |
 | 109 | Настройки: системные | Настройки | DESIGN_MISMATCH | docs/control/captures/ctrl-settings-light.png | — |
 | 110 | Настройки: заказы | Настройки | NOT_STARTED | — | — |
 | 111 | Настройки: платежи | Настройки | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-set-system-card-light.png | — |

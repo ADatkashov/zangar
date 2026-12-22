@@ -7,9 +7,10 @@ import 'strings.dart';
 import 'job_estimate_banner.dart';
 
 class JobEstimateTile extends StatelessWidget {
-  const JobEstimateTile({super.key, required this.estimate, required this.onWithdraw});
+  const JobEstimateTile({super.key, required this.estimate, required this.onWithdraw, this.onOpen});
   final Estimate estimate;
   final VoidCallback? onWithdraw;
+  final VoidCallback? onOpen;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -55,6 +56,8 @@ class JobEstimateTile extends StatelessWidget {
               },
               label: s['pS${e.status.name}'],
             ),
+            if (onOpen != null)
+              TextButton(key: Key('estimate-open-${e.id}'), onPressed: onOpen, child: Text(s['estOpen'])),
             if (e.status == EstimateStatus.proposed)
               TextButton(key: Key('withdraw-${e.id}'), onPressed: onWithdraw, child: Text(s['withdraw'])),
           ],

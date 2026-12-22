@@ -1,4 +1,5 @@
 const supportRu = <String, String>{
+  'threadSend': 'Отправить',
   'ratingFilterAll': 'Все',
   'supportTitle': 'Помощь',
   'supportBody': 'По вопросам заказов и привязки аккаунта обратитесь к администратору вашей компании. Чат поддержки пока не подключён.',
@@ -82,6 +83,7 @@ const supportRu = <String, String>{
 };
 
 const supportKk = <String, String>{
+  'threadSend': 'Жіберу',
   'ratingFilterAll': 'Барлығы',
   'supportTitle': 'Көмек',
   'supportBody': 'Тапсырыс және аккаунтты байланыстыру мәселелері бойынша компания әкімшісіне хабарласыңыз. Қолдау чаты әзірге қосылмаған.',
@@ -166,6 +168,7 @@ const supportKk = <String, String>{
 };
 
 const supportEn = <String, String>{
+  'threadSend': 'Send',
   'ratingFilterAll': 'All',
   'supportTitle': 'Help',
   'supportBody': 'For questions about jobs or account linking, contact your company administrator. Support chat is not connected yet.',

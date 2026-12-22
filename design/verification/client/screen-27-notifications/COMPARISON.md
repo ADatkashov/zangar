@@ -1,0 +1,4 @@
+# Screen 27 — Notifications center (ref `11.09.50 (4).jpeg`) — headless render
+Single compare round (composition matches: back header, day-grouped cards, status icon, title, time, unread dot; gaps are data/contract-driven, as in precedent screens 11/19/22).
+Honest deviations: (1) filter chips «Все/Заказы/Сообщения/Акции» not shown — the feed is derived from real booking-status events only; there is no message or promo category in the API, so chips would be dead/fake controls; (2) titles are the service title + real status text, not the ref's marketing copy («Работы выполнены», «Оплата успешно проведена», «Мастер назначен» have no event source); (3) ref shows the bottom nav bar on this tab — here the center is a pushed screen from the bell, Back returns to the previous tab (state preserved); (4) action deep-links (rate/reschedule/message) open the real order screens.
+Status: VISUAL_VERIFIED (headless, single documented round).

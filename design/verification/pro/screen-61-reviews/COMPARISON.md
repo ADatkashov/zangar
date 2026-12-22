@@ -1,0 +1,2 @@
+# Screen 61 - Client reviews
+Round 1 audit (capture 'capture lists' pro61, headless 450x800). Structure matches: rating summary, filter chips by stars with counts, review cards with stars, text, order line. Deviations: no reviewer name/avatar (client identity hidden from Pro by rule); rating chip 'Мой рейтинг' link and count tile differ; app shows an Опубликован badge not in the reference; reference has a Отзывы bottom tab, the app keeps 4 tabs (reviews reached from Profile). Status stays AUDITED.

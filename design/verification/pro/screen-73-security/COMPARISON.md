@@ -1,0 +1,2 @@
+# Screen 73 - Account security
+Round 1 audit (capture pro73). GAP major, by rule: the reference shows Смена пароля, 2FA toggle, biometrics toggle and an active sessions list; the app shows only Управление Passkey and Активные устройства links plus a note that sign-in is the SMS code/Passkey from ZANGAR Identity. No password, 2FA or biometric controls are added (no password auth, Identity is the single auth system). Status stays AUDITED.

@@ -1,0 +1,2 @@
+# Screen 79 - Ticket details
+Round 1 (before): the thread composer used the string 'Отправить клиенту' (a client-facing label from job actions) for support and dispute threads and a wide text button squeezed the input to 'Написать со...'. Round 2 (fixed, compare-round2-after.png): ThreadView composer is the input plus a round send icon (tooltip Отправить), shared by support and dispute threads. Kept deviations: messages are cards, not chat bubbles; no ticket number header/assignee/created rows, no attachment clip (API). Status stays AUDITED (bubble layout differs).

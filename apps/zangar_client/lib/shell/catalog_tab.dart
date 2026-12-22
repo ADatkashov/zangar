@@ -99,10 +99,7 @@ class _CatalogTabState extends State<CatalogTab> {
     });
   }
 
-  void _clear() {
-    _search.clear();
-    _searchChanged('');
-  }
+  void _clear() { _search.clear(); _searchChanged(''); }
 
   /// Ref 31: the full-screen search (Services/Masters/Companies) with the current query carried over.
   void _openSearch() {
@@ -118,6 +115,7 @@ class _CatalogTabState extends State<CatalogTab> {
 
   void _select(String? id) {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    _searchFocus.unfocus(); // a focused field would pop the keyboard back up when a details screen above is closed
     _catalog.select(id);
   }
 
@@ -613,7 +611,7 @@ class _ServiceCard extends StatelessWidget {
                 ),
                 Align(
                   alignment: Alignment.topRight,
-                  child: IconButton(
+                  child: Semantics(checked: favorite, button: true, label: s['homeFavorite'], onTap: onFavorite, excludeSemantics: true, child: IconButton(
                     key: Key('catalog-favorite-${item.id}'),
                     tooltip: s['homeFavorite'],
                     onPressed: onFavorite,
@@ -625,7 +623,7 @@ class _ServiceCard extends StatelessWidget {
                       color: favorite ? const Color(0xFFE5393B) : colors.accent,
                       size: u(32),
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),

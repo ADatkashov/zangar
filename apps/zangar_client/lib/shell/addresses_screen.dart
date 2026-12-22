@@ -9,6 +9,7 @@ import '../ui/components.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
 import 'scope.dart';
+import '../ui/unsaved_guard.dart';
 
 /// Saved addresses of the account (refs 19/33): label cards, a map preview of the address
 /// with a point, and a map-first add/edit form. The server (`/api/v1/me/addresses`) is the
@@ -16,7 +17,6 @@ import 'scope.dart';
 /// contract, so the reference's selected-primary state and toggle are not faked.
 class AddressesScreen extends StatefulWidget {
   const AddressesScreen({super.key});
-
   @override
   State<AddressesScreen> createState() => _AddressesScreenState();
 }
@@ -94,7 +94,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: u(37)),
                             child: Container(
-                              decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
+                              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder)),
                               child: InkWell(
                                 key: const Key('address-pick-on-map'),
                                 borderRadius: BorderRadius.circular(u(32)),
@@ -105,7 +105,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                     children: [
                                       Icon(Icons.location_on_outlined, size: u(48), color: c.accent),
                                       SizedBox(width: u(20)),
-                                      Expanded(child: Text(s['addressPickOnMap'], style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink))),
+                                      Expanded(child: Text(s['addressPickOnMap'], style: zHomeText(size: u(30), weight: FontWeight.w500, color: c.ink))),
                                       Icon(Icons.chevron_right_rounded, size: u(40), color: c.hint),
                                     ],
                                   ),
@@ -473,7 +473,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: Listenable.merge([_street, _apt, _entrance, _floor, _comment]), dirty: () => !_busy && (_street.text != (widget.existing?.street ?? '') || _apt.text != (widget.existing?.apartment ?? '') || _entrance.text != (widget.existing?.entrance ?? '') || _floor.text != (widget.existing?.floor ?? '') || _comment.text != (widget.existing?.comment ?? '')), child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -553,7 +553,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 
   Widget _header(Strings s) {
