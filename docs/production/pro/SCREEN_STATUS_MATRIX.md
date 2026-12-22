@@ -22,7 +22,7 @@ Ladder: NOT_STARTED -> AUDITED -> IN_PROGRESS -> VISUAL_VERIFIED -> TESTED -> DE
 | 14 | Новый назначенный заказ — уведомление | VISUAL_VERIFIED | `design/verification/pro/screen-14-new-order/` (2 rounds, light/dark; headless render) | `workspace_test.dart` dashboard (banner needs unread feed), Pro suite 85 passed | section B PR | - | Banner + detailed card when assigned order + unread notification; counters hidden in that state. Kept: first Home header variant, no description/duration fields |
 | 15 | Центр уведомлений | VISUAL_VERIFIED | `design/verification/pro/screen-15-notifications/` (2 rounds, light/dark; headless render) | `shell_test.dart` notifications, Pro suite 85 passed | section B PR | - | Chips fit at 450 dp; Back arrow kept instead of ⋮ (no menu contents defined) |
 | 16 | Все заказы | VISUAL_VERIFIED | `design/verification/pro/screen-16-all-orders/` (2 rounds, light only; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Title per segment, smaller card type; first header variant kept |
-| 17 | Новые назначенные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
+| 17 | Новые назначенные заказы | VISUAL_VERIFIED | `design/verification/pro/screen-17-new-orders/` (2 rounds, light/dark; headless render) | Pro suite 85 passed, analyze clean | section C PR | - | Kept: search row, no category line (no API field) |
 | 18 | Активные заказы | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 19 | История заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
 | 20 | Фильтрация заказов | AUDITED | - | - | - | - | Carried over: IMPLEMENTED (no visual evidence recorded) |
