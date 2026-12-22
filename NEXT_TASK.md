@@ -133,6 +133,10 @@ Split order copy into list, payment, history, changes, estimate and review resou
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
 
+## R9 — Analytics data loading
+
+AnalyticsSample now loads the required orders and optional datasets in the existing order. The screen replaces the sample on success and clears it on 401/403. Three new widget tests cover 401, 403 and 503 refresh responses. Analyzer and four analytics tests passed. All six opt-in analytics screenshots matched byte for byte. AnalyticsScreen 837 → 769 lines. Estimated cyclomatic sum 88 → 86 and weighted score 84 → 75.
+
 ## R9 — Finance presentation
 
 Split finance_screen.dart from 1010 to 328 lines. Payment and payout lists share table cells. Separate settlement details, accrual and CSV dialogs. CC 116 to 115, weighted branches 101 unchanged. Analyzer clean, 108 passed, 66 skipped. All nine finance-related captures matched twice.
@@ -272,6 +276,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 ## R11 — Business workflow tests
 
 Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
+
+## R11 — Business design captures
+
+The 914-line capture suite now has a 13-line entry point, five scenario modules and shared fixtures. Largest module 493 lines. Kept all 50 test declarations and both parameterized loops. The original capture command still works. Five captures matched byte for byte on b1daca2 including updated order detail and notification fixtures from #748. Analyzer clean. The workflow now watches extracted modules and runs the previously omitted orders suite in a separate output directory. All three order captures rendered locally. No production changes.
 
 ## R11 — Business UI fixtures
 
