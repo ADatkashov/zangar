@@ -313,3 +313,5 @@ Keyboard-on-return fix VERIFIED on DEV (catalog run 51057625183, APK 51054726059
 DEV orders capture PARTIAL (run 51059785107): Orders tabs render real DEV data; review flow blocked by stale fixtures (see BLOCKERS 'DEV orders/review capture'). Not retried: do not loop the fixtures workflow. Remaining DEV captures: checkout, city. Logins in the last hour: 12:30, 12:43 UTC.
 
 DEV checkout capture PARTIAL (run 51062239959): flow verified up to the confirmation step; script CTA label fixed (Отправить заказ). Re-run checkout once after merge, no earlier than ~13:31 UTC (logins used: 12:30, 12:43, 12:50, 12:55). Remaining after that: city capture.
+
+Round 2 on 59/60 (no code change): remaining gaps are API-bound (breaks, intervals, exceptions, notice period); recorded in each COMPARISON.md. Next: review never-inspected screens 42, 63, 67-70, 82-85, then screen 37 backend.
