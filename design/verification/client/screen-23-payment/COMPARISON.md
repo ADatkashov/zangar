@@ -1,0 +1,4 @@
+# Screen 23 — Payment (ref `11.09.49 (8).jpeg`) — headless render
+Rounds: 2 (p0 → p1): idle radio rings pale as in the ref. Composition matched already (service card, amount block, method list, secure card, pay button).
+Kept deviations (business/security rules win): methods come from the payment API (DEV mock provider only; no real Kaspi/Halyk/Apple Pay integration, so no third-party brand logos or Apple Pay row — neutral tinted glyphs are used, never fake brand marks); «Комиссия сервиса 0 ₸» row is not shown — the contract has no fee field; «Основной» label, «Добавить карту» and «История платежей» are real features absent from the ref; the secure toggle is a visual trust indicator as in the ref (always on, not a setting); service photo placeholder.
+Status: VISUAL_VERIFIED (headless). Payment is DEV mock only — real provider is an owner-gated item (see BLOCKERS). Navigation: Back pops to history; result returns to order.

@@ -177,14 +177,23 @@ def capture_png(output):
     output.write_bytes(png)
 
 
+def _primary_pixel(rgb):
+    """The app primary: legacy indigo #3730A3, Pro's emerald #047857, or the Client's violet gradient (~#4808E5 to #6223FF)."""
+    r, g, b = rgb[:3]
+    return rgb[:3] in ((55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+
+
 def challenge_button(png):
     """Find the primary CTA only on the verified pre-OTP screen."""
     from PIL import Image
 
-    ocr = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", "11"],
-        input=png, capture_output=True, timeout=15, check=False,
-    )
+    try:
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11"],
+            input=png, capture_output=True, timeout=45, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None  # a slow runner must not abort the capture: wait_for_challenge polls again
     if ocr.returncode or b"code sent to" not in ocr.stdout.lower():
         return None
     with Image.open(BytesIO(png)) as original:
@@ -194,8 +203,7 @@ def challenge_button(png):
         samples = [int(width * x / 10) for x in (2, 3, 4, 6, 7, 8)]
         rows = [
             y for y in range(height // 6, height * 4 // 5)
-            if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
-            or sum(screen.getpixel((x, y)) == (4, 120, 87) for x in samples) >= 5
+            if sum(_primary_pixel(screen.getpixel((x, y))) for x in samples) >= 5
         ]
         bands = []
         for y in rows:
@@ -451,6 +459,40 @@ def capture_pro_screens(package, output):
 NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
 NOTIFICATION_SETTINGS_READY = {"Push-уведомления", "Push notifications", "Push-хабарландырулар"}
 PROFILE_TAB = {"Профиль", "Profile"}
+
+
+CONTROL_EVENTS = {"Event center", "Центр событий", "Оқиғалар орталығы"}
+CONTROL_ORDERS_TAB = {"Orders", "Заказы", "Тапсырыстар"}
+
+
+def capture_control_screens(package, output):
+    """Control sweep (read only): the dashboard scrolled to the insights cards, the event center opened from Home, and the orders list."""
+    def shot(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    try:
+        adb("shell", "cmd", "uimode", "night", "no")
+        time.sleep(8)
+        for _ in range(3):
+            adb("shell", "input", "swipe", "540", "1700", "540", "500", "400")
+            time.sleep(1)
+        time.sleep(3)
+        capture_png(shot("dashboard-insights"))
+        for _ in range(3):
+            adb("shell", "input", "swipe", "540", "500", "540", "1700", "400")
+            time.sleep(1)
+        tap(wait_for(package, lambda tree: labelled(tree, CONTROL_EVENTS), "Control event center button"))
+        time.sleep(6)
+        capture_png(shot("event-center"))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+        _tap_tab(package, CONTROL_ORDERS_TAB, None, "Control orders")
+        time.sleep(6)
+        capture_png(shot("orders"))
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
 
 
 def capture_notification_settings(role, package, output):
@@ -776,11 +818,29 @@ def _business_flow(package, output):
 
 
 def verify_client_favorites(package):
-    """Verify DEV writes by reloading Home in a fresh app process."""
+    """Verify DEV writes by reloading the Services catalog in a fresh app process."""
+    # Every fresh launch re-raises the Android 13+ notification prompt and declining it after a force-stop did not
+    # work (runs 51015104628, 51017197958, 51019446636): grant the runtime permission up front so it never appears.
+    adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
     def reload_home():
+        # Home has no favourite hearts since Batch B: the first checkable heart is on the Services catalog.
         adb("shell", "am", "force-stop", package)
         adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
-        return wait_for(package, favorite_control, "Client Home favorite control", 90)[0]
+        # Every fresh launch re-raises the Android 13+ notification prompt, late (runs 51015104628, 51017197958);
+        # the app tree is not empty behind it, so wait_for would never decline it: check on every poll instead.
+        def services_or_decline(tree):
+            tab = labelled(tree, {"Услуги"})
+            if tab is None:
+                dismiss_notification_permission()
+            return tab
+        try:
+            tap(wait_for(package, services_or_decline, "Services tab", 120))
+        except RuntimeError:
+            capture_png(Path("dev-login-diagnostics") / "client-favorites-services-tab.png")  # the OTP is long gone here
+            raise
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+        tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
+        return wait_for(package, favorite_control, "Client catalog favorite control", 160)[0]
 
     original = reload_home()
     initial = original.get("checked")
@@ -824,7 +884,7 @@ def capture_client_new_screens(package, output):
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
-    wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
+    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # Services tab (ru) reads «Найдено N услуг» since Batch B: no colon
     time.sleep(4)
     # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
     # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
@@ -1056,8 +1116,11 @@ def payable_completed_card(tree):
 
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
-    # Sign-in lands on the Profile tab (guest-profile entry); go Home first (see _checkout_flow).
-    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
+    # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    time.sleep(3)
+    tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
     time.sleep(3)
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
     tap(card)
@@ -1455,7 +1518,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -1575,6 +1638,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_pro_lifecycle(package, output)
             return
 
+        if verify_control:
+            capture_control_screens(package, output)
+            return
+
         if verify_notification_settings:
             capture_notification_settings(role, package, output)
             return
@@ -1650,6 +1717,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
+    parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
     args = parser.parse_args()
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
@@ -1677,7 +1745,7 @@ if __name__ == "__main__":
     if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

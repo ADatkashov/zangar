@@ -58,34 +58,34 @@ class _ConfirmAcceptSheet extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 96,
-                height: 96,
+                width: 120,
+                height: 120,
                 decoration: BoxDecoration(
                   color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: Container(
-                    width: 72,
-                    height: 72,
+                    width: 88,
+                    height: 88,
                     decoration: const BoxDecoration(color: Color(0xFF7025EF), shape: BoxShape.circle),
-                    child: const Icon(Icons.check, size: 40, color: Colors.white),
+                    child: const Icon(Icons.check, size: 48, color: Colors.white),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: ZSpace.md),
+            const SizedBox(height: ZSpace.lg),
             Text(
               s['confirmTitle'],
               key: const Key('confirm-sheet-title'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 26),
             ),
             const SizedBox(height: ZSpace.sm),
             Text(
               s['confirmBodyOrder'].replaceAll('{number}', order.orderNumber),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 17),
+              style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 18),
             ),
             const SizedBox(height: ZSpace.md),
             Container(

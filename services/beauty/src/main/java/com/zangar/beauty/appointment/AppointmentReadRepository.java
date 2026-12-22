@@ -17,6 +17,17 @@ class AppointmentReadRepository {
         this.jdbc = jdbc;
     }
 
+    private Optional<AppointmentViews.AppointmentView> findScoped(AppointmentScope scope, String language, boolean includeReason) {
+        var statement = jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM + "WHERE " + scope.where());
+        for (var e : scope.params().entrySet()) statement = statement.param(e.getKey(), e.getValue());
+        return statement.query((rs, i) -> AppointmentViews.map(rs, language, includeReason)).optional();
+    }
+
+    AppointmentViews.AppointmentView requiredScoped(AppointmentScope scope, String language, boolean includeReason) {
+        return findScoped(scope, language, includeReason)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "appointment_not_found", "Appointment not found"));
+    }
+
     Optional<AppointmentViews.AppointmentView> byIdempotency(String consumer, String key) {
         return jdbc.sql("SELECT " + AppointmentViews.COLUMNS + " " + AppointmentViews.FROM
                         + "WHERE a.consumer_subject = :consumer AND a.idempotency_key = :key")

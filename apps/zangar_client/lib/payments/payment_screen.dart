@@ -542,7 +542,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 height: u(48),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: selected ? c.accent : c.hint, width: selected ? 3 : 2),
+                  border: Border.all(color: selected ? c.accent : c.dotIdle, width: selected ? 3 : 2),
                 ),
                 child: selected ? Center(child: Container(width: u(22), height: u(22), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle))) : null,
               ),

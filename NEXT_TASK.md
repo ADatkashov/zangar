@@ -25,6 +25,14 @@ Section C merged in #756 (76bc2af). Section D (screens 24-34, order lifecycle) r
 
 Plan and status live in `docs/production/business/` (master plan, status matrix, current screen, acceptance criteria, blockers). Screen 1 (order detail, README #18) improved on the local harness: analyze clean, `flutter test` 140 passed / 64 skipped. Not verified: CI, DEV capture, device. Next: PR green, then order 2 (refs 16, 17, 19, 23). Note: design matrix numbers differ from README for refs 18-30; join on file name.
 
+## Business handoff (2026-12-22, main at `93b3791`)
+Merged to main: sections A/B + navigation (#740, #748), C+D services/team (#755), D/E/F company + onboarding polish and compare evidence (#764, #768), section F round 2 compact onboarding header (#777), handoff (#782), section A re-compare + cancelled-order stepper (#783), confirm-sheet proportions and round 2 for refs 19/23-25 (#789), splash proportions ref 01 (#790), employee week time-grid ref 65 (#792), invite intro banner + SMS note ref 68 and ref 49/56 decision (#793). All required CI green on each merged head (one permitted re-run each for a DEV APK Gradle network error on #755 and an emulator-smoke 30-minute hang on #777; #793's first head failed `impact` on file-size gates and was fixed before merge). Local on the last code change: analyze clean, `flutter test` 148 passed / 67 env-gated skipped, architecture + complexity gates clean.
+Compared with owner references (evidence + kept deviations in `design/verification/business/MATRIX.md`): refs 01-10, 19-27, 29-32, 33-56, 63-68. Status stays DESIGN_IN_PROGRESS everywhere: DEV capture via `dev-app-login-capture.yml` (role business) has NOT been run (cannot be dispatched from the agent sandbox).
+Decisions: ref 56 tabs «Информация/График/Заказы/Действия» NOT built (first variant, ref 49 single scrolling profile, wins; actions exist as buttons); ref 65 week grid built from real bookings; ref 68 keeps the add/invite form with banner + SMS note (no catalog/employment-type API).
+Open: ref 28 blocked (section G); remaining sections G+ per `docs/production/business/SCREEN_MASTER_PLAN.md`; ref 24/25 missing blocks need API data (work stages, photo report, estimate editing); backend backlog B-C1..B-C4 in `docs/production/business/BLOCKERS.md` (service analytics, delete/archive service, service type/visit fee/add-ons, moderation state/counts) as separate small PRs.
+Next exact action: dispatch the DEV login capture for role business against the latest APK run on main, attach results to MATRIX.md; then start backend backlog B-C1 as its own small PR.
+Backend backlog not started (checked 2026-12-22): `gradle compileJava` in `services/home-services` fails in this sandbox (cause not diagnosed; Maven 429s were the known reason earlier), so JVM/DB changes cannot be verified locally and must rely on CI. `GET /partner/services/{id}/stats` (order counters) and `POST .../deactivate|activate` (soft remove) already exist; B-C1 views are deliberately not tracked (never invent them), and B-C2 delete-vs-archive needs a product decision on bookings retention. Treat these as separate small PRs with CI as the only verifier.
+
 ## Control B1 merged + DEV login verified
 - #741 merged (d15ccc5). DEV capture control run 50973836452 success after capture-script fixes #745-#747 (shared +7 field). Real DEV data seen. Open: Dashboard compact chips row clipped (see docs/production/control/CURRENT_SCREEN.md), navigation items (NAVIGATION_MAP.md), B2 backend (dashboard turnover/top cities, events feed). Not run: Back on a device, iOS.
 
@@ -34,7 +42,7 @@ One production source above 1000 lines remains in Control finance (#724). Checko
 
 ## Client programme handoff (2026-12-21, after PR #743 merge `4af5699`)
 
-Autonomous mode (no per-screen confirmation); delivery in batches of 5-10 screens per PR (see `docs/production/client/SCREEN_MASTER_PLAN.md`). Done: screens 1-4 (Splash, Welcome, Phone, SMS) VISUAL_VERIFIED on headless renders (not DEV/device); screen 5 Registration BLOCKED (legal texts). Central Back navigation fixed (`HomeShell`, `SignInScreen.onBack`) with `test/navigation_test.dart`; rules in `docs/production/client/NAVIGATION_MAP.md` (navigation is a completion criterion for every screen). Client suite 324 passed / 24 skipped. DEV capture of batch A not yet run (dispatch `dev-app-login-capture.yml` with the APK run id of main). **Batch B (6-11) merged via PR #744 and VISUAL_VERIFIED (headless); catalog goldens regenerated for the reference-sized chips.** **Batch C (12-16) VISUAL_VERIFIED (headless), PR pending merge.** **Next action:** merge Batch C PR, then Batch D (screens 17-26: orders lifecycle/payment/review/disputes) in order, one commit per screen, one PR per batch.
+Autonomous mode (no per-screen confirmation); delivery in batches of 5-10 screens per PR (see `docs/production/client/SCREEN_MASTER_PLAN.md`). Done: screens 1-4 (Splash, Welcome, Phone, SMS) VISUAL_VERIFIED on headless renders (not DEV/device); screen 5 Registration BLOCKED (legal texts). Central Back navigation fixed (`HomeShell`, `SignInScreen.onBack`) with `test/navigation_test.dart`; rules in `docs/production/client/NAVIGATION_MAP.md` (navigation is a completion criterion for every screen). Client suite 324 passed / 24 skipped. DEV capture of batch A not yet run (dispatch `dev-app-login-capture.yml` with the APK run id of main). **Batch B (6-11) merged via PR #744 and VISUAL_VERIFIED (headless); catalog goldens regenerated for the reference-sized chips.** **Batch C (12-16) merged via PR #754 (headless VISUAL_VERIFIED).** **Batch D (17-26) done on branch, PR pending:** 17-25 VISUAL_VERIFIED, 26 Dispute details UI_IMPLEMENTED (ref transcript-list rebuild open). **Next action (superseded):** Batch D merged (#767); Batch E on branch; was: Batch E (screens 27-43: notifications, profile, edit profile, addresses, payment methods, settings, language/theme, security, support, logout) in order, one commit per screen; then rebuild screen 26 transcript.
 
 ## Client screen-by-screen programme (2026-12-21) - screen 1 Splash
 
@@ -48,6 +56,10 @@ Owner brief: finish ZANGAR Client one screen at a time, stop for owner confirmat
 4. Bucket lifecycle rule for unconfirmed/oversize uploads (Terraform) and set `ZANGAR_ENV=dev` on DEV Render before making Home Services/Beauty prod guards fail-safe.
 5. Verify on DEV after deploy: one real FCM push (`firebase-admin` 9.12.0; `ZipException` root cause still unknown), one real photo upload per app (presigned PUT with signed `content-length`), Identity per-IP rate limit behind the Render edge (`X-Forwarded-For`).
 6. Gradle dependency verification (`verification-metadata.xml`) needs a real dependency resolution; blocked here by the same Maven 429. Needs a CI job or an unthrottled network.
+
+## R4 — Beauty appointment scope
+
+Moved single-appointment reads to AppointmentReadRepository. Only three factories can construct AppointmentScope for consumer, partner and specialist. Updates still use the same bound predicates and transactional entry points. Added negative read and cancel assertions for a second consumer and verified the expected pending state in the owner assertion. AppointmentService 434 → 400 lines. Estimated cyclomatic sum 78 → 81, weighted score unchanged at 38. Integration validation pending CI.
 
 ## R4 — Beauty appointment reads
 
@@ -101,6 +113,10 @@ Onboarding flow 1234 → 489 lines. Extracted step selection, localized options,
 ## R8 — Pro profile
 - profile_screen 1529 → 309, pages split into profile_* modules; profile captures byte-identical. Pro captures pro24/29/31/33 are non-deterministic between runs (time-dependent) and should be fixed before they are used as evidence. Next: Pro dashboard_screen (1238), schedule_screen (1126), pro_chrome (1090), jobs_screen (990); Business order_screen (1247); Control overview_screen (1120), finance_screen (1010).
 
+## R6 — Client support and notifications
+
+Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBackend facade. Both reuse BookingTransport and the same wall time parser as slot and order responses. HttpBackend 878 → 829 lines. Estimated cyclomatic sum 138 → 142 including forwarding methods, weighted score unchanged at 46. Analyzer clean and nine focused tests passed, including two new wall time regressions. No widget or golden changes.
+
 ## R6 — Client payment transport
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
@@ -132,6 +148,10 @@ Employee screen 1141 → 468 lines. Split order history, employment toggle and r
 
 ServiceCatalogController 421 to 294 lines. ControlReviewController (151) owns moderation, including the locked publication update and audit insert. CC 76 to 77, weighted 106 unchanged. Compared annotation, method name and literal multisets. Only the additional controller annotation differs. Added consumer denial checks for detail and publication. JVM checks require CI.
 
+## R2 — Offer catalog
+
+Moved public, partner and Control catalog handlers to OfferCatalogController, OfferCatalogService and OfferCatalogRepository. OfferHours resolves defaults once per write and checks that at least one slot fits. Booking-time offer snapshots stay in BookingRepository. BookingService 504 → 439 lines, BookingRepository 507 → 376, BookingControllers 322 → 258. Estimated cyclomatic sum 328 → 324 and weighted score 208 → 199. Two new tests cover defaults and the one-slot boundary. Existing edit, tenant, permission and schedule lock tests run in CI.
+
 ## R2 — Control queries
 - ControlQueries split out of BookingRepository (979 → 773). Verify Home Services CI. Next: offer catalog and problem-photo/draft SQL still in BookingRepository, then BookingService (659), Pro JobScreen (954), Control OrdersScreen (1559).
 
@@ -147,9 +167,17 @@ JobScreen 4346 → 954 lines. Isolated customer, action, decline, completion and
 ## R8 — Pro job routes
 - Extracted problem and reschedule routes. Two fixture comparison rounds recorded in design/verification/pro/MATRIX.md. Remaining JobScreen work is open.
 
+## R2 — Booking membership
+
+Reuse PartnerAccess.membership for five lookups across booking access, lifecycle and masked calls. Removed one SQL copy and five repeated 403 mappings. Role decisions and assigned-only predicates remain at their original call sites. Estimated cyclomatic sum 263 → 263 and weighted score 195 → 195. Tenant and role regressions require Home Services CI.
+
 ## R2 — Mediated call sessions
 
 Separated masked call requests for partners and Pro from Booking. BookingService 613 to 578 lines, BookingRepository 566 to 541 and BookingControllers 345 to 334. CC 314 to 317, weighted 191 unchanged. Verified existing SQL, annotations, expiry and session reuse. PartnerMembersApiTest, PartnerContractsApiTest and ProWorkspaceApiTest retain assignment, role and tenant restrictions. JVM checks in CI.
+
+## R2 — Support photo access
+
+Split support photo storage and owner checks from SupportService (436 to 310 lines). Reused post-commit cleanup and shared the uploaded-photo query after distinct access checks. Weighted branches 209 unchanged, CC 303 to 307 across touched production files. Added foreign confirmation and Control photo denial assertions. Architecture checks passed. Gradle download refused locally, JVM tests require CI.
 
 ## R2 — Booking audit events
 
@@ -159,9 +187,17 @@ BookingEventRepository owns timeline reads, cancellation attribution and lifecyc
 
 Moved owner-scoped drafts and problem photo SQL to CheckoutRepository. BookingRepository 773 to 685 lines. Weighted branches 256 unchanged, CC 353 to 356 including extracted replay validation. Compared SQL literals and annotations. Service transactions, advisory locking and idempotent attachment stay intact. CheckoutApiTest covers cross-owner and cross-tenant denial. Local Gradle download refused, require Home Services CI.
 
+## R2 — Partner profile
+
+Moved company profile reads and writes to PartnerProfileController, PartnerProfileService and PartnerProfileRepository. Retained the owner permission check, transactional write and tenant predicate. Added denied writes for viewer, staff and manager. BookingControllers 334 → 322 lines, BookingService 578 → 562 and BookingRepository 541 → 507. Estimated cyclomatic sum 304 → 308, nesting-weighted score unchanged at 187. Integration checks pending CI.
+
 ## R2 — Partner statistics
 
 Separated partner reporting HTTP, access checks and SQL. BookingRepository 685 to 596 lines, BookingService 648 to 619 and BookingControllers 364 to 345. CC 346 to 349, weighted 222 unchanged. Verified SQL, route and annotation parity including repeatable-read and BOOKINGS_READ_ALL. Retained PartnerContractsApiTest and PartnerMembersApiTest denial coverage. JVM verification in CI.
+
+## R2 — Booking availability
+
+BookingSlotService owns slot enumeration and the shared creation and rescheduling checks. Rescheduling still excludes the current booking. No change to authorization, transaction entry points or SQL. BookingService 578 → 520 lines, estimated cyclomatic sum 151 → 150, weighted score 155 → 149. Booking, lifecycle and team schedule coverage runs in CI.
 
 ## R2 — Specialists and schedules
 
@@ -232,3 +268,22 @@ Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized 
 ## R9 Control estimate tab
 
 Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
+
+
+### Handoff 2026-12-22 (Batch E)
+Batch D merged as #767 (371bf53). Batch E (27–42, 45, 46) VISUAL_VERIFIED on branch, PR pending/merged per git log. Remaining Client work: screen 26 transcript rebuild, screen 43 post-logout screen, navigation open items (unsaved-changes guards on forms, iOS swipe-back, scroll/filter preservation, duplicate-push guards), screen 5 + 44 BLOCKED, DEV capture via dev-app-login-capture.yml after merges, final docs/report.
+
+## Client DEV verification (2026-12-22)
+Merged #771 (navigation guards), #772/#773 (capture script fixes: violet-gradient OTP CTA, «Найдено» header). DEV capture run 51000752763 (APK run 50993998426, main 3473cf1) PASSED for search x3, favorites screen (empty), security hub, dispute thread; evidence in `design/verification/client/dev-2026-12-22/`. Failed/not verified: `--verify-favorites` (51001535496), `--verify-details` (51001496750; one run was also cancelled by the workflow concurrency group: never dispatch captures in parallel). Reason: the scripts still target Home popular-services hearts removed in Batch B. Exact next action: rework those two script paths onto catalog/search hearts (add `Semantics(checked:)` to the hearts), then re-run one flag per workflow run, spaced out (Keycloak 5 SMS/phone/hour; ~8 logins used 07:00-07:45 UTC, wait before the next).
+
+Update: catalog/search favourite hearts now expose checked state (`Semantics(checked:)`, test `favorite_semantics_test.dart`); `--verify-favorites`/`--verify-details` reworked onto the Services catalog (Home has no service hearts). Not yet re-run on DEV (SMS rate limit: wait, then one flag per run).
+
+DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. `--verify-favorites` failed 6 times on the notification prompt after relaunch; script now pre-grants POST_NOTIFICATIONS (untested). Five logins were used 08:38-09:16 UTC: wait at least until 10:20 UTC (Keycloak 5 SMS/phone/hour), then dispatch favorites once (APK run 51007859668), then details once; if either fails, read the diagnostic artifact and stop after one more attempt.
+
+
+## Control production track — handoff 2026-12-22 (session after B2)
+- Merged to main: #741, #745–#747, #750 (B1), #776/#780 (006 dashboard insights API + cards), #784/#788 (007 events API + screen), #791 (B11 admins blocker, disputes tab short label, DEV capture `--verify-control`).
+- DEV: Home Services migrate + deploy of f0efb0f done (runs 51024812705, 51025324790). Control capture (APK run 51024578057, capture run 51026508471) shows Home with the Event center entry on the real device.
+- **Exact next action:** a successful main APK run for 92f8827 is needed (Control app run 51031044714: `Emulator smoke` failed twice on adb "Unable to connect to adb daemon", i.e. infrastructure; the one allowed re-run is used). The next push to `apps/zangar_control` on main starts a fresh run; then dispatch `dev-app-login-capture.yml` with `role=control`, `verify_control=true`, `apk_run_id=<that run>` to get dashboard insights / event center / orders captures, compare them with ref-060/ref-148/ref-164 and only then raise 006/007/036 statuses.
+- Blocked, owner decision needed (docs/production/control/BLOCKERS.md): B11 (Administrators 102–108), B12 (Clients 010–014), B3 role model, B4 Keycloak web client. Independent sections continue: Specialists, Reviews, Finance, Disputes/support, Catalog, Geography, Analytics, Settings.
+DEV captures update (2026-12-22 10:30 UTC): `--verify-favorites` (run 51032529824) and `--verify-details` (run 51033869157) PASSED after the pre-grant fix; evidence in `design/verification/client/dev-2026-12-22/`. DEV-verified so far: search x3, favorites screen + toggle persistence, security hub, dispute thread, service details. Not yet DEV-verified: catalog (`--verify-catalog`), orders/review (`--verify_orders`, needs fixtures), checkout, city picker. Keycloak limit: 2 logins used since 10:22 UTC; spread the rest, one flag per run.

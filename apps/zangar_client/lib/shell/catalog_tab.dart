@@ -613,7 +613,7 @@ class _ServiceCard extends StatelessWidget {
                 ),
                 Align(
                   alignment: Alignment.topRight,
-                  child: IconButton(
+                  child: Semantics(checked: favorite, button: true, label: s['homeFavorite'], onTap: onFavorite, excludeSemantics: true, child: IconButton(
                     key: Key('catalog-favorite-${item.id}'),
                     tooltip: s['homeFavorite'],
                     onPressed: onFavorite,
@@ -625,7 +625,7 @@ class _ServiceCard extends StatelessWidget {
                       color: favorite ? const Color(0xFFE5393B) : colors.accent,
                       size: u(32),
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),
