@@ -1,0 +1,2 @@
+# Screen 56 - Orders calendar (month)
+Round 1 audit (no code change; capture 'capture schedule' pro56, 400x800 headless, light/dark/320 variants exist). Structure matches: mode switch, month grid with order dots and selected day, legend, selected-day orders list. Deviations: nav order is Главная/Заказы/Расписание/Профиль (reference Главная/Расписание/Заказы/Профиль, kept: app-wide shell order); reference green brand bar vs app brand header; legend 'Недоступен' has no API data; reference title 'Календарь заказов' absent. Status stays AUDITED (no second round).

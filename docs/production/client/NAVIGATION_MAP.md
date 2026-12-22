@@ -29,3 +29,6 @@ Push tap → `_openFromPush` pushes `OrderHistoryScreen`/`NotificationsScreen` o
 - iOS swipe-back: code audit done 2026-12-22 — no `PageRouteBuilder`/custom `pageTransitionsTheme` in `lib/`; all pushes use `MaterialPageRoute` (Cupertino swipe-back on iOS). Only photo viewers use `fullscreenDialog` by design. Guarded dirty forms block the swipe until confirmed (by design). Device check on iOS remains a release-gate item.
 - Scroll/filter preservation: tabs live in an `IndexedStack` (`lib/shell/home_shell.dart`) and every detail/search/order screen is a pushed route above them, so the catalog, search and orders keep their scroll position, filters and query when returning (code-level reasoning; not yet device- or test-verified, add a DEV capture check later).
 - No duplicate/cyclic routes: checkout → placed → order → back must not re-enter checkout.
+
+### DEV observation (2026-12-22, run 51046740666)
+Android Back on the Services tab with no keyboard open returns to the tab the catalog was opened from (here Profile), per `HomeShell` PopScope (Catalog → origin tab; Orders/Profile → Home; Home → exit). Confirmed on a real DEV emulator screenshot; the capture script had pressed Back by mistake.

@@ -15,8 +15,8 @@
 | 003 | MFA enrollment (QR) | Auth | KEYCLOAK_HOSTED | — | — |
 | 004 | Восстановление доступа | Auth | KEYCLOAK_HOSTED | — | — |
 | 005 | Доступ запрещён | Auth | PARTIALLY_IMPLEMENTED | `design/verification/control/access-denied-005-before.png` → `access-denied-005-round2-after.png` (локальный захват, 2 раунда); golden `docs/control/captures/ctrl-access-denied-light.png` обновлён; DEV не проверен | — |
-| 006 | Dashboard (главная панель) | Главная | DESIGN_MISMATCH | docs/control/captures/ctrl-overview-month.png | — |
-| 007 | Центр событий | Главная | BACKEND_MISSING | — | — |
+| 006 | Dashboard (главная панель) | Главная | PARTIALLY_IMPLEMENTED | `design/verification/control/dev-51058475017-control-dashboard-insights.png` (DEV, 2 раунда; отклонения от ref-060 в CURRENT_SCREEN.md) | #776 #780 #805 |
+| 007 | Центр событий | Главная | PARTIALLY_IMPLEMENTED | `design/verification/control/dev-51058475017-control-event-center.png` (DEV, 2 раунда; нет трендов/«Важно сейчас»/доната/системных событий — нет данных в API) | #784 #788 #805 |
 | 008 | Требуют внимания | Главная | PARTIALLY_IMPLEMENTED | — | — |
 | 009 | Клиенты: список | Клиенты | DESIGN_MISMATCH | docs/control/captures/ctrl-clients-light.png | — |
 | 010 | Клиенты: карточка (обзор) | Клиенты | BLOCKED | — | — |

@@ -1,0 +1,5 @@
+# Screen 52 - Photos after work
+Round 1 only (audit). Reference uses another header variant (green ZANGAR Pro bar; first variant wins) and a grid of uploaded photos with delete icons and a "Перейти к итоговому отчёту" button. The app after-photo screen is the same PhotoKindScreen as 46 (now with the new empty state); uploaded photos are listed as rows, not a grid, and no photo URL/thumbnail API is used. GAP (major): thumbnail grid. Status AUDITED.
+
+## Round 2 (this change)
+Code: uploaded photo rows now show a real thumbnail (`PhotoThumb`, short-lived view URL, neutral tile fallback) instead of a generic icon, closing part of the "thumbnail strip/grid" gap. The headless capture (`compare-round2.png`) is the empty state, so the thumbnails themselves are not visible in a render (no network images in the harness): this part is unit-verified only by analyze/tests, not visually. Still open vs reference: 2-column grid with delete badges, "N из 20" counter header, upload-queue screen and error modal. Status stays AUDITED.

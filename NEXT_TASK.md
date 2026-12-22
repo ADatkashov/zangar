@@ -12,6 +12,12 @@ Section A merged in #742 (7199a4c). Section B (home and availability, screens 10
 
 Section B merged in #749 (fb4706d, screens 10-16). Section C (orders, screens 16-23) on branch claude/awesome-euler-qtjbbv: VISUAL_VERIFIED 17, 18, 19, 20 (16 merged with B); 21, 22, 23 only DESIGN_LOCAL_VERIFIED (one compare round, no change; raise only after a second compare round with a real delta). Headless evidence, not DEV. Next action: merge the section C PR on green CI, then section D (order lifecycle, screens 24-38), starting at screen 24 (Детали активного заказа).
 
+Section C merged in #756 (76bc2af). Section D (screens 24-34, order lifecycle) re-audited on branch claude/awesome-euler-qtjbbv: all DESIGN_LOCAL_VERIFIED after one compare round with no code change (27 MERGED_INTO_26). Evidence in design/verification/pro/screen-24..34. Raising any of them needs a second compare round with a real code delta (e.g. flatten cards to the mock's single list, add real map tiles in captures). Next action: merge the section D PR on green CI, then section E (screens 35-37: problem, reschedule request/result), then F (estimate 38-45).
+
+Section D merged in #798 (4805478). Section E (35-37) on the branch: 35 densified (DESIGN_LOCAL_VERIFIED, 2 rounds), 36 re-audited, 37 BLOCKED_BY_BACKEND (no structured reschedule decision in API; see BLOCKERS.md). Next action: open section E PR, then section F (estimate 38-45) starting at screen 38.
+
+Section E merged in #799 (f4983e7). Section F (estimate 38-45) on the branch: 38-41 re-audited (DESIGN_LOCAL_VERIFIED); 43-45 got a new EstimateDetailScreen (opened from the estimate tile) built on real estimate data, 2 rounds, DESIGN_LOCAL_VERIFIED; 42 not reviewed (no capture). Absent by API: estimate number, sent/approved time, rejection reason, client comment. Next action: merge the section F PR on green CI, then section G (photos 46-52), H (completion 53-55).
+
 ## Control production programme — plan + screen 001
 - Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
 - Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).
@@ -285,3 +291,35 @@ DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. 
 - **Exact next action:** a successful main APK run for 92f8827 is needed (Control app run 51031044714: `Emulator smoke` failed twice on adb "Unable to connect to adb daemon", i.e. infrastructure; the one allowed re-run is used). The next push to `apps/zangar_control` on main starts a fresh run; then dispatch `dev-app-login-capture.yml` with `role=control`, `verify_control=true`, `apk_run_id=<that run>` to get dashboard insights / event center / orders captures, compare them with ref-060/ref-148/ref-164 and only then raise 006/007/036 statuses.
 - Blocked, owner decision needed (docs/production/control/BLOCKERS.md): B11 (Administrators 102–108), B12 (Clients 010–014), B3 role model, B4 Keycloak web client. Independent sections continue: Specialists, Reviews, Finance, Disputes/support, Catalog, Geography, Analytics, Settings.
 DEV captures update (2026-12-22 10:30 UTC): `--verify-favorites` (run 51032529824) and `--verify-details` (run 51033869157) PASSED after the pre-grant fix; evidence in `design/verification/client/dev-2026-12-22/`. DEV-verified so far: search x3, favorites screen + toggle persistence, security hub, dispute thread, service details. Not yet DEV-verified: catalog (`--verify-catalog`), orders/review (`--verify_orders`, needs fixtures), checkout, city picker. Keycloak limit: 2 logins used since 10:22 UTC; spread the rest, one flag per run.
+
+
+Section F merged in #803 (f79e5dc). Sections G+H on the branch: 46 DESIGN_LOCAL_VERIFIED (drop zone, tonal actions); 47/48 NOT_APPLICABLE (OS pickers); 49-52 AUDITED with GAP majors (thumbnail strip, upload queue screen, error modal, thumbnail grid); 53-55 AUDITED, structure matches. Next action: PR for G+H on green CI, then section I (schedule 56-60).
+DEV catalog capture PASSED (run 51048983997, 2026-12-22 11:50 UTC); evidence in `design/verification/client/dev-2026-12-22/`. Open minor finding: keyboard reopens on Back from service details when the catalog search field was left focused (fix needs unfocus before pushing details; catalog_tab.dart is size-capped, extract first). Remaining DEV captures: orders/review (`--verify-orders`, fixtures), checkout, city. Logins used in the last hour: 11:10, 11:23, 11:35, 11:47 UTC; wait until after 12:10 UTC for another.
+
+Keyboard-on-return finding FIXED in code (picking a category unfocuses the catalog search field; `test/catalog_test.dart` pins it, fails without the change); needs a DEV re-check with the next catalog capture run.
+
+
+Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in round 1, no code change: structure matches for 56-58 (nav order and brand header kept, no breaks in API, day-badge truncation at 369dp to fix); 59 and 60 are GAP major (dedicated screen / only the availability toggle is backed by the API). Next action: section J (reviews/disputes 61-65).
+
+Section J (61-65) audited in round 1, no code change: structure matches; deviations are by rule (client identity hidden) or missing API (reply, materials, participants). 63 not reviewed. Next action: section K (profile/settings 66-75).
+
+Section K (66-75) audited in round 1, no code change. 71/72 language and theme rebuilt as full screens with Подтвердить (DESIGN_LOCAL_VERIFIED); 73-75 security/passkey/devices lack controls the reference shows because Identity owns them (no API; no password/2FA by rule). 67-69 compare images stored but not inspected; 70 not reviewed. Next action: section L (support/sign-out 76-80), then M (81-88); then second rounds, starting with the 71/72 full-screen rebuild.
+
+Section K merged in #808 (a45b695). Section L (76-80) audited; real fix: the support/dispute thread composer no longer says 'Отправить клиенту' (Pro must not contact clients) and uses an input + send icon. 77 GAP (no subject/attachments in the API). Next action: section M (81-88 system states), then second rounds for AUDITED screens.
+
+Section M (81-88) audited in round 1, no code change: composition matches, illustrations are simplified glyphs. All 88 screens have now been through at least a round-1 audit. Remaining work, in order: second compare rounds to raise AUDITED screens (priority GAP majors: 49-52 photos, 59/60 schedule, 77, 79 bubbles; 82-85 not individually inspected; 63, 67-70 not reviewed; 42 not reviewed); backend PR for screen 37; DEV verification only after an APK run on main (release gates).
+Keyboard-on-return fix VERIFIED on DEV (catalog run 51057625183, APK 51054726059 = main 1e426a1, 12:35 UTC); evidence `design/verification/client/dev-2026-12-22/*-after-fix.png`. Latest Client APK for DEV captures: run 51054726059. Logins in the last hour: 12:30 UTC (11:47 aged out). Remaining DEV captures: orders/review (fixtures), checkout, city.
+
+DEV orders capture PARTIAL (run 51059785107): Orders tabs render real DEV data; review flow blocked by stale fixtures (see BLOCKERS 'DEV orders/review capture'). Not retried: do not loop the fixtures workflow. Remaining DEV captures: checkout, city. Logins in the last hour: 12:30, 12:43 UTC.
+
+DEV checkout capture PARTIAL (run 51062239959): flow verified up to the confirmation step; script CTA label fixed (Отправить заказ). Re-run checkout once after merge, no earlier than ~13:31 UTC (logins used: 12:30, 12:43, 12:50, 12:55). Remaining after that: city capture.
+
+Round 2 on 59/60 (no code change): remaining gaps are API-bound (breaks, intervals, exceptions, notice period); recorded in each COMPARISON.md. Next: review never-inspected screens 42, 63, 67-70, 82-85, then screen 37 backend.
+
+Inspected 63 and 67-70 (round 1b): all gaps are API/ownership-bound and recorded per screen. 42 and 82-85 inspected as well; every screen now has a recorded inspection.
+DEV checkout re-run (51070365361): the app restored the previous checkout draft; script now keeps a restored draft (details+address). Next: one more checkout run after this merges, then the city capture. Logins in the last hour: 13:35 UTC only (12:55 aged out at 13:55 is NOT yet; counted: 12:55, 13:35) - spread by >= 15 min.
+
+Screen 37 backend analysis recorded in BLOCKERS.md: needs Control/booking changes and a decision on who approves reschedules; not started. Remaining Pro work is Pro-owned: second rounds for AUDITED screens and DEV verification after an APK run on main.
+DEV checkout capture attempts 3-4 (51074403397, 51077787589) failed from runner instability (emulator lost; service-details request error state with Retry). Script is already fixed on main (cc37f2e). Next: one more checkout run, then the city capture; SMS logins used 13:35, 13:54, 14:10 UTC - wait for the window (>=14:35 for the next pair).
+
+DEV checkout attempt 5 (51145087085, 19:11 UTC): emulator lost again right after 'Notification permission declined' (3rd time in this pattern). Script now pre-grants POST_NOTIFICATIONS before first launch for every flow; re-run checkout after merge.

@@ -212,6 +212,7 @@ class OverviewCharts extends StatelessWidget {
       builder: (context, bounds) {
         if (bounds.maxWidth < 900) {
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               dynamics,
               const SizedBox(height: ZSpace.md),
