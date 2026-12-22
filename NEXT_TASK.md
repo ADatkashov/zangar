@@ -294,3 +294,4 @@ DEV captures update (2026-12-22 10:30 UTC): `--verify-favorites` (run 5103252982
 
 
 Section F merged in #803 (f79e5dc). Sections G+H on the branch: 46 DESIGN_LOCAL_VERIFIED (drop zone, tonal actions); 47/48 NOT_APPLICABLE (OS pickers); 49-52 AUDITED with GAP majors (thumbnail strip, upload queue screen, error modal, thumbnail grid); 53-55 AUDITED, structure matches. Next action: PR for G+H on green CI, then section I (schedule 56-60).
+DEV catalog capture PASSED (run 51048983997, 2026-12-22 11:50 UTC); evidence in `design/verification/client/dev-2026-12-22/`. Open minor finding: keyboard reopens on Back from service details when the catalog search field was left focused (fix needs unfocus before pushing details; catalog_tab.dart is size-capped, extract first). Remaining DEV captures: orders/review (`--verify-orders`, fixtures), checkout, city. Logins used in the last hour: 11:10, 11:23, 11:35, 11:47 UTC; wait until after 12:10 UTC for another.
