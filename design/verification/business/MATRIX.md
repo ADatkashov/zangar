@@ -170,3 +170,8 @@ Evidence: `ref19_accept_sheet_round1_cmp.jpg`, `ref23_decline_round1_cmp.jpg` (R
 | «Изменить смету» button | 25 | not built: estimates are authored by Pro; Business has no edit endpoint |
 | Accept sheet is shorter with a smaller emblem | 19 | cosmetic, kept |
 | Screens 20 (diptych graphic, different aspect), 21/22, 26, 27, 29-32 | — | not re-compared this pass; see their earlier rows; compared captures exist in the scratch run but were not reviewed |
+
+## Ref 11 — Home dashboard variant A (2026-12-22, 2 compare rounds)
+Evidence: `ref11_home_round0_cmp.jpg` (before), `ref11_home_round2_cmp.jpg` + `ref11_home_round2_after.png` (after; fixture with order numbers via `test/design_capture_orders_test.dart`).
+Fixed: KPI tiles — single-line labels (scale-down), larger values, equal tile heights (major); recent-orders row — `№HS-…` / service / day-time on separate lines, «Сегодня/Вчера» labels, no truncation (major).
+Kept deviations (recorded): bottom bar tabs Команда/Профиль vs reference Специалисты/Ещё (shared shell, variants B/C differ; first-variant rule overridden by existing 5-tab IA); «Активна» chip and bell unread dot are not rendered — no company-status / unread-count field on this screen's API (honest absence); status pill keeps a leading icon (shared `ZStatusBadge`); promo uses trophy icon instead of crown illustration (asset not in design system).
