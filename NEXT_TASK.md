@@ -111,6 +111,10 @@ Extracted HttpSupportApi and HttpNotificationsApi behind the existing HttpBacken
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
 
+## R9 — Analytics data loading
+
+AnalyticsSample now loads the required orders and optional datasets in the existing order. The screen replaces the sample on success and clears it on 401/403. Three new widget tests cover 401, 403 and 503 refresh responses. Analyzer and four analytics tests passed. All six opt-in analytics screenshots matched byte for byte. AnalyticsScreen 837 → 768 lines. Estimated cyclomatic sum 88 → 85 and weighted score 84 → 75.
+
 ## R9 — Finance presentation
 
 Split finance_screen.dart from 1010 to 328 lines. Payment and payout lists share table cells. Separate settlement details, accrual and CSV dialogs. CC 116 to 115, weighted branches 101 unchanged. Analyzer clean, 108 passed, 66 skipped. All nine finance-related captures matched twice.
