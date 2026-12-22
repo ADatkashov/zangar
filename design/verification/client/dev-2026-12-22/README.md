@@ -17,3 +17,6 @@ Not verified on DEV in this pass: `--verify-details`, `--verify-favorites` (both
 APK run 51007859668 (main 8163070, includes the favourite heart semantics), script from main 9a29aa8.
 - `--verify-favorites`, run 51032529824: PASSED. A real DEV favorite toggle and its restoration both persisted after an app restart (the notification permission is pre-granted via adb so the relaunch prompt cannot cover the UI).
 - `--verify-details`, run 51033869157: PASSED. `client-details*.png` (light/dark, top and scrolled): real seeded service «Установка смесителя» with gallery 1/3, price from 6 000 ₸, included works, recommended master Алмат С., «Заказать услугу».
+
+## Catalog pass (run 51041876890, 11:07-11:15 UTC) — PARTIAL
+`--verify-catalog` rendered and captured the real DEV catalog (`client-catalog-all/-1-plumbing/-6-furniture/-search.png` here; all six categories and the search are in the run artifact): category list with photos, «Услуги в категории «Сантехника» (5)», furniture (3), search «faucet» → «Найдено (2)». The run then failed (script, not app) at the «Сантехника» chip after clearing the search, before the details/back/dark steps. The script now waits for the chips and refreshes the chip row height after clearing the search, and saves `client-chip-<name>.png` on a chip timeout; re-run pending.
