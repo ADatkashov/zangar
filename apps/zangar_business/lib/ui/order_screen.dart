@@ -21,6 +21,10 @@ import 'order_confirmation.dart';
 import 'order_cancellation_card.dart';
 import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
+import 'master_comment_card.dart';
+import 'work_report_controller.dart';
+import 'work_stages_card.dart';
+import '../orders/work_report.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -47,12 +51,26 @@ class _OrderScreenState extends State<OrderScreen> {
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
   DateTime? _cancelledAt;
+  WorkReportController? _work;
 
   @override
   void initState() {
     super.initState();
     _loadExtras();
+    final workApi = WorkReportApi.forOrders(widget.api);
+    if (workApi != null && widget.order.specialistId != null) {
+      _work = WorkReportController(api: workApi, orderId: widget.order.id)..load();
+    }
   }
+
+  @override
+  void dispose() {
+    _work?.dispose();
+    super.dispose();
+  }
+
+  /// Stages and the master comment can change from acceptance until the work is finished.
+  bool get _executing => const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(_order.status);
 
   /// Best-effort enrichment for the reference-style header/executor card: the assigned
   /// specialist's own profile fields and stats, plus stepper times from the server timeline.
@@ -285,6 +303,27 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
+                if (_work != null)
+                  ListenableBuilder(
+                    listenable: _work!,
+                    builder: (context, _) => Padding(
+                      padding: EdgeInsets.only(top: _work!.report == null || (_work!.report!.stages.isEmpty && !_executing) ? 0 : ZSpace.md),
+                      child: WorkStagesCard(controller: _work!, writable: _executing),
+                    ),
+                  ),
+                // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
+                if (_order.specialistId != null) ...[
+                  const SizedBox(height: ZSpace.md),
+                  _photos(context),
+                  if (_work != null)
+                    ListenableBuilder(
+                      listenable: _work!,
+                      builder: (context, _) => Padding(
+                        padding: EdgeInsets.only(top: _work!.report?.note == null && !_executing ? 0 : ZSpace.md),
+                        child: MasterCommentCard(controller: _work!, writable: _executing),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
                 if (_order.specialistId != null) ...[
@@ -295,8 +334,6 @@ class _OrderScreenState extends State<OrderScreen> {
                     api: widget.api,
                     order: _order,
                   ),
-                  const SizedBox(height: ZSpace.lg),
-                  _photos(context),
                 ],
                 if (_order.status == OrderStatus.completed) ...[
                   const SizedBox(height: ZSpace.lg),

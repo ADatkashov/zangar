@@ -258,6 +258,17 @@ Evidence: `ref19_confirm_round2_cmp.jpg`, `ref23_decline_round2_cmp.jpg`, `ref24
 - Ref 25 (estimate): kept deviations — no «Изменить смету» button (estimate editing endpoint absent), summary card shows the service title and the schedule rather than category/subtitle, tall empty header band.
 Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
 
+### Refs 24 and 25 — work stages, master comment, estimate edit (2026-12-22, branch `agent/refs2425`, backend `V65__order_stages`)
+Process: reference JPEGs opened; «before» = `ref24_stages_before.png` / `ref25_edit_before.png` (same harness, no report contract); 2 compare rounds on the harness canvas 400x800dp @2x (`scripts/design_compare.py`).
+Round 1 discrepancies (stages card, before fixes): no vertical connector between nodes (significant); active node was a thick filled ring instead of thin ring + inner dot (significant); pending titles muted although the reference uses the normal text colour (minor). Fixed in round 2: connector line through IntrinsicHeight rows, ring+dot node, normal title colour, «2 из 4» count kept. Block order now follows ref 24 (executor, stages, photos, master comment; chronology and estimate follow below).
+Evidence: `ref24_stages_before.png`, `ref24_stages_after.png`, `ref24_stages_round2_cmp.jpg` (ref | capture | overlay), `ref24_photo_comment_after.png`, dark: `ref24_stages_dark.png`, `ref24_photo_comment_dark.png`; ref 25: `ref25_edit_button_round2_cmp.jpg` («Изменить смету» outlined pencil button under «Обновить статус»), edit form `ref25_edit_form.png`, dark + KK `ref25_edit_form_dark_kk.png`.
+- Ref 24 «Этапы работ»: now real data (`GET /partner/booking-requests/{id}/work-report`, stages added/advanced by Pro or by the company). Card hidden when there are no stages and the order is not being executed (no invented stages). «Готово»/«Начать» and «Добавить этап» are extra functional controls not drawn in the mock.
+- Ref 24 «Фото с места работ»: unchanged inline strip from the existing photo endpoints (`booking_photo`, kinds before/after/evidence; produced by the Pro app); the Business app cannot upload photos (no partner upload endpoint) — follow-up for Pro/Business owner decision.
+- Ref 24 «Комментарий мастера»: real (`order_work_note`), editable by the company while the order is executed, read-only afterwards, hidden when empty and not editable.
+- Ref 25 «Изменить смету»: real (`PUT /partner/booking-requests/{id}/estimates/{estimateId}`), only for an open (proposed) estimate while the order is arrived/in progress; the edit form itself has no owner reference (built on the ref-25 composition tokens; recorded as a no-reference screen).
+- Kept deviations: executor card still initials and «★ — (0 заказов)» (no rating/photo in the API); 5-node card stepper of ref 24 not changed here; the screen shows edit controls to every partner role (the app has no role signal) — the server answers 403 `insufficient_role` for VIEWER and the UI shows «Недостаточно прав»; harness thumbnails are placeholders.
+Status unchanged (DESIGN_IN_PROGRESS) pending DEV capture.
+
 ### Section F — ref 01 splash round 2/3 (2026-12-22)
 Evidence: `ref01_splash_round2_cmp.jpg` (before), `ref01_splash_round3_cmp.jpg` (after).
 Fixed: wordmark 60→66 px (width now matches the reference), tagline 22→25 px with wider box, dots moved down (extra gap under the tagline).

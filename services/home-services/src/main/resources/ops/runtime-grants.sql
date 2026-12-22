@@ -79,3 +79,6 @@ GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
 -- A/B experiments: assignments are append-only.
 GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
+-- Order execution report (V65): stages and the master comment are updated in place; a revised estimate replaces its own lines.
+GRANT SELECT, INSERT, UPDATE ON order_stage, order_work_note TO :runtime_role;
+GRANT DELETE ON estimate_line TO :runtime_role;
