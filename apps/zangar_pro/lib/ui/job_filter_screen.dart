@@ -36,15 +36,15 @@ class _JobFilterScreenState extends State<JobFilterScreen> {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(color: selected ? z.primary : z.skeleton, borderRadius: BorderRadius.circular(12)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (selected) ...[const Icon(Icons.check, color: Colors.white, size: 18), const SizedBox(width: 6)],
+            if (selected) ...[const Icon(Icons.check, color: Colors.white, size: 16), const SizedBox(width: 4)],
             Text(
               label,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: selected ? Colors.white : z.ink),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : z.ink),
             ),
           ],
         ),
@@ -82,7 +82,7 @@ class _JobFilterScreenState extends State<JobFilterScreen> {
         borderRadius: BorderRadius.circular(12),
         onTap: () => setState(() => _sort = value),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: selected ? z.primary.withValues(alpha: 0.08) : z.card,
             borderRadius: BorderRadius.circular(12),
@@ -185,12 +185,12 @@ class _JobFilterScreenState extends State<JobFilterScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.lg),
+          const SizedBox(height: ZSpace.md),
           FilledButton(
             key: const Key('filter-apply'),
             onPressed: () => Navigator.pop(context, JobFilter(query: _query.text, period: _period, status: _status, sort: _sort)),
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(48),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             child: Text(s['apply']),
@@ -200,7 +200,7 @@ class _JobFilterScreenState extends State<JobFilterScreen> {
             key: const Key('filter-reset'),
             onPressed: () => Navigator.pop(context, const JobFilter()),
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
+              minimumSize: const Size.fromHeight(44),
               backgroundColor: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6),
               foregroundColor: z.primary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
