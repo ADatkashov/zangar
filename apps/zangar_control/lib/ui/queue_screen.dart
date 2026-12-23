@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
@@ -8,6 +9,8 @@ import 'access_denied_screen.dart';
 import 'dispute_presentation.dart';
 import 'dispute_screen.dart';
 import 'onboarding_screen.dart';
+import 'kpi_tiles.dart';
+import 'queue_parts.dart';
 import 'strings.dart';
 
 export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
@@ -122,7 +125,12 @@ class _QueueScreenState extends State<QueueScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.md,
+              ZSpace.md,
+              0,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -131,10 +139,12 @@ class _QueueScreenState extends State<QueueScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s['queue'],
+                        s['dspListTitle'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                        style: t.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       Text(
                         s['dspSubtitle'],
@@ -178,51 +188,6 @@ class _QueueScreenState extends State<QueueScreen> {
     );
   }
 
-  Widget _kpi(String key, String label, int value, IconData icon, Color tint) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: 196,
-        child: ZCard(
-          key: Key(key),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '$value',
-                      style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _body(Strings s) {
     if (_loading && _items == null) {
       return ListView(
@@ -262,43 +227,42 @@ class _QueueScreenState extends State<QueueScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        Padding(
           padding: const EdgeInsets.fromLTRB(
             ZSpace.md,
             ZSpace.md,
             ZSpace.md,
             0,
           ),
-          child: Row(
-            children: [
-              _kpi(
-                'kpi-dsp-total',
-                s['dspTotal'],
-                all.length,
-                Icons.inventory_2_outlined,
-                const Color(0xFF7939E4),
+          child: KpiGrid(
+            tiles: [
+              KpiTile(
+                key: const Key('kpi-dsp-total'),
+                label: s['dspTotal'],
+                value: '${all.length}',
+                icon: Icons.inventory_2_outlined,
+                tint: const Color(0xFF7939E4),
               ),
-              _kpi(
-                'kpi-dsp-open',
-                s['dspOpen'],
-                countOf(DisputeStatus.open),
-                Icons.flag_outlined,
-                const Color(0xFF7939E4),
+              KpiTile(
+                key: const Key('kpi-dsp-open'),
+                label: s['dspOpen'],
+                value: '${countOf(DisputeStatus.open)}',
+                icon: Icons.flag_outlined,
+                tint: const Color(0xFF7939E4),
               ),
-              _kpi(
-                'kpi-dsp-resolved',
-                s['dspResolved'],
-                countOf(DisputeStatus.resolved),
-                Icons.check_circle_outline,
-                const Color(0xFF2FA46E),
+              KpiTile(
+                key: const Key('kpi-dsp-resolved'),
+                label: s['dspResolved'],
+                value: '${countOf(DisputeStatus.resolved)}',
+                icon: Icons.check_circle_outline,
+                tint: const Color(0xFF2FA46E),
               ),
-              _kpi(
-                'kpi-dsp-rejected',
-                s['dspRejected'],
-                countOf(DisputeStatus.rejected),
-                Icons.cancel_outlined,
-                ZangarColors.of(context).danger,
+              KpiTile(
+                key: const Key('kpi-dsp-rejected'),
+                label: s['dspRejected'],
+                value: '${countOf(DisputeStatus.rejected)}',
+                icon: Icons.cancel_outlined,
+                tint: ZangarColors.of(context).danger,
               ),
             ],
           ),
@@ -315,7 +279,7 @@ class _QueueScreenState extends State<QueueScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final (id, labelKey, count) in <(String, String, int)>[
-                  ('all', 'dspTotal', all.length),
+                  ('all', 'dspAllStatus', all.length),
                   ('open', 'dspOpen', countOf(DisputeStatus.open)),
                   ('resolved', 'dspResolved', countOf(DisputeStatus.resolved)),
                   ('rejected', 'dspRejected', countOf(DisputeStatus.rejected)),
@@ -356,7 +320,10 @@ class _QueueScreenState extends State<QueueScreen> {
                   hintText: s['dspSearchHint'],
                   prefixIcon: const Icon(Icons.search),
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                 ),
               ),
               const SizedBox(height: ZSpace.xs),
@@ -369,7 +336,7 @@ class _QueueScreenState extends State<QueueScreen> {
                       padding: const EdgeInsets.only(right: ZSpace.xs),
                       child: ChoiceChip(
                         key: const Key('disputes-reason-all'),
-                        label: Text(s['dspThType']),
+                        label: Text(s['dspAllTypes']),
                         selected: _reason == null,
                         onSelected: (_) => setState(() => _reason = null),
                       ),
@@ -406,7 +373,9 @@ class _QueueScreenState extends State<QueueScreen> {
                       final wide =
                           bounds.maxWidth >= 700 &&
                           MediaQuery.textScalerOf(context).scale(16) <= 20;
-                      return wide ? _table(s, visible) : _cards(s, visible);
+                      return wide
+                          ? DisputeTable(items: visible, onOpen: _open)
+                          : _cards(s, visible);
                     },
                   ),
                 ),
@@ -463,135 +432,6 @@ class _QueueScreenState extends State<QueueScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _table(Strings s, List<Dispute> items) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colors.muted,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-    Widget cell(
-      String text,
-      int flex, {
-      FontWeight? weight,
-      Color? color,
-      TextAlign align = TextAlign.start,
-    }) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        textAlign: align,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: weight,
-          color: color,
-        ),
-      ),
-    );
-    return ListView(
-      key: const Key('disputes-table'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZSpace.sm,
-            vertical: ZSpace.sm,
-          ),
-          child: Row(
-            children: [
-              head(s['dspThNumber'], 14),
-              head(s['dspThOrder'], 16),
-              head(s['dspThCompany'], 26),
-              head(s['dspThType'], 20),
-              head(s['dspThCreated'], 20),
-              head(s['dspThSum'], 14),
-              head(s['tableStatus'], 18),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final d in items)
-          InkWell(
-            key: Key('dispute-${d.id}'),
-            onTap: () => _open(d),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZSpace.sm,
-                vertical: 10,
-              ),
-              child: Row(
-                children: [
-                  cell(
-                    d.id.length > 8 ? d.id.substring(0, 8) : d.id,
-                    14,
-                    color: colors.muted,
-                  ),
-                  cell(
-                    d.orderNumber.isEmpty ? d.bookingId : d.orderNumber,
-                    16,
-                    weight: FontWeight.w600,
-                    color: colors.primary,
-                  ),
-                  Expanded(
-                    flex: 26,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          d.partnerName.isEmpty ? '—' : d.partnerName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        if ((d.specialistName ?? '').isNotEmpty)
-                          Text(
-                            d.specialistName!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.muted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  cell(reasonLabel(s, d.reason), 20),
-                  cell(formatWhen(s.lang, d.createdAt), 20),
-                  cell(disputePrice(s, d), 14, weight: FontWeight.w600),
-                  Expanded(
-                    flex: 18,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ZStatusBadge(
-                        kind: disputeBadge(s, d).$1,
-                        label: disputeBadge(s, d).$2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.only(top: ZSpace.sm),
-          child: Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('disputes-shown'),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-      ],
     );
   }
 }
