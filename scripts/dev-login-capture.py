@@ -496,9 +496,14 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             schedule_labels,
-            lambda tree: _any_text_startswith(tree, "Заказы на выбранный день") is not None
-            or _any_text_startswith(tree, "Jobs on the selected day") is not None
-            or _any_text_startswith(tree, "Таңдалған күннің тапсырыстары") is not None,
+            lambda tree: any(
+                _any_text_startswith(tree, prefix) is not None
+                # The schedule title follows the day/week/month mode (the old "jobs on the selected day" label is gone).
+                for prefix in (
+                    "Расписание на", "Календарь заказов", "Күннің кестесі", "Аптаның кестесі",
+                    "Тапсырыстар күнтізбесі", "Day schedule", "Week schedule", "Orders calendar",
+                )
+            ),
             "Pro schedule",
         )
         time.sleep(3)
