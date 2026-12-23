@@ -380,6 +380,10 @@ def pro_first_job(tree):
     )
 
 
+# Job screen titles (ru); the old "Задание" title no longer exists in the app.
+PRO_JOB_TITLES = {"Детали заказа", "Детали нового заказа"}
+
+
 def capture_pro_lifecycle(package, output):
     """Real UI E2E for Pro: open the first fixture job and drive every primary action
     (accept -> depart -> arrive -> start -> complete) through its confirmation dialog
@@ -415,7 +419,7 @@ def capture_pro_lifecycle(package, output):
         raise
     tap(job)
     time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E job screen", 90)
+    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E job screen", 90)
     capture_png(screen("e2e-job"))
 
     # Map detour (best-effort): tap the address row into the KUNDE map screen
@@ -442,7 +446,7 @@ def capture_pro_lifecycle(package, output):
     else:
         print("Pro E2E map detour: map screen did not appear, continuing from the job screen", flush=True)
         capture_png(screen("e2e-debug-map"))
-    wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E back to job", 60)
+    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E back to job", 60)
 
     completed = False
     for step in range(1, 7):
