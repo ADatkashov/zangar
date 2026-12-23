@@ -83,7 +83,9 @@ GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
 GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;
 GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
--- Control catalog editor and specialist connection requests (V64): attributes are upserted/deactivated, requests are decided by UPDATE; the
+-- ADR-017 client blocks: inserted by Control, removed on unblock (the audit log keeps the history).
+GRANT SELECT, INSERT, DELETE ON control_client_block TO :runtime_role;
+-- Control catalog editor and specialist connection requests (V68): attributes are upserted/deactivated, requests are decided by UPDATE; the
 -- open-request trigger inserts as the writing role. Never deleted.
 GRANT SELECT, INSERT, UPDATE ON service_offer_attribute, specialist_connection_request TO :runtime_role;
 -- Control review complaints, reply threads and specialist documents (V65): complaints are decided by UPDATE, replies are append-only,

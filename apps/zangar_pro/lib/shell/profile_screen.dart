@@ -11,6 +11,7 @@ import '../ui/reviews_screen.dart' show ReviewsScreen;
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
 import 'app_settings.dart';
+import 'profile_app_settings_screen.dart';
 import 'profile_company_screen.dart';
 import 'profile_header.dart';
 import 'profile_help_screen.dart';
@@ -182,6 +183,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
+                    ProfileMenuRow(
+                      key: const Key('profile-app-settings'),
+                      icon: Icons.settings_outlined,
+                      label: s['appSettingsTitle'],
+                      onTap: () => _push(
+                        ProfileAppSettingsScreen(
+                          settings: widget.settings,
+                          api: widget.api,
+                          onSignOut: widget.onSignOut,
+                        ),
+                      ),
+                    ),
                     ProfileMenuRow(
                       key: const Key('profile-language'),
                       icon: Icons.language_rounded,

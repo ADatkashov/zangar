@@ -72,6 +72,37 @@
 **Раунд 2 (DEV capture 51058475017, APK run 51054948174, main dc0daf5):** `design/verification/control/dev-51058475017-control-{dashboard-insights,event-center,orders}.png`. Подтверждено: плитки 2×2, период в одну строку, карточка «Order statuses» на всю ширину, нижняя вкладка «Disputes» в одну строку, реальные события (Dispute resolved/opened, Review left, Work finished). Остаточные отклонения от ref-148/ref-060 — только по отсутствующим в API данным (см. выше). 006 и 007 → PARTIALLY_IMPLEMENTED (не DEV_VERIFIED: нет проверки тёмной темы и десктоп-раскладки на DEV). Capture-попытка 51057380819 упала на «No connection to the server» (холодный старт DEV), повтор 51058475017 успешен.
 
 
+## Orders 036-048: проход по расхождениям (2026-12-22, ветка claude/control-orders-p2x)
+
+Источники: ref-164 (монитор), ref-101 (карточка/смета), DEV-снимок `design/verification/control/dev-51058475017-control-orders.png`, локальные снимки `docs/control/captures/ctrl-order*.png`. Backend проверен чтением `BookingControllers.java`/`Dtos.java` (не менялся): `GET /control/booking-requests` принимает только `status` и `specialistId`, отдаёт массив без пагинации; поля заказа — номер, услуга, партнёр, специалист, слот, адрес, координаты, цена, `city`, `categoryId`, `paymentIntentId`; данных клиента нет. `GET /control/order-history` пагинируется (offset/limit/q), но это другой вид (история по партнёру/специалисту).
+
+| Слот | Расхождение | Серьёзность | Статус |
+|---|---|---|---|
+| 036/037 | нет заголовка и подзаголовка на странице | major | исправлено (#837) |
+| 036/037 | фильтры Город/Услуга/Статус отсутствуют | major | исправлено: клиентские фильтры по загруженному списку (на сервере нет параметров city/service) |
+| 036/037 | нет пагинации и «Показывать по / Всего» | major | исправлено клиентски (10/25/50); серверная пагинация — BACKEND_MISSING; при крупном шрифте футер скрыт и показан весь список |
+| 036/037 | нет кнопки обновления | minor | исправлено (кнопка в шапке + pull-to-refresh) |
+| 036/037 | колонка «Клиент» | major | BACKEND_MISSING: control-контракт не отдаёт клиента |
+| 036/037 | индикатор «Онлайн-мониторинг» | minor | не реализован: realtime нет, имитировать нельзя |
+| 036/037 | меню действий «…», чекбоксы строк | minor | не реализованы: нет массовых действий в контракте |
+| 036/037 | аватары специалистов | minor | нет фото специалиста в списке заказов |
+| 036/037 | дельты KPI | minor | только «Выполнены сегодня» (есть база «вчера»); остальные нужны серверные периоды |
+| 036/037 | цвета KPI/дельты захардкожены | minor | исправлено: токены `primary`/`success` |
+| 036/037 | compact: сегменты и переключатель «Список/Карта» в двух строках | minor | исправлено: одна строка, переключатель иконками с tooltip |
+| 038 | «Проблемные» считаются на клиенте | minor | BACKEND_MISSING (серверного признака нет) |
+| 039 | дублирование номера в AppBar и в шапке | minor | исправлено: шапка ведёт с названием услуги |
+| 039 | блок «Клиент» (имя/телефон/звонок/чат) | major | BACKEND_MISSING |
+| 039 | кнопки «История/Сохранить», фото услуги | minor | не реализованы: нет данных/действий |
+| 040 | журнал событий | — | реализован (вкладка «Статусы»); без изменений |
+| 041 | правая колонка «Итог по смете», документы/PDF, «Изменить статус» | major/minor | итог есть во вкладке; PDF и правка сметы — BACKEND_MISSING/запрещено state machine |
+| 042 | рейтинг и фото исполнителя | minor | нет в контракте |
+| 043 | парные галереи до/после | minor | вкладка есть; визуальную сверку не повторял |
+| 044 | коммуникации | blocker (backend) | BACKEND_MISSING: честное blocked-состояние сохранено |
+| 045/046 | перенос и отмена | blocker (backend) | запрещены state machine для Control; остаются заблокированными |
+| 047 | карта | minor | на локальном рендере без тайлов; требуется DEV-проверка |
+| 048 | оплата | minor | суммы только серверные; без повторной визуальной сверки |
+
+Проверки: `flutter analyze` чисто; `flutter test apps/zangar_control` проходит (новые тесты: orders_filters_test, order_detail_header_test, orders_header_test; крупный шрифт 200 % на 320 dp, тёмная тема, RU/KK/EN). Не проверено: DEV-снимки после правок (нужен dev-app-login-capture role=control), TalkBack/VoiceOver на устройстве, визуальная сверка вкладок 041-043/048 на этом проходе, тёмная тема вкладок детали.
 ## Specialists 026-035 and Reviews 076-080: design-fidelity round (2026-12-22, branch claude/control-spec-reviews-*)
 Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possible from this session; the lead runs the DEV capture after merge. Evidence used: real DEV phone captures (EN, light+dark) `control-sec-specialists[-dark].png`, `control-sec-reviews[-dark].png` as "before", owner references opened one by one. No side-by-side "after" capture exists yet, so no slot is raised.
 
@@ -123,6 +154,12 @@ Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possib
 ### Tests
 `test/review_design_test.dart` (phone/desktop summary, empty, retry, dark/KK/RU, rating label, detail header/Back), `test/specialist_profile_test.dart` (counters inside 360 dp, hero/company/controls in 3 locales/themes/widths, restriction toggle), existing `reviews_test.dart` / `specialists_test.dart` adjusted for the new header text and scrolling.
 
+
+## Backend identity/RBAC 2026-12-23 (B3, B11, B12 решены; B4 DEV применён)
+- ADR-016 (операторские роли, администраторы, audit log) и ADR-017 (справочник клиентов, блокировка). Миграции V63 (`control_operator`, `control_audit_log`), V64 (`control_client_block`). Эндпоинты и Flutter-клиенты перечислены в BLOCKERS B11/B12.
+- Экраны 010–014 и 102–108 по-прежнему не повышены: нужны UI (лид подключает `AdminApi`/`ClientDirectoryApi`), DEV-деплой миграций и DEV-проверка с реальным снимком. Для 106/108 показывать честное отсутствие данных.
+- Лиду подключить: `GET /control/me` при старте (скрывать разделы по `permissions`); 102 список → `AdminApi.list`; 103 → `invite`; 104/105 → `changeRole`/`deactivate`/`activate`; 107 → `auditLog`; 010 → `ClientDirectoryApi.overview`; 011 → `orders`; 012 → `addresses` (403 → «нет прав»); 013 → `reviews`/`disputes`; 014 → `block`/`unblock`/`blocked`. Обработать коды 403, 404 `client_not_found`/`operator_not_found`, 409 `self_change_forbidden`/`last_super_admin`/`operator_exists`/`bootstrap_subject`/`operator_subject`, 422.
+- Старые Control-эндпоинты пока требуют только роль `control`; перевод на `@operators.can(...)` — поэтапный follow-up.
 ## Control backend workstream (catalog, specialists, reviews, geography, support SLA)
 
 Backend now exists (OpenAPI 1.94.0); screens previously `BACKEND_MISSING` can be wired by the lead. Flutter clients are new files only; not wired.
