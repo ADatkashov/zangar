@@ -395,6 +395,8 @@ void main() {
     expect(find.byKey(const Key('ord-map-view')), findsOneWidget);
     expect(find.byKey(const Key('ord-map-item-o2')), findsOneWidget);
     expect(find.byKey(const Key('ord-map-item-o1')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('ord-map-item-o2')));
+    await t.pump();
     await t.tap(find.byKey(const Key('ord-map-item-o2')));
     // The detail map keeps tile animations running: settle with finite pumps.
     await t.pump();
