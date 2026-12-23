@@ -238,6 +238,24 @@ final _screens = <_Screen>[
     () => JobScreen(job: _job(JobStatus.cancelled), api: tripApi()),
   ),
   _Screen('reviews', () => ReviewsScreen(api: _richApi())),
+  _Screen(
+    'reviews-unpublished',
+    () => ReviewsScreen(
+      api: _richApi()
+        ..reviewsData.add(
+          ProReview(
+            id: 'rv2',
+            bookingId: 'b2',
+            orderNumber: 'Z-100138',
+            serviceTitle: 'Установка розетки',
+            rating: 4,
+            comment: 'Качественно установил розетку.',
+            published: false,
+            createdAt: DateTime(2026, 12, 8, 12),
+          ),
+        ),
+    ),
+  ),
   _Screen('disputes', () => DisputesScreen(api: _richApi())),
   _Screen('support', () => SupportScreen(api: _richApi())),
   _Screen(
