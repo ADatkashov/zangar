@@ -273,6 +273,7 @@ class ProDispute {
     required this.bookingId,
     this.orderNumber,
     required this.serviceTitle,
+    this.slot,
     required this.reason,
     required this.description,
     required this.status,
@@ -284,6 +285,9 @@ class ProDispute {
   final String bookingId;
   final String? orderNumber;
   final String serviceTitle;
+
+  /// Booked slot start from the API (`slot`), absent on older payloads.
+  final DateTime? slot;
   final String reason;
   final String description;
   final String status;

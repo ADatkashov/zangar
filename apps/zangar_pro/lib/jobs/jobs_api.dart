@@ -656,6 +656,7 @@ class HttpJobsApi implements JobsApi {
     bookingId: j['bookingId'] as String,
     orderNumber: j['orderNumber'] as String?,
     serviceTitle: j['serviceTitle'] as String,
+    slot: j['slot'] == null ? null : DateTime.parse(j['slot'] as String),
     reason: j['reason'] as String,
     description: j['description'] as String,
     status: j['status'] as String,
