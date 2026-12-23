@@ -323,7 +323,7 @@ class _ControlShellState extends State<ControlShell> {
     ),
     _Section.catalog => CatalogScreen(
       key: const Key('section-catalog'),
-      catalog: widget.catalog!,
+      catalog: widget.catalog!, access: widget.access,
     ),
     _Section.finance => widget.orders != null
         ? FinanceScreen(
@@ -415,7 +415,7 @@ class _ControlShellState extends State<ControlShell> {
             key: const Key('section-analytics'),
             api: widget.orders!,
             catalog: widget.catalog,
-            partners: widget.partners,
+            partners: widget.partners, access: widget.access,
             onGoHome: () => _select(_Section.overview),
             onGoSettings: () => _select(_Section.settings),
           )
@@ -428,7 +428,7 @@ class _ControlShellState extends State<ControlShell> {
     _Section.geography => widget.catalog != null
         ? GeographyScreen(
             key: const Key('section-geography'),
-            api: widget.catalog!,
+            api: widget.catalog!, access: widget.access,
             onGoHome: () => _select(_Section.overview),
             onGoSettings: () => _select(_Section.settings),
           )

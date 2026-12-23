@@ -4,6 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
+import '../specialists/specialist_profile_api.dart';
+import 'specialist_profile_extra.dart';
 import 'orders_screen.dart'
     show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'specialist_list_views.dart';
@@ -23,7 +25,9 @@ class SpecialistProfileScreen extends StatefulWidget {
     required this.api,
     required this.initial,
     this.orders,
+    this.profileApi,
   });
+  final SpecialistProfileApi? profileApi;
   final PartnersApi api;
   final ControlOrdersApi? orders;
   final GlobalSpecialist initial;
@@ -402,7 +406,8 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final left = [if (widget.orders != null) _historyCard(s), _scheduleCard(s)];
+    final extra = widget.profileApi;
+    final left = [if (extra != null) SpecialistProfileExtra(key: const Key('sp-extra'), api: extra, id: _g.id), if (widget.orders != null) _historyCard(s), _scheduleCard(s)];
     final right = [_company(s), _controls(s)];
     Widget stack(List<Widget> items) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

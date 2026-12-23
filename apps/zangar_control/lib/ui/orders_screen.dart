@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import '../orders/orders_page_api.dart';
+import '../shell/control_backends.dart';
 import '../shell/overview_stats.dart';
 import 'order_detail_screen.dart';
 import 'orders_filters.dart';
 import 'orders_header.dart';
 import 'orders_kpi_strip.dart';
 import 'orders_list_views.dart';
+import 'orders_paged_view.dart';
 import 'orders_pager.dart';
 import 'orders_segments.dart';
 import 'strings.dart';
@@ -15,11 +18,13 @@ import 'strings.dart';
 export 'order_detail_screen.dart' show OrderDetailScreen;
 export 'order_presentation.dart' show orderStatusKind, orderStatusLabel;
 
-/// Every order across partners, read from the server. A status filter narrows the list on the server; opening an order shows its history
-/// and the photos the specialist uploaded.
+/// Every order across partners, read from the server. With a paged list client ([pageApi] or `ControlBackends.ordersPage`) search,
+/// filters and paging run on the server (`OrdersPagedView`); without one the whole list is loaded and filtered here.
+/// Opening an order shows its history and the photos the specialist uploaded.
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key, required this.api});
+  const OrdersScreen({super.key, required this.api, this.pageApi});
   final ControlOrdersApi api;
+  final OrdersPageApi? pageApi;
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -35,11 +40,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
   int _page = 0;
   int _pageSize = orderPageSizes.first;
   final _search = TextEditingController();
+  bool _resolved = false;
+  OrdersPageApi? _pageApi;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_resolved) return;
+    _resolved = true;
+    _pageApi = widget.pageApi ?? ControlBackends.maybeOf(context)?.ordersPage;
+    if (_pageApi == null) _load();
   }
 
   @override
@@ -71,6 +81,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pageApi = _pageApi;
+    if (pageApi != null) {
+      return OrdersPagedView(pageApi: pageApi, api: widget.api, catalog: ControlBackends.maybeOf(context)?.catalog);
+    }
     final s = Strings.of(context);
     final all = _items;
     final now = DateTime.now();

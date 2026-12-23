@@ -7,6 +7,7 @@ import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
+import 'amount_format.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
@@ -14,6 +15,8 @@ import 'payment_details.dart';
 import 'payment_export.dart';
 import 'finance_payouts.dart';
 import 'finance_payments.dart';
+import 'finance_reports.dart';
+import 'section_tab.dart';
 export 'partner_accrual.dart' show showPartnerAccrual;
 
 /// Finance section (slots 061-063): the control payments list over payment intents
@@ -21,7 +24,12 @@ export 'partner_accrual.dart' show showPartnerAccrual;
 /// with refunds/failures segments and a payment-details dialog backed by the
 /// existing settlement read. Partner accruals are not completed transfers.
 class FinanceScreen extends StatefulWidget {
-  const FinanceScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const FinanceScreen({
+    super.key,
+    required this.api,
+    this.onGoHome,
+    this.onGoSettings,
+  });
   final ControlOrdersApi api;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
@@ -32,12 +40,11 @@ class FinanceScreen extends StatefulWidget {
 
 class _FinanceScreenState extends State<FinanceScreen> {
   List<ControlPayment>? _items;
-  Map<String, int> _totals = const {};
   Object? _error;
   bool _loading = true;
   String _query = '';
   int _segment = 0; // 0 all, 1 refunds, 2 failures
-  int _topTab = 0; // 0 payments, 1 payouts
+  int _topTab = 0; // 0 payments, 1 payouts, 2 reports
   Future<List<ControlPayout>>? _payoutsFuture;
   String _payoutQuery = '';
   final _search = TextEditingController();
@@ -63,11 +70,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
     });
     try {
       final items = await widget.api.payments();
-      final totals = await readTotals(widget.api);
       if (!mounted) return;
       setState(() {
         _items = items;
-        _totals = totals;
         _loading = false;
       });
     } catch (e) {
@@ -83,7 +88,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   bool _inSegment(ControlPayment p) => switch (_segment) {
-    1 => p.hasRefund || p.status == 'refunded' || p.status == 'partially_refunded',
+    1 =>
+      p.hasRefund || p.status == 'refunded' || p.status == 'partially_refunded',
     2 => p.status == 'failed' || p.status == 'cancelled',
     _ => true,
   };
@@ -91,7 +97,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
   bool _matches(ControlPayment p) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return '${p.orderNumber} ${p.serviceTitle} ${p.partnerName} ${p.intentId}'.toLowerCase().contains(q);
+    return '${p.orderNumber} ${p.serviceTitle} ${p.partnerName} ${p.intentId}'
+        .toLowerCase()
+        .contains(q);
   }
 
   @override
@@ -114,36 +122,75 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 IconButton(
                   key: const Key('fin-export'),
                   tooltip: s['finExport'],
-                  onPressed: (_loading || all == null) ? null : () => showPaymentExport(context, s, visible),
+                  onPressed: (_loading || all == null)
+                      ? null
+                      : () => showPaymentExport(context, s, visible),
                   icon: const Icon(Icons.download_outlined),
                 ),
               IconButton(
                 key: const Key('fin-refresh'),
                 tooltip: s['refresh'],
-                onPressed: _loading && _topTab == 0
+                onPressed: _loading && _topTab != 1
                     ? null
-                    : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
+                    : () => _topTab == 1
+                          ? setState(() => _payoutsFuture = null)
+                          : _load(),
                 icon: const Icon(Icons.refresh),
               ),
             ],
           ),
           ScrollableTabs(
             children: [
-              _topTabWidget('fin-tab-payments', s['finTabPayments'], _topTab == 0, () => setState(() => _topTab = 0)),
-              _topTabWidget('fin-tab-payouts', s['finTabPayouts'], _topTab == 1, () => setState(() => _topTab = 1)),
+              KeyedSubtree(
+                key: const Key('fin-tab-payments'),
+                child: SectionTab(
+                  label: s['finTabPayments'],
+                  selected: _topTab == 0,
+                  onTap: () => setState(() => _topTab = 0),
+                ),
+              ),
+              KeyedSubtree(
+                key: const Key('fin-tab-payouts'),
+                child: SectionTab(
+                  label: s['finTabPayouts'],
+                  selected: _topTab == 1,
+                  onTap: () => setState(() => _topTab = 1),
+                ),
+              ),
+              KeyedSubtree(
+                key: const Key('fin-tab-reports'),
+                child: SectionTab(
+                  label: s['finTabReports'],
+                  selected: _topTab == 2,
+                  onTap: () => setState(() => _topTab = 2),
+                ),
+              ),
               if (widget.api is HttpControlOrdersApi)
-                _topTabWidget(
-                  'fin-rules',
-                  commercialTitle(context),
-                  false,
-                  () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => CommercialPage(api: widget.api as HttpControlOrdersApi))),
+                KeyedSubtree(
+                  key: const Key('fin-rules'),
+                  child: SectionTab(
+                    label: commercialTitle(context),
+                    selected: false,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CommercialPage(
+                          api: widget.api as HttpControlOrdersApi,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
           const Divider(height: 1),
           Expanded(
-            child: _topTab == 1
+            child: _topTab == 2
+                ? (_loading && all == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : (_error != null && all == null)
+                      ? _errorBody(s)
+                      : FinanceReports(api: widget.api, items: all ?? const []))
+                : _topTab == 1
                 ? FinancePayouts(
                     api: widget.api,
                     future: _payoutsFuture ??= widget.api.payouts(),
@@ -172,32 +219,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
     );
   }
 
-  Widget _topTabWidget(String key, String label, bool selected, VoidCallback onTap) {
-    final t = Theme.of(context).textTheme;
-    const violet = Color(0xFF7939E4);
-    return InkWell(
-      key: Key(key),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: selected ? violet : Colors.transparent, width: 2)),
-        ),
-        child: Text(
-          label,
-          style: t.titleSmall?.copyWith(
-            color: selected ? violet : ZangarColors.of(context).muted,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _errorBody(Strings s) {
     final e = _error;
     if (e is ControlApiException && e.forbidden) {
-      return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
+      return AccessDeniedScreen(
+        key: const Key('forbidden'),
+        onHome: widget.onGoHome,
+        onSettings: widget.onGoSettings,
+      );
     }
     return ZErrorState(
       key: const Key('fin-error'),
@@ -211,13 +240,26 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget _chip(String key, String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: ZSpace.xs),
-      child: ChoiceChip(key: Key(key), label: Text(label), selected: selected, onSelected: (_) => onTap()),
+      child: ChoiceChip(
+        key: Key(key),
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
     );
   }
 
-  Widget _listBody(Strings s, List<ControlPayment> all, List<ControlPayment> visible) {
-    final sum = _totals['gmvTenge'];
-    final refunds = _totals['refundsTenge'];
+  Widget _listBody(
+    Strings s,
+    List<ControlPayment> all,
+    List<ControlPayment> visible,
+  ) {
+    // List-based sums: the ledger totals only count settled (completed) orders, so
+    // a paid-but-not-yet-completed payment would otherwise read as 0 next to its row.
+    final paid = all
+        .where(isCaptured)
+        .fold<int>(0, (a, p) => a + p.amountTenge);
+    final refunds = all.fold<int>(0, (a, p) => a + p.refundedTenge);
     // Single scroll surface: at 320dp/200% the fixed header blocks plus the list
     // would overflow a Column; KPI/search/chips scroll away with the rows.
     return RefreshIndicator(
@@ -227,47 +269,114 @@ class _FinanceScreenState extends State<FinanceScreen> {
         padding: EdgeInsets.zero,
         children: [
           KpiStrip(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.sm,
+              ZSpace.md,
+              0,
+            ),
             children: [
-              financeKpi(context, 'kpi-fin-total', s['finTotal'], '${all.length}', Icons.account_balance_wallet_outlined, const Color(0xFF7939E4)),
-              financeKpi(context, 'kpi-fin-sum', s['finSum'], financeMoney(sum), Icons.payments_outlined, const Color(0xFF7939E4)),
-              financeKpi(context, 'kpi-fin-refunds', s['finRefundsSum'], financeMoney(refunds), Icons.money_off_outlined, const Color(0xFFF59E0B)),
+              financeKpi(
+                context,
+                'kpi-fin-total',
+                s['finTotal'],
+                '${all.length}',
+                Icons.account_balance_wallet_outlined,
+                const Color(0xFF7939E4),
+              ),
+              financeKpi(
+                context,
+                'kpi-fin-sum',
+                s['finPaidIn'],
+                formatTenge(paid),
+                Icons.payments_outlined,
+                const Color(0xFF7939E4),
+              ),
+              financeKpi(
+                context,
+                'kpi-fin-refunds',
+                s['finRefundsSum'],
+                formatTenge(refunds),
+                Icons.money_off_outlined,
+                const Color(0xFFF59E0B),
+              ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.sm,
+              ZSpace.md,
+              0,
+            ),
             child: TextField(
               key: const Key('fin-search'),
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(hintText: s['finSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
+              decoration: InputDecoration(
+                hintText: s['finSearchHint'],
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+              ),
             ),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.sm),
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.xs,
+              ZSpace.md,
+              ZSpace.sm,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _chip('fin-seg-all', s['finSegAll'], _segment == 0, () => setState(() => _segment = 0)),
-                _chip('fin-seg-refunds', s['finSegRefunds'], _segment == 1, () => setState(() => _segment = 1)),
-                _chip('fin-seg-failed', s['finSegFailed'], _segment == 2, () => setState(() => _segment = 2)),
+                _chip(
+                  'fin-seg-all',
+                  s['finSegAll'],
+                  _segment == 0,
+                  () => setState(() => _segment = 0),
+                ),
+                _chip(
+                  'fin-seg-refunds',
+                  s['finSegRefunds'],
+                  _segment == 1,
+                  () => setState(() => _segment = 1),
+                ),
+                _chip(
+                  'fin-seg-failed',
+                  s['finSegFailed'],
+                  _segment == 2,
+                  () => setState(() => _segment = 2),
+                ),
               ],
             ),
           ),
           if (visible.isEmpty)
             SizedBox(
               height: 320,
-              child: ZEmptyState(key: const Key('fin-empty'), title: s['finEmpty']),
+              child: ZEmptyState(
+                key: const Key('fin-empty'),
+                title: s['finEmpty'],
+              ),
             )
           else
-            FinancePayments(items: visible, onDetails: (p) => showPaymentDetails(context, widget.api, s, p)),
+            FinancePayments(
+              items: visible,
+              onDetails: (p) => showPaymentDetails(context, widget.api, s, p),
+            ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              0,
+              ZSpace.md,
+              ZSpace.sm,
+            ),
             child: Text(
-              '${s['ordersShown']}: ${visible.length}',
+              '${s['ordersShown']}: ${visible.length}. ${s['finListNote']}',
               key: const Key('fin-shown'),
-              style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: ZangarColors.of(context).muted),
             ),
           ),
         ],

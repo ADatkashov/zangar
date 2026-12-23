@@ -54,7 +54,12 @@ void main() {
       api.failure = null;
       final retry = find
           .descendant(
-            of: find.byType(AlertDialog),
+            of: find
+                .ancestor(
+                  of: find.byKey(const Key('fin-legs-error')),
+                  matching: find.byType(Column),
+                )
+                .first,
             matching: find.byType(TextButton),
           )
           .first;
@@ -63,7 +68,7 @@ void main() {
       await t.tap(retry);
       await t.pumpAndSettle();
       expect(api.calls, ['accrual:p1', 'accrual:p1', 'payoutLegs:p1']);
-      expect(find.text('11 400 ₸'), findsNWidgets(4));
+      expect(find.text('11\u00a0400\u00a0₸'), findsNWidgets(4));
       expect(t.takeException(), isNull);
     });
   }

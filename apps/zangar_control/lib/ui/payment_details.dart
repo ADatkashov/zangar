@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import 'amount_format.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
@@ -55,12 +56,12 @@ Future<void> showPaymentDetails(BuildContext context, ControlOrdersApi api, Stri
           ],
         ),
         const SizedBox(height: ZSpace.sm),
-        Text(financeMoney(p.amountTenge), style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(formatTenge(p.amountTenge), style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: ZSpace.xs),
         SelectableText(p.intentId, style: t.bodySmall?.copyWith(color: z.muted)),
         const SizedBox(height: ZSpace.sm),
-        fact(s['finThCommission'], financeMoney(p.commissionTenge)),
-        fact(s['payRefunded'], financeMoney(p.refundedTenge)),
+        fact(s['finThCommission'], formatTenge(p.commissionTenge)),
+        fact(s['payRefunded'], formatTenge(p.refundedTenge)),
         fact(s['payProvider'], p.provider),
         Text(s['finLedgerNotice'], style: t.bodySmall?.copyWith(color: z.muted)),
       ],
@@ -77,7 +78,7 @@ Future<void> showPaymentDetails(BuildContext context, ControlOrdersApi api, Stri
         Text(p.serviceTitle, style: t.bodyLarge),
         const SizedBox(height: ZSpace.sm),
         fact(s['spThCompany'], p.partnerName),
-        fact(s['finThAmount'], financeMoney(p.amountTenge)),
+        fact(s['finThAmount'], formatTenge(p.amountTenge)),
       ],
     ),
   );
@@ -98,8 +99,8 @@ Future<void> showPaymentDetails(BuildContext context, ControlOrdersApi api, Stri
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            fact(s['payPartnerPayable'], financeMoney(st.partnerPayableTenge)),
-            fact(s['payPlatform'], financeMoney(st.platformCommissionTenge)),
+            fact(s['payPartnerPayable'], formatTenge(st.partnerPayableTenge)),
+            fact(s['payPlatform'], formatTenge(st.platformCommissionTenge)),
             if (st.entries.isNotEmpty) ...[
               const SizedBox(height: ZSpace.sm),
               Text(s['payEntries'], style: t.titleSmall),
@@ -120,7 +121,7 @@ Future<void> showPaymentDetails(BuildContext context, ControlOrdersApi api, Stri
                       Flexible(
                         fit: FlexFit.tight,
                         child: Text(
-                          financeMoney(e.amountTenge),
+                          formatTenge(e.amountTenge),
                           style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           textAlign: TextAlign.end,
                         ),

@@ -18,14 +18,19 @@ import 'partners/partners_api.dart';
 import 'support/support_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
+import 'orders/orders_page_api.dart';
+import 'reviews/review_insights_api.dart';
+import 'shell/control_backends.dart';
 import 'shell/control_shell.dart';
+import 'specialists/specialist_profile_api.dart';
+import 'specialists/specialist_requests_api.dart';
 import 'shell/destination_router.dart';
 import 'shell/destination_tracker.dart';
 import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -39,6 +44,12 @@ class ControlApp extends StatefulWidget {
 
   /// Operator role/permissions (`GET /control/me`), loaded after sign-in; null in builds/tests without the admin API.
   final ControlAccess? access;
+
+  /// Backends of the paged orders, specialists (requests, profile) and review insights screens; each is optional.
+  final OrdersPageApi? ordersPage;
+  final SpecialistRequestsApi? specialistRequests;
+  final SpecialistProfileApi? specialistProfile;
+  final ReviewInsightsApi? reviewInsights;
 
   /// Firebase push for the Android build (null on web, in tests and in builds without Firebase options).
   final PushService? push;
@@ -150,7 +161,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut),
+          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut)),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),
