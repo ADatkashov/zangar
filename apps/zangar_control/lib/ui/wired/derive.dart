@@ -1,7 +1,9 @@
 import '../../catalog/catalog_api.dart';
 import '../../catalog/service_editor_api.dart';
 import '../../geo/geo_api.dart';
+import '../../analytics/analytics_reports_api.dart';
 import '../../marketing/banners_api.dart';
+import '../../orders/orders_api.dart';
 import '../../marketing/marketing_center_api.dart';
 import '../../partners/partners_api.dart';
 
@@ -19,3 +21,6 @@ GeoApi? deriveGeo(CatalogApi c) =>
 
 MarketingCenterApi? deriveMarketingCenter(BannersApi b) =>
     b is HttpBannersApi ? HttpMarketingCenterApi(baseUrl: b.baseUrl, send: b.send) : null;
+
+AnalyticsReportsApi? deriveAnalyticsReports(ControlOrdersApi o) =>
+    o is HttpControlOrdersApi ? HttpAnalyticsReportsApi(baseUrl: o.baseUrl, send: o.send) : null;
