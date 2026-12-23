@@ -5,3 +5,6 @@ Round 1 audit (no code change). Same blocks as the reference: order card with К
 Deltas fixed: summary rows separated by dividers like the mock; total value is bold; card headings enlarged (19 / 17.5); photo groups now carry the before/after caption as an overlay badge at the bottom-left of the thumbnail with the photo count moved to the top-right (mock composition), no header chips; warning icon is the outlined "!" circle; narrow-width header fix as on 53.
 Kept deviations: execution-time row omitted (no timestamps in contract); the mock's expand icon and per-photo captions ("После ремонта") are not rendered (no dead control, no invented captions); real order number/total instead of mock values.
 Checked: 400x800, 320 dp, dark.
+
+## Round 3 (evidence compare-round3.png)
+Re-captured with the current harness and compared with the exact reference (no code change in this round): no new delta that the contract supports. Remaining deviations are those recorded above (shell header, mock photos/captions/duration, order number/total from the fixture, category icon).

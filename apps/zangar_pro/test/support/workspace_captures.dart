@@ -6,6 +6,7 @@ import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/shell/profile_help_screen.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
@@ -59,6 +60,7 @@ void registerWorkspaceCaptures() {
         bookingId: 'b1',
         orderNumber: 'Z-100147',
         serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 10, 9, 0),
         reason: 'quality',
         description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
         status: 'open',
@@ -122,6 +124,7 @@ void registerWorkspaceCaptures() {
         bookingId: 'b1',
         orderNumber: 'Z-100147',
         serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 10, 9, 0),
         reason: 'quality',
         description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
         status: 'open',
@@ -544,6 +547,25 @@ void registerWorkspaceCaptures() {
         await t.pumpAndSettle();
       },
     );
+    for (final (suffix, size, mode) in [
+      ('320', const Size(320, 800), ThemeMode.light),
+      ('dark', const Size(369, 800), ThemeMode.dark),
+    ]) {
+      await captureScreen(t, 'pro78_$suffix', SupportScreen(api: seeded), logical: size, mode: mode);
+      await captureScreen(
+        t,
+        'pro79_$suffix',
+        SupportScreen(api: seeded),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('support-sr1')));
+          await t.pumpAndSettle();
+        },
+      );
+      await captureScreen(t, 'pro76_$suffix', ProfileHelpScreen(api: seeded), logical: size, mode: mode);
+    }
     // Ref 37: the reschedule decision reaches Pro as a support thread reply
     // (no structured result screen/endpoint exists) - captured as-is.
     final reschedule = tripApi();
