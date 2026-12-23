@@ -159,9 +159,9 @@ class HttpReviewInsightsApi implements ReviewInsightsApi {
       'GET',
       '/api/v1/control/review-complaints',
       query: {
-        if (status != null) 'status': status,
-        if (reason != null) 'reason': reason,
-        if (priority != null) 'priority': priority,
+        'status': ?status,
+        'reason': ?reason,
+        'priority': ?priority,
         if (query.trim().isNotEmpty) 'q': query.trim(),
         'limit': '$limit',
         'offset': '$offset',

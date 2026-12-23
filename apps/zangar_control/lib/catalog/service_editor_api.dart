@@ -71,24 +71,24 @@ class ServiceDraft {
   final int? warrantyMonths;
 
   Map<String, dynamic> toJson() => {
-    if (id != null) 'id': id,
-    if (partnerId != null) 'partnerId': partnerId,
+    'id': ?id,
+    'partnerId': ?partnerId,
     'city': city,
     'title': title,
     'summary': summary,
-    if (titleKk != null) 'titleKk': titleKk,
-    if (titleEn != null) 'titleEn': titleEn,
-    if (summaryKk != null) 'summaryKk': summaryKk,
-    if (summaryEn != null) 'summaryEn': summaryEn,
+    'titleKk': ?titleKk,
+    'titleEn': ?titleEn,
+    'summaryKk': ?summaryKk,
+    'summaryEn': ?summaryEn,
     'categoryId': categoryId,
     'priceFrom': priceFrom,
-    if (priceType != null) 'priceType': priceType,
+    'priceType': ?priceType,
     'durationMinutes': durationMinutes,
-    if (active != null) 'active': active,
-    if (featured != null) 'featured': featured,
-    if (onlinePayment != null) 'onlinePayment': onlinePayment,
-    if (requiresVisit != null) 'requiresVisit': requiresVisit,
-    if (warrantyMonths != null) 'warrantyMonths': warrantyMonths,
+    'active': ?active,
+    'featured': ?featured,
+    'onlinePayment': ?onlinePayment,
+    'requiresVisit': ?requiresVisit,
+    'warrantyMonths': ?warrantyMonths,
   };
 }
 

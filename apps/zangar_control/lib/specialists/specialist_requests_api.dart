@@ -279,8 +279,8 @@ class HttpSpecialistRequestsApi implements SpecialistRequestsApi {
               '/api/v1/control/specialist-services',
               query: {
                 if (query.trim().isNotEmpty) 'q': query.trim(),
-                if (specialistId != null) 'specialistId': specialistId,
-                if (categoryId != null) 'categoryId': categoryId,
+                'specialistId': ?specialistId,
+                'categoryId': ?categoryId,
                 if (active != null) 'status': active ? 'active' : 'inactive',
                 'sort': sort,
                 'descending': '$descending',

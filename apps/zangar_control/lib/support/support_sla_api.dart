@@ -139,9 +139,9 @@ class HttpSupportSlaApi implements SupportSlaApi {
       'GET',
       '/api/v1/control/support/queue',
       query: {
-        if (status != null) 'status': status,
-        if (priority != null) 'priority': priority,
-        if (assignee != null) 'assignee': assignee,
+        'status': ?status,
+        'priority': ?priority,
+        'assignee': ?assignee,
         if (overdue != null) 'overdue': '$overdue',
         if (query.trim().isNotEmpty) 'q': query.trim(),
         'limit': '$limit',

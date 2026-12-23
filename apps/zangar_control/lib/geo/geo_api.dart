@@ -195,8 +195,8 @@ class HttpGeoApi implements GeoApi {
               'GET',
               '/api/v1/control/geo/zones',
               query: {
-                if (city != null) 'city': city,
-                if (status != null) 'status': status,
+                'city': ?city,
+                'status': ?status,
                 if (query.trim().isNotEmpty) 'q': query.trim(),
                 'limit': '$limit',
                 'offset': '$offset',
@@ -241,8 +241,8 @@ class HttpGeoApi implements GeoApi {
             'city': city,
             'name': name,
             'polygon': [for (final v in polygon) v.toJson()],
-            if (color != null) 'color': color,
-            if (active != null) 'active': active,
+            'color': ?color,
+            'active': ?active,
             'allCategories': allCategories,
             'categoryIds': categoryIds,
             'districts': [
@@ -260,7 +260,7 @@ class HttpGeoApi implements GeoApi {
         in ((await _call(
                   'GET',
                   '/api/v1/control/geo/districts',
-                  query: {if (city != null) 'city': city},
+                  query: {'city': ?city},
                 ))!
                 as List<dynamic>)
             .cast<Map<String, dynamic>>())
