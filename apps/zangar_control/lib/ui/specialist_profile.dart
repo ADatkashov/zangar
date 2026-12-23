@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/detail_routes.dart';
+import '../shell/control_destination.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
 import '../specialists/specialist_profile_api.dart';
 import 'specialist_profile_extra.dart';
 import 'orders_screen.dart'
-    show orderStatusKind, orderStatusLabel;
+    show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'specialist_list_views.dart';
 import 'strings.dart';
 
@@ -303,7 +303,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: InkWell(
                     onTap: () => Navigator.of(context).push(
-                      orderDetailRoute(o, widget.orders!),
+                      MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.orders!)),
                     ),
                     child: Row(
                       children: [

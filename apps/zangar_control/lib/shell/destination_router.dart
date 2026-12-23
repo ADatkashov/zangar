@@ -25,8 +25,7 @@ class DestinationRouter {
   final ApplicationsApi? applications;
 
   /// Route name of a destination; used to avoid stacking the same target twice.
-  static String keyOf(ControlDestination d) =>
-      'dest:${d.kind.name}:${d.byBooking ? 'b:' : ''}${d.id ?? ''}';
+  static String keyOf(ControlDestination d) => d.routeName;
 
   /// True when the topmost route of [nav] already shows [d].
   static bool isOnTop(NavigatorState nav, ControlDestination d) {

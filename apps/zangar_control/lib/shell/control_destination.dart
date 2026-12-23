@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show RouteSettings;
 import 'package:zangar_push/zangar_push.dart';
 
 enum ControlDestinationKind { home, dispute, order, application, support }
@@ -20,6 +21,13 @@ class ControlDestination {
   static final _safeId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
   static String? _clean(String? v) =>
       v != null && _safeId.hasMatch(v) ? v : null;
+
+  /// Route name of this destination; screens and the router share it so the same target is not stacked twice.
+  String get routeName => 'dest:${kind.name}:${byBooking ? 'b:' : ''}${id ?? ''}';
+
+  /// Settings of an order detail route, named like the matching deep link / push destination.
+  static RouteSettings orderRoute(String orderId) =>
+      RouteSettings(name: ControlDestination(ControlDestinationKind.order, orderId).routeName);
 
   /// Unknown or malformed payloads yield [home]; never throws.
   static ControlDestination fromPush(PushMessage m) {

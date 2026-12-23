@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/detail_routes.dart';
+import '../shell/control_destination.dart';
 import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
@@ -145,7 +145,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     if (!mounted) return;
     setState(() => _opening = false);
     await Navigator.of(context).push(
-      orderDetailRoute(full ?? row.toOrder(), widget.api),
+      MaterialPageRoute<void>(settings: ControlDestination.orderRoute((full ?? row.toOrder()).id), builder: (_) => OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api)),
     );
   }
 
@@ -219,7 +219,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             return LoadFailure(error: snap.error!, onRetry: () => setState(() => _legacy = null));
           }
           final ids = {for (final r in data.items) r.id};
-          return OrdersMapView(orders: [for (final o in snap.requireData) if (ids.contains(o.id)) o], onOpen: (o) => Navigator.of(context).push(orderDetailRoute(o, widget.api)));
+          return OrdersMapView(orders: [for (final o in snap.requireData) if (ids.contains(o.id)) o], onOpen: (o) => Navigator.of(context).push(MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api))));
         },
       );
     }

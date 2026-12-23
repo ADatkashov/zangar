@@ -2,16 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/admin/access.dart';
 import 'package:zangar_control/catalog/catalog_api.dart';
-import 'package:zangar_control/orders/orders_api.dart';
 import 'package:zangar_control/partners/partners_api.dart';
-import 'package:zangar_control/shell/detail_routes.dart';
+import 'package:zangar_control/shell/control_destination.dart';
+import 'package:zangar_control/shell/destination_router.dart';
 import 'package:zangar_control/ui/business_screen.dart';
 import 'package:zangar_control/ui/clients_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'clients_test.dart' show FakeClients;
 import 'companies_test.dart' show FakeCompanies;
-import 'orders_test.dart' show FakeOrders;
 import 'support/admin_fakes.dart';
 
 Future<void> _pump(WidgetTester t, Widget home) async {
@@ -68,17 +67,10 @@ void main() {
     expect(find.byType(BackButton), findsOneWidget);
   });
 
-  test('order detail route carries the destination name used for dedupe', () {
-    final order = ControlOrder(
-      id: 'o1',
-      status: 'pending',
-      serviceTitle: 'x',
-      partnerName: 'y',
-      slot: DateTime(2026, 12, 10, 10),
-      street: 's',
-      apartment: '1',
-      createdAt: DateTime(2026, 12, 9, 10),
+  test('order route name matches the deep-link destination used for dedupe', () {
+    expect(
+      ControlDestination.orderRoute('o1').name,
+      DestinationRouter.keyOf(const ControlDestination(ControlDestinationKind.order, 'o1')),
     );
-    expect(orderDetailRoute(order, FakeOrders()).settings.name, 'dest:order:o1');
   });
 }

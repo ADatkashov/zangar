@@ -8,7 +8,7 @@ import '../catalog/catalog_api.dart';
 import '../disputes/models.dart';
 import 'access_denied_screen.dart';
 import 'client_card/client_card_screen.dart';
-import 'kpi_tiles.dart';
+import 'clients_kpi.dart';
 import 'localization/admin_strings.dart';
 import 'strings.dart';
 
@@ -318,7 +318,12 @@ class _ClientsScreenState extends State<ClientsScreen> {
       if (all != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-          child: _kpis(s, all, activeCount, newCount),
+          child: ClientKpis(
+            total: !_remote && all.length >= 500 ? '≥${all.length}' : '${_result?.total ?? all.length}',
+            active: '${!_remote && all.length >= 500 ? '≥' : ''}$activeCount',
+            recent: '${!_remote && all.length >= 500 ? '≥' : ''}$newCount',
+            blocked: widget.access?.clients?.blockedTotal,
+          ),
         ),
       Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -429,46 +434,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ?pager,
         ],
       ),
-    );
-  }
-
-  /// Ref 130 order: total, active, blocked, new. The blocked tile needs the client directory permission.
-  Widget _kpis(Strings s, List<ClientRow> all, int? active, int? recent) {
-    final capped = !_remote && all.length >= 500 ? '≥' : '';
-    final blocked = widget.access?.clients?.blockedTotal;
-    final z = ZangarColors.of(context);
-    return KpiGrid(
-      tiles: [
-        KpiTile(
-          key: const Key('kpi-clients-total'),
-          label: s['cliTotal'],
-          value: capped.isNotEmpty ? '≥${all.length}' : '${_result?.total ?? all.length}',
-          icon: Icons.people_outline,
-          tint: z.primary,
-        ),
-        KpiTile(
-          key: const Key('kpi-clients-active'),
-          label: s['cliActive30'],
-          value: '$capped$active',
-          icon: Icons.person_add_alt_1_outlined,
-          tint: z.success.fg,
-        ),
-        if (blocked != null)
-          KpiTile(
-            key: const Key('kpi-clients-blocked'),
-            label: AdminStrings.of(context)['cdBlockedKpi'],
-            value: '$blocked',
-            icon: Icons.block_outlined,
-            tint: z.danger,
-          ),
-        KpiTile(
-          key: const Key('kpi-clients-new'),
-          label: s['cliNew7'],
-          value: '$capped$recent',
-          icon: Icons.auto_awesome_outlined,
-          tint: z.primary,
-        ),
-      ],
     );
   }
 

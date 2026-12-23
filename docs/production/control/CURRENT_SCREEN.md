@@ -430,6 +430,6 @@ Before: DEV captures `control-sec-{clients,business,specialists}` (phone, EN) an
 | 018/020 | company ID, verified mark, tabs, invitations, roles, employee phone/date/search | major | not in the contract; absent |
 | 026-035 | no new list discrepancy beyond those recorded earlier | - | unchanged (route name added to the profile page) |
 | 036/037 | paged-view KPI tiles scrolled sideways, second tile clipped | major | same `KpiGrid` |
-| 039 | repeated push/link could stack the same order twice | minor | order pushes carry `DestinationRouter.keyOf` (`shell/detail_routes.dart`) |
+| 039 | repeated push/link could stack the same order twice | minor | order pushes carry `DestinationRouter.keyOf` (`ControlDestination.orderRoute`) |
 
 Limits: the dedupe observer watches the root navigator only, so it covers the phone layout, not pushes into the wide layout's per-section navigators. Detail pages 039-048 and 028-035 and the client card 010-014 were not re-compared in this pass. City is shown as the raw server code (`almaty`).
