@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../orders/orders_api.dart' show AuthorizedSend;
+import 'service_lifecycle.dart';
+
+export 'service_lifecycle.dart';
 
 /// One offer of the company as the server returns it (`Service` in the Home Services contract).
 class OfferService {
@@ -19,6 +22,11 @@ class OfferService {
     required this.active,
     this.categoryId,
     this.imageUrl,
+    this.archived = false,
+    this.serviceType = ServiceType.home,
+    this.visitFee = 0,
+    this.moderationState = 'approved',
+    this.addons = const [],
   });
   final String id;
   final String title;
@@ -36,6 +44,40 @@ class OfferService {
   final int slotMinutes;
   final bool active;
   final String? categoryId;
+
+  /// Soft-deleted by the partner: never in the catalog, no new orders, restorable.
+  final bool archived;
+  final ServiceType serviceType;
+
+  /// Visit fee in tenge (0 = none).
+  final int visitFee;
+
+  /// `pending` | `approved` | `rejected`; only approved offers are in the catalog.
+  final String moderationState;
+  final List<ServiceAddon> addons;
+
+  bool get awaitsModeration => moderationState == 'pending';
+  bool get rejected => moderationState == 'rejected';
+
+  OfferService copyWith({bool? active, bool? archived, List<ServiceAddon>? addons}) => OfferService(
+    id: id,
+    title: title,
+    summary: summary,
+    priceFrom: priceFrom,
+    masterName: masterName,
+    included: included,
+    workStart: workStart,
+    workEnd: workEnd,
+    slotMinutes: slotMinutes,
+    active: active ?? this.active,
+    categoryId: categoryId,
+    imageUrl: imageUrl,
+    archived: archived ?? this.archived,
+    serviceType: serviceType,
+    visitFee: visitFee,
+    moderationState: moderationState,
+    addons: addons ?? this.addons,
+  );
 }
 
 /// A catalog category the owner can file an offer under.
@@ -50,7 +92,7 @@ class ServiceCategory {
 
 /// What the owner types in the form. Rating, reviews and city are never sent for an edit.
 class OfferInput {
-  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId});
+  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId, this.serviceType = ServiceType.home, this.visitFee = 0});
   final String title;
   final String summary;
   final int priceFrom;
@@ -60,6 +102,8 @@ class OfferInput {
   final String workEnd;
   final int slotMinutes;
   final String? categoryId;
+  final ServiceType serviceType;
+  final int visitFee;
 }
 
 class ServicesApiException implements Exception {
@@ -72,6 +116,9 @@ class ServicesApiException implements Exception {
   bool get scheduleLocked => status == 409 && code == 'schedule_locked';
   bool get invalidHours => status == 422 && code == 'invalid_hours';
   bool get notFound => status == 404;
+
+  /// An archived offer cannot be edited or activated until it is restored.
+  bool get serviceArchived => status == 409 && code == 'service_archived';
   @override
   String toString() => 'ServicesApiException($status, $code, $correlationId)';
 }
@@ -116,6 +163,18 @@ abstract class ServicesApi {
   Future<OfferService> create(OfferInput input);
   Future<OfferService> update(String id, OfferInput input);
   Future<OfferService> setActive(String id, {required bool active});
+
+  /// Soft delete: hides the offer and closes it for new orders; history, reviews and finances stay. Idempotent.
+  Future<OfferService> archive(String id);
+
+  /// Brings an archived offer back; it returns paused and is published again with [setActive]. Idempotent.
+  Future<OfferService> restore(String id);
+
+  /// Replaces the add-on options as a whole (max 10); 409 `service_archived` while archived.
+  Future<OfferService> replaceAddons(String id, List<ServiceAddon> items);
+
+  /// Real views/orders/revenue and the daily series for the last [days] (7, 30 or 90).
+  Future<ServiceAnalytics> analytics(String serviceId, {int days = 30});
 
   /// Reserves one gallery image for a service the partner owns. The bytes go to
   /// [GalleryUpload.uploadUrl] with a plain HTTP PUT (no Authorization header),
@@ -180,6 +239,8 @@ class HttpServicesApi implements ServicesApi {
         'workEnd': i.workEnd,
         'slotMinutes': i.slotMinutes,
         'categoryId': i.categoryId,
+        'serviceType': i.serviceType.name,
+        'visitFee': i.visitFee,
       };
 
   static OfferService _service(Map<String, dynamic> j) {
@@ -198,6 +259,11 @@ class HttpServicesApi implements ServicesApi {
       active: (j['active'] as bool?) ?? true,
       categoryId: j['categoryId'] as String?,
       imageUrl: j['imageUrl'] as String?,
+      archived: (j['archived'] as bool?) ?? false,
+      serviceType: ServiceType.parse(j['serviceType']),
+      visitFee: (j['visitFee'] as num?)?.toInt() ?? 0,
+      moderationState: (j['moderationState'] as String?) ?? 'approved',
+      addons: [for (final a in (j['addons'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>()) ServiceAddon.fromJson(a)],
     );
   }
 
@@ -233,6 +299,20 @@ class HttpServicesApi implements ServicesApi {
     final body = await _json(() => _req('POST', '/api/v1/partner/services/$id/${active ? 'activate' : 'deactivate'}'));
     return _service(body as Map<String, dynamic>);
   }
+
+  @override
+  Future<OfferService> archive(String id) async => _service(await _json(() => _req('POST', '/api/v1/partner/services/$id/archive')) as Map<String, dynamic>);
+
+  @override
+  Future<OfferService> restore(String id) async => _service(await _json(() => _req('POST', '/api/v1/partner/services/$id/restore')) as Map<String, dynamic>);
+
+  @override
+  Future<OfferService> replaceAddons(String id, List<ServiceAddon> items) async =>
+      _service(await _json(() => _req('PUT', '/api/v1/partner/services/$id/addons', {'items': [for (final a in items) a.toJson()]})) as Map<String, dynamic>);
+
+  @override
+  Future<ServiceAnalytics> analytics(String serviceId, {int days = 30}) async =>
+      ServiceAnalytics.fromJson(await _json(() => _req('GET', '/api/v1/partner/services/$serviceId/analytics?days=$days')) as Map<String, dynamic>);
 
   @override
   Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes}) async {

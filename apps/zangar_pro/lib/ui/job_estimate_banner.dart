@@ -57,7 +57,7 @@ class JobEstimateBanner extends StatelessWidget {
     return Container(
       key: Key('estimate-banner-${e.id}'),
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(14),
@@ -66,13 +66,13 @@ class JobEstimateBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: dark ? 0.12 : 0.75),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: fg, size: 24),
+            child: Icon(icon, color: fg, size: 28),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -83,7 +83,7 @@ class JobEstimateBanner extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 16.5,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,
@@ -92,7 +92,7 @@ class JobEstimateBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: TextStyle(fontSize: 13.5, color: z.ink, height: 1.3),
+                  style: TextStyle(fontSize: 14.5, color: z.ink, height: 1.3),
                 ),
               ],
             ),

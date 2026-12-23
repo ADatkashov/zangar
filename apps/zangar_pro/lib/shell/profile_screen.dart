@@ -184,18 +184,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ProfileMenuRow(
-                      key: const Key('profile-app-settings'),
-                      icon: Icons.settings_outlined,
-                      label: s['appSettingsTitle'],
-                      onTap: () => _push(
-                        ProfileAppSettingsScreen(
-                          settings: widget.settings,
-                          api: widget.api,
-                          onSignOut: widget.onSignOut,
-                        ),
-                      ),
-                    ),
-                    ProfileMenuRow(
                       key: const Key('profile-language'),
                       icon: Icons.language_rounded,
                       label: s['language'],
@@ -218,6 +206,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       },
                       onTap: () =>
                           showProfileThemeSheet(context, widget.settings),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.md),
+                ProfileMenuCard(
+                  children: [
+                    ProfileMenuRow(
+                      key: const Key('profile-app-settings'),
+                      icon: Icons.settings_outlined,
+                      label: s['appSettingsTitle'],
+                      onTap: () => _push(
+                        ProfileAppSettingsScreen(
+                          settings: widget.settings,
+                          api: widget.api,
+                          onSignOut: widget.onSignOut,
+                        ),
+                      ),
                     ),
                     ProfileMenuRow(
                       key: const Key('profile-security'),

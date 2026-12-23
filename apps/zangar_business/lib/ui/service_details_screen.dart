@@ -5,6 +5,7 @@ import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_status_screen.dart';
 import 'price_format.dart';
+import 'service_archive.dart';
 import 'service_deactivation.dart';
 import 'service_form_screen.dart';
 import 'strings.dart';
@@ -104,27 +105,27 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       await widget.api.setActive(_offer.id, active: !_offer.active);
       if (!mounted) return;
       setState(() {
-        _offer = OfferService(
-          id: _offer.id,
-          title: _offer.title,
-          summary: _offer.summary,
-          priceFrom: _offer.priceFrom,
-          masterName: _offer.masterName,
-          included: _offer.included,
-          workStart: _offer.workStart,
-          workEnd: _offer.workEnd,
-          slotMinutes: _offer.slotMinutes,
-          active: !_offer.active,
-          categoryId: _offer.categoryId,
-          imageUrl: _offer.imageUrl,
-        );
+        _offer = _offer.copyWith(active: !_offer.active);
         _busy = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['svcSaveFailed'])));
+      final archived = e is ServicesApiException && e.serviceArchived;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(archived ? s['svcArchivedLocked'] : s['svcSaveFailed'])));
     }
+  }
+
+  /// Restores an archived offer; it comes back paused (publishing is an explicit activate).
+  Future<void> _restore() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final updated = await runArchiveToggle(context, widget.api, _offer);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (updated != null) _offer = updated;
+    });
   }
 
   Widget _cover(double size) {
@@ -208,6 +209,16 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final category = _category?.title(s.lang);
+    final live = _offer.active && !_offer.archived && !_offer.awaitsModeration && !_offer.rejected;
+    final note = _offer.archived
+        ? s['svcArchivedNote']
+        : _offer.awaitsModeration
+        ? s['svcModerationNote']
+        : _offer.rejected
+        ? s['svcRejectedNote']
+        : _offer.active
+        ? s['svcDetailsBanner']
+        : null;
     return Scaffold(
       appBar: BizAppBar(
         title: Text(s['svcDetailsTitle']),
@@ -232,11 +243,22 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         Container(
                           key: const Key('svc-details-status'),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: _offer.active ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                          decoration: BoxDecoration(color: live ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(_offer.active ? Icons.check_circle : Icons.info_outline, size: 14, color: _offer.active ? const Color(0xFF067647) : colors.muted),
+                            Icon(live ? Icons.check_circle : Icons.info_outline, size: 14, color: live ? const Color(0xFF067647) : colors.muted),
                             const SizedBox(width: 4),
-                            Text(_offer.active ? s['svcPublishedPill'] : s['svcInactive'], style: theme.textTheme.bodySmall?.copyWith(color: _offer.active ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700)),
+                            Text(
+                              _offer.archived
+                                  ? s['svcStatusArchived']
+                                  : _offer.awaitsModeration
+                                  ? s['svcStatusModeration']
+                                  : _offer.rejected
+                                  ? s['svcStatusRejected']
+                                  : _offer.active
+                                  ? s['svcPublishedPill']
+                                  : s['svcInactive'],
+                              style: theme.textTheme.bodySmall?.copyWith(color: live ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                            ),
                           ]),
                         ),
                         const SizedBox(height: ZSpace.xs),
@@ -296,10 +318,12 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               _row(s, Icons.description_outlined, s['svcDescriptionLabel'], _offer.summary, const Key('svc-details-edit-description')),
               Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
               _row(s, Icons.schedule_outlined, s['svcDurationLabel'], formatServiceDuration(s, _offer.slotMinutes), const Key('svc-details-edit-duration')),
+              Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
+              _row(s, Icons.work_outline, s['svcType'], s[switch (_offer.serviceType) { ServiceType.home => 'svcTypeHome', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], const Key('svc-details-edit-type')),
             ],
           ),
         ),
-        if (_offer.active) ...[
+        if (note != null) ...[
           const SizedBox(height: ZSpace.md),
           Container(
             key: const Key('svc-details-banner'),
@@ -308,11 +332,20 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
               const SizedBox(width: ZSpace.sm),
-              Expanded(child: Text(s['svcDetailsBanner'], style: theme.textTheme.bodyMedium)),
+              Expanded(child: Text(note, style: theme.textTheme.bodyMedium)),
             ]),
           ),
         ],
         const SizedBox(height: ZSpace.md),
+        if (_offer.archived)
+          FilledButton.icon(
+            key: const Key('svc-details-restore'),
+            onPressed: _busy ? null : _restore,
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            icon: const Icon(Icons.unarchive_outlined),
+            label: Text(s['svcRestore']),
+          )
+        else ...[
         FilledButton.icon(
           key: const Key('svc-details-edit'),
           onPressed: _busy ? null : _openEdit,
@@ -346,6 +379,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           icon: const Icon(Icons.power_settings_new),
           label: Text(_offer.active ? s['svcDeactivateService'] : s['svcActivateService']),
         ),
+        ],
       ]),
     );
   }
