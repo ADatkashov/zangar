@@ -2,8 +2,15 @@ import 'form_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
 import '../catalog/catalog_api.dart';
+import '../catalog/service_editor_api.dart';
+import '../partners/partners_api.dart';
 import 'catalog_service_cards.dart';
+import 'catalog_service_facts.dart';
+import 'localization/loc.dart';
+import 'service_editor/service_editor_route.dart';
+import 'wired/derive.dart';
 import 'section_layout.dart';
 import 'strings.dart';
 
@@ -14,8 +21,13 @@ import 'strings.dart';
 /// in the matrix), service image management, subcategories/packages tabs
 /// (no backend contract), import/export.
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key, required this.catalog});
+  const CatalogScreen({super.key, required this.catalog, this.editor, this.partners, this.access});
   final CatalogApi catalog;
+
+  /// Service editor (slots 054/055/060). Derived from the HTTP catalog client when not injected.
+  final ServiceEditorApi? editor;
+  final PartnersApi? partners;
+  final ControlAccess? access;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -33,6 +45,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
   String _status = 'all'; // all | active | hidden
   final _search = TextEditingController();
   final _busy = <String>{};
+  late final ServiceEditorApi? _editor = widget.editor ?? deriveServiceEditor(widget.catalog);
+
+  Future<void> _openEditor(String? serviceId) async {
+    final saved = await openServiceEditor(context, api: _editor!, catalog: widget.catalog, partners: widget.partners ?? derivePartners(widget.catalog), serviceId: serviceId, editable: ControlAccess.canEditCatalog(widget.access));
+    if (saved == true && mounted) _load();
+  }
 
   @override
   void initState() {
@@ -153,6 +171,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh),
               ),
+              if (_editor != null && ControlAccess.canEditCatalog(widget.access))
+                IconButton.filled(
+                  key: const Key('cat-add-service'),
+                  tooltip: Loc.of(context)['seAdd'],
+                  onPressed: () => _openEditor(null),
+                  icon: const Icon(Icons.add),
+                ),
             ],
           ),
           SingleChildScrollView(
@@ -315,45 +340,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Future<void> _showService(CatalogService c) async {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-            ],
-          ),
-        );
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(s['catServiceFacts']),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(c.title, style: t.titleMedium),
-              const SizedBox(height: ZSpace.sm),
-              fact(s['spThCompany'], c.partnerName),
-              fact(s['bizThCity'], c.city),
-              fact(s['catThCategory'], _categoryTitle(c.categoryId, s.lang) ?? '—'),
-              fact(s['catThPrice'], '${s['catFrom']} ${_money(c.priceFrom)} ₸'),
-              fact(s['catThStatus'], c.active ? s['catStPublished'] : s['catStHidden']),
-              if (c.featured) fact(s['catFeatured'], '★'),
-              if (c.createdAt != null) fact(s['catThCreated'], formatWhen(s.lang, c.createdAt!)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
-      ),
-    );
+    if (_editor != null) return _openEditor(c.id);
+    await showServiceFacts(context, c, categoryTitle: (id) => _categoryTitle(id, Strings.of(context).lang), money: _money);
   }
 
   Widget _featuredButton(Strings s, CatalogService c) {

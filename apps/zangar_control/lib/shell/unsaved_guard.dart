@@ -8,11 +8,20 @@ import '../ui/strings.dart';
 /// snapshotted when the user first touches the screen and compared on Back. A programmatic `Navigator.pop(result)`
 /// after a successful save is never intercepted. Snapshots live in memory only and are never logged.
 class UnsavedChangesGuard extends StatefulWidget {
-  const UnsavedChangesGuard({super.key, required this.child, this.isDirty});
+  const UnsavedChangesGuard({
+    super.key,
+    required this.child,
+    this.isDirty,
+    this.discardResult = false,
+  });
   final Widget child;
 
   /// Overrides the automatic detection (for editors that keep their state outside text fields and switches).
   final bool Function()? isDirty;
+
+  /// Value the route completes with when the operator confirms discarding: `false` for form pages (`bool?` = saved),
+  /// `null` for dialogs returning an object (Back/barrier then behaves like Cancel).
+  final Object? discardResult;
 
   @override
   State<UnsavedChangesGuard> createState() => _UnsavedChangesGuardState();
@@ -50,7 +59,7 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
     if (didPop) return;
     final nav = Navigator.of(context);
     if (!_dirty || await confirmDiscard(context) == true) {
-      nav.pop(result ?? false);
+      nav.pop(result ?? widget.discardResult);
     }
   }
 
