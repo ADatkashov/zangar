@@ -60,6 +60,9 @@ profile_screen 1529 → 309 lines. Moved the identity band, verified pill, menu 
 ## R6 — Client support screens
 
 Extracted creation, appeals, FAQ, attachment picker and shared presentation from the Client support hub. Preserved all public screen imports. Hub 847 → 163 lines. Largest extracted file 293. Estimated cyclomatic sum 61 → 64, weighted 37 → 38. Preserved the unsaved form guard from b1daca2 and added a cancel and discard regression. Before the refresh, 34 focused tests passed. Nine P7 screenshots matched byte for byte. The first opt-in suite exposed two broken captures on main. With the independent test fix in #765, all 16 light and dark captures match before and after. No golden updates.
+## R6 — Client account security
+
+HttpSecurityApi reuses BookingTransport for five authenticated operations and keeps the HttpBackend facade. Added 401 and 403 propagation tests for all five operations. No authentication or retry policy changes. HttpBackend 829 → 819 lines. Estimated cyclomatic sum 131 → 138 including forwarding methods, weighted score unchanged at 40. Flutter analyzer and all ten security tests passed locally.
 
 ## R6 — Client support and notifications
 
