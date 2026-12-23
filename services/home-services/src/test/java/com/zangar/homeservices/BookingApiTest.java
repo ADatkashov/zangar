@@ -253,8 +253,22 @@ class BookingApiTest extends IntegrationBase {
         jdbc.sql("UPDATE service_offer SET slot_minutes = 90 WHERE id = :id").param("id", service).update();
         // 10:00 belongs to the booked 30-minute grid, not the edited 90-minute grid.
         mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business"))
-                .contentType("application/json").content("{\"slot\":\"" + slot(9, 10) + "\"}"))
+                .contentType("application/json").content("{\"slot\":\"" + slot(9, 10) + "\",\"reason\":\"master_busy\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.slotMinutes").value(30));
+        // the reason is required and one of the fixed choices
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business")).contentType("application/json")
+                .content("{\"slot\":\"" + slot(9, 11) + "\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business")).contentType("application/json")
+                .content("{\"slot\":\"" + slot(9, 11) + "\",\"reason\":\"whim\"}")).andExpect(status().isBadRequest());
+        // idempotent replay of the same slot: no second audit event; the reason is stored on the first one
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business")).contentType("application/json")
+                .content("{\"slot\":\"" + slot(9, 10) + "\",\"reason\":\"master_busy\"}")).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT count(*) FROM booking_event WHERE booking_id = :b AND action = 'reschedule'")
+                .param("b", UUID.fromString(id)).query(Long.class).single()).isEqualTo(1L);
+        assertThat(jdbc.sql("SELECT reason_code FROM booking_event WHERE booking_id = :b AND action = 'reschedule'")
+                .param("b", UUID.fromString(id)).query(String.class).single()).isEqualTo("master_busy");
+        mvc.perform(get(url + "/" + id + "/events").with(as(biz, "business")))
+                .andExpect(jsonPath("$[?(@.action=='reschedule')].reason").value("master_busy"));
         mvc.perform(get(url).with(as(biz, "business")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].slotMinutes").value(30));

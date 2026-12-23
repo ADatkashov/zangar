@@ -16,8 +16,10 @@ class _CloverMark extends StatelessWidget {
       decoration: BoxDecoration(color: c, borderRadius: r),
     );
 
-    const big = Radius.circular(1000);
-    final r = Radius.circular(petalW * 0.35);
+    final side = petalW < petalH ? petalW : petalH;
+    // Radii must sum to <= the side or Flutter rescales them into a quarter-disc.
+    final big = Radius.circular(side * 0.68);
+    final r = Radius.circular(side * 0.3);
     return SizedBox(
       width: size,
       height: size * 0.95,
@@ -113,7 +115,7 @@ class OnboardingFrame extends StatelessWidget {
                     child: Column(
                       children: [
                         // Refs 02-10: clover mark over the wordmark, pill under it.
-                        _CloverMark(size: compact ? 56 : 84),
+                        _CloverMark(size: compact ? 42 : 70),
                         const SizedBox(height: 8),
                         Text(
                           'ZANGAR',
@@ -130,9 +132,9 @@ class OnboardingFrame extends StatelessWidget {
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 38,
-                              vertical: 5,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 30 : 38,
+                              vertical: compact ? 2 : 5,
                             ),
                             child: Text(
                               'BUSINESS',

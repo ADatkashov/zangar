@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import 'strings.dart';
 
@@ -17,7 +18,10 @@ class OrderActionRow extends StatelessWidget {
   static bool shownFor(Order order) => order.canReschedule || order.canAssign;
 
   /// Whether the bottom bar may have an action (decide, cancel, reschedule, assign; an order in progress may be completed by the company).
-  static bool barShownFor(Order order) => order.canDecide || order.canCancel || shownFor(order) || order.status == OrderStatus.inProgress;
+  /// Deciding, cancelling, rescheduling and assigning need BOOKINGS_WRITE (OWNER, MANAGER); completing needs BOOKINGS_COMPLETE.
+  static bool barShownFor(Order order, [PartnerPermissions access = PartnerPermissions.open]) =>
+      (access.canDecideOrders && (order.canDecide || order.canCancel || shownFor(order))) ||
+      (access.canComplete && order.status == OrderStatus.inProgress);
 
   @override
   Widget build(BuildContext context) {

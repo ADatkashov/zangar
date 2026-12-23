@@ -25,6 +25,11 @@ class Strings {
 
   String operator [](String key) => _t[lang]?[key] ?? bizStrings[lang]?[key] ?? _t['ru']![key] ?? bizStrings['ru']![key] ?? key;
 
+  /// All keys of one language's table (main dictionary plus the biz additions); used by the i18n audit test.
+  static Set<String> tableKeys(String lang) => tableEntries(lang).keys.toSet();
+
+  static Map<String, String> tableEntries(String lang) => {..._t[lang]!, ...?bizStrings[lang]};
+
   static const _t = <String, Map<String, String>>{
     'ru': {
       ...notificationsRu,

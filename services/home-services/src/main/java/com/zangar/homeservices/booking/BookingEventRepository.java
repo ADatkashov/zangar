@@ -31,9 +31,9 @@ class BookingEventRepository {
 
     /** Partner-visible history: action, from/to status and actor role. Subjects and event details never leave the service. */
     List<PartnerEventView> partnerTimeline(UUID booking) {
-        return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
+        return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at, reason_code FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new PartnerEventView(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), BookingTime.iso(rs.getObject(5, OffsetDateTime.class)))).list();
+                        rs.getString(4), BookingTime.iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6))).list();
     }
 
     void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail) {
@@ -42,6 +42,15 @@ class BookingEventRepository {
                 VALUES (:b, :r, :s, :a, :f, :t, :d)""")
                 .param("b", booking).param("r", role).param("s", subject).param("a", action).param("f", from).param("t", to)
                 .param("d", detail).update();
+    }
+
+    /** Audit event carrying a structured reason (business reschedule); `detail` stays the new slot. */
+    void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail, String reasonCode) {
+        jdbc.sql("""
+                INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail, reason_code)
+                VALUES (:b, :r, :s, :a, :f, :t, :d, :rc)""")
+                .param("b", booking).param("r", role).param("s", subject).param("a", action).param("f", from).param("t", to)
+                .param("d", detail).param("rc", reasonCode).update();
     }
 
     List<TimelineEntry> timeline(UUID booking) {

@@ -12,6 +12,7 @@ class ServiceOfferCard extends StatelessWidget {
     required this.busy,
     required this.busyHere,
     required this.onOpen,
+    this.canWrite = true,
     required this.onEdit,
     required this.onChangeVisibility,
     required this.onArchive,
@@ -21,6 +22,8 @@ class ServiceOfferCard extends StatelessWidget {
   final bool busy;
   final bool busyHere;
   final VoidCallback onOpen;
+  /// False for roles without OFFERS_WRITE: the card is read-only (no menu).
+  final bool canWrite;
   final VoidCallback onEdit;
   final VoidCallback onChangeVisibility;
   final VoidCallback onArchive;
@@ -99,7 +102,9 @@ class ServiceOfferCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   _statusPill(s, offer, colors),
-                  if (busyHere)
+                  if (!canWrite)
+                    const SizedBox.shrink()
+                  else if (busyHere)
                     const Padding(
                       padding: EdgeInsets.all(12),
                       child: SizedBox.square(

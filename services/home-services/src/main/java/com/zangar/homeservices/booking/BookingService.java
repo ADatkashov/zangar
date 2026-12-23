@@ -206,7 +206,7 @@ public class BookingService {
 
     @Transactional
     public BookingView reschedule(String consumer, UUID id, OffsetDateTime slot) {
-        rescheduleTo(BookingRepository.Scope.ofConsumer(consumer), id, "consumer", consumer, slot);
+        rescheduleTo(BookingRepository.Scope.ofConsumer(consumer), id, "consumer", consumer, slot, null);
         return repo.consumerBooking(consumer, id).orElseThrow();
     }
 
@@ -237,7 +237,7 @@ public class BookingService {
         events.addEvent(id, role, actor, action, before, to, detail);
     }
 
-    private void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested) {
+    void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested, String reasonCode) {
         repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
         expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
@@ -254,7 +254,7 @@ public class BookingService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
         }
-        events.addEvent(id, role, actor, "reschedule", before, to, BookingRepository.iso(slot)); // the new time, shown in the history
+        events.addEvent(id, role, actor, "reschedule", before, to, BookingRepository.iso(slot), reasonCode); // the new time, shown in the history
     }
 
     @Transactional
@@ -345,13 +345,6 @@ public class BookingService {
                 BookingRepository.KEEP, "The request can no longer be cancelled");
         String resolved = cancelCategory(category, null);
         if (resolved != null) repo.setCancelReasonCategory(id, resolved);
-        return repo.partnerBooking(partner, id).orElseThrow();
-    }
-
-    @Transactional
-    public PartnerBookingView partnerReschedule(String subject, UUID id, OffsetDateTime slot) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
-        rescheduleTo(BookingRepository.Scope.ofPartner(partner), id, "business", subject, slot);
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
