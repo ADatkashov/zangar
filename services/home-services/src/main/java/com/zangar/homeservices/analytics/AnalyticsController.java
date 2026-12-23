@@ -47,14 +47,14 @@ class AnalyticsController {
     }
 
     @GetMapping("/retention")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     RetentionService.Retention retention(@RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to) {
         OffsetDateTime end = to == null ? OffsetDateTime.now().plusDays(1) : to;
         return retention.retention(from == null ? end.minus(Duration.ofDays(30)) : from, end);
     }
 
     @GetMapping("/reports/preview")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     ReportService.Preview preview(@RequestParam String type, @RequestParam OffsetDateTime from, @RequestParam OffsetDateTime to,
                                   @RequestParam(required = false) String group, @RequestParam(required = false) String city,
                                   @RequestParam(required = false) UUID categoryId, @RequestParam(required = false) UUID partnerId,
@@ -63,7 +63,7 @@ class AnalyticsController {
     }
 
     @GetMapping("/reports/export")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     @Transactional
     ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt actor, @RequestParam String type, @RequestParam OffsetDateTime from,
                                   @RequestParam OffsetDateTime to, @RequestParam(required = false) String group,
@@ -84,13 +84,13 @@ class AnalyticsController {
     }
 
     @GetMapping("/reports/templates")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     List<ReportTemplateService.Template> templates() {
         return templates.list();
     }
 
     @PostMapping("/reports/templates")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     ReportTemplateService.Template createTemplate(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody TemplateBody body) {
@@ -100,7 +100,7 @@ class AnalyticsController {
     }
 
     @DeleteMapping("/reports/templates/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void deleteTemplate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
