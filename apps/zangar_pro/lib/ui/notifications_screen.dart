@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
+import '../jobs/models.dart';
 import 'job_card.dart' show relativeDay;
 import 'job_screen.dart';
 import 'pro_chrome.dart';
@@ -45,6 +46,7 @@ class ProNotificationsScreen extends StatefulWidget {
 class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
   Feed? _feed;
   bool _failed = false;
+  bool _offline = false;
   _Cat _cat = _Cat.all;
 
   @override
@@ -68,8 +70,17 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
           // the badge simply stays until the next visit
         }
       }
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+    } catch (e) {
+      if (!mounted) return;
+      if (_feed != null) {
+        // a failed refresh keeps the feed on screen and says so
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['notificationsFailed'])));
+        return;
+      }
+      setState(() {
+        _failed = true;
+        _offline = e is JobsApiException && e.offline;
+      });
     }
   }
 
@@ -94,11 +105,12 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final feed = _feed;
     Widget body;
-    if (_failed) {
+    if (_failed && feed == null) {
       body = ZStateView(
         key: const Key('notifications-failed'),
         icon: Icons.cloud_off_outlined,
-        title: s['notificationsFailed'],
+        title: _offline ? s['offlineTitle'] : s['notificationsFailed'],
+        message: _offline ? s['offlineBody'] : null,
         actionLabel: s['retry'],
         onAction: _load,
       );
