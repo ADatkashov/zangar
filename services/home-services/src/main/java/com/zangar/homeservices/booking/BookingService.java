@@ -49,13 +49,11 @@ public class BookingService {
     private final BookingAccess access;
     private final Clock clock;
     private final TransactionTemplate tx;
-    private final com.zangar.homeservices.clients.ClientBlocks blocks;
 
     BookingService(OfferCatalogRepository catalog, BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                    BookingSlotService availability, BookingScheduleRepository schedules, SpecialistRepository specialists,
                    Clock clock, PlatformTransactionManager txManager,
-                   DisputeRepository disputes, BookingAccess access, EstimateRepository estimates,
-                   com.zangar.homeservices.clients.ClientBlocks blocks) {
+                   DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
         this.catalog = catalog;
         this.repo = repo;
         this.events = events;
@@ -68,7 +66,6 @@ public class BookingService {
         this.access = access;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
-        this.blocks = blocks;
     }
 
     // ---- consumer: catalog -------------------------------------------------------------------------------------
@@ -104,7 +101,6 @@ public class BookingService {
     private Created createIn(String consumer, String key, CreateBooking req) {
         var existing = repo.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(existing.get(), req);
-        blocks.requireNotBlocked(consumer); // ADR-017: a blocked client cannot place new orders
 
         Offer offer = repo.offerForBooking(req.serviceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
