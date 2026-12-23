@@ -45,6 +45,10 @@ Split pro_chrome.dart (1090 lines) into a seven-line export surface and seven fo
 
 schedule_screen 1126 → 356 lines. Day timeline (ref 57), month grid with legend (ref 56) and the read-only company schedule card became stateless widgets (schedule_day_view, schedule_month_view, schedule_company_card) driven by callbacks; chips, mode switch and day row plus the scheduleDay/jobsOnDay helpers moved to schedule_widgets. The screen keeps loading, selection state, week view and the availability sheet. Keys unchanged. Largest new module 333 lines. Analyzer clean, 59 passed, 26 opt-in skipped. design_shots (schedule tab captures in shell_captures and completion_captures included): 111 of 119 byte-identical to a fresh baseline in two rounds; the other 8 (pro24, pro29, pro31, pro33 light and dark) are non-deterministic on unchanged code. Local Flutter 3.50.1.
 
+## R7 — Dispute detail panels
+
+Separated dispute facts, header and resolution, tabs, messages, photo display and composer. The screen retains sending, upload state, authorization-aware requests and signed URL caching. Focus after a tab change now checks that the screen is still mounted on the thread. Screen 826 → 463 lines. Estimated cyclomatic sum 104 → 110 and weighted score 87 → 94. One repeated ten-line window is widget delimiters and build setup. Analyzer and three dispute tests passed. The detail capture matched byte for byte. No golden updates.
+
 ## R7 — Company onboarding
 
 Onboarding flow 1234 → 489 lines. Extracted step selection, localized options, shared logo, field rendering, application details and status panels. Submission, lifecycle and controller disposal stay in the flow. Analyzer clean, 16 onboarding tests passed, regular suite 134 passed with 64 skips.
