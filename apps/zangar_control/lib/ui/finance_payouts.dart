@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import 'amount_format.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
@@ -90,7 +91,7 @@ class FinancePayouts extends StatelessWidget {
                   context,
                   'kpi-pay-net',
                   s['finNet'],
-                  financeMoney(net),
+                  formatTenge(net),
                   Icons.payments_outlined,
                   const Color(0xFF7939E4),
                 ),
@@ -98,7 +99,7 @@ class FinancePayouts extends StatelessWidget {
                   context,
                   'kpi-pay-clawback',
                   s['finClawback'],
-                  financeMoney(clawback),
+                  formatTenge(clawback),
                   Icons.money_off_outlined,
                   const Color(0xFFF59E0B),
                 ),
@@ -196,7 +197,7 @@ class FinancePayouts extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '${s['finPayable']}: ${financeMoney(p.payableTenge)} · ${s['finClawback']}: ${financeMoney(p.clawbackTenge)}',
+                          '${s['finPayable']}: ${formatTenge(p.payableTenge)} · ${s['finClawback']}: ${formatTenge(p.clawbackTenge)}',
                           style: t.bodySmall?.copyWith(color: z.muted),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -207,7 +208,7 @@ class FinancePayouts extends StatelessWidget {
                   const SizedBox(width: ZSpace.sm),
                   Flexible(
                     child: Text(
-                      financeMoney(p.netTenge),
+                      formatTenge(p.netTenge),
                       style: t.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -269,11 +270,11 @@ class FinancePayouts extends StatelessWidget {
                     30,
                     weight: FontWeight.w600,
                   ),
-                  financeCell(context, financeMoney(p.payableTenge), 20),
-                  financeCell(context, financeMoney(p.clawbackTenge), 20),
+                  financeCell(context, formatTenge(p.payableTenge), 20),
+                  financeCell(context, formatTenge(p.clawbackTenge), 20),
                   financeCell(
                     context,
-                    financeMoney(p.netTenge),
+                    formatTenge(p.netTenge),
                     16,
                     weight: FontWeight.w800,
                   ),
