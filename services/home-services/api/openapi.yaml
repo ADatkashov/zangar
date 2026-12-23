@@ -3633,6 +3633,88 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistProfile'}}}}
         '404': {description: specialist_not_found}
         '409': {description: has_open_jobs}
+  /api/v1/control/geo/districts:
+    get:
+      operationId: controlListDistricts
+      summary: Control - districts of a city or of every city (at most 500)
+      parameters: [{name: city, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlDistrict'}}}}}
+    post:
+      operationId: controlCreateDistrict
+      summary: Control - create a district (unique per city by Russian name). Audited.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrictInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrict'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: district_exists}
+        '422': {description: invalid_city}
+  /api/v1/control/geo/districts/{id}:
+    put:
+      operationId: controlUpdateDistrict
+      summary: Control - rename or hide a district of the given city. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrictInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrict'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: district_not_found}
+        '409': {description: district_exists}
+  /api/v1/control/geo/zones:
+    get:
+      operationId: controlListZones
+      summary: Control - service zones with their polygons, districts and categories (slot 099). active/inactive counters honour city and q only.
+      parameters:
+        - {name: city, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string, enum: [active, inactive]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZonePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: controlCreateZone
+      summary: Control - create a zone. The polygon (3-200 [lat, lon] vertices) must be simple, have area, and lie within geographic bounds; the area is computed server-side. Audited.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZoneInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZone'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: zone_exists}
+        '422': {description: invalid_city | invalid_polygon | categories_required | invalid_district | duplicate_district | invalid_category}
+  /api/v1/control/geo/zones/{id}:
+    get:
+      operationId: controlGetZone
+      summary: Control - one zone (slot 100)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZone'}}}}
+        '404': {description: zone_not_found}
+    put:
+      operationId: controlUpdateZone
+      summary: Control - replace a zone (polygon, districts, categories, status). The city cannot change. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZoneInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZone'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: zone_not_found}
+        '409': {description: zone_exists}
+        '422': {description: city_immutable | invalid_polygon | categories_required | invalid_district | duplicate_district | invalid_category}
+  /api/v1/control/geo/coverage:
+    get:
+      operationId: controlGeoCoverage
+      summary: Control - service coverage by district derived from active zones (slot 101). Orders count the city's orders of the period whose address lies in the district's zones.
+      parameters:
+        - {name: city, in: query, required: true, schema: {type: string}}
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: covered, in: query, schema: {type: boolean}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlGeoCoverage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -6018,3 +6100,90 @@ components:
         rating: {type: [number, 'null']}
         reviews: {type: integer, format: int64}
         documents: {type: array, items: {type: object, required: [id, kind, status, createdAt], properties: {id: {type: string, format: uuid}, kind: {type: string}, status: {type: string, enum: [pending, approved, rejected]}, createdAt: {type: string, format: date-time}, decidedAt: {type: [string, 'null'], format: date-time}}}}
+    ControlDistrict:
+      type: object
+      required: [id, city, nameRu, nameKk, nameEn, active]
+      properties:
+        id: {type: string, format: uuid}
+        city: {type: string}
+        nameRu: {type: string}
+        nameKk: {type: string}
+        nameEn: {type: string}
+        active: {type: boolean}
+    ControlDistrictInput:
+      type: object
+      required: [city, nameRu, nameKk, nameEn]
+      properties:
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        nameRu: {type: string, maxLength: 80}
+        nameKk: {type: string, maxLength: 80}
+        nameEn: {type: string, maxLength: 80}
+        active: {type: boolean}
+    ControlZoneInput:
+      type: object
+      required: [city, name, polygon]
+      properties:
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        name: {type: string, maxLength: 80}
+        color: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
+        active: {type: boolean}
+        allCategories: {type: boolean, description: Default true; otherwise categoryIds must not be empty}
+        categoryIds: {type: array, maxItems: 50, items: {type: string, format: uuid}}
+        districts: {type: array, maxItems: 50, items: {type: object, required: [districtId], properties: {districtId: {type: string, format: uuid}, partial: {type: boolean}}}}
+        polygon: {type: array, minItems: 3, maxItems: 200, items: {type: object, required: [lat, lon], properties: {lat: {type: number}, lon: {type: number}}}}
+    ControlZone:
+      type: object
+      required: [id, city, name, color, active, allCategories, areaKm2, polygon, categoryIds, districts, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        city: {type: string}
+        name: {type: string}
+        color: {type: string}
+        active: {type: boolean}
+        allCategories: {type: boolean}
+        areaKm2: {type: number}
+        polygon: {type: array, items: {type: object, required: [lat, lon], properties: {lat: {type: number}, lon: {type: number}}}}
+        categoryIds: {type: array, items: {type: string, format: uuid}}
+        districts: {type: array, items: {type: object, required: [districtId, nameRu, partial], properties: {districtId: {type: string, format: uuid}, nameRu: {type: string}, partial: {type: boolean}}}}
+        updatedAt: {type: string, format: date-time}
+    ControlZonePage:
+      type: object
+      required: [total, active, inactive, items]
+      properties:
+        total: {type: integer, format: int64}
+        active: {type: integer, format: int64}
+        inactive: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlZone'}}
+    ControlGeoCoverage:
+      type: object
+      required: [city, days, summary, total, items]
+      properties:
+        city: {type: string}
+        days: {type: integer}
+        summary:
+          type: object
+          required: [districts, services, averageCoveragePercent, specialists, companies]
+          properties:
+            districts: {type: integer, format: int64}
+            services: {type: integer, format: int64}
+            averageCoveragePercent: {type: number}
+            specialists: {type: integer, format: int64}
+            companies: {type: integer, format: int64}
+        total: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [districtId, nameRu, nameKk, nameEn, active, coveragePercent, partialOnly, services, specialists, companies, orders]
+            properties:
+              districtId: {type: string, format: uuid}
+              nameRu: {type: string}
+              nameKk: {type: string}
+              nameEn: {type: string}
+              active: {type: boolean}
+              coveragePercent: {type: number, description: Share of active categories served by active zones that include the district}
+              partialOnly: {type: boolean, description: Covered only by partial inclusions}
+              services: {type: integer, format: int64}
+              specialists: {type: integer, format: int64}
+              companies: {type: integer, format: int64}
+              orders: {type: integer, format: int64}
