@@ -249,9 +249,9 @@ class _OrderScreenState extends State<OrderScreen> {
 
   Future<void> _reschedule() async {
     if (_busy) return;
-    final slot = await pickSlot(context, widget.api, _order);
-    if (!mounted || slot == null) return;
-    await _guard(() => widget.api.reschedule(_order.id, slot));
+    final choice = await pickSlot(context, widget.api, _order);
+    if (!mounted || choice == null) return;
+    await _guard(() => widget.api.reschedule(_order.id, choice.slot, choice.reason));
   }
 
   final _mapKey = GlobalKey();

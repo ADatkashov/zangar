@@ -284,8 +284,8 @@ class FakeApi implements OrdersApi {
   Future<List<OrderSlot>> slots(String serviceId, DateTime day) async => slotData;
 
   @override
-  Future<Order> reschedule(String id, String slotStart) async {
-    calls.add('reschedule:$id:$slotStart');
+  Future<Order> reschedule(String id, String slotStart, String reason) async {
+    calls.add('reschedule:$id:$slotStart:$reason');
     final o = orders.firstWhere((x) => x.id == id);
     final moved = Order(
       id: o.id,

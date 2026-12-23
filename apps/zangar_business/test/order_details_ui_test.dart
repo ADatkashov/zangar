@@ -28,9 +28,12 @@ void main() {
     expect(t.widget<ChoiceChip>(find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'))).onSelected, isNull);
     await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
     await t.pump();
+    await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
+    await t.tap(find.byKey(const Key('reschedule-reason-master_busy')));
+    await t.pump();
     await t.tap(find.byKey(const Key('reschedule-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, contains('reschedule:o1:2026-12-09T11:00:00+05:00'));
+    expect(api.calls, contains('reschedule:o1:2026-12-09T11:00:00+05:00:master_busy'));
   });
 
   testWidgets('estimate card opens the estimate detail and history header opens the chronology', (t) async {

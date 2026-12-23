@@ -5,18 +5,26 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
+import 'reschedule_reasons.dart';
 import 'strings.dart';
 
 /// Full-screen reschedule (ref 26): order card with the current slot, a new
 /// date row (system date picker over the same 14-day horizon the server
 /// grid offers) and a new time row (server slot grid), the notification
-/// note and pinned actions. The mock's reason cards are intentionally not
-/// reproduced: the reschedule contract accepts only the slot, so a reason
-/// selection would go nowhere. Returns the chosen slot wire value or null.
-Future<String?> pickSlot(BuildContext context, OrdersApi api, Order order) {
-  return Navigator.of(context).push<String>(
-    MaterialPageRoute<String>(builder: (_) => RescheduleScreen(api: api, order: order)),
+/// «Причина переноса» radio cards (stored on the audit event by the API;
+/// the mock's preselected «По просьбе клиента» is the default), the
+/// notification note and pinned actions. Returns slot + reason or null.
+Future<RescheduleChoice?> pickSlot(BuildContext context, OrdersApi api, Order order) {
+  return Navigator.of(context).push<RescheduleChoice>(
+    MaterialPageRoute<RescheduleChoice>(builder: (_) => RescheduleScreen(api: api, order: order)),
   );
+}
+
+/// What the screen hands back: the chosen slot wire value and the reason code.
+class RescheduleChoice {
+  const RescheduleChoice(this.slot, this.reason);
+  final String slot;
+  final String reason;
 }
 
 class RescheduleScreen extends StatefulWidget {
@@ -36,6 +44,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   String? _chosen;
   DateTime? _chosenAt;
   bool _showSlots = false;
+  String _reason = rescheduleReasons.first;
 
   @override
   void initState() {
@@ -181,7 +190,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      padding: const EdgeInsets.only(bottom: ZSpace.xs),
       child: Material(
         color: colors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outline.withValues(alpha: 0.6))),
@@ -190,12 +199,12 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 6),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
                   child: Icon(icon, color: const Color(0xFF7025EF), size: 20),
                 ),
@@ -299,6 +308,10 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             _slotsPanel(s),
             const SizedBox(height: ZSpace.sm),
           ],
+          Text(s['rescheduleReasonTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: ZSpace.sm),
+          RescheduleReasonList(selected: _reason, onChanged: (r) => setState(() => _reason = r)),
+          const SizedBox(height: ZSpace.xs),
           Container(
             key: const Key('reschedule-info-note'),
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
@@ -320,7 +333,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             children: [
               FilledButton(
                 key: const Key('reschedule-confirm'),
-                onPressed: _chosen == null ? null : () => Navigator.pop(context, _chosen),
+                onPressed: _chosen == null ? null : () => Navigator.pop(context, RescheduleChoice(_chosen!, _reason)),
                 style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 child: Text(s['rescheduleConfirm']),
               ),

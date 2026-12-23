@@ -106,7 +106,7 @@ public final class Dtos {
                                      String customerName, int slotMinutes) {}
 
     /** One partner-visible history entry of a booking: the action and who acted (role only, never a subject). */
-    public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at) {}
+    public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at, String reason) {}
 
     /** A dispute on one of the partner's bookings, newest first (no consumer identity). */
     public record PartnerDisputeView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, String reason,
@@ -147,6 +147,10 @@ public final class Dtos {
                                    long cancelledOrders, long declinedOrders) {}
 
     public record Reschedule(@NotNull OffsetDateTime slot) {}
+
+    /** Business-initiated reschedule (reference 26): the reason is one of the fixed choices the screen offers. */
+    public record PartnerReschedule(@NotNull OffsetDateTime slot,
+                                    @NotNull @Pattern(regexp = "client_request|master_busy|materials_needed|other") String reason) {}
 
     public record Assign(@NotNull UUID specialistId) {}
 
