@@ -47,7 +47,7 @@ class ScheduleMonthGrid extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(1),
           child: AspectRatio(
-            aspectRatio: 1,
+            aspectRatio: 1.12,
             child: InkWell(
               key: Key('schedule-month-day-$dayNum-${first.month}'),
               borderRadius: BorderRadius.circular(ZSpace.radius),

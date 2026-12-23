@@ -1,2 +1,5 @@
 # Screen 49 - Photo preview
 Round 1 only (audit). Reference is a gallery preview with a Результат работ caption card, thumbnail strip and prev/next arrows; the app preview shows one picked photo with kind badge and Удалить / Использовать фото actions (same layout of the bottom actions). The capture fixture is a 1px image so the photo area is blank. GAP (major): no thumbnail strip/arrows/caption (caption not in API; one photo is previewed before upload). Status AUDITED.
+
+## Round 2 re-inspection (2026-12-23, compare-round2.png, no code change)
+Reference: gallery preview with ‹ › arrows, thumbnail strip, «Результат работ» caption card, Удалить / Использовать фото. App: single picked photo with kind badge, same bottom action pair (matches). Deltas: arrows/strip/caption (blocker-level for the gallery composition, but the preview shows ONE photo before upload and the API has no caption or multi-photo draft; kept, honest absence); header band/photo counter «Фото 2 из 5» absent (one photo). Capture photo area is blank (1 px fixture, no network). Status stays AUDITED.

@@ -191,3 +191,41 @@ ADR-018 (`architecture/adr/018-control-order-actions.md`), migration V68. Eviden
 - Cancel does not refund (same as the existing cancel path); the settings integrity check lists paid-but-cancelled orders without a refund.
 
 Lead must wire: `lib/order_actions/order_actions_api.dart` (`HttpOrderActionsApi`) into screens 044, 045, 046; generate one idempotency key per submit attempt and reuse it on retry.
+## DEV evidence, capture run 51279548752 (APK run 51240098945, main ec58aa4), 2026-12-23
+
+Phone captures of the compact layouts merged after the 2026-12-22 sweep (before: run 51146514533). Files: `design/verification/control/dev-51279548752-sec-{catalog,business,specialists-dark,finance-dark}.png`; the other 20 images of the run (12 sections light + dark) were reviewed but are not stored.
+
+Observed (real DEV data, no skeleton frames after the capture wait fix #847):
+- Single title (AppBar only) on all four; subtitles wrap to two lines instead of truncating.
+- Specialists: three equal KPI tiles in one row; "Unverified" counter visible (was off-screen).
+- Finance: tabs no longer clipped ("Reconciliation & rates" readable); KPI wraps to a second row instead of clipping.
+- Catalog: services list renders with real data; category chips scroll horizontally.
+- Business: KPI strip still scrolls sideways (second tile partly cut) - minor, open.
+- Catalog: "Reset" sits alone on its own row between filter rows - minor, open.
+
+Not done: side-by-side comparison against the owner reference per slot (needs reference images open next to each capture), wide layout, a11y on device. No status raised from this evidence.
+## UI Администраторы 102–108 и карточка клиента 010–014 (2026-12-23, локально, без DEV-проверки)
+Подключено к API из PR #840/#846: `GET /control/me` при входе (`ControlAccess`), `AdminApi`, `ClientDirectoryApi`. Статусы в матрице не меняются: нет DEV-деплоя и DEV-снимка.
+
+**Референсы (по SCREEN_MASTER_PLAN):** 102 ref-129, 107 ref-186, 009 ref-130; для 010–014 PNG нет (B9). Ref-129 (список): хлебные крошки, заголовок+подзаголовок, «Экспорт», «Добавить администратора», поиск, фильтры «Роль/Статус», таблица (чекбокс, аватар+имя+e-mail, роль-пилюля с иконкой, статус-точка, «Последняя активность», карандаш и «⋯»), «Показано 1–8 из 24», «10 на странице», номера страниц. Ref-186 (аудит): 4 KPI-плитки, фильтры (период, пользователь, действие, ресурс, поиск), «Сбросить/Экспорт», таблица (дата, пользователь, действие-бейдж, ресурс, описание, «⋯»), пагинация.
+
+**Таблица расхождений (раунд 1 → раунд 2, снимки `docs/control/captures/ctrl-{admins-list-wide,admins-list-phone,admins-audit-wide,admins-sessions-wide,client-card-wide,client-card-phone,client-blocked-wide,clients-list-blocked-wide}-local.png`, test harness `test/admin_clients_shots_test.dart`):**
+| Экран | Расхождение | Серьёзность | Решение |
+|---|---|---|---|
+| 102 | e-mail/телефон, «Последняя активность», аватары-фото, чекбоксы/массовые действия, «Экспорт» | major | API не отдаёт (в операторе только sub, имя, роль, статус, даты): честное отсутствие, вместо e-mail показан sub, вместо активности «Добавлен»; без мёртвых контролов |
+| 102 | статус «Заблокирован» (красный) | minor | в модели только active/inactive |
+| 102 | поле поиска обрезало подсказку | minor | исправлено в раунде 2 (340 dp) |
+| 102 | карандаш «Изменить» | minor | объединён с «⋯»: «Изменить роль», «Деактивировать/Активировать» |
+| 104/105 | профиль администратора и матрица ролей отдельными экранами | major | нет эндпоинтов профиля/матрицы: действия доступны из списка (роль, активация); матрица не показывается, чтобы не дублировать серверные права в клиенте |
+| 106/108 | сессии, события безопасности | blocker | данные в Keycloak, ADR-016 п.7: вкладки с текстом «Недоступно из этого сервиса», без выдуманных данных |
+| 107 | KPI-плитки, фильтр «Ресурс» и поиск по описанию, «Экспорт» | major | API: фильтры actor/action/targetType/targetId/from/to, нет агрегатов и экспорта; реализованы доступные фильтры + пагинация |
+| 107 | в таблице «Описание» | minor | вместо описания: действие, объект (тип: id), причина |
+| 010–014 | нет референсов | — | собственная композиция на токенах дизайн-системы: шапка (аватар, имя, бейдж «Заблокирован», кнопка), вкладки Обзор/Заказы/Адреса/Отзывы/Споры; телефон и e-mail не показываются (ADR-017) |
+| 010 | плитки разной высоты | minor | исправлено в раунде 2 (одинаковая высота) |
+| 009 | телефон, дата регистрации, город, действия-глаз/карандаш | major | прежнее ограничение контракта списка; добавлены тап по строке/карточке (открывает карточку) и бейдж «Заблокирован» |
+
+**Права и навигация.** Раздел «Администраторы» виден только при `ADMINS_MANAGE` или `AUDIT_READ`; вкладка «Операторы»/кнопка «Добавить» — `ADMINS_MANAGE`, «Журнал аудита» — `AUDIT_READ`; карточка клиента открывается при `CLIENTS_READ`, «Адреса» — `CLIENTS_ADDRESSES_READ` (при 403 всё равно «Нет прав на просмотр адресов»), блокировка — `CLIENTS_BLOCK`. Не загрузился `me()` — защищённые элементы скрыты. Без объекта доступа (сборка без API) раздел «Администраторы» остаётся прежней заглушкой. Back: стрелка и системная «Назад» из карточки/формы возвращают в список секции (`maybePop`), форма приглашения под `UnsavedChangesGuard`.
+
+**Не проверено:** DEV (деплой миграций V63/V64 и образа с эндпоинтами, DEV-снимок через `dev-app-login-capture.yml`), реальные данные, тёмная тема/KK на снимках (покрыты widget-тестами без оверфлоу, снимки только RU light + проверочные тёмный/KK локально). Ошибки: 403/404/409 (`operator_exists`, `self_change_forbidden`, `last_super_admin`, `bootstrap_subject`, `operator_subject`)/400-422 → сообщения RU/KK/EN (`lib/ui/localization/admin_{ru,kk,en}.dart`, `admin_errors.dart`).
+
+**Структура кода:** `lib/admin/access.dart` (права), `lib/clients/client_link.dart` (бейдж блокировки), `lib/ui/admins/*`, `lib/ui/client_card/*`, `lib/ui/paged_view.dart`; `control_shell.dart` 803 → 799 строк, `clients_screen.dart` 774 → 748 (KPI-плитка вынесена в `clients_kpi.dart`). Тесты: `admin_errors_test`, `admins_gating_test`, `admins_flow_test`, `client_card_test`.
