@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_push/zangar_push.dart';
 
+import 'access/partner_access.dart';
 import 'app.dart';
 import 'auth/keystore_store.dart';
 import 'auth/biz_auth.dart';
@@ -35,7 +36,7 @@ Future<void> main() async {
   final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push));
+  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
   await auth.bootstrap();

@@ -260,7 +260,7 @@ class LifecycleApiTest extends IntegrationBase {
         biz(b.business(), "confirm", id, 404);
         biz(b.business(), "cancel", id, 404);
         mvc.perform(post("/api/v1/partner/booking-requests/" + id + "/reschedule").with(BookingApiTest.as(b.business(), "business"))
-                .contentType("application/json").content("{\"slot\":\"" + BookingApiTest.slot(9, 10) + "\"}")).andExpect(status().isNotFound());
+                .contentType("application/json").content("{\"slot\":\"" + BookingApiTest.slot(9, 10) + "\",\"reason\":\"other\"}")).andExpect(status().isNotFound());
         biz(a.business(), "confirm", id, 200);
         assign(b.business(), id, b.specialist(), 404);
         assign(a.business(), id, b.specialist(), 404);          // A cannot use B's specialist either

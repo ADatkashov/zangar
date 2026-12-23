@@ -92,7 +92,7 @@ abstract class OrdersApi {
   Future<List<OrderSlot>> slots(String serviceId, DateTime day);
 
   /// Moves the order to another slot returned by [slots].
-  Future<Order> reschedule(String id, String slotStart);
+  Future<Order> reschedule(String id, String slotStart, String reason);
 
   /// Photos of the order that the specialist uploaded and the server confirmed (metadata only).
   Future<List<OrderPhoto>> photos(String id);
@@ -504,10 +504,10 @@ class HttpOrdersApi implements OrdersApi {
   }
 
   @override
-  Future<Order> reschedule(String id, String slotStart) async {
+  Future<Order> reschedule(String id, String slotStart, String reason) async {
     final body = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$id/reschedule')
       ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'slot': slotStart}));
+      ..body = jsonEncode({'slot': slotStart, 'reason': reason}));
     return _order(body as Map<String, dynamic>);
   }
 

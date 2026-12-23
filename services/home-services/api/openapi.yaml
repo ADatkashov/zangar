@@ -1198,10 +1198,11 @@ paths:
   /api/v1/partner/booking-requests/{id}/reschedule:
     post:
       operationId: partnerRescheduleBookingRequest
+      summary: "Business moves the request to another free slot with a required reason (BOOKINGS_WRITE; the reason is stored on the audit event). Idempotent: repeating the same slot returns the current booking without a second event."
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: '#/components/schemas/Reschedule'}}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/PartnerReschedule'}}}
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
@@ -5858,6 +5859,7 @@ components:
         toStatus: {type: [string, 'null']}
         actorRole: {type: string, enum: [consumer, business, pro, control, system]}
         at: {type: string, format: date-time}
+        reason: {type: [string, 'null'], enum: [client_request, master_busy, materials_needed, other, null], description: "Structured reason of a business reschedule; null for other events"}
     ServiceStats:
       type: object
       required: [serviceId, ordersTotal, completedOrders, activeOrders, cancelledOrders, declinedOrders]
@@ -5945,6 +5947,12 @@ components:
       type: object
       required: [slot]
       properties: {slot: {type: string, format: date-time, description: One of the `start` values returned by listSlots}}
+    PartnerReschedule:
+      type: object
+      required: [slot, reason]
+      properties:
+        slot: {type: string, format: date-time, description: One of the `start` values returned by listSlots}
+        reason: {type: string, enum: [client_request, master_busy, materials_needed, other], description: "Why the business moves the visit (ref 26): at the client's request, master busy, extra materials needed, other"}
     Assign:
       type: object
       required: [specialistId]
