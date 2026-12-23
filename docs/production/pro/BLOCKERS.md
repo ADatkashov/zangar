@@ -12,3 +12,4 @@
 | 4, 5 Linking | Specialist is linked by Control/company (no self-connect) - product rule, not a defect | - | IMPLEMENTATION_STATUS rules |
 
 Environment note: Flutter was not installed in the sandbox; it was installed from the official repository at tag 3.50.1 (CI `FLUTTER_VERSION`). Local Gradle/JVM checks depend on the Maven mirror problem above.
+| 38 | Pro photo delete badge (refs 49/52) | Needs owner decision: backend delete endpoint exists on branch `claude/pro-photo-delete` (PR #849 closed) but `ops/check-runtime-grants.sql` forbids DELETE on `booking_photo` (evidence table). Options: (a) approve `GRANT DELETE` + update the grant check, (b) soft delete (`deleted_at`, migration, all readers filter). Until decided the Pro grid shows no delete badge (honest absence). | owner |
