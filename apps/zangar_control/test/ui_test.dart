@@ -212,7 +212,7 @@ void main() {
         textScale: 2,
       );
       expect(find.text('No access'), findsNothing);
-      expect(find.text('Open disputes'), findsOneWidget);
+      expect(find.text('Disputes list'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

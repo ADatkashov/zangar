@@ -97,6 +97,17 @@ const supportRu = <String, String>{
   'outcomeRejected': 'Отклонить обращение',
   'resolutionLabel': 'Пояснение для клиента',
   'resolutionRequired': 'Напишите пояснение.',
+  'dspListTitle': 'Список споров',
+  'dspAllStatus': 'Все споры',
+  'dspAllTypes': 'Все типы',
+  'dspDispute': 'Спор',
+  'dspPositionsTitle': 'Описание сторон',
+  'dspFinTitle': 'Финансовые данные',
+  'dspFinNote': 'Комиссия платформы, выплата исполнителю и статус удержания не передаются в данных спора.',
+  'dspRequestData': 'Запросить дополнительные данные',
+  'dspOrderMeta': 'По заказу',
+  'supAllCategories': 'Все категории',
+  'supNoSlaNote': 'Приоритет, срок ответа (SLA), ответственный и просрочка пока не ведутся: этих полей нет в данных обращений.',
 };
 
 const supportKk = <String, String>{
@@ -198,6 +209,17 @@ const supportKk = <String, String>{
   'outcomeRejected': 'Өтінішті қабылдамау',
   'resolutionLabel': 'Клиентке түсініктеме',
   'resolutionRequired': 'Түсініктеме жазыңыз.',
+  'dspListTitle': 'Даулар тізімі',
+  'dspAllStatus': 'Барлық даулар',
+  'dspAllTypes': 'Барлық түрлер',
+  'dspDispute': 'Дау',
+  'dspPositionsTitle': 'Тараптардың сипаттамасы',
+  'dspFinTitle': 'Қаржылық деректер',
+  'dspFinNote': 'Платформа комиссиясы, орындаушыға төлем және ұстау күйі дау деректерінде берілмейді.',
+  'dspRequestData': 'Қосымша деректерді сұрау',
+  'dspOrderMeta': 'Тапсырыс бойынша',
+  'supAllCategories': 'Барлық санаттар',
+  'supNoSlaNote': 'Басымдық, жауап мерзімі (SLA), жауапты және мерзімі өту әзірге жүргізілмейді: өтініш деректерінде бұл өрістер жоқ.',
 };
 
 const supportEn = <String, String>{
@@ -298,4 +320,15 @@ const supportEn = <String, String>{
   'outcomeRejected': 'Reject the report',
   'resolutionLabel': 'Explanation for the customer',
   'resolutionRequired': 'Write an explanation.',
+  'dspListTitle': 'Disputes list',
+  'dspAllStatus': 'All disputes',
+  'dspAllTypes': 'All types',
+  'dspDispute': 'Dispute',
+  'dspPositionsTitle': 'Parties\u0027 statements',
+  'dspFinTitle': 'Financial data',
+  'dspFinNote': 'Platform commission, contractor payout and hold status are not part of the dispute data.',
+  'dspRequestData': 'Request more information',
+  'dspOrderMeta': 'For order',
+  'supAllCategories': 'All categories',
+  'supNoSlaNote': 'Priority, response deadline (SLA), assignee and overdue are not tracked yet: these fields are not in the request data.',
 };
