@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.91.0
+  version: 1.92.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1353,6 +1353,16 @@ paths:
       summary: Control - every offer with its partner, including inactive ones
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
+    post:
+      operationId: controlCreateService
+      summary: Control - create a service on behalf of a partner (slot 054). The optional client id makes a repeat idempotent (the existing service is returned). Audited.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: partner_not_found}
+        '409': {description: id_in_use}
+        '422': {description: partner_required | invalid_city | invalid_category}
   /api/v1/control/services/{id}/activate:
     post:
       operationId: controlActivateService
@@ -3410,6 +3420,96 @@ paths:
       responses:
         '202': {description: Accepted}
         '422': {description: event_not_allowed | unknown_event}
+  /api/v1/control/services/{id}:
+    get:
+      operationId: controlGetService
+      summary: Control - one service with its partner, localised texts, flags and active attributes (slot 055)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceDetail'}}}}
+        '404': {description: service_not_found}
+    put:
+      operationId: controlUpdateService
+      summary: Control - edit a service (full replace of the editable fields; omitted booleans keep their value). Duration cannot change while future requests hold slots (409 schedule_locked). Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: service_not_found}
+        '409': {description: schedule_locked}
+        '422': {description: invalid_city | invalid_category | invalid_hours | partner_immutable}
+  /api/v1/control/services/{id}/attributes:
+    get:
+      operationId: controlGetServiceAttributes
+      summary: Control - active attributes of a service (slot 060)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlServiceAttribute'}}}}}
+        '404': {description: service_not_found}
+    put:
+      operationId: controlReplaceServiceAttributes
+      summary: Control - replace the attribute set (listed codes are upserted in order, other codes are hidden, never deleted). Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [items], properties: {items: {type: array, maxItems: 30, items: {type: object, required: [code, value], properties: {code: {type: string, pattern: '^[a-z][a-z0-9_]{1,39}$'}, value: {type: string, maxLength: 200}}}}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlServiceAttribute'}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: service_not_found}
+        '422': {description: duplicate_attribute}
+  /api/v1/control/specialist-requests:
+    get:
+      operationId: controlListSpecialistRequests
+      summary: Control - specialist connection requests (slot 027). counts ignore the filters; total honours them.
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [new, in_review, approved, rejected]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistRequestPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialist-requests/{id}/decision:
+    post:
+      operationId: controlDecideSpecialistRequest
+      summary: Control - take a request into review, approve (verifies the specialist) or reject (restricts the account; a reason is required). Idempotent for the same decision; a decided request is final (409 request_decided). Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [decision], properties: {decision: {type: string, enum: [in_review, approved, rejected]}, reason: {type: string, maxLength: 500}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistRequest'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: request_not_found}
+        '409': {description: request_decided}
+        '422': {description: reason_required}
+  /api/v1/control/specialist-services:
+    get:
+      operationId: controlListSpecialistServices
+      summary: Control - services performed by specialists with their published rating (slot 032)
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: string, enum: [active, inactive]}}
+        - {name: sort, in: query, schema: {type: string, enum: [title, specialist, price, duration, rating], default: title}}
+        - {name: descending, in: query, schema: {type: boolean, default: false}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistServicePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialists/{id}/services/{offerId}:
+    put:
+      operationId: controlSetSpecialistService
+      summary: Control - link or unlink a specialist to a service of the same partner (idempotent; unlinking keeps history). Audited.
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: offerId, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [active], properties: {active: {type: boolean}}}}}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: specialist_not_found | service_not_found}
+        '422': {description: partner_mismatch}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -5585,3 +5685,117 @@ components:
         bannerCtrBps: {type: [integer, 'null'], format: int64, description: "clicks per 10000 impressions; null without impressions"}
         hasData: {type: boolean}
         unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}
+    ControlServiceAttribute:
+      type: object
+      required: [code, value, sortOrder]
+      properties:
+        code: {type: string}
+        value: {type: string}
+        sortOrder: {type: integer}
+    ControlServiceInput:
+      type: object
+      required: [city, title, summary, categoryId, priceFrom, durationMinutes]
+      properties:
+        id: {type: string, format: uuid, description: Create only - client-generated idempotency key}
+        partnerId: {type: string, format: uuid, description: Required on create; on update omitted or equal}
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        title: {type: string, maxLength: 120}
+        summary: {type: string, maxLength: 500}
+        titleKk: {type: [string, 'null'], maxLength: 120}
+        titleEn: {type: [string, 'null'], maxLength: 120}
+        summaryKk: {type: [string, 'null'], maxLength: 500}
+        summaryEn: {type: [string, 'null'], maxLength: 500}
+        categoryId: {type: string, format: uuid}
+        priceFrom: {type: integer, minimum: 0, maximum: 100000000}
+        priceType: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
+        durationMinutes: {type: integer, minimum: 15, maximum: 480}
+        active: {type: boolean}
+        featured: {type: boolean}
+        onlinePayment: {type: boolean}
+        requiresVisit: {type: boolean}
+        warrantyMonths: {type: [integer, 'null'], minimum: 1, maximum: 120}
+    ControlServiceDetail:
+      type: object
+      required: [id, partnerId, partnerName, city, title, summary, priceFrom, currency, priceType, durationMinutes, active, featured, onlinePayment, requiresVisit, imageCount, specialistCount, createdAt, attributes]
+      properties:
+        id: {type: string, format: uuid}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        city: {type: string}
+        title: {type: string}
+        summary: {type: string}
+        titleKk: {type: [string, 'null']}
+        titleEn: {type: [string, 'null']}
+        summaryKk: {type: [string, 'null']}
+        summaryEn: {type: [string, 'null']}
+        categoryId: {type: [string, 'null'], format: uuid}
+        priceFrom: {type: integer}
+        currency: {type: string}
+        priceType: {type: string}
+        durationMinutes: {type: integer}
+        active: {type: boolean}
+        featured: {type: boolean}
+        onlinePayment: {type: boolean}
+        requiresVisit: {type: boolean}
+        warrantyMonths: {type: [integer, 'null']}
+        imageCount: {type: integer, format: int64}
+        specialistCount: {type: integer, format: int64}
+        createdAt: {type: string, format: date-time}
+        attributes: {type: array, items: {$ref: '#/components/schemas/ControlServiceAttribute'}}
+    ControlSpecialistRequest:
+      type: object
+      required: [id, specialistId, name, partnerId, partnerName, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        specialistId: {type: string, format: uuid}
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        specialtyRu: {type: [string, 'null']}
+        specialtyKk: {type: [string, 'null']}
+        specialtyEn: {type: [string, 'null']}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        city: {type: [string, 'null']}
+        status: {type: string, enum: [new, in_review, approved, rejected]}
+        reason: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        decidedAt: {type: [string, 'null'], format: date-time}
+    ControlSpecialistRequestPage:
+      type: object
+      required: [total, counts, items]
+      properties:
+        total: {type: integer, format: int64}
+        counts:
+          type: object
+          required: [created, inReview, approved, rejected]
+          properties:
+            created: {type: integer, format: int64, description: Requests in status new}
+            inReview: {type: integer, format: int64}
+            approved: {type: integer, format: int64}
+            rejected: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlSpecialistRequest'}}
+    ControlSpecialistService:
+      type: object
+      required: [offerId, title, specialistId, specialistName, specialistVerified, reviews, priceFrom, currency, durationMinutes, status]
+      properties:
+        offerId: {type: string, format: uuid}
+        title: {type: string}
+        categoryId: {type: [string, 'null'], format: uuid}
+        categoryTitleRu: {type: [string, 'null']}
+        categoryTitleKk: {type: [string, 'null']}
+        categoryTitleEn: {type: [string, 'null']}
+        specialistId: {type: string, format: uuid}
+        specialistName: {type: string}
+        specialistVerified: {type: boolean}
+        rating: {type: [number, 'null'], description: Average of published reviews of completed jobs; null without reviews}
+        reviews: {type: integer, format: int64}
+        priceFrom: {type: integer}
+        currency: {type: string}
+        durationMinutes: {type: integer}
+        status: {type: string, enum: [active, inactive]}
+    ControlSpecialistServicePage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlSpecialistService'}}
