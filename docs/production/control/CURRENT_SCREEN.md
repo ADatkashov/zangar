@@ -122,3 +122,10 @@ Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possib
 
 ### Tests
 `test/review_design_test.dart` (phone/desktop summary, empty, retry, dark/KK/RU, rating label, detail header/Back), `test/specialist_profile_test.dart` (counters inside 360 dp, hero/company/controls in 3 locales/themes/widths, restriction toggle), existing `reviews_test.dart` / `specialists_test.dart` adjusted for the new header text and scrolling.
+
+
+## Backend identity/RBAC 2026-12-23 (B3, B11, B12 решены; B4 DEV применён)
+- ADR-016 (операторские роли, администраторы, audit log) и ADR-017 (справочник клиентов, блокировка). Миграции V63 (`control_operator`, `control_audit_log`), V64 (`control_client_block`). Эндпоинты и Flutter-клиенты перечислены в BLOCKERS B11/B12.
+- Экраны 010–014 и 102–108 по-прежнему не повышены: нужны UI (лид подключает `AdminApi`/`ClientDirectoryApi`), DEV-деплой миграций и DEV-проверка с реальным снимком. Для 106/108 показывать честное отсутствие данных.
+- Лиду подключить: `GET /control/me` при старте (скрывать разделы по `permissions`); 102 список → `AdminApi.list`; 103 → `invite`; 104/105 → `changeRole`/`deactivate`/`activate`; 107 → `auditLog`; 010 → `ClientDirectoryApi.overview`; 011 → `orders`; 012 → `addresses` (403 → «нет прав»); 013 → `reviews`/`disputes`; 014 → `block`/`unblock`/`blocked`. Обработать коды 403, 404 `client_not_found`/`operator_not_found`, 409 `self_change_forbidden`/`last_super_admin`/`operator_exists`/`bootstrap_subject`/`operator_subject`, 422.
+- Старые Control-эндпоинты пока требуют только роль `control`; перевод на `@operators.can(...)` — поэтапный follow-up.
