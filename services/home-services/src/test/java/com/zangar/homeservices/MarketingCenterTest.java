@@ -30,7 +30,13 @@ class MarketingCenterTest extends IntegrationBase {
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 
     private JsonNode getJson(String path) throws Exception {
-        return body(mvc.perform(get(BASE + path).with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
+        return getJson(path, null);
+    }
+
+    private JsonNode getJson(String path, String q) throws Exception {
+        var req = get(BASE + path).with(BookingApiTest.control());
+        if (q != null) req = req.param("q", q);
+        return body(mvc.perform(req).andExpect(status().isOk()).andReturn());
     }
 
     private String promo(String code, String kind, int value, int fromDays, int toDays) throws Exception {
@@ -86,7 +92,7 @@ class MarketingCenterTest extends IntegrationBase {
     }
 
     @Test void searchTermsAreLiteralAndInputIsValidated() throws Exception {
-        assertThat(getJson("/promos/page?q=%25").get("total").asLong()).isZero();
+        assertThat(getJson("/promos/page", "%").get("total").asLong()).isZero();
         mvc.perform(get(BASE + "/promos/page").param("status", "nope").with(BookingApiTest.control())).andExpect(status().isUnprocessableEntity());
         mvc.perform(get(BASE + "/campaigns/page").param("channel", "nope").with(BookingApiTest.control())).andExpect(status().isUnprocessableEntity());
         mvc.perform(get(BASE + "/mailings").param("channel", "google_ads").with(BookingApiTest.control())).andExpect(status().isUnprocessableEntity());
@@ -100,12 +106,12 @@ class MarketingCenterTest extends IntegrationBase {
                 + "\"startsAt\":\"" + OffsetDateTime.now().plusHours(1) + "\",\"endsAt\":\"" + OffsetDateTime.now().plusDays(3) + "\","
                 + "\"budgetTotalTenge\":50000,\"budgetDailyTenge\":5000}";
         mvc.perform(post(BASE + "/campaigns").with(BookingApiTest.control()).contentType("application/json").content(json)).andExpect(status().isCreated());
-        JsonNode c = getJson("/campaigns/page?q=" + java.net.URLEncoder.encode(name, java.nio.charset.StandardCharsets.UTF_8) + "&channel=push");
+        JsonNode c = getJson("/campaigns/page?channel=push", name);
         assertThat(c.get("page").get("total").asLong()).isEqualTo(1);
         assertThat(c.get("page").get("items").get(0).get("budgetTotalTenge").asLong()).isEqualTo(50000);
         assertThat(c.get("page").get("counts").get("DRAFT").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(c.get("totals").get("budgetTotalTenge").asLong()).isGreaterThanOrEqualTo(50000);
-        JsonNode m = getJson("/mailings?channel=push&q=" + java.net.URLEncoder.encode(name, java.nio.charset.StandardCharsets.UTF_8));
+        JsonNode m = getJson("/mailings?channel=push", name);
         assertThat(m.get("page").get("total").asLong()).isEqualTo(1);
         assertThat(m.get("page").get("items").get(0).get("deliverable").asBoolean()).isTrue();
         assertThat(m.get("page").get("items").get(0).get("sent").asLong()).isZero();
