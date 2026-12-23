@@ -1,3 +1,6 @@
 # Screen 29
 Reference `WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg`; headless 450x800 render (not device/DEV). One compare round, no code change: DESIGN_LOCAL_VERIFIED (re-audit), not VISUAL_VERIFIED.
 Matches: status banner with ETA chip, 5-step stepper with real timestamps, map with route/distance chip, order card, primary action. Deltas (kept): the mock's flat address/visit-time/comment list and 3-button action row (navigate/call/write) are split into cards with one bottom action 'Я на месте'; no chat/write (no messaging in MVP), no district line; consumer name/phone hidden; map tiles absent in headless render.
+
+## Round 2 (compare-only, no code change)
+Re-captured on current main headless 512x768 and compared against the original reference (`compare-round2.png`: ref | capture | overlay). Remaining deltas, all kept with reason: shared brand header is larger than the mock (shared chrome); no bottom navigation inside pushed screens; illustrations/photos/avatars are icon placeholders or absent (no data / no fake art); chat buttons absent (no messaging in Pro MVP); client full name/phone/rating never reach Pro; real order numbers/addresses differ from the mock text. Status unchanged: DESIGN_LOCAL_VERIFIED where it was, IMPLEMENTED screens stay below verified.

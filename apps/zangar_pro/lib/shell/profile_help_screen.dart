@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../ui/pro_chrome.dart';
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
+import 'profile_green_scaffold.dart';
 
 /// Help page (ref 76): FAQ and the way to write to support.
 class ProfileHelpScreen extends StatelessWidget {
@@ -29,8 +30,8 @@ class ProfileHelpScreen extends StatelessWidget {
       7: Icons.person_outline,
       4: Icons.schedule_outlined,
     };
-    return Scaffold(
-      appBar: AppBar(title: Text(s['helpTitle'])),
+    return ProfileGreenScaffold(
+      title: s['helpTitle'],
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [

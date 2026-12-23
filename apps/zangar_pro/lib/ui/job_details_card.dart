@@ -137,17 +137,11 @@ class JobDetailsCard extends StatelessWidget {
                         height: 1.25,
                       ),
                     ),
-                    Text(
-                      _timeLine(),
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: z.muted,
-                        height: 1.3,
-                      ),
-                    ),
+                    Text(_timeLine(), style: TextStyle(fontSize: 15, color: z.muted, height: 1.3)),
                   ],
                 ),
               ),
+              _SlotDuration(job: job),
             ],
           ),
         ),
@@ -334,6 +328,38 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Ref 24: the booked slot length next to the date ("Временной слот / 2 ч").
+class _SlotDuration extends StatelessWidget {
+  const _SlotDuration({required this.job});
+  final Job job;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = job.slotEnd?.difference(job.slot).inMinutes ?? 0;
+    // Narrow / enlarged-text layouts keep the date row readable instead.
+    final mq = MediaQuery.of(context);
+    if (minutes <= 0 || mq.size.width < 400 || mq.textScaler.scale(16) > 20) return const SizedBox.shrink();
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    final text = [if (h > 0) '$h ${s['hoursUnit']}', if (m > 0) '$m ${s['minutesUnit']}'].join(' ');
+    return Row(
+      key: const Key('job-slot-duration'),
+      children: [
+        Container(width: 1, height: 36, margin: const EdgeInsets.symmetric(horizontal: 12), color: z.outline.withValues(alpha: 0.6)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s['slotDuration'], style: TextStyle(fontSize: 13, color: z.muted, height: 1.2)),
+            Text(text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink)),
+          ],
+        ),
       ],
     );
   }

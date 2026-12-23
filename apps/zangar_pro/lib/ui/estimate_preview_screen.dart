@@ -130,7 +130,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
       Widget? trailing,
     }) {
       return Padding(
-        padding: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(top: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -171,7 +171,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(s['estimatePreviewTitle'])),
+      appBar: _previewAppBar(s['estimatePreviewTitle'], z.ink),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -182,7 +182,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    tile(Icons.build_outlined),
+                    tile(Icons.handyman_outlined),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -249,7 +249,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                       ? null
                       : actionTile(
                           const Key('est-preview-route'),
-                          Icons.navigation_outlined,
+                          Icons.near_me_outlined,
                           widget.onDirections,
                         ),
                 ),
@@ -282,13 +282,14 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                   if (i > 0)
                     Divider(color: z.outline.withValues(alpha: 0.5)),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
                         tile(
                           widget.lines[i].kind == EstimateLineKind.service
                               ? Icons.handyman_outlined
                               : Icons.layers_outlined,
+                          grey: true,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -329,7 +330,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
           ),
           const SizedBox(height: ZSpace.md),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: ProPalette.tile(dark),
               borderRadius: BorderRadius.circular(14),
@@ -389,21 +390,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          ZCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, color: z.muted, size: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    s['estimatePreviewNote'],
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _PreviewNote(s['estimatePreviewNote']),
           if (_error != null) ...[
             const SizedBox(height: ZSpace.md),
             Semantics(
@@ -453,6 +440,36 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+AppBar _previewAppBar(String title, Color ink) => AppBar(
+  toolbarHeight: 58,
+  title: Text(
+    title,
+    maxLines: 2,
+    style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: ink, height: 1.15),
+  ),
+);
+
+/// Disclaimer card under the totals.
+class _PreviewNote extends StatelessWidget {
+  const _PreviewNote(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return ZCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: z.muted, size: 22),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: z.muted))),
+        ],
       ),
     );
   }

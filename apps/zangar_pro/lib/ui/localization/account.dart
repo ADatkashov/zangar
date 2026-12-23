@@ -74,6 +74,7 @@ const accountRu = <String, String>{
   'deviceCurrent': 'Текущее',
   'passkeyHeroBody':
       'Входите в аккаунт с помощью отпечатка, Face ID или кода устройства.',
+  'passkeySubtitle': 'Вход без пароля — быстро и безопасно',
   'passkeyHowTitle': 'Как это работает?',
   'logoutTitle': 'Выйти из аккаунта?',
   'logoutBody': 'Вы выйдете из ZANGAR Pro на этом устройстве. Для повторного входа потребуется номер телефона и код из SMS.',
@@ -154,6 +155,7 @@ const accountKk = <String, String>{
   'deviceCurrent': 'Ағымдағы',
   'passkeyHeroBody':
       'Аккаунтқа саусақ ізі, Face ID немесе құрылғы коды арқылы кіріңіз.',
+  'passkeySubtitle': 'Құпия сөзсіз кіру — жылдам әрі қауіпсіз',
   'passkeyHowTitle': 'Бұл қалай жұмыс істейді?',
   'logoutTitle': 'Аккаунттан шығу керек пе?',
   'logoutBody': 'Сіз осы құрылғыда ZANGAR Pro-дан шығасыз. Қайта кіру үшін телефон нөмірі мен SMS коды қажет болады.',
@@ -235,6 +237,7 @@ const accountEn = <String, String>{
   'thisDevice': 'This device',
   'deviceCurrent': 'Current',
   'passkeyHeroBody': 'Sign in with your fingerprint, Face ID or device PIN.',
+  'passkeySubtitle': 'Passwordless sign-in: fast and secure',
   'passkeyHowTitle': 'How does it work?',
   'logoutTitle': 'Sign out?',
   'logoutBody': 'You will sign out of ZANGAR Pro on this device. Signing in again needs your phone number and an SMS code.',
