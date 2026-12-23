@@ -195,7 +195,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       appBar: AppBar(
         toolbarHeight: 58,
         titleSpacing: 0,
-        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink)),
+        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -221,7 +221,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                          child: Icon(Icons.build_outlined, color: z.primary, size: 24),
+                          child: Icon(Icons.handyman_outlined, color: z.primary, size: 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -294,10 +294,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
             onSelectionChanged: (v) => setState(() => _kind = v.first),
           ),
           _h(context, s['estimateLines']),
-          for (final kind in EstimateLineKind.values) ...[
-            if (_lines.any((l) => l.kind == kind)) ...[
-              for (var i = 0; i < _lines.length; i++)
-                if (_lines[i].kind == kind)
+          for (var i = 0; i < _lines.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Container(
@@ -315,7 +312,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                             height: 44,
                             decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
                             child: Icon(
-                              kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
+                              _lines[i].kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
                               color: z.primary,
                               size: 24,
                             ),
@@ -340,27 +337,21 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                             ProKit.money(_lines[i].totalTenge),
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
                           ),
-                          IconButton(
-                            key: Key('est-line-edit-$i'),
-                            tooltip: s['editLine'],
-                            onPressed: () => _addLine(i),
-                            icon: const Icon(Icons.edit_outlined, size: 22),
-                          ),
-                          IconButton(
-                            key: Key('est-line-delete-$i'),
-                            tooltip: s['deleteLine'],
-                            onPressed: () => _deleteLine(i),
-                            icon: const Icon(Icons.delete_outline, size: 22),
+                          PopupMenuButton<bool>(
+                            key: Key('est-line-menu-$i'),
+                            icon: Icon(Icons.more_horiz, color: z.muted, size: 24),
+                            onSelected: (edit) => edit ? _addLine(i) : _deleteLine(i),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(key: Key('est-line-edit-$i'), value: true, child: Text(s['editLine'])),
+                              PopupMenuItem(key: Key('est-line-delete-$i'), value: false, child: Text(s['deleteLine'])),
+                            ],
                           ),
                         ],
                       ),
                     ),
                   ),
-              const SizedBox(height: 2),
-            ],
-          ],
           SizedBox(
-            height: 50,
+            height: 46,
             child: FilledButton.icon(
               key: const Key('est-add-line'),
               onPressed: _addLine,
@@ -370,7 +361,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                 backgroundColor: ProPalette.tile(dark),
                 foregroundColor: z.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: t.labelLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                textStyle: t.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -417,7 +408,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                     Text(
                       ProKit.money(_total),
                       key: const Key('est-total'),
-                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.primary),
+                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
                     ),
                   ],
                 ),
