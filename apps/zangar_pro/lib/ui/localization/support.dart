@@ -87,7 +87,9 @@ const supportRu = <String, String>{
   'ratingLabel': 'Рейтинг',
   'reviewsCount': 'Отзывов',
   'ratingAvgLabel': 'Средний рейтинг',
-  'reviewsLower': 'отзывов',
+  'reviewsLowerOne': 'отзыв',
+  'reviewsLowerFew': 'отзыва',
+  'reviewsLowerMany': 'отзывов',
   'disputeDecidedByControl': 'Решение по спору принимает поддержка ZANGAR после рассмотрения материалов.',
 };
 
@@ -181,7 +183,9 @@ const supportKk = <String, String>{
   'ratingLabel': 'Рейтинг',
   'reviewsCount': 'Пікірлер',
   'ratingAvgLabel': 'Орташа рейтинг',
-  'reviewsLower': 'пікір',
+  'reviewsLowerOne': 'пікір',
+  'reviewsLowerFew': 'пікір',
+  'reviewsLowerMany': 'пікір',
   'disputeDecidedByControl': 'Дау бойынша шешімді ZANGAR қолдауы материалдарды қарағаннан кейін қабылдайды.',
 };
 
@@ -275,7 +279,9 @@ const supportEn = <String, String>{
   'ratingLabel': 'Rating',
   'reviewsCount': 'Reviews',
   'ratingAvgLabel': 'Average rating',
-  'reviewsLower': 'reviews',
+  'reviewsLowerOne': 'review',
+  'reviewsLowerFew': 'reviews',
+  'reviewsLowerMany': 'reviews',
   'disputeDecidedByControl':
       'ZANGAR support decides the dispute after reviewing the materials.',
 };

@@ -7,6 +7,7 @@ import 'job_screen.dart';
 import 'pro_chrome.dart';
 import 'review_card.dart';
 import 'review_details_screen.dart';
+import 'plural.dart';
 import 'strings.dart';
 
 /// The specialist's own customer reviews (refs 61–63). The headline rating comes from /pro/me
@@ -253,7 +254,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               s['ratingAvgLabel'],
             ),
             VerticalDivider(width: ZSpace.md, color: z.outline),
-            cell(Text('${me.publishedReviews}', style: big), s['reviewsLower']),
+            cell(Text('${me.publishedReviews}', style: big), s.plural('reviewsLower', me.publishedReviews)),
           ],
         ),
       ),
