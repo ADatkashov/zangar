@@ -35,8 +35,9 @@ class ZCheckoutHeader extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: onBack,
               child: SizedBox(
-                width: u(96),
-                height: u(96),
+                // 48dp floor: u(96) shrinks below the Android tap-target minimum on narrow phones.
+                width: u(96) < 48 ? 48 : u(96),
+                height: u(96) < 48 ? 48 : u(96),
                 child: Icon(
                   Icons.arrow_back_rounded,
                   size: u(54),
