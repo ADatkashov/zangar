@@ -71,6 +71,14 @@
 
 **Раунд 2 (DEV capture 51058475017, APK run 51054948174, main dc0daf5):** `design/verification/control/dev-51058475017-control-{dashboard-insights,event-center,orders}.png`. Подтверждено: плитки 2×2, период в одну строку, карточка «Order statuses» на всю ширину, нижняя вкладка «Disputes» в одну строку, реальные события (Dispute resolved/opened, Review left, Work finished). Остаточные отклонения от ref-148/ref-060 — только по отсутствующим в API данным (см. выше). 006 и 007 → PARTIALLY_IMPLEMENTED (не DEV_VERIFIED: нет проверки тёмной темы и десктоп-раскладки на DEV). Capture-попытка 51057380819 упала на «No connection to the server» (холодный старт DEV), повтор 51058475017 успешен.
 
+## Control backend: Marketing Center (081/082/085/087), 2026-12-22
+Проверка origin/main показала: бэкенд маркетинга уже есть (V45-V62: кампании, промокоды, push-рассылка, атрибуция, эксперименты, сегменты); матрица BACKEND_MISSING устарела для 081/082/085/087. Добавлены только недостающие read-модели (без миграций), все `ROLE_control`, лимит страницы 1..100, фильтры через bound-параметры, `%`/`_` в поиске экранируются:
+- `GET /control/marketing/dashboard?from&to` (081): KPI с предыдущим периодом (показы, клики баннеров, маркетинговые заказы, использования промокодов, конверсия), дневной ряд, источники (promo/campaign/other), эффективность баннеров, последние активности. Нет: заказов по баннерам (клики не привязаны к заказам), расходов на рекламу - возвращаются в `unavailable`.
+- `GET /control/marketing/promos/page` (085): статус active/scheduled/completed/disabled, счётчики вкладок, поиск, тип скидки, период, пагинация. У промокода в модели нет «названия» и нескольких услуг (только `serviceCode`) - в UI не имитировать. Редактирование не поддержано намеренно (денежные правила неизменяемы: деактивировать и создать новый); «активность» при создании всегда включена.
+- `GET /control/marketing/campaigns/page` (082): счётчики по статусам, итоги бюджета/расхода (расход = потраченный бюджет связанных промокодов), просмотры, заказы по связанным промокодам.
+- `GET /control/marketing/mailings` (087): push/email/sms-кампании, реальный журнал отправки (`mkt_push_send`), открытия (`push_opened`). Нет: «доставлено» (провайдер сообщает только принятие), email/SMS (провайдер не подключён, `deliverable=false`), вкладка «Шаблоны» (тексты лежат в creative кампании).
+- Flutter (только новые файлы): `apps/zangar_control/lib/marketing/marketing_center_api.dart` + `test/marketing_center_api_test.dart`. Подключить лиду: `HttpMarketingCenterApi` к экранам 081/082/085/087; создание промокода/кампании/рассылки уже есть в `POST /promos`, `POST /campaigns`, `POST /campaigns/{id}/push/dispatch`.
+Не проверено: сборка и тесты Home Services (Gradle недоступен локально) и Flutter (SDK нет) - ожидается CI.
 
 ## Orders 036-048: проход по расхождениям (2026-12-22, ветка claude/control-orders-p2x)
 
