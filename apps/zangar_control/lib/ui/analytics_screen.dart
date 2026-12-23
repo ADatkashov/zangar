@@ -13,6 +13,7 @@ import 'analytics/analytics_overview_tab.dart';
 import 'analytics/analytics_reports_tab.dart';
 import 'analytics/analytics_retention_tab.dart';
 import '../admin/access.dart';
+import 'wired/derive.dart';
 import '../analytics/analytics_reports_api.dart';
 import 'analytics/analytics_people_tabs.dart';
 import 'analytics/analytics_services_tab.dart';
@@ -93,7 +94,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
-  bool get _hasReports => widget.reports != null && widget.access?.can(Perm.analyticsRead) == true;
+  AnalyticsReportsApi? get _reports => widget.reports ?? deriveAnalyticsReports(widget.api);
+  bool get _hasReports => _reports != null && widget.access?.can(Perm.analyticsRead) == true;
 
   @override
   Widget build(BuildContext context) {
@@ -182,8 +184,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 2 => AnalyticsBusinessTab(sample: _sample, orders: orders),
                 3 => AnalyticsSpecialistsTab(sample: _sample),
                 4 => AnalyticsServicesTab(sample: _sample),
-                6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: widget.reports!),
-                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: widget.reports!),
+                6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: _reports!),
+                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!),
                 _ => AnalyticsFinanceTab(sample: _sample),
               },
               const SizedBox(height: ZSpace.md),
