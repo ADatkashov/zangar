@@ -71,9 +71,13 @@ class ReviewCard extends StatelessWidget {
                       ),
                     ),
                     if (!r.published)
-                      ZStatusBadge(
-                        kind: ZStatusKind.pending,
-                        label: s['notPublished'],
+                      // Single line at any text scale: shrink instead of wrapping in the narrow card.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ZStatusBadge(
+                          kind: ZStatusKind.pending,
+                          label: s['notPublished'],
+                        ),
                       ),
                   ],
                 ),
