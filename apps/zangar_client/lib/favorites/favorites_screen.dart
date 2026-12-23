@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_repository.dart' show CatalogService;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
+import '../service_details/strings_details.dart' show ratingLabel;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'favorites_api.dart';
@@ -214,7 +215,7 @@ class _FavoriteCard extends StatelessWidget {
                   if (item.rating != null) ...[
                     Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
                     SizedBox(width: u(6)),
-                    Text(item.rating!.toStringAsFixed(1).replaceAll('.', ','), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
+                    Text(ratingLabel(s.lang, item.rating!), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
                     Text(' · ', style: zHomeText(size: u(28), color: c.hint)),
                   ],
                   Flexible(child: Text(price, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.ink))),

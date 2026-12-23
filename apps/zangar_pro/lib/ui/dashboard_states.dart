@@ -73,7 +73,7 @@ class DashboardOfflineState extends StatelessWidget {
     final s = Strings.of(context);
     return ProCenteredState(
       key: const Key('dashboard-offline'),
-      illustration: const ProOfflineIllustration(),
+      illustration: const ProOfflineStateIllustration(),
       title: s['offlineTitle'],
       message: s['offlineBody'],
       child: FilledButton.icon(

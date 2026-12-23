@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +7,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
-import 'photo_thumb.dart';
+import 'photo_add_tile.dart';
+import 'photo_grid.dart';
+import 'photo_upload_error_dialog.dart';
+import 'photo_upload_queue.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
@@ -162,6 +166,9 @@ class _PhotosSectionState extends State<PhotosSection> {
       u.phase = _Phase.failed;
       u.errorKey = key;
     });
+    unawaited(showUploadErrorDialog(context, key).then((retry) {
+      if (retry == true && mounted && _uploads.contains(u)) _run(u);
+    }));
   }
 
   Future<void> _view(JobPhoto p) async {
@@ -197,10 +204,10 @@ class _PhotosSectionState extends State<PhotosSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          (widget.fixedKind != null ? s['photosListTitle'] : s['photosTitle']) +
-              (visible.isEmpty ? '' : ' (${visible.length})'),
-          style: t.titleMedium,
+        PhotosHeader(
+          title: widget.fixedKind != null ? s['photosListTitle'] : s['photosTitle'],
+          count: widget.fixedKind != null ? _photos.where((p) => p.status == PhotoStatus.uploaded).length : null,
+          max: widget.fixedKind != null ? maxPhotosPerJob : null,
         ),
         const SizedBox(height: ZSpace.sm),
         if (_canAdd)
@@ -272,55 +279,32 @@ class _PhotosSectionState extends State<PhotosSection> {
           widget.fixedKind != null && _canAdd
               ? _dropZone(s, t, z)
               : Text(s['photosEmpty'], style: t.bodyMedium?.copyWith(color: z.muted)),
-        for (final p in visible)
+        if (visible.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: ZCard(
-              key: Key('photo-${p.id}'),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: PhotoThumb(load: () => widget.api.photoViewUrl(widget.jobId, p.id)),
-                title: Text(s['photoKind_${p.kind.name}']),
-                subtitle: Text('${(p.sizeBytes / 1024).round()} KB'),
-                trailing: ZStatusBadge(kind: ZStatusKind.success, label: s['photoUploaded']),
-                onTap: () => _view(p),
-              ),
-            ),
+            child: PhotoGrid(photos: visible, viewUrl: (p) => widget.api.photoViewUrl(widget.jobId, p.id), onOpen: _view),
           ),
-        for (final u in _uploads)
+        if (_uploads.isNotEmpty)
+          UploadQueue(
+            items: [
+              for (final u in _uploads)
+                UploadQueueItem(
+                  id: u.id,
+                  kindKey: u.kind.name,
+                  bytes: u.photo.bytes,
+                  progress: u.progress,
+                  errorKey: u.phase == _Phase.failed ? u.errorKey : null,
+                  onRetry: () => _run(u),
+                  onDrop: () => setState(() => _uploads.remove(u)),
+                ),
+            ],
+            uploaded: visible.length,
+            uploadedBytes: visible.fold(0, (a, p) => a + p.sizeBytes),
+          ),
+        if (visible.isNotEmpty && _canAdd && widget.fixedKind != null && _photos.length + _uploads.length < maxPhotosPerJob)
           Padding(
             padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: ZCard(
-              key: Key('upload-${u.id}'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.memory(Uint8List.sublistView(u.photo.bytes), width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 56, height: 56)),
-                    ),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(child: Text(s['photoKind_${u.kind.name}'], style: t.bodyLarge)),
-                  ]),
-                  const SizedBox(height: ZSpace.sm),
-                  if (u.phase == _Phase.uploading) ...[
-                    LinearProgressIndicator(key: Key('upload-progress-${u.id}'), value: u.progress == 0 ? null : u.progress),
-                    const SizedBox(height: 4),
-                    Text(s['photoUploading'], style: t.bodyMedium?.copyWith(color: z.muted)),
-                  ] else ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(s[u.errorKey!], key: Key('upload-error-${u.id}'), style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),
-                    ),
-                    Row(children: [
-                      TextButton(key: Key('upload-retry-${u.id}'), onPressed: () => _run(u), child: Text(s['retry'])),
-                      TextButton(key: Key('upload-drop-${u.id}'), onPressed: () => setState(() => _uploads.remove(u)), child: Text(s['photoDrop'])),
-                    ]),
-                  ],
-                ],
-              ),
-            ),
+            child: PhotoAddTile(max: maxPhotosPerJob, onTap: () => _add(PhotoSource.camera)),
           ),
         if (_canAdd) ...[
           const SizedBox(height: ZSpace.xs),

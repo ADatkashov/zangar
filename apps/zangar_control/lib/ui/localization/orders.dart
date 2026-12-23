@@ -1,4 +1,6 @@
 const ordersRu = <String, String>{
+  'ordMonitorTitle': 'Мониторинг заказов',
+  'ordMonitorSub': 'Оперативный контроль заказов всех партнёров по данным сервера',
   'ordMapTitle': 'Карта активных заказов',
   'odTabPayment': 'Оплата',
   'ordViewMap': 'Карта',
@@ -101,6 +103,8 @@ const ordersRu = <String, String>{
 };
 
 const ordersKk = <String, String>{
+  'ordMonitorTitle': 'Тапсырыстар мониторингі',
+  'ordMonitorSub': 'Барлық серіктестер тапсырыстарын сервер деректері бойынша жедел бақылау',
   'ordMapTitle': 'Белсенді тапсырыстар картасы',
   'odTabPayment': 'Төлем',
   'ordViewMap': 'Карта',
@@ -203,6 +207,8 @@ const ordersKk = <String, String>{
 };
 
 const ordersEn = <String, String>{
+  'ordMonitorTitle': 'Orders monitoring',
+  'ordMonitorSub': 'Operational control of orders of all partners from server data',
   'ordMapTitle': 'Active orders map',
   'odTabPayment': 'Payment',
   'ordViewMap': 'Map',

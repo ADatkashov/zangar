@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
+import 'package:zangar_pro/ui/photo_thumb.dart';
 import 'package:zangar_pro/ui/photos_section.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/estimate_editor_screen.dart';
@@ -15,6 +16,13 @@ import 'package:zangar_pro/ui/availability_screen.dart';
 import 'shot.dart';
 
 import 'capture_fixtures.dart';
+
+/// Gradient stand-ins for uploaded photos (the harness has no network images).
+const _photoPngs = [
+  'iVBORw0KGgoAAAANSUhEUgAAAAYAAAAGCAIAAABvrngfAAAAMklEQVR4nGO8dmLHt5+/v//8AyG///zDhMb/9vM3ExofoQrOh6pC5n//+YcJjf/95x8AJ45oisduXA8AAAAASUVORK5CYII=',
+  'iVBORw0KGgoAAAANSUhEUgAAAAYAAAAGCAIAAABvrngfAAAAMUlEQVR4nF3MMQoAIAzAQGzS///I2aV/chBEOx6EjLlKSBFShWhOiWYxmk/1+X15DxtcZgPpSZ8//AAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAYAAAAGCAIAAABvrngfAAAAL0lEQVR4nF3KMQoAIAzFUPxD0vsPnT2qiyh0CTzI6t1C4a1kuDDD8i7/m2Ehw6UHZQgEmkButhEAAAAASUVORK5CYII=',
+];
 
 /// Picker stand-in for the photo-flow captures: always returns the same tiny
 /// PNG, so the preview dialog (ref 49) renders without a platform picker.
@@ -206,12 +214,36 @@ void registerCompletionCaptures() {
       logical: const Size(400, 800),
       settle: (_) => openKind('photo-kind-before'),
     );
+    final afterApi = tripApi();
+    for (var i = 0; i < 3; i++) {
+      afterApi.photos_.add(
+        JobPhoto(
+          id: 'after$i',
+          kind: PhotoKind.after,
+          status: PhotoStatus.uploaded,
+          sizeBytes: 1000,
+        ),
+      );
+    }
+    PhotoThumb.provider = (url) => MemoryImage(
+      base64Decode(_photoPngs[int.parse(url.substring(url.length - 1)) % 3]),
+    );
+    addTearDown(() => PhotoThumb.provider = NetworkImage.new);
     await captureScreen(
       t,
       'pro52',
-      JobScreen(job: inProgressJob, api: jobApi),
+      JobScreen(job: inProgressJob, api: afterApi),
       logical: const Size(450, 800),
-      settle: (_) => openKind('photo-kind-after'),
+      settle: (t) async {
+        await openKind('photo-kind-after');
+        // in-memory photos decode on a real async tick the fake clock skips
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await t.pump();
+        await t.ensureVisible(find.byKey(const Key('photo-add-tile')));
+        await t.pump();
+      },
     );
     await captureScreen(
       t,

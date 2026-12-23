@@ -1276,6 +1276,8 @@ def _city_flow(package, output):
         wait_for(package, lambda tree: containing(tree, "Выберите город"), "city picker", 60)
 
     adb("shell", "cmd", "uimode", "night", "no")
+    # Sign-in arrives via the guest profile, so the shell opens on Profile (run 51152174401 timed out here): go Home first.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads the current city from the API
     open_picker("Алматы", "current city in the Home header")
     shot("city-light")
@@ -1682,8 +1684,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
                 if role == "pro":
                     titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
-                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, titles) is not None else None,
-                                 "Business OTP form")
+                marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles
+                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, marker) is not None else None,
+                                 "Business OTP form" if role == "business" else "Pro OTP form")
                 tap(field)
             else:
                 submit_x, submit_y = wait_for_challenge()

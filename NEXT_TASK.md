@@ -133,6 +133,10 @@ Split order copy into list, payment, history, changes, estimate and review resou
 
 Payment requests now use HttpPaymentsApi over the existing authenticated BookingTransport. HttpBackend 915 to 878 lines, CC 141 to 149 including compatibility methods, weighted 50 unchanged. Added five tests covering denied access, missing payments and retry keys. Analyzer clean, 11 payment tests passed, full Client 310 passed and 24 skipped.
 
+## R9 — Analytics data loading
+
+AnalyticsSample now loads the required orders and optional datasets in the existing order. The screen replaces the sample on success and clears it on 401/403. Three new widget tests cover 401, 403 and 503 refresh responses. Analyzer and four analytics tests passed. All six opt-in analytics screenshots matched byte for byte. AnalyticsScreen 837 → 769 lines. Estimated cyclomatic sum 88 → 86 and weighted score 84 → 75.
+
 ## R9 — Finance presentation
 
 Split finance_screen.dart from 1010 to 328 lines. Payment and payout lists share table cells. Separate settlement details, accrual and CSV dialogs. CC 116 to 115, weighted branches 101 unchanged. Analyzer clean, 108 passed, 66 skipped. All nine finance-related captures matched twice.
@@ -273,6 +277,10 @@ Shared price, order and dispute presentation removes 30 of 40 Business cyclic im
 
 Split the 830-line Business scenario suite into workspace (192), order history (236), disputes (173) and team operations (324). All 24 test titles preserved and all 24 passed in isolation. Full Business suite 147 passed, 65 skipped. Analyzer clean. No design-capture or production files changed.
 
+## R11 — Business design captures
+
+The 914-line capture suite now has a 13-line entry point, five scenario modules and shared fixtures. Largest module 493 lines. Kept all 50 test declarations and both parameterized loops. The original capture command still works. Five captures matched byte for byte on b1daca2 including updated order detail and notification fixtures from #748. Analyzer clean. The workflow now watches extracted modules and runs the previously omitted orders suite in a separate output directory. All three order captures rendered locally. No production changes.
+
 ## R11 — Business UI fixtures
 
 Replaced the 938-line ui_test.dart with workspace, order details and queue suites (191, 150 and 262 lines). Shared order and service fixtures no longer require imports from test entry points. All 34 distinct test titles in the two source suites preserved. Business analyzer clean, 136 passed and 64 skipped.
@@ -343,3 +351,5 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 - Backend (`services/home-services`): `V65__order_stages.sql` (tables `order_stage`, `order_work_note`; `estimate.revision/revised_at`). New API: `GET /pro/jobs/{id}/work-report`, `GET /booking-requests/{id}/work-report`, `GET /partner/booking-requests/{id}/work-report`; stage `POST`/`PATCH` and `PUT master-comment` under `/pro/jobs/{id}` and `/partner/booking-requests/{id}`; estimate revision `PUT /pro/jobs/{id}/estimates/{estimateId}` and `PUT /partner/booking-requests/{id}/estimates/{estimateId}`; consumer approve/reject accept optional `?revision=` (409 `estimate_revised`). OpenAPI + `ContractDriftTest` (342 operations). Tests: `WorkReportApiTest` (6) plus full suite 353 run, 0 failures, 7 skipped (local PostgreSQL 16). Runtime grants: `order_stage`, `order_work_note`, `DELETE` on `estimate_line` (added to `ops/runtime-grants.sql`; ops must re-run grants after migrate).
 - Business app: work stages card, master comment card, «Изменить смету» + edit form (`lib/ui/work_stages_card.dart`, `master_comment_card.dart`, `estimate_edit_screen.dart`, `lib/orders/work_report.dart`); RU/KK/EN; evidence in `design/verification/business/MATRIX.md`.
 - Follow-ups: Pro app UI to create stages/comment/revise (endpoints exist); Business role signal to hide write controls for VIEWER; photo upload from Business (no contract); DEV capture of refs 24/25 after merge.
+
+2026-12-22 session handoff (Client chat): merged #819/#826 (capture fixes + checkout order-placed evidence). City capture 51152174401 failed because the shell opens on Profile after sign-in (script now taps Home first; re-run after merge). Open PR #834: screen 26 rebuilt to reference (headless) + 14 navigation tests, full local checks green. Five parallel subagents (a11y audit, i18n audit, states audit, visual second-round screens 2-12 and 27-43) were launched in worktrees under .claude/worktrees; two stopped on the weekly API limit (resets 2026-12-24 14:00 UTC) with no commits - resume them via SendMessage after the reset, or redo. Nothing in worktrees is pushed. DEV logins used: 19:11, 19:22, 19:29, 19:46 UTC.

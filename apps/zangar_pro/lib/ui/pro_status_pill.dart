@@ -7,10 +7,13 @@ import 'pro_palette.dart';
 
 /// Status pill of the references: soft tinted capsule with a status glyph.
 class ProStatusPill extends StatelessWidget {
-  const ProStatusPill({super.key, required this.status, required this.label, this.big = false});
+  const ProStatusPill({super.key, required this.status, required this.label, this.big = false, this.maxLines = 1});
   final JobStatus status;
   final String label;
   final bool big;
+
+  /// Lines the label may use before it is ellipsized (1 keeps the capsule slim).
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +56,8 @@ class ProStatusPill extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: maxLines,
+                  overflow: maxLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
                   style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: fg, height: 1.25),
                 ),
               ),
