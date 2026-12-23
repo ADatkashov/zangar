@@ -3854,6 +3854,130 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}}}}
+  /api/v1/control/analytics/retention:
+    get:
+      operationId: controlAnalyticsRetention
+      summary: Conversion and retention (095): funnel, rates in basis points, daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)
+      parameters:
+        - {name: from, in: query, required: false, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: false, schema: {type: string, format: date-time}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_period}
+  /api/v1/control/analytics/reports/preview:
+    get:
+      operationId: controlAnalyticsReportPreview
+      summary: Report preview (096) with metrics, previous-period values and series (role control AND audience zangar-control-api; ANALYTICS_READ)
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [orders, finance, business]}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: group, in: query, required: false, schema: {type: string, enum: [day, week, month]}}
+        - {name: city, in: query, required: false, schema: {type: string}}
+        - {name: categoryId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: partnerId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: array, items: {type: string}}}
+        - {name: paidOnly, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_report_type | invalid_period | invalid_status}
+  /api/v1/control/analytics/reports/export:
+    get:
+      operationId: controlAnalyticsReportExport
+      summary: Server-generated CSV export (096), capped at 10000 rows (header X-Report-Truncated), audited (role control AND audience zangar-control-api; ANALYTICS_READ)
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [orders, finance, business]}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: group, in: query, required: false, schema: {type: string, enum: [day, week, month]}}
+        - {name: city, in: query, required: false, schema: {type: string}}
+        - {name: categoryId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: partnerId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: array, items: {type: string}}}
+        - {name: paidOnly, in: query, required: false, schema: {type: boolean}}
+        - {name: format, in: query, required: false, schema: {type: string, enum: [csv], default: csv}}
+      responses:
+        '200': {description: CSV file, content: {text/csv: {schema: {type: string}}}}
+        '422': {description: unsupported_format | invalid_*}
+  /api/v1/control/analytics/reports/templates:
+    get:
+      operationId: controlAnalyticsReportTemplates
+      summary: Saved report templates (role control AND audience zangar-control-api; ANALYTICS_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+    post:
+      operationId: controlAnalyticsReportTemplateCreate
+      summary: Save a report template; max 50, unique name (role control AND audience zangar-control-api; ANALYTICS_READ)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_*}
+  /api/v1/control/analytics/reports/templates/{id}:
+    delete:
+      operationId: controlAnalyticsReportTemplateDelete
+      summary: Delete a report template (role control AND audience zangar-control-api; ANALYTICS_READ)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Deleted}
+  /api/v1/control/settings/notifications:
+    get:
+      operationId: controlSettingsNotifications
+      summary: Notification settings (112): channels by real wiring, push template catalog, delivery stats (role control AND audience zangar-control-api)
+      parameters:
+        - {name: app, in: query, required: false, schema: {type: string, enum: [client, business, pro, control]}}
+        - {name: category, in: query, required: false, schema: {type: string, enum: [orders, reminders, support]}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 80}}
+        - {name: offset, in: query, required: false, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_app | invalid_category | invalid_query}
+  /api/v1/control/settings/integrations:
+    get:
+      operationId: controlSettingsIntegrations
+      summary: Integration status (115) from real configuration and activity; never exposes URLs or secrets (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/maintenance:
+    get:
+      operationId: controlSettingsMaintenance
+      summary: Maintenance state with change journal (117) (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/maintenance/mode:
+    put:
+      operationId: controlSettingsMaintenanceMode
+      summary: Switch maintenance mode; product API answers 503 maintenance, Control and PSP webhooks stay up; audited (role control AND audience zangar-control-api; ADMINS_MANAGE)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_message}
+  /api/v1/control/settings/maintenance/window:
+    put:
+      operationId: controlSettingsMaintenanceWindow
+      summary: Schedule a maintenance window of at most 24h; audited (role control AND audience zangar-control-api; ADMINS_MANAGE)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_window | invalid_reason}
+    delete:
+      operationId: controlSettingsMaintenanceWindowClear
+      summary: Clear the planned window; audited (role control AND audience zangar-control-api; ADMINS_MANAGE)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/maintenance/integrity-check:
+    post:
+      operationId: controlSettingsIntegrityCheck
+      summary: Read-only integrity checks (paid-but-cancelled without refund, dead push letters, stale pending orders, orders without events); audited (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
   /api/v1/me/marketing/promo/quote:
     post:
       operationId: marketingQuotePromo
