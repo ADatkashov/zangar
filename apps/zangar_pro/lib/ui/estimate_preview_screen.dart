@@ -130,7 +130,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
       Widget? trailing,
     }) {
       return Padding(
-        padding: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(top: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -171,7 +171,14 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(s['estimatePreviewTitle'])),
+      appBar: AppBar(
+        toolbarHeight: 58,
+        title: Text(
+          s['estimatePreviewTitle'],
+          maxLines: 2,
+          style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink, height: 1.15),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -182,7 +189,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    tile(Icons.build_outlined),
+                    tile(Icons.handyman_outlined),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -249,7 +256,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                       ? null
                       : actionTile(
                           const Key('est-preview-route'),
-                          Icons.navigation_outlined,
+                          Icons.near_me_outlined,
                           widget.onDirections,
                         ),
                 ),
@@ -282,13 +289,14 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                   if (i > 0)
                     Divider(color: z.outline.withValues(alpha: 0.5)),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
                         tile(
                           widget.lines[i].kind == EstimateLineKind.service
                               ? Icons.handyman_outlined
                               : Icons.layers_outlined,
+                          grey: true,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -329,7 +337,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
           ),
           const SizedBox(height: ZSpace.md),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: ProPalette.tile(dark),
               borderRadius: BorderRadius.circular(14),

@@ -77,10 +77,40 @@ void main() {
       _estimate(EstimateStatus.proposed),
       onWithdraw: () async => withdrawn = true,
     );
-    await t.ensureVisible(find.byKey(const Key('estimate-detail-cancel')));
+    await t.scrollUntilVisible(
+      find.byKey(const Key('estimate-detail-cancel')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await t.tap(find.byKey(const Key('estimate-detail-cancel')));
     await t.pumpAndSettle();
     expect(withdrawn, isTrue);
     expect(find.byKey(const Key('estimate-detail')), findsNothing);
+  });
+
+  testWidgets('estimate detail lays out at 320 dp, 200 % text, dark', (t) async {
+    t.view.physicalSize = const Size(640, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    for (final dark in [false, true]) {
+      await t.pumpWidget(
+        MaterialApp(
+          theme: dark ? zangarDarkTheme() : zangarLightTheme(),
+          supportedLocales: const [Locale('ru')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (c, w) => MediaQuery(
+            data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(2)),
+            child: w!,
+          ),
+          home: EstimateDetailScreen(
+            estimate: _estimate(EstimateStatus.rejected),
+            job: job(JobStatus.accepted),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('Смета'), findsWidgets);
+    }
   });
 }
