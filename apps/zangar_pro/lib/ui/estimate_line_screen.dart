@@ -189,7 +189,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       ProTextInput(
         fieldKey: const Key('line-title'),
         controller: _title,
-        height: _editing ? 43 : 46,
+        height: _editing ? 51 : 46,
         errorText: _titleError,
         onChanged: (_) => setState(() {}),
         size: _editing ? 17 : 19,
@@ -451,10 +451,15 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
                   style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
                 ),
               ),
-              Text(
-                ProKit.money(_sum),
-                key: const Key('line-sum'),
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    ProKit.money(_sum),
+                    key: const Key('line-sum'),
+                    style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
+                  ),
+                ),
               ),
             ],
           ),

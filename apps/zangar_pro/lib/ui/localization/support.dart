@@ -1,4 +1,5 @@
 const supportRu = <String, String>{
+  'supportSearchTooltip': 'Поиск по обращениям',
   'threadSend': 'Отправить',
   'ratingFilterAll': 'Все',
   'supportTitle': 'Помощь',
@@ -84,6 +85,7 @@ const supportRu = <String, String>{
 };
 
 const supportKk = <String, String>{
+  'supportSearchTooltip': 'Өтініштерді іздеу',
   'threadSend': 'Жіберу',
   'ratingFilterAll': 'Барлығы',
   'supportTitle': 'Көмек',
@@ -170,6 +172,7 @@ const supportKk = <String, String>{
 };
 
 const supportEn = <String, String>{
+  'supportSearchTooltip': 'Search requests',
   'threadSend': 'Send',
   'ratingFilterAll': 'All',
   'supportTitle': 'Help',
