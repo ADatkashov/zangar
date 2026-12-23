@@ -1,3 +1,4 @@
+import 'job_decline_action_bar.dart';
 import 'pro_unsaved_guard.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -269,52 +270,10 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                key: const Key('decline-confirm'),
-                onPressed: _busy || _reason == null ? null : _submit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  backgroundColor: z.danger,
-                  foregroundColor: Colors.white,
-                  // Before a reason is chosen the button keeps the red identity of the
-                  // mock, muted: the reason stays required (backend contract).
-                  disabledBackgroundColor: z.danger.withValues(alpha: 0.4),
-                  disabledForegroundColor: Colors.white.withValues(alpha: 0.9),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  textStyle: t.labelLarge?.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: Text(_busy ? '…' : s['declineConfirmButton']),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              OutlinedButton(
-                key: const Key('decline-back'),
-                onPressed: _busy ? null : () => Navigator.pop(context),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: z.card,
-                  foregroundColor: z.ink,
-                  side: BorderSide(color: z.outline.withValues(alpha: 0.8)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(s['cancelAction']),
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: DeclineActionBar(
+        busy: _busy,
+        canConfirm: _reason != null,
+        onConfirm: _submit,
       ),
     );
   }
