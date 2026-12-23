@@ -12,6 +12,7 @@ import 'dashboard_notices.dart';
 import 'dashboard_states.dart';
 import 'dashboard_summary.dart';
 import 'job_screen.dart';
+import 'load_error_state.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
@@ -138,12 +139,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       });
     } catch (e) {
       if (!mounted || silent) return;
+      showRefreshFailed(context, e, _me);
       _reportRestricted(e is JobsApiException && e.restricted);
       _reportFullScreen(e is JobsApiException && (e.deactivated || e.notLinked));
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
+      _error = e;
+      setState(() => _loading = false);
     }
   }
 

@@ -119,6 +119,11 @@ void expectNoRawError() {
 
 Finder retryButton() => find.text('Повторить');
 
+Future<void> pullToRefresh(WidgetTester t) async {
+  await t.fling(find.byType(Scrollable).first, const Offset(0, 500), 1500);
+  await settle(t);
+}
+
 void main() {
   for (final c in cases) {
     group('state coverage: ${c.name}', () {
@@ -156,6 +161,8 @@ void main() {
         await pumpApp(t, c.build(api));
         await settle(t);
         if (c.errorKey != null) expect(find.byKey(Key(c.errorKey!)), findsOneWidget);
+        expect(find.textContaining('загрузить заказы'), findsNothing, reason: 'the generic title is not about jobs');
+        expect(find.byType(SnackBar), findsNothing, reason: 'a first load has its own error page');
         expect(retryButton(), findsWidgets);
         expectNoRawError();
         final before = api.hits[c.endpoint]!;
@@ -174,7 +181,7 @@ void main() {
         await pumpApp(t, c.build(api));
         await settle(t);
         expect(find.text('Нет подключения к интернету'), findsOneWidget);
-        expect(find.text('Не удалось загрузить заказы'), findsNothing);
+        expect(find.text('Не удалось загрузить данные'), findsNothing);
         expectNoRawError();
         api.fail.remove(c.endpoint);
         await t.tap(retryButton().first);
@@ -195,20 +202,78 @@ void main() {
         expect(api.hits[c.endpoint], 1, reason: 'a 401 must not trigger automatic reload loops');
       });
 
-      if (c.dataFinder != null && c.name != 'support thread') {
+      if (c.dataFinder != null && c.name != 'support thread' && c.name != 'jobs') {
+        for (final (error, message) in [
+          (ScriptedApi.server, 'Не удалось обновить данные'),
+          (ScriptedApi.offline, 'Нет подключения к интернету'),
+        ]) {
+          testWidgets('failed pull-to-refresh keeps the loaded data and says: $message', (t) async {
+            final api = ScriptedApi();
+            c.seed?.call(api);
+            await pumpApp(t, c.build(api));
+            await settle(t);
+            expect(c.dataFinder!(), findsWidgets);
+            await pullToRefresh(t);
+            expect(find.byType(SnackBar), findsNothing, reason: 'a successful refresh is silent');
+            api.fail[c.endpoint] = error;
+            await pullToRefresh(t);
+            expect(api.hits[c.endpoint], greaterThan(2), reason: 'refresh must hit the API');
+            expect(c.dataFinder!(), findsWidgets, reason: 'a failed refresh wiped the loaded data');
+            expect(find.widgetWithText(SnackBar, message), findsOneWidget);
+            expectNoRawError();
+          });
+        }
+      }
+
+      if (c.name == 'jobs') {
         testWidgets('failed pull-to-refresh keeps the loaded data', (t) async {
           final api = ScriptedApi();
           c.seed?.call(api);
           await pumpApp(t, c.build(api));
           await settle(t);
-          expect(c.dataFinder!(), findsWidgets);
           api.fail[c.endpoint] = ScriptedApi.server;
-          await t.fling(find.byType(Scrollable).first, const Offset(0, 500), 1500);
-          await settle(t);
+          await pullToRefresh(t);
           expect(api.hits[c.endpoint], greaterThan(1), reason: 'refresh must hit the API');
           expect(c.dataFinder!(), findsWidgets, reason: 'a failed refresh wiped the loaded data');
         });
       }
+    });
+  }
+
+  testWidgets('support thread: a failed reload after sending keeps the messages and says so', (t) async {
+    final api = ScriptedApi();
+    api.supportMsgs['s1'] = [ThreadMsg(id: 'm1', authorRole: 'support', body: 'Тест-ответ', createdAt: DateTime(2026, 12, 8, 12))];
+    await pumpApp(t, ThreadView(load: () => api.supportMessages('s1'), post: (i, b) async {}));
+    await settle(t);
+    api.fail['supportMessages'] = ScriptedApi.server;
+    await t.enterText(find.byKey(const Key('thread-input')), 'привет');
+    await t.tap(find.byKey(const Key('thread-send')));
+    await settle(t);
+    expect(api.hits['supportMessages'], 2);
+    expect(find.text('Тест-ответ'), findsOneWidget);
+    expect(find.widgetWithText(SnackBar, 'Не удалось обновить данные'), findsOneWidget);
+    expectNoRawError();
+  });
+
+  testWidgets('dashboard: a failed silent auto-refresh shows nothing', (t) async {
+    final api = ScriptedApi();
+    await pumpApp(t, DashboardScreen(api: api, autoRefreshInterval: const Duration(seconds: 30)));
+    await settle(t);
+    api.fail['me'] = ScriptedApi.server;
+    await t.pump(const Duration(seconds: 30));
+    await settle(t);
+    expect(api.hits['me'], 2);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byKey(const Key('availability-switch')), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  for (final (lang, title) in [('ru', 'Не удалось загрузить данные'), ('kk', 'Деректер жүктелмеді'), ('en', 'Could not load data')]) {
+    testWidgets('generic load-failed title is neutral ($lang)', (t) async {
+      final api = ScriptedApi()..fail['reviews'] = ScriptedApi.server;
+      await pumpApp(t, ReviewsScreen(api: api), lang: lang);
+      await settle(t);
+      expect(find.text(title), findsOneWidget);
     });
   }
 
