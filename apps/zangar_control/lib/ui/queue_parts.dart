@@ -7,7 +7,10 @@ import 'strings.dart';
 
 /// Desktop table of the disputes list (ref 181). Columns without backend data (client, due date) are absent by design.
 class DisputeTable extends StatelessWidget {
-  const DisputeTable({super.key, required this.items, required this.onOpen});
+  const DisputeTable({super.key, required this.items, required this.onOpen, this.embedded = false});
+
+  /// Inside a scrolling server-paged page: no own scrolling and no «shown N» footer (the pager states the range).
+  final bool embedded;
   final List<Dispute> items;
   final void Function(Dispute) onOpen;
 
@@ -16,6 +19,7 @@ class DisputeTable extends StatelessWidget {
     final s = Strings.of(context);
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
+    final priced = items.any((d) => d.priceFrom != null); // queue rows of the case backend carry no amount
     Widget head(String text, int flex) => Expanded(
       flex: flex,
       child: Text(
@@ -47,7 +51,9 @@ class DisputeTable extends StatelessWidget {
     );
     return ListView(
       key: const Key('disputes-table'),
-      padding: const EdgeInsets.all(ZSpace.md),
+      shrinkWrap: embedded,
+      physics: embedded ? const NeverScrollableScrollPhysics() : null,
+      padding: embedded ? EdgeInsets.zero : const EdgeInsets.all(ZSpace.md),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(
@@ -61,7 +67,7 @@ class DisputeTable extends StatelessWidget {
               head(s['dspThCompany'], 26),
               head(s['dspThType'], 20),
               head(s['dspThCreated'], 20),
-              head(s['dspThSum'], 14),
+              if (priced) head(s['dspThSum'], 14),
               head(s['tableStatus'], 18),
             ],
           ),
@@ -114,7 +120,7 @@ class DisputeTable extends StatelessWidget {
                   ),
                   cell(reasonLabel(s, d.reason), 20),
                   cell(formatWhen(s.lang, d.createdAt), 20),
-                  cell(disputePrice(s, d), 14, weight: FontWeight.w600),
+                  if (priced) cell(disputePrice(s, d), 14, weight: FontWeight.w600),
                   Expanded(
                     flex: 18,
                     child: Align(
@@ -130,7 +136,7 @@ class DisputeTable extends StatelessWidget {
             ),
           ),
         const Divider(height: 1),
-        Padding(
+        if (!embedded) Padding(
           padding: const EdgeInsets.only(top: ZSpace.sm),
           child: Text(
             '${s['ordersShown']}: ${items.length}',

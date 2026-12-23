@@ -3,12 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import 'geo_zones_loc.dart';
 import 'marketing_center_loc.dart';
+import 'ops_loc.dart';
 import 'service_editor_loc.dart';
 
 const _own = <String, Map<String, String>>{
-  'ru': {...serviceEditorRu, ...geoZonesRu, ...marketingCenterRu},
-  'kk': {...serviceEditorKk, ...geoZonesKk, ...marketingCenterKk},
-  'en': {...serviceEditorEn, ...geoZonesEn, ...marketingCenterEn},
+  'ru': {...serviceEditorRu, ...geoZonesRu, ...marketingCenterRu, ...opsRu},
+  'kk': {...serviceEditorKk, ...geoZonesKk, ...marketingCenterKk, ...opsKk},
+  'en': {...serviceEditorEn, ...geoZonesEn, ...marketingCenterEn, ...opsEn},
 };
 
 /// Lookup for the screens wired to the catalog editor, geography and marketing center APIs. Keys of those screens live in

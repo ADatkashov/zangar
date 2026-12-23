@@ -16,6 +16,7 @@ abstract final class Perm {
   static const analyticsRead = 'ANALYTICS_READ';
   static const ordersRead = 'ORDERS_READ';
   static const disputesResolve = 'DISPUTES_RESOLVE';
+  static const financeWrite = 'FINANCE_WRITE';
 }
 
 /// The signed-in operator's role and permissions, loaded once after sign-in. Until loaded (or when the call fails)
