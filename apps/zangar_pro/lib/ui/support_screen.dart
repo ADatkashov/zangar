@@ -85,6 +85,7 @@ class _SupportScreenState extends State<SupportScreen> {
         actions: [
           IconButton(
             key: const Key('support-search-toggle'),
+            tooltip: s['supportSearchTooltip'],
             icon: const Icon(Icons.search),
             onPressed: () => setState(() {
               _searchOpen = !_searchOpen;

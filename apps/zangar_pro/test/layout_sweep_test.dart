@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/app.dart';
@@ -11,6 +12,14 @@ import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/splash.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
+import 'package:zangar_pro/ui/estimate_detail_screen.dart';
+import 'package:zangar_pro/ui/estimate_editor_screen.dart';
+import 'package:zangar_pro/ui/estimate_line_screen.dart';
+import 'package:zangar_pro/ui/estimate_preview_screen.dart';
+import 'package:zangar_pro/ui/job_decline_screen.dart';
+import 'package:zangar_pro/ui/job_map_screen.dart';
+import 'package:zangar_pro/ui/job_problem_screen.dart';
+import 'package:zangar_pro/ui/job_reschedule_screen.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/notifications_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
@@ -183,8 +192,15 @@ Feed _feed() {
 /// listed in design/verification/pro/LAYOUT_SWEEP.md. Remove an entry once the
 /// owner fixes it; the sweep then guards the screen again.
 const _recorded = <String, String>{
-  'disputes': 'RenderFlex overflowed',
-  'support': 'IconButton without tooltip',
+  // lib/ui/job_final_report_screen.dart:147 (header Row)
+  'completion-report': 'RenderFlex overflowed',
+  // lib/ui/job_completion_screen.dart:134 (Row)
+  'final-report': 'RenderFlex overflowed',
+  // lib/ui/disputes_screen.dart:321 (thread header Row)
+  'dispute-thread': 'RenderFlex overflowed',
+  // lib/ui/support_screen.dart:270 (request card Row)
+  'support-thread': 'RenderFlex overflowed',
+  'support-new': 'RenderFlex overflowed',
 };
 
 class _Screen {
@@ -247,6 +263,309 @@ final _screens = <_Screen>[
   ),
 ];
 
+const _lines = [
+  EstimateLine(
+    kind: EstimateLineKind.service,
+    title: 'Замена смесителя',
+    qty: 1,
+    unit: 'услуга',
+    unitPriceTenge: 12000,
+  ),
+  EstimateLine(
+    kind: EstimateLineKind.material,
+    title: 'Смеситель для кухни с длинным названием модели',
+    qty: 2,
+    unit: 'шт',
+    unitPriceTenge: 24900,
+  ),
+];
+
+/// Server truth for the report / photo screens: approved estimate + photos.
+ui.FakeApi _reportApi() {
+  final api = tripApi();
+  api.estimates_.add(
+    const Estimate(
+      id: 'e1',
+      kind: EstimateKind.estimate,
+      title: 'Ремонт смесителя',
+      amountTenge: 61800,
+      status: EstimateStatus.approved,
+      lines: _lines,
+    ),
+  );
+  for (final k in [PhotoKind.before, PhotoKind.after]) {
+    api.photos_.add(
+      JobPhoto(
+        id: '${k.name}1',
+        kind: k,
+        status: PhotoStatus.uploaded,
+        sizeBytes: 1000,
+      ),
+    );
+  }
+  return api;
+}
+
+ui.FakeApi _supportApi() {
+  final api = _richApi();
+  api.supportData.add(
+    SupportReq(
+      id: 'sr1',
+      category: 'order',
+      message: 'Не открывается заказ, нужна помощь',
+      status: 'open',
+      createdAt: DateTime(2026, 12, 14, 10, 30),
+    ),
+  );
+  api.supportMsgs['sr1'] = [
+    ThreadMsg(
+      id: 'm1',
+      authorRole: 'pro',
+      body: 'Здравствуйте! Не могу открыть детали заказа.',
+      createdAt: DateTime(2026, 12, 14, 10, 30),
+    ),
+    ThreadMsg(
+      id: 'm2',
+      authorRole: 'control',
+      body: 'Проверяем информацию, вернёмся с ответом в ближайшее время.',
+      createdAt: DateTime(2026, 12, 14, 10, 40),
+    ),
+  ];
+  return api;
+}
+
+/// Scrolls the vertical list until [key] is built and on screen.
+Future<void> _reveal(WidgetTester t, String key) async {
+  await t.pumpAndSettle();
+  final f = find.byKey(Key(key));
+  if (f.evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      f,
+      200,
+      maxScrolls: 80,
+      scrollable: find
+          .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+          .first,
+    );
+  }
+  await t.ensureVisible(f);
+  await t.pumpAndSettle();
+}
+
+/// Scrolls to [key], then taps it.
+_Go _open(String key) => (t) async {
+  await _reveal(t, key);
+  await t.tap(find.byKey(Key(key)));
+  await t.pumpAndSettle();
+};
+
+_Go _seq(List<_Go> steps) => (t) async {
+  for (final s in steps) {
+    await s(t);
+  }
+};
+
+_Go _profileSub(String key) => _seq([_tab('tab-profile'), _open(key)]);
+
+_Go _tapKeys(List<String> keys) => (t) async {
+  for (final k in keys) {
+    await _open(k)(t);
+  }
+};
+
+Job _arrived() => _job(JobStatus.arrived);
+
+Widget _signInCode() => SignInScreen(
+  auth: ProAuth(session: _session()),
+  settings: AppSettings(),
+  requestPhoneCode: (phone) async => NativePhoneChallenge(
+    txn: 'txn',
+    codeLength: 6,
+    resendAfter: const Duration(seconds: 60),
+    expiresIn: const Duration(minutes: 5),
+    cooldown: false,
+    pkce: PkceSession(),
+    sentAt: DateTime.now(),
+  ),
+  verifyPhoneCode: (challenge, code) async {},
+);
+
+Future<void> _toCode(WidgetTester t) async {
+  await t.pumpAndSettle();
+  await t.enterText(find.byKey(const Key('phone-field')), '+77019990003');
+  await t.pump();
+  await t.ensureVisible(find.byKey(const Key('phone-submit')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('phone-submit')));
+  await t.pumpAndSettle();
+}
+
+Future<void> _fillLine(WidgetTester t) async {
+  await t.pumpAndSettle();
+  await t.enterText(find.byKey(const Key('line-title')), 'Установка смесителя');
+  await t.enterText(find.byKey(const Key('line-price')), '25000');
+  await t.pumpAndSettle();
+}
+
+Future<void> _editorWithLines(WidgetTester t) async {
+  await t.pumpAndSettle();
+  for (final (kind, title, price) in [
+    ('line-kind-service', 'Замена смесителя', '12000'),
+    ('line-kind-material', 'Смеситель для кухни', '24900'),
+  ]) {
+    await _open('est-add-line')(t);
+    await t.tap(find.byKey(Key(kind)));
+    await t.enterText(find.byKey(const Key('line-title')), title);
+    await t.enterText(find.byKey(const Key('line-price')), price);
+    await t.tap(find.byKey(const Key('line-save')));
+    await t.pumpAndSettle();
+  }
+}
+
+final _extraScreens = <_Screen>[
+  _Screen(
+    'job-map',
+    () => JobMapScreen(
+      job: _job(JobStatus.inProgress),
+      onDirections: () {},
+      onCall: () {},
+      routeLoader: (d, l) async => RouteLeg(
+        origin: const GeoPoint(43.23, 76.88),
+        route: MapRoute({
+          'distance_m': 4700,
+          'duration_s': 900,
+          'steps': <Object>[],
+          'geometry': {
+            'coordinates': [
+              [76.88, 43.23],
+              [76.89, 43.24],
+            ],
+          },
+        }),
+      ),
+      mapBuilder: (c, center, dark, lang, ready) =>
+          const ColoredBox(color: Color(0xFFF1EFE8)),
+    ),
+  ),
+  _Screen(
+    'estimate-editor',
+    () => EstimateEditorScreen(
+      api: tripApi(),
+      jobId: 'r',
+      initialTitle: 'Ремонт смесителя на кухне',
+      orderNumber: 'ZP-01458',
+      job: _arrived(),
+      onCall: () {},
+      onDirections: () async {},
+    ),
+    _editorWithLines,
+  ),
+  _Screen('estimate-line-new', () => const EstimateLineScreen(), _fillLine),
+  _Screen(
+    'estimate-line-edit',
+    () => const EstimateLineScreen(
+      initial: EstimateLine(
+        kind: EstimateLineKind.service,
+        title: 'Замена картриджа смесителя',
+        qty: 1,
+        unit: 'шт',
+        unitPriceTenge: 12000,
+      ),
+      orderTitle: 'Ремонт смесителя на кухне',
+      orderNumber: 'ZP-01458',
+    ),
+  ),
+  _Screen(
+    'estimate-preview',
+    () => EstimatePreviewScreen(
+      api: tripApi(),
+      job: _arrived(),
+      kind: EstimateKind.estimate,
+      title: 'Замена и подключение смесителя',
+      note: 'Предварительная оценка',
+      lines: _lines,
+    ),
+  ),
+  for (final st in [
+    EstimateStatus.proposed,
+    EstimateStatus.approved,
+    EstimateStatus.rejected,
+  ])
+    _Screen(
+      'estimate-detail-${st.name}',
+      () => EstimateDetailScreen(
+        estimate: Estimate(
+          id: 'e1',
+          kind: EstimateKind.estimate,
+          title: 'Замена и подключение смесителя',
+          amountTenge: 61800,
+          status: st,
+          lines: _lines,
+        ),
+        job: _arrived(),
+        onWithdraw: () async {},
+      ),
+    ),
+  _Screen(
+    'photo-kind-before',
+    () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
+    _open('photo-kind-before'),
+  ),
+  _Screen(
+    'photo-kind-after',
+    () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
+    _open('photo-kind-after'),
+  ),
+  _Screen(
+    'completion-report',
+    () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
+    _tapKeys(['action-complete']),
+  ),
+  _Screen(
+    'final-report',
+    () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
+    _tapKeys(['action-complete', 'final-continue']),
+  ),
+  _Screen(
+    'decline',
+    () => JobDeclineScreen(api: tripApi(), job: _job(JobStatus.assigned)),
+  ),
+  _Screen(
+    'reschedule',
+    () => JobRescheduleScreen(api: tripApi(), job: _job(JobStatus.accepted)),
+  ),
+  _Screen(
+    'problem-report',
+    () => JobProblemScreen(api: tripApi(), job: _arrived()),
+  ),
+  _Screen(
+    'dispute-thread',
+    () => DisputesScreen(api: _richApi()),
+    _open('dispute-dp1'),
+  ),
+  _Screen(
+    'support-thread',
+    () => SupportScreen(api: _supportApi()),
+    _open('support-sr1'),
+  ),
+  _Screen(
+    'support-new',
+    () => SupportScreen(api: _supportApi()),
+    _open('support-new'),
+  ),
+  for (final k in const [
+    'profile-data',
+    'profile-spec',
+    'profile-security',
+    'profile-company',
+    'profile-language',
+    'profile-theme',
+    'profile-help',
+  ])
+    _Screen(k, () => shell(_richApi()), _profileSub(k)),
+  _Screen('otp-code', _signInCode, _toCode),
+];
+
 Future<void> _pump(WidgetTester t, _Screen s, _Variant v) async {
   t.view.devicePixelRatio = 2;
   t.view.physicalSize = Size(v.width, 800) * 2;
@@ -268,7 +587,12 @@ Future<void> _pump(WidgetTester t, _Screen s, _Variant v) async {
     ),
   );
   if (s.go != null) {
-    await s.go!(t);
+    try {
+      await s.go!(t);
+    } on StateError catch (e) {
+      throw StateError('${s.name} [$v]: navigation step failed: $e '
+          '(pending layout: ${_drain(t)})');
+    }
   } else if (s.name == 'splash') {
     await t.pump(const Duration(milliseconds: 300));
   } else {
@@ -276,16 +600,21 @@ Future<void> _pump(WidgetTester t, _Screen s, _Variant v) async {
   }
 }
 
+final _errors = <FlutterErrorDetails>[];
+
+/// Collects every framework error (takeException would fold several into one
+/// "Multiple exceptions" line) as `message  widget-location`.
 List<String> _drain(WidgetTester t) {
+  t.takeException();
   final out = <String>[];
-  Object? e;
-  while ((e = t.takeException()) != null) {
-    final lines = e.toString().split('\n');
-    final i = lines.indexWhere((l) => l.contains('error-causing widget'));
+  for (final d in _errors) {
+    final full = d.toDiagnosticsNode().toStringDeep(minLevel: DiagnosticLevel.debug).split('\n');
+    final where = full.where((l) => l.contains('.dart:')).join(' ').trim();
     out.add(
-      '${lines.first} ${i >= 0 && i + 1 < lines.length ? lines[i + 1].trim() : ''}',
+      '${d.exceptionAsString().split('\n').first} ${where.replaceAll(RegExp(r'file://\S*/zangar_pro/'), '')}',
     );
   }
+  _errors.clear();
   return out;
 }
 
@@ -302,6 +631,12 @@ List<String> _a11y(WidgetTester t) {
       out.add(
         'IconButton without tooltip (${b.icon.runtimeType}) in ${e.debugGetCreatorChain(8).replaceAll('\\n', ' ')}',
       );
+    }
+  }
+  for (final e in find.byType(ListTile).hitTestable().evaluate()) {
+    final box = e.renderObject;
+    if (box is RenderBox && box.hasSize && box.size.height < 48 - 0.01) {
+      out.add('tap row ${box.size.height.toStringAsFixed(1)} dp ListTile');
     }
   }
   for (final e
@@ -330,12 +665,25 @@ void main() {
 
   setUpAll(_loadFonts);
 
-  for (final s in _screens) {
+  for (final s in [..._screens, ..._extraScreens]) {
     testWidgets('layout sweep: ${s.name}', (t) async {
       addTearDown(t.view.reset);
+      final prev = FlutterError.onError;
+      FlutterError.onError = (d) {
+        _errors.add(d);
+        // SWEEP_DUMP=1 prints the full report (widget locations) for triage.
+        if (Platform.environment['SWEEP_DUMP'] != null) {
+          FlutterError.dumpErrorToConsole(d);
+        }
+      };
       final bad = <String>[];
       for (final v in variants) {
-        await _pump(t, s, v);
+        try {
+          await _pump(t, s, v);
+        } catch (_) {
+          FlutterError.onError = prev;
+          rethrow;
+        }
         for (final m in _drain(t)) {
           bad.add('[$v] $m');
         }
@@ -346,6 +694,7 @@ void main() {
           }
         }
       }
+      FlutterError.onError = prev;
       final known = _recorded[s.name];
       if (known != null) bad.removeWhere((b) => b.contains(known));
       expect(bad, isEmpty, reason: bad.join('\n'));

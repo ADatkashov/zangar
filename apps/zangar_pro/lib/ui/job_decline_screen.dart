@@ -174,10 +174,7 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    ProStatusPill(
-                      status: job.status,
-                      label: statusLabel(s, job.status),
-                    ),
+                    flexibleStatusPill(job.status, statusLabel(s, job.status)),
                   ],
                 ),
                 const SizedBox(height: ZSpace.sm),
