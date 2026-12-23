@@ -15,6 +15,8 @@ import '../ui/strings.dart';
 import 'addresses_screen.dart';
 import 'edit_profile_screen.dart';
 import 'notifications_screen.dart';
+import '../legal/delete_account_screen.dart';
+import '../legal/legal_screen.dart';
 import 'logout_confirmation.dart';
 import 'language_settings_screen.dart';
 import 'preference_widgets.dart';
@@ -28,7 +30,7 @@ export 'theme_settings_screen.dart';
 /// Settings hub (ref 34): person card, grouped navigation rows, language/theme pickers,
 /// support, about, sign-out. Theme and language apply immediately and are remembered on
 /// this phone. Elements the contract cannot support are absent, never faked: the phone
-/// line (no phone field — PII decision) and delete-account (legal decision, ref 47).
+/// line (no phone field — PII decision). Delete-account (ref 47) files a request; there is no deletion endpoint.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
   final AuthController controller;
@@ -139,28 +141,7 @@ class SettingsScreen extends StatelessWidget {
                               onTap: () => _push(context, const ThemeSettingsScreen()),
                             ),
                           ]),
-                          SizedBox(height: u(24)),
-                          RefGroup(rows: [
-                            RefRow(key: const Key('settings-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
-                            RefRow(
-                              key: const Key('settings-about'),
-                              icon: Icons.info_outline_rounded,
-                              label: s['aboutApp'],
-                              value: AppConfig.environmentLabel.isEmpty ? null : AppConfig.environmentLabel,
-                              onTap: () => _showAbout(context),
-                            ),
-                          ]),
-                          SizedBox(height: u(28)),
-                          RefGroup(rows: [
-                            RefRow(
-                              key: const Key('settings-logout'),
-                              icon: Icons.logout_rounded,
-                              label: s['profLogoutRow'],
-                              danger: true,
-                              chevron: false,
-                              onTap: () => showLogoutConfirmation(context, controller),
-                            ),
-                          ]),
+                          ..._aboutAndAccount(context, u),
                         ],
                       ),
                     ),
@@ -172,6 +153,37 @@ class SettingsScreen extends StatelessWidget {
         }),
       ),
     );
+  }
+
+  List<Widget> _aboutAndAccount(BuildContext context, double Function(double) u) {
+    final s = Strings.of(context);
+    return [
+      SizedBox(height: u(24)),
+      RefGroup(rows: [
+        RefRow(key: const Key('settings-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
+        RefRow(key: const Key('settings-terms'), icon: Icons.description_outlined, label: s['legalTermsTitle'], onTap: () => LegalScreen.open(context, LegalDoc.terms)),
+        RefRow(key: const Key('settings-privacy'), icon: Icons.privacy_tip_outlined, label: s['legalPrivacyTitle'], onTap: () => LegalScreen.open(context, LegalDoc.privacy)),
+        RefRow(
+          key: const Key('settings-about'),
+          icon: Icons.info_outline_rounded,
+          label: s['aboutApp'],
+          value: AppConfig.environmentLabel.isEmpty ? null : AppConfig.environmentLabel,
+          onTap: () => _showAbout(context),
+        ),
+      ]),
+      SizedBox(height: u(28)),
+      RefGroup(rows: [
+        RefRow(
+          key: const Key('settings-logout'),
+          icon: Icons.logout_rounded,
+          label: s['profLogoutRow'],
+          danger: true,
+          chevron: false,
+          onTap: () => showLogoutConfirmation(context, controller),
+        ),
+        RefRow(key: const Key('settings-delete-account'), icon: Icons.delete_outline_rounded, label: s['delRow'], danger: true, onTap: () => _push(context, const DeleteAccountScreen())),
+      ]),
+    ];
   }
 
   void _showAbout(BuildContext context) {

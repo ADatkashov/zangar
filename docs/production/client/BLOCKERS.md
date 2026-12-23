@@ -2,8 +2,8 @@
 
 | Screen(s) | Blocker | Needed from the owner | Source |
 |---|---|---|---|
-| 5 Registration | Agreement/terms/privacy texts and URLs are owner-supplied legal content | Legal texts or URLs | matrix AUTH-05 |
-| 44 Delete account | No deletion endpoint; retention of order history, reviews, disputes and the Identity user is a legal/product decision | Retention decision | matrix SEC-05 |
+| 5 Registration (before PROD) | Screen built with agent-written DRAFT agreement and privacy texts; no server record of acceptance | Owner replaces texts in `lib/legal/strings_legal.dart` and approves; acceptance endpoint | matrix AUTH-05 |
+| 44 Delete account (before PROD) | Screen files a deletion request through support; an operator must act on it manually. No deletion endpoint; retention is a legal/product decision | Retention decision, then deletion endpoint | matrix SEC-05 |
 | Auth (3-4), all signed-in screens on PROD | Real SMS provider and legal approvals; DEV uses the fake provider | Provider contract, approvals | `design/home-services/client/IMPLEMENTATION_STATUS.md` mock inventory |
 | 23, 31 Payments | Real PSP (DEV/TEST mock only) | Owner-approved PSP | `docs/client/PAYMENTS.md` |
 | 13, 14 Maps | Production hosting for tiles and geo search | Hosting decision | mock inventory |
