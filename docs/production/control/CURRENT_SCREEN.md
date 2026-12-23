@@ -173,3 +173,13 @@ Backend (Home Services, migration V67, no existing table changed). Evidence is C
 - 117 `GET .../settings/maintenance`, `PUT .../maintenance/mode`, `PUT|DELETE .../maintenance/window`, `POST .../maintenance/integrity-check`. While in force, `/api/v1/**` except `/api/v1/control/**` and `/api/v1/payments/webhooks/**` answers 503 `maintenance` with Retry-After (5 s cache, fails open). Changes need ADMINS_MANAGE and are audited. Backups, versions and cache clearing are not available and must be shown as such.
 
 Lead must wire (new files only so far): `lib/analytics/analytics_reports_api.dart` (`HttpAnalyticsReportsApi`) and `lib/settings/platform_settings_api.dart` (`HttpPlatformSettingsApi`) into screens 095, 096, 112, 115, 117; the CSV bytes go to the platform file-save mechanism.
+
+## Control backend: order actions 044/045/046 (backend workstream)
+
+ADR-018 (`architecture/adr/018-control-order-actions.md`), migration V68. Evidence is CI only.
+
+- 046 `POST /api/v1/control/booking-requests/{id}/cancel` (category + reason + `Idempotency-Key`), 045 `POST .../reschedule` (slot + reason + key): both use the existing order state machine with actor role `control`, so the client, business and specialist are notified by the existing order-event trigger. Audited in `control_audit_log`; permission DISPUTES_RESOLVE (support, super_admin). 409 `invalid_state` outside allowed states, 409 `idempotency_conflict` for a reused key with another payload.
+- 044 `GET .../communications` (ORDERS_READ): order history, dispute and support threads, call requests, operator actions and internal notes, newest first, capped at 200. `POST .../notes` adds a control-only internal note. There is no in-order chat between client and specialist, so none is shown (honest absence); sending a message to a party goes through the dispute or support thread.
+- Cancel does not refund (same as the existing cancel path); the settings integrity check lists paid-but-cancelled orders without a refund.
+
+Lead must wire: `lib/order_actions/order_actions_api.dart` (`HttpOrderActionsApi`) into screens 044, 045, 046; generate one idempotency key per submit attempt and reuse it on retry.
