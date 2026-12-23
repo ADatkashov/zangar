@@ -140,16 +140,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
     Widget sectionTitle(String text) => Padding(
-          padding: EdgeInsets.fromLTRB(u(37), u(36), u(37), u(18)),
-          child: Text(text, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
+          padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), u(14)),
+          child: Text(text, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink)),
         );
 
     Widget card(List<Widget> rows) => Container(
           margin: EdgeInsets.symmetric(horizontal: u(37)),
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(u(32)),
-            border: Border.all(color: c.cardBorder, width: 1.2),
+            borderRadius: BorderRadius.circular(u(24)),
+            border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
           ),
           child: Column(
             children: [
@@ -161,24 +161,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         );
 
-    Widget iconTile(IconData icon) => Container(
-          width: u(84),
-          height: u(84),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))),
-          child: Icon(icon, size: u(44), color: c.accent),
-        );
+    // Reference rows carry a bare outlined glyph (no tile), which keeps every row near 76 u high.
+    Widget iconTile(IconData icon) => SizedBox(width: u(52), height: u(52), child: Icon(icon, size: u(44), color: c.accent));
 
     Widget navRow({required Key key, required IconData icon, required String label, String? value, Widget? valueWidget, required VoidCallback onTap}) {
       return InkWell(
         key: key,
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(u(24)),
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(24)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(13)),
           child: Row(
             children: [
               iconTile(icon),
-              SizedBox(width: u(24)),
+              SizedBox(width: u(22)),
               Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.ink))),
               ?valueWidget,
               if (value != null) Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint))),
@@ -187,16 +185,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ],
           ),
         ),
+        ),
       );
     }
 
     Widget nameField({required Key key, required String label, required TextEditingController controller, required IconData icon}) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(13)),
         child: Row(
           children: [
             iconTile(icon),
-            SizedBox(width: u(24)),
+            SizedBox(width: u(22)),
             SizedBox(width: u(190), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.ink))),
             Expanded(
               child: TextField(
@@ -206,10 +207,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 maxLength: UserProfile.maxLength,
                 onChanged: (_) => setState(() {}),
                 style: zHomeText(size: u(30), color: c.ink),
-                decoration: const InputDecoration(counterText: '', border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none),
+                decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, counterText: '', border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none),
               ),
             ),
           ],
+        ),
         ),
       );
     }
@@ -233,17 +235,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: u(37)),
                           child: Container(
-                            padding: EdgeInsets.all(u(28)),
+                            padding: EdgeInsets.all(u(20)),
                             decoration: BoxDecoration(
                               color: c.card,
-                              borderRadius: BorderRadius.circular(u(32)),
-                              border: Border.all(color: c.cardBorder, width: 1.2),
+                              borderRadius: BorderRadius.circular(u(24)),
+                              border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
                             ),
                             child: Row(
                               children: [
                                 Container(
-                                  width: u(130),
-                                  height: u(130),
+                                  width: u(150),
+                                  height: u(150),
                                   decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
                                   child: Center(
                                     child: Text(
