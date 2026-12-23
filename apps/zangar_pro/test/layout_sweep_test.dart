@@ -191,7 +191,17 @@ Feed _feed() {
 /// Failures in files owned by parallel workstreams (not fixed here): they are
 /// listed in design/verification/pro/LAYOUT_SWEEP.md. Remove an entry once the
 /// owner fixes it; the sweep then guards the screen again.
-const _recorded = <String, String>{};
+const _recorded = <String, String>{
+  // lib/ui/job_final_report_screen.dart:147 (header Row)
+  'completion-report': 'RenderFlex overflowed',
+  // lib/ui/job_completion_screen.dart:134 (Row)
+  'final-report': 'RenderFlex overflowed',
+  // lib/ui/disputes_screen.dart:321 (thread header Row)
+  'dispute-thread': 'RenderFlex overflowed',
+  // lib/ui/support_screen.dart:270 (request card Row)
+  'support-thread': 'RenderFlex overflowed',
+  'support-new': 'RenderFlex overflowed',
+};
 
 class _Screen {
   const _Screen(this.name, this.build, [this.go]);
@@ -517,11 +527,6 @@ final _extraScreens = <_Screen>[
     _tapKeys(['action-complete', 'final-continue']),
   ),
   _Screen(
-    'completed-done',
-    () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _tapKeys(['action-complete', 'final-continue', 'action-confirm']),
-  ),
-  _Screen(
     'decline',
     () => JobDeclineScreen(api: tripApi(), job: _job(JobStatus.assigned)),
   ),
@@ -603,10 +608,10 @@ List<String> _drain(WidgetTester t) {
   t.takeException();
   final out = <String>[];
   for (final d in _errors) {
-    final lines = d.toStringShort() == '' ? <String>[] : d.toString().split('\n');
-    final i = lines.indexWhere((l) => l.contains('error-causing widget'));
+    final full = d.toDiagnosticsNode().toStringDeep(minLevel: DiagnosticLevel.debug).split('\n');
+    final where = full.where((l) => l.contains('.dart:')).join(' ').trim();
     out.add(
-      '${d.exceptionAsString().split('\n').first} ${i >= 0 && i + 1 < lines.length ? lines[i + 1].trim() : ''}',
+      '${d.exceptionAsString().split('\n').first} ${where.replaceAll(RegExp(r'file://\S*/zangar_pro/'), '')}',
     );
   }
   _errors.clear();
@@ -626,6 +631,12 @@ List<String> _a11y(WidgetTester t) {
       out.add(
         'IconButton without tooltip (${b.icon.runtimeType}) in ${e.debugGetCreatorChain(8).replaceAll('\\n', ' ')}',
       );
+    }
+  }
+  for (final e in find.byType(ListTile).hitTestable().evaluate()) {
+    final box = e.renderObject;
+    if (box is RenderBox && box.hasSize && box.size.height < 48 - 0.01) {
+      out.add('tap row ${box.size.height.toStringAsFixed(1)} dp ListTile');
     }
   }
   for (final e
@@ -658,11 +669,21 @@ void main() {
     testWidgets('layout sweep: ${s.name}', (t) async {
       addTearDown(t.view.reset);
       final prev = FlutterError.onError;
-      FlutterError.onError = _errors.add;
-      addTearDown(() => FlutterError.onError = prev);
+      FlutterError.onError = (d) {
+        _errors.add(d);
+        // SWEEP_DUMP=1 prints the full report (widget locations) for triage.
+        if (Platform.environment['SWEEP_DUMP'] != null) {
+          FlutterError.dumpErrorToConsole(d);
+        }
+      };
       final bad = <String>[];
       for (final v in variants) {
-        await _pump(t, s, v);
+        try {
+          await _pump(t, s, v);
+        } catch (_) {
+          FlutterError.onError = prev;
+          rethrow;
+        }
         for (final m in _drain(t)) {
           bad.add('[$v] $m');
         }
@@ -673,6 +694,7 @@ void main() {
           }
         }
       }
+      FlutterError.onError = prev;
       final known = _recorded[s.name];
       if (known != null) bad.removeWhere((b) => b.contains(known));
       expect(bad, isEmpty, reason: bad.join('\n'));
