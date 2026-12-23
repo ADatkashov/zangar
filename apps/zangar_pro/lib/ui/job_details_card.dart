@@ -38,6 +38,12 @@ class JobDetailsCard extends StatelessWidget {
 
   String _timeLine() => formatTimeRange(job.slot, job.slotEnd);
 
+  /// Booked slot length (ref 24 "Временной слот"); null when the server sent no end.
+  int? _slotMinutes() {
+    final m = job.slotEnd?.difference(job.slot).inMinutes;
+    return m == null || m <= 0 ? null : m;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -148,6 +154,7 @@ class JobDetailsCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (_slotMinutes() != null) _SlotDuration(minutes: _slotMinutes()!),
             ],
           ),
         ),
@@ -334,6 +341,37 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Ref 24: the booked slot length next to the date ("Временной слот / 2 ч").
+class _SlotDuration extends StatelessWidget {
+  const _SlotDuration({required this.minutes});
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    // Narrow / enlarged-text layouts keep the date row readable instead.
+    final mq = MediaQuery.of(context);
+    if (mq.size.width < 400 || mq.textScaler.scale(16) > 20) return const SizedBox.shrink();
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    final text = [if (h > 0) '$h ${s['hoursUnit']}', if (m > 0) '$m ${s['minutesUnit']}'].join(' ');
+    return Row(
+      key: const Key('job-slot-duration'),
+      children: [
+        Container(width: 1, height: 36, margin: const EdgeInsets.symmetric(horizontal: 12), color: z.outline.withValues(alpha: 0.6)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s['slotDuration'], style: TextStyle(fontSize: 13, color: z.muted, height: 1.2)),
+            Text(text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink)),
+          ],
+        ),
       ],
     );
   }
