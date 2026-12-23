@@ -7,6 +7,7 @@ import 'job_fact.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
 import 'job_done_medallion.dart';
+import 'report_order_header.dart';
 
 class CompletedJobScreen extends StatelessWidget {
   const CompletedJobScreen({
@@ -41,7 +42,7 @@ class CompletedJobScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Manrope',
-              fontSize: 28,
+              fontSize: 31,
               fontWeight: FontWeight.w800,
               color: z.ink,
               height: 1.2,
@@ -58,77 +59,71 @@ class CompletedJobScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: ProPalette.tile(
-                          Theme.of(context).brightness == Brightness.dark,
+                ReportOrderHeader(
+                  tile: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: ProPalette.tile(
+                        Theme.of(context).brightness == Brightness.dark,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.build_outlined,
+                      size: 28,
+                      color: z.primary,
+                    ),
+                  ),
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        job.orderNumber == null
+                            ? job.serviceTitle
+                            : s['orderNumberTitle'].replaceAll(
+                                '{n}',
+                                job.orderNumber!,
+                              ),
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(
-                        Icons.build_outlined,
-                        size: 28,
-                        color: z.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            job.orderNumber == null
-                                ? job.serviceTitle
-                                : s['orderNumberTitle'].replaceAll(
-                                    '{n}',
-                                    job.orderNumber!,
-                                  ),
-                            style: t.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (job.orderNumber != null)
-                            Text(
-                              job.serviceTitle,
-                              style: t.bodyMedium?.copyWith(color: z.muted),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      key: const Key('job-done-pill'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ProPalette.tile(
-                          Theme.of(context).brightness == Brightness.dark,
+                      if (job.orderNumber != null)
+                        Text(
+                          job.serviceTitle,
+                          style: t.bodyMedium?.copyWith(color: z.muted),
                         ),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check, color: z.primary, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            s['donePill'],
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: z.primary,
-                            ),
-                          ),
-                        ],
-                      ),
+                    ],
+                  ),
+                  pill: Container(
+                    key: const Key('job-done-pill'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ],
+                    decoration: BoxDecoration(
+                      color: ProPalette.tile(
+                        Theme.of(context).brightness == Brightness.dark,
+                      ),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.check, color: z.primary, size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          s['donePill'],
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: z.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: ZSpace.sm),
                 JobFact(icon: Icons.location_on_outlined, value: job.address),
@@ -200,7 +195,7 @@ class CompletedJobScreen extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: z.ink,
-              side: BorderSide(color: z.outline),
+              side: BorderSide(color: z.primary, width: 1.4),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),

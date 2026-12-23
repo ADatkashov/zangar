@@ -170,7 +170,9 @@ class OrderSummaryStrip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  o.orderNumber.isEmpty ? o.serviceTitle : o.orderNumber,
+                  // The AppBar already carries "Заказ <number>"; the strip leads with the service.
+                  o.serviceTitle,
+                  key: const Key('detail-summary-title'),
                   style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 Text(
