@@ -207,3 +207,17 @@ Not done: side-by-side comparison against the owner reference per slot (needs re
 **Не проверено:** DEV (деплой миграций V63/V64 и образа с эндпоинтами, DEV-снимок через `dev-app-login-capture.yml`), реальные данные, тёмная тема/KK на снимках (покрыты widget-тестами без оверфлоу, снимки только RU light + проверочные тёмный/KK локально). Ошибки: 403/404/409 (`operator_exists`, `self_change_forbidden`, `last_super_admin`, `bootstrap_subject`, `operator_subject`)/400-422 → сообщения RU/KK/EN (`lib/ui/localization/admin_{ru,kk,en}.dart`, `admin_errors.dart`).
 
 **Структура кода:** `lib/admin/access.dart` (права), `lib/clients/client_link.dart` (бейдж блокировки), `lib/ui/admins/*`, `lib/ui/client_card/*`, `lib/ui/paged_view.dart`; `control_shell.dart` 803 → 799 строк, `clients_screen.dart` 774 → 748 (KPI-плитка вынесена в `clients_kpi.dart`). Тесты: `admin_errors_test`, `admins_gating_test`, `admins_flow_test`, `client_card_test`.
+## Control backend workstream (catalog, specialists, reviews, geography, support SLA)
+
+Backend now exists (OpenAPI 1.94.0); screens previously `BACKEND_MISSING` can be wired by the lead. Flutter clients are new files only; not wired.
+
+| Slots | Endpoints | Flutter client |
+|---|---|---|
+| 054, 055, 060 | `POST /control/services`, `GET/PUT /control/services/{id}`, `GET/PUT /control/services/{id}/attributes` | `lib/catalog/service_editor_api.dart` |
+| 027, 032 | `GET /control/specialist-requests`, `POST .../{id}/decision`, `GET /control/specialist-services`, `PUT /control/specialists/{id}/services/{offerId}` | `lib/specialists/specialist_requests_api.dart` |
+| 028 | `GET/PUT /control/specialists/{id}/profile`, `PUT .../active` | none yet |
+| 079, 080 | `GET /control/review-complaints`, `POST .../{id}/decision`, `GET/POST /control/reviews/{id}/replies`, `GET /control/reviews/analytics`, list filters `from/to/offerId/specialistId`, publication `reason`; Business intake `POST /partner/reviews/{id}/complaints` | `lib/reviews/review_insights_api.dart` |
+| 099, 100, 101 | `/control/geo/zones` (list/create/get/put), `/control/geo/districts`, `GET /control/geo/coverage` | `lib/geo/geo_api.dart` |
+| 074, 075 | `GET /control/support/queue`, `GET /control/support/sla`, `PUT /control/support-requests/{id}/assignment`, `.../priority` | `lib/support/support_sla_api.dart` |
+
+Honest deviations from the references: no subcategory (only category); no specialist photos; no review author names (consumer identity is never exposed); no "on moderation" service state; review outcome analytics expose only `withDispute`; specialist documents are listed but their intake belongs to the Pro app (table `specialist_document` is empty until it exists); geography coverage is derived from zone configuration and orders with coordinates, not invented; zone polygons have no city bounding box because `city` has none. Verified: backend integration tests ran locally against PostgreSQL 16 (full `./gradlew test` passed on the geography branch). Not verified: Flutter code (no SDK in the session), real DEV behaviour, screenshots.

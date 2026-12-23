@@ -79,10 +79,10 @@ GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
 -- A/B experiments: assignments are append-only.
 GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
--- Order execution report (V65): stages and the master comment are updated in place; a revised estimate replaces its own lines.
+-- Order execution report (V69): stages and the master comment are updated in place; a revised estimate replaces its own lines.
 GRANT SELECT, INSERT, UPDATE ON order_stage, order_work_note TO :runtime_role;
 GRANT DELETE ON estimate_line TO :runtime_role;
--- Service lifecycle (V66): add-ons are retired with active=false, view counters are upserted; nothing is deleted.
+-- Service lifecycle (V70): add-ons are retired with active=false, view counters are upserted; nothing is deleted.
 GRANT SELECT, INSERT, UPDATE ON offer_addon, offer_view_daily TO :runtime_role;
 -- ADR-016 Control operators: roles are changed/deactivated by UPDATE (never deleted); the audit log is append-only.
 GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
@@ -90,3 +90,18 @@ GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;
 GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
 -- ADR-017 client blocks: inserted by Control, removed on unblock (the audit log keeps the history).
 GRANT SELECT, INSERT, DELETE ON control_client_block TO :runtime_role;
+-- Control catalog editor and specialist connection requests (V72): attributes are upserted/deactivated, requests are decided by UPDATE; the
+-- open-request trigger inserts as the writing role. Never deleted.
+GRANT SELECT, INSERT, UPDATE ON service_offer_attribute, specialist_connection_request TO :runtime_role;
+-- Control review complaints, reply threads and specialist documents (V69): complaints are decided by UPDATE, replies are append-only,
+-- documents are read here (intake belongs to the Pro app).
+GRANT SELECT, INSERT, UPDATE ON review_complaint TO :runtime_role;
+GRANT USAGE ON SEQUENCE review_complaint_seq_seq TO :runtime_role;
+GRANT SELECT, INSERT ON review_reply TO :runtime_role;
+GRANT SELECT ON specialist_document TO :runtime_role;
+-- Control geography (V70): zones and districts are edited by UPDATE; the zone's district/category links are replaced wholesale on save
+-- (configuration only, no personal data), so these two link tables also get DELETE.
+GRANT SELECT, INSERT, UPDATE ON geo_district, geo_zone TO :runtime_role;
+GRANT SELECT, INSERT, DELETE ON geo_zone_district, geo_zone_category TO :runtime_role;
+-- Control support SLA policy (V71) is read-only configuration; priority and assignment live on support_request (already granted).
+GRANT SELECT ON support_sla_policy TO :runtime_role;
