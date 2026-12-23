@@ -9,6 +9,7 @@ import 'job_status.dart' show statusLabel;
 import 'strings.dart';
 import 'job_progress.dart';
 import 'job_action_widgets.dart';
+import 'trip_illustration.dart';
 
 /// Refs 22/28/30/32: action confirmations as full screens (were AlertDialogs).
 /// The screen performs the action itself and pops the server result back to the job
@@ -16,7 +17,7 @@ import 'job_action_widgets.dart';
 /// Documented gaps vs the mocks: no service category or price on ProJob (accept card),
 /// no slot end time (start-only values), no route distance here (the route screen
 /// computes it from the device location), no chat button (no consumer↔Pro chat),
-/// and the van illustrations are icon placeholders (no licensed illustration asset).
+/// and the van scenes are code-drawn art (trip_illustration.dart), not the mock's photo-like render.
 class JobActionScreen extends StatefulWidget {
   const JobActionScreen({
     super.key,
@@ -255,13 +256,13 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
     }
     if (widget.action == JobAction.depart) {
       children.add(
-        actionIllustration(context, Icons.directions_car, Icons.location_on),
+        const TripIllustration(arrival: false),
       );
       children.add(const SizedBox(height: ZSpace.md));
     }
     if (widget.action == JobAction.arrive) {
       children.add(
-        actionIllustration(context, Icons.directions_car, Icons.flag),
+        const TripIllustration(arrival: true),
       );
       children.add(const SizedBox(height: ZSpace.md));
     }
