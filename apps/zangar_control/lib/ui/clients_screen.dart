@@ -8,7 +8,7 @@ import '../catalog/catalog_api.dart';
 import '../disputes/models.dart';
 import 'access_denied_screen.dart';
 import 'client_card/client_card_screen.dart';
-import 'clients_kpi.dart';
+import 'kpi_tiles.dart';
 import 'localization/admin_strings.dart';
 import 'strings.dart';
 
@@ -276,156 +276,113 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ),
             )
             .length;
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              0,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (MediaQuery.sizeOf(context).width >= 900)
-                        Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: t.titleLarge?.copyWith(fontSize: wide ? 32 : null, fontWeight: FontWeight.w800)),
-                      Text(
-                        all != null && !_remote && all.length >= 500
-                            ? s['cliCap']
-                            : s['cliSubtitle'],
-                        key: const Key('cli-subtitle'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
+    final header = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md,
+          0,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (MediaQuery.sizeOf(context).width >= 900)
+                    Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: t.titleLarge?.copyWith(fontSize: wide ? 32 : null, fontWeight: FontWeight.w800)),
+                  Text(
+                    all != null && !_remote && all.length >= 500
+                        ? s['cliCap']
+                        : s['cliSubtitle'],
+                    key: const Key('cli-subtitle'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium?.copyWith(color: z.muted),
                   ),
-                ),
-                IconButton(
-                  key: const Key('clients-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          if (all != null)
-            LayoutBuilder(
-              builder: (context, bounds) {
-                final width =
-                    ((bounds.maxWidth - ZSpace.md * 2) / 3 - ZSpace.md).clamp(
-                      252.0,
-                      double.infinity,
-                    );
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(
-                    ZSpace.md,
-                    ZSpace.md,
-                    ZSpace.md,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      clientKpiTile(context, width,
-                        'kpi-clients-total',
-                        s['cliTotal'],
-                        !_remote && all.length >= 500
-                            ? '≥${all.length}'
-                            : '${_result?.total ?? all.length}',
-                        Icons.people_outline,
-                        const Color(0xFF7939E4),
-                      ),
-                      clientKpiTile(context, width,
-                        'kpi-clients-active',
-                        s['cliActive30'],
-                        '${!_remote && all.length >= 500 ? '≥' : ''}$activeCount',
-                        Icons.person_add_alt_1_outlined,
-                        const Color(0xFF2FA46E),
-                      ),
-                      clientKpiTile(context, width,
-                        'kpi-clients-new',
-                        s['cliNew7'],
-                        '${!_remote && all.length >= 500 ? '≥' : ''}$newCount',
-                        Icons.auto_awesome_outlined,
-                        const Color(0xFF7939E4),
-                      ),
-                    ],
-                  ),
-                );
-              },
+            IconButton(
+              key: const Key('clients-refresh'),
+              tooltip: s['refresh'],
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.sm,
+          ],
+        ),
+      ),
+      if (all != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+          child: _kpis(s, all, activeCount, newCount),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('clients-search'),
+                controller: _search,
+                maxLength: 128,
+                onChanged: (v) => _change(() {
+                  _query = v;
+                  _page = 0;
+                }, delay: true),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: s['cliSearchHint'],
+                  prefixIcon: const Icon(Icons.search),
+                  isDense: true,
+                ),
+              ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('clients-search'),
-                    controller: _search,
-                    maxLength: 128,
-                    onChanged: (v) => _change(() {
-                      _query = v;
-                      _page = 0;
-                    }, delay: true),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: s['cliSearchHint'],
-                      prefixIcon: const Icon(Icons.search),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                menu(
-                  'clients-status',
-                  'cliThStatus',
-                  _status,
-                  ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'],
-                  Icons.filter_list,
-                  (v) => _status = v,
-                ),
-                const SizedBox(width: 8),
-                menu(
-                  'clients-sort',
-                  'cliSort',
-                  _sort,
-                  ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'],
-                  Icons.sort,
-                  (v) => _sort = v,
-                ),
-                IconButton(
-                  key: const Key('clients-reset'),
-                  tooltip: s['catReset'],
-                  icon: const Icon(Icons.filter_alt_off_outlined),
-                  onPressed: () => _change(() {
-                    _query = '';
-                    _search.clear();
-                    _status = 'filterAll';
-                    _sort = 'cliThLast';
-                    _page = 0;
-                  }),
-                ),
-              ],
+            const SizedBox(width: 8),
+            menu(
+              'clients-status',
+              'cliThStatus',
+              _status,
+              ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'],
+              Icons.filter_list,
+              (v) => _status = v,
             ),
-          ),
-          Expanded(child: _content(s, rows, now)),
-          if (matched > _size)
-            Row(
+            const SizedBox(width: 8),
+            menu(
+              'clients-sort',
+              'cliSort',
+              _sort,
+              ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'],
+              Icons.sort,
+              (v) => _sort = v,
+            ),
+            if (_query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast')
+            IconButton(
+              key: const Key('clients-reset'),
+              tooltip: s['catReset'],
+              icon: const Icon(Icons.filter_alt_off_outlined),
+              onPressed: () => _change(() {
+                _query = '';
+                _search.clear();
+                _status = 'filterAll';
+                _sort = 'cliThLast';
+                _page = 0;
+              }),
+            ),
+          ],
+        ),
+      ),
+    ];
+    final pager = matched > _size
+        ? Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
@@ -448,9 +405,70 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
-            ),
+            )
+        : null;
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // On phones the header and KPI scroll away with the list, so rows stay reachable with the keyboard open.
+          if (compact)
+            Expanded(
+              child: NestedScrollView(
+                headerSliverBuilder: (_, _) => [
+                  SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header)),
+                ],
+                body: _content(s, rows, now),
+              ),
+            )
+          else ...[
+            ...header,
+            Expanded(child: _content(s, rows, now)),
+          ],
+          ?pager,
         ],
       ),
+    );
+  }
+
+  /// Ref 130 order: total, active, blocked, new. The blocked tile needs the client directory permission.
+  Widget _kpis(Strings s, List<ClientRow> all, int? active, int? recent) {
+    final capped = !_remote && all.length >= 500 ? '≥' : '';
+    final blocked = widget.access?.clients?.blockedTotal;
+    final z = ZangarColors.of(context);
+    return KpiGrid(
+      tiles: [
+        KpiTile(
+          key: const Key('kpi-clients-total'),
+          label: s['cliTotal'],
+          value: capped.isNotEmpty ? '≥${all.length}' : '${_result?.total ?? all.length}',
+          icon: Icons.people_outline,
+          tint: z.primary,
+        ),
+        KpiTile(
+          key: const Key('kpi-clients-active'),
+          label: s['cliActive30'],
+          value: '$capped$active',
+          icon: Icons.person_add_alt_1_outlined,
+          tint: z.success.fg,
+        ),
+        if (blocked != null)
+          KpiTile(
+            key: const Key('kpi-clients-blocked'),
+            label: AdminStrings.of(context)['cdBlockedKpi'],
+            value: '$blocked',
+            icon: Icons.block_outlined,
+            tint: z.danger,
+          ),
+        KpiTile(
+          key: const Key('kpi-clients-new'),
+          label: s['cliNew7'],
+          value: '$capped$recent',
+          icon: Icons.auto_awesome_outlined,
+          tint: z.primary,
+        ),
+      ],
     );
   }
 

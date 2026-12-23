@@ -413,3 +413,23 @@ Tabs: Dashboard, Banners (existing 083/084), Promo codes, Campaigns, Mailings.
 - **067-073 Disputes:** resolve / request data / message composer hidden without DISPUTES_RESOLVE (server remains the authority).
 - Permissions reach pushed screens via `AccessScope` (new `admin/access_scope.dart`, installed in `app.dart`) — `control_shell.dart` untouched.
 - Not done: operator picker for assignment (only me/unassign), dispute 069/070/071 composition beyond round 1, no DEV verification or side-by-side.
+
+
+## Clients / Business / Specialists / Orders sections pass (2026-12-23, IMPLEMENTED_UNVERIFIED)
+Before: DEV captures `control-sec-{clients,business,specialists}` (phone, EN) and, for Orders, the older `dev-51058475017-control-orders.png` (no current Orders capture). After: local headless renders with fake data, `design/verification/control/sections-{clients,business,company,orders}-after-local-phone-en.png` (two rounds; round 1 fixed the company card value/team alignment). No DEV capture after the change; statuses not raised.
+
+| Slot | Discrepancy | Severity | Resolution |
+|---|---|---|---|
+| 009 | KPI strip clipped on phone (ref-130 shows all tiles) | major | 2-column grid (`KpiGrid`) |
+| 009 | ref-130 has a «Blocked» tile | major | added from `GET /control/clients/blocked` total; hidden without `CLIENTS_READ` |
+| 009 | search hint truncated by an always-visible reset icon | minor | reset shown only when a filter/sort/query is set |
+| 009 | fixed header leaves no list room with the keyboard open | major | below 700 dp header and KPI scroll with the list |
+| 009 | photos, phone, registration date, city filter, export, add client, KPI deltas/sparklines, row actions | major | not in the contract; absent |
+| 015 (no PNG) | third KPI alone in its row, «Total compani…» truncated | minor | lone tile spans the row, equal heights, two-line labels |
+| 018 (ref-039) | company card was an `AlertDialog`; the reference is a full screen | major | full page with header, facts, team, actions (`CompanyCardScreen`) |
+| 018/020 | company ID, verified mark, tabs, invitations, roles, employee phone/date/search | major | not in the contract; absent |
+| 026-035 | no new list discrepancy beyond those recorded earlier | - | unchanged (route name added to the profile page) |
+| 036/037 | paged-view KPI tiles scrolled sideways, second tile clipped | major | same `KpiGrid` |
+| 039 | repeated push/link could stack the same order twice | minor | order pushes carry `DestinationRouter.keyOf` (`shell/detail_routes.dart`) |
+
+Limits: the dedupe observer watches the root navigator only, so it covers the phone layout, not pushes into the wide layout's per-section navigators. Detail pages 039-048 and 028-035 and the client card 010-014 were not re-compared in this pass. City is shown as the raw server code (`almaty`).

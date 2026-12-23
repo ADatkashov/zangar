@@ -43,7 +43,8 @@ class KpiTile extends StatelessWidget {
                   Text(
                     label,
                     style: t.bodySmall?.copyWith(color: z.muted),
-                    maxLines: 1,
+                    // One line in the large-text strip: a second line would push the list off a short screen.
+                    maxLines: MediaQuery.textScalerOf(context).scale(16) > 22 ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
@@ -85,12 +86,24 @@ class KpiGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, bounds) {
         final columns = bounds.maxWidth >= 760 ? tiles.length : 2;
-        final width = (bounds.maxWidth - ZSpace.md * (columns - 1)) / columns;
-        return Wrap(
-          spacing: ZSpace.md,
-          runSpacing: ZSpace.md,
+        // Equal heights per row; a lone last tile takes the whole row instead of leaving a hole.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final tile in tiles) SizedBox(width: width, child: tile),
+            for (var row = 0; row < tiles.length; row += columns) ...[
+              if (row > 0) const SizedBox(height: ZSpace.md),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = row; i < row + columns && i < tiles.length; i++) ...[
+                      if (i > row) const SizedBox(width: ZSpace.md),
+                      Expanded(child: tiles[i]),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ],
         );
       },

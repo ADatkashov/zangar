@@ -111,6 +111,7 @@ const adminRu = <String, String>{
   'cdOpen': 'открыто',
   'cdByStatus': 'Заказы по статусам',
   'cdBlockedBadge': 'Заблокирован',
+  'cdBlockedKpi': 'Заблокированные',
   'cdBlockedBy': 'Заблокировал',
   'cdBlockedAt': 'Когда',
   'cdReason': 'Причина',

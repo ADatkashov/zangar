@@ -103,6 +103,7 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
   Future<void> _showFacts(GlobalSpecialist g) async {
     final result = await Navigator.of(context).push<SpecialistProfileExit>(
       MaterialPageRoute(
+        settings: RouteSettings(name: 'dest:specialist:${g.id}'),
         builder: (_) => SpecialistProfileScreen(
           api: widget.api,
           orders: widget.orders,
