@@ -53,10 +53,9 @@ class _SupportScreenState extends State<SupportScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
+      showRefreshFailed(context, e, _requests);
+      _error = e;
+      setState(() => _loading = false);
     }
   }
 

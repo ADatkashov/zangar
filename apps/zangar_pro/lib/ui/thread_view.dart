@@ -65,10 +65,9 @@ class _ThreadViewState extends State<ThreadView> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
+      showRefreshFailed(context, e, _messages);
+      _error = e;
+      setState(() => _loading = false);
     }
   }
 
