@@ -49,6 +49,19 @@ public final class PushTemplates {
 
     private static final Map<String, Tpl> CATALOG = new HashMap<>();
 
+    /** Read-only description of one registered template for Control (no texts: only what is needed to list and audit the catalog). */
+    public record Info(String domain, String app, String action, String category, boolean highPriority, boolean silent, java.util.List<String> locales) {}
+
+    /** Every registered template, sorted by app then action. Texts stay in this class (single source of truth). */
+    public static java.util.List<Info> catalog() {
+        return CATALOG.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(e -> {
+            String[] k = e.getKey().split(":", 3);
+            Tpl t = e.getValue();
+            return new Info(k[0], k[1], k[2], t.category().name().toLowerCase(java.util.Locale.ROOT), t.high(), t.silent(),
+                    t.text().keySet().stream().sorted().toList());
+        }).toList();
+    }
+
     private static void reg(String apps, String actions, Category c, boolean high, String ru, String kk, String en) {
         reg(apps, actions, c, high, false, ru, kk, en);
     }
