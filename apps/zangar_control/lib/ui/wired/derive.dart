@@ -5,6 +5,7 @@ import '../../analytics/analytics_reports_api.dart';
 import '../../marketing/banners_api.dart';
 import '../../orders/orders_api.dart';
 import '../../marketing/marketing_center_api.dart';
+import '../../marketing/promo_edit_api.dart';
 import '../../partners/partners_api.dart';
 
 /// The editor, geography and marketing-center clients share the base URL and the authorized sender of the HTTP clients the
@@ -21,6 +22,9 @@ GeoApi? deriveGeo(CatalogApi c) =>
 
 MarketingCenterApi? deriveMarketingCenter(BannersApi b) =>
     b is HttpBannersApi ? HttpMarketingCenterApi(baseUrl: b.baseUrl, send: b.send) : null;
+
+PromoEditApi? derivePromoEdit(MarketingCenterApi c) =>
+    c is HttpMarketingCenterApi ? HttpPromoEditApi(baseUrl: c.baseUrl, send: c.send) : null;
 
 AnalyticsReportsApi? deriveAnalyticsReports(ControlOrdersApi o) =>
     o is HttpControlOrdersApi ? HttpAnalyticsReportsApi(baseUrl: o.baseUrl, send: o.send) : null;

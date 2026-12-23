@@ -62,6 +62,11 @@ abstract class PromoEditApi {
   Future<Map<String, dynamic>> update(String id, PromoEdit edit);
 
   Future<Map<String, dynamic>> activate(String id);
+
+  Future<Map<String, dynamic>> deactivate(String id);
+
+  /// `POST /promos`: the editable set plus the code, which is immutable afterwards.
+  Future<Map<String, dynamic>> create(String code, PromoEdit edit);
 }
 
 class HttpPromoEditApi implements PromoEditApi {
@@ -100,4 +105,17 @@ class HttpPromoEditApi implements PromoEditApi {
   @override
   Future<Map<String, dynamic>> activate(String id) async =>
       (await _call('POST', '${_promo(id)}/activate'))! as Map<String, dynamic>;
+
+  @override
+  Future<Map<String, dynamic>> deactivate(String id) async =>
+      (await _call('POST', '${_promo(id)}/deactivate'))!
+          as Map<String, dynamic>;
+
+  @override
+  Future<Map<String, dynamic>> create(String code, PromoEdit edit) async =>
+      (await _call('POST', '/api/v1/control/marketing/promos', {
+            'code': code,
+            ...edit.toJson(),
+          }))!
+          as Map<String, dynamic>;
 }

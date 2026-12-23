@@ -413,3 +413,25 @@ Tabs: Dashboard, Banners (existing 083/084), Promo codes, Campaigns, Mailings.
 - **067-073 Disputes:** resolve / request data / message composer hidden without DISPUTES_RESOLVE (server remains the authority).
 - Permissions reach pushed screens via `AccessScope` (new `admin/access_scope.dart`, installed in `app.dart`) — `control_shell.dart` untouched.
 - Not done: operator picker for assignment (only me/unassign), dispute 069/070/071 composition beyond round 1, no DEV verification or side-by-side.
+
+## Catalog, geography, marketing against DEV captures (2026-12-23, promo card/create/edit wiring)
+
+References: ref-106 (053), ref-182 (098), ref-180 (081), ref-193 (085), ref-010 (086), ref-166 (083). "Before": DEV phone captures of the three section roots. "After": local renders with real fonts and fake data (`test/promo_shots_test.dart`, two rounds); **no DEV capture yet**, so no status is raised. Tabs other than the section root (zones, coverage, banners, campaigns, mailings, editors) have no DEV capture.
+
+| Slot | Discrepancy | Severity | Result |
+|---|---|---|---|
+| 085/086 | no promo card, create, edit or re-activation; rows not tappable | blocker | fixed: card, create, edit, deactivate, activate over the existing contract |
+| 085 | discount type filter missing | significant | fixed (server `kind`) |
+| 085 | name column, several services, duplicate, bulk select, period filter | significant | not done: no name or service list in the contract; the other three are not built |
+| 086 | form left, preview right | significant | fixed on wide, stacked on a phone |
+| 081 | header subtitle described banners on every tab | significant | fixed per tab |
+| 081 | KPI delta truncated; banner metrics row overflowed at phone width; empty chart area when all zero | significant | fixed |
+| 081 | area chart by source, donut, period picker | significant | not done: the daily series is not split by source; bars and a list stay |
+| 053 | city code instead of city name | minor | fixed |
+| 053 | disabled Reset alone on its row | minor | fixed (shown only with active filters; ref-106 shows it always) |
+| 053 | publish badge wrapped mid-word (ru, phone) | significant | fixed |
+| 053 | publish switch offered without CATALOG_WRITE | significant | hidden without the permission (server gating is a separate PR) |
+| 053 | images, last-update date, bulk select, import/export, delete, duplicate, subcategory/package tabs | major | not available in the contract (list has creation date only) |
+| 097 | city row showed a latitude range as coordinates | significant | fixed: city centre |
+| 097 | third KPI tile alone on its row (phone) | minor | kept |
+| 098 | country, time zone, area, photo, per-service availability, operating settings, last-change author | major | not in the contract |

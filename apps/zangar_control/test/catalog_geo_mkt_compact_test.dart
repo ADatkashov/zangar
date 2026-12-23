@@ -37,7 +37,8 @@ void main() {
       expect(_subtitleSingleLine(t), isFalse);
       // The AppBar of the shell carries the title; the page must not repeat it.
       expect(find.byType(Text).evaluate().where((e) => (e.widget as Text).style?.fontWeight == FontWeight.w800), isEmpty);
-      for (final k in ['cat-status-all', 'cat-status-active', 'cat-status-hidden', 'cat-reset']) {
+      expect(find.byKey(const Key('cat-reset')), findsNothing); // nothing to reset yet
+      for (final k in ['cat-status-all', 'cat-status-active', 'cat-status-hidden']) {
         final r = t.getRect(find.byKey(Key(k)));
         expect(r.left >= 0 && r.right <= 360, isTrue, reason: '$k must fit the 360 dp viewport, got $r');
       }
