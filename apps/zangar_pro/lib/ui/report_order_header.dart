@@ -20,7 +20,8 @@ class ReportOrderHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final narrow = box.maxWidth < 300;
+        final narrow =
+            box.maxWidth < 300 * MediaQuery.textScalerOf(context).scale(1);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

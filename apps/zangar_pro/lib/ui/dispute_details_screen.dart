@@ -201,9 +201,18 @@ class DisputeDetailsScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(child: subtitle ?? const SizedBox.shrink()),
+                          if (subtitle != null)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: constraints.maxWidth * 0.6,
+                              ),
+                              child: subtitle,
+                            ),
                           badge,
                         ],
                       ),

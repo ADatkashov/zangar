@@ -5,6 +5,10 @@ import '../jobs/models.dart';
 
 import 'pro_palette.dart';
 
+/// Pill for a Row sibling of an [Expanded] title: shrinks and wraps to two lines at large text scales.
+Widget flexibleStatusPill(JobStatus status, String label) =>
+    Flexible(child: ProStatusPill(status: status, label: label, maxLines: 2));
+
 /// Status pill of the references: soft tinted capsule with a status glyph.
 class ProStatusPill extends StatelessWidget {
   const ProStatusPill({super.key, required this.status, required this.label, this.big = false, this.maxLines = 1});
