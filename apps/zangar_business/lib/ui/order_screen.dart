@@ -15,7 +15,7 @@ import 'reschedule_screen.dart';
 import 'order_presentation.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
-import 'order_action_row.dart';
+import 'order_bottom_bar.dart';
 import 'order_comment_card.dart';
 import 'order_header.dart';
 import 'order_specialist_card.dart';
@@ -255,6 +255,27 @@ class _OrderScreenState extends State<OrderScreen> {
     await _guard(() => widget.api.reschedule(_order.id, choice.slot, choice.reason));
   }
 
+  Future<void> _confirm() async {
+    if (!await confirmOrderAction(context, OrderAction.confirm, order: _order) || !mounted) return;
+    await _guard(() => widget.api.act(_order.id, OrderAction.confirm));
+    // Ref 20: a successful confirm lands on the accepted screen (assign / to order).
+    if (!mounted || _message != null || _order.status != OrderStatus.confirmed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => OrderAcceptedScreen(order: _order, onAssign: _pick, onCall: _callCustomer)),
+    );
+  }
+
+  Future<void> _decline() async {
+    final choice = await showDeclineScreen(context, _order);
+    if (choice == null || !mounted) return;
+    await _guard(() => widget.api.act(_order.id, OrderAction.decline, declineReason: choice.reason, declineComment: choice.comment));
+  }
+
+  Future<void> _cancel() async {
+    if (!await confirmOrderAction(context, OrderAction.cancel) || !mounted) return;
+    await _guard(() => widget.api.act(_order.id, OrderAction.cancel));
+  }
+
   final _mapKey = GlobalKey();
 
   Widget _photos(BuildContext context) => OrderInlinePhotos(key: ValueKey('photos-${_order.id}'), api: widget.api, order: _order);
@@ -264,7 +285,7 @@ class _OrderScreenState extends State<OrderScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final decide = PartnerAccessScope.of(context).canDecideOrders;
+    final writable = _executing && PartnerAccessScope.of(context).canWriteJob;
     return Scaffold(
       body: Column(
         children: [
@@ -300,12 +321,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
-                OrderWorkBlock.stages(_work, _executing && PartnerAccessScope.of(context).canWriteJob),
+                OrderWorkBlock.stages(_work, writable),
                 // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
                 if (_order.specialistId != null) ...[
                   const SizedBox(height: ZSpace.md),
                   _photos(context),
-                  OrderWorkBlock.comment(_work, _executing && PartnerAccessScope.of(context).canWriteJob),
+                  OrderWorkBlock.comment(_work, writable),
                 ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
@@ -341,80 +362,17 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !OrderActionRow.barShownFor(_order, PartnerAccessScope.of(context))
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(ZSpace.md),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_order.canDecide && decide)
-                      FilledButton(
-                        key: const Key('action-confirm'),
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                if (await confirmOrderAction(context, OrderAction.confirm, order: _order) && mounted) {
-                                  await _guard(() => widget.api.act(_order.id, OrderAction.confirm));
-                                  // Ref 20: a successful confirm lands on
-                                  // the accepted screen (assign / to order).
-                                  if (!mounted || !context.mounted) return;
-                                  if (_message != null || _order.status != OrderStatus.confirmed) {
-                                    return;
-                                  }
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => OrderAcceptedScreen(order: _order, onAssign: _pick, onCall: _callCustomer),
-                                    ),
-                                  );
-                                }
-                              },
-                        child: Text(_busy ? '…' : s['confirm']),
-                      ),
-                    if (_order.canDecide && decide) ...[
-                      const SizedBox(height: ZSpace.sm),
-                      OutlinedButton(
-                        key: const Key('action-decline'),
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                final choice = await showDeclineScreen(context, _order);
-                                if (choice != null && mounted) {
-                                  await _guard(
-                                    () => widget.api.act(
-                                      _order.id,
-                                      OrderAction.decline,
-                                      declineReason: choice.reason,
-                                      declineComment: choice.comment,
-                                    ),
-                                  );
-                                }
-                              },
-                        child: Text(s['decline']),
-                      ),
-                    ],
-                    if (!_order.canDecide && decide && OrderActionRow.shownFor(_order))
-                      OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
-                    OrderCompleteButton(api: widget.api, order: _order, busy: _busy, guard: _guard),
-                    if (_order.canCancel && !_order.canDecide && decide) ...[
-                      const SizedBox(height: ZSpace.sm),
-                      OutlinedButton(
-                        key: const Key('action-cancel'),
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                if (await confirmOrderAction(context, OrderAction.cancel) && mounted) {
-                                  await _guard(() => widget.api.act(_order.id, OrderAction.cancel));
-                                }
-                              },
-                        child: Text(s['cancelOrder']),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+      bottomNavigationBar: OrderBottomBar(
+        order: _order,
+        api: widget.api,
+        busy: _busy,
+        guard: _guard,
+        onConfirm: _confirm,
+        onDecline: _decline,
+        onCancel: _cancel,
+        onReschedule: _reschedule,
+        onAssign: _pick,
+      ),
     );
   }
 }

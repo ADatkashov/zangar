@@ -99,12 +99,6 @@ class BookingControllers {
         return service.assign(jwt.getSubject(), id, body.specialistId());
     }
 
-    @PostMapping("/partner/booking-requests/{id}/reschedule")
-    @PreAuthorize("hasAuthority('ROLE_business')")
-    PartnerBookingView partnerReschedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody PartnerReschedule body) {
-        return service.partnerReschedule(jwt.getSubject(), id, body.slot(), body.reason());
-    }
-
     @PostMapping("/partner/booking-requests/{id}/cancel")
     @PreAuthorize("hasAuthority('ROLE_business')")
     PartnerBookingView partnerCancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,

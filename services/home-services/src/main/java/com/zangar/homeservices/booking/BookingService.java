@@ -237,7 +237,7 @@ public class BookingService {
         events.addEvent(id, role, actor, action, before, to, detail);
     }
 
-    private void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested, String reasonCode) {
+    void rescheduleTo(BookingRepository.Scope scope, UUID id, String role, String actor, OffsetDateTime requested, String reasonCode) {
         repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
         expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
@@ -345,16 +345,6 @@ public class BookingService {
                 BookingRepository.KEEP, "The request can no longer be cancelled");
         String resolved = cancelCategory(category, null);
         if (resolved != null) repo.setCancelReasonCategory(id, resolved);
-        return repo.partnerBooking(partner, id).orElseThrow();
-    }
-
-    @Transactional
-    public PartnerBookingView partnerReschedule(String subject, UUID id, OffsetDateTime slot, String reason) {
-        UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.BOOKINGS_WRITE);
-        var current = repo.partnerBooking(partner, id).orElseThrow(BookingAccess::notFound);
-        // idempotent replay: the booking already sits on the requested slot, so no second move or audit event
-        if (OffsetDateTime.parse(current.slot()).toInstant().equals(slot.toInstant())) return current;
-        rescheduleTo(BookingRepository.Scope.ofPartner(partner), id, "business", subject, slot, reason);
         return repo.partnerBooking(partner, id).orElseThrow();
     }
 
