@@ -61,7 +61,9 @@ class ProfileHeaderBand extends StatelessWidget {
                     height: 88,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFFE3F6EB),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? ProPalette.tileDark
+                          : const Color(0xFFE3F6EB),
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: ClipOval(child: const ProAvatarSilhouette()),
