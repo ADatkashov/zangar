@@ -202,7 +202,7 @@ void main() {
         expect(api.hits[c.endpoint], 1, reason: 'a 401 must not trigger automatic reload loops');
       });
 
-      if (c.dataFinder != null && c.name != 'support thread' && c.name != 'jobs') {
+      if (c.dataFinder != null && c.name != 'support thread') {
         for (final (error, message) in [
           (ScriptedApi.server, 'Не удалось обновить данные'),
           (ScriptedApi.offline, 'Нет подключения к интернету'),

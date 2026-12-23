@@ -2,7 +2,7 @@
 
 Evidence: `apps/zangar_pro/test/state_coverage_test.dart` (fakes: `test/support/scripted_api.dart`, a `FakeApi` whose read endpoints can be held or failed per endpoint).
 Legend: PASS = already correct, now locked by a test; FIXED = gap found by the test, fixed in this change; GAP = not fixed, reason given; n/a = state does not exist for the screen.
-Columns: L loading (skeleton, no empty/error flash), E empty (honest, no fake data), R error + retry (localized, no raw text, retry reloads, success after retry), O offline (distinct from server error), 401 (retryable error, one call, no loop), K failed pull-to-refresh keeps loaded data and (all screens below except Jobs list and Profile) says so in a snackbar.
+Columns: L loading (skeleton, no empty/error flash), E empty (honest, no fake data), R error + retry (localized, no raw text, retry reloads, success after retry), O offline (distinct from server error), 401 (retryable error, one call, no loop), K failed pull-to-refresh keeps loaded data and (all screens below except Profile) says so in a snackbar.
 
 | Screen | L | E | R | O | 401 | K | Notes |
 |---|---|---|---|---|---|---|---|
@@ -29,5 +29,5 @@ Columns: L loading (skeleton, no empty/error flash), E empty (honest, no fake da
 - `loadFailedTitle` is neutral in RU/KK/EN ("could not load data"); the Jobs list keeps its own server-error page.
 
 ## Known remaining gaps
-- GAP (minor): a failed pull-to-refresh or refresh button on the Jobs list keeps the data but shows no message.
+- A failed pull-to-refresh or refresh button on the Jobs list keeps the data and shows the same snackbar.
 - 401 handling: the session layer (`IdentitySession.send`) refreshes once; a persisting 401 surfaces here as a retryable error with no automatic reload loop (tested). Sign-out on expiry is handled in `app.dart` and covered elsewhere.
