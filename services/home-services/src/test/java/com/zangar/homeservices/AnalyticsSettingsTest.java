@@ -83,7 +83,7 @@ class AnalyticsSettingsTest extends IntegrationBase {
     }
 
     @Test void reportPreviewAndCsvExport() throws Exception {
-        String city = "rep-" + BookingApiTest.uid();
+        String city = "rep-" + BookingApiTest.uid().replaceAll("[0-9]", "x");
         seedOrders(city, "=HYPERLINK(\"x\"),Ltd", 3, "pending");
         seedOrders(city, "Normal Co", 1, "cancelled");
         var analyst = operator("analyst");

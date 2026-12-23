@@ -15,7 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 public class ReportTemplateService {
     static final int MAX_TEMPLATES = 50;
 
-    public record Params(String group, String city, UUID categoryId, UUID partnerId, List<String> statuses, boolean paidOnly) {}
+    public record Params(String group, String city, UUID categoryId, UUID partnerId, List<String> statuses, Boolean paidOnly) {}
 
     public record Template(UUID id, String name, String type, Params params, String createdAt) {}
 
@@ -39,7 +39,7 @@ public class ReportTemplateService {
         // The same validation as a real report run; a dummy period satisfies the period rule.
         OffsetDateTime now = OffsetDateTime.now();
         ReportFilter checked = ReportFilter.of(type, now.minusDays(1), now, params.group(), params.city(), params.categoryId(), params.partnerId(),
-                params.statuses(), params.paidOnly());
+                params.statuses(), Boolean.TRUE.equals(params.paidOnly()));
         Params clean = new Params(checked.group(), checked.city(), checked.categoryId(), checked.partnerId(), checked.statuses(), checked.paidOnly());
         long count = jdbc.sql("SELECT count(*) FROM analytics_report_template").query(Long.class).single();
         if (count >= MAX_TEMPLATES) throw new ApiException(HttpStatus.CONFLICT, "template_limit", "Too many report templates");

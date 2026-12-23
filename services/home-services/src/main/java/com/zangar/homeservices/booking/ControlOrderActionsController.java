@@ -1,12 +1,11 @@
 package com.zangar.homeservices.booking;
 
-import com.zangar.homeservices.operators.ControlAuditLog;
-import com.zangar.homeservices.operators.OperatorGuard;
+import com.zangar.homeservices.web.ControlAudit;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -36,14 +35,12 @@ class ControlOrderActionsController {
 
     private final ControlOrderActionService actions;
     private final ControlOrderCommunications communications;
-    private final ControlAuditLog audit;
-    private final OperatorGuard guard;
+    private final JdbcClient jdbc;
 
-    ControlOrderActionsController(ControlOrderActionService actions, ControlOrderCommunications communications, ControlAuditLog audit, OperatorGuard guard) {
+    ControlOrderActionsController(ControlOrderActionService actions, ControlOrderCommunications communications, JdbcClient jdbc) {
         this.actions = actions;
         this.communications = communications;
-        this.audit = audit;
-        this.guard = guard;
+        this.jdbc = jdbc;
     }
 
     @PostMapping("/cancel")
@@ -52,7 +49,7 @@ class ControlOrderActionsController {
     ControlOrderActionService.Result cancel(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                                             @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody CancelBody body) {
         var r = actions.cancel(actor.getSubject(), key, id, body.category(), body.reason());
-        if (!r.replayed()) audit.record(actor, guard.roleOrDeny(actor), "order.cancel", "order", id.toString(), null, Map.of("status", r.status(), "category", body.category()), body.reason());
+        if (!r.replayed()) ControlAudit.record(jdbc, actor, "order.cancel", id);
         return r;
     }
 
@@ -62,7 +59,7 @@ class ControlOrderActionsController {
     ControlOrderActionService.Result reschedule(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                                                 @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody RescheduleBody body) {
         var r = actions.reschedule(actor.getSubject(), key, id, body.slot(), body.reason());
-        if (!r.replayed()) audit.record(actor, guard.roleOrDeny(actor), "order.reschedule", "order", id.toString(), null, Map.of("status", r.status(), "slotStart", String.valueOf(r.slotStart())), body.reason());
+        if (!r.replayed()) ControlAudit.record(jdbc, actor, "order.reschedule", id);
         return r;
     }
 
@@ -78,7 +75,7 @@ class ControlOrderActionsController {
     @org.springframework.transaction.annotation.Transactional
     ControlOrderCommunications.Item note(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody NoteBody body) {
         var item = communications.addNote(actor.getSubject(), id, body.body());
-        audit.record(actor, guard.roleOrDeny(actor), "order.note", "order", id.toString(), null, Map.of("length", body.body().strip().length()), null);
+        ControlAudit.record(jdbc, actor, "order.note", id);
         return item;
     }
 }

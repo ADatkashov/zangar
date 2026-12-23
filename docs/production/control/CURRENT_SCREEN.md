@@ -186,7 +186,7 @@ Lead must wire (new files only so far): `lib/analytics/analytics_reports_api.dar
 
 ADR-018 (`architecture/adr/018-control-order-actions.md`), migration V68. Evidence is CI only.
 
-- 046 `POST /api/v1/control/booking-requests/{id}/cancel` (category + reason + `Idempotency-Key`), 045 `POST .../reschedule` (slot + reason + key): both use the existing order state machine with actor role `control`, so the client, business and specialist are notified by the existing order-event trigger. Audited in `control_audit_log`; permission DISPUTES_RESOLVE (support, super_admin). 409 `invalid_state` outside allowed states, 409 `idempotency_conflict` for a reused key with another payload.
+- 046 `POST /api/v1/control/booking-requests/{id}/cancel` (category + reason + `Idempotency-Key`), 045 `POST .../reschedule` (slot + reason + key): both use the existing order state machine with actor role `control`, so the client, business and specialist are notified by the existing order-event trigger. Audited in `control_configuration_event` (reason in the idempotency ledger); permission DISPUTES_RESOLVE (support, super_admin). 409 `invalid_state` outside allowed states, 409 `idempotency_conflict` for a reused key with another payload.
 - 044 `GET .../communications` (ORDERS_READ): order history, dispute and support threads, call requests, operator actions and internal notes, newest first, capped at 200. `POST .../notes` adds a control-only internal note. There is no in-order chat between client and specialist, so none is shown (honest absence); sending a message to a party goes through the dispute or support thread.
 - Cancel does not refund (same as the existing cancel path); the settings integrity check lists paid-but-cancelled orders without a refund.
 

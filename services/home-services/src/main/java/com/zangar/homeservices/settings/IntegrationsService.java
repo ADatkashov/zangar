@@ -57,7 +57,7 @@ public class IntegrationsService {
         long today = jdbc.sql("SELECT count(*) FROM payment_intent WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Almaty') AT TIME ZONE 'Asia/Almaty'")
                 .query(Long.class).single();
         return new Integration("payments", status, provider, today, last("SELECT max(updated_at) FROM payment_intent"),
-                webhook ? "Signed provider webhook is enabled" : "Provider webhook is disabled (no signing secret)");
+                webhook ? "Signed provider webhook is enabled" : "Provider webhook is disabled (no signing key configured)");
     }
 
     private Integration push() {

@@ -16,12 +16,12 @@ bypass it, and every operator action touching money or customers needs a reason 
    (the existing `RESCHEDULABLE`), only to a slot that passes the normal availability check; an accepted job returns to `assigned` so the
    specialist reconfirms.
 3. **Mandatory reason.** 5 to 300 characters. Cancel also takes one of the existing cancel categories (stored on the order). The reason is
-   kept in the idempotency ledger, in `control_audit_log` and, for cancel, on the event; it is never exposed on client or partner timelines.
+   kept in the idempotency ledger, in the audit trail and, for cancel, on the event; it is never exposed on client or partner timelines.
 4. **Idempotency.** `Idempotency-Key` (8 to 64 URL-safe characters) per operator, ledger table `control_order_action`
    (PK actor + key, request hash). Same key and same payload replays the result (`replayed=true`, no second event or audit row); same key
    with a different payload is 409 `idempotency_conflict`. The order row is locked (`FOR UPDATE`) while claiming the key.
 5. **Permissions.** Writes need `DISPUTES_RESOLVE` (support, super_admin) on top of role `control`; reading communications needs
-   `ORDERS_READ`. Audit goes to `control_audit_log` (ADR-016).
+   `ORDERS_READ`. Audit goes to `control_configuration_event` (action + order id; the reason lives in the ledger), because `control_audit_log` only accepts operator and client targets (ADR-016); widening it belongs to the RBAC owner.
 6. **Communications are what we store.** The feed merges order events, dispute and support threads, call requests (no numbers or
    recordings), operator actions and internal notes. There is no in-order chat between client and specialist, so none is shown or
    invented. Internal notes (`booking_control_note`) are control-only; an operator who wants to reach the client uses the dispute or

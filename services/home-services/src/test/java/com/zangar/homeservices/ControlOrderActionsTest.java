@@ -84,7 +84,7 @@ class ControlOrderActionsTest extends IntegrationBase {
         mvc.perform(post(url).with(support).header("Idempotency-Key", key).contentType("application/json").content(cancelBody("other", "Duplicate order")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.replayed").value(true));
         assertThat(events(o.id(), "cancel", "control")).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT count(*) FROM control_audit_log WHERE action = 'order.cancel' AND target_id = :t").param("t", o.id().toString()).query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'order.cancel' AND resource_id = :t").param("t", o.id().toString()).query(Long.class).single()).isEqualTo(1);
         // same key, different payload
         mvc.perform(post(url).with(support).header("Idempotency-Key", key).contentType("application/json").content(cancelBody("price", "Another reason")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("idempotency_conflict"));
