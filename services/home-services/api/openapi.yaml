@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.93.0
+  version: 1.94.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3715,6 +3715,50 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlGeoCoverage'}}}}
         '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support/queue:
+    get:
+      operationId: controlSupportQueue
+      summary: Control - support queue with SLA due time, overdue flag and assignee (slots 074, 075). Open requests first, most urgent due time first.
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [open, answered]}}
+        - {name: priority, in: query, schema: {type: string, enum: [high, medium, low]}}
+        - {name: assignee, in: query, schema: {type: string, enum: [me, unassigned]}}
+        - {name: overdue, in: query, schema: {type: boolean}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueuePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support/sla:
+    get:
+      operationId: controlSupportSla
+      summary: Control - SLA metrics of requests created in the last N days (first response time = reply time; targets per priority 60/240/1440 minutes)
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportSla'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support-requests/{id}/assignment:
+    put:
+      operationId: controlAssignSupportRequest
+      summary: Control - assign the request to the caller or an active Control operator; blank or missing assigneeSubject unassigns. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {assigneeSubject: {type: [string, 'null'], maxLength: 128}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueueItem'}}}}
+        '404': {description: support_not_found}
+        '422': {description: invalid_assignee}
+  /api/v1/control/support-requests/{id}/priority:
+    put:
+      operationId: controlSetSupportPriority
+      summary: Control - set the request priority, which selects its SLA target. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [priority], properties: {priority: {type: string, enum: [high, medium, low]}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueueItem'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: support_not_found}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -6187,3 +6231,48 @@ components:
               specialists: {type: integer, format: int64}
               companies: {type: integer, format: int64}
               orders: {type: integer, format: int64}
+    ControlSupportQueueItem:
+      type: object
+      required: [id, category, priority, status, message, createdAt, dueAt, overdue]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        priority: {type: string, enum: [high, medium, low]}
+        status: {type: string, enum: [open, answered]}
+        message: {type: string, description: First 200 characters}
+        orderNumber: {type: [string, 'null']}
+        assigneeSubject: {type: [string, 'null']}
+        assigneeName: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        dueAt: {type: string, format: date-time}
+        repliedAt: {type: [string, 'null'], format: date-time}
+        overdue: {type: boolean, description: Open and past its due time}
+        minutesLeft: {type: [integer, 'null'], format: int64, description: Open requests only; negative when overdue}
+    ControlSupportQueuePage:
+      type: object
+      required: [total, counts, items]
+      properties:
+        total: {type: integer, format: int64}
+        counts:
+          type: object
+          required: [open, answered, overdue, unassigned, mine]
+          properties:
+            open: {type: integer, format: int64}
+            answered: {type: integer, format: int64}
+            overdue: {type: integer, format: int64}
+            unassigned: {type: integer, format: int64, description: Open and unassigned}
+            mine: {type: integer, format: int64, description: Open and assigned to the caller}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlSupportQueueItem'}}
+    ControlSupportSla:
+      type: object
+      required: [days, total, open, answered, overdue, unassignedOpen, byPriority]
+      properties:
+        days: {type: integer}
+        total: {type: integer, format: int64}
+        open: {type: integer, format: int64}
+        answered: {type: integer, format: int64}
+        overdue: {type: integer, format: int64}
+        unassignedOpen: {type: integer, format: int64}
+        averageFirstResponseMinutes: {type: [integer, 'null'], format: int64}
+        withinSlaPercent: {type: [integer, 'null'], description: Answered requests whose first response met the target}
+        byPriority: {type: array, items: {type: object, required: [priority, slaMinutes, open, overdue], properties: {priority: {type: string}, slaMinutes: {type: integer}, open: {type: integer, format: int64}, overdue: {type: integer, format: int64}}}}

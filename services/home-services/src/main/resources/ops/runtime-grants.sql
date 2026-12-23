@@ -96,3 +96,5 @@ GRANT SELECT ON specialist_document TO :runtime_role;
 -- (configuration only, no personal data), so these two link tables also get DELETE.
 GRANT SELECT, INSERT, UPDATE ON geo_district, geo_zone TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON geo_zone_district, geo_zone_category TO :runtime_role;
+-- Control support SLA policy (V67) is read-only configuration; priority and assignment live on support_request (already granted).
+GRANT SELECT ON support_sla_policy TO :runtime_role;
