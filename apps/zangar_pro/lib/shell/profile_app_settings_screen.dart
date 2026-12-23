@@ -8,6 +8,7 @@ import '../jobs/jobs_api.dart';
 import 'app_settings.dart';
 import 'profile_sheets.dart';
 import 'profile_widgets.dart';
+import 'profile_green_scaffold.dart';
 
 /// Ref 70 «Настройки приложения»: notifications, language, theme, about (version) and sign-out.
 /// Geolocation / photo-camera / offline switches from the reference are intentionally absent:
@@ -48,8 +49,8 @@ class ProfileAppSettingsScreen extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['appSettingsTitle'])),
+    return ProfileGreenScaffold(
+      title: s['appSettingsTitle'],
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(

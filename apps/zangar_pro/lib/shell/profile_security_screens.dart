@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/pro_chrome.dart';
 import '../ui/strings.dart';
+import 'profile_green_scaffold.dart';
 
 /// Security page: the real passkey and devices info rows (sign-in is phone OTP only).
 class ProfileSecurityScreen extends StatelessWidget {
@@ -71,8 +72,9 @@ class ProfileSecurityScreen extends StatelessWidget {
     // sign-in is phone OTP only, the app stores no password, and the identity
     // SDK exposes no session list here - so only the real Passkey/devices
     // info rows are shown, restyled as separate cards. Nothing is faked.
-    return Scaffold(
-      appBar: AppBar(title: Text(s['securityTitle'])),
+    return ProfileGreenScaffold(
+      title: s['securityTitle'],
+      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -115,8 +117,9 @@ class ProfilePasskeyScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['passkeyTitle'])),
+    return ProfileGreenScaffold(
+      title: s['passkeyTitle'],
+      subtitle: s['passkeySubtitle'],
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -195,8 +198,9 @@ class ProfileDevicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['devicesTitle'])),
+    return ProfileGreenScaffold(
+      title: s['devicesTitle'],
+      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
