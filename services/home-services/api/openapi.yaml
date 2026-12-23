@@ -4548,15 +4548,6 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromo'}}}}
         '404': {description: promo_not_found}
         '422': {description: promo_expired}
-  /api/v1/control/banners/order:
-    put:
-      operationId: controlReorderBanners
-      summary: "Set the carousel order of the listed banners in one call (sort order 10, 20, 30 ...); banners not listed keep theirs. Audited (role control AND audience zangar-control-api)"
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 200, items: {type: string, format: uuid}}}}}}}
-      responses:
-        '200': {description: 'the ids in the stored order', content: {application/json: {schema: {type: array, items: {type: string, format: uuid}}}}}
-        '404': {description: banner_not_found}
-        '422': {description: duplicate_banner}
   /api/v1/control/support/queue:
     get:
       operationId: controlSupportQueue

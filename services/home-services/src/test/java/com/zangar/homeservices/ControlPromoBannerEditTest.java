@@ -19,7 +19,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 
-/** Promo code card, edit and activation (085, 086) and banner carousel order (083). */
+/** Promo code card, edit and activation (085, 086). */
 @SpringBootTest
 @AutoConfigureMockMvc
 class ControlPromoBannerEditTest extends IntegrationBase {
@@ -95,31 +95,5 @@ class ControlPromoBannerEditTest extends IntegrationBase {
                 .andExpect(jsonPath("$.code").value("promo_expired"));
         assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE resource_id = :r AND action IN ('marketing.promo.update','marketing.promo.activate')")
                 .param("r", id.toString()).query(Long.class).single()).isEqualTo(4); // two edits, two activations
-    }
-
-    private String bannerJson(int sort) {
-        return "{\"titleRu\":\"Т\",\"titleKk\":\"Т\",\"titleEn\":\"T\",\"ctaRu\":\"О\",\"ctaKk\":\"О\",\"ctaEn\":\"O\",\"actionType\":\"catalog\",\"sortOrder\":" + sort + "}";
-    }
-
-    private String banner(int sort) throws Exception {
-        return BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/control/banners").with(BookingApiTest.control()).contentType("application/json").content(bannerJson(sort)))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
-    }
-
-    @Test void bannerOrderIsSetInOneCallAndValidated() throws Exception {
-        String a = banner(900), b = banner(901), c = banner(902);
-        String url = "/api/v1/control/banners/order";
-        mvc.perform(put(url).with(BookingApiTest.as("c", "consumer")).contentType("application/json").content("{\"ids\":[\"" + a + "\"]}")).andExpect(status().isForbidden());
-        mvc.perform(put(url).with(BookingApiTest.control()).contentType("application/json").content("{\"ids\":[]}")).andExpect(status().isBadRequest());
-        mvc.perform(put(url).with(BookingApiTest.control()).contentType("application/json").content("{\"ids\":[\"" + a + "\",\"" + a + "\"]}"))
-                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("duplicate_banner"));
-        mvc.perform(put(url).with(BookingApiTest.control()).contentType("application/json").content("{\"ids\":[\"" + a + "\",\"" + UUID.randomUUID() + "\"]}"))
-                .andExpect(status().isNotFound());
-        mvc.perform(put(url).with(BookingApiTest.control()).contentType("application/json").content("{\"ids\":[\"" + c + "\",\"" + a + "\",\"" + b + "\"]}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
-        for (var e : java.util.Map.of(c, 10, a, 20, b, 30).entrySet()) {
-            assertThat(jdbc.sql("SELECT sort_order FROM home_banner WHERE id = :i").param("i", UUID.fromString(e.getKey())).query(Integer.class).single()).isEqualTo(e.getValue());
-        }
-        assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'banner.reorder' AND resource_id = :r").param("r", c).query(Long.class).single()).isEqualTo(1);
     }
 }

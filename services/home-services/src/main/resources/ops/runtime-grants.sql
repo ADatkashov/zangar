@@ -107,5 +107,3 @@ GRANT SELECT, INSERT, DELETE ON geo_zone_district, geo_zone_category TO :runtime
 GRANT SELECT ON support_sla_policy TO :runtime_role;
 -- Control dispute decision ledger (V75): append-only idempotency record of a decision with its optional refund.
 GRANT SELECT, INSERT ON control_dispute_decision TO :runtime_role;
--- Banner CMS (V14/V49): Control creates, edits and reorders banners at runtime; rows are never deleted (deactivate instead).
-GRANT SELECT, INSERT, UPDATE ON home_banner TO :runtime_role;

@@ -46,20 +46,13 @@ void main() {
     },
   );
 
-  test('activate, reorder and a locked promo error', () async {
+  test('activate and a locked promo error', () async {
     final log = <http.Request>[];
     final api = HttpPromoEditApi(
       baseUrl: 'https://hs.test',
       send: (build) async {
         final r = build() as http.Request;
         log.add(r);
-        if (r.url.path.endsWith('/order')) {
-          return http.Response(
-            jsonEncode(['b2', 'b1']),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }
         if (r.method == 'PUT') {
           return http.Response(
             jsonEncode({'code': 'promo_locked'}),
@@ -76,10 +69,6 @@ void main() {
     );
     expect((await api.activate('p1'))['active'], true);
     expect(log.single.url.path, '/api/v1/control/marketing/promos/p1/activate');
-    expect(await api.reorderBanners(['b2', 'b1']), ['b2', 'b1']);
-    expect(jsonDecode(log.last.body), {
-      'ids': ['b2', 'b1'],
-    });
     expect(
       api.update(
         'p1',

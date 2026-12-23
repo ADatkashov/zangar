@@ -4,8 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 
-/// Promo code card, edit and re-activation (slots 085, 086) and banner order (083), over `/api/v1/control/marketing/promos/{id}`
-/// and `/api/v1/control/banners/order`. The code, funding, company and campaign cannot be edited; once the code was used the
+/// Promo code card, edit and re-activation (slots 085, 086) over `/api/v1/control/marketing/promos/{id}`. The code, funding, company and campaign cannot be edited; once the code was used the
 /// discount definition is frozen (409 `promo_locked`).
 class PromoEdit {
   const PromoEdit({
@@ -63,9 +62,6 @@ abstract class PromoEditApi {
   Future<Map<String, dynamic>> update(String id, PromoEdit edit);
 
   Future<Map<String, dynamic>> activate(String id);
-
-  /// Sets the carousel order of the listed banners (10, 20, 30 ...); returns the ids in the stored order.
-  Future<List<String>> reorderBanners(List<String> ids);
 }
 
 class HttpPromoEditApi implements PromoEditApi {
@@ -104,12 +100,4 @@ class HttpPromoEditApi implements PromoEditApi {
   @override
   Future<Map<String, dynamic>> activate(String id) async =>
       (await _call('POST', '${_promo(id)}/activate'))! as Map<String, dynamic>;
-
-  @override
-  Future<List<String>> reorderBanners(List<String> ids) async {
-    final out = await _call('PUT', '/api/v1/control/banners/order', {
-      'ids': ids,
-    });
-    return (out! as List<dynamic>).cast<String>();
-  }
 }
