@@ -304,3 +304,55 @@ Opened `ref33_svc_lifecycle_round2_cmp.jpg` and `ref43_svc_status_round2_cmp.jpg
 
 ### DEV capture 2026-12-23 (main 80d04b8, APK run 51279506356, capture run 51285221922)
 Real DEV sign-in through `dev-app-login-capture.yml` (role=business, `verify_business`) succeeded; Orders list captured with live DEV data (21 orders, counters All 21 / Active 1 / Completed 17): `design/verification/business/dev/dev_orders_list_run51285221922.png`. The run then failed: the Business today-summary step timed out and the emulator died (`adb: device not found`, ColorBuffer errors), so no other screen was captured. First attempt (run 51283436099) failed earlier with «Request failed» on the phone step (DEV backend unreachable at that moment). Per the one-retry rule no further dispatch was made. No screen status raised; Orders list DEV-vs-reference comparison still owed. Not PRODUCTION_READY.
+## Honest visual re-verification (2026-12-23)
+
+Method: full capture suite (`design_capture_test`, orders, services, work_report; 75 captures, headless harness, 800x1600 canvas) compared against the owner JPEGs with `scripts/design_compare.py` (3-panel: reference | capture | blend); every compare image was opened. Round 1 = unmodified main (51a8593); round 2 = after the fixes listed below. No status was raised; statuses in the table above are unchanged. Compare images kept for the fixed screens: `reverify-2026-12-23-ref{02,08,18,30}-round*.jpg`; the rest were reviewed in a scratch directory and are described below. Severity: blocker / major / minor.
+
+Fixes made (shared code, minimal):
+- **Brand mark (refs 02-10, major)**: the onboarding clover rendered as a circle split by a cross (radii of 1000 were rescaled by Flutter into quarter-discs). Now four rounded petals (`onboarding_frame.dart`). Round 2 on ref 02 confirms petals.
+- **Onboarding header (refs 05-10, major)**: compact variant was nearly as tall as the sign-in header (CTA ~40 px lower than the mock). Mark 42/70, wordmark 26/32, pill padding tightened; ref 08 CTA now ~30 px from the mock (was ~60 px).
+- **Pushed-screen header (refs 18, 21, 27, 29, 30, 32, 36 etc., major)**: back arrow and actions sat in the title row under the brand row; the mock puts back + brand + actions on one row and only the title below. `BizHeader` now renders back and trailing actions in the brand row for titled headers. Round 2 refs 18 and 30 show back arrow on the brand row. Harness note: screens captured as the navigator root (21, 27, 29, 31, 47, 52) have no back arrow by construction.
+- `team_operations_test` tap on `employee-schedule` made robust with `ensureVisible` (header geometry shifted the button to the viewport edge).
+
+Per-screen verdicts (round 2 where re-captured; "data" = honest absence already recorded above):
+| ref | verdict | remaining differences |
+|---|---|---|
+| 01 splash | minor | plinth/podium under briefcase missing, briefcase asset differs, wave shapes simplified, status bar absent (harness) |
+| 02 sign-in | minor (logo fixed) | disabled-state Continue is dark gray vs saturated violet (empty phone), illustration is a different storefront asset, headline ~15 px higher, language pill is higher |
+| 03 OTP | minor | 6 cells (rule), illustration differs, spacing ~10 px tighter |
+| 04 representative | minor | Должность is a text field not a dropdown (recorded), consent checkbox kept, header mark taller than mock |
+| 05 company | minor | cards slightly taller, BIN counter 0/12 extra, illustration cut by viewport (scroll) |
+| 06 profile | major (known) | city dropdown has no default, extra fields push WhatsApp below the fold, logo tile border solid; no address locate icon |
+| 07 review | minor | extra rows (official name, first/last name) recorded earlier |
+| 08 pending | minor | header ~30 px taller, illustration asset differs, button fills slightly flatter |
+| 09 rejected | minor | extra «Выйти» button, reason text single line, illustration asset differs |
+| 10 active | minor | row typography lighter, illustration asset differs |
+| 16 orders list | major (accepted) | header lacks back/filter icons and larger wordmark row; cards carry inline Confirm/Decline/Assign actions (functional) and a status vocabulary different from the mock; count pills real not mock numbers |
+| 17 incoming | minor | header has bell only (no avatar, no unread dot), no bottom nav in harness, category prefix absent (data) |
+| 18 order detail | major (data) | header fixed; still no category title, no executor photo/rating/chat, no client photos grid, price block simplified, bottom bar is Reschedule/Replace/Cancel vs mock Edit/Complete; stepper has no timestamps |
+| 21 assign master | minor | initials instead of photos (data), counts from 2 real masters; header shape matches after round 2 |
+| 22 replace master | not separately captured | same capture family as 21 |
+| 27 photo report | major (harness) | photo tiles show broken-image fallback (fake URL); «Фото загружены мастером» note, master comment and history rows below the fold; first group header «До работ» not «Поe работ» typo in mock |
+| 29 history | minor | no per-event subtitle sentences (data), «Изменения и переносы» row absent, photo count 2 vs 8 (fixture) |
+| 30 cancelled | major | mock stacks reason/initiator/cancel time as first card and shows the chronology on the same screen; ours shows address/time card, executor block and an «История пуста» link; header fixed. Chronology inline is not built (B4/B8 data) |
+| 31 disputes | minor | no DSP numbers/customer (data), search hint shorter, status vocabulary differs; header now matches |
+| 32 dispute detail | major (data) | no category, DSP number, evidence video/count, party names; evidence thumb is broken-image fallback in harness |
+| 36 add service step 3 | major (data) | one «Цена от» option instead of fixed/range cards, extras are one checkbox without prices/add-option dialogs (no backend fields) |
+| 41 service stats | major (data) | capture shows a 4-tile order/revenue grid with a monthly chart under a category title and 7/30/90 pills; mock is service-titled with Today/7/30/custom, deltas, last orders list. Views/conversion not exposed by any endpoint (see ref 41 row above) |
+| 47 team | major (data) | no photos (initials), no rating/stars in rows, counts reflect the real fixture; nav icons differ (Orders/Services glyphs) |
+| 48 add employee | major | mock has role cards (Мастер/Бригадир/Менеджер), photo picker, country-code phone, specialization dropdown and an active Pro toggle; ours has name, phone, text specialization, experience and a disabled Pro toggle. Role/photo/employment type have no backend fields; spec dropdown could be built from the services catalog (follow-up) |
+| 49 employee profile | minor | initials not photo, 98 % on-time shown as «—» (no data), extra Pro-account card |
+| 50 edit employee | major | mock has phone locked with lock icon, specialization dropdown, employment type, inline schedule selector; ours has schedule link, experience, «На смене» switch, no employment type (no field) |
+| 51 weekly schedule | minor | matches in structure and values; initials avatar, header lacks the rating chip |
+| 52 team statistics | minor | week order starts Чт in the fixture, no photos/availability dots, donut slightly different; structure matches |
+| 53 activity calendar | major | mock is a week strip with a day timeline (free-slot chips, break, 3 summary tiles); ours is a week grid (the ref 65 layout), so ref 53 day-list view is not implemented |
+| 54 employee orders | major (data) | no order thumbnails, no prices and status dots; fixture shows one order; header brand glyph rendered as a different mark during load (flagged, not fixed) |
+| 55 employee reviews | minor | no photos in reviews, no «С фото» filter (no field); rating breakdown matches |
+| 63 edit company | major | mock edits name/description/phone/email with legal data card; ours also edits city/address/WhatsApp and has no e-mail field, legal block below the fold; counters 15/120 vs 61/200 are fixture values |
+| 64 company hub | minor | sections differ (city/work-schedule separated, extra account/reviews/disputes rows), nav is the shared one |
+| 65 employee week grid | minor | structure equals ref; ours labelled «Календарь занятости», current week 14-20 vs 8-14 (fixture date), no rating chip, no «Настроить график» in the captured viewport |
+| 66 Pro link | minor | initials not photo, copy slightly shorter, phone differs (fixture) |
+| 67 activate dialog | minor | sheet matches; backdrop shows the profile page not the actions tab, emblem is a check variant, name differs (fixture) |
+| 68 invite | major | mock has contact-picker phone first, employment type, schedule selector; ours reuses the add-employee form (ФИО first) |
+
+Not captured/verified this pass: refs that the brief excluded. Statuses remain DESIGN_IN_PROGRESS for every screen above; none qualifies for a raise.

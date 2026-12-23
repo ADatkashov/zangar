@@ -178,7 +178,7 @@ class BizHeader extends StatelessWidget {
                   height: 40,
                   child: Row(
                     children: [
-                      if (onBack != null && title == null)
+                      if (onBack != null)
                         _backButton(context)
                       else
                         const SizedBox(width: 8),
@@ -194,22 +194,17 @@ class BizHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (title == null) ...?trailing,
+                      ...?trailing,
                     ],
                   ),
                 ),
                 if (title != null) ...[
                   const SizedBox(height: 2),
-                  // Reference: back arrow and actions share the title row.
-                  Row(
-                    children: [
-                      if (onBack != null) _backButton(context) else const SizedBox(width: 40),
-                      Expanded(child: _titleText(context)),
-                      if (trailing != null)
-                        ...trailing!
-                      else if (onBack != null)
-                        const SizedBox(width: 40),
-                    ],
+                  // Refs 16/18/21/27: back arrow and actions sit in the brand row;
+                  // the title row carries only the title.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: _titleText(context),
                   ),
                 ],
                 if (subtitle != null)
