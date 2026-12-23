@@ -148,10 +148,6 @@ public final class Dtos {
 
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 
-    /** Business-initiated reschedule (reference 26): the reason is one of the fixed choices the screen offers. */
-    public record PartnerReschedule(@NotNull OffsetDateTime slot,
-                                    @NotNull @Pattern(regexp = "client_request|master_busy|materials_needed|other") String reason) {}
-
     public record Assign(@NotNull UUID specialistId) {}
 
     /**
