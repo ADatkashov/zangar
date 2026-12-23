@@ -30,4 +30,4 @@ bypass it, and every operator action touching money or customers needs a reason 
    integrity check (settings) lists paid-but-cancelled orders without a refund so they are not forgotten.
 
 ## Consequences
-New migration V68, four endpoints under `/api/v1/control/booking-requests/{id}/`, no change to consumer or partner behaviour.
+New migration V74, four endpoints under `/api/v1/control/booking-requests/{id}/`, no change to consumer or partner behaviour.
