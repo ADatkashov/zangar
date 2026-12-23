@@ -14,6 +14,8 @@ abstract final class Perm {
   static const clientsBlock = 'CLIENTS_BLOCK';
   static const catalogWrite = 'CATALOG_WRITE';
   static const analyticsRead = 'ANALYTICS_READ';
+  static const ordersRead = 'ORDERS_READ';
+  static const disputesResolve = 'DISPUTES_RESOLVE';
 }
 
 /// The signed-in operator's role and permissions, loaded once after sign-in. Until loaded (or when the call fails)
@@ -42,8 +44,7 @@ class ControlAccess extends ChangeNotifier {
       access == null || access.can(Perm.catalogWrite);
 
   /// The client directory link (card, block) only when the operator may read clients.
-  ClientDirectoryLink? get clients =>
-      can(Perm.clientsRead) ? clientLink : null;
+  ClientDirectoryLink? get clients => can(Perm.clientsRead) ? clientLink : null;
 
   Future<void> load() async {
     final api = admin;
