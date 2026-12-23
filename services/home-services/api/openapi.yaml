@@ -1970,6 +1970,54 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {description: booking_not_found}
+  /api/v1/control/booking-requests/{id}/cancel:
+    post:
+      operationId: controlCancelBooking
+      summary: Operator cancel (046, ADR-018) through the order state machine from pending..arrived; category and reason required, idempotent, audited; parties are notified by the order event (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 64, pattern: '^[A-Za-z0-9_-]{8,64}$'}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: Cancelled or idempotent replay (replayed=true), content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '400': {description: invalid_idempotency_key}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state | idempotency_conflict}
+        '422': {description: invalid_reason | invalid_category}
+  /api/v1/control/booking-requests/{id}/reschedule:
+    post:
+      operationId: controlRescheduleBooking
+      summary: Operator reschedule (045, ADR-018) to an available slot of the same service; reason required, idempotent, audited (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 64, pattern: '^[A-Za-z0-9_-]{8,64}$'}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: Rescheduled or idempotent replay, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '400': {description: invalid_idempotency_key}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state | slot_taken | idempotency_conflict}
+        '422': {description: invalid_reason | slot unavailable}
+  /api/v1/control/booking-requests/{id}/communications:
+    get:
+      operationId: controlBookingCommunications
+      summary: Communication feed of an order (044) from stored data only - order history, dispute and support threads, call requests, operator actions, internal notes; newest first, capped at 200 (role control AND audience zangar-control-api; permission ORDERS_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '404': {description: booking_not_found}
+  /api/v1/control/booking-requests/{id}/notes:
+    post:
+      operationId: controlBookingNoteCreate
+      summary: Internal operator note on an order (044); never shown to client, business or specialist; audited (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '404': {description: booking_not_found}
+        '422': {description: invalid_note}
   /api/v1/control/booking-requests/{id}/events:
     get:
       operationId: listBookingAudit
