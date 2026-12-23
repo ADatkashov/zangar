@@ -5,3 +5,8 @@ Deltas (kept): the red button is disabled until a reason is chosen (business rul
 
 ## Round 2 (compare-only, no code change)
 Re-captured on current main headless 512x768 and compared against the original reference (`compare-round2.png`: ref | capture | overlay). Remaining deltas, all kept with reason: shared brand header is larger than the mock (shared chrome); no bottom navigation inside pushed screens; illustrations/photos/avatars are icon placeholders or absent (no data / no fake art); chat buttons absent (no messaging in Pro MVP); client full name/phone/rating never reach Pro; real order numbers/addresses differ from the mock text. Status unchanged: DESIGN_LOCAL_VERIFIED where it was, IMPLEMENTED screens stay below verified.
+
+## Round 3 (code change)
+Round-3 captures: before (`before-round3.png`), after (`after-round3.png`, `after-round3-320.png`, `after-round3-dark.png`), side by side `compare-round3.png` (ref | capture | overlay). Two rounds: first capture exposed the title and button deltas, second capture after the fix confirms them.
+Fixed: hero title 21 -> 25 sp (matches the mock's weight/size); the red decline button now keeps the red identity of the mock when a reason is not chosen yet (muted red, still disabled - the reason stays required by the backend contract) and is full red once a reason is chosen; Cancel is a white outlined button like the mock instead of a filled grey one.
+Kept: comment limit 240 (server limit, counter shows 0 / 240, the mock's 500 is not copied); shared brand header and missing bottom navigation; order card keeps the real status pill and white card; no photo/avatar data.

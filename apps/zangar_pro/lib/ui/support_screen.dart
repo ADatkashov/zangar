@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'support_create_screen.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
 import 'support_list_card.dart';
 import 'thread_view.dart';
@@ -133,11 +134,9 @@ class _SupportScreenState extends State<SupportScreen> {
       );
     }
     if (_error != null && _requests == null) {
-      return ZErrorState(
+      return ProLoadErrorState(
         key: const Key('support-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
+        error: _error!,
         onRetry: _load,
       );
     }

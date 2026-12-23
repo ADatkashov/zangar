@@ -41,15 +41,18 @@ class ProfileHeaderBand extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text(
-                s['tabProfile'],
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  height: 1.3,
+              Semantics(
+                header: true,
+                child: Text(
+                  s['tabProfile'],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.3,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -61,7 +64,9 @@ class ProfileHeaderBand extends StatelessWidget {
                     height: 88,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFFE3F6EB),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? ProPalette.tileDark
+                          : const Color(0xFFE3F6EB),
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: ClipOval(child: const ProAvatarSilhouette()),

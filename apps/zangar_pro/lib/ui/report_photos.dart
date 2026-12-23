@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'pro_chrome.dart';
+import 'plural.dart';
 import 'strings.dart';
 
 /// One before/after photo group of refs 53/54: a label pill, the first uploaded
@@ -120,7 +121,7 @@ Widget reportPhotoGroup(
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            s['photoCountN'].replaceAll('{n}', '$count'),
+                            s.plural('photoCount', count),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
