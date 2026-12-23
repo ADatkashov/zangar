@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import 'support_api.dart';
 
 /// One row of the Control support queue with its SLA state (slots 074, 075).
 class SupportQueueItem {
@@ -213,4 +214,16 @@ class HttpSupportSlaApi implements SupportSlaApi {
           body: {'priority': priority},
         ),
       );
+}
+
+/// The SLA client for a [SupportApi]: the HTTP implementation shares its base URL and authorised sender, tests and
+/// other fakes implement [SupportSlaProvider]. Null means the build has no SLA backend (the screens then say so).
+abstract interface class SupportSlaProvider {
+  SupportSlaApi? get sla;
+}
+
+SupportSlaApi? supportSlaOf(SupportApi api) {
+  if (api is SupportSlaProvider) return (api as SupportSlaProvider).sla;
+  if (api is HttpSupportApi) return HttpSupportSlaApi(baseUrl: api.baseUrl, send: api.send);
+  return null;
 }
