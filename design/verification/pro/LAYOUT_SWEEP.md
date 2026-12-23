@@ -22,8 +22,8 @@ All screens below pass overflow (18 variants), tap target >= 48 (ButtonStyleButt
 | profile sub-screens: data, specialization, security, company, language, theme, help | pass | opened from the profile tab |
 | disputes list | pass | fixed on main (wrapping title/badge row) |
 | support list | fixed | `support-search-toggle` tooltip added (RU/KK/EN) |
-| completion report, final report | FAIL (recorded) | other workstream |
-| dispute thread, support thread, support new | FAIL (recorded) | other workstream |
+| completion report, final report | PASS (fixed 2026-12-23) | report_order_header, dispute_details_screen, support_screen |
+| dispute thread, support thread, support new | PASS (fixed 2026-12-23) | report_order_header, dispute_details_screen, support_screen |
 
 ## Fixed
 
@@ -33,14 +33,9 @@ All screens below pass overflow (18 variants), tap target >= 48 (ButtonStyleButt
 - `lib/ui/estimate_line_screen.dart`: sum in the total bar `Flexible(FittedBox)` (67 px); edit-mode title field 43 -> 51 dp so the clear IconButton is a full 48 dp target inside the 1.2 dp border (kept deviation: field is 8 dp taller than reference 40).
 - `lib/ui/job_decline_screen.dart`, `lib/ui/job_reschedule_screen.dart`: the order card status pill was a non-shrinking sibling of the title (30/78/46 px overflow); now `Flexible`, 2 lines.
 
-## Recorded, not fixed (files owned by other workstreams)
+## Recorded, not fixed
 
-Listed in `_recorded` in the test (`RenderFlex overflowed` only, at 320 dp x2); remove the entry when fixed. `SWEEP_DUMP=1 flutter test test/layout_sweep_test.dart --plain-name "sweep: <screen>"` prints the widget location.
-
-- Completion report: `lib/ui/job_final_report_screen.dart:147` Row, 15 px.
-- Final report: `lib/ui/job_completion_screen.dart:134` Row, up to 76 px.
-- Dispute thread: `lib/ui/disputes_screen.dart:321` Row, 2.9 / 23 px.
-- Support thread and support new (request list card): `lib/ui/support_screen.dart:270` Row, 48 px.
+None: all earlier findings are fixed and `_recorded` in the test is empty. Remaining coverage gaps: completion success screen after confirm, tappable InkWell rows, screen-reader order, landscape/tablet.
 
 ## What remains
 
