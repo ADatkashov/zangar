@@ -39,13 +39,15 @@ class WorkScheduleSummary extends StatelessWidget {
     final z = ZangarColors.of(context);
     Widget row(IconData icon, String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
+          child: MergeSemantics(
+            child: Row(
             children: [
               Icon(icon, size: 20, color: z.primary),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(label, style: t.bodyMedium)),
               Flexible(child: Text(value, textAlign: TextAlign.end, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
             ],
+          ),
           ),
         );
     return Column(

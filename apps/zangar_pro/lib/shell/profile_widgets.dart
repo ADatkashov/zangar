@@ -54,7 +54,9 @@ class ProfileMenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    return InkWell(
+    return Semantics(
+      button: onTap != null,
+      child: InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -124,6 +126,7 @@ class ProfileMenuRow extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

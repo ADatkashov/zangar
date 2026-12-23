@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +7,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/shell/profile_company_screen.dart';
+import 'package:zangar_pro/shell/profile_green_scaffold.dart';
+import 'package:zangar_pro/shell/profile_header.dart';
+import 'package:zangar_pro/shell/profile_help_screen.dart';
+import 'package:zangar_pro/shell/profile_my_data_screen.dart';
+import 'package:zangar_pro/shell/profile_sheets.dart';
+import 'package:zangar_pro/ui/availability_screen.dart';
+import 'package:zangar_pro/ui/job_photo_row.dart';
+import 'package:zangar_pro/ui/photo_grid.dart';
+import 'package:zangar_pro/ui/pro_brand.dart';
+import 'package:zangar_pro/ui/report_photos.dart';
+import 'package:zangar_pro/ui/review_details_screen.dart';
+import 'package:zangar_pro/ui/reviews_screen.dart';
+import 'package:zangar_pro/ui/schedule_screen.dart';
+import 'package:zangar_pro/ui/state_illustrations.dart';
+import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/pro_status_pill.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
@@ -17,6 +33,45 @@ import 'support/fake_jobs.dart' as ui show job;
 
 /// Accessibility checks of the Pro app (findings: design/verification/pro/ACCESSIBILITY.md).
 /// Contrast uses the real zangar_design / Pro theme colours; semantics use ensureSemantics.
+/// Labels in the order a screen reader visits them.
+List<String> _spoken(WidgetTester t) => [
+  for (final n in t.semantics.simulatedAccessibilityTraversal())
+    if (n.label.isNotEmpty) n.label,
+];
+
+/// Each entry is found after the previous one in the traversal.
+void _expectOrder(List<String> spoken, List<String> parts) {
+  var from = 0;
+  for (final p in parts) {
+    final i = spoken.indexWhere((l) => l.contains(p), from);
+    expect(i, greaterThanOrEqualTo(0), reason: '"$p" after #$from in $spoken');
+    from = i;
+  }
+}
+
+Matcher _heading(String label) => isA<SemanticsNode>()
+    .having((n) => n.label, 'label', label)
+    .having((n) => n.flagsCollection.isHeader, 'header', isTrue);
+
+final _review = ProReview(
+  id: 'r1',
+  bookingId: 'a',
+  orderNumber: 'Z-10458',
+  serviceTitle: 'Tap repair',
+  rating: 4,
+  comment: 'Neat work',
+  punctual: true,
+  tidy: false,
+  published: true,
+  createdAt: DateTime(2026, 12, 10, 16, 45),
+);
+
+const _photos = [
+  JobPhoto(id: 'p1', kind: PhotoKind.before, status: PhotoStatus.uploaded, sizeBytes: 1),
+  JobPhoto(id: 'p2', kind: PhotoKind.after, status: PhotoStatus.uploaded, sizeBytes: 1),
+  JobPhoto(id: 'p3', kind: PhotoKind.before, status: PhotoStatus.uploaded, sizeBytes: 1),
+];
+
 Future<void> _pump(WidgetTester t, Widget home, {bool dark = false}) async {
   t.view.devicePixelRatio = 2;
   t.view.physicalSize = const Size(900, 1600);
@@ -148,6 +203,304 @@ void main() {
         expect(contrast(Colors.white, c), greaterThanOrEqualTo(4.5));
         expect(contrast(sub.style!.color!, c), greaterThanOrEqualTo(4.5));
       }
+    });
+  });
+
+  group('contrast of text over gradients and photos', () {
+    const band = [Color(0xFF059669), Color(0xFF047857), Color(0xFF065F46)];
+
+    test('profile band: large bold title and name pass 3:1', () {
+      for (final c in band) {
+        expect(contrast(Colors.white, c), greaterThanOrEqualTo(3));
+      }
+    });
+
+    // Recorded in ACCESSIBILITY.md: fixing these changes the reference colours.
+    test('profile band: small text findings at the lightest stop', () {
+      final top = band.first;
+      for (final alpha in [0.85, 0.9]) {
+        final fg = Color.alphaBlend(Colors.white.withValues(alpha: alpha), top);
+        expect(contrast(fg, top), lessThan(4.5), reason: 'resolved? update doc');
+      }
+      expect(
+        contrast(Colors.white, const Color(0xFF34D399)),
+        lessThan(3),
+        reason: 'resolved? update doc',
+      );
+    });
+
+    test('photo count badge passes on the worst-case white photo', () {
+      final badge = Color.alphaBlend(Colors.black54, Colors.white);
+      expect(contrast(Colors.white, badge), greaterThanOrEqualTo(4.5));
+    });
+  });
+
+  group('photos, stars, illustrations', () {
+    Future<String> url(Object _) async => 'https://storage.test/x';
+
+    testWidgets('grid tiles are numbered within their kind', (t) async {
+      final h = t.ensureSemantics();
+      await _pump(
+        t,
+        Scaffold(body: PhotoGrid(photos: _photos, viewUrl: url, onOpen: (_) {})),
+      );
+      for (final (id, label) in [
+        ('p1', 'Before: photo 1'),
+        ('p2', 'After: photo 1'),
+        ('p3', 'Before: photo 2'),
+      ]) {
+        final n = t.getSemantics(find.byKey(Key('photo-$id')));
+        expect(n.label, label);
+        expect(n.flagsCollection.isButton, isTrue);
+      }
+      h.dispose();
+    });
+
+    testWidgets('job row and report thumbnails are labelled', (t) async {
+      final h = t.ensureSemantics();
+      await _pump(
+        t,
+        Scaffold(
+          body: Column(
+            children: [
+              JobPhotoRow(
+                photos: _photos,
+                kind: PhotoKind.before,
+                onOpen: (_) {},
+                thumbnail: url,
+              ),
+              Builder(
+                builder: (c) => Row(
+                  children: [
+                    reportPhotoGroup(c, Strings.of(c), 'After', 1, url('p2')),
+                    reportPhotoGroup(c, Strings.of(c), 'Before', 0, Future.value()),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      _expectOrder(_spoken(t), [
+        '2 photos',
+        'Before: photo 1',
+        'Before: photo 2',
+        'After: photo 1',
+      ]);
+      // The group without a photo gets no invented label.
+      expect(
+        _spoken(t).where((l) => l.startsWith('Before: photo')),
+        hasLength(2),
+      );
+      h.dispose();
+    });
+
+    testWidgets('reviews: one rating value, order, filters', (t) async {
+      final h = t.ensureSemantics();
+      final api = tripApi()
+        ..meData = const ProMe(
+          name: 'Master',
+          partnerName: 'Company',
+          available: true,
+          ratingAvg: 4,
+          publishedReviews: 1,
+          totalReviews: 1,
+          completedJobs: 3,
+        )
+        ..reviewsData.add(_review);
+      await _pump(t, ReviewsScreen(api: api));
+      final card = t.getSemantics(find.byKey(const Key('review-r1'))).label;
+      expect('Rating 4 out of 5'.allMatches(card), hasLength(1));
+      expect(card, isNot(contains('4.0')));
+      _expectOrder(card.split('\n'), [
+        'Rating 4 out of 5',
+        'Neat work',
+        'Tap repair',
+        'Z-10458',
+      ]);
+      _expectOrder(_spoken(t), [
+        'Customer reviews',
+        'Rating 4,0 out of 5',
+        'Rating 5 out of 5, reviews: 0',
+        'Neat work',
+      ]);
+      h.dispose();
+    });
+
+    testWidgets('review details: order, one rating, criteria yes/no', (
+      t,
+    ) async {
+      final h = t.ensureSemantics();
+      await _pump(t, ReviewDetailsScreen(review: _review, onOpenJob: (_) {}));
+      _expectOrder(_spoken(t), [
+        'Z-10458',
+        'Rating 4 out of 5',
+        'Neat work',
+        'Punctuality: yes',
+        ': no',
+      ]);
+      expect(_spoken(t).join(), isNot(contains('4.0')));
+      h.dispose();
+    });
+
+    testWidgets('brand mark is labelled, state art is silent', (t) async {
+      final h = t.ensureSemantics();
+      await _pump(
+        t,
+        const Scaffold(
+          body: Column(children: [ProBrandMark(), ProReviewsStateIllustration()]),
+        ),
+      );
+      expect(_spoken(t), ['ZANGAR']);
+      h.dispose();
+    });
+  });
+
+  group('reading order', () {
+    testWidgets('schedule: day, week and month views', (t) async {
+      final h = t.ensureSemantics();
+      final api = tripApi()
+        ..scheduleData.add(
+          const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
+        );
+      await _pump(t, Scaffold(body: ScheduleScreen(api: api)));
+      expect(
+        t.getSemantics(find.text('Day schedule')),
+        _heading('Day schedule'),
+      );
+      _expectOrder(_spoken(t), ['Day schedule', 'Day', 'Week', 'Month', 'Today']);
+      expect(find.byTooltip('Previous day'), findsOneWidget);
+      expect(find.byTooltip('Next day'), findsOneWidget);
+      // Time first, then the card of that job.
+      _expectOrder(_spoken(t), ['08:00', 'Z-10432', '10:00', 'Z-10453']);
+
+      await t.tap(find.byKey(const Key('schedule-mode-week')));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Next week'), findsOneWidget);
+      final now = DateTime.now();
+      final chip = t.getSemantics(
+        find.byKey(Key('schedule-day-${now.day}-${now.month}')),
+      );
+      expect(chip.label, contains('${now.day} '));
+      expect(chip.label, endsWith('4 jobs'));
+      expect(chip.label, isNot(contains('\n')));
+      expect(chip.flagsCollection.isSelected, Tristate.isTrue);
+      expect(chip.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
+      await t.tap(find.byKey(const Key('schedule-mode-month')));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Previous month'), findsOneWidget);
+      final cell = t.getSemantics(
+        find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
+      );
+      expect(cell.label, endsWith('4 jobs'));
+      expect(cell.flagsCollection.isButton, isTrue);
+      expect(cell.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      h.dispose();
+    });
+
+    testWidgets('profile header band', (t) async {
+      final h = t.ensureSemantics();
+      await _pump(
+        t,
+        Scaffold(
+          body: ProfileHeaderBand(
+            me: const ProMe(
+              name: 'Master',
+              partnerName: 'Company',
+              available: true,
+              ratingAvg: 4.8,
+              publishedReviews: 2,
+              totalReviews: 2,
+              completedJobs: 3,
+            ),
+            onOpenData: () {},
+          ),
+        ),
+      );
+      _expectOrder(_spoken(t), [
+        'Profile',
+        'Master',
+        'Company',
+        'Rating 4.8 out of 5',
+        '3 ',
+      ]);
+      h.dispose();
+    });
+
+    testWidgets('profile sub-screens: heading then content', (t) async {
+      final h = t.ensureSemantics();
+      final api = tripApi();
+      for (final (screen, title, parts) in [
+        (ProfileHelpScreen(api: api) as Widget, 'Help', <String>[]),
+        (ProfileCompanyScreen(api: api), 'Company', [api.meData.partnerName]),
+        (ProfileMyDataScreen(api: api), 'My data', <String>[]),
+      ]) {
+        await _pump(t, KeyedSubtree(key: ValueKey(title), child: screen));
+        final bar = find.descendant(
+          of: find.byType(ProfileGreenScaffold),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.header == true,
+          ),
+        );
+        final heading = t.getSemantics(bar.first);
+        expect(heading.flagsCollection.isHeader, isTrue);
+        _expectOrder(_spoken(t), [heading.label, ...parts]);
+      }
+      // Initials of the avatar are not read out.
+      expect(_spoken(t), isNot(contains('ТМ')));
+      h.dispose();
+    });
+
+    testWidgets('choice screen announces the selected option', (t) async {
+      final h = t.ensureSemantics();
+      await _pump(
+        t,
+        ProfileChoiceScreen<String>(
+          title: 'Language',
+          hint: 'Pick one',
+          current: 'en',
+          confirmKey: const Key('ok'),
+          onConfirm: (_) {},
+          options: const [
+            ('en', 'English', Key('en')),
+            ('ru', 'Русский', Key('ru')),
+          ],
+        ),
+      );
+      _expectOrder(_spoken(t), ['Language', 'Pick one', 'English', 'Русский']);
+      for (final (key, checked) in [
+        ('en', CheckedState.isTrue),
+        ('ru', CheckedState.isFalse),
+      ]) {
+        final n = t.getSemantics(find.byKey(Key(key)));
+        expect(n.flagsCollection.isChecked, checked);
+      }
+      h.dispose();
+    });
+
+    testWidgets('availability screen: headings, back and switch named', (
+      t,
+    ) async {
+      final h = t.ensureSemantics();
+      await _pump(
+        t,
+        AvailabilityScreen(api: tripApi(), initialAvailable: true),
+      );
+      expect(
+        t.getSemantics(find.text('Availability')),
+        _heading('Availability'),
+      );
+      expect(
+        t.getSemantics(find.byKey(const Key('availability-back'))).label,
+        'Back',
+      );
+      expect(
+        t.getSemantics(find.byKey(const Key('availability-screen-switch'))).label,
+        'Available for new jobs',
+      );
+      h.dispose();
     });
   });
 
