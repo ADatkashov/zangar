@@ -25,12 +25,47 @@ class ControlOrderActionService {
     static final Set<String> CATEGORIES = Set.of("changed_plans", "wrong_time_or_address", "price", "specialist_request", "no_longer_needed", "other");
     private static final Pattern KEY = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
 
-    private final BookingService bookings;
+    /** Operator cancel until the work has started (in_progress goes through the dispute flow). */
+    static final Set<String> CANCELLABLE = Set.of("pending", "confirmed", "assigned", "accepted", "en_route", "arrived");
+    static final Set<String> RESCHEDULABLE = BookingService.RESCHEDULABLE;
+    private static final BookingRepository.Scope ALL = new BookingRepository.Scope(null, null, null);
+
+    private final BookingRepository repo;
+    private final BookingEventRepository events;
+    private final BookingSlotService availability;
     private final JdbcClient jdbc;
 
-    ControlOrderActionService(BookingService bookings, JdbcClient jdbc) {
-        this.bookings = bookings;
+    ControlOrderActionService(BookingRepository repo, BookingEventRepository events, BookingSlotService availability, JdbcClient jdbc) {
+        this.repo = repo;
+        this.events = events;
+        this.availability = availability;
         this.jdbc = jdbc;
+    }
+
+    /** Guarded transition plus its history event: the same machine the other actors use, with actor role control. */
+    private void doCancel(String actor, UUID id, String category, String note) {
+        String before = repo.statusOf(ALL, id).orElseThrow(BookingAccess::notFound);
+        if (!repo.transition(ALL, id, CANCELLABLE, "cancelled", BookingRepository.KEEP)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The request can no longer be cancelled");
+        }
+        events.addEvent(id, "control", actor, "cancel", before, "cancelled", note);
+        repo.setCancelReasonCategory(id, category);
+    }
+
+    private void doReschedule(String actor, UUID id, OffsetDateTime requested) {
+        String before = repo.statusOf(ALL, id).orElseThrow(BookingAccess::notFound);
+        var offer = repo.offerForReschedule(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+        var slot = requested.toInstant();
+        availability.requireAvailable(offer, slot, id);
+        String to = before.equals("accepted") ? "assigned" : before; // the specialist must confirm the new time
+        try {
+            if (!repo.reschedule(ALL, id, RESCHEDULABLE, to, slot)) {
+                throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The request can no longer be rescheduled");
+            }
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+        }
+        events.addEvent(id, "control", actor, "reschedule", before, to, BookingRepository.iso(slot));
     }
 
     static String reason(String value) {
@@ -83,7 +118,7 @@ class ControlOrderActionService {
         // Serialise the operator actions of one order so two operators cannot interleave on it.
         jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR UPDATE").param("id", id).query(UUID.class).optional().orElseThrow(BookingAccess::notFound);
         if (!claim(actor, idemKey, id, "cancel", hash("cancel", id.toString(), category, note), note, "cancel")) return view(id, "cancel", true);
-        bookings.controlCancel(actor, id, category, note);
+        doCancel(actor, id, category, note);
         return view(id, "cancel", false);
     }
 
@@ -94,7 +129,7 @@ class ControlOrderActionService {
         if (slot == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "A new slot is required");
         jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR UPDATE").param("id", id).query(UUID.class).optional().orElseThrow(BookingAccess::notFound);
         if (!claim(actor, idemKey, id, "reschedule", hash("reschedule", id.toString(), slot.toInstant().toString(), note), note, "reschedule")) return view(id, "reschedule", true);
-        bookings.controlReschedule(actor, id, slot);
+        doReschedule(actor, id, slot);
         return view(id, "reschedule", false);
     }
 }

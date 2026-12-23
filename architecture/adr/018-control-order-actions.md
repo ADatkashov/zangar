@@ -8,9 +8,9 @@ Control screens 044 (communications), 045 (reschedule) and 046 (cancel) need ser
 bypass it, and every operator action touching money or customers needs a reason and an audit trail.
 
 ## Decision
-1. **Same machine, new actor.** `BookingService.controlCancel` / `controlReschedule` call the existing guarded `move` / `rescheduleTo`
-   with an unscoped `Scope.ofControl()` and actor role `control`. No direct status writes. The `booking_event` row (actor_role `control`)
-   triggers the existing push enqueue for the client, the business and the assigned specialist.
+1. **Same machine, new actor.** `ControlOrderActionService` uses the existing guarded repository operations (`transition`,
+   `reschedule`, slot availability) and writes the same `booking_event` history with actor role `control`; `BookingService` is untouched
+   (its complexity budget is full). No direct status writes. The event trigger enqueues push for the client, the business and the specialist.
 2. **Allowed states.** Cancel: pending, confirmed, assigned, accepted, en_route, arrived. in_progress is excluded (disputes handle work
    already started); completed, declined and cancelled answer 409 `invalid_state`. Reschedule: pending, confirmed, assigned, accepted
    (the existing `RESCHEDULABLE`), only to a slot that passes the normal availability check; an accepted job returns to `assigned` so the

@@ -35,8 +35,6 @@ public class BookingService {
     // cancel: consumer before the master leaves, business until the work starts; the pro can hand a job back (-> confirmed).
     static final Set<String> CONSUMER_CANCEL = Set.of("pending", "confirmed", "assigned", "accepted");
     static final Set<String> BUSINESS_CANCEL = Set.of("confirmed", "assigned", "accepted", "en_route", "arrived");
-    /** A Control operator may stop an order until the work has started (in_progress goes through the dispute flow). */
-    static final Set<String> CONTROL_CANCEL = Set.of("pending", "confirmed", "assigned", "accepted", "en_route", "arrived");
     static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
 
     private final OfferCatalogRepository catalog;
@@ -210,21 +208,6 @@ public class BookingService {
     public BookingView reschedule(String consumer, UUID id, OffsetDateTime slot) {
         rescheduleTo(BookingRepository.Scope.ofConsumer(consumer), id, "consumer", consumer, slot);
         return repo.consumerBooking(consumer, id).orElseThrow();
-    }
-
-    /** Operator cancel through the same guarded transition; the events trigger notifies client, business and pro. */
-    @Transactional
-    void controlCancel(String actor, UUID id, String category, String note) {
-        var scope = BookingRepository.Scope.ofControl();
-        repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
-        expireIfDue(id);
-        move(scope, id, "control", actor, "cancel", CONTROL_CANCEL, "cancelled", BookingRepository.KEEP, "The request can no longer be cancelled", note);
-        repo.setCancelReasonCategory(id, category);
-    }
-
-    @Transactional
-    void controlReschedule(String actor, UUID id, OffsetDateTime slot) {
-        rescheduleTo(BookingRepository.Scope.ofControl(), id, "control", actor, slot);
     }
 
     @Transactional

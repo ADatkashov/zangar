@@ -219,8 +219,6 @@ class BookingRepository {
         static Scope ofPartner(UUID p) { return new Scope(p, null, null); }
         static Scope ofConsumer(String c) { return new Scope(null, c, null); }
         static Scope ofSpecialist(UUID s) { return new Scope(null, null, s); }
-        /** No narrowing: only for Control operator actions that were already authorised by role and permission. */
-        static Scope ofControl() { return new Scope(null, null, null); }
     }
 
     private static final String SCOPE_SQL = " AND (CAST(:sp AS uuid) IS NULL OR partner_id = :sp) "
