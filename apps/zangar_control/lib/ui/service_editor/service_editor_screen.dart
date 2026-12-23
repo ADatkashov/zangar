@@ -8,7 +8,7 @@ import '../admins/admin_parts.dart' show inlineButton;
 import '../localization/loc.dart';
 import '../wired/failure.dart';
 import 'service_attributes.dart';
-import 'service_editor_route.dart' show newServiceKey;
+import 'service_key.dart';
 
 /// Create (serviceId == null) or edit form of one service on the Control editor contract.
 class ServiceEditorScreen extends StatefulWidget {

@@ -7,6 +7,7 @@ import '../catalog/catalog_api.dart';
 import '../catalog/service_editor_api.dart';
 import '../partners/partners_api.dart';
 import 'catalog_service_cards.dart';
+import 'catalog_service_facts.dart';
 import 'localization/loc.dart';
 import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
@@ -47,14 +48,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   late final ServiceEditorApi? _editor = widget.editor ?? deriveServiceEditor(widget.catalog);
 
   Future<void> _openEditor(String? serviceId) async {
-    final saved = await openServiceEditor(
-      context,
-      api: _editor!,
-      catalog: widget.catalog,
-      partners: widget.partners ?? derivePartners(widget.catalog),
-      serviceId: serviceId,
-      editable: ControlAccess.canEditCatalog(widget.access),
-    );
+    final saved = await openServiceEditor(context, api: _editor!, catalog: widget.catalog, partners: widget.partners ?? derivePartners(widget.catalog), serviceId: serviceId, editable: ControlAccess.canEditCatalog(widget.access));
     if (saved == true && mounted) _load();
   }
 
@@ -347,45 +341,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   Future<void> _showService(CatalogService c) async {
     if (_editor != null) return _openEditor(c.id);
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-            ],
-          ),
-        );
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(s['catServiceFacts']),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(c.title, style: t.titleMedium),
-              const SizedBox(height: ZSpace.sm),
-              fact(s['spThCompany'], c.partnerName),
-              fact(s['bizThCity'], c.city),
-              fact(s['catThCategory'], _categoryTitle(c.categoryId, s.lang) ?? '—'),
-              fact(s['catThPrice'], '${s['catFrom']} ${_money(c.priceFrom)} ₸'),
-              fact(s['catThStatus'], c.active ? s['catStPublished'] : s['catStHidden']),
-              if (c.featured) fact(s['catFeatured'], '★'),
-              if (c.createdAt != null) fact(s['catThCreated'], formatWhen(s.lang, c.createdAt!)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
-      ),
-    );
+    await showServiceFacts(context, c, categoryTitle: (id) => _categoryTitle(id, Strings.of(context).lang), money: _money);
   }
 
   Widget _featuredButton(Strings s, CatalogService c) {
