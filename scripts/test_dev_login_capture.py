@@ -217,6 +217,72 @@ class FailureDiagnosticsTest(unittest.TestCase):
         self.assertNotIn("123456", body)
 
 
+class ProSubScreenCaptureTest(unittest.TestCase):
+    TABS = '<node text="Главная"/>'
+
+    def run_capture(self, name, screens):
+        """Drive an optional capture over a fake device: each tap/Back moves to the next fake tree."""
+        function = capture_script[name]
+        trees = [list(ElementTree.fromstring(f"<h>{body}</h>")) for body in screens]
+        state = {"at": 0}
+        taps, shots, keys = [], [], []
+
+        def forward(*args, **kwargs):
+            state["at"] = min(state["at"] + 1, len(trees) - 1)
+
+        def fake_tap(node):
+            taps.append(node.get("content-desc") or node.get("text"))
+            forward()
+
+        def fake_adb(*args, **kwargs):
+            if "keyevent" in args:
+                keys.append(args[-1])
+                forward()
+
+        def fake_wait(package, match, description, seconds=100):
+            value = match(trees[state["at"]])
+            if value is None:
+                raise RuntimeError(f"Timed out waiting for {description}")
+            return value
+
+        fakes = {
+            "nodes": lambda _: trees[state["at"]],
+            "tap": fake_tap,
+            "adb": fake_adb,
+            "wait_for": fake_wait,
+            "capture_png": shots.append,
+        }
+        with patch.dict(function.__globals__, fakes), patch("time.sleep"), patch("builtins.print"):
+            function("pro", lambda screen, dark: screen, False)
+        return taps, shots, keys
+
+    def test_job_capture_opens_only_the_order_card_and_returns(self):
+        card = '<node content-desc="№ Z-1&#10;Замена розетки · DEV"/>' + self.TABS
+        details = '<node text="Детали нового заказа"/><node text="Принять заказ"/><node text="Отказаться"/>'
+        taps, shots, keys = self.run_capture("capture_pro_job", [card, details, card])
+        self.assertEqual(taps, ["№ Z-1\nЗамена розетки · DEV"])
+        self.assertEqual(shots, ["job", "job-bottom"])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
+    def test_job_capture_without_an_order_is_skipped_without_leaving_the_app(self):
+        taps, shots, keys = self.run_capture("capture_pro_job", [self.TABS])
+        self.assertEqual((taps, shots, keys), ([], [], []))
+
+    def test_job_capture_failure_on_a_pushed_screen_goes_back(self):
+        card = '<node text="Замена розетки · DEV"/>' + self.TABS
+        _, shots, keys = self.run_capture("capture_pro_job", [card, '<node text="?"/>', card])
+        self.assertEqual(shots, [])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
+    def test_reviews_capture_waits_for_loaded_content_and_returns(self):
+        profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
+        reviews = '<node text="Отзывы клиентов"/><node content-desc="4,8&#10;Средний рейтинг"/>'
+        taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
+        self.assertEqual(taps, ["Отзывы клиентов"])
+        self.assertEqual(shots, ["reviews"])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
+
 class AdbRetryTest(unittest.TestCase):
     adb = staticmethod(capture_script["adb"])
 

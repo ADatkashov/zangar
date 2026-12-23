@@ -471,8 +471,75 @@ def capture_pro_lifecycle(package, output):
     capture_png(screen("e2e-orders"))
 
 
+# Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
+# ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
+# reviews screen is recognised by its own content instead.
+PRO_HOME_TAB = {"Главная", "Home", "Басты бет", "Басты"}
+PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
+PRO_JOB_TITLES = {
+    "Детали заказа", "Детали нового заказа", "Order details", "New job details",
+    "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
+}
+PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
+PRO_REVIEWS_LOADED = {
+    "Средний рейтинг", "Average rating", "Орташа рейтинг",
+    "Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ",
+}
+PRO_OPTIONAL_ERRORS = (RuntimeError, subprocess.TimeoutExpired)
+
+
+def _pro_back_to_tabs(package):
+    """Press Back only while the bottom tab bar is covered by a pushed screen."""
+    for _ in range(3):
+        if labelled(nodes(package), PRO_HOME_TAB) is not None:
+            return
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
+def capture_pro_job(package, screen, dark):
+    """Optional and READ ONLY: the only taps are the first order card; no order action is ever pressed."""
+    try:
+        tap(wait_for(package, pro_first_job, "Pro first order card", 30))
+        time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro job details", 60)
+        time.sleep(3)
+        capture_png(screen("job", dark))
+        adb("shell", "input", "swipe", "540", "1700", "540", "600", "400")
+        time.sleep(2)
+        capture_png(screen("job-bottom", dark))
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro job capture skipped: {redact_log_line(str(error))}", flush=True)
+    finally:
+        _pro_back_to_tabs(package)
+
+
+def capture_pro_reviews(package, screen, dark):
+    """Optional and READ ONLY: the reviews sub-screen of the profile. The profile list keeps its
+    scroll offset across tabs, so it is returned to the top for the next theme pass."""
+    try:
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_REVIEWS_ROW), "Pro reviews row"))
+        time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, PRO_REVIEWS_LOADED), "Pro reviews screen", 60)
+        time.sleep(3)
+        capture_png(screen("reviews", dark))
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro reviews capture skipped: {redact_log_line(str(error))}", flush=True)
+    finally:
+        _pro_back_to_tabs(package)
+        _pro_scroll_profile_top(package)
+
+
+def _pro_scroll_profile_top(package):
+    for _ in range(6):
+        if labelled(nodes(package), PRO_PROFILE_TOP) is not None:
+            return
+        adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+        time.sleep(1)
+
+
 def capture_pro_screens(package, output):
-    """Pro landing sweep: dashboard, orders, schedule and profile in light and dark themes."""
+    """Pro sweep: the four landing tabs plus order details and reviews, in light and dark themes."""
     orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
     schedule_labels = {"Расписание", "Schedule", "Кесте"}
     profile_labels = {"Профиль", "Profile"}
@@ -493,6 +560,7 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("orders", dark))
+        capture_pro_job(package, screen, dark)
         _tap_tab(
             package,
             schedule_labels,
@@ -516,6 +584,7 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("profile", dark))
+        capture_pro_reviews(package, screen, dark)
         _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
 
     adb("shell", "cmd", "uimode", "night", "no")
@@ -1895,7 +1964,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-orders", action="store_true")
     parser.add_argument("--verify-city", action="store_true")
     parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
-    parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
+    parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile, order details and reviews in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--business-locale", choices=sorted(BUSINESS_LOCALES), help="Business role: switch the signed-in shell to this locale before capturing (default keeps the emulator locale)")
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
