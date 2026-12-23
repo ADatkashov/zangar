@@ -46,20 +46,20 @@ class _SupportScreenState extends State<SupportScreen> {
     return Container(
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(u(32)),
-        border: Border.all(color: c.cardBorder, width: 1.2),
+        borderRadius: BorderRadius.circular(u(24)),
+        border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
       ),
       child: InkWell(
         key: key,
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(u(24)),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(u(30)),
+          padding: EdgeInsets.all(u(24)),
           child: Row(
             children: [
               Container(
-                width: u(96),
-                height: u(96),
+                width: u(88),
+                height: u(88),
                 decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
                 child: Icon(icon, size: u(50), color: c.accent),
               ),

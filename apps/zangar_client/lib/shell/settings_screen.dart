@@ -83,14 +83,14 @@ class SettingsScreen extends StatelessWidget {
                                 margin: EdgeInsets.only(bottom: u(28)),
                                 decoration: BoxDecoration(
                                   color: c.card,
-                                  borderRadius: BorderRadius.circular(u(32)),
-                                  border: Border.all(color: c.cardBorder, width: 1.2),
+                                  borderRadius: BorderRadius.circular(u(24)),
+                                  border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
                                 ),
                                 child: InkWell(
-                                  borderRadius: BorderRadius.circular(u(32)),
+                                  borderRadius: BorderRadius.circular(u(24)),
                                   onTap: () => _push(context, EditProfileScreen(profile: profile)),
                                   child: Padding(
-                                    padding: EdgeInsets.all(u(28)),
+                                    padding: EdgeInsets.all(u(22)),
                                     child: Row(
                                       children: [
                                         Container(
