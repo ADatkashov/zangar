@@ -7,6 +7,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'jobs_empty_state.dart';
+import 'load_error_state.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
@@ -109,6 +110,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       });
     } catch (e) {
       if (!mounted || silent) return;
+      showRefreshFailed(context, e, _jobs);
       setState(() {
         _error = e;
         _loading = false;

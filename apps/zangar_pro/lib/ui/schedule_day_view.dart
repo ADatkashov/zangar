@@ -75,7 +75,7 @@ class ScheduleDayTimeline extends StatelessWidget {
           children: [
             IconButton(
               key: const Key('day-prev'),
-              tooltip: s['scheduleDay'],
+              tooltip: s['a11yPrevDay'],
               onPressed: () =>
                   onSelect(selected.subtract(const Duration(days: 1))),
               icon: const Icon(Icons.chevron_left),
@@ -125,7 +125,7 @@ class ScheduleDayTimeline extends StatelessWidget {
             ),
             IconButton(
               key: const Key('day-next'),
-              tooltip: s['scheduleDay'],
+              tooltip: s['a11yNextDay'],
               onPressed: () => onSelect(selected.add(const Duration(days: 1))),
               icon: const Icon(Icons.chevron_right),
             ),

@@ -105,7 +105,18 @@ class ProfileHeaderBand extends StatelessWidget {
                           runSpacing: ZSpace.xs,
                           children: [
                             if (me != null && me.ratingAvg != null)
-                              Container(
+                              Semantics(
+                                label: s['a11yRating'].replaceAll(
+                                  '{n}',
+                                  me.ratingAvg!
+                                      .toStringAsFixed(1)
+                                      .replaceAll(
+                                        '.',
+                                        s.lang == 'en' ? '.' : ',',
+                                      ),
+                                ),
+                                excludeSemantics: true,
+                                child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
                                   vertical: 3,
@@ -143,6 +154,7 @@ class ProfileHeaderBand extends StatelessWidget {
                                     ),
                                   ],
                                 ),
+                              ),
                               ),
                             if (me != null)
                               Text(

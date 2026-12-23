@@ -122,7 +122,12 @@ class ReviewDetailsScreen extends StatelessWidget {
     final r = review;
     Widget chip(String label, bool value) => Chip(
       avatar: Icon(value ? Icons.check : Icons.remove, size: 16),
-      label: Text(label, style: const TextStyle(fontSize: 13)),
+      // Yes/no is otherwise conveyed by the avatar glyph alone.
+      label: Text(
+        label,
+        semanticsLabel: '$label: ${s[value ? 'a11yYes' : 'a11yNo']}',
+        style: const TextStyle(fontSize: 13),
+      ),
       visualDensity: VisualDensity.compact,
     );
     return Wrap(
@@ -168,17 +173,19 @@ class ReviewDetailsScreen extends StatelessWidget {
                             style: t.bodySmall?.copyWith(color: z.muted),
                           ),
                           const SizedBox(height: 6),
-                          starsRow(r.rating, size: 20),
+                          starsRow(s, r.rating, size: 20),
                         ],
                       ),
                     ),
-                    Text(
-                      ratingText(s, r.rating),
-                      style: TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: z.ink,
+                    ExcludeSemantics(
+                      child: Text(
+                        ratingText(s, r.rating),
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                        ),
                       ),
                     ),
                   ],

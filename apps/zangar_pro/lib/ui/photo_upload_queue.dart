@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'photo_grid.dart';
 import 'strings.dart';
 
 /// One in-flight or failed upload as the queue shows it (ref 50). Built from
@@ -150,6 +151,7 @@ class _Row extends StatelessWidget {
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,
+                  semanticLabel: newPhotoLabel(s, item.kindKey),
                   errorBuilder: (_, _, _) =>
                       const SizedBox(width: 56, height: 56),
                 ),
