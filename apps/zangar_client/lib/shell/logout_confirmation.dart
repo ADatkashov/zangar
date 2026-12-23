@@ -43,7 +43,7 @@ class _LogoutDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: c.card,
       insetPadding: EdgeInsets.symmetric(horizontal: p(40)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(p(48))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(p(32))),
       child: Padding(
         padding: EdgeInsets.fromLTRB(p(40), p(44), p(40), p(40)),
         child: Column(
