@@ -392,7 +392,7 @@ void _drawServer(Canvas c, _Pal p) {
 /// Refs 81/82/83: clipboard (assigned), clipboard with calendar tile (active), calendar with a
 /// clock (history).
 class ProOrdersStateIllustration extends StatelessWidget {
-  const ProOrdersStateIllustration(this.art, {super.key, this.size = 214});
+  const ProOrdersStateIllustration(this.art, {super.key, this.size = 240});
   final ProOrdersArt art;
   final double size;
 
@@ -410,7 +410,7 @@ class ProOrdersStateIllustration extends StatelessWidget {
 
 /// Ref 84: bell with clouds on a blob.
 class ProBellStateIllustration extends StatelessWidget {
-  const ProBellStateIllustration({super.key, this.size = 214});
+  const ProBellStateIllustration({super.key, this.size = 240});
   final double size;
 
   @override
@@ -419,7 +419,7 @@ class ProBellStateIllustration extends StatelessWidget {
 
 /// Ref 85: review card with a placeholder avatar and grey stars between leaves.
 class ProReviewsStateIllustration extends StatelessWidget {
-  const ProReviewsStateIllustration({super.key, this.size = 214});
+  const ProReviewsStateIllustration({super.key, this.size = 240});
   final double size;
 
   @override
@@ -428,7 +428,7 @@ class ProReviewsStateIllustration extends StatelessWidget {
 
 /// Ref 86: crossed-out wifi tile on a skyline blob.
 class ProOfflineStateIllustration extends StatelessWidget {
-  const ProOfflineStateIllustration({super.key, this.size = 270});
+  const ProOfflineStateIllustration({super.key, this.size = 300});
   final double size;
 
   @override
