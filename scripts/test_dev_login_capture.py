@@ -9,6 +9,7 @@ capture_script = runpy.run_path(str(Path(__file__).with_name("dev-login-capture.
 capture = capture_script["capture"]
 signed_in = capture_script["signed_in"]
 challenge_button = capture_script["challenge_button"]
+filter_logcat = capture_script["filter_logcat"]
 
 
 class DeviceCaptureTest(unittest.TestCase):
@@ -170,6 +171,50 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(point("[100,200][300,400]", 0.5, 0.5), (200, 300))
         self.assertEqual(point("[100,200][300,400]", 0.15, 0.85), (130, 370))
         self.assertEqual(point("[0,0][10,10]", 0.85, 0.5), (8, 5))
+
+
+class FailureDiagnosticsTest(unittest.TestCase):
+    def test_logcat_keeps_app_and_flutter_lines_and_redacts_digits_and_code_values(self):
+        raw = "\n".join([
+            "12-23 10:00:01.123  4321  4321 I flutter : zangar-signin request failed: network (status 502 invalid_request)",
+            "12-23 10:00:02.000  4321  4400 D OkHttp  : sent code=123456 to +77019990003",
+            '12-23 10:00:03.000  999   999 I SurfaceFlinger: unrelated 123456',
+            "12-23 10:00:04.000  4321  4321 W kz.zangar.zangar_pro: otp: 654321 txn=ABCDEF",
+        ])
+        kept = filter_logcat(raw, "kz.zangar.zangar_pro")
+        self.assertEqual(len(kept), 3)
+        text = "\n".join(kept)
+        self.assertIn("status 502 invalid_request", text)
+        self.assertNotRegex(text, r"\d{4,}")
+        self.assertNotIn("ABCDEF", text)
+        self.assertNotIn("SurfaceFlinger", text)
+
+    def test_capture_failing_before_the_code_writes_a_redacted_diagnostics_file(self):
+        import tempfile
+
+        logcat = b"12-23 10:00:01.123  4321  4321 I flutter : failed code=123456\n"
+
+        def fake_adb(*args, **kwargs):
+            return logcat if args[:1] == ("logcat",) and "-d" in args else b""
+
+        def fake_wait(*args, **kwargs):
+            raise RuntimeError("Timed out waiting for phone form 123456")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with patch.dict(os.environ, {"DEV_TEST_LOGIN_CODE": "123456"}), patch.dict(
+                    capture.__globals__, {"adb": fake_adb, "wait_for": fake_wait}
+                ):
+                    with self.assertRaises(RuntimeError):
+                        capture("pro", Path("x.apk"), Path("out.png"))
+                body = Path("dev-login-diagnostics/pro-failure.txt").read_text()
+            finally:
+                os.chdir(old)
+        self.assertIn("Timed out waiting for phone form", body)
+        self.assertIn("flutter", body)
+        self.assertNotIn("123456", body)
 
 
 class AdbRetryTest(unittest.TestCase):

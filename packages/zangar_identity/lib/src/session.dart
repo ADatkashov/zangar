@@ -120,7 +120,9 @@ class IdentitySession {
     final resend = body['resend_after'];
     final expires = body['expires_in'];
     if (txn is! String || txn.isEmpty || length is! int || resend is! num || expires is! num) {
-      throw NativeSignInException(NativeSignInError.network, 'malformed request answer');
+      // Field names and runtime types only (never a value: txn is a secret handle).
+      throw NativeSignInException(NativeSignInError.network,
+          'malformed request answer txn=${txn.runtimeType} code_length=${length.runtimeType} resend_after=${resend.runtimeType} expires_in=${expires.runtimeType}');
     }
     return NativePhoneChallenge(
       txn: txn,
@@ -185,9 +187,12 @@ class IdentitySession {
       (429, 'too_many_attempts') => NativeSignInException(NativeSignInError.tooManyAttempts),
       (429, _) => NativeSignInException(NativeSignInError.rateLimited),
       (503, _) => NativeSignInException(NativeSignInError.deliveryFailed),
-      _ => NativeSignInException(NativeSignInError.network, 'status $status'),
+      _ => NativeSignInException(NativeSignInError.network, 'status $status${_errorCode(e)}'),
     };
   }
+
+  /// The server's short error code (`invalid_request`, ...) for the diagnostic detail; anything that is not a plain code is dropped.
+  static String _errorCode(Object? e) => e is String && RegExp(r'^[a-z_]{1,40}$').hasMatch(e) ? ' $e' : '';
 
   Future<void> _exchangeCode(String code, PkceSession p) async {
     final res = await _post({
