@@ -169,6 +169,19 @@ Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possib
 - Лиду подключить: `GET /control/me` при старте (скрывать разделы по `permissions`); 102 список → `AdminApi.list`; 103 → `invite`; 104/105 → `changeRole`/`deactivate`/`activate`; 107 → `auditLog`; 010 → `ClientDirectoryApi.overview`; 011 → `orders`; 012 → `addresses` (403 → «нет прав»); 013 → `reviews`/`disputes`; 014 → `block`/`unblock`/`blocked`. Обработать коды 403, 404 `client_not_found`/`operator_not_found`, 409 `self_change_forbidden`/`last_super_admin`/`operator_exists`/`bootstrap_subject`/`operator_subject`, 422.
 - Старые Control-эндпоинты пока требуют только роль `control`; перевод на `@operators.can(...)` — поэтапный follow-up.
 
+## DEV evidence, capture run 51279548752 (APK run 51240098945, main ec58aa4), 2026-12-23
+
+Phone captures of the compact layouts merged after the 2026-12-22 sweep (before: run 51146514533). Files: `design/verification/control/dev-51279548752-sec-{catalog,business,specialists-dark,finance-dark}.png`; the other 20 images of the run (12 sections light + dark) were reviewed but are not stored.
+
+Observed (real DEV data, no skeleton frames after the capture wait fix #847):
+- Single title (AppBar only) on all four; subtitles wrap to two lines instead of truncating.
+- Specialists: three equal KPI tiles in one row; "Unverified" counter visible (was off-screen).
+- Finance: tabs no longer clipped ("Reconciliation & rates" readable); KPI wraps to a second row instead of clipping.
+- Catalog: services list renders with real data; category chips scroll horizontally.
+- Business: KPI strip still scrolls sideways (second tile partly cut) - minor, open.
+- Catalog: "Reset" sits alone on its own row between filter rows - minor, open.
+
+Not done: side-by-side comparison against the owner reference per slot (needs reference images open next to each capture), wide layout, a11y on device. No status raised from this evidence.
 ## UI Администраторы 102–108 и карточка клиента 010–014 (2026-12-23, локально, без DEV-проверки)
 Подключено к API из PR #840/#846: `GET /control/me` при входе (`ControlAccess`), `AdminApi`, `ClientDirectoryApi`. Статусы в матрице не меняются: нет DEV-деплоя и DEV-снимка.
 
