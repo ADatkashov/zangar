@@ -12,6 +12,8 @@ abstract final class Perm {
   static const clientsRead = 'CLIENTS_READ';
   static const clientsAddressesRead = 'CLIENTS_ADDRESSES_READ';
   static const clientsBlock = 'CLIENTS_BLOCK';
+  static const catalogWrite = 'CATALOG_WRITE';
+  static const analyticsRead = 'ANALYTICS_READ';
 }
 
 /// The signed-in operator's role and permissions, loaded once after sign-in. Until loaded (or when the call fails)
@@ -33,6 +35,11 @@ class ControlAccess extends ChangeNotifier {
 
   bool get showAdmins =>
       admin != null && (can(Perm.adminsManage) || can(Perm.auditRead));
+
+  /// Catalog and geography editing. Screens built without [ControlAccess] (tests, legacy wiring) stay editable; the server
+  /// still enforces the base `control` role on every write.
+  static bool canEditCatalog(ControlAccess? access) =>
+      access == null || access.can(Perm.catalogWrite);
 
   /// The client directory link (card, block) only when the operator may read clients.
   ClientDirectoryLink? get clients =>
