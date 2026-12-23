@@ -6,6 +6,7 @@ import '../orders/orders_api.dart' show DeclineChoice;
 import 'biz_chrome.dart';
 import 'order_presentation.dart' show kindOf, orderAddress, priceText, statusLabel;
 import 'strings.dart';
+import 'unsaved_changes_guard.dart';
 
 /// The decline-reason taxonomy (B3, ref 23): the same codes the server accepts.
 const declineReasons = ['no_specialists', 'overloaded', 'out_of_scope', 'out_of_area', 'other'];
@@ -182,7 +183,10 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final order = widget.order;
-    return Scaffold(
+    return UnsavedChangesGuard(
+      controllers: [_comment],
+      extraDirty: _reason != 'no_specialists',
+      child: Scaffold(
       appBar: BizAppBar(
         title: Text(s['declineScreenTitle']),
         subtitle: order.orderNumber.isEmpty ? null : '${s['orderWord']} №${order.orderNumber}',
@@ -269,6 +273,6 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
