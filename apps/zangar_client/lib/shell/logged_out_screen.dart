@@ -79,7 +79,9 @@ class LoggedOutScreen extends StatelessWidget {
                     key: const Key('logged-out-guest'),
                     onTap: onContinueAsGuest,
                     borderRadius: BorderRadius.circular(12),
-                    child: Padding(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -89,6 +91,7 @@ class LoggedOutScreen extends StatelessWidget {
                           Flexible(child: Text(s['loggedOutHome'], maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: 15, weight: FontWeight.w600, color: h.ink))),
                         ],
                       ),
+                    ),
                     ),
                   ),
                   const Spacer(flex: 7),

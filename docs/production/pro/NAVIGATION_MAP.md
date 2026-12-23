@@ -58,3 +58,7 @@ Push tap -> Notifications -> Job details
 - Photo preview (`_PhotoPreviewScreen`) and the in-flight photo upload Back behaviour need the picker fake; not covered.
 - Estimate preview/send, completion and final-report flows: Back not covered by the new suite.
 - iOS edge-swipe back and Android predictive-back animation: device-only checks, not verifiable in widget tests.
+## Open items (tracked per section)
+Audit of remaining screens (job details sub-flows, availability, photos, map, profile sub-screens), guards for the filter and availability forms, scroll/state memory for Schedule and Profile tabs, iOS swipe-back check on a device, session-expiry and push-queue widget tests.
+
+Profile -> «Настройки приложения» (ref 70, `profile-app-settings`) -> Уведомления / Язык / Тема / О приложении / sign-out sheet.

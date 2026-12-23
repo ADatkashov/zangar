@@ -12,8 +12,9 @@ Widget reportPhotoGroup(
   Strings s,
   String label,
   int count,
-  Future<String?> url,
-) {
+  Future<String?> url, {
+  bool captionOnPhoto = false,
+}) {
   final z = ZangarColors.of(context);
   final dark = Theme.of(context).brightness == Brightness.dark;
   Widget placeholder() => Center(
@@ -23,24 +24,28 @@ Widget reportPhotoGroup(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: ProPalette.tile(dark),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: z.primary,
+        if (!captionOnPhoto) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: ProPalette.tile(dark),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: z.primary,
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
+          const SizedBox(height: 6),
+        ],
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Container(
@@ -61,10 +66,41 @@ Widget reportPhotoGroup(
                     );
                   },
                 ),
+                if (captionOnPhoto)
+                  Positioned(
+                    left: 6,
+                    right: 6,
+                    bottom: 6,
+                    child: Align(
+                      alignment: AlignmentDirectional.bottomStart,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ProPalette.tile(dark),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: z.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (count > 0)
                   Positioned(
                     right: 6,
-                    bottom: 6,
+                    top: captionOnPhoto ? 6 : null,
+                    bottom: captionOnPhoto ? null : 6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,

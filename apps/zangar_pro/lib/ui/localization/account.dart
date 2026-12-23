@@ -1,4 +1,7 @@
 const accountRu = <String, String>{
+  'appSettingsTitle': 'Настройки приложения',
+  'notificationsSubtitle': 'Заказы, сообщения, изменения',
+  'signOutAccount': 'Выйти из аккаунта',
   'languageScreenTitle': 'Выбор языка',
   'themeScreenTitle': 'Выбор темы',
   'languageHint': 'Выберите язык приложения',
@@ -78,6 +81,9 @@ const accountRu = <String, String>{
 };
 
 const accountKk = <String, String>{
+  'appSettingsTitle': 'Қолданба баптаулары',
+  'notificationsSubtitle': 'Тапсырыстар, хабарламалар, өзгерістер',
+  'signOutAccount': 'Аккаунттан шығу',
   'languageScreenTitle': 'Тілді таңдау',
   'themeScreenTitle': 'Тақырыпты таңдау',
   'languageHint': 'Қолданба тілін таңдаңыз',
@@ -155,6 +161,9 @@ const accountKk = <String, String>{
 };
 
 const accountEn = <String, String>{
+  'appSettingsTitle': 'App settings',
+  'notificationsSubtitle': 'Orders, messages, changes',
+  'signOutAccount': 'Sign out of account',
   'languageScreenTitle': 'Choose language',
   'themeScreenTitle': 'Choose theme',
   'languageHint': 'Choose the app language',
