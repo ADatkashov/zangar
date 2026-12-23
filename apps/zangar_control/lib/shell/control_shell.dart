@@ -19,6 +19,8 @@ import '../ui/marketing_screen.dart';
 import '../ui/business_screen.dart';
 import '../ui/finance_screen.dart';
 import '../ui/catalog_screen.dart';
+import '../admin/access.dart';
+import '../ui/admins/admins_screen.dart';
 import '../ui/clients_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
@@ -45,6 +47,7 @@ const _ownHeading = {
   _Section.marketing,
   _Section.analytics,
   _Section.geography,
+  _Section.admins,
   _Section.settings,
 };
 
@@ -206,6 +209,7 @@ class ControlShell extends StatefulWidget {
     this.reviews,
     this.banners,
     this.accountSecurity,
+    this.access,
     required this.settings,
     required this.onSignOut,
   });
@@ -228,6 +232,8 @@ class ControlShell extends StatefulWidget {
 
   /// Own-account sessions/credentials in settings; the card is skipped when absent.
   final AccountSecurityApi? accountSecurity;
+
+  final ControlAccess? access; // `GET /control/me`: hides Administrators and the client card without permission
   final AppSettings settings;
   final VoidCallback onSignOut;
 
@@ -267,24 +273,16 @@ class _ControlShellState extends State<ControlShell> {
       if (switch (d.section) {
         _Section.orders => widget.orders != null,
         _Section.clients || _Section.catalog => widget.catalog != null,
+        _Section.admins => widget.access?.showAdmins ?? true,
         _ => true,
       })
         d,
   ];
 
-  String _label(Strings s, _Section section) =>
-      s[_allDestinations.firstWhere((d) => d.section == section).labelKey];
+  String _label(Strings s, _Section section) => s[_allDestinations.firstWhere((d) => d.section == section).labelKey];
 
-  Widget _blocked(
-    Strings s,
-    _Section section,
-    IconData icon,
-    String bodyKey,
-  ) => BlockedScreen(
-    icon: icon,
-    title: s[_allDestinations.firstWhere((d) => d.section == section).labelKey],
-    body: s[bodyKey],
-  );
+  Widget _blocked(Strings s, _Section section, IconData icon, String bodyKey) =>
+      BlockedScreen(icon: icon, title: _label(s, section), body: s[bodyKey]);
 
   Widget _body(Strings s, [_Section? only]) => switch (only ?? _section) {
     _Section.overview => OverviewScreen(
@@ -300,6 +298,7 @@ class _ControlShellState extends State<ControlShell> {
     _Section.clients => ClientsScreen(
       key: const Key('section-clients'),
       api: widget.catalog!,
+      access: widget.access,
       onGoHome: () => _select(_Section.overview),
       onGoSettings: () => _select(_Section.settings),
     ),
@@ -439,12 +438,9 @@ class _ControlShellState extends State<ControlShell> {
             Icons.place_outlined,
             'blockedGeography',
           ),
-    _Section.admins => _blocked(
-      s,
-      _Section.admins,
-      Icons.admin_panel_settings_outlined,
-      'blockedAdmins',
-    ),
+    _Section.admins => widget.access?.showAdmins == true
+        ? AdminsScreen(key: const Key('section-admins'), access: widget.access!)
+        : _blocked(s, _Section.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
     _Section.settings => ProfileScreen(
       settings: widget.settings,
       onSignOut: widget.onSignOut,
