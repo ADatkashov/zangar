@@ -46,7 +46,7 @@ class ControlOrderActionsTest extends IntegrationBase {
         return new Order(UUID.fromString(b.get("id").asString()), consumer, offer);
     }
 
-    private String status(UUID id) {
+    private String orderStatus(UUID id) {
         return jdbc.sql("SELECT status FROM booking_request WHERE id = :i").param("i", id).query(String.class).single();
     }
 
@@ -72,12 +72,12 @@ class ControlOrderActionsTest extends IntegrationBase {
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_reason"));
         mvc.perform(post(url).with(support).header("Idempotency-Key", "cancel-key-1").contentType("application/json").content(cancelBody("bogus", "Duplicate order")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_category"));
-        assertThat(status(o.id())).isEqualTo("pending");
+        assertThat(orderStatus(o.id())).isEqualTo("pending");
 
         String key = "cancel-" + BookingApiTest.uid();
         mvc.perform(post(url).with(support).header("Idempotency-Key", key).contentType("application/json").content(cancelBody("other", "Duplicate order")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("cancelled")).andExpect(jsonPath("$.replayed").value(false));
-        assertThat(status(o.id())).isEqualTo("cancelled");
+        assertThat(orderStatus(o.id())).isEqualTo("cancelled");
         assertThat(events(o.id(), "cancel", "control")).isEqualTo(1);
         assertThat(jdbc.sql("SELECT cancel_reason_category FROM booking_request WHERE id = :i").param("i", o.id()).query(String.class).single()).isEqualTo("other");
         // replay with the same key and payload: same answer, no second event, no second audit row
