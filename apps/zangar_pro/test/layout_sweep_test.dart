@@ -191,17 +191,7 @@ Feed _feed() {
 /// Failures in files owned by parallel workstreams (not fixed here): they are
 /// listed in design/verification/pro/LAYOUT_SWEEP.md. Remove an entry once the
 /// owner fixes it; the sweep then guards the screen again.
-const _recorded = <String, String>{
-  // lib/ui/job_final_report_screen.dart:147 (header Row)
-  'completion-report': 'RenderFlex overflowed',
-  // lib/ui/job_completion_screen.dart:134 (Row)
-  'final-report': 'RenderFlex overflowed',
-  // lib/ui/disputes_screen.dart:321 (thread header Row)
-  'dispute-thread': 'RenderFlex overflowed',
-  // lib/ui/support_screen.dart:270 (request card Row)
-  'support-thread': 'RenderFlex overflowed',
-  'support-new': 'RenderFlex overflowed',
-};
+const _recorded = <String, String>{};
 
 class _Screen {
   const _Screen(this.name, this.build, [this.go]);
