@@ -82,13 +82,19 @@ class ProfileHelpScreen extends StatelessWidget {
           ZCard(
             child: Column(
               children: [
-                for (final n in [1, 5, 2, 3, 6, 7, 4])
+                for (final n in [1, 5, 2, 3, 6, 7, 4]) ...[
+                  // Ref 76: hairline between questions, compact rows.
+                  if (n != 1) Divider(height: 1, color: z.outline),
                   ExpansionTile(
                     key: Key('faq-$n'),
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    visualDensity: VisualDensity.compact,
                     leading: Icon(faqIcons[n], color: z.primary, size: 24),
                     title: Text(s['faq${n}Q']),
                     children: [ListTile(title: Text(s['faq${n}A']))],
                   ),
+                ],
               ],
             ),
           ),
