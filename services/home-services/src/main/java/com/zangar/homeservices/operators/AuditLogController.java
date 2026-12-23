@@ -30,7 +30,7 @@ class AuditLogController {
     }
 
     @GetMapping("/audit-log")
-    @PreAuthorize("@operators.can(authentication, 'AUDIT_READ')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'AUDIT_READ')")
     AuditPage page(@RequestParam(required = false) String actor, @RequestParam(required = false) String action,
                    @RequestParam(required = false) String targetType, @RequestParam(required = false) String targetId,
                    @RequestParam(required = false) String from, @RequestParam(required = false) String to,

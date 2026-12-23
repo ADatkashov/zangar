@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/admins")
 class AdminsController {
-    private static final String MANAGE = "@operators.can(authentication, 'ADMINS_MANAGE')";
+    private static final String MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')";
     private static final Set<String> ROLES = Set.of("super_admin", "support", "finance", "catalog", "analyst");
 
     private final AdminService admins;

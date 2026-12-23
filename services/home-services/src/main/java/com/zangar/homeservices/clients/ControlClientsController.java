@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/clients")
 class ControlClientsController {
-    private static final String READ = "@operators.can(authentication, 'CLIENTS_READ')";
-    private static final String ADDRESSES = "@operators.can(authentication, 'CLIENTS_ADDRESSES_READ')";
-    private static final String BLOCK = "@operators.can(authentication, 'CLIENTS_BLOCK')";
+    private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CLIENTS_READ')";
+    private static final String ADDRESSES = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CLIENTS_ADDRESSES_READ')";
+    private static final String BLOCK = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CLIENTS_BLOCK')";
 
     private final ClientDirectoryService directory;
     private final ClientBlockService blocks;
