@@ -333,9 +333,14 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                               ],
                             ),
                           ),
-                          Text(
-                            ProKit.money(_lines[i].totalTenge),
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                ProKit.money(_lines[i].totalTenge),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
+                              ),
+                            ),
                           ),
                           PopupMenuButton<bool>(
                             key: Key('est-line-menu-$i'),
@@ -383,11 +388,13 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            kind == EstimateLineKind.service
-                                ? s['subtotalWorks']
-                                : s['subtotalMaterials'],
-                            style: t.bodyMedium,
+                          Expanded(
+                            child: Text(
+                              kind == EstimateLineKind.service
+                                  ? s['subtotalWorks']
+                                  : s['subtotalMaterials'],
+                              style: t.bodyMedium,
+                            ),
                           ),
                           Text(
                             ProKit.money(_subtotal(kind)),

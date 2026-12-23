@@ -85,6 +85,7 @@ class _SupportScreenState extends State<SupportScreen> {
         actions: [
           IconButton(
             key: const Key('support-search-toggle'),
+            tooltip: s['supportSearchTooltip'],
             icon: const Icon(Icons.search),
             onPressed: () => setState(() {
               _searchOpen = !_searchOpen;
@@ -268,14 +269,19 @@ class _SupportScreenState extends State<SupportScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          _catLabel(s, r.category),
-                          style: t.bodySmall?.copyWith(color: z.muted),
+                        Flexible(
+                          child: Text(
+                            _catLabel(s, r.category),
+                            style: t.bodySmall?.copyWith(color: z.muted),
+                          ),
                         ),
-                        const Spacer(),
-                        Text(
-                          formatWhen(s.lang, r.createdAt),
-                          style: t.bodySmall?.copyWith(color: z.muted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            formatWhen(s.lang, r.createdAt),
+                            textAlign: TextAlign.end,
+                            style: t.bodySmall?.copyWith(color: z.muted),
+                          ),
                         ),
                       ],
                     ),
