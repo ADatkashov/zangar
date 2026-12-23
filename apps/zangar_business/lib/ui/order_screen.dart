@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import 'order_work_blocks.dart';
 import '../orders/orders_api.dart';
@@ -263,6 +264,7 @@ class _OrderScreenState extends State<OrderScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final decide = PartnerAccessScope.of(context).canDecideOrders;
     return Scaffold(
       body: Column(
         children: [
@@ -298,12 +300,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
-                OrderWorkBlock.stages(_work, _executing),
+                OrderWorkBlock.stages(_work, _executing && PartnerAccessScope.of(context).canWriteJob),
                 // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
                 if (_order.specialistId != null) ...[
                   const SizedBox(height: ZSpace.md),
                   _photos(context),
-                  OrderWorkBlock.comment(_work, _executing),
+                  OrderWorkBlock.comment(_work, _executing && PartnerAccessScope.of(context).canWriteJob),
                 ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
@@ -339,7 +341,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: !OrderActionRow.barShownFor(_order)
+      bottomNavigationBar: !OrderActionRow.barShownFor(_order, PartnerAccessScope.of(context))
           ? null
           : SafeArea(
               child: Padding(
@@ -347,7 +349,7 @@ class _OrderScreenState extends State<OrderScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_order.canDecide)
+                    if (_order.canDecide && decide)
                       FilledButton(
                         key: const Key('action-confirm'),
                         onPressed: _busy
@@ -370,7 +372,7 @@ class _OrderScreenState extends State<OrderScreen> {
                               },
                         child: Text(_busy ? '…' : s['confirm']),
                       ),
-                    if (_order.canDecide) ...[
+                    if (_order.canDecide && decide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
                         key: const Key('action-decline'),
@@ -392,10 +394,10 @@ class _OrderScreenState extends State<OrderScreen> {
                         child: Text(s['decline']),
                       ),
                     ],
-                    if (!_order.canDecide && OrderActionRow.shownFor(_order))
+                    if (!_order.canDecide && decide && OrderActionRow.shownFor(_order))
                       OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
                     OrderCompleteButton(api: widget.api, order: _order, busy: _busy, guard: _guard),
-                    if (_order.canCancel && !_order.canDecide) ...[
+                    if (_order.canCancel && !_order.canDecide && decide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(
                         key: const Key('action-cancel'),
