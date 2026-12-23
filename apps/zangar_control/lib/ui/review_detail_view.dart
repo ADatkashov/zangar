@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/reviews_api.dart';
 import 'orders_screen.dart' show orderStatusLabel;
+import 'localization/wire_strings.dart';
 import 'strings.dart';
 
 /// Header of the review card (slot 078, ref-125): back, review title with the order number, the publication badge and prev / next
@@ -127,7 +128,7 @@ class ReviewDetailBody extends StatelessWidget {
                 ),
               ),
               Text(
-                r.createdAt.split('T').first,
+                wireIsoStamp(r.createdAt),
                 style: t.bodyMedium?.copyWith(color: z.muted),
               ),
             ],
