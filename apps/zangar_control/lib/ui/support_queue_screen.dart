@@ -4,6 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/models.dart';
 import '../shell/shell_layout.dart';
 import '../support/support_api.dart';
+import '../support/support_sla_api.dart';
+import 'support_sla_queue.dart';
 import 'access_denied_screen.dart';
 import 'strings.dart';
 
@@ -19,12 +21,16 @@ class SupportQueueScreen extends StatefulWidget {
   const SupportQueueScreen({
     super.key,
     required this.api,
+    this.sla,
     this.onGoHome,
     this.onGoSettings,
   });
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
   final SupportApi api;
+
+  /// Server-side queue with SLA/assignment; defaults to the one derived from [api] (null: legacy client-side list).
+  final SupportSlaApi? sla;
 
   @override
   State<SupportQueueScreen> createState() => _SupportQueueScreenState();
@@ -41,10 +47,12 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
   String _query = '';
   final _search = TextEditingController();
 
+  late final SupportSlaApi? _slaApi = widget.sla ?? supportSlaOf(widget.api);
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_slaApi == null) _load();
   }
 
   @override
@@ -140,13 +148,23 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                 IconButton(
                   key: const Key('support-refresh'),
                   tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
+                  onPressed: _slaApi != null || _loading ? null : _load,
                   icon: const Icon(Icons.refresh),
                 ),
               ],
             ),
           ),
-          Expanded(child: _body(s)),
+          Expanded(
+            child: _slaApi != null
+                ? SupportSlaQueue(
+                    key: const Key('sla-queue'),
+                    sla: _slaApi,
+                    support: widget.api,
+                    onGoHome: widget.onGoHome,
+                    onGoSettings: widget.onGoSettings,
+                  )
+                : _body(s),
+          ),
         ],
       ),
     );

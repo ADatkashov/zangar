@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import 'dispute_cards.dart';
@@ -137,6 +139,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
     final essence = DisputeEssenceCard(dispute: d);
     final orderCard = DisputeOrderCard(dispute: d);
     final partiesCard = DisputePartiesCard(dispute: d);
+    final canResolve = AccessScope.can(context, Perm.disputesResolve);
     final actionsCard = ZCard(
       key: const Key('dispute-actions'),
       child: Column(
@@ -144,7 +147,13 @@ class _DisputeScreenState extends State<DisputeScreen> {
         children: [
           Text(s['dspActions'], style: t.titleMedium),
           const SizedBox(height: ZSpace.md),
-          if (d.isOpen) ...[
+          if (d.isOpen && !canResolve)
+            Text(
+              s['oaNoPerm'],
+              key: const Key('dispute-no-permission'),
+              style: t.bodyMedium?.copyWith(color: z.muted),
+            )
+          else if (d.isOpen) ...[
             Wrap(
               spacing: ZSpace.sm,
               runSpacing: ZSpace.sm,
@@ -397,7 +406,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
               style: t.bodySmall?.copyWith(color: z.muted),
             ),
           ],
-          if (d.isOpen) ...[
+          if (d.isOpen && AccessScope.can(context, Perm.disputesResolve)) ...[
             SizedBox(key: _messageKey, height: ZSpace.md),
             TextField(
               key: const Key('dispute-message-input'),

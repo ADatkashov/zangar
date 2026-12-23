@@ -5,7 +5,13 @@ import 'package:http/http.dart' as http;
 import '../disputes/disputes_api.dart';
 
 /// Operator roles (ADR-016). Wire codes are the snake_case names.
-const operatorRoles = ['super_admin', 'support', 'finance', 'catalog', 'analyst'];
+const operatorRoles = [
+  'super_admin',
+  'support',
+  'finance',
+  'catalog',
+  'analyst',
+];
 
 typedef OperatorMe = ({
   String subject,
@@ -149,12 +155,16 @@ class HttpAdminApi implements AdminApi {
   final Duration timeout;
 
   http.Request _req(String method, String path, [Map<String, String>? query]) {
-    final uri = Uri.parse('$baseUrl/api/v1/control$path')
-        .replace(queryParameters: query == null || query.isEmpty ? null : query);
+    final uri = Uri.parse(
+      '$baseUrl/api/v1/control$path',
+    ).replace(queryParameters: query == null || query.isEmpty ? null : query);
     return http.Request(method, uri)..headers['Accept'] = 'application/json';
   }
 
-  Future<Map<String, dynamic>> _get(String path, [Map<String, String>? q]) async =>
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, String>? q,
+  ]) async =>
       (await controlJson(send, timeout, () => _req('GET', path, q)))!
           as Map<String, dynamic>;
 
@@ -164,12 +174,12 @@ class HttpAdminApi implements AdminApi {
     Map<String, Object?> body,
   ) async =>
       (await controlJson(
-        send,
-        timeout,
-        () => _req(method, path)
-          ..headers['Content-Type'] = 'application/json'
-          ..body = jsonEncode(body),
-      ))!
+            send,
+            timeout,
+            () => _req(method, path)
+              ..headers['Content-Type'] = 'application/json'
+              ..body = jsonEncode(body),
+          ))!
           as Map<String, dynamic>;
 
   @override
@@ -218,24 +228,24 @@ class HttpAdminApi implements AdminApi {
   );
 
   @override
-  Future<Operator> deactivate(String subject, {String? reason}) async =>
-      parseOperator(
-        await _write(
-          'POST',
-          '/admins/${Uri.encodeComponent(subject)}/deactivate',
-          {if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim()},
-        ),
-      );
+  Future<Operator> deactivate(
+    String subject, {
+    String? reason,
+  }) async => parseOperator(
+    await _write('POST', '/admins/${Uri.encodeComponent(subject)}/deactivate', {
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    }),
+  );
 
   @override
-  Future<Operator> activate(String subject, {String? reason}) async =>
-      parseOperator(
-        await _write(
-          'POST',
-          '/admins/${Uri.encodeComponent(subject)}/activate',
-          {if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim()},
-        ),
-      );
+  Future<Operator> activate(
+    String subject, {
+    String? reason,
+  }) async => parseOperator(
+    await _write('POST', '/admins/${Uri.encodeComponent(subject)}/activate', {
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    }),
+  );
 
   @override
   Future<AuditPage> auditLog({
