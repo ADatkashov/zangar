@@ -72,6 +72,52 @@
 **Раунд 2 (DEV capture 51058475017, APK run 51054948174, main dc0daf5):** `design/verification/control/dev-51058475017-control-{dashboard-insights,event-center,orders}.png`. Подтверждено: плитки 2×2, период в одну строку, карточка «Order statuses» на всю ширину, нижняя вкладка «Disputes» в одну строку, реальные события (Dispute resolved/opened, Review left, Work finished). Остаточные отклонения от ref-148/ref-060 — только по отсутствующим в API данным (см. выше). 006 и 007 → PARTIALLY_IMPLEMENTED (не DEV_VERIFIED: нет проверки тёмной темы и десктоп-раскладки на DEV). Capture-попытка 51057380819 упала на «No connection to the server» (холодный старт DEV), повтор 51058475017 успешен.
 
 
+## Finance 061-066 и Analytics 088-096: fidelity-проход (2026-12-22)
+Референсы открыты изображениями (ref-096, 031, 018, 033, 082; ref-128, 163, 134, 085, 006, 178, 144). Реальные DEV-снимки «до» (phone, EN, light+dark): `control-sec-finance[-dark].png`, `control-sec-analytics[-dark].png` (cap5). Снимки «после» — локальный headless-захват (`test/support/shot.dart`, 400 dp): `design/verification/control/{fin061,fin066,ana088}-after-local-phone-en.png`. DEV-capture выполняет lead после merge; статусы НЕ повышены выше IMPLEMENTED_UNVERIFIED. Референсы — десктопные макеты; на телефоне сохраняются состав и иерархия блоков, не сетка.
+
+### Сквозные решения
+- Одна денежная функция `formatTenge(int?)` (`lib/ui/amount_format.dart`): NBSP-группировка, неразрывный пробел + `₸` в конце, `—` для null; заменены `financeMoney` (finance_display) и `_money` (analytics_screen). Тест `test/amount_format_test.dart`. Знак `₸` в референсах стоит ПЕРЕД суммой; в приложении везде суффикс (как OverviewInsights/Orders) — kept deviation, minor.
+- `analytics_screen.dart` 779 -> 208 строк; вкладки в `lib/ui/analytics/` (overview 260, people 160, services 60, finance 45, charts 353).
+- Общая вкладка `SectionTab` (`lib/ui/section_tab.dart`): Semantics selected, 48 dp цель.
+
+### 061 Платежи и транзакции (ref-096)
+| # | Расхождение | Важность | Решение |
+|---|---|---|---|
+| 1 | KPI «Сумма платежей» брал `gmvTenge` леджера (только завершённые заказы): на DEV «0 ₸» рядом с двумя успешными платежами по 2 500 | blocker (ложный показатель) | KPI «Оплачено» и «Возвращено» теперь суммы загруженного списка (оплаченные статусы / refundedTenge); леджер вынесен во вкладку «Отчёты» |
+| 2 | В строке нет даты/времени (в ref-096 — первая колонка) | major | дата под названием, слева от бейджа статуса; сумма вправе с FittedBox (нет переполнения при 200%) |
+| 3 | Дельты KPI (+14,2%), фильтр периода, пагинация «1–8 из N», вкладки «Комиссии/Выплаты бизнесу», тип операции/«Сторона» | major | BACKEND_MISSING / нет данных: не имитируется; под списком явная сноска «последние 500» |
+| 4 | Чекбоксы и меню строки «⋮» | minor | нет массовых действий в контракте — не добавлены (мёртвых контролов нет) |
+| 5 | Двойной заголовок «Finance» (shell + раздел) | minor | shell вне моей зоны (control_shell.dart) |
+
+### 062 / 063 Детали платежа, возвраты (ref-031, ref-029)
+Детали уже открываются полным экраном с Back (аудит «диалог» устарел). Расхождения, оставленные честно: нет блока «Участники платежа» (контракт не отдаёт личность клиента — осознанно), таймлайна статусов (есть «Движения по оплате» из settlement), метода оплаты/IP/источника, «Оформить возврат» и «Скачать чек PDF» (действие возврата требует отдельного audited-этапа). Возвраты — сегмент списка (ref-029 — настройки платежей, не возвраты).
+
+### 064 / 065 Выплаты партнёрам и детали (ref-018, ref-033)
+| # | Расхождение | Важность | Решение |
+|---|---|---|---|
+| 1 | Детали выплаты — AlertDialog, в ref-033 полноэкранная страница | major | `showPartnerAccrual` открывает полноэкранный маршрут с Back (`fin-payout-back`), ширина до 980 dp; тест |
+| 2 | Банковские реквизиты, БИН/ИИН, статусы перевода, «Повторить выплату», «Создать выплату», акт/выписка | blocker для 1:1, BACKEND_MISSING | нет payout-сущности; это моделируемые начисления, честная пометка остаётся |
+
+### 066 Отчёты и экспорт (ref-082)
+Раньше: только диалог CSV. Теперь вкладка «Отчёты» (`finance_reports.dart`): KPI леджера (оборот расчётов / после возвратов / комиссия / возвраты / к выплате партнёрам — `GET /control/payments/totals`), график оплат по дням и таблица «по дням» с итогом из загруженных платежей (даты без `createdAt` пропускаются). Нет: произвольный период, фильтры тип отчёта/город/категория, структура дохода (donut по категориям нужен категорийный срез платежей), запланированные отчёты, XLSX/PDF — BACKEND_MISSING. CSV-экспорт платежей остаётся в шапке «Платежи».
+
+### Analytics 088-094
+| # | Слот | Расхождение | Важность | Решение |
+|---|---|---|---|---|
+| 1 | 088/089 | «Заказы по категориям» — полоски вместо donut с итогом в центре (ref-128/163) | major | donut+легенда (top-5 + «Прочие»), итог заказов в отверстии; то же для статусов |
+| 2 | 089 | Нет блока «Последние заказы» (ref-163) | major | карточка 5 последних заказов: номер, услуга, дата, статус |
+| 3 | 088 | KPI: нет «Отменено» и «Партнёры и специалисты» | major | добавлены (доли из выборки; компании/специалисты из списков) |
+| 4 | 088 | График без шкалы | minor | подпись «Пик за день», semantic-label графика |
+| 5 | 088-094 | Панель периода, «Все города», переключатель Заказы/Выручка, дельты к прошлому периоду, карта, пользователи | blocker для 1:1, BACKEND_MISSING | честная сноска `ana-no-period` на всех вкладках |
+| 6 | 090 | Динамика/активность/сегментация/удержание клиентов, KPI «Новые», «Отток» | major, BACKEND_MISSING | остаются KPI выборки + топ клиентов |
+| 7 | 091 | Динамика числа компаний, статусы модерации, сегментация по выручке | major, BACKEND_MISSING | остаются списковые агрегаты |
+| 8 | 092 | Рейтинг специалистов, выручка, загрузка (ref-006) | major, BACKEND_MISSING | нет метрик специалиста в API |
+| 9 | 093 | Топ услуг, выручка по категориям, таблица услуг | major, BACKEND_MISSING | нет заказов/выручки по услуге; оставлены активные/категории/города |
+| 10 | 094 | Отдельного референса нет (ref-082 — отчёты) | — | вкладка = ledger-KPI + статусы платежей |
+| 11 | 095/096 | Конверсия/удержание; конструктор отчётов и экспорт (ref-144) | blocker | BACKEND_MISSING, UI не создаётся |
+
+### Тесты и проверки (локально)
+`flutter analyze` — без замечаний; добавлены `test/amount_format_test.dart`, `test/finance_analytics_fidelity_test.dart` (KPI из списка, даты, отчёты, пустое/ошибка+retry, выплата как страница с Back, a11y selected, 320 dp/200% RU/KK/EN light+dark без overflow). Не проверено: реальный DEV-вид (лид), сравнение side-by-side на устройстве, TalkBack на железе.
 ## Споры и поддержка 067-075 и раздел Бизнес — per-slot fidelity round 1 (2026-12-22, IMPLEMENTED_UNVERIFIED)
 Референсы открыты изображением: ref-181, 019, 161, 176, 127, 177, 030, 190, 039. Сравнение «до» — реальные DEV-снимки телефона (EN, light+dark) `control-sec-disputes*.png`, `control-sec-business*.png`; «после» — только widget-тесты (RU/KK/EN, dark, 160-200 % текста). Side-by-side с DEV-снимком не выполнен: статусы не повышаются, DEV-capture после merge — за лидом.
 
@@ -300,6 +346,8 @@ Wired by `ControlBackends` (`lib/shell/control_backends.dart`, provided in `app.
 | review list | period filter, publication reason, reply thread | `from/to` filter, optional reason dialog, replies section (`/control/reviews/{id}/replies`); `offerId`/`specialistId` supported by the client and by `ReviewsQueueView` constructor, no picker yet | minor |
 
 **Permissions:** these endpoints are guarded by `ROLE_control` only (no `@operators.can`), so there are no `Perm` codes to add to `ControlAccess`; a 403 renders the localized "no permission" state, and no control is drawn without data. **Back:** the profile edit form uses `pushFormPage` (unsaved-changes guard); lists keep filters when returning from an order. **Known gaps:** the order row has no payment intent / specialist id / map point, so opening an order resolves the full DTO from the legacy list (fallback: row data); the map view reads the legacy list for the current page only.
+### 095 / 096 подключены к API (2026-12-23)
+`AnalyticsScreen(reports:, access:)`: вкладки «Конверсия и удержание» (retention: воронка, ставки в б.п. с прошлым периодом в скобках, ряд по дням, когорты; null = «—») и «Отчёты» (preview с дельтой к прошлому периоду — при нуле базы процент не выдумывается, серия, серверный CSV, шаблоны сохранить/применить/удалить) показываются только при `reports != null` и праве `ANALYTICS_READ` (`Perm.analyticsRead`). CSV: web — скачивание файла, приложение — копирование (платформенного file-saver в проекте нет; сообщается явно), `X-Report-Truncated` показывается. Не реализованы фильтры city/category/partner/status в UI (API их поддерживает). **Требуется от lead:** передать `reports: HttpAnalyticsReportsApi(...)` и `access:` в `AnalyticsScreen` из `control_shell.dart`/`app.dart` (мне запрещено править shell) — до этого вкладки не видны. Settings 112/115/117 не сделаны (нет раздела/маршрута в shell).
 ## Wiring batch: catalog editor 054/055/060, geography 099-101, marketing center 081/082/085/087 (2026-12-23)
 
 Scope: connect already merged backend clients (`catalog/service_editor_api.dart`, `geo/geo_api.dart`, `marketing/marketing_center_api.dart`) to the Control screens. Statuses in the matrix are NOT raised: there is no DEV capture yet, local renders use the Ahem test font, so the result is wired + unit/widget-tested only (not VISUAL_VERIFIED, not DEV_VERIFIED). No before/after screenshots are attached for the same reason; the "after" proof is the DEV capture to run after merge.

@@ -127,6 +127,20 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Wake DEV services (unauthenticated health probes only)
+        env:
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+        run: |
+          # Free-tier DEV services sleep when idle; a cold home-services leaves the app on skeletons past the capture waits.
+          for url in "$IDENTITY_ISSUER/.well-known/openid-configuration" "$HOME_SERVICES_URL/actuator/health"; do
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$url" || true)
+              echo "probe attempt $attempt: HTTP $code"
+              [ "$code" = 200 ] && break
+              sleep 10
+            done
+          done
       - name: Capture authenticated DEV navigation
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
