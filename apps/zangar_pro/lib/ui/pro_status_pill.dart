@@ -38,7 +38,7 @@ class ProStatusPill extends StatelessWidget {
       ),
       JobStatus.inProgress => (
         Icons.play_arrow_rounded,
-        dark ? const Color(0xFFB7E37A) : const Color(0xFF2F7D1E),
+        dark ? const Color(0xFFB7E37A) : const Color(0xFF2A7019),
         dark ? const Color(0xFF263A14) : const Color(0xFFE2F3CF),
       ),
       JobStatus.completed => (Icons.check, z.ink, dark ? const Color(0xFF2A2D36) : const Color(0xFFEDEBE8)),

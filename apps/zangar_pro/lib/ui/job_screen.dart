@@ -354,10 +354,10 @@ class _JobScreenState extends State<JobScreen> {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: Semantics(header: true, child: Text(
                   _job.status == JobStatus.assigned ? s['jobDetailsNew'] : s['jobDetails'],
                   style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-                ),
+                )),
               ),
             ],
           ),
