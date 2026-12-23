@@ -1508,6 +1508,26 @@ paths:
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
         '422': {description: invalid_events_query}
+  /api/v1/control/me:
+    get:
+      operationId: controlMe
+      summary: Control - the caller's own operator role and permissions (ADR-016)
+      description: Requires control role and zangar-control-api audience. role is null when the subject has no active operator assignment (it then has no fine-grained permission). The app shows or hides sections from permissions; the server enforces every call.
+      responses:
+        '200':
+          description: Operator role of the caller
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subject, role, bootstrap, permissions]
+                properties:
+                  subject: {type: string}
+                  role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst]}
+                  bootstrap: {type: boolean, description: True when the subject is a deployment-configured bootstrap super admin}
+                  permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, CATALOG_WRITE, ANALYTICS_READ]}}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
   /api/v1/control/dashboard/insights:
     get:
       operationId: controlDashboardInsights
