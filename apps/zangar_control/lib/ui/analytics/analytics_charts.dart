@@ -19,18 +19,11 @@ const anaPalette = <Color>[
 ];
 const anaOtherColor = Color(0xFF9AA1AD);
 
-Widget anaKpi(
-  BuildContext context,
-  String key,
-  String label,
-  String value,
-  IconData icon,
-  Color tint,
-) => zKpiTile(context, key, label, value, icon, tint);
+Widget anaKpi(BuildContext context, String key, String label, String value, IconData icon, Color tint) =>
+    zKpiTile(context, key, label, value, icon, tint);
 
 List<MapEntry<String, int>> anaTop(Map<String, int> m, int n) {
-  final entries = m.entries.toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
+  final entries = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   return entries.take(n).toList();
 }
 
@@ -63,13 +56,7 @@ class AnaGroupCard extends StatelessWidget {
           if (rows.isEmpty)
             Text(emptyText, style: t.bodyMedium)
           else
-            for (final e in rows)
-              AnaBarRow(
-                label: label(e.key),
-                count: e.value,
-                max: maxCount,
-                total: total,
-              ),
+            for (final e in rows) AnaBarRow(label: label(e.key), count: e.value, max: maxCount, total: total),
         ],
       ),
     );
@@ -77,13 +64,7 @@ class AnaGroupCard extends StatelessWidget {
 }
 
 class AnaBarRow extends StatelessWidget {
-  const AnaBarRow({
-    super.key,
-    required this.label,
-    required this.count,
-    required this.max,
-    required this.total,
-  });
+  const AnaBarRow({super.key, required this.label, required this.count, required this.max, required this.total});
   final String label;
   final int count;
   final int max;
@@ -104,12 +85,7 @@ class AnaBarRow extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: Text(
-                label,
-                style: t.bodyMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(label, style: t.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             const SizedBox(width: ZSpace.sm),
             Expanded(
@@ -126,10 +102,7 @@ class AnaBarRow extends StatelessWidget {
                     child: Container(
                       width: bounds.maxWidth * frac.clamp(0.0, 1.0),
                       height: 10,
-                      decoration: BoxDecoration(
-                        color: anaViolet,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
+                      decoration: BoxDecoration(color: anaViolet, borderRadius: BorderRadius.circular(999)),
                     ),
                   ),
                 ),
@@ -163,12 +136,7 @@ class DonutSlice {
 
 /// Donut (with the total in the hole, as the references do) plus a legend of count and share.
 class AnaDonut extends StatelessWidget {
-  const AnaDonut({
-    super.key,
-    required this.slices,
-    required this.centerValue,
-    required this.centerLabel,
-  });
+  const AnaDonut({super.key, required this.slices, required this.centerValue, required this.centerLabel});
   final List<DonutSlice> slices;
   final String centerValue;
   final String centerLabel;
@@ -192,9 +160,7 @@ class AnaDonut extends StatelessWidget {
               children: [
                 CustomPaint(
                   size: const Size(132, 132),
-                  painter: DonutPainter([
-                    for (final e in slices) (e.color, e.value),
-                  ]),
+                  painter: DonutPainter([for (final e in slices) (e.color, e.value)]),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(30),
@@ -204,21 +170,13 @@ class AnaDonut extends StatelessWidget {
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(
-                            centerValue,
-                            style: t.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                          child: Text(centerValue, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                         ),
                       ),
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(
-                            centerLabel,
-                            style: t.bodySmall?.copyWith(color: z.muted),
-                          ),
+                          child: Text(centerLabel, style: t.bodySmall?.copyWith(color: z.muted)),
                         ),
                       ),
                     ],
@@ -237,28 +195,19 @@ class AnaDonut extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Semantics(
-                    label:
-                        '${e.label}, ${e.value}, ${total <= 0 ? 0 : (e.value * 100 / total).round()}%',
+                    label: '${e.label}, ${e.value}, ${total <= 0 ? 0 : (e.value * 100 / total).round()}%',
                     excludeSemantics: true,
                     child: Row(
                       children: [
                         Container(
                           width: 9,
                           height: 9,
-                          decoration: BoxDecoration(
-                            color: e.color,
-                            shape: BoxShape.circle,
-                          ),
+                          decoration: BoxDecoration(color: e.color, shape: BoxShape.circle),
                         ),
                         const SizedBox(width: ZSpace.xs),
                         Expanded(
                           flex: 3,
-                          child: Text(
-                            e.label,
-                            style: t.bodyMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: Text(e.label, style: t.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                         Flexible(
                           flex: 2,
@@ -290,15 +239,10 @@ class AreaPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty || size.width <= 0 || size.height <= 0) return;
     final maxV = math.max(1, values.reduce(math.max));
-    final stepX = values.length == 1
-        ? size.width
-        : size.width / (values.length - 1);
+    final stepX = values.length == 1 ? size.width : size.width / (values.length - 1);
     final points = [
       for (var i = 0; i < values.length; i++)
-        Offset(
-          i * stepX,
-          size.height - (values[i] / maxV) * (size.height - 8) - 4,
-        ),
+        Offset(i * stepX, size.height - (values[i] / maxV) * (size.height - 8) - 4),
     ];
     final line = Path()..moveTo(points.first.dx, points.first.dy);
     for (final p in points.skip(1)) {

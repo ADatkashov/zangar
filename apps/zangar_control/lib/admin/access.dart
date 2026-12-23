@@ -12,6 +12,7 @@ abstract final class Perm {
   static const clientsRead = 'CLIENTS_READ';
   static const clientsAddressesRead = 'CLIENTS_ADDRESSES_READ';
   static const clientsBlock = 'CLIENTS_BLOCK';
+  static const analyticsRead = 'ANALYTICS_READ';
 }
 
 /// The signed-in operator's role and permissions, loaded once after sign-in. Until loaded (or when the call fails)

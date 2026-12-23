@@ -17,12 +17,8 @@ class AnalyticsClientsTab extends StatelessWidget {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final clients = [...sample.clients]
-      ..sort((a, b) => b.orders.compareTo(a.orders));
-    final repeat = clients.isEmpty
-        ? 0
-        : (clients.where((c) => c.orders > 1).length * 100 / clients.length)
-              .round();
+    final clients = [...sample.clients]..sort((a, b) => b.orders.compareTo(a.orders));
+    final repeat = clients.isEmpty ? 0 : (clients.where((c) => c.orders > 1).length * 100 / clients.length).round();
     final totalOrders = clients.fold<int>(0, (a, c) => a + c.orders);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,14 +41,7 @@ class AnalyticsClientsTab extends StatelessWidget {
               Icons.receipt_long_outlined,
               anaViolet,
             ),
-            anaKpi(
-              context,
-              'kpi-ana-repeat',
-              s['anaRepeatShare'],
-              '$repeat%',
-              Icons.replay_outlined,
-              anaGreen,
-            ),
+            anaKpi(context, 'kpi-ana-repeat', s['anaRepeatShare'], '$repeat%', Icons.replay_outlined, anaGreen),
           ],
         ),
         const SizedBox(height: ZSpace.md),
@@ -73,9 +62,7 @@ class AnalyticsClientsTab extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            c.displayName?.trim().isNotEmpty == true
-                                ? c.displayName!
-                                : s['clientNoName'],
+                            c.displayName?.trim().isNotEmpty == true ? c.displayName! : s['clientNoName'],
                             style: t.bodyMedium,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -94,9 +81,7 @@ class AnalyticsClientsTab extends StatelessWidget {
                         Flexible(
                           child: Text(
                             '${c.orders}',
-                            style: t.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
                             textAlign: TextAlign.end,
                           ),
                         ),
@@ -113,11 +98,7 @@ class AnalyticsClientsTab extends StatelessWidget {
 
 /// Business tab (slot 091): companies, services coverage, cities and order share.
 class AnalyticsBusinessTab extends StatelessWidget {
-  const AnalyticsBusinessTab({
-    super.key,
-    required this.sample,
-    required this.orders,
-  });
+  const AnalyticsBusinessTab({super.key, required this.sample, required this.orders});
   final AnalyticsSample sample;
   final List<ControlOrder> orders;
 
@@ -128,11 +109,7 @@ class AnalyticsBusinessTab extends StatelessWidget {
     final now = DateTime.now();
     final withServices = partners.where((p) => p.servicesCount > 0).length;
     final fresh = partners
-        .where(
-          (p) =>
-              p.createdAt != null &&
-              !p.createdAt!.isBefore(now.subtract(const Duration(days: 7))),
-        )
+        .where((p) => p.createdAt != null && !p.createdAt!.isBefore(now.subtract(const Duration(days: 7))))
         .length;
     final byCity = <String, int>{};
     for (final p in partners) {
@@ -164,14 +141,7 @@ class AnalyticsBusinessTab extends StatelessWidget {
               Icons.handyman_outlined,
               anaGreen,
             ),
-            anaKpi(
-              context,
-              'kpi-ana-new7',
-              s['anaNew7'],
-              '$fresh',
-              Icons.auto_awesome_outlined,
-              anaViolet,
-            ),
+            anaKpi(context, 'kpi-ana-new7', s['anaNew7'], '$fresh', Icons.auto_awesome_outlined, anaViolet),
           ],
         ),
         const SizedBox(height: ZSpace.md),
@@ -217,22 +187,8 @@ class AnalyticsSpecialistsTab extends StatelessWidget {
       children: [
         KpiStrip(
           children: [
-            anaKpi(
-              context,
-              'kpi-ana-spec-total',
-              s['anaSpecTotal'],
-              '${all.length}',
-              Icons.badge_outlined,
-              anaViolet,
-            ),
-            anaKpi(
-              context,
-              'kpi-ana-spec-linked',
-              s['anaSpecLinked'],
-              '$linked',
-              Icons.link,
-              anaGreen,
-            ),
+            anaKpi(context, 'kpi-ana-spec-total', s['anaSpecTotal'], '${all.length}', Icons.badge_outlined, anaViolet),
+            anaKpi(context, 'kpi-ana-spec-linked', s['anaSpecLinked'], '$linked', Icons.link, anaGreen),
             anaKpi(
               context,
               'kpi-ana-spec-verified',

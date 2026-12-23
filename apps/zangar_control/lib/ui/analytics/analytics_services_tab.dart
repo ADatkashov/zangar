@@ -17,17 +17,12 @@ class AnalyticsServicesTab extends StatelessWidget {
     final services = sample.services;
     final active = services.where((c) => c.active).length;
     final featured = services.where((c) => c.featured).length;
-    final catIds = services
-        .map((c) => c.categoryId)
-        .whereType<String>()
-        .toSet();
+    final catIds = services.map((c) => c.categoryId).whereType<String>().toSet();
     final byCategory = <String, int>{};
     final byCity = <String, int>{};
     for (final c in services) {
       if (!c.active) continue;
-      final cat = c.categoryId == null
-          ? '—'
-          : (sample.categoryNames[c.categoryId] ?? c.categoryId!);
+      final cat = c.categoryId == null ? '—' : (sample.categoryNames[c.categoryId] ?? c.categoryId!);
       byCategory[cat] = (byCategory[cat] ?? 0) + 1;
       byCity[c.city] = (byCity[c.city] ?? 0) + 1;
     }
@@ -44,14 +39,7 @@ class AnalyticsServicesTab extends StatelessWidget {
               Icons.handyman_outlined,
               anaViolet,
             ),
-            anaKpi(
-              context,
-              'kpi-ana-svc-featured',
-              s['anaFeatured'],
-              '$featured',
-              Icons.star_outline,
-              anaAmber,
-            ),
+            anaKpi(context, 'kpi-ana-svc-featured', s['anaFeatured'], '$featured', Icons.star_outline, anaAmber),
             anaKpi(
               context,
               'kpi-ana-svc-cats',

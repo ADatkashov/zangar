@@ -10,6 +10,10 @@ import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'analytics/analytics_finance_tab.dart';
 import 'analytics/analytics_overview_tab.dart';
+import 'analytics/analytics_reports_tab.dart';
+import 'analytics/analytics_retention_tab.dart';
+import '../admin/access.dart';
+import '../analytics/analytics_reports_api.dart';
 import 'analytics/analytics_people_tabs.dart';
 import 'analytics/analytics_services_tab.dart';
 import 'section_tab.dart';
@@ -20,19 +24,26 @@ import 'strings.dart';
 /// The references' period ranges, previous-period deltas, registered-user counts
 /// and export have no backend source and are not faked; the sample limits are
 /// stated on screen. Slots 090-096 (clients/business/specialists/services/
-/// retention/reports breakdowns) stay blocked in the matrix.
+/// retention/reports) use the period-aware server API when [reports] and
+/// `ANALYTICS_READ` are present.
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({
     super.key,
     required this.api,
     this.catalog,
     this.partners,
+    this.reports,
+    this.access,
     this.onGoHome,
     this.onGoSettings,
   });
   final ControlOrdersApi api;
   final CatalogApi? catalog;
   final PartnersApi? partners;
+
+  /// Retention (095) and reports (096); the tabs also need `ANALYTICS_READ` from [access].
+  final AnalyticsReportsApi? reports;
+  final ControlAccess? access;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -64,12 +75,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       _error = null;
     });
     try {
-      final sample = await AnalyticsSample.load(
-        widget.api,
-        lang,
-        catalog: widget.catalog,
-        partners: widget.partners,
-      );
+      final sample = await AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners);
       if (!mounted) return;
       setState(() {
         _sample = sample;
@@ -87,8 +93,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
+  bool get _hasReports => widget.reports != null && widget.access?.can(Perm.analyticsRead) == true;
+
   @override
   Widget build(BuildContext context) {
+    final access = widget.access;
+    if (access == null) return _content(context);
+    return ListenableBuilder(listenable: access, builder: (context, _) => _content(context));
+  }
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     final orders = _orders;
     final tabs = [
@@ -98,7 +112,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       ('ana-tab-specialists', s['anaTabSpecialists']),
       ('ana-tab-services', s['anaTabServices']),
       ('ana-tab-finance', s['anaTabFinance']),
+      if (_hasReports) ('ana-tab-retention', s['anaTabRetention']),
+      if (_hasReports) ('ana-tab-reports', s['anaTabReports']),
     ];
+    final tab = _tab < tabs.length ? _tab : 0;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,11 +137,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               for (var i = 0; i < tabs.length; i++)
                 KeyedSubtree(
                   key: Key(tabs[i].$1),
-                  child: SectionTab(
-                    label: tabs[i].$2,
-                    selected: _tab == i,
-                    onTap: () => setState(() => _tab = i),
-                  ),
+                  child: SectionTab(label: tabs[i].$2, selected: tab == i, onTap: () => setState(() => _tab = i)),
                 ),
             ],
           ),
@@ -143,23 +156,20 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   )
                 : (_error != null && orders == null)
                 ? _errorBody(s)
-                : _tab == 0
-                ? AnalyticsOverviewTab(
-                    sample: _sample,
-                    orders: orders ?? const [],
-                  )
-                : _tabBody(s, orders ?? const []),
+                : tab == 0
+                ? AnalyticsOverviewTab(sample: _sample, orders: orders ?? const [])
+                : _tabBody(s, orders ?? const [], tab),
           ),
         ],
       ),
     );
   }
 
-  Widget _tabBody(Strings s, List<ControlOrder> orders) {
+  Widget _tabBody(Strings s, List<ControlOrder> orders, int tab) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     return ListView(
-      key: Key('ana-tab-scroll-$_tab'),
+      key: Key('ana-tab-scroll-$tab'),
       padding: EdgeInsets.zero,
       children: [
         Padding(
@@ -167,20 +177,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              switch (_tab) {
+              switch (tab) {
                 1 => AnalyticsClientsTab(sample: _sample),
                 2 => AnalyticsBusinessTab(sample: _sample, orders: orders),
                 3 => AnalyticsSpecialistsTab(sample: _sample),
                 4 => AnalyticsServicesTab(sample: _sample),
+                6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: widget.reports!),
+                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: widget.reports!),
                 _ => AnalyticsFinanceTab(sample: _sample),
               },
               const SizedBox(height: ZSpace.md),
               Text(s['anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
               const SizedBox(height: ZSpace.xs),
-              Text(
-                s['anaNoPeriod'],
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
+              Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
             ],
           ),
         ),
@@ -191,11 +200,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget _errorBody(Strings s) {
     final e = _error;
     if (e is ControlApiException && e.forbidden) {
-      return AccessDeniedScreen(
-        key: const Key('forbidden'),
-        onHome: widget.onGoHome,
-        onSettings: widget.onGoSettings,
-      );
+      return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
     return ZErrorState(
       key: const Key('ana-error'),

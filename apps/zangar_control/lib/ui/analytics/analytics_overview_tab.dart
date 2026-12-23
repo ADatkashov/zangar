@@ -13,9 +13,12 @@ import 'analytics_charts.dart';
 /// Overview tab (slots 088-089): KPIs, dynamics, status/category donuts, cities,
 /// top companies and the latest orders, all over the loaded newest-first samples.
 class AnalyticsOverviewTab extends StatelessWidget {
-  const AnalyticsOverviewTab({super.key, required this.sample, required this.orders});
+  const AnalyticsOverviewTab({super.key, required this.sample, required this.orders, this.periodNote = true});
   final AnalyticsSample sample;
   final List<ControlOrder> orders;
+
+  /// Shown while the retention/report tabs (real period filters) are unavailable.
+  final bool periodNote;
 
   static String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 
@@ -294,12 +297,14 @@ class AnalyticsOverviewTab extends StatelessWidget {
                 key: const Key('ana-note'),
                 style: t.bodySmall?.copyWith(color: z.muted),
               ),
-              const SizedBox(height: ZSpace.xs),
-              Text(
-                s['anaNoPeriod'],
-                key: const Key('ana-no-period'),
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
+              if (periodNote) ...[
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  s['anaNoPeriod'],
+                  key: const Key('ana-no-period'),
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
+              ],
             ],
           ),
         ),
