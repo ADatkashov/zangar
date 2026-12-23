@@ -75,6 +75,17 @@ class ControlDestination {
     };
   }
 
+  /// A link delivered by the OS (`didPushRouteInformation`): `https://<verified host>/control/...` (host verification is the
+  /// OS's job via Android App Links / iOS Universal Links), `zangar-control://open/control/...`, or a bare path (web).
+  /// Anything else — notably the OIDC callback `zangar-control://callback?...` — is [home], i.e. ignored here.
+  static ControlDestination fromLink(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == 'https') return fromUri(uri);
+    if (scheme.isEmpty) return fromUri(uri);
+    if (scheme == 'zangar-control' && uri.host == 'open') return fromUri(uri);
+    return home;
+  }
+
   @override
   bool operator ==(Object other) =>
       other is ControlDestination &&

@@ -1,9 +1,15 @@
 import 'form_page.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../marketing/banners_api.dart';
+import 'marketing/banner_form.dart';
+import '../marketing/marketing_center_api.dart';
+import 'admins/admin_parts.dart' show TopTab;
+import 'localization/loc.dart';
+import 'marketing/marketing_dashboard_view.dart';
+import 'marketing/marketing_lists.dart';
+import 'wired/derive.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
@@ -16,8 +22,12 @@ import 'strings.dart';
 /// Campaigns (082), promo codes (085-086) and mailings (087) have no domain
 /// entities in the MVP contract and stay blocked in the matrix.
 class MarketingScreen extends StatefulWidget {
-  const MarketingScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const MarketingScreen({super.key, required this.api, this.center, this.onGoHome, this.onGoSettings});
   final BannersApi api;
+
+  /// Dashboard, promo codes, campaigns and mailings (slots 081/082/085/087). Derived from the HTTP banners client when
+  /// not injected; without it the screen is the banner manager only.
+  final MarketingCenterApi? center;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -31,6 +41,29 @@ class _MarketingScreenState extends State<MarketingScreen> {
   bool _loading = true;
   String _query = '';
   final _search = TextEditingController();
+  late final MarketingCenterApi? _center = widget.center ?? deriveMarketingCenter(widget.api);
+  late int _tab = _center == null ? 1 : 0; // 0 dashboard, 1 banners, 2 promos, 3 campaigns, 4 mailings
+  bool get _bannersTab => _center == null || _tab == 1;
+
+  Widget _tabs() {
+    final l = Loc.of(context);
+    final keys = ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+      child: Row(children: [
+        for (final (i, k) in keys.indexed)
+          KeyedSubtree(key: Key('mkt-tab-$i'), child: TopTab(label: l[k], selected: _tab == i, onTap: () => setState(() => _tab = i))),
+      ]),
+    );
+  }
+
+  Widget _centerBody() => switch (_tab) {
+    0 => MarketingDashboardView(key: const Key('mkt-dashboard'), api: _center!),
+    2 => MarketingPromosView(key: const Key("mkt-promos"), api: _center!),
+    3 => MarketingCampaignsView(key: const Key('mkt-campaigns'), api: _center!),
+    _ => MarketingMailingsView(key: const Key('mkt-mailings'), api: _center!),
+  };
 
   @override
   void initState() {
@@ -75,7 +108,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
       };
 
   Future<void> _edit(ControlBanner? b) async {
-    final saved = await pushFormPage(context, _BannerSheet(api: widget.api, banner: b));
+    final saved = await pushFormPage(context, BannerForm(api: widget.api, banner: b));
     if (saved == true && mounted) _load();
   }
 
@@ -104,7 +137,9 @@ class _MarketingScreenState extends State<MarketingScreen> {
                 icon: const Icon(Icons.refresh),
               ),
               const SizedBox(width: ZSpace.xs),
-              if (MediaQuery.sizeOf(context).width < 700)
+              if (!_bannersTab)
+                const SizedBox.shrink()
+              else if (MediaQuery.sizeOf(context).width < 700)
                 IconButton.filled(
                   key: const Key('mkt-create'),
                   tooltip: s['mktCreate'],
@@ -122,8 +157,11 @@ class _MarketingScreenState extends State<MarketingScreen> {
                 ),
             ],
           ),
+          if (_center != null) _tabs(),
           Expanded(
-            child: _loading && all == null
+            child: !_bannersTab
+                ? _centerBody()
+                : _loading && all == null
                 ? ListView(
                     padding: const EdgeInsets.all(ZSpace.md),
                     children: [
@@ -346,254 +384,4 @@ extension ControlBannerTexts on ControlBanner {
         'en' => subtitleEn,
         _ => subtitleRu,
       };
-}
-
-class _BannerSheet extends StatefulWidget {
-  const _BannerSheet({required this.api, this.banner});
-  final BannersApi api;
-  final ControlBanner? banner;
-
-  @override
-  State<_BannerSheet> createState() => _BannerSheetState();
-}
-
-class _BannerSheetState extends State<_BannerSheet> {
-  late final _titleRu = TextEditingController(text: widget.banner?.titleRu);
-  late final _titleKk = TextEditingController(text: widget.banner?.titleKk);
-  late final _titleEn = TextEditingController(text: widget.banner?.titleEn);
-  late final _subRu = TextEditingController(text: widget.banner?.subtitleRu);
-  late final _subKk = TextEditingController(text: widget.banner?.subtitleKk);
-  late final _subEn = TextEditingController(text: widget.banner?.subtitleEn);
-  late final _ctaRu = TextEditingController(text: widget.banner?.ctaRu);
-  late final _ctaKk = TextEditingController(text: widget.banner?.ctaKk);
-  late final _ctaEn = TextEditingController(text: widget.banner?.ctaEn);
-  late String _actionType = widget.banner?.actionType ?? 'catalog';
-  late final _target = TextEditingController(text: widget.banner?.actionTarget);
-  late final _sort = TextEditingController(text: '${widget.banner?.sortOrder ?? 100}');
-  late final _cities = TextEditingController(text: widget.banner?.cities);
-  late bool _active = widget.banner?.active ?? true;
-  bool _busy = false;
-  bool _error = false;
-
-  @override
-  void dispose() {
-    for (final c in [_titleRu, _titleKk, _titleEn, _subRu, _subKk, _subEn, _ctaRu, _ctaKk, _ctaEn, _target, _sort, _cities]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  int? get _order {
-    final value = int.tryParse(_sort.text.trim(), radix: 10);
-    return value != null && value >= -2147483648 && value <= 2147483647 ? value : null;
-  }
-
-  bool get _validCities => _cities.text.trim().isEmpty ||
-      _cities.text.split(',').every((v) => RegExp(r'^[a-z][a-z-]{1,39}$').hasMatch(v.trim()));
-
-  bool get _validTarget => _actionType == 'catalog' ||
-      RegExp(r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$').hasMatch(_target.text.trim());
-
-  bool get _valid =>
-      _order != null && _validCities && _validTarget &&
-      [_titleRu, _titleKk, _titleEn].every((c) => c.text.length <= 120) &&
-      [_ctaRu, _ctaKk, _ctaEn].every((c) => c.text.length <= 40) &&
-      [_subRu, _subKk, _subEn].every((c) => c.text.length <= 240) &&
-      _titleRu.text.trim().isNotEmpty &&
-      _titleKk.text.trim().isNotEmpty &&
-      _titleEn.text.trim().isNotEmpty &&
-      _ctaRu.text.trim().isNotEmpty &&
-      _ctaKk.text.trim().isNotEmpty &&
-      _ctaEn.text.trim().isNotEmpty;
-
-  static String? _mimeFor(XFile f) {
-    final declared = f.mimeType;
-    if (declared != null && ['image/jpeg', 'image/png', 'image/webp'].contains(declared)) return declared;
-    final name = f.name.toLowerCase();
-    if (name.endsWith('.png')) return 'image/png';
-    if (name.endsWith('.webp')) return 'image/webp';
-    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
-    return null;
-  }
-
-  Future<void> _uploadImage() async {
-    final banner = widget.banner;
-    if (banner == null || _busy) return;
-    final s = Strings.of(context);
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked == null || !mounted) return;
-    final contentType = _mimeFor(picked);
-    final bytes = await picked.readAsBytes();
-    if (contentType == null || bytes.isEmpty || bytes.length > 2097152) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final ticket = await widget.api.requestBannerImage(banner.id, contentType: contentType, sizeBytes: bytes.length);
-      await widget.api.putBannerImageBytes(ticket.uploadUrl, bytes, contentType);
-      await widget.api.confirmBannerImage(banner.id, contentType: contentType, sizeBytes: bytes.length, revision: ticket.revision);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['mktImageDone'])));
-        Navigator.of(context).pop(true);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-      }
-    }
-  }
-
-  Future<void> _save() async {
-    final s = Strings.of(context);
-    setState(() {
-      _busy = true;
-      _error = false;
-    });
-    try {
-      await widget.api.saveBanner(ControlBanner(
-        id: widget.banner?.id ?? '',
-        titleRu: _titleRu.text,
-        titleKk: _titleKk.text,
-        titleEn: _titleEn.text,
-        subtitleRu: _subRu.text,
-        subtitleKk: _subKk.text,
-        subtitleEn: _subEn.text,
-        ctaRu: _ctaRu.text,
-        ctaKk: _ctaKk.text,
-        ctaEn: _ctaEn.text,
-        actionType: _actionType,
-        actionTarget: _actionType == 'catalog' ? null : _target.text.trim(),
-        hasImage: widget.banner?.hasImage ?? false,
-        sortOrder: _order!,
-        active: _active,
-        cities: _cities.text.trim(),
-      ));
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = true;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-      }
-    }
-  }
-
-  /// ru / kk / en variants of one field side by side when there is room.
-  Widget _trio(String caption, Widget a, Widget b, Widget c) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(padding: const EdgeInsets.only(bottom: ZSpace.xs), child: Text(caption, style: Theme.of(context).textTheme.labelLarge)),
-          LayoutBuilder(
-        builder: (context, box) => box.maxWidth >= 640
-            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: a),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: b),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: c),
-              ])
-            : Column(children: [a, b, c]),
-          ),
-        ],
-      );
-
-  Widget _field(String key, TextEditingController c, String label) {
-    final s = Strings.of(context);
-    final error = c == _sort && _order == null ? s['wholeNumber']
-        : c == _cities && !_validCities ? s['cityCodes']
-        : c == _target && !_validTarget ? s['mktActionTarget'] : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: TextField(
-        key: Key(key),
-        controller: c,
-        maxLength: key.startsWith('mkt-f-cta-') ? 40 : key.startsWith('mkt-f-title-') ? 120 : c == _cities ? null : 240,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: label, isDense: true, errorText: error, errorMaxLines: 3),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.banner == null ? s['mktCreate'] : s['mktEdit'], style: t.titleLarge),
-            const SizedBox(height: ZSpace.sm),
-            _trio(
-              s['bannerTitle'],
-              _field('mkt-f-title-ru', _titleRu, 'RU'),
-              _field('mkt-f-title-kk', _titleKk, 'KK'),
-              _field('mkt-f-title-en', _titleEn, 'EN'),
-            ),
-            _trio(
-              s['mktSubtitleF'],
-              _field('mkt-f-sub-ru', _subRu, 'RU'),
-              _field('mkt-f-sub-kk', _subKk, 'KK'),
-              _field('mkt-f-sub-en', _subEn, 'EN'),
-            ),
-            _trio(
-              s['mktCta'],
-              _field('mkt-f-cta-ru', _ctaRu, 'RU'),
-              _field('mkt-f-cta-kk', _ctaKk, 'KK'),
-              _field('mkt-f-cta-en', _ctaEn, 'EN'),
-            ),
-            Text(s['mktActionType'], style: t.bodyMedium),
-            const SizedBox(height: ZSpace.xs),
-            Wrap(
-              spacing: ZSpace.xs,
-              children: [
-                for (final type in ['catalog', 'category', 'service'])
-                  ChoiceChip(
-                    key: Key('mkt-action-$type'),
-                    label: Text(s[switch (type) {
-                      'category' => 'mktActionCategory',
-                      'service' => 'mktActionService',
-                      _ => 'mktActionCatalog',
-                    }]),
-                    selected: _actionType == type,
-                    onSelected: (_) => setState(() => _actionType = type),
-                  ),
-              ],
-            ),
-            const SizedBox(height: ZSpace.sm),
-            if (_actionType != 'catalog') _field('mkt-f-target', _target, s['mktActionTarget']),
-            _field('mkt-f-sort', _sort, s['mktSort']),
-            _field('mkt-f-cities', _cities, s['mktCitiesF']),
-            SwitchListTile(
-              key: const Key('mkt-f-active'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(s['mktActiveSt']),
-              value: _active,
-              onChanged: (v) => setState(() => _active = v),
-            ),
-            Text(s['mktImageNote'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-            if (widget.banner != null) ...[
-              const SizedBox(height: ZSpace.sm),
-              OutlinedButton.icon(
-                key: const Key('mkt-image-btn'),
-                onPressed: _busy ? null : _uploadImage,
-                icon: const Icon(Icons.image_outlined),
-                label: Text(s['mktUploadImage']),
-              ),
-            ],
-            if (_error) Text(s['dirActionFailed'], key: const Key('mkt-f-error'), style: TextStyle(color: ZangarColors.of(context).danger)),
-            const SizedBox(height: ZSpace.sm),
-            FilledButton(key: const Key('mkt-save'), onPressed: _valid && !_busy ? _save : null, child: Text(s['save'])),
-          ],
-        ),
-      ),
-    );
-  }
 }

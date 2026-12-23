@@ -1,3 +1,4 @@
+import 'plural.dart';
 import 'strings.dart';
 
 const _weekdaysLongRu = [
@@ -46,13 +47,5 @@ String formatWeekRange(String lang, DateTime first, DateTime last) {
       : '${formatDayLong(lang, first)} – $end';
 }
 
-/// «3 заказа» with the Russian plural rule; kk has no plural, en is one/many.
-String formatOrdersCount(Strings s, int n) {
-  final few = n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14);
-  final key = n == 1 || (s.lang == 'ru' && n % 10 == 1 && n % 100 != 11)
-      ? 'ordersCountOne'
-      : (s.lang == 'ru' && few)
-      ? 'ordersCountFew'
-      : 'ordersCountMany';
-  return s[key].replaceAll('{n}', '$n');
-}
+/// «3 заказа»: plural form by locale (see [StringsPlural.plural]).
+String formatOrdersCount(Strings s, int n) => s.plural('ordersCount', n);

@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'ids.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
 import 'thread_bubbles.dart';
 
@@ -117,12 +118,7 @@ class _ThreadViewState extends State<ThreadView> {
     }
     if (_error != null && _messages == null) {
       return wrap(
-        ZErrorState(
-          title: s['loadFailedTitle'],
-          message: s['loadFailedBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        ),
+        ProLoadErrorState(error: _error!, onRetry: _load),
       );
     }
     final messages = _messages ?? const <ThreadMsg>[];

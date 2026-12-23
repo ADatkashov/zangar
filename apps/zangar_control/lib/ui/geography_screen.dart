@@ -2,7 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../shell/unsaved_guard.dart';
+import '../admin/access.dart';
 import '../catalog/catalog_api.dart';
+import '../geo/geo_api.dart';
+import 'admins/admin_parts.dart' show TopTab;
+import 'geo/geo_coverage_view.dart';
+import 'geo/geo_zones_view.dart';
+import 'localization/loc.dart';
+import 'wired/derive.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
@@ -12,8 +19,12 @@ import 'strings.dart';
 /// boxes. Editing city settings (098) and coverage zones (099) have no contract
 /// and stay blocked in the matrix — this screen never mutates geo config.
 class GeographyScreen extends StatefulWidget {
-  const GeographyScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const GeographyScreen({super.key, required this.api, this.geo, this.access, this.onGoHome, this.onGoSettings});
   final CatalogApi api;
+
+  /// Zones, districts and coverage (slots 099-101). Derived from the HTTP catalog client when not injected.
+  final GeoApi? geo;
+  final ControlAccess? access;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -27,6 +38,8 @@ class _GeographyScreenState extends State<GeographyScreen> {
   bool _loading = true;
   String _query = '';
   final _search = TextEditingController();
+  int _tab = 0; // 0 cities, 1 zones, 2 coverage
+  late final GeoApi? _geo = widget.geo ?? deriveGeo(widget.api);
 
   @override
   void initState() {
@@ -99,8 +112,19 @@ class _GeographyScreenState extends State<GeographyScreen> {
               ),
             ],
           ),
+          if (_geo != null)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+              child: Row(children: [
+                for (final (i, k) in ['gzTabCities', 'gzTabZones', 'gzTabCoverage'].indexed)
+                  KeyedSubtree(key: Key('geo-tab-$i'), child: TopTab(label: Loc.of(context)[k], selected: _tab == i, onTap: () => setState(() => _tab = i))),
+              ]),
+            ),
           Expanded(
-            child: _loading && all == null
+            child: _tab > 0 && _geo != null
+                ? _geoTab(s, all)
+                : _loading && all == null
                 ? ListView(
                     padding: const EdgeInsets.all(ZSpace.md),
                     children: [
@@ -115,6 +139,15 @@ class _GeographyScreenState extends State<GeographyScreen> {
         ],
       ),
     );
+  }
+
+  Widget _geoTab(Strings s, List<CityAdminRow>? all) {
+    if (all == null) return _loading ? const Center(child: CircularProgressIndicator()) : _errorBody(s);
+    final cities = [for (final c in all) if (c.active) c];
+    if (cities.isEmpty) return ZEmptyState(key: const Key('geo-no-cities'), title: Loc.of(context)['gzNoCities']);
+    return _tab == 1
+        ? GeoZonesView(key: const Key('geo-zones'), api: _geo!, catalog: widget.api, cities: cities, canEdit: ControlAccess.canEditCatalog(widget.access))
+        : GeoCoverageView(key: const Key('geo-coverage'), api: _geo!, cities: cities);
   }
 
   Widget _errorBody(Strings s) {

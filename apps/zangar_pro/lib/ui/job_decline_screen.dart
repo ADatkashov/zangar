@@ -1,3 +1,4 @@
+import 'job_decline_action_bar.dart';
 import 'pro_unsaved_guard.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -104,10 +105,10 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                       s['declineTitle'],
                       style: TextStyle(
                         fontFamily: 'Manrope',
-                        fontSize: 21,
+                        fontSize: 25,
                         fontWeight: FontWeight.w800,
                         color: z.ink,
-                        height: 1.25,
+                        height: 1.2,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -269,47 +270,10 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                key: const Key('decline-confirm'),
-                onPressed: _busy || _reason == null ? null : _submit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  backgroundColor: z.danger,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  textStyle: t.labelLarge?.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: Text(_busy ? '…' : s['declineConfirmButton']),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              FilledButton(
-                key: const Key('decline-back'),
-                onPressed: _busy ? null : () => Navigator.pop(context),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: z.skeleton,
-                  foregroundColor: z.ink,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(s['cancelAction']),
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: DeclineActionBar(
+        busy: _busy,
+        canConfirm: _reason != null,
+        onConfirm: _submit,
       ),
     );
   }

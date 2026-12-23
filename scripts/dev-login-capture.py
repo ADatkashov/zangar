@@ -75,6 +75,29 @@ def filter_logcat(text, package, limit=400):
     return kept[-limit:]
 
 
+def ui_node_summary(limit=80):
+    """What uiautomator sees (all packages), redacted: tells a missing node from a wrong label. Never raises."""
+    path = "/data/local/tmp/zangar-device-ui-diag.xml"
+    try:
+        adb("shell", "uiautomator", "dump", path)
+        root = ElementTree.fromstring(adb("exec-out", "cat", path))
+        rows = [
+            redact_log_line(" | ".join(
+                (node.get("package", ""), node.get("class", ""), node.get("text", "")[:60].replace("\n", " "),
+                 node.get("content-desc", "")[:60].replace("\n", " "), node.get("bounds", ""))
+            ))
+            for node in root.iter("node")
+        ]
+        return rows[:limit] or ["(no nodes)"]
+    except Exception as error:
+        return [f"ui dump unavailable: {type(error).__name__}"]
+    finally:
+        try:
+            adb("shell", "rm", "-f", path)
+        except Exception:
+            pass
+
+
 def dump_failure_diagnostics(role, package, error):
     """Write the exception text and a filtered logcat next to the diagnostic screenshots.
     Call only when the OTP was never typed: the workflow uploads this directory. Never raises."""
@@ -86,6 +109,7 @@ def dump_failure_diagnostics(role, package, error):
             lines += filter_logcat(raw, package)
         except Exception as log_error:  # a dead emulator must not hide the real failure
             lines.append(f"logcat unavailable: {type(log_error).__name__}")
+        lines += ["", "ui nodes (package | class | text | content-desc | bounds):"] + ui_node_summary()
         (DIAGNOSTICS_DIR / f"{role}-failure.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"Wrote {DIAGNOSTICS_DIR / (role + '-failure.txt')}", flush=True)
     except Exception as write_error:
@@ -1731,9 +1755,14 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 if role == "pro":
                     titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
                 marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles
-                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, marker) is not None else None,
-                                 "Business OTP form" if role == "business" else "Pro OTP form")
-                tap(field)
+                if role == "pro":
+                    # Pro's 6-cell code screen keeps its input in a hidden field that uiautomator does not list as an
+                    # EditText; the form (title + Confirm) is the signal and the field is autofocused.
+                    wait_for(package, lambda tree: labelled(tree, marker), "Pro OTP form")
+                else:
+                    field = wait_for(package, lambda tree: editable(tree) if labelled(tree, marker) is not None else None,
+                                     "Business OTP form")
+                    tap(field)
             else:
                 submit_x, submit_y = wait_for_challenge()
         except RuntimeError:

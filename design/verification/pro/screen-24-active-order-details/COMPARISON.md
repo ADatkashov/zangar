@@ -7,3 +7,8 @@ Deltas (kept, reasons): status stepper on top is the real lifecycle (Приня�
 Reference vs `after-round2.png` (`compare-round2-after.png`).
 Deltas found: no slot-length cell next to the date (major, real data: slotEnd-slot); single full-width CTA "Начать выезд" with nav icon vs our Decline + "Выезжаю" bar (kept: decline is a real action); stepper shown in ours, absent in the ref (kept: real server timestamps); client name/phone/chat, category line, materials list and address sub-line absent from the API (honest absence).
 Fixed: "Временной слот / 2 ч" cell beside the date (hidden below 400 dp or enlarged text to avoid overflow, keyed `job-slot-duration`).
+
+## Round 3 (code change)
+Captures: `after-round3.png`, `after-round3-320.png` (320 dp, 200% text, KK), `after-round3-dark.png`, `compare-round3.png`.
+Fixed: the bottom bar is one dominant full-width primary button with a navigation icon and the mock's label 'Начать выезд' (new key departStart; the state machine is unchanged, the button still performs the depart action); the real Decline action stays available as a secondary text button under it instead of a side-by-side outlined button.
+Kept: stepper strip above the card (extra vs the mock, shows real timestamps); client phone number and chat button absent (Pro never sees consumer phone, no messaging in Pro MVP; the call button uses the platform-mediated call); no 'ЖК' second address line and no materials list (not in the job contract).

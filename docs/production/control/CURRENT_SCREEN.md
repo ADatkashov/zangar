@@ -325,6 +325,46 @@ Honest deviations from the references: no subcategory (only category); no specia
 
 ### 095 / 096 подключены к API (2026-12-23)
 `AnalyticsScreen(reports:, access:)`: вкладки «Конверсия и удержание» (retention: воронка, ставки в б.п. с прошлым периодом в скобках, ряд по дням, когорты; null = «—») и «Отчёты» (preview с дельтой к прошлому периоду — при нуле базы процент не выдумывается, серия, серверный CSV, шаблоны сохранить/применить/удалить) показываются только при `reports != null` и праве `ANALYTICS_READ` (`Perm.analyticsRead`). CSV: web — скачивание файла, приложение — копирование (платформенного file-saver в проекте нет; сообщается явно), `X-Report-Truncated` показывается. Не реализованы фильтры city/category/partner/status в UI (API их поддерживает). **Требуется от lead:** передать `reports: HttpAnalyticsReportsApi(...)` и `access:` в `AnalyticsScreen` из `control_shell.dart`/`app.dart` (мне запрещено править shell) — до этого вкладки не видны. Settings 112/115/117 не сделаны (нет раздела/маршрута в shell).
+## Wiring batch: catalog editor 054/055/060, geography 099-101, marketing center 081/082/085/087 (2026-12-23)
+
+Scope: connect already merged backend clients (`catalog/service_editor_api.dart`, `geo/geo_api.dart`, `marketing/marketing_center_api.dart`) to the Control screens. Statuses in the matrix are NOT raised: there is no DEV capture yet, local renders use the Ahem test font, so the result is wired + unit/widget-tested only (not VISUAL_VERIFIED, not DEV_VERIFIED). No before/after screenshots are attached for the same reason; the "after" proof is the DEV capture to run after merge.
+
+References opened and inventoried (design/home-services/control/candidates): ref-117 (054, first variant) and ref-175 (055), ref-007 (099), ref-149 (100), ref-091 (101), ref-180 (081), ref-137 (082), ref-193 (085), ref-171 (087).
+
+### 054/055/060 service editor (ref-117, ref-175)
+| Element in reference | Implementation | Severity if different |
+|---|---|---|
+| Back arrow + title, two columns (main info / images + extras), Save + Cancel footer | same composition (`ServiceEditorScreen`, wide >= 900 two columns, compact stacked, `se-save`/`se-cancel`) | - |
+| Name, category, description with counter /500, price with ₸, duration | name (120), category and city dropdowns, description (500, counter), price in ₸, price type, duration in minutes (15-480), warranty | minor: duration is a number field, not a "2 h 30 min" dropdown |
+| Subcategory select | not shown: categories are a flat list in the contract | minor, recorded |
+| Image gallery with upload/delete | honest absence: note + server counts (images, specialists); photos are uploaded by the company | major, recorded (no Control image contract) |
+| Toggles active / showcase / popular; checkboxes online payment, visit | active, featured ("show in recommendations"), online payment, requires visit map 1:1 to the draft | minor: "popular" has no separate field |
+| Publication region select, "Delete service" | not shown; note explains hiding via "Active service" | major, recorded (no delete/region API) |
+| Attributes (060) | editable list, <= 30, code `[a-z][a-z0-9_]{1,39}` unique, value <= 200, saved by `PUT .../attributes` | - |
+Partner is required on create (picker from `GET /control/partners`), fixed on edit. Create uses a client-generated id (retry-safe); if attributes fail after the service was stored, a retry only repeats the attributes. Errors: `invalid_city`, `invalid_category`, `partner_not_found`, `schedule_locked` have explicit RU/KK/EN texts. Back with unsaved input asks first (`UnsavedChangesGuard(isDirty)`).
+
+### 099/100/101 geography (ref-007, ref-149, ref-091)
+| Element in reference | Implementation | Severity |
+|---|---|---|
+| Zones tab: search, All/Active/Inactive with counts, list with colour, city, status, pager | server-paged list (`GET /control/geo/zones`), counts from the server | - |
+| Base map with polygons, legend | schematic outline drawing (CustomPaint) without a base map; note on screen (no map service for Control, B5) | major, recorded |
+| Zone editor: name, city, colour, included districts (+ partial), categories (all / selected), status | all present; colour is a hex field with 6 presets | minor |
+| Polygon drawing tools on the map | outline typed as `lat, lon` lines (3-200 points) with live schematic preview; area computed by the server only | major, recorded |
+| Coverage: KPIs, district table with % bar, services, specialists, orders, period, map | KPIs and rows from `GET /control/geo/coverage` (city, 7/30/90 days, search, covered filter, pager); no "+2.8 p.p." delta (server gives none), no map, no export, no "by services" tab | major, recorded |
+Writes are hidden without `CATALOG_WRITE` (ControlAccess); the server currently checks only the base `control` role there.
+
+### 081/082/085/087 marketing (ref-180, ref-137, ref-193, ref-171)
+| Element in reference | Implementation | Severity |
+|---|---|---|
+| Dashboard KPIs with deltas, orders chart, sources, banner table, activities | all from `/marketing/dashboard`; delta computed only when the server returns a previous value; chart is a bar series of one metric | minor |
+| Banner orders/conversion, expenses | listed under "Not available" with the server's own reason | recorded |
+| Campaigns table with create/edit, period filter | list with budget/spend/views/orders and server counts; no create/edit, no period filter | major, recorded |
+| Promo name, create/edit/duplicate | code-only rows (server stores no name); note on screen; no create/edit | major, recorded |
+| Mailings: delivered, templates/audiences/statistics tabs, email/SMS metrics, create form | sent/failed/no-device/opened and open rate only for push; email/SMS rows say "no metrics"; no templates tab, no create | major, recorded |
+Tabs: Dashboard, Banners (existing 083/084), Promo codes, Campaigns, Mailings.
+
+### Checks (local)
+`flutter analyze` clean; new tests: `service_editor_wired_test.dart`, `geo_wired_test.dart`, `marketing_center_wired_test.dart` (Loading/Empty/Error+Retry, validation, error codes, read-only, Back guard, 360 dp). Not run: DEV capture, dark theme/KK/EN renders, CI.
 ### Round 2: wiring to the new backends (2026-12-23, IMPLEMENTED_UNVERIFIED)
 - **074/075 Support:** `SupportQueueScreen` uses `SupportSlaApi` (derived from `HttpSupportApi`, or a `SupportSlaProvider` fake): server filters (status, overdue, unassigned, mine, priority, search), «Показать ещё» pagination, SLA stats (open/overdue/avg first response/within SLA, by priority), priority badge, time left/overdue, assignee. Card of a request: `SupportTriageCard` (priority, assign to me / unassign). The old "not tracked" note remains only when no SLA backend exists.
 - **044-046 Order card:** `OrderActionsBar` (reschedule/cancel only for allowed statuses, with DISPUTES_RESOLVE), `OrderActionDialog` (reason 5-300, cancel category, slot picker, one Idempotency-Key per payload, reused on retry), `OrderCommunicationsTab` (feed, internal notes, honest «no client-specialist chat»; ORDERS_READ to read, DISPUTES_RESOLVE to write). Errors mapped: 403, invalid_state, slot_taken, invalid_reason.
